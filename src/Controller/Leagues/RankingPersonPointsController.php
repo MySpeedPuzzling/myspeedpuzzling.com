@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeaguePublicRenderer;
+use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRuleBook;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +28,8 @@ final class RankingPersonPointsController extends AbstractController
     public function __construct(
         private readonly LeaguePublicRenderer $leaguePublicRenderer,
         private readonly RankingReader $rankingReader,
+        private readonly RankingRuleBook $ruleBook,
+        private readonly LeagueSnapshots $leagueSnapshots,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -52,15 +56,16 @@ final class RankingPersonPointsController extends AbstractController
         }
 
         $viewerPlayerId = $this->getUser() !== null ? $this->retrieveLoggedUserProfile->getProfile()?->playerId : null;
-        $view = $this->rankingReader->view($head->id, $head->ranking, $viewerPlayerId, asGuest: $viewerPlayerId === null);
-        $person = $view->find(strtolower($personId)) ?? throw $this->createNotFoundException();
+        $ranking = $head->ranking;
+        $places = fn (): array => $this->rankingReader->places($head->id, $ranking);
+        $person = $this->rankingReader->person($head->isPublic() ? $this->leagueSnapshots->places($head, $places) : $places(), strtolower($personId), $viewerPlayerId) ?? throw $this->createNotFoundException();
         $inFrame = $request->headers->get('Turbo-Frame') === 'ranking-person-' . $person->personId;
 
         $response = $this->render($inFrame ? 'league/ranking/person_frame.html.twig' : 'league/ranking/person.html.twig', [
             'head' => $head,
             'person' => $person,
             'lines' => $this->rankingReader->lines($head->id, $head->ranking, $person->personId),
-            'best_n' => $view->rules->bestN(),
+            'rules' => $this->ruleBook->resolve($head->ranking->rules),
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

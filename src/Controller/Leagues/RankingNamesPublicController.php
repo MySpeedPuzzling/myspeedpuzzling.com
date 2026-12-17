@@ -11,28 +11,29 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * "These names may be shown": the people of the imported lists join the public table.
+ * "These names may be shown", said of one list: its people join the public table - or leave it again.
  */
 final class RankingNamesPublicController extends RankingController
 {
     #[Route(
         path: [
-            'cs' => '/sprava-zebricku/{leagueId}/jmena-verejne',
-            'en' => '/en/manage-ranking/{leagueId}/names-public',
-            'es' => '/es/manage-ranking/{leagueId}/names-public',
-            'ja' => '/ja/manage-ranking/{leagueId}/names-public',
-            'fr' => '/fr/manage-ranking/{leagueId}/names-public',
-            'de' => '/de/manage-ranking/{leagueId}/names-public',
+            'cs' => '/sprava-zebricku/{leagueId}/body/{importId}/jmena',
+            'en' => '/en/manage-ranking/{leagueId}/points/{importId}/names',
+            'es' => '/es/manage-ranking/{leagueId}/points/{importId}/names',
+            'ja' => '/ja/manage-ranking/{leagueId}/points/{importId}/names',
+            'fr' => '/fr/manage-ranking/{leagueId}/points/{importId}/names',
+            'de' => '/de/manage-ranking/{leagueId}/points/{importId}/names',
         ],
         name: 'ranking_names_public',
-        requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT],
+        requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT, 'importId' => FirstTryConflictsController::ID_REQUIREMENT],
         methods: ['POST'],
     )]
-    public function __invoke(Request $request, string $leagueId): Response
+    public function __invoke(Request $request, string $leagueId, string $importId): Response
     {
         $this->posted($request, $leagueId);
-        $this->change(new ShowRankingImportedNames($leagueId), $leagueId, 'league_ranking.flash.names_public');
+        $shown = $request->request->getBoolean('shown');
+        $this->change(new ShowRankingImportedNames($leagueId, $importId, $shown), $leagueId, 'league_ranking.flash.' . ($shown ? 'names_public' : 'names_hidden'));
 
-        return $this->to('ranking_manage', $leagueId);
+        return $this->to('ranking_import', $leagueId);
     }
 }

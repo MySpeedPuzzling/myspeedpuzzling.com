@@ -3,7 +3,8 @@
 {#
     The settings of a ranking (RankingSettingsController). Every option stands open - the rules are few and belong together -
     with two ways to send the form: save, or see the table these rules would give. Variables: form (RankingSettingsFormType),
-    refused, rounds (id => RankingRound), words (list of sentences), preview (RankingSettingsPreview|null).
+    refused, rounds (id => RankingRound), words (list of sentences), preview (RankingSettingsPreview|null), preview_words (RankingResolvedRules::words()),
+    imports (list<LeagueRankingImport>).
 #}
 
 {% set page_title = 'league_ranking.tabs.settings'|trans %}
@@ -46,7 +47,7 @@
                     {% for row in (preview.table.ranked|merge(preview.table.notRanked))|slice(0, 20) %}
                         <li class="mng-row">
                             <span class="rk-place">{{ row.place ?? '–' }}</span>
-                            <div class="mng-row-main"><div class="mng-row-title">{{ preview.names[row.personId] }}</div><span class="mng-row-sub">{{ row.place is not null ? 'league_ranking.row.events'|trans({'%count%': row.played}) : 'league_ranking.row.has'|trans({'%count%': row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': row.toGo}) }}</span></div>
+                            <div class="mng-row-main"><div class="mng-row-title">{{ preview.names[row.personId] }}</div><span class="mng-row-sub">{{ row.place is not null ? (preview_words ~ 'row.events')|trans({'%count%': row.played}) : (preview_words ~ 'row.has')|trans({'%count%': row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': row.toGo}) }}</span></div>
                             <div class="mng-row-aside"><strong>{{ include('league/ranking/_points.html.twig', {points: row.total}, with_context: false) }}</strong></div>
                         </li>
                     {% else %}
@@ -75,6 +76,14 @@
         <section class="mng-section">
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.count'|trans}, with_context: false) }}
             <div class="mng-card">
+                <fieldset class="mb-3" data-ranking-event-counts>
+                    <legend class="form-label">{{ 'league_ranking.form.event_counts'|trans }}</legend>
+                    <div class="mng-options mng-options--short">
+                        {% for choice in form.eventCounts %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('league_ranking.form.event_counts_help.' ~ choice.vars.value)|trans}, with_context: false) }}{% endfor %}
+                    </div>
+                    {{ form_errors(form.eventCounts) }}
+                    {% do form.eventCounts.setRendered %}
+                </fieldset>
                 {{ form_row(form.best, {row_attr: {class: 'mb-3'}}) }}
                 {{ form_row(form.needed, {row_attr: {class: 'mb-3'}}) }}
                 <fieldset>
@@ -125,6 +134,13 @@
 
         {{ include('organizer/_save_bar.html.twig', {}, with_context: false) }}
     {{ form_end(form) }}
+
+    {% if imports is not empty %}
+        <section class="mng-section" data-ranking-settings-names>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.names.title'|trans, help: 'league_ranking.names.help'|trans}, with_context: false) }}
+            {{ include('league_ranking/_lists.html.twig', {imports: imports, league_id: league_id, token: token, removable: false}, with_context: false) }}
+        </section>
+    {% endif %}
 
     {% if is_granted('LEAGUE_DELETE', league_id) %}
         <section class="mng-section">

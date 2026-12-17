@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormData;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRuleBook;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
 
@@ -29,6 +30,7 @@ final class RankingSettingsFormData
     public null|int $best = null;
     public null|int $needed = null;
     public null|RankingTogether $together = null;
+    public null|RankingEventCounts $eventCounts = null;
 
     /** @var list<string> the rounds that count */
     public array $rounds = [];
@@ -51,6 +53,7 @@ final class RankingSettingsFormData
         $data->best = $resolved->bestN();
         $data->needed = max(1, $resolved->eventsNeeded());
         $data->together = $resolved->together;
+        $data->eventCounts = $resolved->eventCounts;
 
         return $data;
     }
@@ -64,6 +67,7 @@ final class RankingSettingsFormData
             period: new LeagueRuleChoice($this->period ?? RankingRules::DEFAULT_PERIOD, $this->periodParams[$this->period ?? ''] ?? []),
             count: new LeagueRuleChoice(RankingRules::DEFAULT_COUNT, ['n' => $this->best, 'dropTiming' => BestNCountPolicy::EVERY_WEEK, 'minWeeks' => $needed > 1 ? $needed : 0]),
             together: $this->together ?? RankingTogether::Sum,
+            eventCounts: $this->eventCounts ?? RankingEventCounts::Once,
         );
     }
 }

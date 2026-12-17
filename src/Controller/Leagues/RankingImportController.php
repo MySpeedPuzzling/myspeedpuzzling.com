@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\LeagueRankingEventPair;
 use SpeedPuzzling\Web\FormData\RankingImportFormData;
 use SpeedPuzzling\Web\FormType\RankingImportFormType;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
@@ -65,6 +66,8 @@ final class RankingImportController extends RankingController
         return $this->page('import.html.twig', $league, [
             'form' => $form->createView(),
             'imports' => $this->rankings->imports($league),
+            'pairs' => array_values(array_filter($this->rankings->eventPairs($league), static fn (LeagueRankingEventPair $pair): bool => $pair->people > 0)),
+            'taken_out' => $this->rankings->takenOut($league),
         ], $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 }

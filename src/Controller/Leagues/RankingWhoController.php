@@ -7,14 +7,16 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\RankingPeopleNotOne;
 use SpeedPuzzling\Web\Message\AnswerRankingWho;
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Query\GetRankingQuestions;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * "Who is who?": the lines that count for nobody until the organiser says whose they are, several at once, and the people whose
- * name turned out to be shared.
+ * name turned out to be shared. Two people who may be one are asked about here too.
  */
 final class RankingWhoController extends RankingController
 {
@@ -22,6 +24,8 @@ final class RankingWhoController extends RankingController
 
     public function __construct(
         private readonly GetRankingQuestions $getRankingQuestions,
+        private readonly GetLeaguePublicHead $getLeaguePublicHead,
+        private readonly RankingReader $rankingReader,
     ) {
     }
 
@@ -64,9 +68,17 @@ final class RankingWhoController extends RankingController
             return $this->to('ranking_who', $leagueId);
         }
 
+        $id = $league->id->toString();
+        $head = $this->getLeaguePublicHead->byId($id);
+        assert($head->ranking !== null);
+
         return $this->page('who.html.twig', $league, [
-            'questions' => $this->getRankingQuestions->of($league->id->toString()),
-            'to_review' => $this->getRankingQuestions->toReview($league->id->toString()),
+            'questions' => $this->getRankingQuestions->of($id),
+            'pairs' => $this->getRankingQuestions->pairs($id),
+            'to_review' => $this->getRankingQuestions->toReview($id),
+            // Their places, points and names as the table tells them apart
+            'view' => $this->rankingReader->view($id, $head->ranking, null, asOrganiser: true),
+            'people' => $this->rankings->people($league),
             'somebody_else' => self::SOMEBODY_ELSE,
         ]);
     }

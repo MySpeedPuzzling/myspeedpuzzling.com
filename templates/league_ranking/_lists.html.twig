@@ -1,0 +1,32 @@
+{#
+    The lists of points an organiser brought, each with whether its names may be shown - said of one list, and to be taken back.
+    Variables: imports (list<LeagueRankingImport>), league_id, token, removable.
+#}
+<div class="mng-card mng-card--list">
+    <ul class="mng-list" data-ranking-imports>
+        {% for import in imports %}
+            {% set shown = import.namesPublicAt is not null %}
+            <li class="mng-row">
+                <div class="mng-row-main">
+                    <div class="mng-row-title text-break">{{ import.fileName }}</div>
+                    <span class="mng-row-sub">{{ 'league_ranking.import.added_at'|trans({'%date%': import.importedAt|format_date('medium', timezone: 'UTC')}) }}</span>
+                    <span class="mng-row-sub" data-ranking-names="{{ shown ? 'shown' : 'hidden' }}"><i class="bi bi-{{ shown ? 'eye' : 'eye-slash' }}" aria-hidden="true"></i> {{ ('league_ranking.names.' ~ (shown ? 'shown' : 'hidden'))|trans }}</span>
+                </div>
+                <div class="mng-row-aside rk-list-actions">
+                    <form method="post" action="{{ path('ranking_names_public', {leagueId: league_id, importId: import.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                        <input type="hidden" name="shown" value="{{ shown ? '0' : '1' }}">
+                        <button type="submit" class="{{ shown ? 'mng-quiet' : 'btn btn-outline-secondary' }}">{{ ('league_ranking.names.' ~ (shown ? 'hide' : 'show'))|trans }}</button>
+                    </form>
+                    {% if removable %}
+                        <form method="post" action="{{ path('ranking_import_remove', {leagueId: league_id, importId: import.id}) }}"
+                            data-mng-confirm="{{ 'league_ranking.import.remove_question'|trans({'%file%': import.fileName}) }}" data-mng-confirm-text="{{ 'league_ranking.import.remove_text'|trans }}" data-mng-confirm-danger>
+                            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                            <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_ranking.import.remove'|trans }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

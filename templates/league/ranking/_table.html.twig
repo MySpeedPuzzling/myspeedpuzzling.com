@@ -7,13 +7,13 @@
     short and how (list of texts), changed_at.
 #}
 {% from _self import row %}
-{% macro row(person, head, embed, has_place) %}
+{% macro row(person, head, embed, has_place, words_of) %}
     {% set line = person.row %}
     {% set words %}
         {%- if has_place -%}
-            {{ 'league_ranking.row.events'|trans({'%count%': line.played}) }}
+            {{ (words_of ~ 'row.events')|trans({'%count%': line.played}) }}
         {%- else -%}
-            {{ 'league_ranking.row.has'|trans({'%count%': line.played}) }}, {{ 'league_ranking.row.to_go'|trans({'%count%': line.toGo}) }}
+            {{ (words_of ~ 'row.has')|trans({'%count%': line.played}) }}, {{ 'league_ranking.row.to_go'|trans({'%count%': line.toGo}) }}
         {%- endif -%}
     {% endset %}
     {% set content %}
@@ -48,7 +48,7 @@
                 {%- if own.place is not null -%}
                     {{ 'league_ranking.own.place'|trans({'%place%': own.place, '%of%': view.ranked|length}) }}
                 {%- else -%}
-                    {{ 'league_ranking.own.not_yet'|trans({'%count%': own.toGo, '%have%': own.played, '%needed%': own.played + own.toGo}) }}
+                    {{ (view.rules.words ~ 'own.not_yet')|trans({'%count%': own.toGo, '%have%': own.played, '%needed%': own.played + own.toGo}) }}
                 {%- endif %} <a href="{{ path('ranking_person_points', {slug: head.slug, personId: view.viewer.personId}) }}" rel="nofollow">{{ 'league_ranking.own.link'|trans }}</a></span>
         </p>
     {% endif %}
@@ -73,16 +73,16 @@
 {% if view.ranked is not empty %}
     {% if not embed %}<h2 class="rk-title">{{ 'league_ranking.ranked'|trans({'%count%': view.ranked|length}) }}</h2>{% endif %}
     <ol class="rk-rows list-unstyled" data-ranking-rows>
-        {% for person in limit ? view.ranked|slice(0, limit) : view.ranked %}{{ row(person, head, embed, true) }}{% endfor %}
+        {% for person in limit ? view.ranked|slice(0, limit) : view.ranked %}{{ row(person, head, embed, true, view.rules.words) }}{% endfor %}
     </ol>
 {% endif %}
 
 {% set not_ranked = embed ? [] : view.notRanked %}
 {% if not_ranked is not empty %}
     <h2 class="rk-title">{{ 'league_ranking.not_ranked'|trans }} <span class="rk-sub">{{ not_ranked|length }}</span></h2>
-    <p class="rk-sub">{{ 'league_ranking.not_ranked_help'|trans({'%count%': not_ranked[0].row.played + not_ranked[0].row.toGo}) }}</p>
+    <p class="rk-sub">{{ (view.rules.words ~ 'not_ranked_help')|trans({'%count%': not_ranked[0].row.played + not_ranked[0].row.toGo}) }}</p>
     <ul class="rk-rows list-unstyled" data-ranking-not-ranked>
-        {% for person in limit ? not_ranked|slice(0, limit) : not_ranked %}{{ row(person, head, embed, false) }}{% endfor %}
+        {% for person in limit ? not_ranked|slice(0, limit) : not_ranked %}{{ row(person, head, embed, false, view.rules.words) }}{% endfor %}
     </ul>
 {% endif %}
 

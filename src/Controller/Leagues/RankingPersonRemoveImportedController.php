@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
-use SpeedPuzzling\Web\Exceptions\RankingPersonNotFound;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,12 +33,6 @@ final class RankingPersonRemoveImportedController extends RankingController
         $league = $this->posted($request, $leagueId);
         $this->change(new RemoveRankingImportedPoints($leagueId, $personId), $leagueId, 'league_ranking.flash.imported_removed');
 
-        try {
-            $this->rankings->person($league, $personId);
-        } catch (RankingPersonNotFound) {
-            return $this->to('ranking_people', $leagueId);
-        }
-
-        return $this->to('ranking_person', $leagueId, ['personId' => $personId]);
+        return $this->toPerson($league, $personId);
     }
 }

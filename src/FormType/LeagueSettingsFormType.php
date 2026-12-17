@@ -45,7 +45,7 @@ final class LeagueSettingsFormType extends AbstractType
 
         $builder->add('name', TextType::class, [
             'label' => 'league_manage.form.name',
-            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.name_required')), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [...$this->required('name_required'), new Length(max: League::NAME_MAX_LENGTH)],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH],
         ]);
 
@@ -114,7 +114,7 @@ final class LeagueSettingsFormType extends AbstractType
             'group_by' => fn (string $value): string => $this->translator->trans(str_starts_with($value, LeagueHomeChoice::SERIES) ? 'league_manage.form.home_series' : 'league_manage.form.home_organizations'),
             'choice_translation_domain' => false,
             'placeholder' => 'league_manage.form.home_placeholder',
-            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.home_required'))],
+            'constraints' => $this->required('home_required'),
         ]);
 
         if ($options['rules'] === true) {
@@ -122,9 +122,27 @@ final class LeagueSettingsFormType extends AbstractType
         }
     }
 
+    /**
+     * Said of a league, or of a ranking when one is being made.
+     *
+     * @return list<NotBlank>
+     */
+    private function required(string $message): array
+    {
+        return [
+            new NotBlank(message: $this->translator->trans('league_manage.form.' . $message), groups: [LeagueKind::Season->value]),
+            new NotBlank(message: $this->translator->trans('league_ranking.form.' . $message), groups: [LeagueKind::Rolling->value]),
+        ];
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
+            'validation_groups' => static function (FormInterface $form): array {
+                $kind = $form->has('kind') ? $form->get('kind')->getData() : null;
+
+                return ['Default', $kind instanceof LeagueKind ? $kind->value : LeagueKind::Season->value];
+            },
             'data_class' => LeagueSettingsFormData::class,
             'homes' => [],
             'slug' => false,

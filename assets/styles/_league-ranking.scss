@@ -382,3 +382,33 @@
         margin-bottom: .25rem;
     }
 }
+
+// Two things side by side with the answers under them: one event from two sources, two people who may be one
+.rk-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: .75rem 1.5rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.rk-pair-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    .btn[aria-pressed] {
+        border-color: $lg-coral-ink;
+        background: $lg-coral-soft;
+        color: $lg-coral-ink;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rk-list-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}

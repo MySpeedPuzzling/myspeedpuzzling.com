@@ -1,34 +1,37 @@
 {% extends 'league_ranking/_layout.html.twig' %}
 
-{# Points the organiser brings along (RankingImportController). Variables: form (RankingImportFormType), imports (list<LeagueRankingImport>) #}
+{# Points the organiser brings along (RankingImportController). Variables: form (RankingImportFormType), imports (list<LeagueRankingImport>), pairs (list<LeagueRankingEventPair>), taken_out (list<LeagueRankingTakenOut>) #}
 
 {% set page_title = 'league_ranking.tabs.points'|trans %}
 {% set active = 'points' %}
 
 {% block ranking_content %}
     <div class="mng-narrow">
+        {% if pairs is not empty %}
+            <section class="mng-section" id="twice" data-ranking-pairs>
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.twice.heading'|trans, help: 'league_ranking.twice.help'|trans}, with_context: false) }}
+                {% for pair in pairs %}
+                    <form method="post" action="{{ path('ranking_event_pair', {leagueId: league_id, pairId: pair.id}) }}" class="mng-card rk-question" data-ranking-pair="{{ pair.answer ? pair.answer.value : 'open' }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                        <ul class="rk-pair">
+                            <li><strong>{{ pair.other.name }}</strong><span class="rk-sub d-block">{{ pair.other.day|format_date('medium', timezone: 'UTC') }} · {{ (pair.isResults ? 'league_ranking.twice.from_results' : 'league_ranking.twice.from_list')|trans }}</span></li>
+                            <li><strong>{{ pair.brought.name }}</strong><span class="rk-sub d-block">{{ pair.brought.day|format_date('medium', timezone: 'UTC') }} · {{ 'league_ranking.twice.from_list'|trans }}</span></li>
+                        </ul>
+                        <p class="mb-2">{{ 'league_ranking.twice.people'|trans({'%count%': pair.people}) }} <strong data-ranking-pair-now>{{ ('league_ranking.twice.now_' ~ (not pair.countsOnce ? 'both' : (not pair.isResults ? 'newer' : (pair.answer and pair.answer.value == 'brought' ? 'brought' : 'results'))))|trans }}</strong></p>
+                        <div class="rk-pair-answers">
+                            <button type="submit" name="answer" value="same" class="btn btn-outline-secondary"{% if pair.answer and pair.answer.value == 'same' %} aria-pressed="true"{% endif %}>{{ ('league_ranking.twice.same_' ~ (pair.isResults ? 'results' : 'newer'))|trans }}</button>
+                            {% if pair.isResults %}<button type="submit" name="answer" value="brought" class="btn btn-outline-secondary"{% if pair.answer and pair.answer.value == 'brought' %} aria-pressed="true"{% endif %}>{{ 'league_ranking.twice.same_brought'|trans }}</button>{% endif %}
+                            <button type="submit" name="answer" value="both" class="btn btn-outline-secondary"{% if pair.answer and pair.answer.value == 'both' %} aria-pressed="true"{% endif %}>{{ 'league_ranking.twice.both'|trans }}</button>
+                        </div>
+                    </form>
+                {% endfor %}
+            </section>
+        {% endif %}
+
         {% if imports is not empty %}
             <section class="mng-section">
-                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.lists'|trans}, with_context: false) }}
-                <div class="mng-card mng-card--list">
-                    <ul class="mng-list" data-ranking-imports>
-                        {% for import in imports %}
-                            <li class="mng-row">
-                                <div class="mng-row-main">
-                                    <div class="mng-row-title">{{ import.fileName }}</div>
-                                    <span class="mng-row-sub">{{ 'league_ranking.import.added_at'|trans({'%date%': import.importedAt|format_date('medium', timezone: 'UTC')}) }}</span>
-                                </div>
-                                <div class="mng-row-aside">
-                                    <form method="post" action="{{ path('ranking_import_remove', {leagueId: league_id, importId: import.id}) }}"
-                                        data-mng-confirm="{{ 'league_ranking.import.remove_question'|trans({'%file%': import.fileName}) }}" data-mng-confirm-text="{{ 'league_ranking.import.remove_text'|trans }}" data-mng-confirm-danger>
-                                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                                        <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'league_ranking.import.remove'|trans }}</button>
-                                    </form>
-                                </div>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.lists'|trans, help: 'league_ranking.names.help'|trans}, with_context: false) }}
+                {{ include('league_ranking/_lists.html.twig', {imports: imports, league_id: league_id, token: token, removable: true}, with_context: false) }}
             </section>
         {% endif %}
 
@@ -52,5 +55,20 @@
                 </ul>
             </div>
         </section>
+
+        {% if taken_out is not empty %}
+            <section class="mng-section" data-ranking-taken-out>
+                {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.import.taken_out_title'|trans, help: 'league_ranking.import.taken_out_help'|trans}, with_context: false) }}
+                <div class="mng-card mng-card--list"><ul class="mng-list">
+                    {% for person in taken_out %}
+                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ person.name }}</div></div>
+                            <div class="mng-row-aside"><form method="post" action="{{ path('ranking_person_bring_back', {leagueId: league_id, takenOutId: person.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                                <button type="submit" class="mng-quiet">{{ 'league_ranking.import.bring_back'|trans }}</button>
+                            </form></div></li>
+                    {% endfor %}
+                </ul></div>
+            </section>
+        {% endif %}
     </div>
 {% endblock %}

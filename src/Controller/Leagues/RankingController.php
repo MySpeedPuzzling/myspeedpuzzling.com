@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Exceptions\RankingPersonNotFound;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
@@ -89,6 +90,22 @@ abstract class RankingController extends AbstractController
     protected function to(string $route, string $leagueId, array $parameters = []): Response
     {
         return $this->redirectToRoute($route, ['leagueId' => strtolower($leagueId), ...$parameters], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The page of the first of these people who is still there - of two who became one, the one with the account stays.
+     */
+    protected function toPerson(League $league, string ...$personIds): Response
+    {
+        foreach ($personIds as $personId) {
+            try {
+                return $this->to('ranking_person', $league->id->toString(), ['personId' => $this->rankings->person($league, $personId)->id->toString()]);
+            } catch (RankingPersonNotFound) {
+                // The other one
+            }
+        }
+
+        return $this->to('ranking_people', $league->id->toString());
     }
 
     private function renderTokenOf(League $league): string

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{# One person of a ranking over time as a page of its own (a link, or no script) - never indexed. Variables: head, person, lines, best_n #}
+{# One person of a ranking over time as a page of its own (a link, or no script) - never indexed. Variables: head, person, lines, rules #}
 
 {% block title %}{{ person.name }} - {{ head.name }}{% endblock %}
 
@@ -14,8 +14,8 @@
             {%- if person.row.place is not null -%}
                 {{ 'league_ranking.person.ranked'|trans({'%place%': person.row.place}) }}
             {%- else -%}
-                {{ 'league_ranking.row.has'|trans({'%count%': person.row.played}) }}, {{ 'league_ranking.row.to_go'|trans({'%count%': person.row.toGo}) }}
+                {{ (rules.words ~ 'row.has')|trans({'%count%': person.row.played}) }}, {{ 'league_ranking.row.to_go'|trans({'%count%': person.row.toGo}) }}
             {%- endif %} · {{ include('league/ranking/_points.html.twig', {points: person.row.total}, with_context: false) }} {{ 'league_ranking.row.points'|trans({'%count%': (person.row.total / 100)|round}) }}</p>
-        <div class="rk-rows rk-rows--lines">{{ include('league/ranking/_lines.html.twig', {lines: lines, best_n: best_n, profile_id: person.playerId}, with_context: false) }}</div>
+        <div class="rk-rows rk-rows--lines">{{ include('league/ranking/_lines.html.twig', {lines: lines, rules: rules, profile_id: person.playerId}, with_context: false) }}</div>
     </div>
 {% endblock %}

@@ -44,12 +44,12 @@
                     </fieldset>
                 {% endif %}
                 <div class="mng-card">
-                    {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
+                    {{ form_row(form.name, {label: 'league_ranking.form.any_name', row_attr: {class: 'mb-3'}}) }}
                     <fieldset class="mb-3" data-league-new-season>
                         <legend class="form-label required">{{ 'league_manage.form.category'|trans }}</legend>
                         {{ include('league_manage/_category_options.html.twig', {field: form.category}, with_context: false) }}
                     </fieldset>
-                    {{ form_row(form.home, {row_attr: {class: 'mb-3'}}) }}
+                    {{ form_row(form.home, {label: 'league_ranking.form.any_home', help: 'league_ranking.form.any_home_help', row_attr: {class: 'mb-3'}}) }}
                     {{ form_row(form.description, {row_attr: {class: 'mb-0'}}) }}
                 </div>
                 <div class="mng-form-end">

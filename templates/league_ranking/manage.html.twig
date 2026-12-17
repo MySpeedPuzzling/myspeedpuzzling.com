@@ -10,19 +10,21 @@
 
 {% block ranking_content %}
     {% if todo.questions > 0 %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: (todo.waiting > 0 ? 'league_ranking.manage.waiting_title' : 'league_ranking.manage.review_title')|trans({'%count%': todo.waiting > 0 ? todo.waiting : todo.toReview}), text: (todo.waiting > 0 ? 'league_ranking.manage.waiting_text' : 'league_ranking.manage.review_text')|trans, attr: 'data-ranking-waiting="' ~ todo.waiting ~ '"'} %}
+        {% set asks = todo.waiting > 0 ? {key: 'waiting', count: todo.waiting} : (todo.pairs > 0 ? {key: 'pairs', count: todo.pairs} : {key: 'review', count: todo.toReview}) %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: ('league_ranking.manage.' ~ asks.key ~ '_title')|trans({'%count%': asks.count}), text: ('league_ranking.manage.' ~ asks.key ~ '_text')|trans, attr: 'data-ranking-waiting="' ~ todo.waiting ~ '"'} %}
             {% block actions %}<a href="{{ path('ranking_who', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_ranking.tabs.who'|trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
 
-    {% if todo.importedLines > 0 and not public_head.ranking.importedNamesPublic %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'info', title: 'league_ranking.manage.names_title'|trans, text: 'league_ranking.manage.names_text'|trans, attr: 'data-ranking-names-hidden'} %}
-            {% block actions %}
-                <form method="post" action="{{ path('ranking_names_public', {leagueId: league_id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                    <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.manage.names_yes'|trans }}</button>
-                </form>
-            {% endblock %}
+    {% if todo.twice > 0 %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_ranking.twice.title'|trans({'%count%': todo.twice}), text: 'league_ranking.twice.text'|trans, attr: 'data-ranking-twice="' ~ todo.twice ~ '"'} %}
+            {% block actions %}<a href="{{ path('ranking_import', {leagueId: league_id}) }}#twice" class="btn btn-primary">{{ 'league_ranking.twice.look'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if todo.hiddenLists > 0 %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'info', title: 'league_ranking.manage.names_title'|trans({'%count%': todo.hiddenLists}), text: 'league_ranking.manage.names_text'|trans, attr: 'data-ranking-names-hidden'} %}
+            {% block actions %}<a href="{{ path('ranking_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_ranking.manage.the_lists'|trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
 
@@ -58,7 +60,7 @@
 
         <section class="mng-section" data-ranking-top>
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.manage.table'|trans, help: 'league_ranking.manage.ranked'|trans({'%ranked%': view.ranked|length, '%not_ranked%': view.notRanked|length})}, with_context: false) }}
-            {{ include('league_ranking/_top.html.twig', {people: (view.ranked is empty ? view.notRanked : view.ranked)|slice(0, 10), league_id: league_id}, with_context: false) }}
+            {{ include('league_ranking/_top.html.twig', {people: (view.ranked is empty ? view.notRanked : view.ranked)|slice(0, 10), league_id: league_id, words: view.rules.words}, with_context: false) }}
             {% if view.ranked|length + view.notRanked|length > 10 %}<p class="mt-2 mb-0"><a href="{{ path('ranking_people', {leagueId: league_id}) }}">{{ 'league_ranking.manage.all_people'|trans }}</a></p>{% endif %}
         </section>
     {% endif %}

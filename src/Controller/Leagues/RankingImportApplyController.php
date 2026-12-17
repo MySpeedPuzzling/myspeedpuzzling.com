@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\RankingListsChanged;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingImportDraft;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
@@ -50,26 +51,33 @@ final class RankingImportApplyController extends RankingController
         }
 
         $preview = $draft['preview'];
-        $lines = $preview?->lines() ?? [];
 
-        // Nothing to add, or what it replaces is not what the page said - the preview shows how it stands now
-        if ($preview === null || $lines === [] || $request->request->getString('replaces') !== ($preview->replaces?->id->toString() ?? '')) {
+        // Nothing to add, or the lists are not the ones the page was about - the preview shows how it stands now
+        if ($preview === null || $preview->canBeApplied() === false || $request->request->getString('replaces') !== ($preview->replaces?->import->id->toString() ?? '')) {
             return $this->to('ranking_import_preview', $leagueId, ['token' => $token]);
         }
 
-        $this->change(new ImportRankingPoints(
-            $leagueId,
-            $preview->replaces?->id->toString() ?? $draft['import_id'],
-            $preview->replaces !== null,
-            $draft['file_name'],
-            $lines,
-            $request->request->getBoolean('names_may_be_shown'),
-            $this->retrieveLoggedUserProfile->getProfile()?->playerId,
-        ), $leagueId, null);
+        try {
+            $this->change(new ImportRankingPoints(
+                $leagueId,
+                $preview->replaces?->import->id->toString() ?? $draft['import_id'],
+                $preview->replaces !== null,
+                $draft['file_name'],
+                array_values($preview->lines),
+                $request->request->getBoolean('names_may_be_shown'),
+                $this->retrieveLoggedUserProfile->getProfile()?->playerId,
+                $request->request->getString('seen'),
+            ), $leagueId, null);
+        } catch (RankingListsChanged) {
+            $this->addFlash('warning', $this->translator->trans('league_ranking.errors.lists_changed'));
+
+            return $this->to('ranking_import_preview', $leagueId, ['token' => $token]);
+        }
+
         $scope = ParticipantImportStash::leagueScope($leagueId);
         $this->stash->markApplied($token, $scope);
         $this->stash->discard($token, $scope);
-        $this->addFlash('success', $this->translator->trans('league_ranking.flash.imported', ['%count%' => count($lines)]));
+        $this->addFlash('success', $this->translator->trans('league_ranking.flash.imported', ['%count%' => count($preview->lines)]));
 
         return $this->to('ranking_manage', $leagueId);
     }

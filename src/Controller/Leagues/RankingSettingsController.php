@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
 use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Query\GetRankingRounds;
+use SpeedPuzzling\Web\Query\GetRankingToDo;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingRound;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
@@ -25,6 +26,8 @@ use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRuleBook;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingSettingsPreviewer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +44,7 @@ final class RankingSettingsController extends RankingController
         private readonly GetLeagueHomeChoices $getLeagueHomeChoices,
         private readonly GetLeaguePublicHead $getLeaguePublicHead,
         private readonly GetRankingRounds $getRankingRounds,
+        private readonly GetRankingToDo $getRankingToDo,
         private readonly RankingRuleBook $ruleBook,
         private readonly RankingRulesInWords $rulesInWords,
         private readonly RankingSettingsPreviewer $previewer,
@@ -85,7 +89,8 @@ final class RankingSettingsController extends RankingController
         ]);
         $form->handleRequest($request);
         $preview = null;
-        $words = $this->rulesInWords->of($stored);
+        $todo = $this->getRankingToDo->of($league->id->toString());
+        $words = $this->rulesInWords->of($stored, $todo->importedLines > 0, $todo->rounds > 0);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $leftOut = $this->leftOut($league, $rounds, $data->rounds);
@@ -97,7 +102,7 @@ final class RankingSettingsController extends RankingController
                     $head = $this->getLeaguePublicHead->byId($league->id->toString());
                     assert($head->ranking !== null);
                     $preview = $this->previewer->of($league, $rules, $leftOut, $this->rankingReader->today($head->ranking));
-                    $words = $this->rulesInWords->of($rules);
+                    $words = $this->rulesInWords->of($rules, $todo->importedLines > 0, $todo->rounds > 0);
                 } else {
                     $slug = trim((string) $data->slug);
                     $this->change(new EditRanking($leagueId, $data->name ?? '', $data->description, $rules, $leftOut, $slug !== '' ? $slug : null), $leagueId, null);
@@ -118,15 +123,15 @@ final class RankingSettingsController extends RankingController
                     return $this->to('ranking_settings', $leagueId);
                 }
             } catch (LeagueSlugTaken) {
-                $form->get('slug')->addError(new FormError($this->translator->trans('league_manage.errors.slug_taken')));
+                $form->get('slug')->addError(new FormError($this->translator->trans('league_ranking.errors.slug_taken')));
             } catch (LeagueInputRefused $refused) {
                 $field = $form->has($refused->field) ? $form->get($refused->field) : $form;
                 $field->addError(new FormError($this->translator->trans('league_manage.errors.' . $refused->reason)));
             } catch (InvalidLeagueRules $refused) {
-                $this->fieldOf($form, $refused->field, $data)->addError(new FormError($this->translator->trans('league_ranking.errors.rule')));
+                $this->fieldOf($form, $refused->field, $data)->addError(new FormError($this->whatWorks($refused->field, $data)));
             } catch (LeagueAccessDenied | LeagueHomeInvalid) {
                 // The rest is saved already - only the move was refused
-                $form->get('home')->addError(new FormError($this->translator->trans('league_manage.form.home_move_refused')));
+                $form->get('home')->addError(new FormError($this->translator->trans('league_ranking.form.home_move_refused')));
             }
         }
 
@@ -136,6 +141,8 @@ final class RankingSettingsController extends RankingController
             'rounds' => $rounds,
             'words' => $words,
             'preview' => $preview,
+            'preview_words' => $this->ruleBook->resolve($preview !== null ? $data->rules() : $stored)->words(),
+            'imports' => $this->rankings->imports($league),
         ], $form->isSubmitted() && ($preview !== null || $form->isValid() === false) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
@@ -161,6 +168,24 @@ final class RankingSettingsController extends RankingController
         }
 
         return $leftOut;
+    }
+
+    /**
+     * "Choose a number from 1 to 120" - of the number that was refused, when it has such limits.
+     */
+    private function whatWorks(string $field, RankingSettingsFormData $data): string
+    {
+        [$family, $name] = [...explode('.', $field, 2), ''];
+        $rule = match ($family) {
+            RankingRules::SCORING => $this->ruleBook->scorings()[$data->scoring ?? ''] ?? null,
+            RankingRules::PERIOD => $this->ruleBook->periods()[$data->period ?? ''] ?? null,
+            default => null,
+        };
+        $param = array_find($rule?->paramsSchema() ?? [], static fn (LeagueRuleParam $param): bool => $param->name === $name);
+
+        return $param !== null && $param->max > $param->min
+            ? $this->translator->trans('league_ranking.errors.rule_range', ['%min%' => $param->min, '%max%' => $param->max])
+            : $this->translator->trans('league_ranking.errors.rule');
     }
 
     /**

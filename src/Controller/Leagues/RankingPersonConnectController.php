@@ -6,23 +6,19 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\RankingAccountTaken;
 use SpeedPuzzling\Web\Exceptions\RankingPeopleNotOne;
 use SpeedPuzzling\Web\Message\ConnectRankingPerson;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The person's MySpeedPuzzling account, by its code. Somebody else of the ranking may have it already - then both are one.
+ * The person's MySpeedPuzzling account, by its code. Somebody else of the ranking may have it already -
+ * then the page says who, and the organiser decides whether the two are one.
  */
 final class RankingPersonConnectController extends RankingController
 {
-    public function __construct(
-        private readonly PlayerRepository $playerRepository,
-    ) {
-    }
-
     #[Route(
         path: [
             'cs' => '/sprava-zebricku/{leagueId}/lide/{personId}/propojit',
@@ -38,14 +34,13 @@ final class RankingPersonConnectController extends RankingController
     )]
     public function __invoke(Request $request, string $leagueId, string $personId): Response
     {
-        $league = $this->posted($request, $leagueId);
+        $this->posted($request, $leagueId);
         $code = strtoupper(ltrim(trim($request->request->getString('code')), '#'));
 
         try {
             $this->change(new ConnectRankingPerson($leagueId, $personId, $code), $leagueId, 'league_ranking.flash.connected');
-            $theirs = $this->rankings->personOfPlayer($league, $this->playerRepository->getByCode($code));
-
-            return $this->to('ranking_person', $leagueId, ['personId' => $theirs?->id->toString() ?? $personId]);
+        } catch (RankingAccountTaken $taken) {
+            return $this->to('ranking_person', $leagueId, ['personId' => $personId, 'taken' => $taken->personId]);
         } catch (PlayerNotFound) {
             $this->addFlash('warning', $this->translator->trans('league_ranking.errors.unknown_code', ['%code%' => mb_substr($code, 0, 20)]));
         } catch (RankingPeopleNotOne $refused) {

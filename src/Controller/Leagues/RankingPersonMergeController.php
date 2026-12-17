@@ -31,14 +31,15 @@ final class RankingPersonMergeController extends RankingController
     )]
     public function __invoke(Request $request, string $leagueId, string $personId): Response
     {
-        $this->posted($request, $leagueId);
+        $league = $this->posted($request, $leagueId);
+        $otherId = $request->request->getString('other');
 
         try {
-            $this->change(new MergeRankingPeople($leagueId, $personId, $request->request->getString('other')), $leagueId, 'league_ranking.flash.merged');
+            $this->change(new MergeRankingPeople($leagueId, $personId, $otherId), $leagueId, 'league_ranking.flash.merged');
         } catch (RankingPeopleNotOne $refused) {
             $this->addFlash('warning', $this->translator->trans('league_ranking.errors.' . $refused->reason));
         }
 
-        return $this->to('ranking_person', $leagueId, ['personId' => $personId]);
+        return $request->request->getBoolean('to_who') ? $this->to('ranking_who', $leagueId) : $this->toPerson($league, $personId, $otherId);
     }
 }

@@ -6,20 +6,21 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\RankingSettingsFormData;
-use SpeedPuzzling\Web\Results\League\Ranking\RankingRound;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingRound;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRuleBook;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
@@ -50,7 +51,7 @@ final class RankingSettingsFormType extends AbstractType
 
         $builder->add('name', TextType::class, [
             'label' => 'league_ranking.form.name',
-            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.name_required')), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [new NotBlank(message: $this->translator->trans('league_ranking.form.name_required')), new Length(max: League::NAME_MAX_LENGTH)],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH],
         ]);
         $builder->add('slug', TextType::class, [
@@ -66,7 +67,7 @@ final class RankingSettingsFormType extends AbstractType
             'attr' => ['rows' => 3, 'maxlength' => League::DESCRIPTION_MAX_LENGTH],
         ]);
         $builder->add('home', ChoiceType::class, [
-            'label' => 'league_manage.form.home',
+            'label' => 'league_ranking.form.home',
             'help' => 'league_ranking.form.home_help',
             'choices' => array_column(array_map(static fn (LeagueHomeChoice $home): array => [$home->value(), $home->value()], $homes), 0, 1),
             'choice_label' => static function (string $value) use ($homes): string {
@@ -79,10 +80,16 @@ final class RankingSettingsFormType extends AbstractType
                 return $value;
             },
             'choice_translation_domain' => false,
-            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.home_required'))],
+            'constraints' => [new NotBlank(message: $this->translator->trans('league_ranking.form.home_required'))],
         ]);
         self::family($builder, 'scoring', $this->ruleBook->scorings());
         self::family($builder, 'period', $this->ruleBook->periods());
+        $builder->add('eventCounts', EnumType::class, [
+            'class' => RankingEventCounts::class,
+            'expanded' => true,
+            'label' => 'league_ranking.form.event_counts',
+            'choice_label' => static fn (RankingEventCounts $counts): string => 'league_ranking.form.event_counts_choice.' . $counts->value,
+        ]);
         $builder->add('best', IntegerType::class, [
             'required' => false,
             'label' => 'league_ranking.form.best',

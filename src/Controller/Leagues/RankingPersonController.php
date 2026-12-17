@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingMatch;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -35,7 +36,7 @@ final class RankingPersonController extends RankingController
         requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT, 'personId' => FirstTryConflictsController::ID_REQUIREMENT],
         methods: ['GET'],
     )]
-    public function __invoke(string $leagueId, string $personId): Response
+    public function __invoke(Request $request, string $leagueId, string $personId): Response
     {
         $league = $this->editable($leagueId);
         $person = $this->rankings->person($league, $personId);
@@ -44,11 +45,17 @@ final class RankingPersonController extends RankingController
         $lines = $this->rankingReader->lines($head->id, $head->ranking, $person->id->toString(), asOrganiser: true);
         $view = $this->rankingReader->view($head->id, $head->ranking, null, asOrganiser: true);
 
+        $takenBy = $request->query->getString('taken');
+        $takenBy = $takenBy !== '' && $person->player === null ? $this->rankings->people($league)[$takenBy] ?? null : null;
+
         return $this->page('person.html.twig', $league, [
             'person' => $person,
+            // Whose the account is that the organiser wanted to connect here
+            'taken_by' => $takenBy?->player !== null ? $takenBy : null,
+            'taken_by_row' => $takenBy !== null ? $view->find($takenBy->id->toString()) : null,
             'in_table' => $view->find($person->id->toString()),
             'lines' => $lines,
-            'best_n' => $view->rules->bestN(),
+            'rules' => $view->rules,
             'by_name' => count(array_filter($lines, static fn ($line): bool => $line->match === RankingMatch::Name)),
             'imported' => count(array_filter($lines, static fn ($line): bool => $line->imported)),
         ]);

@@ -3,7 +3,8 @@
 {#
     One person of the ranking for its organiser (RankingPersonController): where each line came from and how it got to this
     person, taking lines apart, the shown name, the account. The same rows as on the public page (league/ranking/_lines).
-    Variables: person (LeagueRankingPerson), in_table (RankingPersonView|null), lines, best_n, by_name, imported (counts).
+    Variables: person (LeagueRankingPerson), in_table (RankingPersonView|null), lines, rules, taken_by + taken_by_row (who has
+    the account that was to be connected here, or null), by_name, imported (counts).
 #}
 
 {% set name = in_table ? in_table.name : (person.shownName ?? person.name) %}
@@ -14,9 +15,23 @@
 {% block ranking_content %}
     {% set person_id = person.id.toString %}
     <section class="mng-section" data-ranking-person-manage>
-        {% embed 'organizer/_section_head.html.twig' with {title: name, help: in_table is null ? 'league_ranking.people.not_in_period'|trans : (in_table.row.place is not null ? 'league_ranking.person.ranked'|trans({'%place%': in_table.row.place}) : 'league_ranking.row.has'|trans({'%count%': in_table.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': in_table.row.toGo}))} %}
+        {% embed 'organizer/_section_head.html.twig' with {title: name, help: in_table is null ? 'league_ranking.people.not_in_period'|trans : (in_table.row.place is not null ? 'league_ranking.person.ranked'|trans({'%place%': in_table.row.place}) : (rules.words ~ 'row.has')|trans({'%count%': in_table.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': in_table.row.toGo}))} %}
             {% block actions %}<a href="{{ path('ranking_people', {leagueId: league_id, merge: person_id}) }}" class="btn btn-outline-secondary" data-ranking-merge>{{ 'league_ranking.person.is_also'|trans }}</a>{% endblock %}
         {% endembed %}
+
+        {% if taken_by %}
+            {% set taken_name = taken_by_row ? taken_by_row.name : (taken_by.shownName ?? taken_by.name) %}
+            {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_ranking.person.taken_title'|trans({'%name%': taken_name}), text: 'league_ranking.person.taken_text'|trans({'%name%': name, '%other%': taken_name}), attr: 'data-ranking-account-taken'} %}
+                {% block actions %}
+                    <form method="post" action="{{ path('ranking_person_merge', {leagueId: league_id, personId: person_id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                        <input type="hidden" name="other" value="{{ taken_by.id }}">
+                        <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.taken_merge'|trans }}</button>
+                    </form>
+                    <a href="{{ path('ranking_person', {leagueId: league_id, personId: taken_by.id}) }}" class="mng-quiet">{{ 'league_ranking.person.taken_look'|trans({'%name%': taken_name}) }}</a>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
 
         {% if by_name > 0 and lines|length > 1 %}
             {% embed 'organizer/_notice.html.twig' with {tone: 'info', title: 'league_ranking.person.by_name_title'|trans({'%count%': by_name}), text: 'league_ranking.person.by_name_text'|trans, attr: 'data-ranking-by-name'} %}
@@ -31,7 +46,7 @@
 
         <form method="post" action="{{ path('ranking_person_split', {leagueId: league_id, personId: person_id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-            <div class="rk-rows rk-rows--lines">{{ include('league/ranking/_lines.html.twig', {lines: lines, best_n: best_n, organiser: true}, with_context: false) }}</div>
+            <div class="rk-rows rk-rows--lines">{{ include('league/ranking/_lines.html.twig', {lines: lines, rules: rules, organiser: true}, with_context: false) }}</div>
             {% if lines|length > 1 %}
                 <p class="mng-section-help mt-2 mb-2">{{ 'league_ranking.person.split_help'|trans }}</p>
                 <button type="submit" class="btn btn-outline-secondary" data-ranking-split>{{ 'league_ranking.person.split'|trans }}</button>

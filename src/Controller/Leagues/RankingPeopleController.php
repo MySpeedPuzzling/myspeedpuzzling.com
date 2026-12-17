@@ -50,7 +50,7 @@ final class RankingPeopleController extends RankingController
         $merge = $mergeId !== '' ? $this->rankings->person($league, $mergeId) : null;
         $query = trim($request->query->getString('q'));
         $wanted = SearchText::fold($query);
-        $everybody = $this->getRankingTable->people($head->id, withImported: true);
+        $everybody = $this->getRankingTable->people($head->id, asOrganiser: true);
         $view = $this->rankingReader->viewOf($everybody, $head->ranking, null, asGuest: false, asOrganiser: true);
         $people = [];
 

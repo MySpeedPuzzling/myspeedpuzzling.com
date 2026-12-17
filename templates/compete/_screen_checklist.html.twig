@@ -30,7 +30,7 @@
     {# Who sees the camera (venue.md §2.2, §7): with live video every device in the round's video room can receive the
        puzzle camera - our pages only choose what they show, so the page never promises "only the hosts" #}
     {%~ if video is defined and video is not null %}
-    <p class="compete-intro small" data-camera-only>{{ 'compete.checklist.camera_seen'|trans }}</p>
+    <p class="compete-camera-seen compete-intro small" data-camera-only>{{ 'compete.checklist.camera_seen'|trans }}</p>
     {%~ endif %}
     {# The result and its finish photo go to the profile (venue.md §8) - rendered once the round does it (`result_to_profile`) #}
     {%~ if result_to_profile|default(false) %}

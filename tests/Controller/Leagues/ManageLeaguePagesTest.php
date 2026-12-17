@@ -663,7 +663,46 @@ SQL,
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $page->filter('[data-league-week-round] details[open]'));
         self::assertCount(1, $page->filter(sprintf('[data-league-week-round="%s"] details[open] [data-league-week-round-error]', $roundId)));
-        self::assertSelectorExists('[data-organizer-edit-form-dirty-value="true"]');
+        self::assertSelectorExists('[data-organizer-edit-form-refused-value="true"]');
+    }
+
+    public function testAddingWithoutANightIsRefusedInItsPanelAndKeepsTheRest(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $form['weeks[1][add][place]'] = 'Corner Café';
+        $values = $form->getPhpValues();
+        self::assertIsArray($values['weeks']);
+        self::assertIsArray($values['weeks'][1]);
+        self::assertIsArray($values['weeks'][1]['add']);
+        $values['weeks'][1]['add']['go'] = '1';
+        $page = $this->browser->request('POST', self::PAIRS . '/weeks', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        $panel = $page->filter('[data-league-week-add][open]');
+        self::assertCount(1, $panel);
+        self::assertCount(1, $panel->filter('[data-league-week-add-error]'));
+        self::assertSame('Corner Café', $panel->filter('[data-league-week-add-place]')->attr('value'));
+        self::assertSame($panel->attr('id'), $page->filter('[data-league-manage]')->attr('data-organizer-landing-target-value'));
+    }
+
+    public function testANightIsOfferedOnceWithTheWeekItIsIn(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+
+        $options = $page->filter('select[name="weeks[1][add][roundId]"] option')->each(static fn (Crawler $option): string => $option->text());
+        self::assertNotEmpty($options);
+        self::assertStringContainsString('already in Week 1', implode(' ', $options));
+        self::assertStringContainsString('already in', $options[count($options) - 1]);
+        // A new night is created in the league's category, and the way leads back to this panel
+        $create = (string) $page->filter('[data-league-week-add] [data-league-make-up-add-night]')->first()->attr('href');
+        self::assertStringContainsString('category=duo', $create);
+        self::assertStringContainsString('return=', $create);
+        $form = $this->browser->request('GET', $create);
+        self::assertSelectorExists('select[name$="[category]"] option[value="duo"][selected], input[name$="[category]"][value="duo"][checked]');
+        self::assertCount(1, $form->filter('.web-back a[href*="/weeks"]'));
     }
 
     public function testAPublishedLeagueUnderAHiddenHomeSaysItIsNotPublicYet(): void

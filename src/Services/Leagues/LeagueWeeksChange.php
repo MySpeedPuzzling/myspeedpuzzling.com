@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use SpeedPuzzling\Web\Entity\LeagueWeekRound;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
+use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * What a save of the weeks page did, in words ("Tue, 15 Dec is now in Week 4.") and where on the page it is - the
+ * organiser lands there (docs/features/organizer-pages.md "After a save"). Several things at once: "Weeks saved.", at the
+ * first of them.
+ *
+ * @phpstan-import-type PostedWeek from LeagueWeekRows
+ */
+readonly final class LeagueWeeksChange
+{
+    public function __construct(
+        private EventsPageDates $eventsPageDates,
+        private TranslatorInterface $translator,
+    ) {
+    }
+
+    /**
+     * @param list<PostedWeek> $before
+     * @param list<PostedWeek> $after
+     * @param list<LeagueWeekRound> $weekRounds the nights before and after
+     * @param array<string, string> $renames the place's name before => after (empty: no place was renamed)
+     *
+     * @return array{message: string, target: string}
+     */
+    public function of(array $before, array $after, array $weekRounds, array $renames): array
+    {
+        $labels = [];
+
+        foreach ($weekRounds as $weekRound) {
+            $labels[$weekRound->round->id->toString()] ??= $this->labelOf($weekRound);
+        }
+
+        $changes = [];
+        $weeksBefore = self::byId($before);
+        $weeksAfter = self::byId($after);
+
+        foreach (array_diff_key($weeksAfter, $weeksBefore) as $addedId => $week) {
+            $changes[] = ['week_added', ['%week%' => $this->nameOf($week)], 'week-' . $addedId];
+        }
+
+        foreach (array_diff_key($weeksBefore, $weeksAfter) as $week) {
+            $changes[] = ['week_removed', ['%week%' => $this->nameOf($week)], self::weekAt($after, $week['number'])];
+        }
+
+        $nightsBefore = self::nights($weeksBefore, $renames);
+        $nightsAfter = self::nights($weeksAfter, []);
+
+        foreach ($nightsAfter as $roundId => $night) {
+            $was = $nightsBefore[$roundId] ?? null;
+
+            if ($was !== null && $was === $night) {
+                continue;
+            }
+
+            $moved = $was === null || $was['weeks'] !== $night['weeks'];
+            $changes[] = [
+                $moved ? 'night_in_week' : 'night_saved',
+                ['%night%' => $labels[$roundId] ?? '', '%week%' => implode(', ', array_map(fn (string $id): string => $this->nameOf($weeksAfter[$id]), $night['weeks']))],
+                LeagueWeekRows::anchor($roundId),
+            ];
+        }
+
+        foreach (array_diff_key($nightsBefore, $nightsAfter) as $roundId => $night) {
+            $left = array_values(array_filter($night['weeks'], static fn (string $id): bool => isset($weeksAfter[$id])));
+
+            // Gone with its week: the week says it
+            if ($left !== []) {
+                $changes[] = ['night_removed', ['%night%' => $labels[$roundId] ?? ''], 'week-' . $left[0]];
+            }
+        }
+
+        foreach (array_intersect_key($weeksAfter, $weeksBefore) as $id => $week) {
+            if ([$week['name'], $week['startsOn'], $week['counts']] !== [$weeksBefore[$id]['name'], $weeksBefore[$id]['startsOn'], $weeksBefore[$id]['counts']]) {
+                $changes[] = ['week_saved', ['%week%' => $this->nameOf($week)], 'week-' . $id];
+            }
+        }
+
+        $orderBefore = array_keys(array_intersect_key($weeksBefore, $weeksAfter));
+        $orderAfter = array_keys(array_intersect_key($weeksAfter, $weeksBefore));
+
+        if ($orderBefore !== $orderAfter) {
+            $first = array_keys(array_diff_assoc($orderAfter, $orderBefore))[0];
+            $changes[] = ['order_saved', [], 'week-' . $orderAfter[$first]];
+        }
+
+        foreach ($renames as $to) {
+            $changes[] = ['place_renamed', ['%place%' => $to], 'places'];
+        }
+
+        if (count($changes) === 1) {
+            [$key, $parameters, $target] = $changes[0];
+
+            return ['message' => $this->translator->trans('league_manage.weeks.done.' . $key, $parameters), 'target' => $target];
+        }
+
+        return ['message' => $this->translator->trans('league_manage.weeks.saved'), 'target' => $changes[0][2] ?? ''];
+    }
+
+    /**
+     * "Tue, 15 Dec, Old Mill Taproom" - how a message names a night
+     */
+    public function labelOf(LeagueWeekRound $weekRound): string
+    {
+        $day = $weekRound->round->startsAt->setTimezone(new DateTimeZone($weekRound->round->displayTimezone()))->format('Y-m-d');
+
+        return implode(', ', array_filter([
+            $this->eventsPageDates->format(new DateTimeImmutable($day, new DateTimeZone('UTC')), 'MMMEd'),
+            $weekRound->place ?? '',
+        ], static fn (string $part): bool => $part !== ''));
+    }
+
+    public function labelOfNew(LeagueNight $night): string
+    {
+        return $this->eventsPageDates->format($night->day, 'MMMEd') . ', ' . ($night->ownName !== '' ? $night->ownName : $night->competitionName);
+    }
+
+    /**
+     * "Week 2" - the weeks a night is in; '' when none
+     *
+     * @param list<PostedWeek> $weeks
+     */
+    public function weeksOf(string $roundId, array $weeks): string
+    {
+        return implode(', ', array_map(
+            $this->nameOf(...),
+            array_values(array_filter(self::byId($weeks), static fn (array $week): bool => in_array($roundId, array_column($week['rounds'], 'roundId'), true))),
+        ));
+    }
+
+    /**
+     * @param array{name: string, number: int, ...} $week
+     */
+    private function nameOf(array $week): string
+    {
+        return $week['name'] !== '' ? $week['name'] : $this->translator->trans('league_manage.week_label', ['%n%' => $week['number']]);
+    }
+
+    /**
+     * @param list<PostedWeek> $weeks
+     *
+     * @return array<string, array{id: string, name: string, startsOn: string, counts: bool, rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}>, number: int}>
+     */
+    private static function byId(array $weeks): array
+    {
+        $byId = [];
+
+        foreach ($weeks as $index => $week) {
+            $byId[$week['id']] = [...$week, 'number' => $index + 1];
+        }
+
+        return $byId;
+    }
+
+    /**
+     * @param list<PostedWeek> $weeks
+     */
+    private static function weekAt(array $weeks, int $number): string
+    {
+        $week = $weeks[$number - 1] ?? $weeks[count($weeks) - 1] ?? null;
+
+        return $week !== null ? 'week-' . $week['id'] : '';
+    }
+
+    /**
+     * @param array<string, array{rounds: list<array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}>, ...}> $weeks
+     * @param array<string, string> $renames a renamed place is no change of its nights
+     *
+     * @return array<string, array{weeks: list<string>, choices: list<string>}>
+     */
+    private static function nights(array $weeks, array $renames): array
+    {
+        $nights = [];
+
+        foreach ($weeks as $weekId => $week) {
+            foreach ($week['rounds'] as $round) {
+                $place = $renames[LeaguePlaceName::key($round['place'])] ?? $round['place'];
+                $nights[$round['roundId']]['weeks'][$weekId] = $weekId;
+                $nights[$round['roundId']]['choices'][] = implode('|', [$round['divisionId'] ?? '', $round['makeUp'] ? '1' : '0', LeaguePlaceName::key($place), $round['sideId'] ?? '']);
+            }
+        }
+
+        return array_map(static function (array $night): array {
+            sort($night['choices']);
+
+            return ['weeks' => array_values($night['weeks']), 'choices' => $night['choices']];
+        }, $nights);
+    }
+}

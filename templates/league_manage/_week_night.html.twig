@@ -2,21 +2,29 @@
     A night of a week on the weeks page: the day, where, for whom, how many results are in, "Enter times", and its
     choices behind "Edit". A night shared by several divisions is ONE row (LeagueWeekRows). Variables: name (the field
     prefix), night (LeagueWeekRows night), fact (LeagueNight|null - null for a night that no longer exists), week_index,
-    weeks, divisions, sides, places, many_events, league, unsaved (the save of what stands here was refused).
+    weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
+    night), is_main (the ONE night of the page with the solid button).
 #}
 {% set league_id = league.id.toString %}
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
-{% set title = fact ? (fact.ownName ?: (night.place ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
+{# The place it is played at now; its own name stands in the facts when it says more #}
+{% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
+{% set full_name = title ~ (fact ? ', ' ~ fact.day|events_date('MMMEd')) %}
 {% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
-<li class="mng-row mng-row--editable" data-league-week-round="{{ night.roundId }}"{% if night.open %} id="unsaved-night"{% endif %}>
+{# Nothing to do there now: to come, or published #}
+{% set works = fact and fact.mayEdit and night.saved %}
+{% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
+{% set enter_times_url = works ? path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) : null %}
+<li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
     <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
-    {% if fact %}{{ include('organizer/_day.html.twig', {day: fact.day}, with_context: false) }}{% endif %}
+    {% if fact %}{{ include('organizer/_day.html.twig', {day: fact.day, today: fact.today}, with_context: false) }}{% endif %}
 
     <div class="mng-row-main">
         <div class="mng-row-title">{{ title }}
-            {% if division_names is not empty or night.makeUp %}
+            {% if division_names is not empty or night.makeUp or not night.saved %}
                 <span class="mng-pills">
+                    {% if not night.saved %}<span class="mng-pill mng-pill--draft" data-league-night-not-saved>{{ 'organizer.not_saved_pill'|trans }}</span>{% endif %}
                     {% for division_name in division_names %}<span class="mng-pill">{{ division_name }}</span>{% endfor %}
                     {% if night.makeUp %}<span class="mng-pill mng-pill--info">{{ 'league_manage.weeks.make_up'|trans }}</span>{% endif %}
                 </span>
@@ -24,7 +32,7 @@
         </div>
         <ul class="mng-facts mng-facts--small">
             {% if fact and fact.time %}<li>{{ event_time_parts(fact.time).time }}</li>{% endif %}
-            {% if night.place is not empty and night.place != title %}<li>{{ night.place }}</li>{% endif %}
+            {% if fact and fact.ownName is not empty and fact.ownName != title %}<li>{{ fact.ownName }}</li>{% endif %}
             {% if fact and many_events and fact.competitionName != title %}<li>{{ fact.competitionName }}</li>{% endif %}
             {% for side in side_names %}<li>{{ side }}</li>{% endfor %}
             {% if fact and fact.puzzlesCount > 0 %}
@@ -42,21 +50,28 @@
                     {% endif -%}
                 </li>
             {% endif %}
+            {% if quiet %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
         </ul>
     </div>
 
-    {% if fact and fact.mayEdit %}
-        <div class="mng-row-aside mng-row-work">
-            {{ include('league_manage/_night_state.html.twig', {night: fact}, with_context: false) }}
-            <a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn {{ fact.state.value in ['to_enter', 'partly'] ? 'btn-primary' : 'btn-outline-secondary' }}" data-turbo="false" data-league-enter-times="{{ night.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
-            {# Every time is in: what is left is publishing them, and that is done on the Results desk #}
-            {% if fact.state.value == 'entered' %}<a href="{{ path('results_desk', {roundId: night.roundId}) }}" class="btn btn-primary" data-league-results-desk="{{ night.roundId }}">{{ 'live_results.results_desk'|trans }}</a>{% endif %}
+    {% if works %}
+        <div class="mng-row-work{{ quiet ? ' mng-row-work--quiet' }}">
+            <div>{{ include('league_manage/_night_state.html.twig', {night: fact}, with_context: false) }}</div>
+            <div class="mng-row-actions">
+                {# Every time is in: what is left is publishing them, and that is done on the Results desk #}
+                {% set to_publish = fact.state.value == 'entered' %}
+                {% set weight = is_main ? 'btn btn-primary' : 'btn btn-outline-primary' %}
+                <a href="{{ enter_times_url }}" class="{{ quiet or to_publish ? 'mng-quiet' : weight }}" data-turbo="false" data-league-enter-times="{{ night.roundId }}">{{ 'league_manage.enter_times'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>
+                {% if to_publish %}<a href="{{ path('results_desk', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="{{ weight }}" data-league-results-desk="{{ night.roundId }}">{{ 'league_manage.night.publish_in_desk'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>{% endif %}
+            </div>
         </div>
     {% endif %}
 
-    <details class="mng-edit" data-organizer-edit-form-panel{{ night.open ? ' open' }}>
-        {{ include('organizer/_edit_summary.html.twig', {of: title ~ (fact ? ', ' ~ fact.day|events_date('MMMEd'))}, with_context: false) }}
+    <details class="mng-edit" data-organizer-edit-form-panel{{ night.open ? ' open' }}{% if night.open %} id="{{ night.anchor }}-edit"{% endif %}>
+        {{ include('organizer/_edit_summary.html.twig', {of: full_name}, with_context: false) }}
         <div class="mng-edit-panel">
+            {% if error %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
+            {% if quiet %}<a href="{{ enter_times_url }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
             <div class="mng-fields">
                 {% if divisions is not empty %}
                     <fieldset class="mng-field--wide" data-league-week-round-divisions>
@@ -67,7 +82,6 @@
                                 <label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ name }}[divisionIds][]" value="{{ division.id.toString }}"{{ division.id.toString|lower in night.divisionIds ? ' checked' }}>{{ division.name }}</label>
                             {% endfor %}
                         </div>
-                        {% if unsaved and night.divisionIds is empty %}<p class="mng-field-error" data-league-week-round-error>{{ 'league_manage.errors.division_required'|trans }}</p>{% endif %}
                     </fieldset>
                 {% endif %}
                 {# Where the night is played - one of its event's places (renamed under "Places", never split here) - and which side plays there #}
@@ -82,6 +96,7 @@
                                 <option value="{{ night.place }}" selected>{{ night.place }}</option>
                             {% endif %}
                         </select>
+                        <span class="form-text d-block">{{ 'league_manage.weeks.place_new_hint'|trans }}</span>
                     </label>
                 {% endif %}
                 {% if sides is not empty %}
@@ -113,7 +128,7 @@
                 <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
                 <div class="mng-edit-rare">
                     <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
-                        data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': title ~ (fact ? ', ' ~ fact.day|events_date('MMMEd'))}) }}"
+                        data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
                         data-mng-confirm-text="{{ 'league_manage.weeks.remove_night_help'|trans }}"
                         data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>
                 </div>

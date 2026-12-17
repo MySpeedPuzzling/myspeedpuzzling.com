@@ -6,16 +6,18 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The weeks page's weeks as it shows them: a night serving several divisions the same way is one row, and after a
- * refused save what differs from the saved season is `open` - the organiser lands at what was typed.
+ * refused save what differs from the saved season is `open` - the organiser lands at what was typed - and a night that is
+ * not in the league yet is not `saved`.
  *
  * @phpstan-type PostedRound array{roundId: string, divisionId: null|string, makeUp: bool, place: string, sideId: null|string}
  * @phpstan-type PostedWeek array{id: string, name: string, startsOn: string, counts: bool, rounds: list<PostedRound>}
- * @phpstan-type WeekNight array{roundId: string, divisionIds: list<string>, makeUp: bool, place: string, sideId: null|string, open: bool}
+ * @phpstan-type WeekNight array{roundId: string, divisionIds: list<string>, makeUp: bool, place: string, sideId: null|string, open: bool, saved: bool, anchor: string}
  * @phpstan-type PageWeek array{id: string, name: string, startsOn: string, counts: bool, open: bool, nights: list<WeekNight>}
  */
 final class LeagueWeekRows
@@ -29,9 +31,15 @@ final class LeagueWeekRows
     public static function of(array $rows, array $savedRows, null|string $refusedRoundId = null): array
     {
         $savedWeeks = [];
+        $savedRoundIds = [];
+        $anchors = [];
 
         foreach ($savedRows as $saved) {
             $savedWeeks[strtolower($saved['id'])] = $saved;
+
+            foreach ($saved['rounds'] as $round) {
+                $savedRoundIds[strtolower($round['roundId'])] = true;
+            }
         }
 
         $weeks = [];
@@ -43,9 +51,14 @@ final class LeagueWeekRows
 
             foreach (self::nights($row['rounds']) as $key => $night) {
                 $before = $savedNights[$key] ?? null;
+                $anchor = self::anchor($night['roundId']);
+                $anchors[$anchor] = ($anchors[$anchor] ?? 0) + 1;
                 $nights[] = [
                     ...$night,
                     'open' => $before === null || self::sorted($before['divisionIds']) !== self::sorted($night['divisionIds']) || strtolower($night['roundId']) === $refusedRoundId,
+                    'saved' => isset($savedRoundIds[$night['roundId']]),
+                    // The first row of a night keeps the plain id
+                    'anchor' => $anchor . ($anchors[$anchor] > 1 ? '-' . $anchors[$anchor] : ''),
                 ];
             }
 
@@ -60,6 +73,40 @@ final class LeagueWeekRows
         }
 
         return $weeks;
+    }
+
+    /**
+     * The page's id of a night - where a link or a save lands
+     */
+    public static function anchor(string $roundId): string
+    {
+        return 'night-' . strtolower($roundId);
+    }
+
+    /**
+     * Nights in the order they are played; at the same time by division, whatever order they came into the week.
+     *
+     * @param list<PageWeek> $weeks
+     * @param array<string, LeagueNight> $nights
+     * @param list<LeagueDivision> $divisions
+     *
+     * @return list<PageWeek>
+     */
+    public static function inOrder(array $weeks, array $nights, array $divisions): array
+    {
+        $order = array_flip(array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $divisions));
+        $keyOf = static fn (array $night): array => [
+            isset($nights[$night['roundId']]) ? $nights[$night['roundId']]->startsAt->getTimestamp() : PHP_INT_MAX,
+            min([PHP_INT_MAX, ...array_map(static fn (string $id): int => $order[$id] ?? PHP_INT_MAX, $night['divisionIds'])]),
+            $night['place'],
+            $night['roundId'],
+        ];
+
+        return array_map(static function (array $week) use ($keyOf): array {
+            usort($week['nights'], static fn (array $a, array $b): int => $keyOf($a) <=> $keyOf($b));
+
+            return $week;
+        }, $weeks);
     }
 
     /**

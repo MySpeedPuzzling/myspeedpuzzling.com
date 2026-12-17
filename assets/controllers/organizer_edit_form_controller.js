@@ -1,50 +1,51 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-
-const SCROLL_KEY = 'organizer-edit-form-scroll';
+import { visit } from '@hotwired/turbo';
+import { LeaveGuard } from '../organizer_leave_guard.js';
 
 /**
- * A long organiser form that is read first and edited on demand (docs/features/organizer-pages.md "Save bar").
- * - `is-dirty` on the form while something differs from what the page came with: the save bar says so and offers Undo
- * - `cancel` puts the fields of its <details> panel back and closes it
+ * A long organiser form that is read first and edited on demand (docs/features/organizer-pages.md "Saving"). One Save at a
+ * time: changes inside one open panel are that panel's own (its Save and Cancel); changes anywhere else, or in several
+ * places, bring the save bar, which names them.
+ * - `is-dirty` on the form while something differs from what the page came with, `has-bar` while the bar is the one to save
+ * - `cancel` puts the fields of its <details> panel back and closes it - as Escape does in a panel nothing was changed in
  * - `move` (param `step` -1 / 1) moves a [data-organizer-edit-form-item] among its siblings and rewrites their order fields
- *   ([data-organizer-edit-form-position]) and numbers ([data-organizer-edit-form-number])
- * - `keepPlace`: a saved page comes back where it was, the message shown as a toast as well
+ *   ([data-organizer-edit-form-position]), numbers ([data-organizer-edit-form-number]) and the placeholders that hold one
+ *   ([data-organizer-edit-form-numbered])
+ * - `undo` puts everything back; after a refused save (`refused`: the typed values came with the page) it loads what is saved
+ * - leaving with something unsaved asks first (LeaveGuard)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
  */
 export default class extends Controller {
-    static values = { dirty: Boolean, keepPlace: Boolean };
+    static targets = ['names'];
+    static values = { refused: Boolean, leave: String, moved: String };
 
     connect() {
         // A date picker turns its input into a hidden one, whose value IS its default - remembered here
         this.initial = new Map();
         this.element.querySelectorAll('input[type="hidden"], input.date-picker').forEach(field => this.initial.set(field, field.value));
-        this.order = this.items().map(item => [item, item.parentElement]);
+        this.order = this.items();
+        this.refusedPanels = this.refusedValue ? this.panels().filter(panel => panel.open) : [];
 
         this.onInput = () => this.refresh();
-        this.onSubmit = () => this.rememberPlace();
         this.onToggle = event => this.opened(event.target);
+        this.onKeydown = event => this.escape(event);
         this.element.addEventListener('input', this.onInput);
         this.element.addEventListener('change', this.onInput);
-        this.element.addEventListener('submit', this.onSubmit);
         this.element.addEventListener('toggle', this.onToggle, true);
+        this.element.addEventListener('keydown', this.onKeydown);
         this.element.classList.add('is-ready');
+        this.guard = new LeaveGuard(this.element, () => this.isUnsaved(), this.leaveValue);
         this.refresh();
-
-        if (this.keepPlaceValue) {
-            this.onLoad = () => this.restorePlace();
-            document.addEventListener('turbo:load', this.onLoad, { once: true });
-        }
     }
 
     disconnect() {
         this.element.removeEventListener('input', this.onInput);
         this.element.removeEventListener('change', this.onInput);
-        this.element.removeEventListener('submit', this.onSubmit);
         this.element.removeEventListener('toggle', this.onToggle, true);
-        document.removeEventListener('turbo:load', this.onLoad);
-        this.toast?.remove();
+        this.element.removeEventListener('keydown', this.onKeydown);
+        this.guard.stop();
     }
 
     // Only a panel the reader has just opened - not one the page came with
@@ -55,11 +56,33 @@ export default class extends Controller {
             summary.nextElementSibling.tabIndex = -1;
             summary.nextElementSibling.focus({ preventScroll: true });
         }
+
+        this.refresh();
+    }
+
+    escape(event) {
+        const panel = event.key === 'Escape' && !event.defaultPrevented ? event.target.closest('details[data-organizer-edit-form-panel][open]') : null;
+
+        // Escape closes an open calendar first
+        if (panel && !document.querySelector('.flatpickr-calendar.open') && !this.isChanged(panel)) {
+            this.close(panel);
+        }
     }
 
     cancel(event) {
         const panel = event.currentTarget.closest('details');
 
+        // What was typed came with the page: only the server knows the saved values
+        if (this.refusedPanels.includes(panel)) {
+            this.reload();
+
+            return;
+        }
+
+        this.close(panel);
+    }
+
+    close(panel) {
         panel.querySelectorAll('input, select, textarea').forEach(field => this.reset(field));
         panel.open = false;
         panel.querySelector('summary')?.focus({ preventScroll: true });
@@ -67,46 +90,140 @@ export default class extends Controller {
     }
 
     undo() {
-        this.order.forEach(([item, parent]) => parent.append(item));
+        if (this.refusedValue) {
+            this.reload();
+
+            return;
+        }
+
+        const first = this.changedItems()[0];
+
+        this.order.forEach(item => item.parentElement.append(item));
         this.fields().forEach(field => this.reset(field));
-        this.element.querySelectorAll('details[data-organizer-edit-form-panel][open]').forEach(panel => { panel.open = false; });
+        this.panels().forEach(panel => { panel.open = false; });
         this.renumber(false);
-        this.dirtyValue = false;
         this.refresh();
+        this.focusItem(first);
+    }
+
+    reload() {
+        this.guard.leaving = true;
+        visit(this.element.action, { action: 'replace' });
     }
 
     move({ currentTarget, params }) {
         const item = currentTarget.closest('[data-organizer-edit-form-item]');
-        const items = this.items().filter(other => other.parentElement === item.parentElement);
+        const items = this.siblings(item);
         const other = items[items.indexOf(item) + params.step];
 
         if (!other) {
             return;
         }
 
+        const top = currentTarget.getBoundingClientRect().top;
+
         params.step < 0 ? other.before(item) : other.after(item);
         this.renumber(true);
         this.refresh();
-        item.scrollIntoView({ block: 'nearest' });
-        (item.querySelector('summary') ?? item).focus({ preventScroll: true });
+
+        // At the end of the way the pressed button rests: the other one takes the focus
+        (currentTarget.disabled ? [...item.querySelectorAll('[data-organizer-edit-form-step-param]')].find(button => !button.disabled) : currentTarget)?.focus({ preventScroll: true });
+
+        const told = item.querySelector('[data-organizer-edit-form-moved]');
+
+        if (told) {
+            told.textContent = this.movedValue.replace('%n%', this.siblings(item).indexOf(item) + 1);
+        }
+
+        // The pressed button stays under the finger
+        window.scrollBy({ top: currentTarget.getBoundingClientRect().top - top, behavior: 'instant' });
     }
 
     renumber(write) {
         this.items().forEach((item, index) => {
             item.querySelectorAll('[data-organizer-edit-form-number]').forEach(number => { number.textContent = index + 1; });
+            item.querySelectorAll('[data-organizer-edit-form-numbered]').forEach(field => { field.placeholder = field.dataset.organizerEditFormNumbered.replace('%n%', index + 1); });
 
             if (write) {
                 item.querySelectorAll('[data-organizer-edit-form-position]').forEach(field => { field.value = index + 1; });
+            } else {
+                item.querySelector('[data-organizer-edit-form-moved]')?.replaceChildren();
             }
         });
+    }
+
+    refresh() {
+        this.items().forEach(item => {
+            const items = this.siblings(item);
+
+            item.querySelectorAll('[data-organizer-edit-form-step-param]').forEach(button => {
+                button.disabled = items[items.indexOf(item) + Number(button.dataset.organizerEditFormStepParam)] === undefined;
+            });
+        });
+
+        const changes = this.changes();
+        const places = new Set(changes.map(change => change.panel ?? change.field));
+        const [only] = changes;
+        // A refused save counts the panels it came back with
+        this.refusedPanels.forEach(panel => places.add(panel));
+        const panel = places.size === 1 ? [...places][0] : null;
+        const own = panel !== null && panel.tagName === 'DETAILS' && panel.open && (only === undefined || only.panel === panel);
+
+        this.element.classList.toggle('is-dirty', this.isUnsaved());
+        this.element.classList.toggle('has-bar', this.isUnsaved() && !own);
+
+        if (this.hasNamesTarget) {
+            const names = [...new Set([...changes, ...this.refusedPanels.map(refused => ({ panel: refused }))].map(change => this.nameOf(change)).filter(name => name !== ''))];
+            this.namesTarget.textContent = names.length > 0 ? `: ${names.join(', ')}` : '';
+        }
+
+        this.guard.remember();
+    }
+
+    isUnsaved() {
+        return this.refusedValue || this.changes().length > 0;
+    }
+
+    /** Every changed field with the panel it stands in - the order of the items is a change of its own, of each moved one */
+    changes() {
+        return this.fields().filter(field => this.changed(field)).map(field => ({
+            field,
+            panel: field.matches('[data-organizer-edit-form-position]') ? null : field.closest('details[data-organizer-edit-form-panel]'),
+        }));
+    }
+
+    changedItems() {
+        return this.changes().map(({ field }) => field.closest('[data-organizer-edit-form-item]')).filter(item => item !== null);
+    }
+
+    nameOf({ field, panel }) {
+        const item = (panel ?? field).closest('[data-organizer-edit-form-item]');
+
+        return (item?.querySelector('[data-organizer-edit-form-title]')?.textContent ?? panel?.dataset.organizerEditFormName ?? '').trim();
+    }
+
+    isChanged(panel) {
+        return this.refusedPanels.includes(panel) || [...panel.querySelectorAll('input, select, textarea')].some(field => field.name !== '' && this.changed(field));
+    }
+
+    focusItem(item) {
+        item?.querySelector('[data-organizer-edit-form-panel] > summary')?.focus({ preventScroll: true });
     }
 
     items() {
         return [...this.element.querySelectorAll('[data-organizer-edit-form-item]')];
     }
 
+    siblings(item) {
+        return this.items().filter(other => other.parentElement === item.parentElement);
+    }
+
+    panels() {
+        return [...this.element.querySelectorAll('details[data-organizer-edit-form-panel]')];
+    }
+
     fields() {
-        return [...this.element.elements].filter(field => field.name !== '' && field.type !== 'submit' && field.type !== 'button');
+        return [...this.element.elements].filter(field => field.name !== '' && field.type !== 'submit' && field.type !== 'button' && field.tagName !== 'FIELDSET');
     }
 
     changed(field) {
@@ -140,34 +257,5 @@ export default class extends Controller {
         } else {
             field.value = this.initial.get(field) ?? field.defaultValue;
         }
-    }
-
-    refresh() {
-        this.element.classList.toggle('is-dirty', this.dirtyValue || this.fields().some(field => this.changed(field)));
-    }
-
-    rememberPlace() {
-        if (this.keepPlaceValue) {
-            sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, y: window.scrollY, at: Date.now() }));
-        }
-    }
-
-    restorePlace() {
-        const stored = JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? 'null');
-        sessionStorage.removeItem(SCROLL_KEY);
-        const message = document.querySelector('.alert-success');
-
-        // Only right after a save of this page that went through: an error is read where it stands, at the top
-        if (!stored || stored.path !== location.pathname || Date.now() - stored.at > 15000 || !message || stored.y < 200) {
-            return;
-        }
-
-        window.scrollTo({ top: stored.y, behavior: 'instant' });
-        this.toast = document.createElement('div');
-        this.toast.className = 'mng-toast';
-        this.toast.setAttribute('role', 'status');
-        this.toast.textContent = message.textContent.trim();
-        document.body.append(this.toast);
-        setTimeout(() => this.toast?.remove(), 4000);
     }
 }

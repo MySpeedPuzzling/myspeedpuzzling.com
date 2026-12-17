@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -70,6 +71,8 @@ final class AddCompetitionRoundController extends AbstractController
             );
 
         $formData = CompetitionRoundFormData::forNewRound($timezone);
+        // A league's weeks page sends its organiser here for a night of the league's own category
+        $formData->category = RoundCategory::tryFrom($request->query->getString('category')) ?? $formData->category;
         $form = $this->createForm(CompetitionRoundFormType::class, $formData, [
             'single_day' => $singleDay !== null,
             'timezone_offset_at' => $competition->dateFrom,

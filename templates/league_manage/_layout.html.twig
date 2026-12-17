@@ -4,7 +4,7 @@
     The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md) in the organiser pages' shared look
     (docs/features/organizer-pages.md): crumbs, the league's head - its state, publishing, the public page - and the tabs.
     Organiser-only - never indexed. Variables: league_id, league_name, page_title, active (overview|settings|divisions|
-    weeks|puzzles|puzzle_plan|teams|null).
+    weeks|puzzles|puzzle_plan|teams|null), landing (the id a refused save lands at; after a saved one the flash says it).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -23,12 +23,12 @@
     {% set head = league_head(league_id) %}
     {# Public = published AND under a public home (README "Public") - else its page is a 404 for visitors #}
     {% set home_hidden = head.published and not head.home.publiclyVisible %}
-    <div class="mng pb-4" data-league-manage data-controller="organizer-confirm">
+    <div class="mng pb-4" data-league-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% embed 'organizer/_header.html.twig' with {
             title: league_name,
             pill: {
                 label: (home_hidden ? 'league_manage.head.waits_for_home' : (head.published ? 'league_manage.head.published' : 'league_manage.head.draft'))|trans,
-                tone: home_hidden ? 'warn' : (head.published ? 'ok' : null),
+                tone: home_hidden ? 'warn' : (head.published ? 'ok' : 'draft'),
                 attr: 'data-league-publish-state="' ~ (home_hidden ? 'home-hidden' : (head.published ? 'published' : 'draft')) ~ '"',
             },
             facts: [

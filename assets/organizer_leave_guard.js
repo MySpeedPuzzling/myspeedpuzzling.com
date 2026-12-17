@@ -1,0 +1,102 @@
+import { askBeforeBack } from './back_question.js';
+
+/**
+ * Asks before something typed on an organiser page is lost (docs/features/organizer-pages.md "Leaving"): a link (a Turbo
+ * visit), Back and Forward, another form of the page, and - in the browser's own words - closing the tab, a reload and a
+ * full page load. `isUnsaved()` decides, `question` is what is asked. Our shells ask the `beforeunload` listener as the
+ * Me tab is left (native_unsaved_work.js).
+ */
+export class LeaveGuard {
+    constructor(form, isUnsaved, question, win = window) {
+        this.form = form;
+        this.isUnsaved = isUnsaved;
+        this.question = question;
+        this.win = win;
+        // This form is on its way, or the reader said yes: asked once only
+        this.leaving = false;
+
+        this.onBeforeUnload = event => {
+            if (this.unsaved()) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        };
+        this.onBeforeVisit = event => {
+            if (!this.samePage(event.detail?.url) && !this.mayLeave()) {
+                event.preventDefault();
+            }
+        };
+        this.onSubmit = event => {
+            if (event.target === form) {
+                this.leaving = !event.defaultPrevented;
+            } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave()) {
+                event.preventDefault();
+            }
+        };
+        this.onSubmitEnd = event => {
+            if (event.target === form && event.detail?.success !== true) {
+                this.leaving = false;
+            }
+        };
+
+        win.addEventListener('beforeunload', this.onBeforeUnload);
+        this.stopAskingBack = askBeforeBack(event => this.popped(event));
+        win.document.addEventListener('turbo:before-visit', this.onBeforeVisit);
+        win.document.addEventListener('submit', this.onSubmit);
+        win.document.addEventListener('turbo:submit-end', this.onSubmitEnd);
+    }
+
+    stop() {
+        this.win.removeEventListener('beforeunload', this.onBeforeUnload);
+        this.stopAskingBack();
+        this.win.document.removeEventListener('turbo:before-visit', this.onBeforeVisit);
+        this.win.document.removeEventListener('submit', this.onSubmit);
+        this.win.document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
+    }
+
+    /** Where this page stands in the history - called while it is the page in front */
+    remember() {
+        this.index = this.win.history.state?.turbo?.restorationIndex ?? null;
+    }
+
+    unsaved() {
+        return !this.leaving && this.isUnsaved();
+    }
+
+    mayLeave() {
+        if (this.unsaved() && !this.win.confirm(this.question)) {
+            return false;
+        }
+
+        this.leaving = true;
+
+        return true;
+    }
+
+    // Only a jump within the page ("#night-…")
+    samePage(url) {
+        const to = url === undefined ? null : new URL(url, this.win.location.href);
+
+        return to !== null && to.hash !== '' && to.pathname === this.win.location.pathname;
+    }
+
+    // The address has changed already when this is heard: "No" sends the browser back to where it was
+    popped(event) {
+        if (this.returning) {
+            this.returning = false;
+            event.stopImmediatePropagation();
+
+            return;
+        }
+
+        const index = event.state?.turbo?.restorationIndex;
+
+        if (this.index === null || index === undefined || index === this.index || this.mayLeave()) {
+            return;
+        }
+
+        event.stopImmediatePropagation();
+        this.returning = true;
+        this.win.history.go(this.index - index);
+    }
+}

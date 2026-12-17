@@ -21,12 +21,19 @@ readonly final class LeagueNight
         public string $competitionName,
         // As the organiser named it
         public string $roundName,
+        // Where in the league it is played, '' when the week says none
+        public string $place,
         // What its name says beyond the week, day, division, place and event shown beside it - '' when nothing
         public string $ownName,
+        public DateTimeImmutable $startsAt,
         // The local day it is played on (midnight UTC)
         public DateTimeImmutable $day,
         // Null when only the day is known
         public null|EventTime $time,
+        // It is that day now, there
+        public bool $today,
+        // On a later day
+        public bool $toCome,
         public bool $mayEdit,
         public null|LeagueNightState $state,
         // Teams (solo: people) entered in the night, and how many of them have a result

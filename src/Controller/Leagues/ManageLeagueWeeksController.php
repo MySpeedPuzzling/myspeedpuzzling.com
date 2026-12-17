@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
@@ -29,6 +30,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWeeksChange;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
@@ -61,6 +63,11 @@ final class ManageLeagueWeeksController extends AbstractController
 {
     public const string ALL_DIVISIONS = 'all';
 
+    /** Where the page lands after a save: the id of what changed (organizer_landing_controller.js) */
+    public const string LANDING_FLASH = 'organizer_landing';
+
+    private const string ADD_FIELD = 'add.roundId';
+
     /** CompetitionRoundFormData's limit on a round's name */
     private const int ROUND_NAME_MAX_LENGTH = 250;
 
@@ -74,6 +81,7 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly LeagueCandidateRounds $leagueCandidateRounds,
         private readonly LeagueNights $leagueNights,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly LeagueWeeksChange $leagueWeeksChange,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
@@ -108,7 +116,11 @@ final class ManageLeagueWeeksController extends AbstractController
         $version = LeagueWeeksVersion::of(LeagueWeeksVersion::settingsOf($weeks, $weekRounds));
         $savedRows = self::rowsOf($weeks, $weekRounds);
         $rows = $savedRows;
+        $refused = null;
         $refusedRoundId = null;
+        $labels = [];
+        // The "Add a night" panel that asks for more: its week and what was chosen there
+        $add = null;
         $error = null;
         $status = Response::HTTP_OK;
 
@@ -121,8 +133,19 @@ final class ManageLeagueWeeksController extends AbstractController
             $settings = self::renamed(self::submitted($request, $divisionIds), $request, self::eventOfRounds($weekRounds));
             // Read before the save changes the nights' places in this request's entities
             $titleRenames = $this->nightTitleRenames($request, $weekRounds);
+            $placesBefore = self::placesOf($weekRounds);
+
+            foreach ($weekRounds as $weekRound) {
+                $labels[$weekRound->round->id->toString()] = $this->leagueWeeksChange->labelOf($weekRound);
+            }
 
             try {
+                $add = self::addWithoutNight($request);
+
+                if ($add !== null) {
+                    throw new LeagueInputRefused(self::ADD_FIELD, LeagueInputRefused::EMPTY);
+                }
+
                 $this->messageBus->dispatch(new SetLeagueWeeks(
                     leagueId: $leagueId,
                     weeks: $settings,
@@ -141,33 +164,26 @@ final class ManageLeagueWeeksController extends AbstractController
                 }
 
                 $this->leagueLiveUpdates->changed($leagueId);
-                $this->addFlash('success', $this->translator->trans('league_manage.weeks.saved'));
+                $weekRoundsAfter = $this->leagueWeekRoundRepository->ofLeague($league);
+                $change = $this->leagueWeeksChange->of(
+                    $savedRows,
+                    self::rowsOf($this->leagueWeekRepository->ofLeague($league), $weekRoundsAfter),
+                    [...$weekRounds, ...$weekRoundsAfter],
+                    self::changedPlaces($request, $placesBefore),
+                );
+                $this->addFlash('success', $change['message']);
+                $this->addFlash(self::LANDING_FLASH, $change['target']);
 
                 return $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueWeeksChanged) {
                 // Somebody saved the weeks meanwhile - the page shows what is saved now
                 $error = $this->translator->trans('league_manage.weeks.changed_meanwhile');
                 $status = Response::HTTP_CONFLICT;
-            } catch (LeagueRoundRefused $refused) {
-                $error = $this->translator->trans('league_manage.weeks.round_refused.' . $refused->reason);
-                $refusedRoundId = strtolower($refused->roundId);
+            } catch (LeagueRoundRefused | LeagueInputRefused | LeagueAccessDenied $refused) {
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
                 // What the organiser typed stays on the page; only a 409 shows what is saved now
                 $rows = self::rowsOfSettings($settings);
-            } catch (LeagueInputRefused $refused) {
-                $error = $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => match ($refused->field) {
-                    'weeks' => League::MAX_WEEKS,
-                    'place' => LeagueWeekRound::PLACE_MAX_LENGTH,
-                    default => League::MAX_WEEK_ROUNDS,
-                }]);
-                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
-                // What the organiser typed stays on the page; only a 409 shows what is saved now
-                $rows = self::rowsOfSettings($settings);
-            } catch (LeagueAccessDenied) {
-                $error = $this->translator->trans('league_manage.weeks.round_not_yours');
-                $status = Response::HTTP_UNPROCESSABLE_ENTITY;
-                // What the organiser typed stays on the page; only a 409 shows what is saved now
-                $rows = self::rowsOfSettings($settings);
+                $refusedRoundId = self::refusedRoundId($refused, $rows, $divisions !== []);
             }
         }
 
@@ -180,8 +196,21 @@ final class ManageLeagueWeeksController extends AbstractController
             LeagueWeekRows::shownBeside($pageWeeks, $divisions, $sides, $this->translator),
             LeagueWeekRows::roundIds($pageWeeks),
         );
-        // Where a new night can be created: the league's own events first
+        $pageWeeks = LeagueWeekRows::inOrder($pageWeeks, $nights, $divisions);
+
+        if ($refused !== null) {
+            $refusedNight = match (true) {
+                $refusedRoundId === null => '',
+                isset($labels[$refusedRoundId]) => $labels[$refusedRoundId],
+                isset($nights[$refusedRoundId]) => $this->leagueWeeksChange->labelOfNew($nights[$refusedRoundId]),
+                default => '',
+            };
+            $error = $this->refusalText($refused, $refusedNight, $refusedRoundId !== null ? $this->leagueWeeksChange->weeksOf($refusedRoundId, $savedRows) : '');
+        }
+
+        // The events a new night can be created at: the ones this league plays at first, the organiser's others apart
         $events = [];
+        $otherEvents = [];
 
         foreach ($nights as $night) {
             if ($night->mayEdit) {
@@ -190,7 +219,15 @@ final class ManageLeagueWeeksController extends AbstractController
         }
 
         foreach ($candidates as $candidate) {
-            $events[$candidate->competitionId] ??= $candidate->competitionName;
+            if (!isset($events[$candidate->competitionId])) {
+                $otherEvents[$candidate->competitionId] = $candidate->competitionName;
+            }
+        }
+
+        $inWeeks = [];
+
+        foreach ($candidates as $candidate) {
+            $inWeeks[$candidate->roundId] = $this->leagueWeeksChange->weeksOf($candidate->roundId, $savedRows);
         }
 
         $response = $this->render('league_manage/weeks.html.twig', [
@@ -199,9 +236,16 @@ final class ManageLeagueWeeksController extends AbstractController
             'divisions' => $divisions,
             'sides' => $sides,
             'nights' => $nights,
+            'now' => LeagueNightsNow::of($nights),
             'places' => self::placesOf($weekRounds),
             'candidates' => $candidates,
+            'in_weeks' => $inWeeks,
             'events' => $events,
+            'other_events' => $otherEvents,
+            'add' => $add,
+            // Back from creating a night: the week it was meant for opens its "Add a night"
+            'add_to' => $request->query->getString('add'),
+            'refused_round_id' => $refusedRoundId,
             'version' => $version,
             'error' => $error,
             'unsaved' => $status === Response::HTTP_UNPROCESSABLE_ENTITY,
@@ -210,6 +254,106 @@ final class ManageLeagueWeeksController extends AbstractController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    private function refusalText(LeagueRoundRefused|LeagueInputRefused|LeagueAccessDenied $refused, string $night, string $savedIn): string
+    {
+        if ($refused instanceof LeagueRoundRefused) {
+            // A night that is gone has no name any more
+            $named = $night !== '' && ($refused->reason !== LeagueRoundRefused::DUPLICATE || $savedIn !== '');
+
+            return $this->translator->trans('league_manage.weeks.round_refused.' . ($named ? 'named.' : '') . $refused->reason, ['%night%' => $night, '%week%' => $savedIn]);
+        }
+
+        if ($refused instanceof LeagueAccessDenied) {
+            return $this->translator->trans('league_manage.weeks.round_not_yours');
+        }
+
+        if ($refused->field === self::ADD_FIELD) {
+            return $this->translator->trans('league_manage.weeks.night_required');
+        }
+
+        if ($refused->reason === LeagueInputRefused::DIVISION_REQUIRED && $night !== '') {
+            return $this->translator->trans('league_manage.weeks.division_required', ['%night%' => $night]);
+        }
+
+        return $this->translator->trans('league_manage.errors.' . $refused->reason, ['%max%' => match ($refused->field) {
+            'weeks' => League::MAX_WEEKS,
+            'place' => LeagueWeekRound::PLACE_MAX_LENGTH,
+            default => League::MAX_WEEK_ROUNDS,
+        }]);
+    }
+
+    /**
+     * The night a refusal is about: the named one, or the first without a division in a league that has them
+     *
+     * @param list<array{rounds: list<array{roundId: string, divisionId: null|string, ...}>, ...}> $rows
+     */
+    private static function refusedRoundId(LeagueRoundRefused|LeagueInputRefused|LeagueAccessDenied $refused, array $rows, bool $hasDivisions): null|string
+    {
+        if ($refused instanceof LeagueRoundRefused) {
+            return strtolower($refused->roundId);
+        }
+
+        if ($hasDivisions && $refused instanceof LeagueInputRefused && $refused->reason === LeagueInputRefused::DIVISION_REQUIRED) {
+            foreach ($rows as $row) {
+                foreach ($row['rounds'] as $round) {
+                    if ($round['divisionId'] === null) {
+                        return strtolower($round['roundId']);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The "Add the night" button pressed with no night chosen (`add[go]`): its week and what was chosen there
+     *
+     * @return null|array{week: string, divisionIds: list<string>, place: string, sideId: string, makeUp: bool}
+     */
+    private static function addWithoutNight(Request $request): null|array
+    {
+        foreach ($request->request->all('weeks') as $week) {
+            $add = is_array($week) && is_array($week['add'] ?? null) ? $week['add'] : [];
+
+            if (!is_array($week) || ($add['go'] ?? '') !== '1' || ($add['roundId'] ?? '') !== '') {
+                continue;
+            }
+
+            return [
+                'week' => is_string($week['id'] ?? null) ? strtolower($week['id']) : '',
+                'divisionIds' => array_map(strtolower(...), array_values(array_filter(is_array($add['divisionIds'] ?? null) ? $add['divisionIds'] : [], is_string(...)))),
+                'place' => is_string($add['place'] ?? null) ? $add['place'] : '',
+                'sideId' => is_string($add['sideId'] ?? null) ? strtolower($add['sideId']) : '',
+                'makeUp' => ($add['makeUp'] ?? '') === '1',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * The places that get a new name: the old place's key => the new name
+     *
+     * @param array<string, array{name: string, places: array<string, string>}> $places as they were
+     *
+     * @return array<string, string>
+     */
+    private static function changedPlaces(Request $request, array $places): array
+    {
+        $changed = [];
+
+        foreach (self::renamesOf($request) as $key => $to) {
+            [$eventId, $from] = explode('|', $key, 2);
+
+            if (($places[$eventId]['places'][$from] ?? $to) !== $to) {
+                $changed[$from] = $to;
+            }
+        }
+
+        return $changed;
     }
 
     /**

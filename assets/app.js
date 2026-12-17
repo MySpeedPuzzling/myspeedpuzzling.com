@@ -20,6 +20,8 @@
     }
 })();
 
+// Before Turbo: a page with something unsaved hears Back first
+import './back_question.js';
 import './styles/app.scss';
 import './styles/live_refresh.scss';
 

@@ -45,16 +45,22 @@ readonly final class LeagueNights
         foreach ($facts as $roundId => $fact) {
             $mayEdit[$fact['competition_id']] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $fact['competition_id']);
             $editable = $mayEdit[$fact['competition_id']];
-            $day = new DateTimeImmutable($fact['starts_at']->setTimezone(new DateTimeZone($fact['timezone']))->format('Y-m-d'), new DateTimeZone('UTC'));
+            $timezone = new DateTimeZone($fact['timezone']);
+            $day = new DateTimeImmutable($fact['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
+            $today = $now->setTimezone($timezone)->format('Y-m-d');
 
             $nights[$roundId] = new LeagueNight(
                 roundId: $roundId,
                 competitionId: $fact['competition_id'],
                 competitionName: $fact['competition_name'],
                 roundName: $fact['round_name'],
+                place: $fact['place'],
                 ownName: LeagueNightName::beyond($fact['round_name'], $day, [$fact['competition_name'], ...$shownBeside[$roundId] ?? []]),
+                startsAt: $fact['starts_at'],
                 day: $day,
                 time: $fact['time_known'] ? new EventTime($fact['starts_at'], $fact['timezone']) : null,
+                today: $day->format('Y-m-d') === $today,
+                toCome: $day->format('Y-m-d') > $today,
                 mayEdit: $editable,
                 state: $editable ? LeagueNightState::of($fact['published'], $fact['starts_at'] <= $now, $fact['entries'], $fact['with_result']) : null,
                 entries: $editable ? $fact['entries'] : null,

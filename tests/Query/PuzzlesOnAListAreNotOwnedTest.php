@@ -165,7 +165,7 @@ final class PuzzlesOnAListAreNotOwnedTest extends KernelTestCase
 
         $rating = static fn (): array => array_column(array_filter(
             $container->get(GetInsightsRatingInputs::class)->solvedPuzzles(PlayerFixture::PLAYER_REGULAR, 500)['puzzles'],
-            static fn (RatingSolvedPuzzle $solved): bool => $solved->puzzle->puzzleId === PuzzleFixture::PUZZLE_500_01,
+            static fn (RatingSolvedPuzzle $solved): bool => $solved->puzzleId === PuzzleFixture::PUZZLE_500_01,
         ), 'onShelf');
 
         self::assertSame([[true], [true], [true]], [$soloResults(), $resolve(), $rating()]);

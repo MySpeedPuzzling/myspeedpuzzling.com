@@ -580,7 +580,7 @@ puzzles daily (and the new puzzle inserted into the lists of its neighbours, so 
 "traits":{"trait.large_uniform_areas":0.34,…},"entities":{"subjects":[…],"place":…,"characters":[…],"artist":…}}`
 (`assigned` entries may carry `"uncertain": true` when the VLM and zero-shot disagree on a style / scene).
 
-`crop_trust` (from `artwork` + `embed_siglip2`, added 2026-10-27, `derive/crop_trust.py`): how far to trust the
+`crop_trust` (from `artwork` + `embed_siglip2` + since 1.1 `embed_siglip2_full`, added 2026-10-27, `derive/crop_trust.py`): how far to trust the
 artwork crop, and the quality marks split so a queue can pick what it needs - the `artwork` payload's `confidence`
 describes the crop *path* (the worst path, VLM + widen + face pass, scores 0.97) and `needsBetterImage` is set on 70 %
 of the catalogue:
@@ -588,7 +588,7 @@ of the catalogue:
 {"trust":0.42,"cropNeedsLook":true,"pictureKind":"photo","kind":"box_front","resolution":["low_resolution_artwork"],
  "notThePicture":false,"estimateLowConfidence":false,"priority":6,
  "signals":{"iouFirstPass":0.91,"iouVlm":0.88,"meanSupportInner":0.31,"maxSimilarityInner":0.86,"trim":0.0,
-  "boxKind":1.0,"assembled":0.0,"flatlike":-1.2},
+  "boxKind":1.0,"assembled":0.0,"flatlike":-1.2,"wholeFlat":-2.4},"wholePicture":false,
  "artworkVersion":"1.1.0+siglip2-q3vl4b","model":"1.0.0"}
 ```
 `trust` = calibrated probability that the crop is within 5 % of the true artwork on every side (`artwork_eval` cut and
@@ -597,7 +597,10 @@ final one, colour-step support and picture continuity across the inner sides, th
 linear probe on the stored SigLIP 2 crop vector, "does it look like clean digital artwork"), coefficients frozen in
 `derive/crop_trust_model.json`, trained on the tuning + feedback outlines and measured on the validation set (numbers in
 the JSON's `evaluation` and image-pipeline.md §7). `cropNeedsLook` = trust < 0.5; `pictureKind` `digital` (kind flat)
-or `photo`; `resolution` = the `artwork` quality reasons `low_resolution_artwork` / `small_original` (null when none);
+or `photo`; `resolution` = the `artwork` quality reasons `low_resolution_artwork` / `small_original` (null when none), since 1.1 without `low_resolution_artwork` when
+`wholePicture` and the file's long side is ≥ 700 px; `wholePicture` (1.1) = the crop is a box-like shape *inside* a flat
+picture (`signals.wholeFlat`, artwork 1.2's whole-image probe, > 1 - or > 0 when the first pass said `flat`), it changes
+no other field;
 `notThePicture` = the `not_the_picture` reason; `estimateLowConfidence` = not the picture, or trust < 0.3 with the
 artwork under 30 % of the photo; `priority` = ⌊log2(1 + solvedCount)⌋ (most-solved first; the log keeps the row from
 changing with every result). A new model = a new `crop_trust` version in every profile.

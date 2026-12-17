@@ -393,19 +393,3 @@ $rc-indent: 36px;
     }
 }
 
-// The bell row's quote of the newest comment: two lines at most, never widening the table cell
-.notification-comment-text {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
-    font-style: italic;
-}
-
-// The bell row: the puzzle link stretches over the whole text cell (a tap anywhere opens the thread); the commenter's
-// name stays its own link above it
-.notification-over-stretched {
-    position: relative;
-    z-index: 2;
-}

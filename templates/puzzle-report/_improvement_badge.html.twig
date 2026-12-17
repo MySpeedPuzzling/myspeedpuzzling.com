@@ -8,6 +8,7 @@
       - need: 'ean' | 'image' | 'wrong_picture' | 'proposed' (a suggestion that changes neither the EAN nor the image)
               | 'picture_confirmed' (a moderator found the picture fine) | 'ean_added' (a scanned barcode went on the puzzle)
       - proposed (bool): a suggestion for this need waits for a moderator
+      - confirmed_badge (optional, picture_confirmed): the badge it takes the place of - 'wrong-picture' | 'image'
       - image_width, image_height (optional ints): the puzzle's picture in pixels - says why the image needs improving
       - image_part_of_photo (optional bool): that picture is only a part of a bigger photo (a box, a table)
 #}
@@ -45,5 +46,5 @@
 {% elseif need == 'ean_added' %}
     <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-ean-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.ean_added'|trans }}</span>
 {% elseif need == 'picture_confirmed' %}
-    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-wrong-picture-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.picture_confirmed'|trans }}</span>
+    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-{{ confirmed_badge|default('wrong-picture') }}-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.picture_confirmed'|trans }}</span>
 {% endif %}

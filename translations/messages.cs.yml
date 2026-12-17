@@ -1862,12 +1862,12 @@ competition_referees:
 "notifications":
   "settings": "Nastavení notifikací"
   "title": "Notifikace"
-  "solved_puzzle_with_time": "za"
-  "solved_puzzle": "{0,1} poskládal puzzle|[2,Inf] poskládali puzzle"
   "group_time_edited": "upravil(a) váš společný výsledek u"
   "group_time_edited_now": "čas je nyní"
   "no_notifications": "Zatím nemáte žádné notifikace. Přihlašte se k odběru hráčů přidáním do oblíbených."
   "show_all": "Zobrazit vše"
+  "show_new": "Zobrazit nové"
+  "unfinished": "Nedokončeno: %pieces%"
   "show_more": "Zobrazit další"
   "mark_all_as_read": "Označit vše jako přečtené"
   "mark_as_read": "Označit jako přečtené"
@@ -15669,7 +15669,6 @@ unfinished_result:
     no_rank: "Bez pořadí - nedokončeno v časovém limitu"
     day_count: "Nedokončeno v časovém limitu – %count%"
     see_round_results: "Zobrazit výsledky kola"
-    notification: "{0,1} soutěžil(a) s puzzle|[2,Inf] soutěžili s puzzle"
     split_pieces: "%pieces% dílků"
     round_changed: "Tento výsledek se nestihl dokončit v časovém limitu a jeho kolo se mezitím změnilo (bez časového limitu nebo jiné puzzle) - neuložilo se."
     form:

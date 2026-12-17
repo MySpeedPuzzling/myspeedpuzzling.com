@@ -9,16 +9,13 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   (the count element stays, `hidden`, so the stream can fill it). Guests get no bell at all (2026-12-12 - a bell with a
   grey "0" for somebody who cannot have notifications).
 - **Dropdown**: a click on the bell opens the newest 8 (`NotificationsDropdownController::SIZE`) with **Show all** under
-  them. `notifications_dropdown_controller.js` loads them into `<turbo-frame id="notifications-dropdown">` on the first
-  open only, so a page view that never opens it costs nothing. The answer marks everything read, like opening the
-  page; the bell's count then goes to 0 without a reload. A failed load leaves the spinner and is tried again on the
-  next open. `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private,
-  no-store`. A middle click on the bell still opens the page.
+  them, see "The dropdown" below. A middle click on the bell still opens the page.
 - **Page**: 30 at a time (`NotificationsController::PAGE_SIZE`). **Show more** loads the next 30 into
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
-  frame. The first page marks everything read; the later pages read only.
-- Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing.
+  frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
+- Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing
+  ("The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
   own pair result). A partner who follows them is still told: nothing else says that a result was added for them.
@@ -28,6 +25,63 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   live on Notification settings. The one exception is a **one-time offer** in the apps that can push
   ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
   The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
+
+## The rows (2026-12-17)
+
+Proposal with the research and the reasons: approved by Jan 2026-12-17. One `<li class="ntf-row">` per notification in
+`<ul class="ntf-list">`, three places: **who** (40 px avatar, the flag on its corner or the round flag itself -
+`_player_avatar.html.twig` size `ntf`; a pair = both, a bigger team = the first and "+N"; a masked person or a row about
+nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 56 px in its own shape, no grey box).
+
+- **A finish** (`_finish.html.twig`, `isFollowedFinish()`), three lines: name + when · the puzzle's name (never cut) +
+  pieces · time (or Relax, or "Didn't finish: 430 / 500 pcs" - never called a solve) + pills + applause and comments.
+  No "solved puzzle", no brand: the puzzle's name says more.
+- **Everything else** (`_event.html.twig`) stays one sentence. Each type fills `who`, `text` and, where it has them,
+  `quote`, `actions`, `image`. A filled button only where an answer is needed, the rest is a quiet link.
+- **A click anywhere opens what the row is about** (`row_link_controller.js`): a finish its result detail, comments the
+  thread, a lending row the puzzle… An avatar or a name is the profile.
+- **Applause and comments in place**: the site's one control (`_compact_social.html.twig`, surface `bell`) with its own
+  rules. `result_social_for()` reads both for the whole list: two statements more, however many rows
+  (`NotificationRowsTest`). With a mouse the bubble puts the cursor in the comment field.
+- **Privacy**: a Hidden Puzzler's row opens and offers nothing and carries no id. Where a private person is named on
+  purpose (a loan, a request, a chat) it is the name alone - no link, picture, flag or id (`target_who`). **A secret puzzle is not named nor
+  pictured** ("A puzzle kept secret for now") - `puzzle_is_secret` = `PuzzleSecrecy` or any future `hide_until` (an
+  approved puzzle hidden by hand too: the old row printed only the brand). Names and texts are escaped by hand where a
+  translation prints with `raw` (`HtmlEscapingCanaryTest`).
+- **Width**: the rows look at their list's own width (container query), not the screen's: under 380 px a pill keeps only
+  its icon, two pills already under 520 px. The page's list is at most 720 px wide. Android: full width dividers.
+- A type this release does not know (a newer release writing during a deploy) is left out.
+- **Cost** (production, 2026-12-17): the list's query as before (heaviest reader 17-21 ms, a typical one 2 ms).
+
+## New and seen (2026-12-17)
+
+Jan, 2026-12-17: "reopening on the same page does not clear the bell and notifications stay unread". Opening the list
+(dropdown or page) marks **everything** read at once (Jan, 2026-10-26); what was new still looks new while the reader
+looks at it:
+
+- **A row is new** when it is unread or was read at this look - `read_at >= new_since` (`Value\NotificationsSeen`). The
+  answer carries the moment as `data-looked-at`; every further load of the same look sends it back as `?since=` ("Show
+  new", "Show more"). Older than an hour = the look is over. New rows carry
+  `data-new`, a small dot at the edge and a hidden "New" - never a coloured row.
+- **Marked first, listed after** (both controllers): a row that arrives in between is in the list and still unread, so
+  nothing is ever read without having been in a list.
+- **Closing is having seen it**: the marks go with the closing, so the next opening marks only what is new then. A
+  dropdown closed before its list arrived was not seen - the next opening sends that look's `since`.
+
+## The dropdown (`notifications_dropdown_controller.js`)
+
+- **Every opening loads the list** into `<turbo-frame id="notifications-dropdown">` (before 2026-12-17: the first
+  opening of a page, kept until a push said something was new - after a missed push it showed the old list and marked
+  nothing read). A page view that never opens it costs nothing. While it loads the rows of the
+  opening before stay, without marks; the spinner shows only before the first list. A failed load keeps the rows
+  (before the first list: "couldn't be loaded" + Try again) and is tried again at the next opening; a load sent
+  elsewhere (signed out meanwhile) opens the notifications page, which leads to the sign-in.
+- **A push over the open list** lights the bell and offers **Show new** in the title line (never over the rows, nothing
+  moves by itself). A push while the list loads never touches the load - taking a frame's `src` away cancels its
+  request, which left the spinner for good - but asks once more afterwards.
+- **A missed push** (a sleeping laptop, a cut stream): a page hidden for 30 s or longer asks `native_unread_counts` for
+  the count when it is shown again - on the web only, the apps' top bar asks for its own.
+- `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private, no-store`.
 
 ## Settings (Notification settings, 2026-12-12)
 
@@ -163,9 +217,8 @@ other player only after a refresh).
   `<data id="notifications-unread-count" value="N">` beside the bell (`notifications/_unread_count.html.twig`) and the
   apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
   `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge (hidden at 0), its colours and the bell's label
-  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). A count
-  above 0 makes a list loaded before stale (the frame's `src` is dropped, the next open loads it again); a 0 - the
-  dropdown's own "everything read" - keeps it.
+  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). Over an
+  open list a count above 0 offers "Show new" ("The dropdown").
 - **The apps**: the same stream replaces their top bar's hidden notifications badge; `native_nav_buttons_controller.js`
   sends a replaced badge to the shell (`badgeTargetConnected`), exactly as for Messages. The `native_unread_counts`
   poll stays for a WebView that comes back from the background.
@@ -192,7 +245,8 @@ other player only after a refresh).
 - Guards: `LiveBellTest` (comment, applause, dropdown, seen beacon each publish once to the right topic with the
   reader's count; the reader's blocks, never the requester's; rolled back = nothing; the followers' fan-out queued; hub
   down; guest / own-topic subscription), `NotificationsLiveBadgeScriptTest` (the controller in jsdom: no redraw on
-  connect, a pushed count redraws badge + label, stale only above 0), `LiveUpdatesSubscriptionTest` (the base topics).
+  connect, a pushed count redraws badge + label; every opening loads, marks of one look, "Show new", a push while
+  loading, a failed load, signed out, a missed push), `LiveUpdatesSubscriptionTest` (the base topics).
 
 ## Retention (`myspeedpuzzling:prune-read-notifications`)
 

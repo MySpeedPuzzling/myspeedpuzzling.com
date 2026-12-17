@@ -593,12 +593,12 @@
   "mark_all_as_read": "すべて既読にする"
   "no_notifications": "通知がありません"
   "show_all": "すべて表示"
+  "show_new": "新着を表示"
+  "unfinished": "未完成: %pieces%"
   "show_more": "さらに表示"
   "new_notification": "新しい通知"
-  "solved_puzzle": "パズルを解きました"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
-  "solved_puzzle_with_time": "で"
   "lending":
     "borrowed_from_you": "%borrower%があなたのパズルを借りました"
     "lent_to_you": "%owner%があなたにパズルを貸しました"
@@ -15663,7 +15663,6 @@ unfinished_result:
     no_rank: "順位なし - 制限時間内に完成できなかった"
     day_count: "制限時間内に完成できなかった – %count%"
     see_round_results: "ラウンドの結果を見る"
-    notification: "パズルで競技しました"
     split_pieces: "%pieces% ピース"
     round_changed: "この記録は制限時間内に完成しておらず、その後ラウンドが変更されました（制限時間なし、または別のパズル）。保存されませんでした。"
     form:

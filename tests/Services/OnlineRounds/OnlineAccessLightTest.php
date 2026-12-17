@@ -65,9 +65,6 @@ final class OnlineAccessLightTest extends KernelTestCase
     }
 
     /**
-     * The cache writes its keys to the log: a key carries a hash of the personal link, never the link itself
-     */
-    /**
      * The cache logs the keys it misses or fails on (seen at INFO in the app log during a browser walk), so no key carries
      * the personal link - the test's cache logs nothing, so the keys are what is pinned here
      */

@@ -22820,8 +22820,8 @@ online_venue:
         let_in: "Faire entrer"
         decline: "Ne pas faire entrer"
         needs_sign_in: "Lié à un compte : la personne doit se connecter."
-        take_back: "Annuler"
-        take_back_question: "Annuler l'entrée de %name% ?"
+        take_back: "Retirer l'entrée"
+        take_back_question: "Retirer l'entrée de %name% ?"
         take_back_text: "Sa page de compétition cessera de fonctionner et un nouveau lien sera créé."
         undo: "Revenir en arrière"
         flash:

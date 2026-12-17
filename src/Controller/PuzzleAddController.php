@@ -82,7 +82,6 @@ use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -129,9 +128,6 @@ final class PuzzleAddController extends AbstractController
         readonly private HiddenResultRepository $hiddenResultRepository,
         readonly private SearchPuzzle $searchPuzzle,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
-        // Kill switch ADD_FORM_CHANGE_PUZZLE (docs/features/feature_flags.md): off = a puzzle given stays fixed
-        #[Autowire(param: 'addFormChangePuzzle')]
-        readonly private bool $changePuzzleEnabled,
     ) {
     }
 
@@ -827,7 +823,7 @@ final class PuzzleAddController extends AbstractController
             'active_stopwatch' => $activeStopwatch,
             'active_puzzle' => $activePuzzle,
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
-            'can_replace_puzzle' => $this->changePuzzleEnabled && $officialEntryRef === null,
+            'can_replace_puzzle' => $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
             'filled_group_players' => $groupPlayers,
             // Only the old co-puzzler rows list favorites up front; the picker fetches its suggestions on demand

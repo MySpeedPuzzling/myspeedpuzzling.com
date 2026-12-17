@@ -204,10 +204,6 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(ADD_FORM_LISTS_AFTER_PAGE)', '1');
     $parameters->set('addFormListsAfterPage', '%env(bool:ADD_FORM_LISTS_AFTER_PAGE)%');
 
-    // The cross on the puzzle the add form was opened for (docs/features/add-form-change-puzzle.md) - 0 = it stays fixed
-    $parameters->set('env(ADD_FORM_CHANGE_PUZZLE)', '1');
-    $parameters->set('addFormChangePuzzle', '%env(bool:ADD_FORM_CHANGE_PUZZLE)%');
-
     // "I didn't finish within the time limit" in the add/edit-time form (docs/features/feature_flags.md): the kill switch,
     // on by default - 0 = the form never asks it and the round hint answers null (an unfinished result being edited
     // still shows its switch; the API and the import are not affected)

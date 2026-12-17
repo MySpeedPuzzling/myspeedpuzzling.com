@@ -3734,13 +3734,13 @@ recap_progress:
       "name": "Moje puzzle"
       "short": "Mám je doma"
     "wishlist":
-      "name": "Přání"
+      "name": "Seznam přání"
       "short": "Chci je"
     "ordered":
       "name": "Objednané"
       "short": "Jsou na cestě ke mně"
     "to_do":
-      "name": "K složení"
+      "name": "Ke složení"
       "short": "Chystám se je složit"
     "practice":
       "name": "Trénink"

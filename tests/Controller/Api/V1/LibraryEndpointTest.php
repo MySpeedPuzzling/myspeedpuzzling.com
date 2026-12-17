@@ -41,11 +41,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LibraryEndpointTest extends WebTestCase
 {
-    // The look every collection of the fixtures wears: none restyled, all "My puzzles" (docs/features/collections/types-and-look.md)
-    private const array LOOK_OWNED = ['type' => 'owned', 'icon' => 'collection', 'color' => 'coral', 'color_hex' => '#d23a3e'];
-
     use PuzzleLibraryEndpointTestHelpers;
     use QueryCountAssertions;
+
+    // The look every collection of the fixtures wears: none restyled, all "My puzzles" (docs/features/collections/types-and-look.md)
+    private const array LOOK_OWNED = ['type' => 'owned', 'icon' => 'collection', 'color' => 'coral', 'color_hex' => '#d23a3e'];
 
     public function testAuthentication(): void
     {

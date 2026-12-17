@@ -11,12 +11,14 @@
 {% block wizard_title %}{{ 'event_wizard.review.title'|trans }}{% endblock %}
 
 {% block wizard_content %}
+    <form method="post" action="{{ path('event_wizard_series_review', {seriesId: series.id}) }}" data-event-wizard-review>
+    <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_series_review_' ~ series.id) }}">
     {% if error is not null %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context = false) }}{% endif %}
 
     <section class="mng-card mng-card--list" data-event-wizard-review-series>
         <header class="mng-card-head">
             <h2 class="mng-card-title">{{ series.name }}</h2>
-            <a class="mng-quiet mng-push" href="{{ path('event_wizard_series_basics_edit', {seriesId: series.id}) }}">{{ 'event_wizard.edit'|trans }}</a>
+            <a class="mng-quiet mng-push" href="{{ path('event_wizard_series_basics_edit', {seriesId: series.id, from: 'review'}) }}">{{ 'event_wizard.edit'|trans }}</a>
         </header>
         <div class="wz-card-body">
             <p class="mb-0">{{ 'event_wizard_series.review.series'|trans }} · {{ include('event_wizard/_place.html.twig', {item: series}, with_context = false) }}</p>
@@ -63,8 +65,6 @@
         {% endif %}
     </section>
 
-    <form method="post" action="{{ path('event_wizard_series_review', {seriesId: series.id}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_series_review_' ~ series.id) }}">
         {{ include('event_wizard/_publish.html.twig', {back: path(progress.previous(step).route, progress.routeParameters), publish_text: (approved_at_once ? 'event_wizard.review.public_at_once' : 'event_wizard.review.admin_checks')|trans}, with_context = false) }}
     </form>
 {% endblock %}

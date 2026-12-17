@@ -4,6 +4,10 @@ player_code: "プレイヤーコードは文字と数字のみで、特殊文字
 competition_referees_choose_player: "プレイヤーを1人以上選んでください。"
 
 competition_date_to_before_date_from: "終了日は開始日より前にできません。"
+competition_name_required: "名前を入力してください。"
+competition_location_required: "場所を入力してください。"
+competition_date_required: "日付を選んでください。"
+event_wizard_start_time_required: "開始時刻を入力してください。"
 competition_registration_closes_before_opens: "登録の締め切りを開始より前にすることはできません。"
 
 competition_duration_too_long: "イベントは%limit%日を超えることはできません。実際のイベント日程を入力してください。"
@@ -51,3 +55,7 @@ auth:
 league_wizard:
     name_required: "リーグの名前を入力してください。"
     category_required: "参加する形を選んでください。"
+    country_required: "国を選んでください。"
+    first_night_required: "最初の週を選んでください。"
+    weeks_required: "週の数を入力してください。"
+    minutes_required: "制限時間を分で入力してください。"

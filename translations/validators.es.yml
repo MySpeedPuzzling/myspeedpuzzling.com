@@ -4,6 +4,10 @@ player_code: "El código de jugador debe contener solo letras y números, sin ca
 competition_referees_choose_player: "Elige al menos un jugador."
 
 competition_date_to_before_date_from: "La fecha de fin no puede ser anterior a la fecha de inicio."
+competition_name_required: "Escribe el nombre."
+competition_location_required: "Escribe el lugar."
+competition_date_required: "Elige el día."
+event_wizard_start_time_required: "Escribe la hora de inicio."
 competition_registration_closes_before_opens: "La inscripción no puede cerrarse antes de abrirse."
 
 competition_duration_too_long: "El evento no puede durar más de %limit% días. Por favor ingresa las fechas reales del evento."
@@ -51,3 +55,7 @@ auth:
 league_wizard:
     name_required: "Ponle un nombre a la liga."
     category_required: "Elige quién juega."
+    country_required: "Elige el país."
+    first_night_required: "Elige la primera semana."
+    weeks_required: "Escribe cuántas semanas se juega."
+    minutes_required: "Escribe el límite de tiempo en minutos."

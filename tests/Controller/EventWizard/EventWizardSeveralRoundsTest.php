@@ -35,20 +35,21 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $this->browser = self::createClient();
     }
 
-    public function testTheEntrysFollowUpAnswerLeadsToBasicsOfTheSeveralRoundsPath(): void
+    public function testTheEntryLeadsToBasicsOfTheSeveralRoundsPath(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
-        self::assertCount(4, $crawler->filter('[data-event-wizard-structure-question] input[name="structure"]'));
+        // How the rounds are played is asked once, on Structure
+        self::assertCount(0, $crawler->filter('input[name="structure"]'));
 
+        $this->browser->request('GET', '/en/new-event?kind=several_rounds');
+        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds');
+
+        // A link that names the answer still carries it there
         $this->browser->request('GET', '/en/new-event?kind=several_rounds&structure=every_round_counts');
         self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&structure=every_round_counts');
-
-        // No answer given: the qualification template
-        $this->browser->request('GET', '/en/new-event?kind=several_rounds');
-        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&structure=qualification');
 
         $crawler = $this->browser->request('GET', '/en/new-event/basics?path=several_rounds&structure=qualification');
         self::assertResponseIsSuccessful();
@@ -512,7 +513,7 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-event-wizard-review-advance]'));
 
         $this->browser->submit($crawler->filter('[data-event-wizard-publish]')->form(), ['action' => 'publish']);
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 

@@ -127,6 +127,12 @@ final class EventWizardSeriesDatesController extends AbstractController
             namePattern: AddEditionsFormData::defaultNamePattern($series->name),
         );
         EventWizardDatesPrefill::apply($data, $editions);
+
+        // The next dates are never in the past, however long ago the last one was
+        if ($data->starting === null || $data->starting->format('Y-m-d') < $today->format('Y-m-d')) {
+            $data->starting = $today;
+        }
+
         $country = $series->locationCountryCode?->name;
         $seriesZone = $this->timezone($series, $editions);
         $data->timezone = in_array($seriesZone, LeagueWizardTimezones::ofCountry($country), true) ? $seriesZone : LeagueWizardTimezones::defaultOf($country);

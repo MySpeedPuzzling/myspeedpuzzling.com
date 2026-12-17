@@ -27,6 +27,8 @@ use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardNightState;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
+use SpeedPuzzling\Web\Services\EventWizard\WizardAnswers;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -81,7 +83,16 @@ final class LeagueWizardPuzzlesController extends AbstractController
         private readonly RoundPuzzleFormType $roundPuzzleFormType,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly WizardAnswers $wizardAnswers,
     ) {
+    }
+
+    /**
+     * Under which name WizardAnswers keeps how the puzzles of a division (null = the whole league) are chosen
+     */
+    public static function poolQuestion(null|string $divisionId): string
+    {
+        return 'puzzles_' . ($divisionId ?? 'all');
     }
 
     #[Route(
@@ -111,6 +122,12 @@ final class LeagueWizardPuzzlesController extends AbstractController
         foreach ($groups as $group) {
             $groupData = new LeagueWizardPuzzleGroupFormData();
             $groupData->mode = self::currentMode($group['nights']);
+
+            // "A pool to pick from" chosen without a puzzle yet: nothing of it can be stored, the answer stays chosen
+            if ($groupData->mode === LeagueWizardPuzzleGroupFormData::LATER && $this->wizardAnswers->of($state->leagueId, self::poolQuestion($group['divisionId'])) === LeagueWizardPuzzleGroupFormData::POOL) {
+                $groupData->mode = LeagueWizardPuzzleGroupFormData::POOL;
+            }
+
             $groupData->pool = array_map(static fn (): EventWizardPuzzleSlotFormData => new EventWizardPuzzleSlotFormData(), range(1, LeagueWizardPuzzleGroupFormData::POOL_SLOTS));
             $groupData->weekly = array_map(static fn (): EventWizardPuzzleSlotFormData => new EventWizardPuzzleSlotFormData(), $group['weeks']);
             // An id per slot, carried by the page: a new puzzle typed here is created once however often it is sent
@@ -133,7 +150,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
         $competitionId = $groups[0]['nights'][0]->competitionId;
         $form = $this->createForm(LeagueWizardPuzzlesFormType::class, $data, [
             'competition_id' => $competitionId,
-            'action' => $this->generateUrl('league_wizard_puzzles', ['leagueId' => $state->leagueId]),
+            'action' => $this->generateUrl('league_wizard_puzzles', ['leagueId' => $state->leagueId, ...ReviewReturn::parameters($request)]),
         ]);
         $form->handleRequest($request);
 
@@ -165,7 +182,19 @@ final class LeagueWizardPuzzlesController extends AbstractController
                 }
             }
 
-            return $this->redirectToRoute(LeagueWizardStep::Teams->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+            foreach ($data->groups as $index => $groupData) {
+                if (isset($groups[$index])) {
+                    $this->wizardAnswers->remember($state->leagueId, self::poolQuestion($groups[$index]['divisionId']), (string) $groupData->mode);
+                }
+            }
+
+            $next = match (true) {
+                ReviewReturn::isAsked($request) => LeagueWizardStep::Review->route(),
+                ReviewReturn::isDoneAsked($request) => 'league_wizard_done',
+                default => LeagueWizardStep::Teams->route(),
+            };
+
+            return $this->redirectToRoute($next, ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
         }
 
         return $this->page($form, $state, $groups, $competitionId);

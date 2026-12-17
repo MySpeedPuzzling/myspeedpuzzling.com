@@ -31,7 +31,7 @@
             </ul>
             <div class="mng-card-foot"><a class="mng-quiet" href="{{ path('manage_competition_rounds', {competitionId: competition_id}) }}">{{ 'event_wizard.structure.rounds_page'|trans }}</a></div>
         </div>
-        {{ include('event_wizard/_bar.html.twig', {back: back, href: path(progress.next(step).route, {competitionId: competition_id})}, with_context = false) }}
+        {{ include('event_wizard/_bar.html.twig', {back: back, href: path(progress.next(step).route, {competitionId: competition_id}), review: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
     {% else %}
         {%- set nested = false -%}
         {% if starts_form %}
@@ -72,6 +72,8 @@
 
 {% block template_section %}
     {%- set form = template_form -%}
+    {%- set template_texts = {} -%}
+    {%- for choice in form.template -%}{%- set template_texts = template_texts|merge({(choice.vars.value): ('event_wizard.entry.qualify_' ~ choice.vars.value ~ '_help')|trans}) -%}{%- endfor -%}
     <div data-event-wizard-template>
         {{ form_start(form, {attr: nested ? {'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update'} : {
             'data-controller': 'organizer-form wizard-step',
@@ -82,7 +84,7 @@
             {{ form_errors(form) }}
             <section class="mng-card wz-q">
                 <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-how">{{ 'event_wizard.structure.how_played'|trans }}</h2></div>
-                <div class="wz-q-body">{{ include('event_wizard/_choices.html.twig', {field: form.template, labelledby: 'event-wizard-how', class: 'wz-choices--wide'}, with_context = false) }}</div>
+                <div class="wz-q-body">{{ include('event_wizard/_choices.html.twig', {field: form.template, labelledby: 'event-wizard-how', class: 'wz-choices--wide', texts: template_texts}, with_context = false) }}</div>
             </section>
 
             {#- Qualification: one line per stage, spare stages behind "+ add a stage" -#}
@@ -380,7 +382,7 @@
                 </div>
             {% else %}
                 {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
-                {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard_basics_edit', {competitionId: competition_id}), label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+                {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard_basics_edit', {competitionId: competition_id}), review: path('event_wizard_review', {competitionId: competition_id}), label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
             {% endif %}
         {{ form_end(form) }}
     </div>

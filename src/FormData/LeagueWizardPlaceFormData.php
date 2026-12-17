@@ -28,6 +28,14 @@ final class LeagueWizardPlaceFormData
     #[Assert\Length(max: 60)]
     public null|string $side = null;
 
+    /**
+     * Something of it is filled in - the time zone is by itself
+     */
+    public function isStarted(): bool
+    {
+        return $this->isFilled() || $this->weekday !== null || trim((string) $this->startTime) !== '';
+    }
+
     public function isFilled(): bool
     {
         return trim((string) $this->name) !== '';

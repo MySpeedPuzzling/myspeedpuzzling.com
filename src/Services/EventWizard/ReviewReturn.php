@@ -15,10 +15,17 @@ final class ReviewReturn
 {
     public const string PARAMETER = 'from';
     public const string REVIEW = 'review';
+    // "All set" names what is missing: the step that adds it goes back there
+    public const string DONE = 'done';
 
     public static function isAsked(Request $request): bool
     {
-        return ($request->query->all()[self::PARAMETER] ?? null) === self::REVIEW;
+        return self::asked($request) === self::REVIEW;
+    }
+
+    public static function isDoneAsked(Request $request): bool
+    {
+        return self::asked($request) === self::DONE;
     }
 
     /**
@@ -28,6 +35,15 @@ final class ReviewReturn
      */
     public static function parameters(Request $request): array
     {
-        return self::isAsked($request) ? [self::PARAMETER => self::REVIEW] : [];
+        $asked = self::asked($request);
+
+        return $asked !== null ? [self::PARAMETER => $asked] : [];
+    }
+
+    private static function asked(Request $request): null|string
+    {
+        $asked = $request->query->all()[self::PARAMETER] ?? null;
+
+        return $asked === self::REVIEW || $asked === self::DONE ? $asked : null;
     }
 }

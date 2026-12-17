@@ -4,18 +4,18 @@
     {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
     <div class="wz-place" data-optional-rows-target="row" data-league-places-target="place" data-league-wizard-place>
         <div class="wz-place-fields">
-            <div class="wz-place-name">{{ form_row(place.name, {row_attr: {class: 'mb-0'}}) }}</div>
-            <div>{{ form_row(place.weekday, {row_attr: {class: 'mb-0'}}) }}</div>
+            <div class="wz-place-name">{{ form_row(place.name, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
+            <div>{{ form_row(place.weekday, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
             {# A row added later brings its own date picker; what is typed ("1800", "6 pm") becomes 18:00 #}
             <div data-controller="datepicker">
                 <div {{ start_time_hint.controller({label: start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), zone_select: '#' ~ place.timezone.vars.id}) }}>
-                    {{ form_row(place.startTime, {attr: {'data-start-time-hint-target': 'field'}, row_attr: {class: 'mb-0'}}) }}
+                    {{ form_row(place.startTime, {label_attr: {class: 'required'}, attr: {'data-start-time-hint-target': 'field'}, row_attr: {class: 'mb-0'}}) }}
                     {{ start_time_hint.alert(place.startTime.vars.value, start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), 'mt-2') }}
                 </div>
             </div>
-            <div class="wz-place-zone">{{ form_row(place.timezone, {row_attr: {class: 'mb-0'}}) }}</div>
+            <div class="wz-place-zone">{{ form_row(place.timezone, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
             <div class="wz-place-side" data-organizer-form-target="part" data-show-field="sides" data-show-values="1"{{ sides_on ? '' : ' hidden' }}>
-                {{ form_label(place.side) }}
+                {{ form_label(place.side, null, {label_attr: {class: 'required'}}) }}
                 {{ form_widget(place.side, {attr: {'data-league-places-target': 'side'}}) }}
                 {# The sides typed at the other places, one tap each (league_places_controller.js) #}
                 <div class="lw-side-picks" data-league-places-target="picks" hidden></div>
@@ -80,7 +80,7 @@
                 </form>
                 {#- An answer below changed since: the button above would create what the preview shows (league_places_controller.js) -#}
                 <div data-league-wizard-stale role="status" hidden>
-                    <p class="fw-semibold mb-2">{{ 'league_wizard.places.changed'|trans }}</p>
+                    <p class="wz-stale">{{ 'league_wizard.places.changed'|trans }}</p>
                     <button type="submit" form="league-wizard-places" class="btn btn-primary">{{ 'league_wizard.places.preview_again'|trans }}</button>
                 </div>
             </div>
@@ -91,6 +91,7 @@
 
     {{ form_start(form, {attr: {
         id: 'league-wizard-places',
+        novalidate: 'novalidate',
         'data-controller': 'organizer-form league-places' ~ (plan is null ? ' wizard-step'),
         'data-action': 'change->organizer-form#update optional-rows:change->organizer-form#update input->league-places#changed change->league-places#changed optional-rows:change->league-places#rowsChanged turbo:frame-load->league-places#seasonLoaded',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,

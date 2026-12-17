@@ -224,7 +224,7 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         $this->browser->request('POST', $this->datesUrl($seriesId), $values);
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/review');
         $this->browser->submit($crawler->filter('[data-event-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-series/' . $seriesId, 303);
+        self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/done', 303);
 
         $crawler = $this->browser->request('GET', '/en/manage-series/' . $seriesId);
         self::assertResponseIsSuccessful();

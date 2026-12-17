@@ -16932,14 +16932,12 @@ event_wizard:
         series: "定期シリーズ"
         series_help: "毎週または毎月の同じイベント - クラブの夜会、毎月のオンラインカップなど。"
         league: "リーグ"
-        league_help: "同じチームが毎週集まり、その結果を合計して最終順位を決めます。"
+        league_help: "同じ参加者やチームが毎週集まり、その結果を合計して最終順位を決めます。"
         other: "その他"
         other_help: "交流会、パズル交換会、ワークショップ、マラソンなど - ラウンドのない、カレンダー上のイベントです。"
         copy_title: "または、自分のイベントをコピー"
         copy_help: "コピーには詳細、設定、ラウンドが引き継がれます。新しい日付はあなたが選びます。"
         copy: "コピー"
-        draft: "下書き"
-        qualify_question: "出場者は後のラウンドに勝ち進みますか？"
         qualify_qualification: "はい - グループ、準決勝、決勝"
         qualify_qualification_help: "各ラウンドの上位者が次のステージに進みます。"
         qualify_every_round_counts: "いいえ - すべてのラウンドが対象"
@@ -16961,6 +16959,7 @@ event_wizard:
         add_dates: "日程を追加"
         your_series_find: "シリーズを探す"
         your_series_not_found: "その名前のシリーズはありません。"
+        unfinished_next: "次のステップ：%step%"
     calendar:
         types_help: "1つ以上選んでください。競技会を開催する場合は、前に戻って競技会の選択肢を選んでください。"
         types_required: "イベントの種類を少なくとも1つ選んでください。"
@@ -16985,6 +16984,8 @@ event_wizard:
         when: "日時"
         more_details_none: "説明、ウェブサイト、ロゴ、共同主催者"
         more_details_set: "入力済み：%fields%"
+        belongs: "主催"
+        past_day: "この日はすでに過ぎています。もう開催されたイベントですか？"
     puzzle:
         title: "パズルと形式"
         who_competes: "誰が出場しますか？"
@@ -17008,6 +17009,8 @@ event_wizard:
         hide_what: "非公開にする内容"
         add_another: "保存して別のパズルを追加"
         secret: "非公開"
+        round_name: "ラウンド名"
+        round_name_help: "空欄のままにすると、参加形式がそのまま名前になります。"
     extras:
         title: "追加機能"
         intro: "イベントに必要なものをオンにしてください。すべて任意です。何もオンにしない場合は、そのまま続けてください。"
@@ -17195,8 +17198,8 @@ event_wizard:
         secret_stopwatch_delayed: "非公開 – ストップウォッチ開始の%minutes%分後に公開"
         secret_manual: "非公開 - あなたが公開したときに公開"
         secret_scheduled: "非公開 - 指定した時刻に公開"
-        public_at_once: "承認済みの団体のイベントなので、公開するとすぐに誰でも見られます。"
-        admin_checks: "新しいイベントは、公開前に管理者が確認します。通常は1日以内です。"
+        public_at_once: "公開するとすぐに誰でも見られます。"
+        admin_checks: "公開前に管理者が確認します。通常は1日以内です。"
         extras_registration: "MySpeedPuzzlingでの登録"
         extras_registration_places: "{1}MySpeedPuzzlingでの登録（1枠）|[0,Inf[MySpeedPuzzlingでの登録（%count%枠）"
         extras_elsewhere: "登録または結果は別のサイトで（リンクあり）"
@@ -17217,10 +17220,9 @@ event_wizard:
         series_help: "シリーズを選ぶと、イベントはその日程の1つになり、シリーズが公開されていれば公開されます。"
         series_gone: "このシリーズにはもう日程を追加できません。別のシリーズを選んでください。"
         flash_series_not_public: "シリーズに追加しました。シリーズが公開されると公開されます。"
-        decide: "今すぐ公開しますか？"
-        draft_help: "あなたとチームだけが見られます。準備ができたら公開しましょう。"
         time_limit: "制限時間"
         no_limit: "制限なし"
+        into_series: "%series% の日程の1つになり、シリーズが公開されていれば公開されます。"
     get_ready:
         aria: "準備チェックリスト"
         heading: "準備"
@@ -17267,6 +17269,27 @@ event_wizard:
             print: "印刷"
             stopwatch: "ストップウォッチ"
     finish_later_help: "ここまでの入力内容は下書きとして保存されます。"
+    save_to_review: "保存して確認に戻る"
+    to_review: "確認に戻る"
+    step_later: "あとで"
+    done:
+        puzzles: "パズルを選ぶ"
+        puzzles_help: "まだありません。決まったら追加しましょう。"
+        rounds: "ラウンドを追加"
+        rounds_help: "まだラウンドがありません。"
+        judges: "審判を招待"
+        judges_help: "当日、自分のスマートフォンでタイムを入力します。"
+        dates: "日程を追加"
+        dates_help: "まだ日程がありません。"
+        share: "ページをシェア"
+        share_help: "参加者にリンクを送りましょう。"
+        share_do: "シェア"
+        publish: "公開する"
+        publish_help: "公開するまでは、あなたとチームだけが見られます。"
+        manage_event: "イベントを管理"
+        manage_series: "シリーズを管理"
+        manage_league: "リーグを管理"
+        open_page: "ページを開く"
 event_wizard_series:
     step:
         dates: "日程とラウンド"
@@ -17302,6 +17325,7 @@ event_wizard_series:
         existing_events: "すでに個別のイベントとして作成済みですか？"
         date_name: "日程%date%の名前"
         show_again: "日程の一覧を更新"
+        changed: "回答が変更されました。上の日程は最新ではありません。"
     review:
         series: "定期シリーズ"
         dates: "{0}まだ日程がありません|{1}1件の日程|[2,Inf[%count%件の日程"
@@ -17316,6 +17340,8 @@ event_wizard_series:
     flash:
         dates_added: "{1}日程を1件追加しました。|[0,Inf[日程を%count%件追加しました。"
         dates_added_with_rounds: "%count%件の日程をラウンド付きで追加しました。"
+    done:
+        puzzles_help: "日程ごとにパズルがあります。それぞれの行で追加してください。"
 event_wizard_backfill:
     entry:
         question: "何を追加しますか？"
@@ -19392,6 +19418,7 @@ league_wizard:
         round_name_place: "第%week%週 - %place%"
         round_name_place_division: "第%week%週 - %place% - %division%"
         place_characters: "場所の名前に縦線や改行は使えません。"
+        place_name_required: "場所を入力してください。"
     summary:
         nights: "%count%回の夜"
         weeks: "%count%週"
@@ -19467,7 +19494,6 @@ league_wizard:
             none: "まだチームがありません。いつでも追加できます。"
     review:
         title: "確認して公開"
-        edit: "変更"
         league: "リーグ"
         home: "%name% に属しています"
         nights: "場所と夜"
@@ -19478,7 +19504,7 @@ league_wizard:
         puzzles_count: "%total%回中%count%回の夜にパズルを設定済み"
         awards_help: "リーグの表には公開された結果だけが数えられます。最終結果を表彰の夜まで秘密にしたい場合は、最終週の結果をそれまで非公開にしておいてください。"
         publish: "リーグを公開"
-        publish_help: "公開すると参加者にリーグとそのイベントが表示されます。新しいイベントは運営チームによる簡単な確認を待つ場合があります。"
+        publish_help: "公開すると参加者に表示されます。新しいイベントは運営チームの簡単な確認を待つ場合があります。"
         keep_draft: "下書きのままにする"
         published: "リーグを公開しました。"
         is_published: "このリーグは公開されています。"
@@ -19488,10 +19514,16 @@ league_wizard:
         published_organization_draft: "リーグを公開しましたが、団体のページはまだ下書きです。参加者にリーグを表示するには公開してください。"
         publishes_home: "公開すると %name% も公開されます。"
         organization_draft: "%name% はまだ下書きです。公開するとリーグが参加者に表示されます。"
-        draft_help: "あなたとチームだけが見られます。準備ができたら公開しましょう。"
+        publishes_page: "公開すると、リーグのページも公開されます。"
+        pool_waiting: "選べるセット - まだパズルがありません。あとで追加できます。"
     events:
         managed_elsewhere: "%event% は別の人が管理しています。その夜はそのままです。"
         other_draft: "他の主催者のイベントの下書き"
+    done:
+        teams_solo: "参加者を追加"
+        teams_duo: "ペアを追加"
+        teams_team: "チームを追加"
+        teams_do: "追加"
 
 league_api:
     title: "リーグ"

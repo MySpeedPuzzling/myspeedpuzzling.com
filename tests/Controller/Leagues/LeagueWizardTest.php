@@ -76,9 +76,8 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same teams come back every week', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
-        // The existing cards stay where they were, the most common one still chosen
-        self::assertNotNull($crawler->filter('#event-wizard-kind-one_round')->attr('checked'));
+        self::assertStringContainsString('The same players or teams come back every week', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
+        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertResponseRedirects('/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
@@ -328,7 +327,10 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/teams');
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
-        self::assertSame('/en/manage-league/' . $leagueId . '/roster', $crawler->filter('[data-league-wizard-roster]')->attr('href'));
+        self::assertSame(
+            '/en/manage-league/' . $leagueId . '/roster?return=/en/league-wizard/' . $leagueId . '/review&return_title=Check%20and%20publish',
+            $crawler->filter('[data-league-wizard-roster]')->attr('href'),
+        );
 
         // 6. Check and publish - the series, the event and the league at once
         $review = '/en/league-wizard/' . $leagueId . '/review';
@@ -340,14 +342,21 @@ final class LeagueWizardTest extends WebTestCase
         // (3 places × 6 weeks)
         self::assertStringContainsString('18 nights', $crawler->filter('[data-league-wizard-nights]')->text());
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-league/' . $leagueId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/done', 303);
         self::assertTrue((bool) $this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => $leagueId]));
         self::assertFalse((bool) $this->database->fetchOne('SELECT is_draft FROM competition_series WHERE id = :id', ['id' => $seriesId]));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition WHERE series_id = :id AND is_draft', ['id' => $seriesId]));
 
         // Published from another tab again: nothing sent twice, on to the league
         $this->browser->request('POST', $review, ['_token' => $crawler->filter('form[data-league-wizard-publish] input[name="_token"]')->attr('value')]);
-        self::assertResponseRedirects('/en/manage-league/' . $leagueId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/done', 303);
+
+        // "All set": the teams are what is missing (the puzzles are set)
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        $this->assertNoInternalWords($crawler);
+        self::assertSame('teams', $crawler->filter('[data-wizard-done-thing]')->first()->attr('data-wizard-done-thing'));
+        self::assertCount(0, $crawler->filter('[data-wizard-done-thing="puzzles"]'));
     }
 
     public function testPlacesThatDoNotCompeteGetAnEventEach(): void
@@ -403,8 +412,8 @@ final class LeagueWizardTest extends WebTestCase
         self::assertStringContainsString('Pick the time zone of this place', (string) $this->browser->getResponse()->getContent());
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
 
-        // A zone filled in for the country before (Europe/Prague) is no answer for the United States: asked again, with
-        // the country's own zones first and nothing chosen
+        // A zone filled in for the country before (Europe/Prague) is no answer for the United States: the country's own
+        // default is filled in, shown with a note before anything is made of it
         $this->showNights($this->placesUrl($leagueId), $this->fill($form, [
             'country' => $unitedStates,
             'places' => [['name' => 'Prairie Hall', 'weekday' => '1', 'startTime' => '19:00', 'timezone' => 'Europe/Prague']],
@@ -416,8 +425,37 @@ final class LeagueWizardTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $page = $this->browser->getCrawler();
         $zones = $page->filter('select[name$="[timezone]"]')->first();
-        self::assertCount(0, $zones->filter('option[selected]'));
+        self::assertSame('America/New_York', $zones->filter('option[selected]')->attr('value'));
+        self::assertStringContainsString('Check the time zone', $page->filter('[data-league-wizard-place]')->first()->text());
         self::assertContains($zones->filter('option')->eq(1)->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'), 'The United States zones come first');
+        $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
+    }
+
+    public function testEveryMissingAnswerOfThePlacesIsMarkedAtItsField(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $leagueId = $this->startLeague('Cedar Hill League', RoundCategory::Team);
+        $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
+        // Our own words at the fields, never the browser's bubble; the zone comes from the league's country
+        self::assertNotNull($crawler->filter('form[data-league-wizard-places]')->attr('novalidate'));
+        self::assertSame('Europe/London', $crawler->filter('select[name$="[timezone]"] option[selected]')->first()->attr('value'));
+        $values = $this->values($crawler, 'form[data-league-wizard-places]');
+
+        // Nothing filled in, and a second place left empty: the first one is asked for, the empty one is none
+        $this->showNights($this->placesUrl($leagueId), $this->fill($values, ['places' => [
+            ['name' => '', 'weekday' => '', 'startTime' => '', 'timezone' => 'Europe/Prague'],
+            ['name' => '', 'weekday' => '', 'startTime' => '', 'timezone' => 'Europe/Prague'],
+        ], 'firstNight' => '', 'weeks' => '', 'minutesLimit' => '', 'hasDivisions' => '0']));
+        self::assertResponseStatusCodeSame(422);
+        $page = $this->browser->getCrawler();
+        $places = $page->filter('form[data-league-wizard-places] [data-league-wizard-place]');
+        self::assertStringContainsString('Fill in the place.', $places->first()->text());
+        self::assertStringContainsString('Pick the day you play there.', $places->first()->text());
+        self::assertStringContainsString('Enter the start time', $places->first()->text());
+        foreach (['Choose the first week.', 'Fill in how many weeks you puzzle.', 'Fill in the time limit in minutes.'] as $error) {
+            self::assertStringContainsString($error, $page->filter('form[data-league-wizard-places]')->text());
+        }
+        self::assertSame(1, substr_count($page->filter('form[data-league-wizard-places]')->text(), 'Fill in the place.'));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
     }
 
@@ -501,7 +539,7 @@ final class LeagueWizardTest extends WebTestCase
         self::assertStringNotContainsString('Hidden Cove', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString($puzzleName, (string) $this->browser->getResponse()->getContent());
         $this->browser->submit($crawler->filter('form[data-league-wizard-publish]')->form());
-        self::assertResponseRedirects('/en/manage-league/' . $leagueId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/done', 303);
         self::assertTrue((bool) $this->database->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $otherEvent]));
         self::assertSame(0, $this->number(
             'SELECT COUNT(*) FROM competition c WHERE c.is_draft AND c.id IN (SELECT cr.competition_id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id AND cr.id <> :other)',

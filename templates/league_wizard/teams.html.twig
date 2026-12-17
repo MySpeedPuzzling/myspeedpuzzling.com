@@ -6,19 +6,21 @@
 
 {% block wizard_content %}
     {%- set who = state.category.value -%}
+    {#- The two pages lead back to the setup (docs/features/return-url.md) -#}
+    {%- set back_here = {leagueId: state.leagueId, return: path('league_wizard_review', {leagueId: state.leagueId}), return_title: 'league_wizard.review.title'|trans} -%}
     {% if state.teamsCount > 0 %}
         {{ include('organizer/_notice.html.twig', {tone: 'success', title: ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}), attr: 'data-league-wizard-teams-count'}, with_context = false) }}
     {% endif %}
 
     <div class="wz-ways">
-        <a class="wz-way" href="{{ path('league_roster_import', {leagueId: state.leagueId}) }}" data-league-wizard-roster>
+        <a class="wz-way" href="{{ path('league_roster_import', back_here) }}" data-league-wizard-roster>
             <span class="wz-icon" aria-hidden="true"><i class="bi bi-upload"></i></span>
             <span>
                 <span class="mng-option-title">{{ 'league_wizard.teams.upload'|trans }}</span>
                 <span class="mng-option-text">{{ 'league_wizard.teams.upload_help'|trans }}</span>
             </span>
         </a>
-        <a class="wz-way" href="{{ path('league_teams', {leagueId: state.leagueId}) }}" data-league-wizard-by-hand>
+        <a class="wz-way" href="{{ path('league_teams', back_here) }}" data-league-wizard-by-hand>
             <span class="wz-icon" aria-hidden="true"><i class="bi bi-pencil"></i></span>
             <span>
                 <span class="mng-option-title">{{ ('league_wizard.teams.' ~ who ~ '.by_hand')|trans }}</span>
@@ -34,6 +36,7 @@
         back: path('league_wizard_puzzles', {leagueId: state.leagueId}),
         href: path('league_wizard_review', {leagueId: state.leagueId}),
         label: state.teamsCount > 0 ? 'event_wizard.continue'|trans : ('league_wizard.teams.' ~ who ~ '.later')|trans,
+        review: path(app.request.query.get('from') == 'done' ? 'league_wizard_done' : 'league_wizard_review', {leagueId: state.leagueId}),
         attr: 'data-league-wizard-teams-later',
     }, with_context = false) }}
 {% endblock %}

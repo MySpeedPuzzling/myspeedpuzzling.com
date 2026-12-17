@@ -2,18 +2,23 @@
 
 {% block wizard_title %}{{ 'league_wizard.review.title'|trans }}{% endblock %}
 
-{% macro edit(url, of) %}<a class="mng-quiet" href="{{ url }}" aria-label="{{ 'league_wizard.review.edit'|trans }}: {{ of }}">{{ 'league_wizard.review.edit'|trans }}</a>{% endmacro %}
+{% macro edit(route, parameters, of) %}<a class="mng-quiet" href="{{ path(route, parameters|merge({from: 'review'})) }}" aria-label="{{ 'event_wizard.edit'|trans }}: {{ of }}">{{ 'event_wizard.edit'|trans }}</a>{% endmacro %}
 
 {% block wizard_content %}
     {%- set who = state.category.value -%}
+    {%- set publishes = not state.published and state.hasNights -%}
+    {% if publishes %}
+    <form method="post" action="{{ path('league_wizard_review', {leagueId: state.leagueId}) }}" data-league-wizard-publish>
+    <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-publish-' ~ state.leagueId) }}">
+    {% endif %}
     {% if state.published %}{{ include('organizer/_notice.html.twig', {tone: 'success', title: 'league_wizard.review.is_published'|trans}, with_context = false) }}{% endif %}
 
     <section class="mng-card mng-card--list" data-league-wizard-review>
         <dl class="wz-facts wz-facts--edit">
             <div>
                 <dt>{{ 'league_wizard.review.league'|trans }}</dt>
-                <dd>{{ state.name }}<small class="d-block">{{ ('league_wizard.basics.category_choice.' ~ who)|trans }} · {{ 'league_wizard.review.home'|trans({'%name%': state.homeName}) }}</small></dd>
-                <dd class="wz-facts-do">{{ _self.edit(path('league_wizard_basics', {league: state.leagueId}), 'league_wizard.review.league'|trans) }}</dd>
+                <dd>{{ state.name }}<small class="d-block">{{ ('league_wizard.basics.category_choice.' ~ who)|trans }}{% if state.homeName != state.name %} · {{ 'league_wizard.review.home'|trans({'%name%': state.homeName}) }}{% endif %}</small></dd>
+                <dd class="wz-facts-do">{{ _self.edit('league_wizard_basics', {league: state.leagueId}, 'league_wizard.review.league'|trans) }}</dd>
             </div>
             <div>
                 <dt>{{ 'league_wizard.review.nights'|trans }}</dt>
@@ -24,7 +29,7 @@
                         <span class="wz-warn-text">{{ 'league_wizard.review.no_nights'|trans }}</span>
                     {% endif %}
                 </dd>
-                <dd class="wz-facts-do">{{ _self.edit(path('league_wizard_places', {leagueId: state.leagueId}), 'league_wizard.review.nights'|trans) }}</dd>
+                <dd class="wz-facts-do">{{ _self.edit('league_wizard_places', {leagueId: state.leagueId}, 'league_wizard.review.nights'|trans) }}</dd>
             </div>
             {% if state.hasNights %}
                 <div>
@@ -35,52 +40,43 @@
                             {% if state.rules.penaltySecondsPerPiece > 0 %}<li>{{ 'league_wizard.review.penalty'|trans({'%seconds%': state.rules.penaltySecondsPerPiece}) }}</li>{% endif %}
                         </ul>
                     </dd>
-                    <dd class="wz-facts-do">{{ _self.edit(path('league_wizard_scoring', {leagueId: state.leagueId}), 'league_wizard.review.scoring'|trans) }}</dd>
+                    <dd class="wz-facts-do">{{ _self.edit('league_wizard_scoring', {leagueId: state.leagueId}, 'league_wizard.review.scoring'|trans) }}</dd>
                 </div>
                 <div>
                     <dt>{{ 'league_wizard.review.puzzles'|trans }}</dt>
-                    <dd>{{ 'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.editableNights|length}) }}</dd>
-                    <dd class="wz-facts-do">{{ _self.edit(path('league_wizard_puzzles', {leagueId: state.leagueId}), 'league_wizard.review.puzzles'|trans) }}</dd>
+                    <dd>{{ 'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.editableNights|length}) }}{% if pool_waiting %}<small class="d-block" data-league-wizard-pool-waiting>{{ 'league_wizard.review.pool_waiting'|trans }}</small>{% endif %}</dd>
+                    <dd class="wz-facts-do">{{ _self.edit('league_wizard_puzzles', {leagueId: state.leagueId}, 'league_wizard.review.puzzles'|trans) }}</dd>
                 </div>
                 <div>
                     <dt>{{ ('league_wizard.step.teams_' ~ who)|trans }}</dt>
                     <dd>{{ state.teamsCount > 0 ? ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}) : ('league_wizard.teams.' ~ who ~ '.none')|trans }}</dd>
-                    <dd class="wz-facts-do">{{ _self.edit(path('league_wizard_teams', {leagueId: state.leagueId}), ('league_wizard.step.teams_' ~ who)|trans) }}</dd>
+                    <dd class="wz-facts-do">{{ _self.edit('league_wizard_teams', {leagueId: state.leagueId}, ('league_wizard.step.teams_' ~ who)|trans) }}</dd>
                 </div>
             {% endif %}
         </dl>
+        {% if publishes and state.homeDraft %}
+            {% if state.seriesId is not null %}
+                {#- A new league's own page has the league's name: said as what it is, not the same name twice -#}
+                <div class="wz-card-body wz-card-body--line form-text" data-league-wizard-publishes-home>{{ state.homeName == state.name ? 'league_wizard.review.publishes_page'|trans : 'league_wizard.review.publishes_home'|trans({'%name%': state.homeName}) }}</div>
+            {% elseif state.organizationId is not null %}
+                <div class="wz-card-body wz-card-body--line wz-warn-text" data-league-wizard-organization-draft>{{ 'league_wizard.review.organization_draft'|trans({'%name%': state.homeName}) }}</div>
+            {% endif %}
+        {% endif %}
         <div class="wz-card-body wz-card-body--line form-text" data-league-wizard-awards>{{ 'league_wizard.review.awards_help'|trans }}</div>
     </section>
 
     {% if state.published %}
         {{ include('event_wizard/_bar.html.twig', {href: path('league_manage', {leagueId: state.leagueId}), label: 'league_wizard.review.open_league'|trans, arrow: false}, with_context = false) }}
     {% elseif state.hasNights %}
-        <form method="post" action="{{ path('league_wizard_review', {leagueId: state.leagueId}) }}" data-league-wizard-publish>
-            <input type="hidden" name="_token" value="{{ csrf_token('league-wizard-publish-' ~ state.leagueId) }}">
-            <section class="mng-card wz-decide">
-                <h2 class="wz-q-title">{{ 'event_wizard.review.decide'|trans }}</h2>
-                <dl>
-                    <div>
-                        <dt>{{ 'league_wizard.review.publish'|trans }}</dt>
-                        <dd>
-                            {{ 'league_wizard.review.publish_help'|trans }}
-                            {% if state.seriesId is not null and state.homeDraft %}
-                                <span class="d-block" data-league-wizard-publishes-home>{{ 'league_wizard.review.publishes_home'|trans({'%name%': state.homeName}) }}</span>
-                            {% elseif state.organizationId is not null and state.homeDraft %}
-                                <span class="d-block wz-warn-text" data-league-wizard-organization-draft>{{ 'league_wizard.review.organization_draft'|trans({'%name%': state.homeName}) }}</span>
-                            {% endif %}
-                        </dd>
-                    </div>
-                    <div><dt>{{ 'league_wizard.review.keep_draft'|trans }}</dt><dd>{{ 'league_wizard.review.draft_help'|trans }}</dd></div>
-                </dl>
-            </section>
-            <div class="wz-bar wz-bar--three">
-                <a href="{{ path('league_wizard_teams', {leagueId: state.leagueId}) }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="wz-bar-word">{{ 'event_wizard.back'|trans }}</span></a>
-                <button type="submit" class="btn btn-primary">{{ 'league_wizard.review.publish'|trans }}</button>
-                <a href="{{ path('league_manage', {leagueId: state.leagueId}) }}" class="btn btn-outline-secondary">{{ 'league_wizard.review.keep_draft'|trans }}</a>
-            </div>
-        </form>
+        {{ include('event_wizard/_publish.html.twig', {
+            back: path('league_wizard_teams', {leagueId: state.leagueId}),
+            publish_text: 'league_wizard.review.publish_help'|trans,
+            publish_label: 'league_wizard.review.publish'|trans,
+            draft_label: 'league_wizard.review.keep_draft'|trans,
+            draft_url: path('league_wizard_done', {leagueId: state.leagueId}),
+        }, with_context = false) }}
     {% else %}
         {{ include('event_wizard/_bar.html.twig', {back: path('league_wizard_basics', {league: state.leagueId}), href: path('league_wizard_places', {leagueId: state.leagueId}), label: 'league_wizard.step.places'|trans}, with_context = false) }}
     {% endif %}
+    {% if publishes %}</form>{% endif %}
 {% endblock %}

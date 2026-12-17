@@ -66,6 +66,9 @@ final class EventWizardPuzzleFormData
         // the start); on the form with the stopwatch reveal only, saved when a secret puzzle uses it
         #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
         public null|int $stopwatchRevealDelayMinutes = null,
+        // The round's own name - none = the generated one, which follows who competes ("Solo", "Pairs", "Teams")
+        #[Assert\Length(max: 250)]
+        public null|string $roundName = null,
     ) {
     }
 

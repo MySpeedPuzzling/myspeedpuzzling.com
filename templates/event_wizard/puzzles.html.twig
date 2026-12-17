@@ -37,7 +37,7 @@
             <p class="mng-empty-text">{{ 'event_wizard.puzzles.no_rounds'|trans }}</p>
             <div class="mng-empty-actions"><a class="btn btn-outline-secondary" href="{{ back }}">{{ 'event_wizard.step.structure'|trans }}</a></div>
         </div>
-        {{ include('event_wizard/_bar.html.twig', {back: back, href: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
+        {{ include('event_wizard/_bar.html.twig', {back: back, href: path('event_wizard_review', {competitionId: competition_id}), review: path('event_wizard_review', {competitionId: competition_id})}, with_context = false) }}
     {% else %}
         <div data-controller="event-wizard-puzzles" data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
             {{ form_start(form, {attr: {
@@ -142,7 +142,7 @@
             {% endfor %}
 
             {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
-            {{ include('event_wizard/_bar.html.twig', {back: back, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+            {{ include('event_wizard/_bar.html.twig', {back: back, review: path('event_wizard_review', {competitionId: competition_id}), label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
             {{ form_end(form) }}
         </div>
     {% endif %}

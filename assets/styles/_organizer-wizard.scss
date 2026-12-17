@@ -116,6 +116,11 @@ a.wz-step-line {
     }
 }
 
+.wz .wz-step-later {
+    font-size: .8125rem;
+    font-weight: 400;
+}
+
 .wz-step-mark {
     position: relative;
     z-index: 1;
@@ -306,14 +311,6 @@ a.wz-step-line {
 
     .mng-option-title {
         font-size: 1.0625rem;
-    }
-}
-
-.wz-kind-follow {
-    grid-column: 1 / -1;
-
-    .mng-options--cards {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
     }
 }
 
@@ -660,6 +657,24 @@ a.wz-step-line {
     line-height: 1.3;
 }
 
+// What the buttons do, in one line over them
+.wz-bar-line {
+    flex: 1 0 100%;
+    margin: 0;
+    color: $mng-muted;
+    font-size: .875rem;
+    line-height: 1.35;
+}
+
+.wz-bar--three {
+    flex-wrap: wrap;
+}
+
+// The entry asks first: nothing to continue to before an answer (without :has() the bar just stands there)
+[data-event-wizard-entry]:not(:has(input[name='kind']:checked)) .wz-bar {
+    display: none;
+}
+
 // The way out that keeps everything, above the bar
 .wz-later {
     display: flex;
@@ -719,8 +734,12 @@ html:has(.wz-bar) {
             grid-column: 2;
         }
 
+        > .wz-bar-line {
+            grid-column: 1 / -1;
+        }
+
         > [data-wizard-back] {
-            grid-row: 1 / 3;
+            grid-row: 2 / 4;
             height: 100%;
             display: inline-flex;
             align-items: center;
@@ -1027,28 +1046,6 @@ html:has(.wz-bar) {
 .wz-round-puzzles {
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.wz-decide {
-    dl {
-        display: grid;
-        gap: .75rem 2rem;
-        margin: .75rem 0 0;
-
-        @include media-breakpoint-up(md) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    dt {
-        font-weight: 600;
-    }
-
-    dd {
-        margin: .125rem 0 0;
-        color: $mng-muted;
-        font-size: .9375rem;
-    }
 }
 
 // ---- Stages and challenges: one line each ------------------------------------------------------------------------------------
@@ -1540,6 +1537,104 @@ html:has(.wz-bar) {
     gap: .5rem .75rem;
     align-items: center;
     margin-top: 1rem;
+}
+
+// ---- "All set" ---------------------------------------------------------------------------------------------------------------
+
+.wz-done {
+    max-width: 46rem;
+}
+
+.wz-done-head {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.25rem;
+
+    p {
+        margin: .25rem 0 0;
+    }
+}
+
+.wz-done-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: $gray-200;
+    color: $mng-ink;
+    font-size: 1.25rem;
+
+    &.is-public {
+        background: $mng-ok-soft;
+        color: $mng-ok;
+    }
+}
+
+.wz-done-things {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .75rem 1rem;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border-top: 1px solid $mng-edge;
+    }
+
+    p {
+        margin: .125rem 0 0;
+        color: $mng-muted;
+        font-size: .9375rem;
+    }
+
+    > li > .btn {
+        @include media-breakpoint-down(sm) {
+            width: 100%;
+        }
+    }
+}
+
+.wz-done-what {
+    flex: 1 1 14rem;
+    min-width: 0;
+
+    h3 {
+        margin: 0;
+    }
+}
+
+// "This day has passed" under the date
+.wz-past-day {
+    display: flex;
+    gap: .5rem;
+    margin-top: .75rem;
+    padding: .625rem .875rem;
+    border-radius: .75rem;
+    background: $mng-warn-soft;
+    color: $mng-ink;
+    font-size: .9375rem;
+
+    > i {
+        color: $mng-warn;
+    }
+}
+
+.wz-stale {
+    margin: 0 0 .5rem;
+    font-weight: 600;
+}
+
+// The calendar's icon stands where a refused field shows its sign
+.wz .date-picker.is-invalid,
+.wz .date-picker.is-invalid ~ .form-control {
+    background-image: none;
 }
 
 // "Find the puzzle": the other way to it is a quiet one

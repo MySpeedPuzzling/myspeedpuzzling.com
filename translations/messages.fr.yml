@@ -16936,14 +16936,12 @@ event_wizard:
         series: "Une série régulière"
         series_help: "Le même événement chaque semaine ou chaque mois : soirées de club, coupes en ligne mensuelles."
         league: "Une ligue"
-        league_help: "Les mêmes équipes reviennent chaque semaine et leurs résultats s'additionnent en un classement final."
+        league_help: "Les mêmes joueurs ou équipes reviennent chaque semaine et leurs résultats s'additionnent en un classement final."
         other: "Autre chose"
         other_help: "Une rencontre, un échange de puzzles, un atelier ou un marathon : un événement au calendrier, sans manches."
         copy_title: "Ou copiez l'un de vos événements"
         copy_help: "La copie conserve les informations, les réglages et les manches - vous choisissez sa nouvelle date."
         copy: "Copier"
-        draft: "Brouillon"
-        qualify_question: "Les concurrents se qualifient-ils pour des manches suivantes ?"
         qualify_qualification: "Oui - groupes, demi-finales, une finale"
         qualify_qualification_help: "Les meilleurs de chaque manche passent à la phase suivante."
         qualify_every_round_counts: "Non - chaque manche compte"
@@ -16965,6 +16963,7 @@ event_wizard:
         add_dates: "Ajouter des dates"
         your_series_find: "Chercher une série"
         your_series_not_found: "Aucune série de ce nom."
+        unfinished_next: "Étape suivante : %step%"
     calendar:
         types_help: "Choisissez-en un ou plusieurs. Vous organisez une compétition ? Revenez en arrière et choisissez l'une des réponses « compétition »."
         types_required: "Choisissez au moins un type d'événement."
@@ -16989,6 +16988,8 @@ event_wizard:
         when: "Quand"
         more_details_none: "description, site web, logo, co-organisateurs"
         more_details_set: "rempli : %fields%"
+        belongs: "Qui l'organise"
+        past_day: "Ce jour est passé. L'événement a-t-il déjà eu lieu ?"
     puzzle:
         title: "Puzzle et format"
         who_competes: "Qui participe ?"
@@ -17012,6 +17013,8 @@ event_wizard:
         hide_what: "Ce qui reste secret"
         add_another: "Enregistrer et ajouter un puzzle"
         secret: "Secret"
+        round_name: "Nom de la manche"
+        round_name_help: "Laissez vide : elle prend le nom de ceux qui participent."
     extras:
         title: "Options"
         intro: "Activez ce dont votre événement a besoin - tout est facultatif. Rien d'activé ? Continuez simplement."
@@ -17199,8 +17202,8 @@ event_wizard:
         secret_stopwatch_delayed: "Secret - révélé %minutes% min après que vous démarrez le chronomètre"
         secret_manual: "Secret - révélé quand vous le révélez vous-même"
         secret_scheduled: "Secret - révélé à l'heure que vous avez fixée"
-        public_at_once: "Sous votre organisation approuvée, il est public dès que vous le publiez."
-        admin_checks: "Un administrateur vérifie les nouveaux événements avant qu'ils soient publics - en général sous un jour."
+        public_at_once: "Dès que vous le publiez, tout le monde le voit."
+        admin_checks: "Un administrateur le vérifie d'abord, en général sous un jour."
         extras_registration: "Inscriptions sur MySpeedPuzzling"
         extras_registration_places: "[0,1]Inscriptions sur MySpeedPuzzling (%count% place)|]1,Inf[Inscriptions sur MySpeedPuzzling (%count% places)"
         extras_elsewhere: "Inscriptions ou résultats ailleurs (lien)"
@@ -17221,10 +17224,9 @@ event_wizard:
         series_help: "Si vous en choisissez une, l'événement devient l'une de ses dates et il est public quand la série l'est."
         series_gone: "Vous ne pouvez plus ajouter de dates à cette série. Choisissez-en une autre."
         flash_series_not_public: "Ajouté à la série. Il sera public dès que la série le sera."
-        decide: "Publier maintenant ou plus tard ?"
-        draft_help: "Visible uniquement par l'équipe d'organisation. La publication reste possible à tout moment."
         time_limit: "Limite de temps"
         no_limit: "Sans limite"
+        into_series: "Devient une date de %series% et il est public quand la série l'est."
     get_ready:
         aria: "Liste des préparatifs"
         heading: "Préparatifs"
@@ -17271,6 +17273,27 @@ event_wizard:
             print: "Imprimer"
             stopwatch: "Chronomètre"
     finish_later_help: "Ce qui est rempli est gardé en brouillon."
+    save_to_review: "Enregistrer et revenir à la vérification"
+    to_review: "Revenir à la vérification"
+    step_later: "plus tard"
+    done:
+        puzzles: "Choisissez les puzzles"
+        puzzles_help: "Il n'y en a pas encore - ajoutez-les dès que vous les connaissez."
+        rounds: "Ajoutez les manches"
+        rounds_help: "L'événement n'a pas encore de manches."
+        judges: "Invitez des arbitres"
+        judges_help: "Ils saisissent les temps sur leur propre téléphone pendant l'événement."
+        dates: "Ajoutez les dates"
+        dates_help: "La série n'a pas encore de dates."
+        share: "Partagez la page"
+        share_help: "Envoyez le lien à vos joueurs."
+        share_do: "Partager"
+        publish: "Publiez"
+        publish_help: "D'ici là, seule l'équipe d'organisation y a accès."
+        manage_event: "Gérer l'événement"
+        manage_series: "Gérer la série"
+        manage_league: "Gérer la ligue"
+        open_page: "Ouvrir sa page"
 event_wizard_series:
     step:
         dates: "Dates et manches"
@@ -17306,6 +17329,7 @@ event_wizard_series:
         existing_events: "Les avez-vous déjà créées comme événements séparés ?"
         date_name: "Nom de la date %date%"
         show_again: "Mettre à jour la liste des dates"
+        changed: "Vous avez modifié une réponse : les dates ci-dessus ne sont plus à jour."
     review:
         series: "Une série régulière"
         dates: "{0}Pas encore de dates|{1}1 date|]1,Inf[%count% dates"
@@ -17320,6 +17344,8 @@ event_wizard_series:
     flash:
         dates_added: "[0,1]%count% date ajoutée.|]1,Inf[%count% dates ajoutées."
         dates_added_with_rounds: "[0,1]%count% date ajoutée, avec ses manches.|]1,Inf[%count% dates ajoutées, avec leurs manches."
+    done:
+        puzzles_help: "Chaque date a ses propres puzzles - ajoutez-les sur sa ligne."
 event_wizard_backfill:
     entry:
         question: "Que voulez-vous ajouter ?"
@@ -19424,6 +19450,7 @@ league_wizard:
         round_name_place: "Semaine %week% - %place%"
         round_name_place_division: "Semaine %week% - %place% - %division%"
         place_characters: "Le nom d'un lieu ne peut pas contenir de barre verticale ni de retour à la ligne."
+        place_name_required: "Indiquez le lieu."
     summary:
         nights: "{1}%count% soirée|[0,Inf[%count% soirées"
         weeks: "{1}%count% semaine|[0,Inf[%count% semaines"
@@ -19499,7 +19526,6 @@ league_wizard:
             none: "Pas encore d'équipes : vous pouvez les ajouter à tout moment."
     review:
         title: "Vérifier et publier"
-        edit: "Modifier"
         league: "Ligue"
         home: "appartient à %name%"
         nights: "Lieux et soirées"
@@ -19510,7 +19536,7 @@ league_wizard:
         puzzles_count: "Puzzles choisis pour %count% soirées sur %total%"
         awards_help: "Seuls les résultats publiés comptent dans le tableau de la ligue. Vous voulez garder le tableau final secret jusqu'à la remise des prix ? Laissez les résultats de la dernière semaine non publiés jusque-là."
         publish: "Publier la ligue"
-        publish_help: "Les joueurs voient alors la ligue et ses événements. Un nouvel événement peut attendre une brève vérification par notre équipe."
+        publish_help: "Les joueurs la voient alors. Les nouveaux événements peuvent attendre une brève vérification par notre équipe."
         keep_draft: "Garder comme brouillon"
         published: "Votre ligue est publiée."
         is_published: "Cette ligue est publiée."
@@ -19520,10 +19546,16 @@ league_wizard:
         published_organization_draft: "Votre ligue est publiée, mais la page de votre organisation est encore un brouillon : publiez-la pour que les joueurs voient la ligue."
         publishes_home: "La publication publie aussi %name%."
         organization_draft: "%name% est encore un brouillon : la ligue apparaîtra aux joueurs dès que vous le publierez."
-        draft_help: "Visible uniquement par l'équipe d'organisation. La publication reste possible à tout moment."
+        publishes_page: "La publication publie aussi la page de la ligue."
+        pool_waiting: "Une réserve au choix - encore sans puzzles, vous pourrez les ajouter plus tard."
     events:
         managed_elsewhere: "%event% est géré par quelqu'un d'autre : ses soirées restent telles quelles."
         other_draft: "Un brouillon d'événement d'un autre organisateur"
+    done:
+        teams_solo: "Ajoutez vos joueurs"
+        teams_duo: "Ajoutez vos duos"
+        teams_team: "Ajoutez vos équipes"
+        teams_do: "Ajouter"
 
 league_api:
     title: "Ligues"

@@ -8,8 +8,8 @@
     <header class="mng-card-head">
         <h2 class="mng-card-title">{{ 'event_wizard.review.rounds'|trans({'%count%': rounds|length}) }}</h2>
         <span class="mng-push">
-            <a class="mng-quiet" href="{{ path('event_wizard_structure', {competitionId: competition.id}) }}">{{ 'event_wizard.review.edit_structure'|trans }}</a>
-            <a class="mng-quiet" href="{{ path('event_wizard_puzzles', {competitionId: competition.id}) }}">{{ 'event_wizard.review.edit_puzzles'|trans }}</a>
+            <a class="mng-quiet" href="{{ path('event_wizard_structure', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.review.edit_structure'|trans }}</a>
+            <a class="mng-quiet" href="{{ path('event_wizard_puzzles', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.review.edit_puzzles'|trans }}</a>
         </span>
     </header>
     <ul class="wz-rounds">

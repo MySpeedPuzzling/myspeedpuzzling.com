@@ -32,6 +32,9 @@
                     <div class="wz-part" data-organizer-form-target="part" data-show-field="category" data-show-values="team"{{ form.category.vars.data.value|default('') == 'team' ? '' : ' hidden' }}>
                         {{ form_row(form.teamSize, {row_attr: {class: 'mb-0'}}) }}
                     </div>
+                    <div class="wz-part mng-field-narrow" id="event-wizard-round-name" data-event-wizard-round-name>
+                        {{ form_row(form.roundName, {row_attr: {class: 'mb-0'}}) }}
+                    </div>
                 </div>
             </section>
 
@@ -122,7 +125,7 @@
             {% endif %}
 
             {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
-            {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard_basics_edit', {competitionId: progress.competitionId}), label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+            {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard_basics_edit', {competitionId: progress.competitionId}), review: path('event_wizard_review', {competitionId: progress.competitionId}), label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

@@ -5,12 +5,14 @@
 {% block wizard_title %}{{ 'event_wizard.review.title'|trans }}{% endblock %}
 
 {% block wizard_content %}
+    <form method="post" action="{{ path('event_wizard_review', {competitionId: competition.id}) }}" data-event-wizard-review>
+    <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_review_' ~ competition.id) }}">
     {% if error is not null %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context = false) }}{% endif %}
 
     <section class="mng-card mng-card--list" data-event-wizard-review-event>
         <header class="mng-card-head">
             <h2 class="mng-card-title">{{ competition.name }}</h2>
-            <a class="mng-quiet mng-push" href="{{ path('event_wizard_basics_edit', {competitionId: competition.id}) }}">{{ 'event_wizard.edit'|trans }}</a>
+            <a class="mng-quiet mng-push" href="{{ path('event_wizard_basics_edit', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.edit'|trans }}</a>
         </header>
         <div class="wz-card-body">
             <p class="mb-0" data-event-wizard-review-summary>
@@ -23,7 +25,11 @@
             {% if progress.path.value == 'calendar' and competition.eventTypes is not null %}
                 <p class="mb-0" data-event-wizard-review-types>{{ competition.eventTypes.types|map(type => type.translationKey|trans)|join(', ') }}</p>
             {% endif %}
-            {% if competition.organization is not null %}
+            {% if answered_series is not null %}
+                {#- Answered on Basics -#}
+                <p class="mng-section-help" data-event-wizard-review-into-series>{{ 'event_wizard.review.into_series'|trans({'%series%': answered_series.name}) }}</p>
+                <input type="hidden" name="series" value="{{ answered_series.id }}">
+            {% elseif competition.organization is not null %}
                 <p class="mng-section-help">{{ 'event_wizard.basics.under'|trans({'%organization%': competition.organization.name}) }}</p>
             {% endif %}
         </div>
@@ -33,7 +39,7 @@
         <section class="mng-card mng-card--list" data-event-wizard-review-round>
             <header class="mng-card-head">
                 <h2 class="mng-card-title">{{ 'event_wizard.review.round'|trans }}</h2>
-                <a class="mng-quiet mng-push" href="{{ path('event_wizard_puzzle', {competitionId: competition.id}) }}">{{ 'event_wizard.edit'|trans }}</a>
+                <a class="mng-quiet mng-push" href="{{ path('event_wizard_puzzle', {competitionId: competition.id, from: 'review'}) }}">{{ 'event_wizard.edit'|trans }}</a>
             </header>
             <dl class="wz-facts">
                 <div>
@@ -41,7 +47,7 @@
                     <dd>
                         {{ round.name }}
                         {% if round_name_generated %}<small>{{ 'event_wizard.review.round_name_generated'|trans }}</small>{% endif %}
-                        <a href="{{ path('edit_competition_round', {roundId: round.id}) }}" class="wz-link">{{ 'event_wizard.review.rename'|trans }}</a>
+                        <a href="{{ path('event_wizard_puzzle', {competitionId: competition.id, from: 'review'}) }}#event-wizard-round-name" class="wz-link" data-event-wizard-rename>{{ 'event_wizard.review.rename'|trans }}</a>
                     </dd>
                 </div>
                 <div>
@@ -88,10 +94,8 @@
         {{ include('event_wizard/_review_extras.html.twig', {extras: extras, progress: progress}, with_context = false) }}
     {% endif %}
 
-    <form method="post" action="{{ path('event_wizard_review', {competitionId: competition.id}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('event_wizard_review_' ~ competition.id) }}">
-        {#- The last chance to put a date where it belongs - only for whom runs a series -#}
-        {% if managed_series is not empty %}
+        {#- Asked on Basics; here only when that answer is not known (EventWizardReviewController) -#}
+        {% if ask_series %}
             <section class="mng-card wz-q" data-event-wizard-review-series>
                 <div class="wz-q-head">
                     <h2 class="wz-q-title"><label for="event-wizard-series">{{ 'event_wizard.review.series'|trans }}</label></h2>

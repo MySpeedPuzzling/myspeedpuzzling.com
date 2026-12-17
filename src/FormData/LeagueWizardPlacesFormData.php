@@ -26,13 +26,13 @@ final class LeagueWizardPlacesFormData
     public const int MAX_PLACES = 6;
     public const int MAX_DIVISIONS = 6;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'league_wizard.country_required')]
     public null|string $country = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'league_wizard.first_night_required')]
     public null|DateTimeImmutable $firstNight = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'league_wizard.weeks_required')]
     #[Assert\Range(min: 1, max: League::MAX_WEEKS)]
     public null|int $weeks = null;
 
@@ -44,7 +44,7 @@ final class LeagueWizardPlacesFormData
     #[Assert\Count(max: League::MAX_WEEKS)]
     public array $skippedWeeks = [];
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'league_wizard.minutes_required')]
     #[Assert\Range(min: 1, max: 1440)]
     public null|int $minutesLimit = null;
 
@@ -213,10 +213,8 @@ final class LeagueWizardPlacesFormData
     {
         $places = $this->filledPlaces();
 
-        if ($places === []) {
+        if ($this->places === []) {
             $context->buildViolation('league_wizard.places.place_required')->setTranslationDomain('messages')->atPath('places')->addViolation();
-
-            return;
         }
 
         if (count($places) > self::MAX_PLACES) {
@@ -226,8 +224,13 @@ final class LeagueWizardPlacesFormData
         $names = [];
 
         foreach ($this->places as $index => $place) {
-            if ($place->isFilled() === false) {
+            // An empty row more is no place - but the only one is asked for, and so is the name of one half filled in
+            if ($place->isFilled() === false && $place->isStarted() === false && ($places !== [] || $index !== array_key_first($this->places))) {
                 continue;
+            }
+
+            if ($place->isFilled() === false) {
+                $context->buildViolation('league_wizard.places.place_name_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();
             }
 
             if ($place->weekday === null) {
@@ -242,14 +245,14 @@ final class LeagueWizardPlacesFormData
                 $context->buildViolation('league_wizard.places.timezone_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].timezone')->addViolation();
             }
 
-            if (LeaguePlaceName::isAllowed((string) $place->name) === false) {
+            if ($place->isFilled() && LeaguePlaceName::isAllowed((string) $place->name) === false) {
                 $context->buildViolation('league_wizard.places.place_characters')->setTranslationDomain('messages')->atPath('places[' . $index . '].name')->addViolation();
             }
 
             // Monday and Tuesday at one place are two rows; the same day twice is a mistake
             $key = LeaguePlaceName::key($place->name) . '|' . $place->weekday;
 
-            if (isset($names[$key])) {
+            if ($place->isFilled() && $place->weekday !== null && isset($names[$key])) {
                 $context->buildViolation('league_wizard.places.place_twice')->setTranslationDomain('messages')->atPath('places[' . $index . '].weekday')->addViolation();
             }
 

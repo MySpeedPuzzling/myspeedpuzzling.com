@@ -16938,14 +16938,12 @@ event_wizard:
         series: "Pravidelná série"
         series_help: "Stejná událost každý týden nebo měsíc – klubové večery, měsíční online poháry."
         league: "Liga"
-        league_help: "Stejné týmy se vracejí každý týden a jejich výsledky se sčítají do konečného pořadí."
+        league_help: "Stejní hráči nebo týmy se vracejí každý týden a jejich výsledky se sčítají do konečného pořadí."
         other: "Něco jiného"
         other_help: "Setkání, výměna puzzlí, workshop nebo maraton – událost v kalendáři, bez kol."
         copy_title: "Nebo zkopíruj některou ze svých událostí"
         copy_help: "Kopie si ponechá údaje, nastavení i kola – ty zvolíš její nové datum."
         copy: "Kopírovat"
-        draft: "Koncept"
-        qualify_question: "Postupují soutěžící do dalších kol?"
         qualify_qualification: "Ano – skupiny, semifinále, finále"
         qualify_qualification_help: "Nejlepší z každého kola postupují do další fáze."
         qualify_every_round_counts: "Ne – počítá se každé kolo"
@@ -16967,6 +16965,7 @@ event_wizard:
         add_dates: "Přidat termíny"
         your_series_find: "Najít sérii"
         your_series_not_found: "Žádná série s tímto názvem."
+        unfinished_next: "Další krok: %step%"
     calendar:
         types_help: "Vyber jednu nebo více možností. Pořádáš soutěž? Vrať se a zvol jednu z odpovědí pro soutěž."
         types_required: "Vyberte alespoň jeden druh události."
@@ -16991,6 +16990,8 @@ event_wizard:
         when: "Kdy"
         more_details_none: "popis, web, logo, spoluorganizátoři"
         more_details_set: "vyplněno: %fields%"
+        belongs: "Kdo ji pořádá"
+        past_day: "Tento den už byl. Událost už proběhla?"
     puzzle:
         title: "Puzzle a formát"
         who_competes: "Kdo soutěží?"
@@ -17014,6 +17015,8 @@ event_wizard:
         hide_what: "Co zůstane tajné"
         add_another: "Uložit a přidat další puzzle"
         secret: "Tajné"
+        round_name: "Název kola"
+        round_name_help: "Když pole necháš prázdné, pojmenuje se podle toho, kdo soutěží."
     extras:
         title: "Doplňky"
         intro: "Zapni, co tvoje událost potřebuje – vše je volitelné. Nic nezapnuto? Prostě pokračuj."
@@ -17201,8 +17204,8 @@ event_wizard:
         secret_stopwatch_delayed: "Tajné – odhalí se %minutes% min poté, co spustíš stopky"
         secret_manual: "Tajné – odhalí se, až ho ručně odhalíš"
         secret_scheduled: "Tajné – odhalí se v čase, který nastavíš"
-        public_at_once: "Pod tvou schválenou organizací je událost veřejná, jakmile ji zveřejníš."
-        admin_checks: "Nové události kontroluje administrátor, než se stanou veřejnými – obvykle do jednoho dne."
+        public_at_once: "Jakmile ji zveřejníš, uvidí ji všichni."
+        admin_checks: "Nejdřív ji zkontroluje administrátor, obvykle do jednoho dne."
         extras_registration: "Registrace na MySpeedPuzzling"
         extras_registration_places: "{1}Registrace na MySpeedPuzzling (1 místo)|[2,4]Registrace na MySpeedPuzzling (%count% místa)|[0,Inf[Registrace na MySpeedPuzzling (%count% míst)"
         extras_elsewhere: "Registrace nebo výsledky jinde (s odkazem)"
@@ -17223,10 +17226,9 @@ event_wizard:
         series_help: "Když sérii vybereš, událost se stane jedním z jejích termínů a bude veřejná, když je veřejná série."
         series_gone: "Do této série už termíny přidávat nemůžeš. Vyber jinou."
         flash_series_not_public: "Přidáno do série. Veřejná bude, jakmile bude veřejná série."
-        decide: "Zveřejnit hned, nebo později?"
-        draft_help: "Vidí to jen organizátorský tým. Zveřejnit to jde kdykoli později."
         time_limit: "Časový limit"
         no_limit: "Bez limitu"
+        into_series: "Stane se termínem série %series% a bude veřejná, když je veřejná série."
     get_ready:
         aria: "Kontrolní seznam Připravte se"
         heading: "Připravte se"
@@ -17273,6 +17275,27 @@ event_wizard:
             print: "Tisk"
             stopwatch: "Stopky"
     finish_later_help: "Co je vyplněné, zůstane uložené jako koncept."
+    save_to_review: "Uložit a zpět na kontrolu"
+    to_review: "Zpět na kontrolu"
+    step_later: "později"
+    done:
+        puzzles: "Vyber puzzle"
+        puzzles_help: "Zatím tu žádné nejsou - přidej je, až je budeš znát."
+        rounds: "Přidej kola"
+        rounds_help: "Událost zatím nemá žádná kola."
+        judges: "Pozvi rozhodčí"
+        judges_help: "Během akce zadávají časy na svých telefonech."
+        dates: "Přidej termíny"
+        dates_help: "Série zatím nemá žádné termíny."
+        share: "Pošli stránku dál"
+        share_help: "Pošli odkaz svým hráčům."
+        share_do: "Sdílet"
+        publish: "Zveřejnění"
+        publish_help: "Do té doby ji vidí jen organizátorský tým."
+        manage_event: "Spravovat událost"
+        manage_series: "Spravovat sérii"
+        manage_league: "Spravovat ligu"
+        open_page: "Otevřít stránku"
 event_wizard_series:
     step:
         dates: "Termíny a kola"
@@ -17308,6 +17331,7 @@ event_wizard_series:
         existing_events: "Už je máš vytvořené jako samostatné události?"
         date_name: "Název termínu %date%"
         show_again: "Aktualizovat seznam termínů"
+        changed: "Odpovědi se změnily - termíny nahoře už neplatí."
     review:
         series: "Pravidelná série"
         dates: "{0}Zatím žádné termíny|{1}1 termín|[2,4]%count% termíny|[5,Inf[%count% termínů"
@@ -17322,6 +17346,8 @@ event_wizard_series:
     flash:
         dates_added: "{1}Přidán 1 termín.|[2,4]Přidány %count% termíny.|[0,Inf[Přidáno %count% termínů."
         dates_added_with_rounds: "{1}Přidán 1 termín i s koly.|[2,4]Přidány %count% termíny i s koly.|[0,Inf[Přidáno %count% termínů i s koly."
+    done:
+        puzzles_help: "Každý termín má svá puzzle - přidáš je u něj."
 event_wizard_backfill:
     entry:
         question: "Co chceš přidat?"
@@ -19426,6 +19452,7 @@ league_wizard:
         round_name_place: "Týden %week% - %place%"
         round_name_place_division: "Týden %week% - %place% - %division%"
         place_characters: "Název místa nesmí obsahovat svislou čáru ani zalomení řádku."
+        place_name_required: "Vyplň místo."
     summary:
         nights: "{1}%count% večer|[2,4]%count% večery|[0,Inf[%count% večerů"
         weeks: "{1}%count% týden|[2,4]%count% týdny|[0,Inf[%count% týdnů"
@@ -19501,7 +19528,6 @@ league_wizard:
             none: "Zatím žádné týmy - přidat je můžeš kdykoli."
     review:
         title: "Kontrola a zveřejnění"
-        edit: "Změnit"
         league: "Liga"
         home: "patří pod %name%"
         nights: "Místa a večery"
@@ -19512,7 +19538,7 @@ league_wizard:
         puzzles_count: "Puzzle vybrané pro %count% z %total% večerů"
         awards_help: "Do tabulky ligy se počítají jen zveřejněné výsledky. Chceš konečnou tabulku nechat jako překvapení na slavnostní večer? Nech výsledky posledního týdne do té doby nezveřejněné."
         publish: "Zveřejnit ligu"
-        publish_help: "Hráči pak uvidí ligu i její události. Nová událost může počkat na krátkou kontrolu naším týmem."
+        publish_help: "Hráči ji pak uvidí. Nové události mohou počkat na krátkou kontrolu naším týmem."
         keep_draft: "Nechat jako koncept"
         published: "Tvoje liga je zveřejněná."
         is_published: "Tato liga je zveřejněná."
@@ -19522,10 +19548,16 @@ league_wizard:
         published_organization_draft: "Tvoje liga je zveřejněná, ale stránka tvé organizace je stále koncept - zveřejni ji, aby hráči ligu viděli."
         publishes_home: "Zveřejněním se zveřejní i %name%."
         organization_draft: "%name% je stále koncept - liga se hráčům zobrazí, až ji zveřejníš."
-        draft_help: "Vidí to jen organizátorský tým. Zveřejnit to jde kdykoli později."
+        publishes_page: "Zveřejněním se zveřejní i stránka ligy."
+        pool_waiting: "Zásobník na výběr - zatím v něm žádná puzzle nejsou, přidáš je později."
     events:
         managed_elsewhere: "%event% spravuje někdo jiný - jeho večery zůstanou, jak jsou."
         other_draft: "Koncept události jiného organizátora"
+    done:
+        teams_solo: "Přidej své hráče"
+        teams_duo: "Přidej své dvojice"
+        teams_team: "Přidej své týmy"
+        teams_do: "Přidat"
 
 league_api:
     title: "Ligy"

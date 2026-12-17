@@ -77,13 +77,13 @@
             </div>
         </section>
 
-        {#- Continue comes with the choice (.wz-entry-bar) and says what it goes on with: the chosen card may be out of sight -#}
+        {#- Continue comes with the choice and says what it goes on with: the chosen card may be out of sight -#}
         {% set chosen %}
             {% for choice in choices %}
                 <span data-organizer-form-target="part" data-show-field="kind" data-show-values="{{ choice.value }}" hidden>{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : choice.value == 'past' ? 'event_wizard_backfill.entry.past' : 'event_wizard.entry.' ~ choice.value)|trans }}</span>
             {% endfor %}
         {% endset %}
-        <div class="wz-entry-bar">{{ include('event_wizard/_bar.html.twig', {note: chosen}, with_context = false) }}</div>
+        {{ include('event_wizard/_bar.html.twig', {note: chosen}, with_context = false) }}
     </form>
 
     {% if events_to_copy is not empty %}

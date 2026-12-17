@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
 use SpeedPuzzling\Web\Value\EventType;
@@ -203,7 +204,7 @@ final class LeagueWizardBasicsController extends AbstractController
 
                 $this->leagueLiveUpdates->changed($state->leagueId);
 
-                return $this->redirectToRoute(LeagueWizardStep::Places->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute((ReviewReturn::isAsked($request) ? LeagueWizardStep::Review : LeagueWizardStep::Places)->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused $refused) {
                 $field = $form->has($refused->field) ? $form->get($refused->field) : $form;
                 $field->addError(new FormError($this->translator->trans('league_manage.errors.' . $refused->reason)));

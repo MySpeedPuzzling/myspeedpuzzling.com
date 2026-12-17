@@ -14,6 +14,7 @@
         'data-action': 'change->organizer-form#update',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
         'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+        novalidate: 'novalidate',
     }}) }}
         {#- Enter in a field means Continue, not "Finish later" -#}
         <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
@@ -42,6 +43,8 @@
                 </div>
             </fieldset>
         {% endif %}
+
+        {{ include('event_wizard/_belongs.html.twig', {form: form}, with_context = false) }}
 
         <section class="mng-card wz-q">
             <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-where">{{ 'event_wizard.basics.where'|trans }}</h2></div>
@@ -73,8 +76,9 @@
                 {% if form.startTime is not defined and (progress.state.roundsCount ?? 0) > 0 %}<p class="wz-q-help" data-event-wizard-rounds-move>{{ 'event_wizard.basics.rounds_move_help'|trans }}</p>{% endif %}
             </div>
             <div class="wz-q-body"{% if form.startTime is defined %} {{ start_time_hint.controller({label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id, country_select: '#' ~ form.locationCountryCode.vars.id, country_zones: form.vars.country_zones, fallback_zone: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')}) }}{% endif %}>
+                <div data-controller="past-day" data-action="change->past-day#check">
                 <div class="wz-fields">
-                    {{ include('event_wizard/_date_field.html.twig', {field: form.dateFrom, label: 'event_wizard.basics.date', required: true}, with_context = false) }}
+                    {{ include('event_wizard/_date_field.html.twig', {field: form.dateFrom, label: 'event_wizard.basics.date', required: true, target: 'first'}, with_context = false) }}
                     {% if form.startTime is defined %}
                         <div>
                             {{ form_label(form.startTime, null, {label_attr: {class: 'form-label required'}}) }}
@@ -91,17 +95,23 @@
                     {% endif %}
                 </div>
                 <div class="wz-fields">
-                    <div>{{ form_row(form.multiDay, {row_attr: {class: 'mb-0'}}) }}</div>
+                    <div>{{ form_row(form.multiDay, {row_attr: {class: 'mb-0'}, attr: {'data-past-day-target': 'several'}}) }}</div>
                     <div data-organizer-form-target="part" data-show-field="multiDay" data-show-values="1"{{ form.multiDay.vars.checked ? '' : ' hidden' }}>
-                        {{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to'}, with_context = false) }}
+                        {{ include('event_wizard/_date_field.html.twig', {field: form.dateTo, label: 'event_wizard.basics.date_to', target: 'last'}, with_context = false) }}
                     </div>
+                </div>
+                {#- Only said: a day that has passed can be saved -#}
+                <div class="wz-past-day" role="status" data-past-day-target="note" data-event-wizard-past-day hidden>
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    <span>{{ 'event_wizard.basics.past_day'|trans }} <a class="wz-link" href="{{ path('event_wizard_past') }}">{{ 'event_wizard_backfill.entry.past'|trans }}</a></span>
+                </div>
                 </div>
             </div>
         </section>
 
         {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, kept_photos: kept_photos|default({}), types: not calendar}, with_context = false) }}
 
-        {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
-        {{ include('event_wizard/_bar.html.twig', {back: progress.competitionId is null ? path('event_wizard') : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+        {{ include('event_wizard/_finish_later.html.twig', {button: form.later, shown: progress.competitionId is not null}, with_context = false) }}
+        {{ include('event_wizard/_bar.html.twig', {back: progress.competitionId is null ? path('event_wizard') : null, review: progress.competitionId is not null ? path('event_wizard_review', {competitionId: progress.competitionId}) : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

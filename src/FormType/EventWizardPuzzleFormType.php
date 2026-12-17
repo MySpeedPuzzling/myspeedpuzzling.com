@@ -14,7 +14,10 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -64,6 +67,24 @@ final class EventWizardPuzzleFormType extends AbstractType
                 'class' => 'w-auto',
             ],
         ]);
+
+        // The generated name is a hint, not a value: empty keeps it and lets it follow who competes
+        $builder->add('roundName', TextType::class, [
+            'label' => 'event_wizard.puzzle.round_name',
+            'help' => 'event_wizard.puzzle.round_name_help',
+            'required' => false,
+            'attr' => ['maxlength' => 250, 'placeholder' => $options['generated_name'], 'autocomplete' => 'off'],
+        ]);
+
+        // A page opened before the name was asked here: the round keeps its name
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+            $submitted = $event->getData();
+
+            if (is_array($submitted) && array_key_exists('roundName', $submitted) === false) {
+                $submitted['roundName'] = $event->getForm()->get('roundName')->getData();
+                $event->setData($submitted);
+            }
+        });
 
         $builder->add('minutesLimit', IntegerType::class, [
             'label' => 'competition.round.form.minutes_limit',
@@ -157,6 +178,8 @@ final class EventWizardPuzzleFormType extends AbstractType
             'puzzle_format' => false,
             // The round's puzzles now - "Solve all N" names N
             'puzzles_count' => 0,
+            // What the round is called while it has no name of its own
+            'generated_name' => '',
         ]);
 
         $resolver->setRequired('competition_id');

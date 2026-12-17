@@ -16943,14 +16943,12 @@ event_wizard:
         series: "Una serie regular"
         series_help: "El mismo evento cada semana o cada mes: noches de club, copas online mensuales."
         league: "Una liga"
-        league_help: "Los mismos equipos vuelven cada semana y sus resultados se suman en una clasificación final."
+        league_help: "Los mismos jugadores o equipos vuelven cada semana y sus resultados se suman en una clasificación final."
         other: "Otra cosa"
         other_help: "Una quedada, un intercambio de puzzles, un taller o un maratón: un evento en el calendario, sin rondas."
         copy_title: "O copia uno de tus eventos"
         copy_help: "La copia conserva los datos, los ajustes y las rondas: tú eliges su nueva fecha."
         copy: "Copiar"
-        draft: "Borrador"
-        qualify_question: "¿Los participantes se clasifican para rondas posteriores?"
         qualify_qualification: "Sí: grupos, semifinales, una final"
         qualify_qualification_help: "Los mejores de cada ronda pasan a la siguiente fase."
         qualify_every_round_counts: "No: cuentan todas las rondas"
@@ -16972,6 +16970,7 @@ event_wizard:
         add_dates: "Añadir fechas"
         your_series_find: "Buscar una serie"
         your_series_not_found: "Ninguna serie con ese nombre."
+        unfinished_next: "Siguiente: %step%"
     calendar:
         types_help: "Elige una o varias. ¿Organizas una competición? Vuelve atrás y elige una de las respuestas de competición."
         types_required: "Elige al menos un tipo de evento."
@@ -16996,6 +16995,8 @@ event_wizard:
         when: "Cuándo"
         more_details_none: "descripción, web, logotipo, coorganizadores"
         more_details_set: "rellenado: %fields%"
+        belongs: "Quién lo organiza"
+        past_day: "Ese día ya ha pasado. ¿El evento ya se celebró?"
     puzzle:
         title: "Puzzle y formato"
         who_competes: "¿Quién compite?"
@@ -17019,6 +17020,8 @@ event_wizard:
         hide_what: "Qué queda en secreto"
         add_another: "Guardar y añadir otro puzzle"
         secret: "Secreto"
+        round_name: "Nombre de la ronda"
+        round_name_help: "Si lo dejas vacío, se llama según quién compite."
     extras:
         title: "Extras"
         intro: "Activa lo que necesite tu evento: todo es opcional. ¿Nada activado? Simplemente continúa."
@@ -17206,8 +17209,8 @@ event_wizard:
         secret_stopwatch_delayed: "Secreto: se revela %minutes% min después de que inicies el cronómetro"
         secret_manual: "Secreto: se revela cuando lo revelas tú"
         secret_scheduled: "Secreto: se revela a la hora que fijaste"
-        public_at_once: "Bajo tu organización aprobada, es público en cuanto lo publicas."
-        admin_checks: "Un administrador revisa los eventos nuevos antes de que sean públicos, normalmente en un día."
+        public_at_once: "En cuanto lo publiques, lo verán todos."
+        admin_checks: "Primero lo revisa un administrador, normalmente en un día."
         extras_registration: "Inscripción en MySpeedPuzzling"
         extras_registration_places: "{1}Inscripción en MySpeedPuzzling (1 plaza)|[0,Inf[Inscripción en MySpeedPuzzling (%count% plazas)"
         extras_elsewhere: "Inscripción o resultados en otro sitio (enlazados)"
@@ -17228,10 +17231,9 @@ event_wizard:
         series_help: "Si eliges una, el evento se convierte en una de sus fechas y es público cuando lo es la serie."
         series_gone: "Ya no puedes añadir fechas a esta serie. Elige otra."
         flash_series_not_public: "Añadido a la serie. Será público cuando lo sea la serie."
-        decide: "¿Publicar ahora o más tarde?"
-        draft_help: "Solo tú y tu equipo lo veis. Publícalo cuando esté listo."
         time_limit: "Límite de tiempo"
         no_limit: "Sin límite"
+        into_series: "Se convierte en una fecha de %series% y es público cuando lo es la serie."
     get_ready:
         aria: "Lista «Prepárate»"
         heading: "Prepárate"
@@ -17278,6 +17280,27 @@ event_wizard:
             print: "Imprimir"
             stopwatch: "Cronómetro"
     finish_later_help: "Lo que ya está rellenado se guarda como borrador."
+    save_to_review: "Guardar y volver a la revisión"
+    to_review: "Volver a la revisión"
+    step_later: "más tarde"
+    done:
+        puzzles: "Elige los puzzles"
+        puzzles_help: "Todavía no hay ninguno: añádelos cuando los sepas."
+        rounds: "Añade las rondas"
+        rounds_help: "El evento todavía no tiene rondas."
+        judges: "Invita a los árbitros"
+        judges_help: "Introducen los tiempos en su propio móvil durante el evento."
+        dates: "Añade las fechas"
+        dates_help: "La serie todavía no tiene fechas."
+        share: "Comparte la página"
+        share_help: "Envía el enlace a tus jugadores."
+        share_do: "Compartir"
+        publish: "Publícalo"
+        publish_help: "Hasta entonces solo lo veis tú y tu equipo."
+        manage_event: "Gestionar el evento"
+        manage_series: "Gestionar la serie"
+        manage_league: "Gestionar la liga"
+        open_page: "Abrir su página"
 event_wizard_series:
     step:
         dates: "Fechas y rondas"
@@ -17313,6 +17336,7 @@ event_wizard_series:
         existing_events: "¿Ya las creaste como eventos independientes?"
         date_name: "Nombre de la fecha %date%"
         show_again: "Actualizar la lista de fechas"
+        changed: "Has cambiado una respuesta: las fechas de arriba ya no son las actuales."
     review:
         series: "Una serie regular"
         dates: "{0}Aún no hay fechas|{1}1 fecha|[2,Inf[%count% fechas"
@@ -17327,6 +17351,8 @@ event_wizard_series:
     flash:
         dates_added: "{1}1 fecha añadida.|[0,Inf[%count% fechas añadidas."
         dates_added_with_rounds: "{1}1 fecha añadida, con sus rondas.|[0,Inf[%count% fechas añadidas, con sus rondas."
+    done:
+        puzzles_help: "Cada fecha tiene sus propios puzzles: añádelos en su fila."
 event_wizard_backfill:
     entry:
         question: "¿Qué quieres añadir?"
@@ -19431,6 +19457,7 @@ league_wizard:
         round_name_place: "Semana %week% - %place%"
         round_name_place_division: "Semana %week% - %place% - %division%"
         place_characters: "El nombre de un lugar no puede contener una barra vertical ni saltos de línea."
+        place_name_required: "Escribe el lugar."
     summary:
         nights: "{1}%count% noche|[0,Inf[%count% noches"
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"
@@ -19506,7 +19533,6 @@ league_wizard:
             none: "Aún no hay equipos: puedes añadirlos cuando quieras."
     review:
         title: "Revisar y publicar"
-        edit: "Cambiar"
         league: "Liga"
         home: "pertenece a %name%"
         nights: "Lugares y noches"
@@ -19517,7 +19543,7 @@ league_wizard:
         puzzles_count: "Puzzles elegidos para %count% de %total% noches"
         awards_help: "En la tabla de la liga solo cuentan los resultados publicados. ¿Quieres que la tabla final sea una sorpresa hasta la noche de premios? Deja sin publicar los resultados de la última semana hasta entonces."
         publish: "Publicar la liga"
-        publish_help: "Los jugadores verán la liga y sus eventos. Un evento nuevo puede esperar una breve revisión de nuestro equipo."
+        publish_help: "Entonces la verán los jugadores. Los eventos nuevos pueden esperar una breve revisión de nuestro equipo."
         keep_draft: "Mantener como borrador"
         published: "Tu liga está publicada."
         is_published: "Esta liga está publicada."
@@ -19527,10 +19553,16 @@ league_wizard:
         published_organization_draft: "Tu liga está publicada, pero la página de tu organización sigue siendo un borrador: publícala para que los jugadores vean la liga."
         publishes_home: "Al publicar también se publica %name%."
         organization_draft: "%name% sigue siendo un borrador: la liga aparecerá a los jugadores cuando lo publiques."
-        draft_help: "Solo tú y tu equipo lo veis. Publícalo cuando esté listo."
+        publishes_page: "Al publicar también se publica la página de la liga."
+        pool_waiting: "Una reserva para elegir: todavía sin puzzles, puedes añadirlos más tarde."
     events:
         managed_elsewhere: "%event% lo gestiona otra persona: sus noches se quedan como están."
         other_draft: "Un borrador de evento de otro organizador"
+    done:
+        teams_solo: "Añade a tus jugadores"
+        teams_duo: "Añade tus parejas"
+        teams_team: "Añade tus equipos"
+        teams_do: "Añadir"
 
 league_api:
     title: "Ligas"

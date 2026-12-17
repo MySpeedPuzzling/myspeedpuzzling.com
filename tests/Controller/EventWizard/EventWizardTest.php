@@ -74,7 +74,7 @@ final class EventWizardTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
         self::assertResponseIsSuccessful();
-        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('select[name="organization"] option[selected]')->attr('value'));
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('form input[type="hidden"][name="organization"]')->attr('value'));
 
         // "Copy one of your events" - the organiser's events, each linking its Duplicate form (W4's GET)
         self::assertGreaterThan(0, $crawler->filter('[data-event-wizard-copy] a[href*="/en/duplicate-event/"]')->count());
@@ -87,14 +87,100 @@ final class EventWizardTest extends WebTestCase
         self::assertSame($before, $this->competitionIds());
     }
 
-    public function testAPlayerWithoutEventsHasNothingToCopyNorAnOrganizationPicker(): void
+    public function testAPlayerWithoutOrganizationOrSeriesIsAskedForNeither(): void
     {
         $this->browser = $this->newClient();
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
-        $this->browser->request('GET', '/en/new-event');
+        $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('select[name="organization"]');
+        self::assertSelectorNotExists('[name="organization"]');
+        // Nothing is answered for anybody
+        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
+
+        $this->browser->request('GET', '/en/new-event/basics');
+        self::assertSelectorNotExists('[data-event-wizard-belongs]');
+        // No draft yet: nothing to finish later
+        self::assertSelectorNotExists('[name$="[later]"]');
+    }
+
+    public function testTheOrganizationIsAskedOnBasicsUnlessTheAddressNamesIt(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->browser->request('GET', '/en/new-event/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSelectorNotExists('[data-event-wizard-organization-field]');
+
+        $competitionId = $this->startDraft(['organizationId' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        self::assertNotNull($competitionId);
+        $organizationOf = fn (): mixed => $this->database()->fetchOne('SELECT organization_id::text FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $organizationOf());
+
+        // ...and changed there later
+        $basics = '/en/new-event/' . $competitionId . '/basics';
+        $form = $this->browser->request('GET', $basics)->filter('form[name="event_wizard_basics_form"]')->form();
+        $values = $form->getPhpValues();
+        $this->browser->submit($form, ['event_wizard_basics_form[organizationId]' => '']);
+        self::assertNull($organizationOf());
+
+        // A page opened before the question stood here leaves the organization alone
+        $this->database()->executeStatement('UPDATE competition SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => $competitionId]);
+        self::assertIsArray($values['event_wizard_basics_form']);
+        unset($values['event_wizard_basics_form']['organizationId'], $values['event_wizard_basics_form']['partOfSeries']);
+        $this->browser->request('POST', $basics, $values);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $organizationOf());
+    }
+
+    /**
+     * creation-wizard.md "Back to review": a step opened by Review's Edit saves and is back at once
+     */
+    public function testEditFromReviewSavesAndGoesBackToReview(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+        $review = '/en/new-event/' . $competitionId . '/review';
+
+        $crawler = $this->browser->request('GET', $review);
+        $links = $crawler->filter('[data-event-wizard-review] a[href*="from=review"]')->extract(['href']);
+        self::assertCount(4, $links, 'the event, the round, its name, the extras');
+
+        foreach (['basics', 'puzzle', 'extras'] as $step) {
+            $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/' . $step . '?from=review');
+            $this->browser->submit($crawler->selectButton('Save and back to review')->form());
+            self::assertResponseRedirects($review, 303, $step);
+        }
+    }
+
+    public function testTheRoundIsRenamedOnItsOwnStep(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+        $round = fn (): mixed => $this->database()->fetchOne('SELECT name FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]);
+        $page = '/en/new-event/' . $competitionId . '/puzzle';
+
+        $name = $this->browser->request('GET', $page)->filter('input[name="event_wizard_puzzle_form[roundName]"]');
+        self::assertSame('', (string) $name->attr('value'));
+        self::assertSame('Solo', $name->attr('placeholder'));
+        $this->browser->submit($this->browser->getCrawler()->selectButton('Finish later')->form(), ['event_wizard_puzzle_form[roundName]' => 'Morning Cup']);
+        self::assertSame('Morning Cup', $round());
+
+        // A page opened before the name was asked here keeps it, whoever competes
+        $form = $this->browser->request('GET', $page)->selectButton('Finish later')->form();
+        self::assertSame('Morning Cup', $form['event_wizard_puzzle_form[roundName]']->getValue());
+        $values = $form->getPhpValues();
+        self::assertIsArray($values['event_wizard_puzzle_form']);
+        unset($values['event_wizard_puzzle_form']['roundName']);
+        $values['event_wizard_puzzle_form']['category'] = 'duo';
+        $this->browser->request('POST', $page, $values);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('Morning Cup', $round());
+
+        // Emptied: the generated name again
+        $this->browser->submit($this->browser->request('GET', $page)->selectButton('Finish later')->form(), ['event_wizard_puzzle_form[roundName]' => '']);
+        self::assertNotSame('Morning Cup', $round());
     }
 
     public function testEveryEntryAnswerGoesToItsPlace(): void
@@ -106,9 +192,9 @@ final class EventWizardTest extends WebTestCase
         $this->browser->request('GET', '/en/new-event?kind=one_round' . $organization);
         self::assertResponseRedirects('/en/new-event/basics?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
 
-        // Several rounds has its wizard path since W5 - the follow-up answer (default: qualification) goes along
+        // Several rounds has its wizard path since W5 - how they are played is asked on Structure
         $this->browser->request('GET', '/en/new-event?kind=several_rounds' . $organization);
-        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&structure=qualification&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertResponseRedirects('/en/new-event/basics?path=several_rounds&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
 
         // The series path (W3)
         $this->browser->request('GET', '/en/new-event?kind=series' . $organization);
@@ -600,7 +686,7 @@ final class EventWizardTest extends WebTestCase
         self::assertTrue($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 
-    public function testReviewPublishesAndGoesToTheEditPage(): void
+    public function testReviewPublishesAndSaysWhatIsMissing(): void
     {
         $this->browser = $this->newClient();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -610,11 +696,19 @@ final class EventWizardTest extends WebTestCase
         // Under the approved organization: zone of its country (us), public at once
         self::assertSame('America/New_York', $this->database()->fetchOne('SELECT timezone FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertSelectorTextContains('[data-event-wizard-approval]', 'public as soon as you publish');
+        self::assertSelectorTextContains('[data-event-wizard-approval]', 'as soon as you publish');
 
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
+
+        // "All set": who sees it, the puzzle still missing, and its public page to share
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-wizard-done-status]', 'everyone can see it now');
+        self::assertSame(['puzzles', 'share'], $crawler->filter('[data-wizard-done-thing]')->extract(['data-wizard-done-thing']));
+        self::assertStringStartsWith('http://localhost/en/events/', (string) $crawler->filter('[data-wizard-done-thing="share"] button')->attr('data-share-link-url-value'));
+        self::assertCount(1, $crawler->filter('[data-wizard-done] .btn-primary'));
 
         // A published event's wizard pages lead to its edit page
         foreach (['basics', 'puzzle', 'extras', 'review'] as $step) {
@@ -632,7 +726,7 @@ final class EventWizardTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         self::assertQueuedEmailCount(1);
         self::assertFalse($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
@@ -668,8 +762,16 @@ final class EventWizardTest extends WebTestCase
         self::assertNotNull($competitionId);
         $path = '/en/new-event/' . $competitionId . '/review';
 
+        // Answered "No" on Basics: not asked again
         $crawler = $this->browser->request('GET', $path);
-        // Nothing is chosen for the organiser
+        self::assertCount(0, $crawler->filter('[name="series"]'));
+
+        // That answer is gone with the session: asked here, nothing chosen for the organiser
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', $path);
+        self::assertCount(1, $crawler->filter('select[name="series"]'));
         self::assertCount(0, $crawler->filter('select[name="series"] option[selected]'));
         $form = $crawler->selectButton('Publish')->form();
 
@@ -680,7 +782,7 @@ final class EventWizardTest extends WebTestCase
         self::assertNull($this->database()->fetchOne('SELECT series_id FROM competition WHERE id = :id', ['id' => $competitionId]));
 
         $this->browser->submit($form, ['series' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         self::assertQueuedEmailCount(0);
         self::assertSame(
             ['series_id' => OrganizationFixture::SERIES_LANTERN_NIGHTS, 'is_draft' => false],
@@ -691,17 +793,24 @@ final class EventWizardTest extends WebTestCase
     public function testKeepAsDraftInASeriesStaysADraft(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $competitionId = $this->startDraft();
+        // Chosen on Basics, said on Review, done at its end
+        $competitionId = $this->startDraft(['partOfSeries' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
         self::assertNotNull($competitionId);
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        $this->browser->submit($crawler->selectButton('Keep as draft')->form(), ['series' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
-        self::assertResponseStatusCodeSame(303);
-        self::assertStringContainsString('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSelectorExists('[data-event-wizard-review-into-series]');
+        self::assertCount(0, $crawler->filter('select[name="series"]'));
+        $this->browser->submit($crawler->selectButton('Keep as draft')->form());
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $this->database()->fetchOne('SELECT series_id::text FROM competition WHERE id = :id', ['id' => $competitionId]));
+        $crawler = $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-wizard-done-status]', 'Saved as a draft');
+        self::assertStringContainsString('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/', (string) $crawler->filter('[data-wizard-done-open]')->attr('href'));
         self::assertTrue($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 
-    public function testKeepAsDraftAndFinishLaterGoToTheDraftsPage(): void
+    public function testKeepAsDraftEndsOnAllSetAndFinishLaterOnTheDraftsPage(): void
     {
         $this->browser = $this->newClient();
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -709,10 +818,11 @@ final class EventWizardTest extends WebTestCase
         self::assertNotNull($competitionId);
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertSelectorTextContains('[data-event-wizard-approval]', 'An admin checks');
+        self::assertSelectorTextContains('[data-event-wizard-approval]', 'An admin checks it first');
         $this->browser->submit($crawler->selectButton('Keep as draft')->form());
-        self::assertResponseStatusCodeSame(303);
-        $draftPage = (string) $this->browser->getResponse()->headers->get('Location');
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
+        $draftPage = (string) $this->browser->followRedirect()->filter('[data-wizard-done-open]')->attr('href');
+        self::assertSelectorExists('[data-wizard-done-thing="publish"] a[href$="/review"]');
         self::assertStringContainsString('/en/events/', $draftPage);
         self::assertTrue($this->database()->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
 

@@ -17185,14 +17185,12 @@ event_wizard:
         series: "A regular series"
         series_help: "The same event every week or month - club nights, monthly online cups."
         league: "A league"
-        league_help: "The same teams come back every week, and their results add up to a final standing."
+        league_help: "The same players or teams come back every week, and their results add up to a final standing."
         other: "Something else"
         other_help: "A meetup, puzzle swap, workshop or marathon - an event on the calendar, no rounds."
         copy_title: "Or copy one of your events"
         copy_help: "The copy keeps the details, settings and rounds - you choose its new date."
         copy: "Copy"
-        draft: "Draft"
-        qualify_question: "Do competitors qualify for later rounds?"
         qualify_qualification: "Yes - groups, semifinals, a final"
         qualify_qualification_help: "The best of each round go on to the next stage."
         qualify_every_round_counts: "No - every round counts"
@@ -17214,6 +17212,7 @@ event_wizard:
         add_dates: "Add dates"
         your_series_find: "Find a series"
         your_series_not_found: "No series of yours has this name."
+        unfinished_next: "Next: %step%"
     # "Something else" - an event on the calendar without rounds (the calendar path)
     calendar:
         types_help: "Pick one or more. Running a competition? Go back and choose one of the competition answers."
@@ -17239,6 +17238,8 @@ event_wizard:
         when: "When"
         more_details_none: "description, website, logo, co-organisers"
         more_details_set: "filled in: %fields%"
+        belongs: "Who runs it"
+        past_day: "This day has passed. Did the event already happen?"
     puzzle:
         title: "Puzzle & format"
         who_competes: "Who competes?"
@@ -17262,6 +17263,8 @@ event_wizard:
         hide_what: "What stays secret"
         add_another: "Save & add another puzzle"
         secret: "Secret"
+        round_name: "Name of the round"
+        round_name_help: "Leave it empty and it is named after who competes."
     extras:
         title: "Extras"
         intro: "Switch on what your event needs - everything is optional. Nothing on? Just continue."
@@ -17449,8 +17452,8 @@ event_wizard:
         secret_stopwatch_delayed: "Secret - revealed %minutes% min after you start the stopwatch"
         secret_manual: "Secret - revealed when you reveal it yourself"
         secret_scheduled: "Secret - revealed at the time you set"
-        public_at_once: "Under your approved organization it is public as soon as you publish it."
-        admin_checks: "An admin checks new events before they are public - usually within a day."
+        public_at_once: "Everyone sees it as soon as you publish it."
+        admin_checks: "An admin checks it first, usually within a day."
         extras_registration: "Registration on MySpeedPuzzling"
         extras_registration_places: "{1}Registration on MySpeedPuzzling (1 place)|[0,Inf[Registration on MySpeedPuzzling (%count% places)"
         extras_elsewhere: "Registration or results elsewhere (linked)"
@@ -17471,10 +17474,9 @@ event_wizard:
         series_help: "If you choose one, the event becomes one of its dates and is public when the series is."
         series_gone: "You can no longer add dates to this series. Choose another one."
         flash_series_not_public: "Added to the series. It will be public once the series is."
-        decide: "Publish now or later?"
-        draft_help: "Only you and your team see it. Publish it whenever it is ready."
         time_limit: "Time limit"
         no_limit: "No limit"
+        into_series: "Becomes a date of %series% and is public when the series is."
     get_ready:
         aria: "Get ready checklist"
         heading: "Get ready"
@@ -17521,6 +17523,27 @@ event_wizard:
             print: "Print"
             stopwatch: "Stopwatch"
     finish_later_help: "Everything filled in so far is kept as a draft."
+    save_to_review: "Save and back to review"
+    to_review: "Back to review"
+    step_later: "later"
+    done:
+        puzzles: "Choose the puzzles"
+        puzzles_help: "There are none yet - add them whenever you know them."
+        rounds: "Add the rounds"
+        rounds_help: "The event has no rounds yet."
+        judges: "Invite judges"
+        judges_help: "They enter the times on their own phones during the event."
+        dates: "Add the dates"
+        dates_help: "The series has no dates yet."
+        share: "Share the page"
+        share_help: "Send the link to your players."
+        share_do: "Share"
+        publish: "Publish it"
+        publish_help: "Until then only you and your team see it."
+        manage_event: "Manage the event"
+        manage_series: "Manage the series"
+        manage_league: "Manage the league"
+        open_page: "Open its page"
 event_wizard_series:
     step:
         dates: "Dates and rounds"
@@ -17556,6 +17579,7 @@ event_wizard_series:
         existing_events: "Already created them as separate events?"
         date_name: "Name of the date %date%"
         show_again: "Update the list of dates"
+        changed: "You changed an answer - the dates above are not up to date."
     review:
         series: "A regular series"
         dates: "{0}No dates yet|{1}1 date|[2,Inf[%count% dates"
@@ -17570,6 +17594,8 @@ event_wizard_series:
     flash:
         dates_added: "{1}1 date added.|[0,Inf[%count% dates added."
         dates_added_with_rounds: "{1}1 date added, with its rounds.|[0,Inf[%count% dates added, with their rounds."
+    done:
+        puzzles_help: "Each date has its own puzzles - add them on its row."
 
 # Claiming: a claim refused without saying why (a block between claimers stays unsaid)
 event_result_claim.refused.not_available: "This spot cannot be claimed from your account. If this was your team, please contact the organizer of the event."
@@ -19682,6 +19708,7 @@ league_wizard:
         round_name_place: "Week %week% - %place%"
         round_name_place_division: "Week %week% - %place% - %division%"
         place_characters: "A place name cannot contain a vertical bar or line breaks."
+        place_name_required: "Fill in the place."
     summary:
         nights: "{1}%count% night|[0,Inf[%count% nights"
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
@@ -19757,7 +19784,6 @@ league_wizard:
             none: "No teams yet - you can add them any time."
     review:
         title: "Check and publish"
-        edit: "Change"
         league: "League"
         home: "belongs to %name%"
         nights: "Places and nights"
@@ -19768,7 +19794,7 @@ league_wizard:
         puzzles_count: "Puzzles set for %count% of %total% nights"
         awards_help: "Only published results count on the league table. Want the final table to stay a surprise until the awards night? Keep the results of the last week unpublished until then."
         publish: "Publish the league"
-        publish_help: "Players then see the league and its events. A new event may wait for a quick check by our team."
+        publish_help: "Players see it then. New events may wait for a quick check by our team."
         keep_draft: "Keep it as a draft"
         published: "Your league is published."
         is_published: "This league is published."
@@ -19778,10 +19804,16 @@ league_wizard:
         published_organization_draft: "Your league is published, but your organisation page is still a draft - publish it so players can see the league."
         publishes_home: "Publishing also publishes %name%."
         organization_draft: "%name% is still a draft - the league shows to players once you publish it."
-        draft_help: "Only you and your team see it. Publish it whenever it is ready."
+        publishes_page: "Publishing also publishes the league's page."
+        pool_waiting: "A pool to pick from - no puzzles in it yet, you can add them later."
     events:
         managed_elsewhere: "%event% is managed by someone else - its nights are left as they are."
         other_draft: "A draft event of another organiser"
+    done:
+        teams_solo: "Add your players"
+        teams_duo: "Add your pairs"
+        teams_team: "Add your teams"
+        teams_do: "Add"
 
 league_api:
     title: "Leagues"

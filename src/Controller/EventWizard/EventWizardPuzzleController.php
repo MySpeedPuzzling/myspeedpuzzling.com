@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
+use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
@@ -129,10 +130,13 @@ final class EventWizardPuzzleController extends AbstractController
                 default => CompetitionRoundFormData::FORMAT_CHOICE_PICK,
             },
             stopwatchRevealDelayMinutes: $round->stopwatchRevealDelayMinutes,
+            // Empty while the round has its generated name (it follows who competes)
+            roundName: $round->name === $this->defaults->roundName($round->category) ? null : $round->name,
         );
         $form = $this->createForm(EventWizardPuzzleFormType::class, $formData, [
             'action' => $request->getRequestUri(),
             'competition_id' => $competitionId,
+            'generated_name' => $this->defaults->roundName($round->category),
             'stopwatch_reveal' => $toolkit,
             // How the puzzles are solved - a toolkit setting; a round using it keeps it (the edit round form's rule).
             // Asked once the round has a puzzle: the format is meant for the second one and every later one
@@ -199,10 +203,10 @@ final class EventWizardPuzzleController extends AbstractController
             }
 
             if (self::clicked($form, 'another')) {
-                return $this->redirectToRoute('event_wizard_puzzle', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('event_wizard_puzzle', ['competitionId' => $competitionId, ...ReviewReturn::parameters($request)], Response::HTTP_SEE_OTHER);
             }
 
-            $next = $progress->next(EventWizardStep::Puzzle) ?? EventWizardStep::Review;
+            $next = ReviewReturn::isAsked($request) ? EventWizardStep::Review : $progress->next(EventWizardStep::Puzzle) ?? EventWizardStep::Review;
 
             return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }
@@ -222,13 +226,14 @@ final class EventWizardPuzzleController extends AbstractController
         $roundId = $round->id->toString();
         assert($data->minutesLimit !== null);
 
-        // The generated name follows the category while nobody renamed the round
-        $renamed = $round->name !== $this->defaults->roundName($round->category);
+        // Typed, or the generated one that follows who competes
+        $name = trim((string) $data->roundName);
+        $name = $name !== '' ? $name : $this->defaults->roundName($data->category);
 
         $roundEdit = new EditCompetitionRound(
             roundId: $roundId,
             competitionId: $competitionId,
-            name: $renamed ? $round->name : $this->defaults->roundName($data->category),
+            name: $name,
             minutesLimit: $data->minutesLimit,
             startsAt: $round->startsAt,
             timezone: $round->timezone ?? $round->displayTimezone(),
@@ -236,7 +241,7 @@ final class EventWizardPuzzleController extends AbstractController
             badgeTextColor: $round->badgeTextColor,
             category: $data->category,
             resultsLink: $round->resultsLink,
-            keepFields: ['startsAt', 'timezone', 'badgeBackgroundColor', 'badgeTextColor', 'resultsLink', ...($renamed ? ['name'] : [])],
+            keepFields: ['startsAt', 'timezone', 'badgeBackgroundColor', 'badgeTextColor', 'resultsLink', ...($name === $round->name ? ['name'] : [])],
             teamSize: $data->category === RoundCategory::Team ? $data->teamSize : null,
             clearTeamSize: $data->category === RoundCategory::Team && $data->teamSize === null,
             // The round's stopwatch reveal delay, typed under "when I start the stopwatch" - saved with a secret puzzle

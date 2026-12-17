@@ -19,6 +19,7 @@
         'data-action': 'change->organizer-form#update',
         'data-wizard-step-leave-value': 'organizer.leave_unsaved'|trans,
         'data-wizard-step-refused-value': form.vars.submitted ? 'true' : 'false',
+        novalidate: 'novalidate',
     }}) }}
         {#- Enter in a field means Continue, not "Finish later" -#}
         <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
@@ -32,6 +33,8 @@
                 {{ form_help(form.name) }}
             </div>
         </section>
+
+        {{ include('event_wizard/_belongs.html.twig', {form: form}, with_context = false) }}
 
         <section class="mng-card wz-q">
             <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-where">{{ 'event_wizard.basics.where'|trans }}</h2></div>
@@ -51,7 +54,7 @@
 
         {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, kept_photos: kept_photos|default({}), types: true}, with_context = false) }}
 
-        {{ include('event_wizard/_finish_later.html.twig', {button: form.later}, with_context = false) }}
-        {{ include('event_wizard/_bar.html.twig', {back: progress.seriesId is null ? path('event_wizard') : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
+        {{ include('event_wizard/_finish_later.html.twig', {button: form.later, shown: progress.seriesId is not null}, with_context = false) }}
+        {{ include('event_wizard/_bar.html.twig', {back: progress.seriesId is null ? path('event_wizard') : null, review: progress.seriesId is not null ? path('event_wizard_series_review', {seriesId: progress.seriesId}) : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

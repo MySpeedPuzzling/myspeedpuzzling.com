@@ -797,8 +797,10 @@ SQL, ['player' => self::ORGANISER]);
             self::assertResponseRedirects('/en/league-wizard/' . $leagueId, message: $page);
         }
 
-        $this->browser->request('GET', '/en/new-event/series/' . $series['id'] . '/dates');
-        self::assertResponseRedirects('/en/league-wizard/' . $leagueId);
+        foreach (['/dates', '/next-dates'] as $step) {
+            $this->browser->request('GET', '/en/new-event/series/' . $series['id'] . $step);
+            self::assertResponseRedirects('/en/league-wizard/' . $leagueId, message: $step);
+        }
     }
 
     public function testAnonymousVisitorsAreSentToSignIn(): void

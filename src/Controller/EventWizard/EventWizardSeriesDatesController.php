@@ -105,13 +105,14 @@ final class EventWizardSeriesDatesController extends AbstractController
     {
         $inWizard = $request->attributes->get('_route') === 'event_wizard_series_dates';
 
+        // "Add the next dates" of its pages and menus too: what the league still needs is asked by its own wizard
+        $leagueId = $this->seriesAccess->unfinishedLeague($this->seriesAccess->state($seriesId));
+
+        if ($leagueId !== null) {
+            return $this->redirectToRoute('league_wizard_continue', ['leagueId' => $leagueId]);
+        }
+
         if ($inWizard) {
-            $leagueId = $this->seriesAccess->unfinishedLeague($this->seriesAccess->state($seriesId));
-
-            if ($leagueId !== null) {
-                return $this->redirectToRoute('league_wizard_continue', ['leagueId' => $leagueId]);
-            }
-
             $progress = $this->seriesAccess->draft($seriesId, EventWizardStep::Dates);
 
             if ($progress === null) {
@@ -119,7 +120,6 @@ final class EventWizardSeriesDatesController extends AbstractController
                 return $this->redirectToRoute('event_wizard_series_next_dates', ['seriesId' => $seriesId]);
             }
         } else {
-            $this->seriesAccess->state($seriesId);
             $progress = null;
         }
 

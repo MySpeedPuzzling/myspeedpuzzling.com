@@ -248,6 +248,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 
 - Look (2026-12-17): the event wizard's frame and parts (`docs/features/organizer-pages.md` "Wizards"); the order and the
   words of the places step's fields are in a guide organisers have - never move or rename one.
+- Puzzles step: what the nights hold is read as sets (`LeagueWizardPuzzleGroup`), a save only adds, and takes out only what
+  the page listed and was unticked; nights that differ stay ("keep"); a night's secret puzzle stays on it. The home series
+  of an unpublished league never opens the series' dates step (`EventWizardSeriesAccess::unfinishedLeague()`).
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.

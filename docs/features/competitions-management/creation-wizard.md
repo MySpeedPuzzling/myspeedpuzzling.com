@@ -97,7 +97,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   "Update the list" takes along what was changed by hand (`kept[names|ticks|rounds][<day>]` in the address): a typed name, a
   tick that is not the proposed one, a date's own rounds stay for every day of both lists; a generated name follows the pattern.
 - **"Continue setting up" of a league's draft page** (its series, or an event holding its nights) goes on in the league wizard
-  (`UnfinishedWizards::leagueOfSeries()` / `leagueOfEvent()`) - never at the series' dates step.
+  (`UnfinishedWizards::leagueOfSeries()` / `leagueOfEvent()`) - never at the series' dates step, "Add the next dates" of
+  that series included.
 - **The next dates get rounds like the latest date that has any** (`EventWizardDatesPrefill`, of the last four; said under
   "Rounds on each date" with that day; never its puzzles or people). "No rounds" is preselected only when none has one.
 - **Who sees what:** a draft only the organiser and the team; what waits for approval is in no list, but its link opens for

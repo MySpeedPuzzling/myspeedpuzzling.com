@@ -112,6 +112,24 @@ final class PuzzlePickerCriteriaTest extends TestCase
         self::assertEquals($criteria, $rebuilt);
     }
 
+    /**
+     * "Pick one for us" (docs/features/collections/event-collections.md): the event's list is the source - the player's own
+     * shelf, lent puzzles and collections do not join in, every other filter does, for a guest too
+     */
+    public function testAnEventsCollectionIsTheSource(): void
+    {
+        $id = '018d0000-0000-7000-8000-00000000abcd';
+        $criteria = PuzzlePickerCriteria::fromRequest(new Request(['event_collection' => strtoupper($id), 'source' => 'mine', 'lent' => '1', 'pieces' => ['1000'], 'seed' => 'zz99']), isAuthenticated: true);
+
+        self::assertSame($id, $criteria->eventCollectionId);
+        self::assertSame(['event_collection' => $id, 'pieces' => ['1000'], 'seed' => 'zz99'], $criteria->toQueryParams());
+        self::assertFalse($criteria->isDefault());
+
+        $guest = PuzzlePickerCriteria::fromRequest(new Request(['event_collection' => $id]), isAuthenticated: false);
+        self::assertSame(['event_collection' => $id], $guest->toQueryParams());
+        self::assertNull(PuzzlePickerCriteria::fromRequest(new Request(['event_collection' => 'nope']), isAuthenticated: true)->eventCollectionId);
+    }
+
     public function testToQueryParamsOmitsDefaultsAndCanOverrideTheSeed(): void
     {
         $criteria = PuzzlePickerCriteria::fromRequest(

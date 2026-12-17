@@ -1938,10 +1938,8 @@ A second puzzler asked for much the same, so it is not a one-off wish.
       makes paging stable (`GetPuzzlePickerSuggestions` takes `LIMIT :limit OFFSET :offset`).
 - [ ] A short explanation of what each preset ("Surprise me", "Quick one", "Rating grind", …) and each filter does,
       next to it - for accessibility, not only for newcomers.
-- [ ] Pick from the puzzles people bring to a meetup. Today it needs a temporary custom collection (members only,
-      one owner). Idea: a shared collection where each attendee adds the puzzles they bring, which the picker then
-      uses as its source like any collection. Check overlap with "Marketplace at events" (`11-events.md`, sellers
-      mark listings they are *bringing*) before designing a second "bringing" concept.
+- [x] Pick from the puzzles people bring to a meetup: "Pick one for us" on an event's collection (2026-12-17,
+      docs/features/collections/event-collections.md).
 - [ ] "Similar puzzles" (more like a puzzle I liked / want to improve on): needs image/category classification
       (small models, embeddings) - not before the more important backlog items. Same person offered help with
       embedding models (no training, existing models only).

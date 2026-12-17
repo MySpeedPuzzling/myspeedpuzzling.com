@@ -77,7 +77,7 @@
                 {{ include('event_parts/_link_my_results.html.twig') }}
                 {{ include('event_parts/_rounds_timeline.html.twig', {timeline: timeline, event: event, online: online, round_route: 'edition_round_results', round_route_params: {seriesSlug: series.slug, editionSlug: event.slug}}) }}{% if event.leagues is not empty %}{{ include('league/_links.html.twig', {leagues: event.leagues}, with_context = false) }}{% endif %}{% if photos_card %}{{ include('event_parts/_photos_card.html.twig') }}{% endif %}
                 {{ include('event_parts/_more_puzzles.html.twig') }}
-                {{ include('event_parts/_taking_part.html.twig') }}
+                {{ include('event_parts/_taking_part.html.twig') }}{% if event_collection %}{{ include('event_parts/_event_collection.html.twig') }}{% endif %}
 
                 {{ include('_event_offers.html.twig', {
                     offers: event_offers,

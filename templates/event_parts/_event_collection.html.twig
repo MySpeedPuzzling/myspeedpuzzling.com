@@ -1,0 +1,29 @@
+{#
+    "Puzzles people bring" on the page of an event, an edition or a series (docs/features/collections/event-collections.md):
+    the last few of them, the way to all, adding and "Pick one for us". Only while a collection is turned on and this viewer
+    may see it - the page includes nothing otherwise. An empty one is here only for who can fill it.
+    Variables: event_collection (EventCollectionSection).
+#}
+{% set collection = event_collection.collection %}
+{% set puzzles = event_collection.puzzles %}
+<section class="ev-detail-section ec-section" id="event-collection" aria-labelledby="event-collection-title" data-event-collection>
+    <div class="ec-section-head">
+        <h2 class="ev-detail-section-title" id="event-collection-title">{{ (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}</h2>
+        {% if puzzles.total > puzzles.puzzles|length %}
+            <a class="ec-all" href="{{ path('event_collection', {collectionId: collection.collectionId}) }}" rel="nofollow">{{ 'event_collection.see_all'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+        {% elseif puzzles.total > 0 and collection.viewerId is not null %}
+            <a class="ec-all" href="{{ path('event_collection', {collectionId: collection.collectionId}) }}" rel="nofollow">{{ 'event_collection.open'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+        {% endif %}
+    </div>
+    {% if puzzles.total > 0 %}
+        <ul class="ec-grid">
+            {% for puzzle in puzzles.puzzles %}
+                {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: 99, max_bringers: 2}, with_context: false) }}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="ec-empty-line">{{ (collection.canAdd ? (collection.isOnline ? 'event_collection.empty_online' : 'event_collection.empty') : 'event_collection.empty_join')|trans }}</p>
+    {% endif %}
+    {% set actions %}{{ include('event_collection/_actions.html.twig', {collection: collection, total: puzzles.total, size: 'btn-sm'}, with_context: false) }}{% endset %}
+    {% if actions|trim %}<div class="ec-actions">{{ actions }}</div>{% endif %}
+</section>

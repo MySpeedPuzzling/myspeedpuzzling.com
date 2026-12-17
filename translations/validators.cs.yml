@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "Vyber značku."
     puzzle_required: "Vyber puzzle."
     pieces_required: "Zadej, kolik má dílků."
+
+event_collection:
+    who_can_add_required: "Vyber, kdo může přidávat puzzle."
+    who_can_see_required: "Vyber, kdo seznam uvidí."

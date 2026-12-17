@@ -148,6 +148,10 @@ Seller settings: `PLAYER_WITH_STRIPE` has ISO currency **GBP** (listings eligibl
 - **PUZZLE_1000_01**: 2 offers (SELLSWAP_03 reserved + SELLSWAP_11 not reserved) — mixed reservation status
 - **PUZZLE_1000_02**: 2 offers (SELLSWAP_05 + SELLSWAP_12), **all reserved** — only-reserved puzzle
 
+## Puzzles people bring to an event
+
+No fixture has a collection: tests seed one with `tests/EventCollectionSeeding.php` (`ofEvent()`, `ofSeries()`, `entry()`, `person()`, `going()`, `keepSecret()`, `over()`), usually on the Puzzle Swap Fair below.
+
 ## Marketplace at events (`MarketplaceEventFixture`)
 
 Sellers bringing listings to in-person events (`docs/features/marketplace/11-events.md`), ids `018d0014-…`. The roles:

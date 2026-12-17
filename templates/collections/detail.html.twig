@@ -6,9 +6,12 @@
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
-<div data-controller="collection-items collection-filter{{ can_select ? ' collection-selection' }}"
+{# "Add to event…" is free: an owner with an event to add to ticks puzzles without a membership, with that as the only action
+   (docs/features/collections/event-collections.md) #}
+{% set can_tick = can_select or offers_events|default(false) %}
+<div data-controller="collection-items collection-filter{{ can_tick ? ' collection-selection' }}"
      data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
-     {% if can_select %}
+     {% if can_tick %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
      {% endif %}>
@@ -158,6 +161,10 @@
         </div>
     {% endif %}
 
+    {% if event_collection_id|default(null) and can_tick and items is not empty %}
+        <p class="ec-note" data-event-collection-tick><i class="bi bi-basket" aria-hidden="true"></i><span>{{ 'event_collection.selected.hint'|trans }}</span></p>
+    {% endif %}
+
     <div id="collection-list-container">
     {% if items is empty %}
         {{ include('collections/_empty_state.html.twig', {own_collection: logged_user.profile is not null and logged_user.profile.playerId == collection.playerId}) }}
@@ -167,6 +174,7 @@
                 {{ include('_puzzle_library_item.html.twig', {
                     item: item,
                     page_context: 'collection',
+                    selectable: can_tick,
                     collection: collection,
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
@@ -180,7 +188,7 @@
             {% endfor %}
         </div>
 
-        {% if can_select %}
+        {% if can_tick %}
             {{ include('collections/_selection_bar.html.twig') }}
         {% endif %}
 

@@ -21,7 +21,7 @@
                 <h2 class="h5">{{ 'puzzle_picker.empty.nothing_title'|trans }}</h2>
                 <p class="fs-sm text-muted mb-3">{{ 'puzzle_picker.empty.nothing_text'|trans }}</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker') }}">
+                    <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', event_collection ? {event_collection: event_collection.collectionId}|merge(picker_link_seed|default({})) : {}) }}">
                         <i class="bi bi-arrow-counterclockwise me-1"></i>{{ 'puzzle_picker.empty.reset'|trans }}
                     </a>
                     {% if criteria.isAuthenticated and criteria.source.value != 'any' %}

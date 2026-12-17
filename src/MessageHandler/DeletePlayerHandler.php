@@ -21,6 +21,8 @@ use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\ContentReport;
 use SpeedPuzzling\Web\Entity\ConversationReport;
 use SpeedPuzzling\Web\Entity\CustomField;
+use SpeedPuzzling\Web\Entity\EventCollectionEntry;
+use SpeedPuzzling\Web\Entity\EventCollectionPerson;
 use SpeedPuzzling\Web\Entity\EventPhoto;
 use SpeedPuzzling\Web\Entity\Gallery;
 use SpeedPuzzling\Web\Entity\GalleryViewer;
@@ -179,6 +181,7 @@ final class DeletePlayerHandler
         $this->deletePrivateProfileViewers($playerId);
         $this->deleteCollectionViewers($playerId);
         $this->deleteGalleries($playerId);
+        $this->deleteFromEventCollections($playerId);
         $storedFiles = [...$storedFiles, ...$this->deleteCommunityEventPhotos($playerId)];
         $this->deleteComparisonSubjects($playerId);
         $this->erasePuzzleQa($player);
@@ -540,6 +543,20 @@ final class DeletePlayerHandler
         $this->entityManager->createQuery(
             'DELETE FROM ' . CollectionViewer::class . ' cv WHERE cv.owner = :p OR cv.viewer = :p',
         )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * What they bring to events and where they are among the chosen people (docs/features/collections/event-collections.md).
+     * Deleted here although every foreign key cascades, like the collection viewers above. The collection itself is the
+     * event's and stays, also when they turned it on.
+     */
+    private function deleteFromEventCollections(string $playerId): void
+    {
+        foreach ([EventCollectionEntry::class, EventCollectionPerson::class] as $entity) {
+            $this->entityManager->createQuery("DELETE FROM {$entity} row WHERE row.player = :p")
+                ->setParameter('p', $playerId)
+                ->execute();
+        }
     }
 
     /**

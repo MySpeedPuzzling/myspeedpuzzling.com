@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "Elige una marca."
     puzzle_required: "Elige un puzzle."
     pieces_required: "Escribe cuántas piezas tiene."
+
+event_collection:
+    who_can_add_required: "Elige quién puede añadir puzzles."
+    who_can_see_required: "Elige quién puede ver la lista."

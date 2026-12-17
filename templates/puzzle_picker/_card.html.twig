@@ -57,6 +57,7 @@
         </div>
     </div>
 
+    {% if event_bringers[suggestion.puzzleId] is defined %}{{ include('event_collection/_bringers.html.twig', {bringers: event_bringers[suggestion.puzzleId]}, with_context: false) }}{% endif %}
     <hr class="my-2">
 
     <div class="fs-sm">
@@ -170,7 +171,7 @@
                 <i class="ci-add me-1"></i>{{ 'add_solving'|trans }}
             </a>
         {% else %}
-            <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('login', {return: path('puzzle_picker')}) }}">
+            <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">
                 <i class="bi bi-person me-1"></i>{{ 'puzzle_picker.card.sign_in_to_solve'|trans }}
             </a>
         {% endif %}

@@ -51,10 +51,10 @@ final class LeagueUnfinishedTimesTest extends WebTestCase
 
         self::assertGreaterThanOrEqual(2, $modes, 'total time with a penalty at least');
 
-        // Her night: 21 minutes, 10 s per missing piece - 457 missing count as 1:37:10
-        $line = LeagueUnfinishedTimes::of(self::rules(new TotalTimeScoring(), penalty: 10), 21);
-        self::assertSame(['baseSeconds' => 1260, 'secondsPerPiece' => 10], $line);
-        self::assertSame(5830, 1260 + 10 * 457);
+        // 21 minutes, 10 s per missing piece: 457 missing of 500 count as 1:37:10
+        $herRules = self::rules(new TotalTimeScoring(), penalty: 10);
+        self::assertSame(['baseSeconds' => 1260, 'secondsPerPiece' => 10], LeagueUnfinishedTimes::of($herRules, 21));
+        self::assertSame(5830, LeagueUnfinishedTimes::weekValue($herRules, 21, 457, 43));
 
         // No penalty per missing piece: the league gives an unfinished result no time of its own to say
         self::assertNull(LeagueUnfinishedTimes::of(self::rules(new TotalTimeScoring()), 21));

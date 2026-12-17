@@ -22195,8 +22195,8 @@ event_manage:
     rounds:
         empty_title: "Pas encore de manches"
         empty: "Une manche est un assemblage contre la montre, avec son heure de début, sa limite de temps et ses puzzles."
-        zone: "Toutes les heures sont en"
-        zone_mostly: "Les heures sont en %zone%, sauf indication contraire pour une manche."
+        zone: "Pour toutes les manches, %zone%."
+        zone_mostly: "Sauf indication contraire pour une manche, %zone%."
     round:
         limit: "%minutes% min"
         screens: "Message sur les écrans"

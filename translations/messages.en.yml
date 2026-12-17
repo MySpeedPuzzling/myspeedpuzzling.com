@@ -22460,7 +22460,7 @@ event_manage:
     rounds:
         empty_title: "No rounds yet"
         empty: "A round is one solve against the clock, with its own start, time limit and puzzles."
-        zone: "All times are in"
+        zone: "All times are in %zone%."
         zone_mostly: "Times are in %zone% unless a round says otherwise."
     round:
         limit: "%minutes% min"

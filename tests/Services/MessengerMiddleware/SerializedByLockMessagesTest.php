@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
-use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
@@ -643,7 +642,6 @@ final class SerializedByLockMessagesTest extends TestCase
     private const array NOT_LOCKED = [
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
-        SignalOnlineEventPeopleChanged::class => 'online people (venue.md 2.7): reads the rounds around now of an event whose participants sheet changed and tells their pages to read the names again - nothing is written',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
         RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
         PruneLiveVideoPeople::class => 'live video (venue.md 2.8): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',

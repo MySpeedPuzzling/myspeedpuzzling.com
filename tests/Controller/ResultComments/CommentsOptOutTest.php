@@ -59,9 +59,9 @@ final class CommentsOptOutTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[name$="[notifyComments]"]'));
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile');
+        $crawler = $this->browser->request('GET', '/en/settings/features');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[name$="[commentsOptedOut]"]'));
+        self::assertCount(1, $crawler->filter('[name="feature_switches_form[comments]"]:not([checked])'));
     }
 
     public function testAnOptedOutOwnersResultStillTakesCommentsFromOthers(): void

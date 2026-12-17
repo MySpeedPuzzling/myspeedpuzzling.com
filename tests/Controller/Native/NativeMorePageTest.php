@@ -108,7 +108,7 @@ final class NativeMorePageTest extends WebTestCase
         self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-explore"] a')->count());
         self::assertGreaterThan(3, $crawler->filter('[data-testid="native-more-learn"] a')->count());
         self::assertCount(6, $crawler->filter('[data-testid="native-more-language"] button'));
-        self::assertStringEndsWith('#danger-zone', (string) $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
+        self::assertSame('/en/settings/delete-account', $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
         $about = $this->linkedRoutes($crawler->filter('[data-testid="native-more-about"]'));
         self::assertContains('privacy_policy', $about);
         self::assertContains('terms_of_service', $about);
@@ -185,7 +185,7 @@ final class NativeMorePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('noindex', $browser->getResponse()->headers->get('X-Robots-Tag'));
-        self::assertStringEndsWith('#danger-zone', (string) $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
+        self::assertSame('/nastaveni/smazat-ucet', $crawler->filter('[data-testid="native-more-delete-account"]')->attr('href'));
         self::assertCount(1, $crawler->filter('[data-testid="native-more-sign-out"]'));
         $about = $this->linkedRoutes($crawler->filter('[data-testid="native-more-about"]'));
         self::assertContains('privacy_policy', $about);

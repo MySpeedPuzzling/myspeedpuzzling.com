@@ -381,7 +381,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/level');
         $line = $crawler->filter('[data-testid="lb-not-on-board"]');
         self::assertStringContainsString('turned off levels and achievements', $line->text());
-        self::assertCount(1, $line->filter('a[href="/en/edit-profile"]'));
+        self::assertCount(1, $line->filter('a[href="/en/settings/features#feature-experience-system"]'));
         self::assertCount(0, $crawler->filter('#board-row-' . self::VIEWER));
 
         // A free player on the Achievement Points board

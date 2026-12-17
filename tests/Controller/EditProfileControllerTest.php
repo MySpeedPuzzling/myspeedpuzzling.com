@@ -18,18 +18,17 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Profile settings: the credential cards (issue #147). The #161 Auth0
- * "send password change email" button is gone with the Auth0 stack (Phase 6).
+ * Settings → Edit profile (docs/features/settings.md) and the credential rows on Settings → Sign-in and security.
  */
 final class EditProfileControllerTest extends WebTestCase
 {
-    public function testAccountGetsTheCredentialCards(): void
+    public function testAccountGetsTheCredentialRows(): void
     {
         $browser = self::createClient();
         $userAccount = $this->seedNativeAccount($browser);
         $browser->loginUser($userAccount, 'main');
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
 
         self::assertResponseIsSuccessful();
 
@@ -37,8 +36,7 @@ final class EditProfileControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href$="/edit-profile/change-email"]'));
         self::assertCount(1, $crawler->filter('a[href$="/account/recent-activity"]'));
 
-        // The danger zone names the address the deletion link goes to
-        self::assertStringContainsString($userAccount->email, $crawler->filter('#danger-zone')->text());
+        self::assertStringContainsString($userAccount->email, $crawler->filter('[data-testid="settings-email"]')->text());
     }
 
     /**
@@ -83,12 +81,12 @@ final class EditProfileControllerTest extends WebTestCase
      * Fixture players carry auth0|... ids - accounts imported from Auth0. Their
      * settings page must render just the same.
      */
-    public function testImportedAuth0AccountGetsTheSameCards(): void
+    public function testImportedAuth0AccountGetsTheSameRows(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/security');
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('a[href$="/edit-profile/change-email"]'));

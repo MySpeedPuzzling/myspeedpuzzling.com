@@ -19,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Settings → Edit profile (docs/features/settings.md): who the player is - the typed fields, saved with one Save button.
  * Everything else that lived on this page until 2026-12-17 has its own settings page; the addresses people and older
- * pages still use are taken care of here and by settings_moved_controller.js (#danger-zone, #result-photos, ...).
+ * pages still use are taken care of here and by settings_page_controller.js (#danger-zone, #result-photos, ...).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EditProfileController extends AbstractController

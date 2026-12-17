@@ -29,7 +29,7 @@ final class BirthYearPrivacyCoverageTest extends TestCase
         'src/Query/GetPlayerProfile.php' => 'byUserId() only - the owner\'s own row (checked below)',
         'src/Results/PlayerProfile.php' => 'filled from the owner\'s own row only',
         'src/Services/Export/PuzzleLibraryExportBuilder.php' => 'the owner\'s own data download',
-        'templates/edit-profile.html.twig' => 'the owner\'s settings field',
+        'templates/settings/edit_profile.html.twig' => 'the owner\'s settings field',
     ];
 
     public function testOnlyTheListedFilesMentionTheYearOfBirth(): void

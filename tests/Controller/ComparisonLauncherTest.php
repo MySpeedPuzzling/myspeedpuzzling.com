@@ -104,6 +104,8 @@ final class ComparisonLauncherTest extends WebTestCase
             '/en/puzzle-add?mode=collection',
             '/en/edit-time/' . $timeId,
             '/en/edit-profile',
+            '/en/settings',
+            '/en/settings/features',
             '/en/edit-profile/change-password',
             '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE,
             '/en/feedback',

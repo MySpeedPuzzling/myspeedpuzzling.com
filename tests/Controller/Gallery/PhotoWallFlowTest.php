@@ -246,12 +246,12 @@ final class PhotoWallFlowTest extends WebTestCase
         $token = $this->token(self::JOHN);
 
         // John is no member: no private switch, no notice about it
-        self::assertCount(0, $this->page($browser, '/en/edit-profile')->filter('[data-testid="edit-profile-gallery-links"]'));
+        self::assertCount(0, $this->page($browser, '/en/settings/privacy')->filter('[data-testid="settings-gallery-links"]'));
 
         $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::JOHN]);
 
-        $edit = $this->page($browser, '/en/edit-profile');
-        self::assertStringContainsString('1 link you share is paused until you confirm it.', $edit->filter('[data-testid="edit-profile-gallery-links"]')->text());
+        $edit = $this->page($browser, '/en/settings/privacy');
+        self::assertStringContainsString('1 shared gallery link is paused', $edit->filter('[data-testid="settings-gallery-links"]')->text());
         self::assertSame('Paused', trim($this->page($browser, '/en/my-galleries')->filter('[data-testid="my-galleries-wall-state"]')->text()));
         $this->goneForAGuest($browser, '/g/' . $token, self::JOHN);
         self::assertStringContainsString('the link doesn\'t work until you confirm it', $this->open($browser, $token)->filter('[data-testid="gallery-owner-bar"]')->text(), 'The owner on their Paused page');
@@ -261,7 +261,7 @@ final class PhotoWallFlowTest extends WebTestCase
         self::assertSame('#photo-wall-private-warning', $page->filter('[data-testid="photo-wall-confirm"]')->attr('data-bs-target'));
         $this->submit($browser, $page, 'photo-wall-private-confirm');
         self::assertSame($token, $this->token(self::JOHN), 'Confirmed: the link people have works again');
-        self::assertCount(0, $this->page($browser, '/en/edit-profile')->filter('[data-testid="edit-profile-gallery-links"]'));
+        self::assertCount(0, $this->page($browser, '/en/settings/privacy')->filter('[data-testid="settings-gallery-links"]'));
 
         $browser->getCookieJar()->clear();
         $this->open($browser, $token);
@@ -273,9 +273,13 @@ final class PhotoWallFlowTest extends WebTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SharePhotoWall(self::MEMBER));
         TestingLogin::asPlayer($browser, self::MEMBER);
 
-        $notice = $this->page($browser, '/en/edit-profile')->filter('[data-testid="edit-profile-gallery-links"]');
-        self::assertStringContainsString('If your profile turns private, 1 link you share stops working until you confirm it.', $notice->text());
-        self::assertSame('/en/my-galleries', $notice->filter('a')->attr('href'));
+        $page = $this->page($browser, '/en/settings/privacy');
+        self::assertStringContainsString('1 gallery link you share stops working until you confirm it.', $page->filter('.settings-ask')->text(), 'The question before turning private');
+
+        // Once it is private, the row leads to the links that wait
+        $notice = $page->filter('[data-testid="settings-gallery-links"]');
+        self::assertSame('/en/my-galleries', $notice->attr('href'));
+        self::assertNotNull($notice->closest('.d-none'));
     }
 
     public function testShareMyPhotosSitsOnTheOwnPhotosOnlyAndMyGalleriesInTheMenu(): void

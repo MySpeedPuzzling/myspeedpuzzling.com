@@ -29,7 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Settings → Privacy (docs/features/settings.md): who sees me, who can contact me, photos of my results, what I wrote.
  *
  * The private profile is for members. A membership that ended leaves the profile private, and the player may always make
- * it public again - only turning it on needs a membership. Turning it on asks first (settings_confirm_controller.js).
+ * it public again - only turning it on needs a membership. Turning it on asks first (settings_ask_controller.js).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class PrivacySettingsController extends AbstractController

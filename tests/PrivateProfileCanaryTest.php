@@ -2495,10 +2495,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
         );
         TestingLogin::asPlayer($browser, self::STRANGERS['member']);
 
-        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
+        $content = $this->get($browser, '/en/blocked-users');
+        self::assertStringContainsString('data-testid="blocked-player-masked"', $content, 'No canary: no masked row');
+        self::assertStringContainsString('Hidden Puzzler', $content);
+
+        // The settings only count the blocks
+        foreach (['/en/blocked-users', '/en/settings/privacy'] as $url) {
             $content = $this->get($browser, $url);
-            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
-            self::assertStringContainsString('Hidden Puzzler', $content, $url);
             self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
             self::assertStringNotContainsString('jane-avatar', $content, $url);
         }

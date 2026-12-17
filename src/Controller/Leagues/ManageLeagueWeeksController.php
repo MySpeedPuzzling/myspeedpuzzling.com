@@ -26,6 +26,8 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueCandidateRound;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
@@ -196,6 +198,12 @@ final class ManageLeagueWeeksController extends AbstractController
             LeagueWeekRows::shownBeside($pageWeeks, $divisions, $sides, $this->translator),
             LeagueWeekRows::roundIds($pageWeeks),
         );
+        // An id typed by hand must not tell the name or day of somebody else's event (it may be a draft)
+        $known = array_fill_keys([
+            ...array_map(static fn (LeagueWeekRound $weekRound): string => $weekRound->round->id->toString(), $weekRounds),
+            ...array_map(static fn (LeagueCandidateRound $candidate): string => $candidate->roundId, $candidates),
+        ], true);
+        $nights = array_filter($nights, static fn (LeagueNight $night): bool => $night->mayEdit || isset($known[$night->roundId]));
         $pageWeeks = LeagueWeekRows::inOrder($pageWeeks, $nights, $divisions);
 
         if ($refused !== null) {

@@ -18548,7 +18548,6 @@ league:
 
 league_manage:
     enter_times: "Zeiten eintragen"
-    title: "Liga verwalten"
     week_label: "Woche %n%"
     menu:
         leagues: "Ligen"
@@ -18855,8 +18854,6 @@ league_manage:
         title: "Diese Abende hinzufügen"
         heading: "Abende von %event%"
         intro: "Hake die Abende an, die du hinzufügen willst. „Für mich wählen“ ordnet einen Abend der Woche zu, in die sein Datum fällt - oder, wenn er das Puzzle einer früheren Woche hat, dieser Woche als Nachholabend."
-        add: "Hinzufügen"
-        night: "Abend"
         week: "Woche"
         week_automatic: "Für mich wählen"
         automatic_help: "Prüfe das Ergebnis auf der Seite Wochen und verschiebe einen Abend bei Bedarf dort."

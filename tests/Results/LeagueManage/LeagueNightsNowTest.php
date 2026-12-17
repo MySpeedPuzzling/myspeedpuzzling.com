@@ -40,15 +40,15 @@ final class LeagueNightsNowTest extends TestCase
             'published' => [-14, LeagueNightState::Published],
             'in, not published' => [-7, LeagueNightState::Entered],
             'times missing' => [-6, LeagueNightState::Partly],
-            'next week' => [1, LeagueNightState::Upcoming],
-        ], 'in, not published', 'next week', 1, 1];
+            'one to come' => [1, LeagueNightState::Upcoming],
+        ], 'in, not published', 'one to come', 1, 1];
         yield 'today goes before an older one, also before it starts' => [[
             'old' => [-7, LeagueNightState::ToEnter],
-            'today' => [0, LeagueNightState::Upcoming],
-        ], 'today', 'today', 1, 0];
+            'playing' => [0, LeagueNightState::Upcoming],
+        ], 'playing', 'playing', 1, 0];
         yield 'today done: the older one' => [[
             'old' => [-7, LeagueNightState::ToEnter],
-            'today' => [0, LeagueNightState::Published],
+            'playing' => [0, LeagueNightState::Published],
             'later' => [7, LeagueNightState::Upcoming],
         ], 'old', 'later', 1, 0];
         yield 'of two today the one that still needs times' => [[

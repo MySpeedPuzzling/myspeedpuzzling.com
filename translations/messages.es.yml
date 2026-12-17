@@ -18551,7 +18551,6 @@ league:
 
 league_manage:
     enter_times: "Introducir tiempos"
-    title: "Gestionar la liga"
     week_label: "Semana %n%"
     menu:
         leagues: "Ligas"
@@ -18858,8 +18857,6 @@ league_manage:
         title: "Añadir estas noches"
         heading: "Noches de %event%"
         intro: "Marca las noches que quieres añadir. «Elegir por mí» pone una noche en la semana de su fecha o, si tiene el puzzle de una semana anterior, en esa semana como recuperación."
-        add: "Añadir"
-        night: "Noche"
         week: "Semana"
         week_automatic: "Elegir por mí"
         automatic_help: "Revisa el resultado en la página Semanas y mueve una noche allí si hace falta."

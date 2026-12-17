@@ -91,6 +91,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetStoredFileReferences.php' => self::WRITE,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::VIA_SOLVING_TIMES,
         'Query/GetInternalApiLeagues.php' => 'The internal API\'s list of every league (leagues API, admin tooling behind INTERNAL_API_TOKEN) - unpublished leagues and hidden homes included on purpose; only the home\'s name is read.',
+        'Query/GetLeagueNightFacts.php' => self::ORGANISER . ' The nights of a league on its manage pages (LEAGUE_EDIT) - the weeks page leaves out a posted night of an event the viewer neither edits nor has in the league.',
         'Query/GetLeagueRosterTargets.php' => self::ORGANISER . ' The league roster import (leagues ROSTER): the league\'s own venue events behind LEAGUE_EDIT, COMPETITION_EDIT per venue on confirm - drafts are the organiser\'s own.',
         'Query/SolvingTimeRoundMatch.php' => self::WRITE . ' The round rule reads a candidate round\'s competition + series only for its country (the round\'s local day) - used by the resolver and RoundResultsReconciler.',
         'Services/CompetitionSlugGenerator.php' => self::WRITE,

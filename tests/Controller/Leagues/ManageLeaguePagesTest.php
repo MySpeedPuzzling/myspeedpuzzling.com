@@ -673,6 +673,22 @@ SQL,
         self::assertSame('Opening week', $page->filter('input[name="weeks[0][name]"]')->attr('value'));
     }
 
+    public function testARefusedSaveTellsNothingOfAnotherOrganisersNight(): void
+    {
+        // PLAYER_WITH_FAVORITES edits the Riverbend league, not the Brookfield events
+        $this->database->executeStatement("UPDATE league SET category = 'duo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $values = $this->browser->request('GET', self::RIVERBEND . '/weeks')->filter('[data-league-weeks-save]')->form()->getPhpValues();
+        $values['weeks'] = [['id' => '', 'create' => '1', 'name' => 'First', 'startsOn' => '', 'counts' => '1', 'rounds' => [['roundId' => LeagueFixture::round('a', 'competitive', 1), 'divisionId' => '', 'place' => '']]]];
+
+        $page = $this->browser->request('POST', self::RIVERBEND . '/weeks', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $page->filter('[data-league-week-round]'));
+        self::assertCount(0, $page->filter('[data-league-week-round] .mng-day'));
+        self::assertStringNotContainsString(LeagueFixture::VENUE_A_NAME, (string) $this->browser->getResponse()->getContent());
+    }
+
     public function testANightWithoutADivisionIsShownOpenWithItsError(): void
     {
         $roundId = LeagueFixture::round('a', 'competitive', 2);

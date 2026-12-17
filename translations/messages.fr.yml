@@ -18544,7 +18544,6 @@ league:
 
 league_manage:
     enter_times: "Saisir les temps"
-    title: "Gérer la ligue"
     week_label: "Semaine %n%"
     menu:
         leagues: "Ligues"
@@ -18851,8 +18850,6 @@ league_manage:
         title: "Ajouter ces soirées"
         heading: "Soirées de %event%"
         intro: "Cochez les soirées à ajouter. « Choisir pour moi » place une soirée dans la semaine de sa date ou, si elle a le puzzle d'une semaine précédente, dans cette semaine comme rattrapage."
-        add: "Ajouter"
-        night: "Soirée"
         week: "Semaine"
         week_automatic: "Choisir pour moi"
         automatic_help: "Vérifiez le résultat sur la page Semaines et déplacez-y une soirée si besoin."

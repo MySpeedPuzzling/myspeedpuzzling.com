@@ -18546,7 +18546,6 @@ league:
 
 league_manage:
     enter_times: "Zadat časy"
-    title: "Správa ligy"
     week_label: "Týden %n%"
     menu:
         leagues: "Ligy"
@@ -18853,8 +18852,6 @@ league_manage:
         title: "Přidat tyto večery"
         heading: "Večery akce %event%"
         intro: "Zaškrtněte večery, které chcete přidat. „Vybrat za mě“ zařadí večer do týdne, do kterého spadá jeho datum - nebo, má-li puzzle dřívějšího týdne, do toho týdne jako náhradní."
-        add: "Přidat"
-        night: "Večer"
         week: "Týden"
         week_automatic: "Vybrat za mě"
         automatic_help: "Výsledek zkontrolujte na stránce Týdny a případně večer přesuňte."

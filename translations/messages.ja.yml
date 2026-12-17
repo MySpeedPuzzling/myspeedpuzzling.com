@@ -18512,7 +18512,6 @@ league:
 
 league_manage:
     enter_times: "タイムを入力"
-    title: "リーグの管理"
     week_label: "第%n%週"
     menu:
         leagues: "リーグ"
@@ -18819,8 +18818,6 @@ league_manage:
         title: "この夜を追加"
         heading: "%event%の夜"
         intro: "追加する夜にチェックしてください。「おまかせ」は夜をその日付の週に入れます。以前の週のパズルを使う夜なら、その週に振替として入れます。"
-        add: "追加"
-        night: "夜"
         week: "週"
         week_automatic: "おまかせ"
         automatic_help: "週のページで結果を確認し、必要なら夜を移動してください。"

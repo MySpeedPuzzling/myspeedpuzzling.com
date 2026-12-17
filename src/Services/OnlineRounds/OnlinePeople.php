@@ -22,7 +22,10 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  * carries ids only; names, flags and pictures come from here, decided on the server for the one who asks:
  *
  * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
- *   session's; a guest sees what a signed-out visitor sees.
+ *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
+ *   own pair or team, the guests on air in the round's studio, and - when the round's "Participants see each other" is on
+ *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
+ *   second screen does not count its own camera among the others.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
@@ -61,13 +64,64 @@ final readonly class OnlinePeople
     }
 
     /**
-     * @return OnlinePeopleAnswer
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
         $viewer = $access->participant->player?->id->toString();
+        $self = strtolower($access->participant->id->toString());
+        $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
+        $met = $this->metBy($self, $access);
 
-        return $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
+        return [
+            'people' => array_values(array_filter($answer['people'], static fn (array $person): bool => isset($met[$person['id']]))),
+            'hosts' => $answer['hosts'],
+            'self' => $self,
+        ];
+    }
+
+    /**
+     * Whom the link's participant may meet in the video of the round: by participant id
+     *
+     * @return array<string, true>
+     */
+    private function metBy(string $self, OnlineAccessContext $access): array
+    {
+        $met = [$self => true];
+        $round = $access->round;
+
+        if ($round === null) {
+            return $met;
+        }
+
+        $roundId = strtolower($round->id->toString());
+        $people = $this->directory->of($access->competition->id->toString())['people'];
+        $own = null;
+
+        foreach ($people as $row) {
+            if ($row['id'] === $self) {
+                $own = $row;
+            }
+        }
+
+        $ownTeam = $own['teams'][$roundId] ?? null;
+        $ownRounds = $own['rounds'] ?? [];
+        $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
+
+        foreach ($this->getOnlinePeople->guestsOnAirOf($roundId) as $guest) {
+            $met[$guest] = true;
+        }
+
+        foreach ($people as $row) {
+            if (
+                ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
+                || ($seeEachOther && array_intersect($row['rounds'], $ownRounds) !== [])
+            ) {
+                $met[$row['id']] = true;
+            }
+        }
+
+        return $met;
     }
 
     /**

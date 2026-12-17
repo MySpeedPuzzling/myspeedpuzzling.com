@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -19,7 +20,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * not in it. The cached directory goes first, so a page that reads at once gets the new one. One statement and nothing
  * more for a player without an online event now.
  */
-#[AsMessageHandler]
 readonly final class SignalOnlinePeopleChangedHandler
 {
     // assets/online/people.js
@@ -34,6 +34,7 @@ readonly final class SignalOnlinePeopleChangedHandler
     ) {
     }
 
+    #[AsMessageHandler]
     public function __invoke(SignalOnlinePeopleChanged $message): void
     {
         try {
@@ -43,16 +44,38 @@ readonly final class SignalOnlinePeopleChangedHandler
                 $this->onlinePeopleDirectory->forget($competitionId);
             }
 
-            foreach (array_keys($rounds) as $roundId) {
-                $this->hub->publish(new Update(
-                    OfficialResultsSubscription::stopwatchTopic($roundId),
-                    json_encode(['type' => self::MESSAGE_TYPE, 'roundId' => $roundId], JSON_THROW_ON_ERROR),
-                    private: false,
-                ));
-            }
+            $this->tell(array_map(strval(...), array_keys($rounds)));
         } catch (\Throwable $e) {
             // The change itself is committed; the pages read again by themselves within a minute
             $this->logger->warning('The pages of an online event were not told that somebody in it changed', ['exception' => $e]);
+        }
+    }
+
+    /**
+     * The organiser changed the event's participants (the participants sheet)
+     */
+    #[AsMessageHandler]
+    public function eventChanged(SignalOnlineEventPeopleChanged $message): void
+    {
+        try {
+            $this->onlinePeopleDirectory->forget($message->competitionId);
+            $this->tell($this->getOnlinePeople->roundsNowOfEvent($message->competitionId, $this->clock->now()));
+        } catch (\Throwable $e) {
+            $this->logger->warning('The pages of an online event were not told that its participants changed', ['exception' => $e]);
+        }
+    }
+
+    /**
+     * @param list<string> $roundIds
+     */
+    private function tell(array $roundIds): void
+    {
+        foreach ($roundIds as $roundId) {
+            $this->hub->publish(new Update(
+                OfficialResultsSubscription::stopwatchTopic($roundId),
+                json_encode(['type' => self::MESSAGE_TYPE, 'roundId' => $roundId], JSON_THROW_ON_ERROR),
+                private: false,
+            ));
         }
     }
 }

@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
- * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -42,7 +42,7 @@ readonly final class GetOnlinePeople
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
 
-        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string}> $rows */
+        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -68,7 +68,12 @@ SELECT
         SELECT json_object_agg(entry.round_id, entry.team_id)
         FROM competition_participant_round entry
         WHERE entry.participant_id = cp.id AND entry.team_id IS NOT NULL
-    ) AS teams
+    ) AS teams,
+    (
+        SELECT json_agg(entry.round_id ORDER BY entry.round_id)
+        FROM competition_participant_round entry
+        WHERE entry.participant_id = cp.id
+    ) AS rounds
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId AND {$going}
@@ -102,6 +107,7 @@ SQL,
                 'isPrivate' => $row['player_id'] !== null && $row['is_public'] !== true,
                 'numbers' => self::map($row['numbers']),
                 'teams' => self::map($row['teams']),
+                'rounds' => array_values(self::map($row['rounds'])),
             ], $rows),
             'hosts' => array_map(static fn (array $row): array => [
                 'publicId' => $row['public_id'],
@@ -182,6 +188,33 @@ SQL,
     }
 
     /**
+     * The event's rounds with online timing around now
+     *
+     * @return list<string>
+     */
+    public function roundsNowOfEvent(string $competitionId, DateTimeImmutable $now): array
+    {
+        /** @var list<string> $rounds */
+        $rounds = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT round.id
+FROM online_round
+INNER JOIN competition_round round ON round.id = online_round.round_id
+WHERE round.competition_id = :competitionId AND round.starts_at BETWEEN :from AND :to
+ORDER BY round.starts_at, round.id
+SQL,
+            [
+                'competitionId' => $competitionId,
+                'from' => $now->modify('-' . self::AROUND_NOW),
+                'to' => $now->modify('+' . self::AROUND_NOW),
+            ],
+            ['from' => Types::DATETIME_IMMUTABLE, 'to' => Types::DATETIME_IMMUTABLE],
+        );
+
+        return $rounds;
+    }
+
+    /**
      * The participants ever invited to the round's studio - the only ones its public watch page may meet
      *
      * @return list<string>
@@ -191,6 +224,23 @@ SQL,
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
             'SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId',
+            ['roundId' => $roundId],
+        );
+
+        return array_map(strtolower(...), $ids);
+    }
+
+    /**
+     * The participants who went on air in the round's studio (joined, also when it ended since) - shown to the round's
+     * participants whatever else they may see
+     *
+     * @return list<string>
+     */
+    public function guestsOnAirOf(string $roundId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND status IN ('joined', 'ended')",
             ['roundId' => $roundId],
         );
 

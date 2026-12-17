@@ -1053,7 +1053,7 @@ export default class extends Controller {
         }
 
         try {
-            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit' });
+            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' });
 
             // A result of another day says so ("Thu 10 Dec, 22:20") - last week's is never taken for tonight's
             return date.toDateString() === new Date().toDateString() ? time : `${roundDay(iso, this.localeValue, Date.now())}, ${time}`;
@@ -3738,7 +3738,7 @@ export default class extends Controller {
                     ? `<input class="form-control lr-time-input" data-id="${escapeHtml(row.id)}" value="${escapeHtml(row.text)}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="${what}" aria-label="${label} - ${what}" data-action="input->live-results#pieceRowTyped">`
                     : '<span></span>';
 
-                return `<div class="lr-prow"><button type="button" class="lr-chip${row.open ? '' : ' lr-chip-on'}" data-id="${escapeHtml(row.id)}" data-action="live-results#toggleOpenPuzzle" aria-pressed="${!row.open}"><span class="lr-chip-order">${index + 1}</span><span class="lr-chip-text"><strong>${label}</strong><span class="lr-chip-name">${escapeHtml(this.t(row.open ? 'missingNotFinished' : 'missingFinished'))}</span></span></button>${field}<div class="lr-pparsed" data-parsed="${escapeHtml(row.id)}"></div></div>`;
+                return `<div class="lr-prow"><button type="button" class="lr-chip${row.open ? '' : ' lr-chip-on'}" data-id="${escapeHtml(row.id)}" data-action="live-results#toggleOpenPuzzle" aria-pressed="${!row.open}"><span class="lr-chip-order">${index + 1}</span><span class="lr-chip-text"><strong>${label}</strong><span class="lr-chip-name">${escapeHtml(this.t(row.open ? 'missingNotFinished' : 'missingFinished'))}</span></span></button>${field}<div class="lr-pparsed" data-parsed="${escapeHtml(row.id)}" data-keep="${row.open ? escapeHtml(this.t('missingRowInvalid', { '%max%': row.pieces ?? '' })) : ''}"></div></div>`;
             }).join('');
         }
 
@@ -4209,7 +4209,7 @@ export default class extends Controller {
         const date = new Date(ms);
 
         try {
-            return date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+            return date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit' });
         } catch (e) {
             return date.toISOString().slice(11, 19);
         }

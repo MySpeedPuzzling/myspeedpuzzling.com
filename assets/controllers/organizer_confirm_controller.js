@@ -57,6 +57,13 @@ export default class extends Controller {
         this.dialogTarget.close();
     }
 
+    // Asked from a ⋯ menu that has closed meanwhile: the keyboard goes back to the menu's button (Escape too)
+    closed() {
+        if (this.source && !this.source.checkVisibility()) {
+            this.source.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
+        }
+    }
+
     // A tap beside the dialog
     backdrop(event) {
         if (event.target === this.dialogTarget) {

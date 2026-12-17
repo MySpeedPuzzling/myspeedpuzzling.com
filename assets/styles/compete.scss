@@ -1679,11 +1679,6 @@ html:has(.compete) body {
     max-height: 45vh;
 }
 
-.compete-device-alert,
-.compete-film-consent {
-    margin: 0 1rem 1rem;
-}
-
 // Asked in the middle of a round, under Finished: the text scrolls by itself, the tick and the button stay in sight
 .compete-film-consent {
     padding: 1rem;
@@ -1697,6 +1692,14 @@ html:has(.compete) body {
     max-height: 22vh;
     overflow-y: auto;
     overscroll-behavior: contain;
+    // A shadow at an edge the text goes on behind
+    background:
+        linear-gradient(var(--compete-surface) 30%, transparent) top / 100% 2rem,
+        linear-gradient(transparent, var(--compete-surface) 70%) bottom / 100% 2rem,
+        linear-gradient(rgba(17, 24, 39, 0.16), transparent) top / 100% 0.6rem,
+        linear-gradient(transparent, rgba(17, 24, 39, 0.16)) bottom / 100% 0.6rem;
+    background-attachment: local, local, scroll, scroll;
+    background-repeat: no-repeat;
     font-size: 0.875rem;
 
     ul {
@@ -1715,8 +1718,16 @@ html:has(.compete) body {
     text-align: center;
 }
 
+// As wide as the screens above them (.compete-screen)
+.compete-device-alert,
+.compete-film-consent,
 .compete-devices {
-    margin: 0 1rem 1rem;
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 0 auto 1rem;
+}
+
+.compete-devices {
     border: 1px solid var(--compete-border);
     border-radius: 1rem;
     background: var(--compete-surface);

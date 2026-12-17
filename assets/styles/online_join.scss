@@ -141,6 +141,11 @@
 .online-join-done {
     text-align: center;
 
+    // A long date with its zone wraps on a phone
+    .ev-time {
+        white-space: normal;
+    }
+
     .online-join-check {
         display: inline-flex;
         align-items: center;

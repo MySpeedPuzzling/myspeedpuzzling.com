@@ -2904,7 +2904,8 @@ export default class extends Controller {
         this.setData('deviceMode', look.look);
         this.setData('finish', look.finish);
         this.setData('paired', plan.paired ? '1' : '0');
-        this.setShown('devices', !this.preview && panelScreens.includes(screen) && !(screen === 'taken_over' && this.unpaired));
+        // "Opened on another device" has its own "Connect the two devices"
+        this.setShown('devices', !this.preview && panelScreens.includes(screen) && (screen !== 'taken_over' || linked));
         this.setShown('devicesPairing', pairing !== null);
         // Paired is paired from the moment the code was typed - also while the other device is not ready yet
         this.setShown('devicesTitle', linked);
@@ -2916,8 +2917,8 @@ export default class extends Controller {
         this.setShown('devicesPartnerGone', linked && look.partnerGone);
         this.setShown('devicesPairExpired', this.pairingExpired === true && pairing === null);
         this.setShown('devicesPairFailed', this.pairingFailed === true && pairing === null);
-        this.setShown('devicesSoundHere', plan.paired && plan.sound);
-        this.setShown('devicesSoundElsewhere', plan.paired && !plan.sound);
+        this.setShown('devicesSoundHere', plan.paired && (plan.sound || look.partnerGone));
+        this.setShown('devicesSoundElsewhere', plan.paired && !plan.sound && !look.partnerGone);
         // One button, one thing: take the camera - be the Done button - end the pairing
         this.setShown('devicesUseCamera', plan.paired && !plan.films && !timer);
         const offer = controlsOffer({

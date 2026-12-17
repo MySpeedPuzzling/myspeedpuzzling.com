@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
@@ -27,8 +28,8 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * (`division_puzzles`) and the league's top-times setting.
  *
  * @phpstan-type LeagueStructurePuzzle array{round_puzzle_id: string, puzzle_id: string, name: string, pieces: int, brand: null|string, image: null|string, hidden: bool, image_hidden: bool}
- * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
- * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, division_puzzles: array<string, bool>}
+ * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, timezone_assumed: bool, time_known: bool, stopwatch_started_at: null|DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
+ * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, plan_visibility: LeaguePlanVisibility, division_puzzles: array<string, bool>}
  */
 readonly final class GetLeagueStructure
 {
@@ -58,10 +59,10 @@ readonly final class GetLeagueStructure
         $hidden = "(({$puzzleHidden} AND COALESCE(crp.hide_mode, 'entirely') = 'entirely') OR (p.hide_until IS NOT NULL AND p.hide_until > :now::timestamp))";
         $imageHidden = "({$puzzleImageHidden} OR (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp))";
 
-        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_organization_public: null|bool, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string, puzzle_top_times: bool, division_puzzles: null|string} $row */
+        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_organization_public: null|bool, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string, puzzle_top_times: bool, plan_visibility: string, division_puzzles: null|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
-    l.id, l.name, l.slug, l.category, l.description, l.rules, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.puzzle_top_times,
+    l.id, l.name, l.slug, l.category, l.description, l.rules, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.puzzle_top_times, l.plan_visibility,
     (SELECT json_agg(json_build_object('division_id', ldp.league_division_id, 'puzzle_id', ldp.puzzle_id, 'shown', ldp.shown)) FROM league_division_puzzle ldp WHERE ldp.league_id = l.id) AS division_puzzles,
     COALESCE(hs.name, ho.name) AS home_name,
     COALESCE(hs.slug, ho.slug) AS home_slug,
@@ -90,6 +91,7 @@ SELECT
             'country', c.location_country_code,
             'series_country', cs.location_country_code,
             'time_known', r.start_time_known,
+            'stopwatch_started_at', CASE WHEN r.stopwatch_started_at IS NOT NULL THEN COALESCE(r.stopwatch_first_started_at, r.stopwatch_started_at) END,
             'minutes_limit', r.minutes_limit,
             'category', r.category,
             'puzzle_format', r.puzzle_format,
@@ -166,6 +168,8 @@ SQL, [
             ], self::list($row['weeks'])),
             'rounds' => array_map(self::round(...), self::list($row['rounds'])),
             'show_top_times' => $row['puzzle_top_times'] === true,
+            // For the plan's own reader only - the league's public answers never tell it
+            'plan_visibility' => LeaguePlanVisibility::from($row['plan_visibility']),
             'division_puzzles' => self::choices($row['division_puzzles']),
         ];
     }
@@ -229,7 +233,14 @@ SQL, [
                 is_string($item['country'] ?? null) ? $item['country'] : null,
                 is_string($item['series_country'] ?? null) ? $item['series_country'] : null,
             ),
+            'timezone_assumed' => RoundTimezone::isAssumed(
+                is_string($item['stored_timezone'] ?? null) ? $item['stored_timezone'] : null,
+                is_string($item['country'] ?? null) ? $item['country'] : null,
+                is_string($item['series_country'] ?? null) ? $item['series_country'] : null,
+            ),
             'time_known' => ($item['time_known'] ?? true) === true,
+            // CompetitionRound::stopwatchOriginalStartAt() - may be a start set for later
+            'stopwatch_started_at' => is_string($item['stopwatch_started_at'] ?? null) ? new DateTimeImmutable($item['stopwatch_started_at']) : null,
             'minutes_limit' => self::int($item['minutes_limit'] ?? null),
             'category' => self::string($item['category'] ?? ''),
             'puzzle_format' => self::string($item['puzzle_format'] ?? ''),

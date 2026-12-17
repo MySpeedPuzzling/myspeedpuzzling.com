@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueLinkParticipant;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueTeamLink;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueTeamsPage;
+use SpeedPuzzling\Web\Results\LeagueManage\ParticipantToConfirm;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
@@ -33,7 +34,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  * unlinked entries' names are the reader's (masked through the public gate there).
  *
  * Statements, after the reader: GetLeagueTeamLinks 1 + GetLeagueLinkParticipants 1 (none without an event of the
- * viewer) + GetLeagueEntryOverrides 1; the permissions are the reader's, cached for the request (LeagueTeamsPageBudgetTest).
+ * viewer) + GetLeagueEntryOverrides 1 + GetParticipantsToConfirm 1 (only with players who picked their own names); the permissions are the reader's, cached for the request (LeagueTeamsPageBudgetTest).
  */
 readonly final class LeagueTeamsOverview
 {
@@ -42,6 +43,7 @@ readonly final class LeagueTeamsOverview
         private GetLeagueLinkParticipants $getLeagueLinkParticipants,
         private GetLeagueEntryOverrides $getLeagueEntryOverrides,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueNamesToConfirm $leagueNamesToConfirm,
     ) {
     }
 
@@ -168,6 +170,8 @@ readonly final class LeagueTeamsOverview
                 ];
             }
         }
+
+        $toConfirm = $viewerPlayerId !== null ? $this->toConfirm($storedLinks, $derived, $participants, $identity, $viewerPlayerId) : [];
 
         // Weeks played per team, and the rows (for where a make-up counts now)
         $weeksPlayed = [];
@@ -359,7 +363,46 @@ readonly final class LeagueTeamsOverview
             byHand: $byHand,
             unlinked: $unlinked,
             bulk: $bulk,
+            toConfirm: $toConfirm,
         );
+    }
+
+    /**
+     * The linked players nobody but themselves vouches for, for "Confirm" beside them - unless the same player is
+     * confirmed for the team at another event already.
+     *
+     * @param array<string, list<LeagueTeamLink>> $storedLinks
+     * @param array<string, list<array{participantId: string, name: string, competitionName: string, via: string, ticket: null|string}>> $derived
+     * @param array<string, LeagueLinkParticipant> $participants
+     * @return array<string, array<string, ParticipantToConfirm>>
+     */
+    private function toConfirm(array $storedLinks, array $derived, array $participants, LeagueIdentity $identity, string $viewerPlayerId): array
+    {
+        $idsOf = [];
+
+        foreach ($storedLinks as $entrantId => $links) {
+            $idsOf[$entrantId] = array_column(array_filter($links, static fn (LeagueTeamLink $link): bool => $link->refused === false && $link->substitute === false), 'participantId');
+        }
+
+        foreach ($derived as $entrantId => $links) {
+            $idsOf[$entrantId] = [...($idsOf[$entrantId] ?? []), ...array_column($links, 'participantId')];
+        }
+
+        $asked = [];
+
+        foreach ($idsOf as $entrantId => $ids) {
+            foreach ($ids as $id) {
+                $participant = $participants[$id] ?? null;
+
+                if ($participant !== null && $participant->playerId !== null && $participant->confirmed === false && in_array($entrantId, $identity->confirmedTeamsOfPlayer($participant->playerId), true) === false) {
+                    $asked[$entrantId][] = $id;
+                }
+            }
+        }
+
+        $people = $this->leagueNamesToConfirm->ofParticipants(array_values(array_unique(array_merge(...array_values($asked)))), $viewerPlayerId);
+
+        return array_map(static fn (array $ids): array => array_intersect_key($people, array_flip($ids)), $asked);
     }
 
     /**

@@ -21,6 +21,8 @@ readonly final class LeagueLinkParticipant
         public null|string $ticket,
         public array $entries = [],
         public null|string $playerId = null,
+        // Whether somebody else than the player vouches for the link (ParticipantLinkMethod::isConfirmed())
+        public bool $confirmed = false,
     ) {
     }
 }

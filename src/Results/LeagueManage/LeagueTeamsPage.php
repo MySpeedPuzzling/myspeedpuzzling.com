@@ -38,6 +38,7 @@ readonly final class LeagueTeamsPage
      * @param list<ByHand> $byHand the entries set by hand, oldest first
      * @param list<Unlinked> $unlinked "Not in the league yet", as the reader lists them
      * @param array<string, list<BulkEntry>> $bulk division id ('' = a league without divisions) => one per new team, with the entries grouped into it
+     * @param array<string, array<string, ParticipantToConfirm>> $toConfirm team id => participant id => its player, who only picked the name themselves
      */
     public function __construct(
         public array $storedLinks,
@@ -49,6 +50,7 @@ readonly final class LeagueTeamsPage
         public array $byHand,
         public array $unlinked,
         public array $bulk,
+        public array $toConfirm = [],
     ) {
     }
 

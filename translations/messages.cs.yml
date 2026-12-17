@@ -18943,6 +18943,33 @@ league_manage:
             no_puzzles: "%division% zatím nemá žádná puzzle - použij jednu sadu pro celou ligu, nebo přidej puzzle k jejím večerům."
             second_night: "%count% tým je zapsaný na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
             second_night_one: "%team%: zapsáno na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
+        visibility:
+            title: "Kdo vidí plán"
+            who: "Vidí ho jen přihlášení hráči propojení s týmem, a to jen puzzle svého týmu. Kdo si jen sám vybral své jméno ze seznamu u akce, se nepočítá, dokud ho nepotvrdíš. Puzzle, které je zatím tajné, zůstane tajné."
+            organisers:
+                title: "Jen organizátoři"
+                help: "Týmy z plánu nevidí nic - ani to, že nějaký existuje."
+            night_start:
+                title: "Týmy uvidí své puzzle, až jejich večer začne"
+                help: "Objeví se na stránce ligy se začátkem večera."
+            before_night:
+                title: "Týmy uvidí své puzzle už před večerem"
+                help: "Puzzle jejich příštího večera je na stránce ligy hned, jak je naplánované. Můžou si ho natrénovat."
+            now:
+                organisers: "Týmy z něj teď nevidí nic."
+                not_public: "Týmy zatím nevidí nic - stránka ligy není veřejná."
+                none: "Právě teď nevidí své puzzle žádný tým."
+                some: "Právě teď vidí své puzzle %count% tým (celkem týmů: %teams%).|Právě teď vidí své puzzle %count% týmy (celkem týmů: %teams%).|Právě teď vidí své puzzle %count% týmů (celkem týmů: %teams%)."
+            gaps:
+                others: "Ostatní: %reasons%."
+                all: "Proč: %reasons%."
+                separator: ", "
+                no_player: "%count% nemá propojeného hráče|%count% nemají propojeného hráče|%count% nemá propojeného hráče"
+                to_confirm: "%count% čeká, až potvrdíš hráče|%count% čekají, až potvrdíš hráče|%count% čeká, až potvrdíš hráče"
+                not_started: "%count% čeká na začátek svého večera|%count% čekají na začátek svého večera|%count% čeká na začátek svého večera"
+                not_planned: "%count% nemá naplánované puzzle|%count% nemají naplánované puzzle|%count% nemá naplánované puzzle"
+                secret: "%count% má puzzle, které je zatím tajné|%count% mají puzzle, které je zatím tajné|%count% má puzzle, které je zatím tajné"
+                over: "%count% už nemá žádný další večer|%count% už nemají žádný další večer|%count% už nemá žádný další večer"
         error:
             no_puzzles: "Nastav počet kusů aspoň u jednoho puzzle."
             changed: "Liga se mezitím změnila. Tohle je teď uložené - udělej změnu znovu."
@@ -18981,6 +19008,7 @@ league_manage:
 
 league_public:
     manage: "Spravovat ligu"
+    your_puzzle: "Tvoje puzzle|Tvoje puzzle|Tvoje puzzle"
     title: "Tabulka ligy"
     week: "%number%. týden"
     week_short: "T%number%"
@@ -19119,6 +19147,32 @@ league_link:
         link_again: "Znovu propojit"
         other_event: "Hráč akce, kterou nespravuješ"
         help: "Čí výsledky se počítají za tento tým, protože je s ním někdo propojil."
+    confirm:
+        flash:
+            confirmed: "%count% hráč potvrzen.|%count% hráči potvrzeni.|%count% hráčů potvrzeno."
+            not_them: "Odpojeno - účet už k tomu jménu nepatří.|Odpojeno - účty už k těm jménům nepatří.|Odpojeno - účty už k těm jménům nepatří."
+            changed: "Některé propojení se mezitím změnilo, tam se nic nestalo. Podívej se znovu."
+        teams: "%count% tým má hráče, který si své jméno vybral sám.|%count% týmy mají hráče, kteří si své jméno vybrali sami.|%count% týmů má hráče, kteří si své jméno vybrali sami."
+        check: "Zkontrolovat"
+        help: "Je to opravdu jejich účet? Jakmile ho potvrdíš, hráč se za tým počítá a může vidět jeho puzzle."
+        on_list: "Na seznamu: %name%"
+        account: "Účet:"
+        unseen: "Nevidíš, čí je to profil. Než ho potvrdíš, zeptej se přímo člověka jménem %name%."
+        unseen_question: "Máš ověřené přímo od člověka jménem %name%, že je to jeho účet?"
+        unseen_text: "Nevidíš, čí je to profil. Kdyby patřil někomu jinému, počítal by se za tým a mohl by vidět jeho puzzle."
+        unseen_yes: "Ano, potvrdit"
+        picked: "jméno si vybral(a) sám/sama"
+        earlier: "propojeno dříve, neví se kým"
+        disputed: "o toto jméno požádal i jiný hráč"
+        one: "Potvrdit"
+        all: "Potvrdit %count%|Potvrdit všechny %count%|Potvrdit všech %count%"
+        all_question: "Potvrdit %count% hráče?|Potvrdit všechny %count% hráče?|Potvrdit všech %count% hráčů?"
+        all_text: "Říkáš tím, že každý účet patří člověku na seznamu."
+        all_rest: "Jméno, o které požádali dva hráči, nebo profil, který nevidíš, v seznamu zůstane - rozhodni o něm zvlášť."
+        not_them_question: "Odpojit %account% od jména „%name%“?"
+        not_them_question_hidden: "Odpojit účet od jména „%name%“?"
+        not_them_text_hidden: "Jeho hráč už nebude moci toto jméno sám znovu propojit."
+        other_event: "%count% je z akce jiného organizátora - potvrdit ho může jen on.|%count% jsou z akce jiného organizátora - potvrdit je může jen on.|%count% je z akce jiného organizátora - potvrdit je může jen on."
     unlinked:
         title: "Zatím mimo ligu"
         help: "Výsledky tvých večerů, které zatím nepatří žádnému týmu. Vidíš je jen ty."

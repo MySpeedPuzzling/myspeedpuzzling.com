@@ -231,7 +231,7 @@ organiser tooling) - otherwise a blocked player's legitimate claim could never b
 Like `result_claim_log`: copied ids and names outlive the participant, the player and the event.
 
 `id`, `competition_id`, `participant_id`, `participant_name` (copy), `player_id`, `player_name` (copy; erased to `''` on
-account deletion), `action` (`ParticipantLinkAction`: `linked`, `unlinked`, `requested`, `approved`, `declined`,
+account deletion), `action` (`ParticipantLinkAction`: `linked`, `confirmed`, `unlinked`, `requested`, `approved`, `declined`,
 `withdrawn`, `superseded`, `not_me`, `not_this_person`, `account_deleted`, `invitation_sent`), `method`
 (`ParticipantLinkMethod`, null for non-link actions), `by_player_id` (null = system), `at`. Indexes
 (`competition_id`, `participant_id`), (`player_id`, `action`).
@@ -283,6 +283,22 @@ participantRemoved(CompetitionParticipant $p, DateTimeImmutable $now): void   //
 `unlink()`: `$p->disconnect()` (clears token + method), log the action. Releasing the player's *other* rows on a switch
 stays `CompetitionSelfJoin::releaseOtherParticipants()`, which calls `unlink()` / soft-delete.
 
+#### Confirming a picked name
+
+A link nobody but the player vouches for (`claim`, or NULL = from before it was recorded;
+`ParticipantLinkMethod::isConfirmed()`) can be confirmed by the event's organiser: `confirm($p, $player, $by, $now): bool`,
+message `ConfirmParticipantLinks` (one event, its participants' lock). The same player, `connected_at` and
+`online_link_confirmed_at` stay; `connected_via` becomes `organiser`; log `confirmed`. False and no change when the row is
+linked to somebody else or nobody by now. No notification - for the player nothing changed; another player's pending request
+stays. Offered on a league's puzzle plan and Teams page (`leagues/puzzle-plan.md`).
+
+What changes for the link, everywhere `connected_via` is read:
+- time proposals (`TimeProposalOwnership`): a name picked after the round's clock started may suggest times from now on;
+- a league's "Your puzzle": the player counts for the team;
+- import: the profile is kept as before, the preview no longer says "linked by themselves"; the sheet, its filter and the
+  link summary no longer count it as linked by themselves (open sheets refresh);
+- the player's "Leave" / "Disconnect" works as before; "Not me" (refused for a link the player made) becomes possible.
+
 ### §4.1 Call sites moved onto it
 
 | Today | Method |
@@ -294,7 +310,7 @@ stays `CompetitionSelfJoin::releaseOtherParticipants()`, which calls `unlink()` 
 | `ParticipantImportApplier` (`:155, :161`) | sheet changes: `organiser` / `unlink(unlinked or not_this_person)`; import: `import` |
 | `DeletePlayerHandler` (`:552`, raw SQL) | set-based equivalent, §11 |
 
-Guard: `ParticipantLinkCoverageTest` - `->connect(` / `->disconnect()` on a `CompetitionParticipant` only inside
+Guard: `ParticipantLinkCoverageTest` - `->connect(` / `->confirmLink()` / `->disconnect()` on a `CompetitionParticipant` only inside
 `ParticipantLinks` (token scan of `src/`, like `SolvingTimeDeletionCoverageTest`).
 
 ---

@@ -33,12 +33,6 @@ readonly final class SettleToDoListHandler
             return;
         }
 
-        if ($message->puzzleIds === null) {
-            $this->toDoItems->settleList($list);
-
-            return;
-        }
-
-        $this->toDoItems->settlePuzzles($list->player->id->toString(), $message->puzzleIds);
+        $this->toDoItems->settleList($list);
     }
 }

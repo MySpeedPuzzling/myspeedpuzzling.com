@@ -290,11 +290,15 @@ final class PuzzleAddFormType extends AbstractType
         /** @var bool $hasActiveMembership */
         $hasActiveMembership = $options['has_active_membership'] ?? true;
 
+        /** @var array<string, array{icon: string, color: string}> $looks */
+        $looks = $options['collection_looks'];
         $collectionChoices = [];
         foreach ($collections as $name => $collectionId) {
+            // The collection's look in the picker (assets/tom_select_default_option.js)
             $collectionChoices[] = [
                 'value' => $collectionId,
                 'text' => $name,
+                ...($looks[$collectionId] ?? []),
             ];
         }
 
@@ -375,6 +379,8 @@ final class PuzzleAddFormType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
+            // CollectionLook::pickerLooks()
+            'collection_looks' => [],
             'data_class' => PuzzleAddFormData::class,
             'collections' => [],
             'has_active_membership' => true,
@@ -388,6 +394,7 @@ final class PuzzleAddFormType extends AbstractType
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');
+        $resolver->setAllowedTypes('collection_looks', 'array');
         $resolver->setAllowedTypes('has_active_membership', 'bool');
         $resolver->setAllowedTypes('current_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('submitted_competition_pick', ['null', CompetitionPick::class]);

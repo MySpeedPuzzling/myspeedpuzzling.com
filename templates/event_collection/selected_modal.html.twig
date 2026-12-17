@@ -10,7 +10,7 @@
         {% elseif collections is empty %}
             <p class="mb-0" data-no-event-collection>{{ 'event_collection.selected.none'|trans }}</p>
         {% else %}
-            <form method="post" action="{{ path('selected_puzzles_add_to_event') }}" data-turbo-frame="modal-frame" data-collection-selection-form>
+            <form method="post" action="{{ path('selected_puzzles_add_to_event', app.request.query.get('from') ? {from: app.request.query.get('from')} : {}) }}" data-turbo-frame="modal-frame" data-collection-selection-form>
                 {{ include('puzzle_selection/_hidden_inputs.html.twig', {selection: selection}, with_context: false) }}
                 <input type="hidden" name="confirmed" value="1">
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}

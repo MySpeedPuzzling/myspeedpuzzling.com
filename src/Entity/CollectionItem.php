@@ -108,13 +108,7 @@ class CollectionItem implements EntityWithEvents
             $this->player->id->toString(),
             $this->puzzle->id->toString(),
             $this->countsAsOwned(),
-            $this->toDoListId(),
         ));
-    }
-
-    private function toDoListId(): null|string
-    {
-        return $this->collection?->type->finishesWhenSolved() === true ? $this->collection->id->toString() : null;
     }
 
     /**
@@ -271,14 +265,6 @@ class CollectionItem implements EntityWithEvents
                 $this->player->id->toString(),
                 $this->puzzle->id->toString(),
                 countsAsOwned: true,
-            ));
-        } elseif ($this->toDoListId() !== null) {
-            $this->recordThat(new PuzzleAddedToCollection(
-                $this->id,
-                $this->player->id->toString(),
-                $this->puzzle->id->toString(),
-                countsAsOwned: false,
-                toDoListId: $this->toDoListId(),
             ));
         }
     }

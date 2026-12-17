@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Collections;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
@@ -120,6 +121,7 @@ final class MovePuzzleToCollectionController extends AbstractController
 
         $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, [
             'collections' => $collectionChoices,
+            'collection_looks' => CollectionLook::pickerLooks($collections, $loggedPlayer),
         ]);
         $form->handleRequest($request);
 

@@ -10,8 +10,9 @@
 {% set print_labels = is_native_app() or not collection.countsAsOwned ? [] : [
     {label: 'collection_tools.labels.print_selected'|trans, icon: 'bi bi-printer', url: path('collection_labels', {collectionId: route_collection_id}), menu: true, new_tab: true},
 ] %}
+{# (`from`: a list of puzzles the player wishes for, waits for or gave away refuses it - CollectionType::mayBeAtHand()) #}
 {% set to_event = offers_events|default(false) ? [
-    {label: 'event_collection.selected.action'|trans, icon: 'bi bi-basket', url: path('selected_puzzles_add_to_event', event_collection_id|default(null) ? {event_collection: event_collection_id} : {})},
+    {label: 'event_collection.selected.action'|trans, icon: 'bi bi-basket', url: path('selected_puzzles_add_to_event', (event_collection_id|default(null) ? {event_collection: event_collection_id} : {})|merge({from: route_collection_id}))},
 ] : [] %}
 {% set member_actions = not can_select ? [] : [
     {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},

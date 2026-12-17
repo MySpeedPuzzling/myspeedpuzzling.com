@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
@@ -21,6 +22,7 @@ readonly final class SharedCollectionOverview
         public null|string $collectionId,
         public null|string $collectionName,
         public int $itemCount,
+        public CollectionLook $look,
     ) {
     }
 }

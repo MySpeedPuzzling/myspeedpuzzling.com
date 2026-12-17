@@ -5,18 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 /**
- * Old results finish what came onto a To do list (docs/features/collections/types-and-look.md "Done (To do, Ordered,
- * Wishlist)"): a list switched to To do, or puzzles put onto one. Async - nothing of it in the request that changes the
- * list.
+ * A list switched to To do: the results the player has already finish what they finish (docs/features/collections/
+ * types-and-look.md "Done (To do, Ordered, Wishlist)", by Value\ToDoRule - a result counts from the day the puzzle came
+ * onto the list). Async - nothing of it in the request that changes the list.
  */
 readonly final class SettleToDoList
 {
-    /**
-     * @param null|list<string> $puzzleIds null = every puzzle on the list
-     */
     public function __construct(
         public string $collectionId,
-        public null|array $puzzleIds = null,
     ) {
     }
 }

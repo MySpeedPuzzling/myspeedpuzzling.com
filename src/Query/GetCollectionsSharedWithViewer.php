@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 
@@ -47,6 +48,9 @@ SELECT
     owner.avatar AS owner_avatar,
     cv.collection_id,
     c.name AS collection_name,
+    c.type AS collection_type,
+    CASE WHEN cv.collection_id IS NULL THEN owner.collection_icon ELSE c.icon END AS collection_icon,
+    CASE WHEN cv.collection_id IS NULL THEN owner.collection_color ELSE c.color END AS collection_color,
     CASE
         WHEN cv.collection_id IS NULL THEN (
             SELECT COUNT(*) FROM collection_item ci
@@ -77,6 +81,9 @@ SQL;
              *     owner_avatar: null|string,
              *     collection_id: null|string,
              *     collection_name: null|string,
+             *     collection_type: null|string,
+             *     collection_icon: null|string,
+             *     collection_color: null|string,
              *     item_count: int|string,
              * } $row
              */
@@ -90,6 +97,7 @@ SQL;
                 collectionId: $row['collection_id'],
                 collectionName: $row['collection_name'],
                 itemCount: (int) $row['item_count'],
+                look: CollectionLook::fromStored($row['collection_type'], $row['collection_icon'], $row['collection_color']),
             );
         }, $rows);
     }

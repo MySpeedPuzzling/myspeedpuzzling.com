@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\PuzzleSelection;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
 use SpeedPuzzling\Web\FormType\CollectionPuzzleActionFormType;
@@ -75,7 +76,8 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
         $selection = PuzzleSelection::fromRequest($request);
 
         $choices = [$this->translator->trans('collections.system_name') => Collection::SYSTEM_ID];
-        foreach ($this->getPlayerCollections->byPlayerId($player->playerId, true) as $collection) {
+        $collections = $this->getPlayerCollections->byPlayerId($player->playerId, true);
+        foreach ($collections as $collection) {
             $choices[$collection->name] = $collection->collectionId;
         }
 
@@ -85,6 +87,7 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
 
         $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, [
             'collections' => $choices,
+            'collection_looks' => CollectionLook::pickerLooks($collections, $player),
         ]);
         $form->handleRequest($request);
 

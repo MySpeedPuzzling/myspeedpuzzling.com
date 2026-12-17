@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ShareCollectionWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -258,7 +259,7 @@ final class CollectionTypeFormTest extends WebTestCase
     private function share(string $collectionId, string $viewerId): void
     {
         $this->database()->executeStatement(
-            'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :collection, :viewer, NOW())',
+            'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :collection, :viewer, ' . TestClock::SQL_NOW . ')',
             ['owner' => self::MEMBER, 'collection' => $collectionId, 'viewer' => $viewerId],
         );
     }

@@ -29,6 +29,7 @@ readonly final class RankingLineView
         public null|string $roundSlug,
         public null|RankingMatch $match,
         public string $recordedName,
+        public RankingLineInput $input,
         public null|RankingLineVerdict $verdict = null,
     ) {
     }

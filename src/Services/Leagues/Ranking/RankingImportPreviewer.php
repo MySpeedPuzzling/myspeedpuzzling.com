@@ -8,24 +8,35 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
+use SpeedPuzzling\Web\Entity\LeagueRankingTakenOut;
 use SpeedPuzzling\Web\Query\GetPlayerIdsOfCodes;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingImportPreview;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingImportRow;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingImportWho;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingListLikeThis;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPairFound;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportField;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingKnownLine;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
-use SpeedPuzzling\Web\Value\SearchText;
 
 /**
- * What a list of points would do to a ranking (docs/features/leagues/ranking.md "Import"), by the same rule of who is who
- * (RankingDryRun) the import itself goes by. Reads only.
+ * What a list of points would do to a ranking (docs/features/leagues/ranking.md "Import"), by the same comparison with the
+ * list it replaces (RankingListComparison) and the same rule of who is who (RankingDryRun) the import itself goes by.
+ * Reads only.
  */
 readonly final class RankingImportPreviewer
 {
+    // So much of a list is in the new one that they are one list; a file of the same name needs less to be it
+    private const float SAME_LIST = 0.8;
+    private const float SAME_LIST_AND_FILE_NAME = 0.5;
+
     public function __construct(
         private LeagueRankingRepository $repository,
         private RankingDryRun $dryRun,
+        private RankingKnownLines $knownLines,
         private GetPlayerIdsOfCodes $getPlayerIdsOfCodes,
         private ClockInterface $clock,
     ) {
@@ -33,115 +44,146 @@ readonly final class RankingImportPreviewer
 
     /**
      * @param null|array<string, int> $columns as the organiser set them, null = by the headings
-     * @param null|bool $dayFirst as the organiser said, null = by the file
-     * @param null|string $replaces an import's id, '' = none, null = the one of the same file name
+     * @param RankingReading $said as the organiser said, null in it = by the file
+     * @param null|string $replaces an import's id, '' = none, null = the one it looks like
      */
-    public function preview(League $league, ParticipantSheet $sheet, string $fileName, null|array $columns, null|bool $dayFirst, null|string $replaces): RankingImportPreview
+    public function preview(League $league, ParticipantSheet $sheet, string $fileName, null|array $columns, RankingReading $said, null|string $replaces): RankingImportPreview
     {
         $columns ??= RankingImportReader::columns($sheet->headers);
-        $told = RankingImportReader::dayFirst($sheet, $columns);
-        $dayFirstUsed = $dayFirst ?? $told ?? true;
-        $rows = array_diff(array_column(array_filter(RankingImportField::cases(), static fn (RankingImportField $field): bool => $field->isRequired()), 'value'), array_keys($columns)) === []
-            ? RankingImportReader::read($sheet, $columns, $dayFirstUsed, $this->clock->now())
-            : [];
-        $points = $this->repository->points($league);
-        $imports = $this->repository->imports($league);
-        $replaced = self::replaced($imports, $fileName, $replaces);
+        $reading = new RankingReading(
+            $said->dayFirst ?? RankingImportReader::dayFirst($sheet, $columns),
+            $said->separator ?? RankingImportReader::separator($sheet, $columns),
+            $said->surnameFirst,
+        );
+        $rows = RankingImportReader::missing($columns) === [] ? RankingImportReader::read($sheet, $columns, $reading, $this->clock->now()) : [];
         $playerIds = $this->getPlayerIdsOfCodes->of(array_values(array_filter(array_map(static fn (RankingImportRow $row): null|string => $row->line?->code, $rows))));
         $rows = array_map(static fn (RankingImportRow $row): RankingImportRow => $row->line?->code === null || isset($playerIds[$row->line->code])
             ? $row
             : new RankingImportRow($row->number, $row->line, $row->problems, [...$row->ignored, RankingImportField::Code->value => $row->line->code]), $rows);
-        $kept = array_values(array_filter($points, static fn (LeagueRankingPoint $point): bool => $replaced === null || $point->import !== $replaced));
-
-        return new RankingImportPreview(
-            $sheet,
-            $columns,
-            $dayFirst ?? $told,
-            $dayFirstUsed,
-            $rows,
-            $this->who($league, $kept, $rows, $playerIds),
-            $imports,
-            $replaced,
-            count($points) - count($kept),
-            self::countedAlready($kept, $rows),
-        );
-    }
-
-    /**
-     * @param list<LeagueRankingPoint> $kept
-     * @param list<RankingImportRow> $rows
-     * @param array<string, string> $playerIds
-     *
-     * @return array<int, RankingImportWho>
-     */
-    private function who(League $league, array $kept, array $rows, array $playerIds): array
-    {
-        $new = [];
-
-        foreach ($rows as $row) {
-            if ($row->line !== null) {
-                $new[$row->number] = $row->line->evidence($row->line->code !== null ? $playerIds[$row->line->code] ?? null : null);
-            }
-        }
-
-        $answer = $this->dryRun->of($league, $kept, $new);
-        $who = [];
-
-        foreach ($answer->who as $number => $of) {
-            $who[(int) $number] = new RankingImportWho($answer->names[$of->wait !== null ? $of->likelyPersonId ?? '' : $answer->personIds[$number]] ?? null, $of->isNew(), $of->match, $of->wait);
-        }
-
-        ksort($who);
-
-        return $who;
-    }
-
-    /**
-     * @param list<LeagueRankingImport> $imports
-     */
-    private static function replaced(array $imports, string $fileName, null|string $replaces): null|LeagueRankingImport
-    {
-        foreach ($imports as $import) {
-            if ($replaces !== null ? $import->id->toString() === strtolower($replaces) : mb_strtolower($import->fileName) === mb_strtolower($fileName)) {
-                return $import;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * An event of the file whose results make points here too would count twice: the same name of the event within a day.
-     *
-     * @param list<LeagueRankingPoint> $kept
-     * @param list<RankingImportRow> $rows
-     *
-     * @return list<string>
-     */
-    private static function countedAlready(array $kept, array $rows): array
-    {
-        $counted = [];
-
-        foreach ($kept as $point) {
-            if ($point->round !== null) {
-                $counted[SearchText::fold($point->round->competition->name)][$point->day->format('Y-m-d')] = $point->day;
-            }
-        }
-
-        $events = [];
+        $lines = [];
+        $takenOut = [];
+        $people = $this->repository->takenOut($league);
 
         foreach ($rows as $row) {
             if ($row->line === null) {
                 continue;
             }
 
-            foreach ($counted[SearchText::fold($row->line->eventName)] ?? [] as $day) {
-                if (abs((int) $day->diff(new \DateTimeImmutable($row->line->day))->format('%r%a')) <= 1) {
-                    $events[$row->line->eventName] = true;
-                }
+            if (array_any($people, static fn (LeagueRankingTakenOut $person): bool => $person->leavesOut($row->line))) {
+                $takenOut[$row->number] = $row->line->name;
+            } else {
+                $lines[$row->number] = $row->line;
             }
         }
 
-        return array_map(strval(...), array_keys($events));
+        $points = $this->repository->points($league);
+        $imports = $this->repository->imports($league);
+        $lists = array_map(static fn (LeagueRankingImport $import): RankingListLikeThis => self::compared($import, $points, $lines), $imports);
+        $replaced = self::replaced($lists, $fileName, $replaces);
+        $stored = [];
+        $kept = [];
+
+        foreach ($points as $point) {
+            if ($replaced !== null && $point->import === $replaced->import) {
+                $stored[] = $point;
+            } else {
+                $kept[] = $point;
+            }
+        }
+
+        $diff = RankingListComparison::of($stored, $lines);
+        $known = $this->knownLines->known($kept, $this->knownLines->evidence($kept));
+        $from = [];
+        $corrected = 0;
+
+        foreach ($kept as $point) {
+            if ($point->import !== null) {
+                $from[$point->id->toString()] = [$point->import->id->toString(), RankingKnownLines::listOrder($point)];
+            }
+        }
+
+        foreach ($diff->lines as $number => $line) {
+            $playerId = $line->code !== null ? $playerIds[$line->code] ?? null : null;
+            $point = $diff->points[$number] ?? null;
+            $pointId = $point?->id->toString() ?? '';
+            $known['r' . $number] = new RankingKnownLine($line->evidence($playerId), $point?->person?->id->toString(), $point?->matchedBy, isset($diff->renamed[$pointId]), isset($diff->moved[$pointId]), $point?->person !== null ? $point->likelyPerson?->id->toString() : null);
+            // Newer than every other one
+            $from['r' . $number] = [$replaced !== null ? $replaced->import->id->toString() : 'new', '~'];
+            $corrected += $point !== null && $point->says($line, $playerId) === false ? 1 : 0;
+        }
+
+        $answer = $this->dryRun->of($league, $known, $from);
+        $who = [];
+
+        foreach (array_keys($diff->lines) as $number) {
+            $key = 'r' . $number;
+            $of = $answer->settled->who[$key] ?? null;
+            $personId = $of?->wait !== null ? $of->likelyPersonId : $answer->settled->personIds[$key] ?? null;
+            $who[$number] = new RankingImportWho($answer->names[$personId ?? ''] ?? null, $of !== null && $of->isNew(), $of?->wait);
+        }
+
+        $events = [];
+
+        foreach ($diff->lines as $line) {
+            $events[$line->eventKey()] = true;
+        }
+
+        return new RankingImportPreview(
+            $sheet,
+            $columns,
+            $reading,
+            $rows,
+            $lines,
+            $who,
+            $lists,
+            $replaced,
+            $diff,
+            $corrected,
+            count($answer->settled->newPeople),
+            array_values(array_filter($answer->doubles->pairs, static fn (RankingPairFound $pair): bool => isset($events[$pair->broughtKey]) || isset($events[$pair->otherKey]))),
+            $takenOut,
+            LeagueRankingImport::keyOf($imports),
+        );
+    }
+
+    /**
+     * @param list<LeagueRankingPoint> $points
+     * @param array<int, RankingImportedLine> $lines
+     */
+    private static function compared(LeagueRankingImport $import, array $points, array $lines): RankingListLikeThis
+    {
+        $rows = array_count_values(array_map(static fn (RankingImportedLine $line): string => $line->nameKey . '|' . $line->eventKey(), $lines));
+        $all = 0;
+        $again = 0;
+
+        foreach ($points as $point) {
+            if ($point->import !== $import) {
+                continue;
+            }
+
+            $all++;
+            $key = $point->nameKey . '|' . $point->importedEventKey();
+
+            if (($rows[$key] ?? 0) > 0) {
+                $rows[$key]--;
+                $again++;
+            }
+        }
+
+        return new RankingListLikeThis($import, $all, $again);
+    }
+
+    /**
+     * @param list<RankingListLikeThis> $lists
+     */
+    private static function replaced(array $lists, string $fileName, null|string $replaces): null|RankingListLikeThis
+    {
+        if ($replaces !== null) {
+            return array_find($lists, static fn (RankingListLikeThis $list): bool => $list->import->id->toString() === strtolower($replaces));
+        }
+
+        usort($lists, static fn (RankingListLikeThis $a, RankingListLikeThis $b): int => $b->share() <=> $a->share());
+
+        return array_find($lists, static fn (RankingListLikeThis $list): bool => $list->share() >= (mb_strtolower($list->import->fileName) === mb_strtolower($fileName) ? self::SAME_LIST_AND_FILE_NAME : self::SAME_LIST));
     }
 }

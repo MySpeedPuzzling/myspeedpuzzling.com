@@ -8,12 +8,14 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * The organiser confirms that the imported names may be shown to everybody - until then no imported line is public.
+ * The names of one list may be shown to everybody - until then its lines are the organisers' alone -, or not any more.
  */
 readonly final class ShowRankingImportedNames implements SerializedByLock
 {
     public function __construct(
         public string $leagueId,
+        public string $importId,
+        public bool $shown,
     ) {
     }
 

@@ -94,7 +94,7 @@ readonly final class RankingPublicRenderer
             'limit' => $all ? null : self::SHOWN,
             'embed' => false,
             'short' => $this->rulesInWords->short($ranking->rules),
-            'how' => $this->rulesInWords->of($ranking->rules),
+            'how' => $this->rulesInWords->of($ranking->rules, $view->brought, $view->results),
             'changed_at' => $ranking->changedAt,
         ]);
     }

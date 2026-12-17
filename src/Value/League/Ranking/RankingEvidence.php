@@ -32,6 +32,7 @@ final readonly class RankingEvidence
         public null|int $from = null,
         public null|int $until = null,
         public string $day = '',
+        public string $eventName = '',
     ) {
     }
 

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPlace;
 use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -91,6 +92,34 @@ readonly final class LeagueSnapshots
     }
 
     /**
+     * Everybody's place in a public ranking over time, for the one person whose row is opened - also a signed-in viewer's: it
+     * holds nothing of any viewer (RankingReader::places()).
+     *
+     * @param \Closure(): array<string, RankingPlace> $compute
+     *
+     * @return array<string, RankingPlace>
+     */
+    public function places(LeaguePublicHead $head, \Closure $compute): array
+    {
+        $places = $this->cached(
+            sprintf('league_places_%s_%s_%s', self::VERSION, $head->id, $this->key($head)),
+            static function (ItemInterface $item) use ($compute): array {
+                $item->expiresAfter(self::SNAPSHOT_LIFETIME);
+
+                return $compute();
+            },
+            $compute,
+        );
+
+        if (!is_array($places)) {
+            return $compute();
+        }
+
+        /** @var array<string, RankingPlace> $places */
+        return $places;
+    }
+
+    /**
      * Something the league shows changed (called after the commit of a league write): a new league generation.
      */
     public function changed(string $leagueId): void
@@ -124,7 +153,7 @@ readonly final class LeagueSnapshots
             $parts[] = implode(':', [
                 $head->ranking->roundsKey,
                 $head->ranking->changedAt?->getTimestamp(),
-                $head->ranking->importedNamesPublic ? 'imported' : '',
+                $head->ranking->listsKey,
                 $this->clock->now()->setTimezone(new \DateTimeZone($head->ranking->timezone))->format('Y-m-d'),
             ]);
         }

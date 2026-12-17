@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingWait;
 readonly final class RankingQuestion
 {
     /**
-     * @param list<array{id: string, name: string, events: int, lastEvent: string, lastDay: string, country: null|string}> $candidates
+     * @param list<RankingCandidate> $candidates
+     * @param null|string $mostLikely a person id - only when the country tells them apart
      */
     public function __construct(
         public string $lineId,
@@ -24,6 +25,7 @@ readonly final class RankingQuestion
         public null|string $country,
         public RankingWait $wait,
         public array $candidates,
+        public null|string $mostLikely,
     ) {
     }
 }

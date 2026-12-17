@@ -51,6 +51,7 @@ final readonly class RankingImportedLine
             eventKey: $this->eventKey(),
             playerId: $playerId,
             country: $this->country,
+            eventName: $this->eventName,
         );
     }
 

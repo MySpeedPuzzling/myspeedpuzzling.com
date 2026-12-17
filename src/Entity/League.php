@@ -73,11 +73,6 @@ class League
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $rankingChangedAt = null;
 
-    // A ranking only: the organiser said that the imported names may be shown to everybody - until then no imported line is
-    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    public null|DateTimeImmutable $importedNamesPublicAt = null;
-
     /**
      * @throws LeagueHomeInvalid
      */
@@ -216,14 +211,6 @@ class League
     public function rankingChanged(DateTimeImmutable $now): void
     {
         $this->rankingChangedAt = $now;
-    }
-
-    /**
-     * Said once for the ranking - saying it again keeps the first moment.
-     */
-    public function showImportedNames(DateTimeImmutable $now): void
-    {
-        $this->importedNamesPublicAt ??= $now;
     }
 
     /**

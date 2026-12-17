@@ -24,6 +24,7 @@ final readonly class RankingRules
     public const string COUNT = LeagueRules::COUNT;
     public const string PERIOD = 'period';
     public const string TOGETHER = 'together';
+    public const string EVENT_COUNTS = 'eventCounts';
 
     public const string DEFAULT_SCORING = 'points_field_size';
     public const string DEFAULT_COUNT = 'best_n';
@@ -35,6 +36,7 @@ final readonly class RankingRules
         public LeagueRuleChoice $count = new LeagueRuleChoice(self::DEFAULT_COUNT, ['dropTiming' => 'every_week']),
         public RankingTogether $together = RankingTogether::Sum,
         public int $version = self::VERSION,
+        public RankingEventCounts $eventCounts = RankingEventCounts::Once,
     ) {
     }
 
@@ -48,6 +50,7 @@ final readonly class RankingRules
         $defaults = new self();
         $together = $data[self::TOGETHER] ?? null;
         $version = $data['v'] ?? self::VERSION;
+        $eventCounts = $data[self::EVENT_COUNTS] ?? null;
 
         return new self(
             scoring: array_key_exists(self::SCORING, $data) ? LeagueRuleChoice::fromArray($data[self::SCORING], self::SCORING) : $defaults->scoring,
@@ -55,11 +58,12 @@ final readonly class RankingRules
             count: array_key_exists(self::COUNT, $data) ? LeagueRuleChoice::fromArray($data[self::COUNT], self::COUNT) : $defaults->count,
             together: is_string($together) ? RankingTogether::tryFrom($together) ?? $defaults->together : $defaults->together,
             version: is_int($version) ? $version : self::VERSION,
+            eventCounts: is_string($eventCounts) ? RankingEventCounts::tryFrom($eventCounts) ?? $defaults->eventCounts : $defaults->eventCounts,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, period: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, together: string}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, period: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, together: string, eventCounts: string}
      */
     public function toArray(): array
     {
@@ -69,6 +73,7 @@ final readonly class RankingRules
             self::PERIOD => $this->period->toArray(),
             self::COUNT => $this->count->toArray(),
             self::TOGETHER => $this->together->value,
+            self::EVENT_COUNTS => $this->eventCounts->value,
         ];
     }
 }

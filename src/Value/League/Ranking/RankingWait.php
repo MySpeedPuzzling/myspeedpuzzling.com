@@ -15,4 +15,6 @@ enum RankingWait: string
     case OtherContact = 'other_contact';
     // "Anna" alone says too little
     case FirstNameOnly = 'first_name_only';
+    // "Vale Robin" where Robin Vale is known
+    case OtherOrder = 'other_order';
 }

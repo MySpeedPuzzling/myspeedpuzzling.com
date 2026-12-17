@@ -55,6 +55,16 @@ class LeagueRankingPoint
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|LeagueRankingPerson $likelyPerson = null;
 
+    // Lines of one person with the same key are one event from two sources (RankingDoubles): the lowest rank of those that
+    // may be seen counts
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 80, nullable: true)]
+    public null|string $doubleKey = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $doubleRank = 0;
+
     private function __construct(
         #[Id]
         #[Immutable]
@@ -79,7 +89,7 @@ class LeagueRankingPoint
         #[Column]
         public int $points,
         // How many events the line stands for (imported ones only)
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::SMALLINT, options: ['default' => 1])]
         public int $events = 1,
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
@@ -105,17 +115,17 @@ class LeagueRankingPoint
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|LeagueRankingImport $import = null,
         // The event as the file names it; a round's event is read with it
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: self::EVENT_NAME_MAX_LENGTH, nullable: true)]
         public null|string $eventName = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: self::NOTE_MAX_LENGTH, nullable: true)]
         public null|string $note = null,
         // What the file says of the person: the country, and the scope the organiser's answers are kept under
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 2, nullable: true)]
         public null|string $country = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 80, nullable: true)]
         public null|string $importScope = null,
         // The account the file's code names
@@ -183,6 +193,68 @@ class LeagueRankingPoint
         $this->unfinished = $facts->unfinished;
 
         return true;
+    }
+
+    /**
+     * The same row of the list when it is brought again: the line stays and takes what the list says now.
+     */
+    public function importedAgain(RankingImportedLine $line, null|Player $player): void
+    {
+        $this->name = mb_substr($line->name, 0, LeagueRankingPerson::NAME_MAX_LENGTH);
+        $this->nameKey = mb_substr($line->nameKey, 0, LeagueRankingSharedName::NAME_KEY_MAX_LENGTH);
+        $this->points = $line->points;
+        $this->events = $line->events;
+        $this->place = $line->place;
+        $this->fieldSize = $line->fieldSize;
+        $this->eventName = mb_substr($line->eventName, 0, self::EVENT_NAME_MAX_LENGTH);
+        $this->note = $line->note !== null ? mb_substr($line->note, 0, self::NOTE_MAX_LENGTH) : null;
+        $this->country = $line->country;
+        $this->importScope = $line->scope();
+        $this->importedPlayer = $player;
+
+        if ($this->day->format('Y-m-d') !== $line->day) {
+            $this->day = new DateTimeImmutable($line->day);
+        }
+    }
+
+    /**
+     * Whether the row says just what the line has.
+     */
+    public function says(RankingImportedLine $line, null|string $playerId): bool
+    {
+        return [$this->name, $this->day->format('Y-m-d'), $this->points, $this->events, $this->place, $this->fieldSize, $this->eventName, $this->note, $this->country, $this->importedPlayer?->id->toString()]
+            === [$line->name, $line->day, $line->points, $line->events, $line->place, $line->fieldSize, $line->eventName, $line->note, $line->country, $playerId];
+    }
+
+    /**
+     * Which event the line is of - one key for every round of it.
+     */
+    public function importedEventKey(): string
+    {
+        return RankingImportedLine::eventKeyOf((string) $this->eventName, $this->day->format('Y-m-d'));
+    }
+
+    /**
+     * @return bool whether anything differs
+     */
+    public function isDouble(null|string $key, int $rank): bool
+    {
+        if ($this->doubleKey === $key && $this->doubleRank === $rank) {
+            return false;
+        }
+
+        $this->doubleKey = $key;
+        $this->doubleRank = $rank;
+
+        return true;
+    }
+
+    /**
+     * @param null|LeagueRankingPerson $maybeToo who else of the ranking the same human may be - asked on "Who is who?"
+     */
+    public function maybeAlso(null|LeagueRankingPerson $maybeToo): void
+    {
+        $this->likelyPerson = $maybeToo;
     }
 
     public function belongsTo(LeagueRankingPerson $person, RankingMatch $match): void

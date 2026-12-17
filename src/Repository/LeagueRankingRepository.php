@@ -10,14 +10,18 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingDecision;
+use SpeedPuzzling\Web\Entity\LeagueRankingEventPair;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
 use SpeedPuzzling\Web\Entity\LeagueRankingLeftOutRound;
 use SpeedPuzzling\Web\Entity\LeagueRankingPerson;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Entity\LeagueRankingSharedName;
+use SpeedPuzzling\Web\Entity\LeagueRankingTakenOut;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
+use SpeedPuzzling\Web\Exceptions\RankingPairNotFound;
 use SpeedPuzzling\Web\Exceptions\RankingPersonNotFound;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPairFound;
 
 /**
  * Everything a ranking over time keeps under its league (docs/features/leagues/ranking.md): people, lines of points,
@@ -85,9 +89,10 @@ readonly final class LeagueRankingRepository
     {
         /** @var list<LeagueRankingPoint> $points */
         $points = $this->entityManager->createQueryBuilder()
-            ->select('point', 'person')
+            ->select('point', 'person', 'import')
             ->from(LeagueRankingPoint::class, 'point')
             ->leftJoin('point.person', 'person')
+            ->leftJoin('point.import', 'import')
             ->where('point.league = :league')
             ->setParameter('league', $league)
             ->orderBy('point.day')
@@ -192,12 +197,44 @@ readonly final class LeagueRankingRepository
         return $names;
     }
 
-    public function save(LeagueRankingPerson|LeagueRankingPoint|LeagueRankingImport|LeagueRankingLeftOutRound|LeagueRankingDecision|LeagueRankingSharedName $entity): void
+    /**
+     * @return array<string, LeagueRankingEventPair> RankingPairFound::key() => pair
+     */
+    public function eventPairs(League $league): array
+    {
+        $pairs = [];
+
+        foreach ($this->entityManager->getRepository(LeagueRankingEventPair::class)->findBy(['league' => $league], ['id' => 'ASC']) as $pair) {
+            $pairs[RankingPairFound::keyOf($pair->broughtKey, $pair->otherKey)] = $pair;
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * @throws RankingPairNotFound
+     */
+    public function eventPair(League $league, string $pairId): LeagueRankingEventPair
+    {
+        $pair = Uuid::isValid($pairId) ? $this->entityManager->find(LeagueRankingEventPair::class, $pairId) : null;
+
+        return $pair !== null && $pair->league === $league ? $pair : throw new RankingPairNotFound();
+    }
+
+    /**
+     * @return list<LeagueRankingTakenOut> by name
+     */
+    public function takenOut(League $league): array
+    {
+        return $this->entityManager->getRepository(LeagueRankingTakenOut::class)->findBy(['league' => $league], ['name' => 'ASC', 'id' => 'ASC']);
+    }
+
+    public function save(LeagueRankingPerson|LeagueRankingPoint|LeagueRankingImport|LeagueRankingLeftOutRound|LeagueRankingDecision|LeagueRankingSharedName|LeagueRankingEventPair|LeagueRankingTakenOut $entity): void
     {
         $this->entityManager->persist($entity);
     }
 
-    public function delete(LeagueRankingPerson|LeagueRankingPoint|LeagueRankingImport|LeagueRankingLeftOutRound|LeagueRankingDecision|LeagueRankingSharedName $entity): void
+    public function delete(LeagueRankingPerson|LeagueRankingPoint|LeagueRankingImport|LeagueRankingLeftOutRound|LeagueRankingDecision|LeagueRankingSharedName|LeagueRankingEventPair|LeagueRankingTakenOut $entity): void
     {
         $this->entityManager->remove($entity);
     }

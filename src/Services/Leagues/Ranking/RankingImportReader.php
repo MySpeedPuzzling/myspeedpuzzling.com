@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportField;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\SearchText;
 
@@ -52,6 +53,16 @@ final class RankingImportReader
     }
 
     /**
+     * @param array<string, int> $columns
+     *
+     * @return list<RankingImportField> the needed ones that are in none of the columns
+     */
+    public static function missing(array $columns): array
+    {
+        return array_values(array_filter(RankingImportField::cases(), static fn (RankingImportField $field): bool => $field->isRequired() && !isset($columns[$field->value])));
+    }
+
+    /**
      * Whether 07/03/2026 is the day first (7 March); null = this file does not tell (and has such days).
      *
      * @param array<string, int> $columns
@@ -81,11 +92,54 @@ final class RankingImportReader
     }
 
     /**
+     * Whether "1,234" is a thousand or one and a bit - the same for the whole list, so any other number of it may tell; null =
+     * none does and there are such points.
+     *
+     * @param array<string, int> $columns
+     *
+     * @return null|RankingReading::THOUSANDS|RankingReading::DECIMALS
+     */
+    public static function separator(ParticipantSheet $sheet, array $columns): null|string
+    {
+        $column = $columns[RankingImportField::Points->value] ?? null;
+        $unsure = [];
+        $decimal = [];
+        $thousands = [];
+
+        foreach ($sheet->rows as $row) {
+            $value = self::bare($row[$column ?? -1] ?? '');
+
+            if (preg_match('/^[1-9]\d{0,2}([.,])\d{3}$/', $value, $parts) === 1) {
+                $unsure[$parts[1]] = true;
+            } elseif (preg_match('/^\d{1,3}(?:([.,])\d{3})+([.,])\d+$/', $value, $parts) === 1) {
+                $thousands[$parts[1]] = true;
+                $decimal[$parts[1] === $parts[2] ? '' : $parts[2]] = true;
+            } elseif (preg_match('/^\d+([.,])\d+$/', $value, $parts) === 1) {
+                $decimal[$parts[1]] = true;
+            }
+        }
+
+        foreach (array_map(strval(...), array_keys($unsure)) as $character) {
+            $other = $character === ',' ? '.' : ',';
+
+            if (isset($decimal[$character])) {
+                return RankingReading::DECIMALS;
+            }
+
+            if (!isset($thousands[$character]) && !isset($decimal[$other])) {
+                return null;
+            }
+        }
+
+        return RankingReading::THOUSANDS;
+    }
+
+    /**
      * @param array<string, int> $columns field => column
      *
      * @return list<RankingImportRow>
      */
-    public static function read(ParticipantSheet $sheet, array $columns, bool $dayFirst, DateTimeImmutable $today): array
+    public static function read(ParticipantSheet $sheet, array $columns, RankingReading $reading, DateTimeImmutable $today): array
     {
         $rows = [];
         $occurrences = [];
@@ -97,7 +151,7 @@ final class RankingImportReader
                 $values[$field] = trim($cells[$column] ?? '');
             }
 
-            $row = self::row($number, $values, $dayFirst, $today);
+            $row = self::row($number, $values, $reading, $today);
 
             if ($row->line !== null) {
                 $key = $row->line->scope();
@@ -115,13 +169,14 @@ final class RankingImportReader
     /**
      * @param array<string, string> $values
      */
-    private static function row(int $number, array $values, bool $dayFirst, DateTimeImmutable $today): RankingImportRow
+    private static function row(int $number, array $values, RankingReading $reading, DateTimeImmutable $today): RankingImportRow
     {
         $of = static fn (RankingImportField $field): string => $values[$field->value] ?? '';
-        $name = self::text($of(RankingImportField::Name), LeagueRankingPerson::NAME_MAX_LENGTH);
+        $name = RankingNames::turned(self::text($of(RankingImportField::Name), LeagueRankingPerson::NAME_MAX_LENGTH));
+        $name = $reading->surnameFirst && !str_contains($of(RankingImportField::Name), ',') ? RankingNames::surnameLast($name) : $name;
         $event = self::text($of(RankingImportField::Event), LeagueRankingPoint::EVENT_NAME_MAX_LENGTH);
-        $day = self::day($of(RankingImportField::Day), $dayFirst);
-        $points = self::points($of(RankingImportField::Points));
+        $day = self::day($of(RankingImportField::Day), $reading->dayFirst ?? true);
+        $points = self::points($of(RankingImportField::Points), $reading->separator);
         $wrong = [];
 
         foreach (
@@ -188,13 +243,19 @@ final class RankingImportReader
         return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $value)), 0, $max);
     }
 
-    private static function points(string $value): null|int
+    private static function bare(string $value): string
     {
-        $value = (string) preg_replace('/[\s\x{00A0}\x{202F}]|(?:pts?|points|body|bodů)\.?$/iu', '', $value);
-        // 1,234.5 and 1.234,5; a lone comma or point is the decimal one ("69,5")
+        return (string) preg_replace('/[\s\x{00A0}\x{202F}]|(?:pts?|points|body|bodů)\.?$/iu', '', trim($value));
+    }
+
+    private static function points(string $value, null|string $separator): null|int
+    {
+        $value = self::bare($value);
+        // 1,234.5 and 1.234,5; a lone comma or point is the decimal one ("69,5") - with three digits behind it as the list says
         $value = match (true) {
-            preg_match('/^\d{1,3}(,\d{3})+\.\d+$/', $value) === 1 => str_replace(',', '', $value),
-            preg_match('/^\d{1,3}(\.\d{3})+,\d+$/', $value) === 1 => str_replace(['.', ','], ['', '.'], $value),
+            preg_match('/^\d{1,3}(,\d{3})+\.\d+$/', $value) === 1, preg_match('/^\d{1,3}(,\d{3}){2,}$/', $value) === 1 => str_replace(',', '', $value),
+            preg_match('/^\d{1,3}(\.\d{3})+,\d+$/', $value) === 1, preg_match('/^\d{1,3}(\.\d{3}){2,}$/', $value) === 1 => str_replace(['.', ','], ['', '.'], $value),
+            $separator !== RankingReading::DECIMALS && preg_match('/^[1-9]\d{0,2}[.,]\d{3}$/', $value) === 1 => str_replace([',', '.'], '', $value),
             default => str_replace(',', '.', $value),
         };
 

@@ -13,16 +13,18 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingWho;
  * Whose line of points is it? (docs/features/leagues/ranking.md "Who is who"; Jan, 2026-12-17: names must not melt two
  * people into one.) Pure - the people and what is known about them in, an answer per line out. Strongest evidence first:
  *
- * 1. what the organiser answered for this very line, the same participant in another round of the event, the same
- *    account - always the same person; two accounts are never one;
- * 2. one name twice in one event, or in two rounds running at the same time, is proof of two people: the name is
+ * 1. the same account - always the same person; two accounts are never one. It wins over an answer of the organiser too:
+ *    whom they meant then is named as who it may be as well, so it is asked and never melted by itself;
+ * 2. what the organiser answered for this very line, the same participant in another round of the event;
+ * 3. one name twice in one event, or in two rounds running at the same time, is proof of two people: the name is
  *    "shared" from then on, and nobody gets a line by it alone;
- * 3. another country or another e-mail in the organiser's lists = not joined;
- * 4. the same e-mail or ticket with the same name = joined;
- * 5. only the name, nothing against it, not shared, and a full one = joined, marked as such.
+ * 4. another country or another e-mail in the organiser's lists = not joined;
+ * 5. the same e-mail or ticket with the same name = joined;
+ * 6. only the name, nothing against it, not shared, and a full one = joined, marked as such. The same names in another
+ *    order ("Vale Robin") are asked about.
  *
  * The rest waits for the organiser. A line with an account never waits: whoever it belongs to is known, at worst as a
- * person of its own.
+ * person of its own - with whom it may be too.
  */
 final class RankingWhoIsWho
 {
@@ -34,6 +36,9 @@ final class RankingWhoIsWho
 
     /** @var array<string, array<string, true>> name key => the people carrying it */
     private array $byName = [];
+
+    /** @var array<string, array<string, true>> the same names in any order => the people carrying them */
+    private array $byAnyOrder = [];
 
     /** @var array<string, true> */
     private array $newlyShared = [];
@@ -155,6 +160,7 @@ final class RankingWhoIsWho
 
         unset($person);
         $this->byName[$line->nameKey][$personId] = true;
+        $this->byAnyOrder[RankingNames::anyOrder($line->nameKey)][$personId] = true;
 
         if (count($this->byName[$line->nameKey]) > 1) {
             $this->share($line->nameKey);
@@ -164,13 +170,16 @@ final class RankingWhoIsWho
     public function of(RankingEvidence $line): RankingWho
     {
         $decided = $this->decisions[$line->scope] ?? null;
+        $decided = $decided !== null && isset($this->people[$decided]) && $this->otherAccount($decided, $line) === false ? $decided : null;
+        $ofAccount = $line->playerId !== null ? $this->byPlayer[$line->playerId] ?? null : null;
 
-        if ($decided !== null && isset($this->people[$decided]) && $this->otherAccount($decided, $line) === false) {
-            return RankingWho::person($decided, RankingMatch::Organiser);
+        if ($ofAccount !== null) {
+            return RankingWho::person($ofAccount, RankingMatch::Account, $decided !== $ofAccount ? $decided : null);
         }
 
-        if ($line->playerId !== null && isset($this->byPlayer[$line->playerId])) {
-            return RankingWho::person($this->byPlayer[$line->playerId], RankingMatch::Account);
+        if ($decided !== null) {
+            // Two of one event were given to one person, before both were in it: they are two
+            return $this->isAtTheEventAsAnother($decided, $line) ? self::unsure($line, RankingWait::SharedName, $decided) : RankingWho::person($decided, RankingMatch::Organiser);
         }
 
         $sameName = array_map(strval(...), array_keys($this->byName[$line->nameKey] ?? []));
@@ -186,7 +195,12 @@ final class RankingWhoIsWho
             }
         }
 
-        $possible = array_values(array_filter($sameName, fn (string $personId): bool => $this->isSomebodyElse($personId, $line) === false));
+        $possible = $this->notSomebodyElse($sameName, $line);
+        $inAnotherOrder = $possible === [] && $line->hasFullName();
+
+        if ($inAnotherOrder) {
+            $possible = $this->notSomebodyElse(array_map(strval(...), array_keys($this->byAnyOrder[RankingNames::anyOrder($line->nameKey)] ?? [])), $line);
+        }
 
         if ($possible === []) {
             return RankingWho::somebodyNew();
@@ -200,6 +214,7 @@ final class RankingWhoIsWho
 
         $likely = $this->mostLikely($possible, $line);
         $wait = match (true) {
+            $inAnotherOrder => RankingWait::OtherOrder,
             $this->isShared($line->nameKey), count($possible) > 1 => RankingWait::SharedName,
             $this->against($likely, $line) !== null => $this->against($likely, $line),
             $line->hasFullName() === false && $byAnswer !== $likely => RankingWait::FirstNameOnly,
@@ -210,7 +225,36 @@ final class RankingWhoIsWho
             return RankingWho::person($likely, $byAnswer === $likely ? RankingMatch::Organiser : RankingMatch::Name);
         }
 
-        return $line->playerId !== null ? RankingWho::somebodyNew() : RankingWho::waits($wait, $likely);
+        return self::unsure($line, $wait, $likely);
+    }
+
+    /**
+     * Whether nobody has been given a line so far.
+     */
+    public function hasNoLines(string $personId): bool
+    {
+        return ($this->people[$personId]['lines'] ?? 0) === 0;
+    }
+
+    /**
+     * Whether two people of the ranking may turn out to be one: not two accounts, and never both at one event.
+     */
+    public function canBeOne(string $personId, string $otherId): bool
+    {
+        $person = $this->people[$personId] ?? null;
+        $other = $this->people[$otherId] ?? null;
+
+        if ($person === null || $other === null || $other['lines'] === 0 || ($person['player'] !== null && $other['player'] !== null)) {
+            return false;
+        }
+
+        foreach (array_intersect_key($person['events'], $other['events']) as $eventKey => $scope) {
+            if ($scope !== $other['events'][$eventKey]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -224,7 +268,7 @@ final class RankingWhoIsWho
 
         $person = $this->people[$personId];
 
-        if (($person['events'][$line->eventKey] ?? $line->scope) !== $line->scope) {
+        if ($this->isAtTheEventAsAnother($personId, $line)) {
             return true;
         }
 
@@ -258,6 +302,26 @@ final class RankingWhoIsWho
             $this->sharedNames[$nameKey] = true;
             $this->newlyShared[$nameKey] = true;
         }
+    }
+
+    private static function unsure(RankingEvidence $line, RankingWait $wait, string $likely): RankingWho
+    {
+        return $line->playerId !== null ? RankingWho::somebodyNew($likely) : RankingWho::waits($wait, $likely);
+    }
+
+    /**
+     * @param array<array-key, string> $personIds
+     *
+     * @return list<string>
+     */
+    private function notSomebodyElse(array $personIds, RankingEvidence $line): array
+    {
+        return array_values(array_filter($personIds, fn (string $personId): bool => $this->isSomebodyElse($personId, $line) === false));
+    }
+
+    private function isAtTheEventAsAnother(string $personId, RankingEvidence $line): bool
+    {
+        return ($this->people[$personId]['events'][$line->eventKey] ?? $line->scope) !== $line->scope;
     }
 
     private function otherAccount(string $personId, RankingEvidence $line): bool

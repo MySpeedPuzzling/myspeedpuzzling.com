@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 /**
  * A checked file of points into a ranking (docs/features/leagues/ranking.md "Import"). `importId` = the import it makes, or
  * with `$replaces` the one whose own lines it replaces - never any others. `$namesMayBeShown` = the organiser says that
- * the imported names may be public; said once, it stays said.
+ * the names of this list may be public. `$seenLists` = LeagueRankingImport::keyOf() of the lists the organiser decided by;
+ * others by then = refused (RankingListsChanged). null = not asked.
  */
 readonly final class ImportRankingPoints implements SerializedByLock
 {
@@ -26,6 +27,7 @@ readonly final class ImportRankingPoints implements SerializedByLock
         public array $lines,
         public bool $namesMayBeShown,
         public null|string $actingPlayerId,
+        public null|string $seenLists = null,
     ) {
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\LeagueRankingTakenOut;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Exceptions\RankingPersonNotFound;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
@@ -30,17 +32,34 @@ readonly final class RemoveRankingImportedPointsHandler
     {
         $league = $this->repository->ranking($message->leagueId);
         $person = $this->repository->person($league, $message->personId);
+        $now = $this->clock->now();
         $lines = [];
+        /** @var array<string, array{name: string, scopes: list<string>}> $out */
+        $out = [];
+        $others = [];
 
         foreach ($this->repository->points($league) as $line) {
             if ($line->import !== null && $line->person === $person) {
                 $this->repository->delete($line);
-            } else {
-                $lines[] = $line;
+                $out[$line->nameKey]['name'] = $line->name;
+                $out[$line->nameKey]['scopes'][] = (string) $line->importScope;
+
+                continue;
+            }
+
+            $lines[] = $line;
+
+            if ($line->person !== $person) {
+                $others[$line->nameKey] = true;
             }
         }
 
+        // The list grows and comes again, with them in it
+        foreach ($out as $nameKey => $of) {
+            $this->repository->save(new LeagueRankingTakenOut(Uuid::uuid7(), $league, $of['name'], isset($others[$nameKey]) ? null : (string) $nameKey, $of['scopes'], $now));
+        }
+
         $this->rankingPeople->settle($league, $lines);
-        $league->rankingChanged($this->clock->now());
+        $league->rankingChanged($now);
     }
 }

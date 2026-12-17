@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
+use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
 use SpeedPuzzling\Web\Message\AnswerRankingWho;
+use SpeedPuzzling\Web\Message\BringBackRankingPerson;
 use SpeedPuzzling\Web\Message\ConfirmRankingPerson;
 use SpeedPuzzling\Web\Message\ConnectRankingPerson;
 use SpeedPuzzling\Web\Message\CreateLeague;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Message\EditLeagueEntrant;
 use SpeedPuzzling\Web\Message\EditRanking;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
+use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
 use SpeedPuzzling\Web\Message\LinkLeagueEntry;
 use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\LinkLeaguePartners;
@@ -94,11 +97,14 @@ readonly final class LeagueKindGuard
     ];
 
     public const array RANKING_MESSAGES = [
+        AnswerRankingEventPair::class,
         AnswerRankingWho::class,
+        BringBackRankingPerson::class,
         ConfirmRankingPerson::class,
         ConnectRankingPerson::class,
         EditRanking::class,
         ImportRankingPoints::class,
+        KeepRankingPeopleApart::class,
         MergeRankingPeople::class,
         NameRankingPerson::class,
         RecalculateRanking::class,

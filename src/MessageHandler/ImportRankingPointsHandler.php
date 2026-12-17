@@ -6,22 +6,34 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\LeagueRankingDecision;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
+use SpeedPuzzling\Web\Entity\LeagueRankingTakenOut;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
-use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\RankingListsChanged;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
+use SpeedPuzzling\Web\Query\GetPlayerIdsOfCodes;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingListComparison;
 use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingPeople;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+/**
+ * A list for the first time, or the same one again: compared with its lines (RankingListComparison), only what differs is
+ * written. A line that stays keeps its person, and what the organiser said about it moves along when its event or name was
+ * put right.
+ */
 #[AsMessageHandler]
 readonly final class ImportRankingPointsHandler
 {
     public function __construct(
         private LeagueRankingRepository $repository,
         private PlayerRepository $playerRepository,
+        private GetPlayerIdsOfCodes $getPlayerIdsOfCodes,
         private RankingPeople $rankingPeople,
         private ClockInterface $clock,
     ) {
@@ -29,55 +41,78 @@ readonly final class ImportRankingPointsHandler
 
     /**
      * @throws LeagueNotFound
+     * @throws RankingListsChanged
      */
     public function __invoke(ImportRankingPoints $message): void
     {
         $league = $this->repository->ranking($message->leagueId);
-        $by = $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null;
-        $now = $this->clock->now();
 
         // The same list sent twice
         if ($message->replaces === false && $this->repository->import($league, $message->importId) !== null) {
             return;
         }
 
+        // Only now, under the lock, it is certain: two people may be adding the same new list at one moment
+        if ($message->seenLists !== null && $message->seenLists !== LeagueRankingImport::keyOf($this->repository->imports($league))) {
+            throw new RankingListsChanged();
+        }
+
+        $by = $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null;
+        $now = $this->clock->now();
         $import = $message->replaces ? $this->repository->import($league, $message->importId) : null;
-        $lines = $this->repository->points($league);
+        $lines = [];
+        $stored = [];
+
+        foreach ($this->repository->points($league) as $line) {
+            if ($import !== null && $line->import === $import) {
+                $stored[] = $line;
+            } else {
+                $lines[] = $line;
+            }
+        }
 
         if ($import !== null) {
             $import->importedAgain($message->fileName, $now, $by);
-
-            foreach ($lines as $index => $line) {
-                if ($line->import === $import) {
-                    $this->repository->delete($line);
-                    unset($lines[$index]);
-                }
-            }
         } else {
             $import = new LeagueRankingImport($message->replaces ? Uuid::uuid7() : Uuid::fromString($message->importId), $league, $message->fileName, $now, $by);
             $this->repository->save($import);
         }
 
-        foreach ($message->lines as $imported) {
-            $player = null;
+        $import->showNames($message->namesMayBeShown, $now);
+        $takenOut = $this->repository->takenOut($league);
+        $diff = RankingListComparison::of($stored, array_filter($message->lines, static fn (RankingImportedLine $line): bool => !array_any($takenOut, static fn (LeagueRankingTakenOut $person): bool => $person->leavesOut($line))));
+        $decisions = $this->repository->decisions($league);
+        // A code nobody has was told about on the preview - the name still counts
+        $playerIds = $this->getPlayerIdsOfCodes->of(array_values(array_unique(array_filter(array_column($message->lines, 'code')))));
+        $answers = [];
 
-            try {
-                $player = $imported->code !== null ? $this->playerRepository->getByCode($imported->code) : null;
-            } catch (PlayerNotFound) {
-                // The preview told about it - the name still counts
+        foreach ($diff->lines as $row => $imported) {
+            $playerId = $imported->code !== null ? $playerIds[$imported->code] ?? null : null;
+            $player = $playerId !== null ? $this->repository->reference(Player::class, $playerId) : null;
+            $line = $diff->points[$row] ?? null;
+
+            if ($line === null) {
+                $line = LeagueRankingPoint::imported(Uuid::uuid7(), $import, $imported, $player);
+                $this->repository->save($line);
+            } else {
+                $person = $line->person;
+                $decided = ($decisions[(string) $line->importScope] ?? null)?->person;
+                $line->importedAgain($imported, $player);
+
+                if ($person !== null && $person === $decided && !isset($decisions[$imported->scope()])) {
+                    $this->repository->save(new LeagueRankingDecision(Uuid::uuid7(), $league, $imported->scope(), $person));
+                    $answers[$imported->scope()] = $person;
+                }
             }
 
-            $line = LeagueRankingPoint::imported(Uuid::uuid7(), $import, $imported, $player);
-            $this->repository->save($line);
             $lines[] = $line;
         }
 
-        $this->rankingPeople->settle($league, array_values($lines));
-
-        if ($message->namesMayBeShown) {
-            $league->showImportedNames($now);
+        foreach ($diff->gone as $line) {
+            $this->repository->delete($line);
         }
 
+        $this->rankingPeople->settle($league, $lines, $diff->renamed, $diff->moved, answers: $answers);
         $league->rankingChanged($now);
     }
 }

@@ -82,6 +82,7 @@ readonly final class RankingRuleBook
             count: self::checked(self::byKey($this->countPolicies), $rules->count, RankingRules::COUNT),
             together: $rules->together,
             version: $rules->version,
+            eventCounts: $rules->eventCounts,
         );
     }
 
@@ -100,6 +101,7 @@ readonly final class RankingRuleBook
             period: new LeagueResolvedRule($period, self::params($period, $rules->period->params)),
             count: new LeagueResolvedRule($count, self::params($count, $rules->count->params)),
             together: $rules->together,
+            eventCounts: $rules->eventCounts,
         );
     }
 

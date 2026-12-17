@@ -43,6 +43,10 @@ class LeagueRankingImport
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $importedByPlayer = null,
+        // The organiser said that the names of this list may be shown to everybody - until then its lines are theirs alone
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $namesPublicAt = null,
     ) {
         $this->fileName = mb_substr($fileName, 0, self::FILE_NAME_MAX_LENGTH);
     }
@@ -52,5 +56,23 @@ class LeagueRankingImport
         $this->fileName = mb_substr($fileName, 0, self::FILE_NAME_MAX_LENGTH);
         $this->importedAt = $now;
         $this->importedByPlayer = $by;
+    }
+
+    public function showNames(bool $shown, DateTimeImmutable $now): void
+    {
+        $this->namesPublicAt = $shown ? $this->namesPublicAt ?? $now : null;
+    }
+
+    /**
+     * The lists of a ranking as somebody saw them: another key = one was added, replaced or removed since.
+     *
+     * @param list<self> $imports
+     */
+    public static function keyOf(array $imports): string
+    {
+        $seen = array_map(static fn (self $import): string => $import->id->toString() . $import->importedAt->format('U'), $imports);
+        sort($seen);
+
+        return sha1(implode('|', $seen));
     }
 }

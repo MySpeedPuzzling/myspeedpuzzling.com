@@ -8,7 +8,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * A person known by name is this MySpeedPuzzling player. Has the player a person in the ranking already, the two become one.
+ * A person known by name is this MySpeedPuzzling player. Has somebody else in the
+ * ranking the account already, it is refused (RankingAccountTaken) - the organiser merges the two, or not.
  */
 readonly final class ConnectRankingPerson implements SerializedByLock
 {

@@ -18,14 +18,20 @@ final readonly class RankingWho
     ) {
     }
 
-    public static function person(string $personId, RankingMatch $match): self
+    /**
+     * @param null|string $maybeToo another person of the ranking the same human may be - asked, never assumed
+     */
+    public static function person(string $personId, RankingMatch $match, null|string $maybeToo = null): self
     {
-        return new self($personId, $match, null, null);
+        return new self($personId, $match, null, $maybeToo);
     }
 
-    public static function somebodyNew(): self
+    /**
+     * @param null|string $maybe a known person it may be after all
+     */
+    public static function somebodyNew(null|string $maybe = null): self
     {
-        return new self(null, RankingMatch::First, null, null);
+        return new self(null, RankingMatch::First, null, $maybe);
     }
 
     public static function waits(RankingWait $reason, null|string $likelyPersonId): self

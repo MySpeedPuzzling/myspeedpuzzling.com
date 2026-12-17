@@ -7,26 +7,29 @@ namespace SpeedPuzzling\Web\Services\Leagues\Ranking;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueRankingDecision;
+use SpeedPuzzling\Web\Entity\LeagueRankingEventPair;
 use SpeedPuzzling\Web\Entity\LeagueRankingPerson;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Entity\LeagueRankingSharedName;
 use SpeedPuzzling\Web\Entity\Player;
-use SpeedPuzzling\Web\Query\GetRankingEvidence;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingSettled;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingEvidence;
-use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingMatch;
 
 /**
- * Gives the lines of a ranking to its people by RankingWhoIsWho - the one write path of it (a round counted again, a file
- * imported, an answer of the organiser). A line keeps its person until its own name or account changes, so nothing
- * joined earlier falls apart by itself; a line that waits is asked about again every time.
+ * The one write path of "whose line is it?" (a round counted again, a file imported, an answer of the organiser):
+ * RankingSettlement decides, this writes it down - and then which lines are one event from two sources (RankingDoubles).
+ *
+ * Doctrine inserts before it deletes, so a row that only seems to go and come again is kept (a shared name), and an account
+ * never moves from one person to another in one flush - the settlement gives a line with it to whoever has it.
  */
 readonly final class RankingPeople
 {
     public function __construct(
         private LeagueRankingRepository $repository,
-        private GetRankingEvidence $getRankingEvidence,
+        private RankingKnownLines $knownLines,
         private ClockInterface $clock,
     ) {
     }
@@ -34,12 +37,13 @@ readonly final class RankingPeople
     /**
      * @param list<LeagueRankingPoint> $lines every line of the ranking as it is to be, new ones included
      * @param array<string, true> $renamed ids of lines whose name changed since their person was found
+     * @param array<string, true> $moved ids of lines whose event or day changed
      * @param list<string> $oneAgain names (keys) that stopped being shared - two people became one
      * @param array<string, LeagueRankingPerson> $answers scope => person, the organiser's answers given just now
      *
-     * @return bool whether a line moved
+     * @return bool whether a line moved, or another one counts now
      */
-    public function settle(League $league, array $lines, array $renamed = [], array $oneAgain = [], array $answers = []): bool
+    public function settle(League $league, array $lines, array $renamed = [], array $moved = [], array $oneAgain = [], array $answers = []): bool
     {
         $people = $this->repository->people($league);
 
@@ -51,157 +55,135 @@ readonly final class RankingPeople
         }
 
         $sharedNames = $this->repository->sharedNames($league);
-        $evidence = $this->evidence($lines);
-
-        foreach ($oneAgain as $nameKey) {
-            if (isset($sharedNames[$nameKey])) {
-                $this->repository->delete($sharedNames[$nameKey]);
-                unset($sharedNames[$nameKey]);
-            }
-        }
-
-        $whoIsWho = new RankingWhoIsWho(
-            array_fill_keys(array_map(strval(...), array_keys($sharedNames)), true),
+        $decisions = $this->repository->decisions($league);
+        $evidence = $this->knownLines->evidence($lines);
+        $settled = RankingSettlement::of(
+            $this->knownLines->people($people),
+            $this->knownLines->known($lines, $evidence, $renamed, $moved),
+            array_diff_key(array_fill_keys(array_map(strval(...), array_keys($sharedNames)), true), array_flip($oneAgain)),
             [
-                ...array_map(static fn ($decision): string => $decision->person->id->toString(), $this->repository->decisions($league)),
+                ...array_map(static fn (LeagueRankingDecision $decision): string => $decision->person->id->toString(), $decisions),
                 ...array_map(static fn (LeagueRankingPerson $person): string => $person->id->toString(), $answers),
             ],
         );
+        $changed = $this->write($league, $lines, $people, $settled);
+
+        foreach ($decisions as $decision) {
+            $isNow = $settled->isNow[$decision->person->id->toString()] ?? null;
+
+            if ($isNow !== null && isset($people[$isNow])) {
+                $decision->meansNow($people[$isNow]);
+            }
+        }
+
+        foreach ($oneAgain as $nameKey) {
+            if (isset($sharedNames[$nameKey]) && !in_array($nameKey, $settled->newlyShared, true)) {
+                $this->repository->delete($sharedNames[$nameKey]);
+            }
+        }
+
+        foreach ($settled->newlyShared as $nameKey) {
+            if (!isset($sharedNames[$nameKey])) {
+                $this->repository->save(new LeagueRankingSharedName(Uuid::uuid7(), $league, $nameKey));
+            }
+        }
+
+        $this->dropAccountsNobodyCarries($people, $lines, $evidence);
+        $this->nameByNewestLine($lines, $evidence);
+        $this->forgetEmptyPeople($people, $lines, $league, $answers);
+
+        return $this->countOnce($league, $lines, $evidence) || $changed;
+    }
+
+    /**
+     * @param list<LeagueRankingPoint> $lines
+     * @param array<string, LeagueRankingPerson> $people new ones are added
+     */
+    private function write(League $league, array $lines, array &$people, RankingSettled $settled): bool
+    {
+        $byId = [];
+
+        foreach ($lines as $line) {
+            $byId[$line->id->toString()] = $line;
+        }
+
+        foreach ($settled->newPeople as $personId => $lineId) {
+            $people[$personId] = new LeagueRankingPerson(Uuid::uuid7(), $league, $byId[$lineId]->name, $this->clock->now());
+            $this->repository->save($people[$personId]);
+        }
+
+        $accounts = [];
 
         foreach ($people as $personId => $person) {
-            $whoIsWho->addPerson($personId, $person->player?->id->toString());
-        }
-
-        foreach ($lines as $line) {
-            $whoIsWho->see($evidence[$line->id->toString()]);
-        }
-
-        $open = [];
-
-        foreach ($lines as $line) {
-            $known = $evidence[$line->id->toString()];
-
-            if ($line->person === null || $this->asksAgain($line, $known, $whoIsWho, isset($renamed[$line->id->toString()]))) {
-                $open[] = $line;
-
-                continue;
+            if ($person->player !== null) {
+                $accounts[$person->player->id->toString()] = $personId;
             }
+        }
 
-            $personId = $line->person->id->toString();
-            $whoIsWho->belongs($personId, $known);
-
-            // Their account came later, on a line that is theirs already
-            if ($known->playerId !== null && $line->person->player === null) {
-                $line->person->linkAccount($this->repository->reference(Player::class, $known->playerId));
+        foreach ($settled->accounts as $personId => $playerId) {
+            if ($people[$personId]->player === null && !isset($accounts[$playerId])) {
+                $people[$personId]->linkAccount($this->repository->reference(Player::class, $playerId));
+                $accounts[$playerId] = $personId;
             }
         }
 
         $moved = false;
 
-        $questions = [];
-
-        foreach ($open as $key => $line) {
-            $questions[$key] = $evidence[$line->id->toString()];
-        }
-
-        foreach (RankingWhoIsWho::inOrder($questions) as $key => $known) {
-            $line = $open[$key];
-            $who = $whoIsWho->of($known);
+        foreach ($settled->who as $lineId => $who) {
+            $line = $byId[$lineId];
             $before = [$line->person, $line->waitsBecause];
 
             if ($who->wait !== null) {
                 $line->waits($who->wait, $who->likelyPersonId !== null ? $people[$who->likelyPersonId] ?? null : null);
                 $moved = $moved || $before !== [null, $who->wait];
-
-                continue;
+            } else {
+                $line->belongsTo($people[$settled->personIds[$lineId]], $who->match ?? RankingMatch::First);
+                $moved = $moved || $before[0] !== $line->person;
             }
-
-            $person = $who->personId !== null ? $people[$who->personId] : $this->newPerson($league, $line);
-            $people[$person->id->toString()] = $person;
-
-            if ($known->playerId !== null && $person->player === null) {
-                $person->linkAccount($this->repository->reference(Player::class, $known->playerId));
-            }
-
-            $line->belongsTo($person, $who->match ?? RankingMatch::First);
-            $whoIsWho->belongs($person->id->toString(), $known);
-            $moved = $moved || $before[0] !== $person;
         }
 
-        foreach ($whoIsWho->newlyShared() as $nameKey) {
-            $this->repository->save(new LeagueRankingSharedName(Uuid::uuid7(), $league, $nameKey));
-        }
+        foreach ($settled->personIds as $lineId => $personId) {
+            $maybe = isset($settled->maybe[$lineId]) ? $people[$settled->maybe[$lineId]] ?? null : null;
 
-        $this->dropAccountsNobodyCarries($people, $lines, $evidence);
-        $this->nameByNewestLine($lines);
-        $this->forgetEmptyPeople($people, $lines, $league);
+            if ($byId[$lineId]->likelyPerson !== $maybe) {
+                $byId[$lineId]->maybeAlso($maybe);
+            }
+        }
 
         return $moved;
     }
 
     /**
      * @param list<LeagueRankingPoint> $lines
-     *
-     * @return array<string, RankingEvidence> line id => evidence
+     * @param array<string, RankingEvidence> $evidence
      */
-    public function evidence(array $lines): array
+    private function countOnce(League $league, array $lines, array $evidence): bool
     {
-        $entries = [];
+        $pairs = $this->repository->eventPairs($league);
+        $found = RankingDoubles::of($this->knownLines->sources($lines, $evidence), array_filter(array_map(static fn (LeagueRankingEventPair $pair) => $pair->answer, $pairs)));
+        $changed = false;
 
         foreach ($lines as $line) {
-            if ($line->entry !== null) {
-                $entries[] = $line->entry->id->toString();
+            [$key, $rank] = $found->doubles[$line->id->toString()] ?? [null, 0];
+            $changed = $line->isDouble($key, $rank) || $changed;
+        }
+
+        foreach ($pairs as $key => $pair) {
+            if (isset($found->pairs[$key])) {
+                $pair->foundAgain($found->pairs[$key]);
+            } elseif ($pair->answer !== null) {
+                $pair->gone();
+            } else {
+                $this->repository->delete($pair);
             }
         }
 
-        $ofEntries = $this->getRankingEvidence->ofEntries($entries);
-        $evidence = [];
-
-        foreach ($lines as $line) {
-            $evidence[$line->id->toString()] = $line->entry !== null && isset($ofEntries[$line->entry->id->toString()])
-                ? $ofEntries[$line->entry->id->toString()]
-                : new RankingEvidence(
-                    key: $line->id->toString(),
-                    scope: $line->importScope ?? $line->id->toString(),
-                    name: $line->name,
-                    nameKey: $line->nameKey,
-                    eventKey: RankingImportedLine::eventKeyOf((string) $line->eventName, $line->day->format('Y-m-d')),
-                    playerId: $line->importedPlayer?->id->toString(),
-                    country: $line->country,
-                    day: $line->day->format('Y-m-d'),
-                );
+        foreach (array_diff_key($found->pairs, $pairs) as $pair) {
+            $this->repository->save(LeagueRankingEventPair::found(Uuid::uuid7(), $league, $pair));
+            $changed = true;
         }
 
-        return $evidence;
-    }
-
-    private function asksAgain(LeagueRankingPoint $line, RankingEvidence $known, RankingWhoIsWho $whoIsWho, bool $renamed): bool
-    {
-        if ($line->person === null) {
-            return true;
-        }
-
-        $personsPlayer = $line->person->player?->id->toString();
-
-        if ($known->playerId !== null && $known->playerId !== $personsPlayer) {
-            // Another account than the person's, or somebody else here has it already
-            return $personsPlayer !== null || $whoIsWho->personOfAccount($known->playerId) !== null;
-        }
-
-        // The participant was disconnected from the account that brought the line here
-        if ($known->playerId === null && $line->matchedBy === RankingMatch::Account && $line->person->accountByOrganiser === false) {
-            return true;
-        }
-
-        return $renamed && $line->matchedBy !== RankingMatch::Account && $line->matchedBy !== RankingMatch::Organiser;
-    }
-
-    private function newPerson(League $league, LeagueRankingPoint $line): LeagueRankingPerson
-    {
-        $person = new LeagueRankingPerson(Uuid::uuid7(), $league, $line->name, $this->clock->now());
-        $this->repository->save($person);
-
-        return $person;
+        return $changed;
     }
 
     /**
@@ -214,15 +196,13 @@ readonly final class RankingPeople
         $carried = [];
 
         foreach ($lines as $line) {
-            $playerId = $evidence[$line->id->toString()]->playerId;
-
-            if ($line->person !== null && $playerId !== null) {
+            if ($line->person !== null && ($evidence[$line->id->toString()]->playerId ?? null) !== null) {
                 $carried[$line->person->id->toString()] = true;
             }
         }
 
-        foreach ($people as $personId => $person) {
-            if ($person->player !== null && $person->accountByOrganiser === false && !isset($carried[$personId])) {
+        foreach ($people as $person) {
+            if ($person->player !== null && $person->accountByOrganiser === false && !isset($carried[$person->id->toString()])) {
                 $person->unlinkAccount();
             }
         }
@@ -232,13 +212,14 @@ readonly final class RankingPeople
      * The organiser's newest spelling - of an event on the site before one of a file.
      *
      * @param list<LeagueRankingPoint> $lines
+     * @param array<string, RankingEvidence> $evidence
      */
-    private function nameByNewestLine(array $lines): void
+    private function nameByNewestLine(array $lines, array $evidence): void
     {
         $newest = [];
 
         foreach ($lines as $line) {
-            if ($line->person === null) {
+            if ($line->person === null || !isset($evidence[$line->id->toString()])) {
                 continue;
             }
 
@@ -260,8 +241,9 @@ readonly final class RankingPeople
      *
      * @param array<string, LeagueRankingPerson> $people
      * @param list<LeagueRankingPoint> $lines
+     * @param array<string, LeagueRankingPerson> $answers
      */
-    private function forgetEmptyPeople(array $people, array $lines, League $league): void
+    private function forgetEmptyPeople(array $people, array $lines, League $league, array $answers): void
     {
         $keep = [];
 
@@ -273,12 +255,12 @@ readonly final class RankingPeople
             }
         }
 
-        foreach ($this->repository->decisions($league) as $decision) {
-            $keep[$decision->person->id->toString()] = true;
+        foreach ([...array_values(array_map(static fn (LeagueRankingDecision $decision): LeagueRankingPerson => $decision->person, $this->repository->decisions($league))), ...array_values($answers)] as $person) {
+            $keep[$person->id->toString()] = true;
         }
 
-        foreach ($people as $personId => $person) {
-            if (!isset($keep[$personId]) && $person->shownName === null) {
+        foreach ($people as $person) {
+            if (!isset($keep[$person->id->toString()])) {
                 $this->repository->delete($person);
             }
         }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\RankingAccountTaken;
 use SpeedPuzzling\Web\Exceptions\RankingPeopleNotOne;
 use SpeedPuzzling\Web\Exceptions\RankingPersonNotFound;
 use SpeedPuzzling\Web\Message\ConnectRankingPerson;
@@ -22,7 +22,6 @@ readonly final class ConnectRankingPersonHandler
         private LeagueRankingRepository $repository,
         private PlayerRepository $playerRepository,
         private RankingAnswers $answers,
-        private ClockInterface $clock,
     ) {
     }
 
@@ -31,6 +30,7 @@ readonly final class ConnectRankingPersonHandler
      * @throws RankingPersonNotFound
      * @throws PlayerNotFound
      * @throws RankingPeopleNotOne
+     * @throws RankingAccountTaken
      */
     public function __invoke(ConnectRankingPerson $message): void
     {
@@ -47,13 +47,11 @@ readonly final class ConnectRankingPersonHandler
             throw new RankingPeopleNotOne(RankingPeopleNotOne::TWO_ACCOUNTS);
         }
 
+        // Somebody else here has it: maybe they are one person - the organiser sees who it is before they melt together
         if ($theirs !== null) {
-            $this->answers->merge($league, $theirs, $person);
-
-            return;
+            throw new RankingAccountTaken($theirs->id->toString());
         }
 
-        $person->linkAccount($player, byOrganiser: true);
-        $league->rankingChanged($this->clock->now());
+        $this->answers->connect($league, $person, $player);
     }
 }

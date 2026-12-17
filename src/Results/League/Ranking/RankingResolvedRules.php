@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicy;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
 use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
 
 /**
@@ -28,6 +29,7 @@ readonly final class RankingResolvedRules
         public LeagueResolvedRule $period,
         public LeagueResolvedRule $count,
         public RankingTogether $together,
+        public RankingEventCounts $eventCounts = RankingEventCounts::Once,
     ) {
     }
 
@@ -45,6 +47,14 @@ readonly final class RankingResolvedRules
     public function inPercent(): bool
     {
         return $this->scoringMode()?->valueFormat($this->scoring->params) === LeagueValueFormat::BasisPoints;
+    }
+
+    /**
+     * The start of the keys that count something: events, or results when every round counts on its own.
+     */
+    public function words(): string
+    {
+        return $this->eventCounts === RankingEventCounts::EveryRound ? 'league_ranking.in_results.' : 'league_ranking.';
     }
 
     public function firstDay(DateTimeImmutable $today): null|DateTimeImmutable

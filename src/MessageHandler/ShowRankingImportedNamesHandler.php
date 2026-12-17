@@ -24,6 +24,8 @@ readonly final class ShowRankingImportedNamesHandler
      */
     public function __invoke(ShowRankingImportedNames $message): void
     {
-        $this->repository->ranking($message->leagueId)->showImportedNames($this->clock->now());
+        $league = $this->repository->ranking($message->leagueId);
+        $this->repository->import($league, $message->importId)?->showNames($message->shown, $this->clock->now());
+        $league->rankingChanged($this->clock->now());
     }
 }

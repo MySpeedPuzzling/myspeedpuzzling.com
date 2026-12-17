@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\StashedParticipantImportNotFound;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingImportPreview;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportField;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantFileOptions;
 use SpeedPuzzling\Web\Value\ParticipantFileSheetInfo;
 
@@ -39,18 +40,23 @@ readonly final class RankingImportDraft
             return null;
         }
 
-        $sheet = is_int($choices['sheet'] ?? null) ? $choices['sheet'] : 0;
+        $sheet = is_int($choices['sheet'] ?? null) ? $choices['sheet'] : null;
         $sheets = [];
         $preview = null;
 
         try {
             $sheets = $this->stash->sheets($token, $scope);
+            $sheet = $sheet !== null && isset($sheets[$sheet]) ? $sheet : $this->sheetWithPoints($token, $scope, count($sheets));
             $preview = $this->previewer->preview(
                 $league,
-                $this->stash->sheet($token, $scope, isset($sheets[$sheet]) ? $sheet : 0, new ParticipantFileOptions()),
+                $this->stash->sheet($token, $scope, $sheet, new ParticipantFileOptions()),
                 $stashed->fileName,
                 self::columns($choices['columns'] ?? null),
-                is_bool($choices['dayFirst'] ?? null) ? $choices['dayFirst'] : null,
+                new RankingReading(
+                    is_bool($choices['dayFirst'] ?? null) ? $choices['dayFirst'] : null,
+                    RankingReading::separator($choices['separator'] ?? null),
+                    ($choices['surnameFirst'] ?? null) === true,
+                ),
                 is_string($choices['replaces'] ?? null) ? $choices['replaces'] : null,
             );
         } catch (ParticipantFileUnreadable) {
@@ -63,13 +69,15 @@ readonly final class RankingImportDraft
             'file_name' => $stashed->fileName,
             'import_id' => $choices['importId'],
             'sheets' => $sheets,
-            'sheet' => isset($sheets[$sheet]) ? $sheet : 0,
+            'sheet' => $sheet ?? 0,
             'preview' => $preview,
         ];
     }
 
     /**
-     * @param array<mixed> $posted the fields of the preview's form
+     * The organiser's corrections: only what was posted changes - the questions on top of the preview are forms of their own.
+     *
+     * @param array<mixed> $posted
      *
      * @throws StashedParticipantImportNotFound
      */
@@ -77,18 +85,58 @@ readonly final class RankingImportDraft
     {
         $scope = ParticipantImportStash::leagueScope($league->id->toString());
         $choices = $this->stash->choices($token, $scope);
-        $sheet = is_numeric($posted['sheet'] ?? null) ? max(0, (int) $posted['sheet']) : 0;
-        $sheetChanged = $sheet !== ($choices['sheet'] ?? 0);
-        $choices['sheet'] = $sheet;
-        $choices['dayFirst'] = match ($posted['day_first'] ?? null) {
-            '1' => true,
-            '0' => false,
-            default => null,
-        };
-        $choices['replaces'] = is_string($posted['replaces'] ?? null) ? $posted['replaces'] : null;
-        // Another sheet has columns of its own
-        $choices['columns'] = $sheetChanged ? null : self::columns($posted['columns'] ?? null);
+
+        if (isset($posted['columns'])) {
+            $choices['columns'] = self::columns($posted['columns']);
+        }
+
+        if (is_numeric($posted['sheet'] ?? null) && $posted['sheet'] !== ($posted['sheet_was'] ?? null)) {
+            $choices['sheet'] = max(0, (int) $posted['sheet']);
+            // Another sheet has columns of its own
+            $choices['columns'] = null;
+        }
+
+        if (isset($posted['day_first'])) {
+            $choices['dayFirst'] = match ($posted['day_first']) {
+                '1' => true,
+                '0' => false,
+                default => null,
+            };
+        }
+
+        if (isset($posted['separator'])) {
+            $choices['separator'] = RankingReading::separator($posted['separator']);
+        }
+
+        if (isset($posted['surname_first'])) {
+            $choices['surnameFirst'] = $posted['surname_first'] === '1';
+        }
+
+        if (is_string($posted['replaces'] ?? null)) {
+            $choices['replaces'] = $posted['replaces'];
+        }
+
         $this->stash->saveChoices($token, $scope, $choices);
+    }
+
+    /**
+     * A workbook may start with a cover sheet or last year's notes: the first one with all the needed columns, else the first.
+     *
+     * @throws StashedParticipantImportNotFound
+     */
+    private function sheetWithPoints(string $token, string $scope, int $sheets): int
+    {
+        for ($sheet = 0; $sheets > 1 && $sheet < $sheets; $sheet++) {
+            try {
+                if (RankingImportReader::missing(RankingImportReader::columns($this->stash->sheet($token, $scope, $sheet, new ParticipantFileOptions())->headers)) === []) {
+                    return $sheet;
+                }
+            } catch (ParticipantFileUnreadable) {
+                // An empty sheet
+            }
+        }
+
+        return 0;
     }
 
     /**

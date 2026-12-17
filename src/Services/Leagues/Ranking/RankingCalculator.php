@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\League\Ranking\RankingPersonInput;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingResolvedRules;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingRow;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingTable;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingEventCounts;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingLineStatus;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
 
@@ -18,12 +19,14 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingTogether;
  * Adds up a ranking over time (docs/features/leagues/ranking.md) - pure, over plain lines of points, no clock and no
  * database:
  *
- * 1. lines older than the period are set aside;
- * 2. the count policy of the leagues says how many of the person's events in the period count - the best ones, the later
+ * 1. an event that came from two sources counts from one of them (RankingDoubles);
+ * 2. lines older than the period are set aside;
+ * 3. where an event counts once, only the person's best round of it stays - the later one of two equal ones;
+ * 4. the count policy of the leagues says how many of the person's events in the period count - the best ones, the later
  *    of two equal ones first; a line standing for several events counts with as many of them as still fit, each worth
  *    its share of the line's points;
- * 3. the events that count are added up, or averaged;
- * 4. whoever has the fewest events needed gets a place: more points first, the same points = the same place and
+ * 5. the events that count are added up, or averaged;
+ * 6. whoever has the fewest events needed gets a place: more points first, the same points = the same place and
  *    the next one left out (1, 2, 2, 4).
  */
 final class RankingCalculator
@@ -70,14 +73,24 @@ final class RankingCalculator
     public static function verdicts(RankingResolvedRules $rules, array $lines, DateTimeImmutable $today): array
     {
         $firstDay = $rules->firstDay($today)?->format('Y-m-d');
-        $inPeriod = self::inPeriod($lines, $firstDay);
-        $used = self::used($rules, $inPeriod);
+        $strongest = self::strongest($lines);
+        $single = self::single($lines, $strongest);
+        $inPeriod = self::inPeriod($single, $firstDay);
+        $best = array_column(self::bestOfEvents($rules, $inPeriod), 'id', 'id');
+        $used = self::used($rules, array_values(array_filter($inPeriod, static fn (RankingLineInput $line): bool => isset($best[$line->id]))));
+        $single = array_column($single, 'id', 'id');
         $verdicts = [];
 
         foreach ($lines as $line) {
             $events = $used[$line->id] ?? 0;
             $verdicts[$line->id] = new RankingLineVerdict(match (true) {
                 $firstDay !== null && $line->day < $firstDay => RankingLineStatus::OlderThanPeriod,
+                !isset($single[$line->id]) => match (true) {
+                    $strongest[$line->doubleKey ?? '']->imported === false => RankingLineStatus::ResultsCount,
+                    $line->imported => RankingLineStatus::NewerListCounts,
+                    default => RankingLineStatus::BroughtCounts,
+                },
+                !isset($best[$line->id]) => RankingLineStatus::OtherRound,
                 $events === 0 => RankingLineStatus::NotAmongBest,
                 $events < $line->events => RankingLineStatus::PartlyCounted,
                 default => RankingLineStatus::Counted,
@@ -89,7 +102,7 @@ final class RankingCalculator
 
     private static function row(RankingResolvedRules $rules, RankingPersonInput $person, null|string $firstDay, int $needed): null|RankingRow
     {
-        $inPeriod = self::inPeriod($person->lines, $firstDay);
+        $inPeriod = self::bestOfEvents($rules, self::inPeriod(self::single($person->lines, self::strongest($person->lines)), $firstDay));
 
         if ($inPeriod === []) {
             return null;
@@ -115,6 +128,56 @@ final class RankingCalculator
             counted: $counted,
             toGo: max(0, $needed - $played),
         );
+    }
+
+    /**
+     * @param list<RankingLineInput> $lines
+     *
+     * @return array<string, RankingLineInput> double key => a line of the source that counts
+     */
+    private static function strongest(array $lines): array
+    {
+        $strongest = [];
+
+        foreach ($lines as $line) {
+            if ($line->doubleKey !== null && (!isset($strongest[$line->doubleKey]) || $line->doubleRank < $strongest[$line->doubleKey]->doubleRank)) {
+                $strongest[$line->doubleKey] = $line;
+            }
+        }
+
+        return $strongest;
+    }
+
+    /**
+     * @param list<RankingLineInput> $lines
+     * @param array<string, RankingLineInput> $strongest
+     *
+     * @return list<RankingLineInput>
+     */
+    private static function single(array $lines, array $strongest): array
+    {
+        return $strongest === [] ? $lines : array_values(array_filter($lines, static fn (RankingLineInput $line): bool => $line->doubleKey === null || $line->doubleRank === $strongest[$line->doubleKey]->doubleRank));
+    }
+
+    /**
+     * @param list<RankingLineInput> $lines
+     *
+     * @return list<RankingLineInput>
+     */
+    private static function bestOfEvents(RankingResolvedRules $rules, array $lines): array
+    {
+        if ($rules->eventCounts === RankingEventCounts::EveryRound) {
+            return $lines;
+        }
+
+        $best = [];
+
+        foreach ($lines as $line) {
+            $key = $line->eventKey !== '' ? 'e' . $line->eventKey : 'l' . $line->id;
+            $best[$key] = !isset($best[$key]) || [$line->points, $line->day, $line->id] > [$best[$key]->points, $best[$key]->day, $best[$key]->id] ? $line : $best[$key];
+        }
+
+        return array_values($best);
     }
 
     /**

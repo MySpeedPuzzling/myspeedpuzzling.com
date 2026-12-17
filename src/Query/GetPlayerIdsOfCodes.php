@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -30,9 +29,9 @@ readonly final class GetPlayerIdsOfCodes
 
         /** @var array<string, string> $ids */
         $ids = $this->database->fetchAllKeyValue(
-            'SELECT UPPER(code), LOWER(id::text) FROM player WHERE LOWER(code) IN (:codes)',
-            ['codes' => array_values(array_unique(array_map(strtolower(...), $codes)))],
-            ['codes' => ArrayParameterType::STRING],
+            'SELECT UPPER(code), LOWER(id::text) FROM player WHERE LOWER(code) IN (SELECT jsonb_array_elements_text(CAST(:codes AS jsonb)))',
+            // One parameter, however long the list is
+            ['codes' => json_encode(array_values(array_unique(array_map(strtolower(...), $codes))), JSON_THROW_ON_ERROR)],
         );
 
         return $ids;

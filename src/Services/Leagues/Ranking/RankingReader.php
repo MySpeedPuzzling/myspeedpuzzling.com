@@ -14,9 +14,11 @@ use SpeedPuzzling\Web\Results\League\Ranking\RankingLineInput;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingLineView;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingPersonInput;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingPersonView;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPlace;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingRow;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingView;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\ParticipantNames\ShortenedNames;
 use SpeedPuzzling\Web\Value\SearchText;
@@ -42,6 +44,7 @@ readonly final class RankingReader
         private GetPublicParticipantNames $getPublicParticipantNames,
         private RankingRuleBook $ruleBook,
         private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
     ) {
     }
@@ -52,7 +55,7 @@ readonly final class RankingReader
      */
     public function view(string $leagueId, RankingHead $head, null|string $viewerPlayerId, bool $asGuest = false, bool $asOrganiser = false, null|RankingRules $rules = null): RankingView
     {
-        $people = $this->getRankingTable->people($leagueId, $asOrganiser || $head->importedNamesPublic, $asGuest);
+        $people = $this->getRankingTable->people($leagueId, $asOrganiser, $asGuest);
 
         return $this->viewOf($people, $head, $viewerPlayerId, $asGuest, $asOrganiser, $rules);
     }
@@ -102,7 +105,49 @@ readonly final class RankingReader
         $ranked = $views($table->ranked);
         $notRanked = $views($table->notRanked);
 
-        return new RankingView($resolved, $ranked, $notRanked, $viewer);
+        $lines = array_merge(...array_column($people, 'lines'));
+        $anyOf = static fn (bool $imported): bool => array_any($lines, static fn (RankingLineInput $line): bool => $line->imported === $imported);
+
+        return new RankingView($resolved, $ranked, $notRanked, $viewer, $anyOf(true), $anyOf(false));
+    }
+
+    /**
+     * Everybody in the table with their place, the same for every viewer - what an opened row needs of the whole table, so it
+     * is computed once for all of them (LeagueSnapshots::places()).
+     *
+     * @return array<string, RankingPlace> person id => place
+     */
+    public function places(string $leagueId, RankingHead $head): array
+    {
+        $people = $this->getRankingTable->people($leagueId, asOrganiser: false, asGuest: true);
+        $view = $this->viewOf($people, $head, null, asGuest: true, asOrganiser: false);
+        $byId = array_column($people, null, 'personId');
+        $places = [];
+
+        foreach ([...$view->ranked, ...$view->notRanked] as $person) {
+            $places[$person->personId] = new RankingPlace($person->name, $person->country, $byId[$person->personId]['playerId'], $byId[$person->personId]['playerIsPrivate'], $person->row);
+        }
+
+        return $places;
+    }
+
+    /**
+     * Somebody of the table as this viewer may see them; null = nobody there, or somebody they must never be shown.
+     *
+     * @param array<string, RankingPlace> $places
+     */
+    public function person(array $places, string $personId, null|string $viewerPlayerId): null|RankingPersonView
+    {
+        $place = $places[$personId] ?? null;
+        $isViewer = $place?->playerId !== null && $viewerPlayerId !== null && $place->playerId === strtolower($viewerPlayerId);
+
+        if ($place === null || ($isViewer === false && $viewerPlayerId !== null && $this->hiddenPlayers->isHidden($place->playerId))) {
+            return null;
+        }
+
+        $mayOpen = $isViewer || $place->playerIsPrivate === false || ($viewerPlayerId !== null && $this->privateProfileAccess->isRevealed($place->playerId));
+
+        return new RankingPersonView($personId, $place->name, $place->country, $mayOpen ? $place->playerId : null, $isViewer, $place->row);
     }
 
     /**
@@ -112,10 +157,10 @@ readonly final class RankingReader
      */
     public function lines(string $leagueId, RankingHead $head, string $personId, bool $asOrganiser = false): array
     {
-        $lines = $this->getRankingTable->linesOf($leagueId, $personId, $asOrganiser || $head->importedNamesPublic);
+        $lines = $this->getRankingTable->linesOf($leagueId, $personId, $asOrganiser);
         $verdicts = RankingCalculator::verdicts(
             $this->ruleBook->resolve($head->rules),
-            array_map(static fn (RankingLineView $line): RankingLineInput => new RankingLineInput($line->id, $line->day, $line->points, $line->events), $lines),
+            array_column($lines, 'input'),
             $this->today($head),
         );
 

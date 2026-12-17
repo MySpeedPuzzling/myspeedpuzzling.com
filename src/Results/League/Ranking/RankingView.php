@@ -14,12 +14,16 @@ readonly final class RankingView
      * @param list<RankingPersonView> $ranked
      * @param list<RankingPersonView> $notRanked
      * @param null|RankingPersonView $viewer the viewer's own line, ranked or not
+     * @param bool $brought points the organiser brought are in it
+     * @param bool $results points of published results are
      */
     public function __construct(
         public RankingResolvedRules $rules,
         public array $ranked,
         public array $notRanked,
         public null|RankingPersonView $viewer,
+        public bool $brought = false,
+        public bool $results = false,
     ) {
     }
 

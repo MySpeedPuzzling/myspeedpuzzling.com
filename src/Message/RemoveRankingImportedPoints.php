@@ -8,7 +8,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 
 /**
- * Every imported line of one person out of a ranking - somebody does not want to be in it.
+ * Every imported line of one person out of a ranking - somebody does not want to be in it. Remembered (LeagueRankingTakenOut):
+ * the next list with them in it leaves them out.
  */
 readonly final class RemoveRankingImportedPoints implements SerializedByLock
 {

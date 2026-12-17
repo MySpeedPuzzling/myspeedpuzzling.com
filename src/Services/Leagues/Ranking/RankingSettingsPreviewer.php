@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingLineInput;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingPersonInput;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingSettingsPreview;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingKnownLine;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 
 /**
@@ -26,6 +27,7 @@ readonly final class RankingSettingsPreviewer
         private GetRankingRounds $getRankingRounds,
         private GetLeagueRoundEntries $getLeagueRoundEntries,
         private GetRankingEvidence $getRankingEvidence,
+        private RankingKnownLines $knownLines,
         private RankingRuleBook $ruleBook,
         private RankingDryRun $dryRun,
     ) {
@@ -57,42 +59,49 @@ readonly final class RankingSettingsPreviewer
             }
         }
 
-        $lines = [];
-        $kept = [];
-        $waiting = 0;
+        $stored = [];
         $new = $points;
 
         foreach ($this->repository->points($league) as $line) {
             $entryId = $line->entry?->id->toString();
 
-            if ($entryId !== null && !isset($points[$entryId])) {
-                continue;
-            }
-
-            $kept[] = $line;
-            unset($new[$entryId ?? '']);
-
-            if ($line->person === null) {
-                $waiting++;
-
-                continue;
-            }
-
-            $lines[$line->person->id->toString()][] = new RankingLineInput($line->id->toString(), $line->day->format('Y-m-d'), $entryId !== null ? $points[$entryId] : $line->points, $line->events);
-        }
-
-        $answer = $this->dryRun->of($league, $kept, $this->getRankingEvidence->ofEntries(array_map(strval(...), array_keys($new))));
-
-        foreach (array_keys($new) as $entryId) {
-            $personId = $answer->personIds[$entryId] ?? null;
-
-            if ($personId === null) {
-                $waiting++;
-            } else {
-                $lines[$personId][] = new RankingLineInput((string) $entryId, $days[$entryId], $points[$entryId]);
+            if ($entryId === null || isset($points[$entryId])) {
+                $stored[$line->id->toString()] = $line;
+                unset($new[$entryId ?? '']);
             }
         }
 
+        $evidence = $this->knownLines->evidence(array_values($stored));
+        $known = $this->knownLines->known(array_values($stored), $evidence);
+        $ofEntries = $new !== [] ? $this->getRankingEvidence->ofRounds(array_map(strval(...), array_keys($rounds))) : [];
+        $lists = [];
+        $inputs = [];
+
+        foreach ($known as $lineId => $of) {
+            $line = $stored[$lineId];
+            $entryId = $line->entry?->id->toString();
+
+            if ($line->import !== null) {
+                $lists[$lineId] = [$line->import->id->toString(), RankingKnownLines::listOrder($line)];
+            }
+
+            $inputs[$lineId] = [$line->day->format('Y-m-d'), $entryId !== null ? $points[$entryId] : $line->points, $line->events];
+        }
+
+        foreach (array_intersect_key($ofEntries, $new) as $entryId => $of) {
+            $known[$entryId] = new RankingKnownLine($of);
+            $inputs[$entryId] = [$days[$entryId], $points[$entryId], 1];
+        }
+
+        $answer = $this->dryRun->of($league, $known, $lists);
+        $lines = [];
+
+        foreach ($answer->settled->personIds as $key => $personId) {
+            [$doubleKey, $doubleRank] = $answer->doubles->doubles[$key] ?? [null, 0];
+            $lines[$personId][] = new RankingLineInput((string) $key, ...$inputs[$key], eventKey: isset($lists[$key]) ? '' : $known[$key]->evidence->eventKey, doubleKey: $doubleKey, doubleRank: $doubleRank, imported: isset($lists[$key]));
+        }
+
+        $waiting = count($known) - count($answer->settled->personIds);
         $people = [];
 
         foreach ($lines as $personId => $theirs) {

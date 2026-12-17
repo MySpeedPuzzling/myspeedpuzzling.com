@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\AdminOnlineTiming;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -60,7 +60,7 @@ final class PutRoundOnlineTimingController extends AbstractController
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly MessageBusInterface $messageBus,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineRoundSettingsLiveUpdates $settingsLiveUpdates,
         private readonly ClockInterface $clock,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
@@ -107,7 +107,7 @@ final class PutRoundOnlineTimingController extends AbstractController
 
         // The page hides the video switches without a media server and keeps their values - a change asked for is refused
         if (
-            $this->liveKitSettings->isAvailable() === false
+            $this->liveVideoSettings->isAvailable() === false
             && ($videoEnabled !== $current['videoEnabled'] || $participantsSeeEachOther !== $current['participantsSeeEachOther'])
         ) {
             throw new OnlineVideoNotConfigured();
@@ -180,7 +180,7 @@ final class PutRoundOnlineTimingController extends AbstractController
             'turnedOn' => $turnedOn,
             'linksGiven' => $linksGiven,
             'detectionModeLocked' => $detectionLocked,
-            'videoAvailable' => $this->liveKitSettings->isAvailable(),
+            'videoAvailable' => $this->liveVideoSettings->isAvailable(),
             'onlineTiming' => AdminOnlineTiming::fromOnlineRound($onlineRound)->toArray(),
         ]);
     }

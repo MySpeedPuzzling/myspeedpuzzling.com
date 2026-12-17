@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Entity;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\JoinColumn;
+use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\UniqueConstraint;
+use JetBrains\PhpStorm\Immutable;
+use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\UuidInterface;
+
+/**
+ * A room of the online venue's live video and its meeting at RealtimeKit (docs/features/online-competitions/venue.md
+ * §2.2-2.3): the `hall` of an event day (everybody of the day's rounds), the `studio` of a round (its host, the guests
+ * on air, the hidden viewers of the public watch page) - a table of the lounge comes with its branch. `scope` says which
+ * one (LiveVideoScope), unique: the meeting is made on the first need (LiveVideoRooms) and kept.
+ */
+#[Entity]
+#[UniqueConstraint(columns: ['scope'])]
+class LiveVideoRoom
+{
+    public function __construct(
+        #[Id]
+        #[Immutable]
+        #[Column(type: UuidType::NAME, unique: true)]
+        public UuidInterface $id,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public Competition $competition,
+        #[Immutable]
+        #[Column(length: 120)]
+        public string $scope,
+        // hall | studio (LiveVideoScope::kind())
+        #[Immutable]
+        #[Column(length: 16)]
+        public string $kind,
+        #[Immutable]
+        #[Column(length: 64)]
+        public string $providerMeetingId,
+        #[Immutable]
+        #[Column(type: Types::DATETIME_IMMUTABLE)]
+        public DateTimeImmutable $createdAt,
+    ) {
+    }
+}

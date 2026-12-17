@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use SpeedPuzzling\Web\Message\ForgetLiveVideoMember;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * Deletes the people's participants in every room of the event at RealtimeKit, then forgets them here. A deletion that
+ * fails is a warning (a banned person may still be connected) and that participant stays stored, so asking again tries
+ * it again; the ban itself keeps every new key away.
+ *
+ * @return int how many participants were deleted
+ */
+#[AsMessageHandler]
+readonly final class RemoveFromLiveVideoHandler
+{
+    public function __construct(
+        private LiveVideoMemberRepository $liveVideoMemberRepository,
+        private RealtimeKitApi $realtimeKitApi,
+        private MessageBusInterface $messageBus,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function __invoke(RemoveFromLiveVideo $message): int
+    {
+        $removed = 0;
+
+        foreach ($this->liveVideoMemberRepository->ofCompetition($message->competitionId, $message->customParticipantIds) as $member) {
+            if ($message->scope !== null && $member->room->scope !== $message->scope) {
+                continue;
+            }
+
+            try {
+                $this->realtimeKitApi->deleteParticipant($member->room->providerMeetingId, $member->providerParticipantId);
+            } catch (RealtimeKitRequestFailed $e) {
+                $this->logger->warning('Taking somebody out of a live video room failed - they may still be connected', [
+                    'competition_id' => $message->competitionId,
+                    'room_id' => $member->room->id->toString(),
+                    'exception' => $e,
+                ]);
+
+                continue;
+            }
+
+            $this->messageBus->dispatch(new ForgetLiveVideoMember($member->id->toString()));
+            $removed++;
+        }
+
+        return $removed;
+    }
+}

@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 
 /**
  * A round whose studio the viewer may watch (OnlineWatchGate): the round, its online timing and whether there is live
- * video to watch - a media server is configured (LiveKitSettings) and the round's video is on.
+ * video to watch - a media server is configured (LiveVideoSettings) and the round's video is on.
  */
 readonly final class OnlineWatchRound
 {

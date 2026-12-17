@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Compete;
 
 use Psr\Log\LoggerInterface;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveKit\ParticipantStudioState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * OnlineRoundState) - fetched at load, on every return to the page, around the start and whenever a heartbeat's hash
  * differs. The personal link is the access right (OnlineParticipantApi).
  *
- * While live video is available (LiveKitSettings) the state also carries `studio` - the participant's latest
+ * While live video is available (LiveVideoSettings) the state also carries `studio` - the participant's latest
  * invitation to the round's studio, `{inviteId, status}` or null (ParticipantStudioState, contract phase-1b.md §4).
  * Without a media server the answer stays exactly as it was before live video.
  */
@@ -30,7 +30,7 @@ final class ApiStateController extends AbstractController
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly OnlineRoundState $onlineRoundState,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly ParticipantStudioState $participantStudioState,
         private readonly OnlineAccessLight $onlineAccessLight,
         private readonly LoggerInterface $logger,
@@ -55,7 +55,7 @@ final class ApiStateController extends AbstractController
         $this->forgetOlderRound($token, $access);
         $state = $this->onlineRoundState->forParticipant($access);
 
-        if ($this->liveKitSettings->isAvailable()) {
+        if ($this->liveVideoSettings->isAvailable()) {
             $state['studio'] = $this->participantStudioState->forParticipant($access);
         }
 

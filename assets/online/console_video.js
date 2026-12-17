@@ -22,7 +22,7 @@
  * as they are.
  */
 
-import { SOURCE_MICROPHONE } from './livekit_session.js';
+import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { formatRemaining, inviteView } from './console_invites.js';

@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Services\LiveKit\StudioSpectators;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineWatchGate;
@@ -22,7 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A spectator's access token to a round's studio (docs/features/online-competitions/contracts/phase-1b.md §3, §5
  * `online_watch_token`) - what the public watch page (OnlineWatchController) connects with: `{url, token, identity,
- * room}` of LiveKitTokens::spectator() (`s:{random}`: watching only, hidden from everybody in the room).
+ * room}` of LiveVideoKeys::spectator() (`s:{random}`: watching only, hidden from everybody in the room; RealtimeKit:
+ * the hidden `viewer` role, `{provider, token, identity, room, voices}`).
  *
  * Anybody may ask: no session state, no CSRF token, no body - the page carries nothing but the round. In this order:
  * - the client IP's limit (`online_rate_limiter.online_watch_ip`: one atomic call on the cache Redis, like the
@@ -43,7 +46,8 @@ final class OnlineWatchTokenController extends AbstractController
     public function __construct(
         private readonly OnlineWatchGate $onlineWatchGate,
         private readonly StudioSpectators $studioSpectators,
-        private readonly LiveKitTokens $liveKitTokens,
+        private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly LoggerInterface $logger,
         #[Autowire(service: 'online_rate_limiter.online_watch_ip')]
         private readonly RateLimiterFactoryInterface $onlineWatchIpLimiter,
         // Not set = DEFAULT_MAX_SPECTATORS
@@ -92,7 +96,15 @@ final class OnlineWatchTokenController extends AbstractController
             return OfficialResultsApi::error('studio_full', JsonResponse::HTTP_CONFLICT);
         }
 
-        return OfficialResultsApi::json($this->liveKitTokens->spectator($roundId)->toArray());
+        try {
+            $key = $this->liveVideoKeys->spectator($watch->round);
+        } catch (RealtimeKitRequestFailed $e) {
+            $this->logger->warning('A spectator\'s video key could not be made', ['round_id' => $roundId, 'exception' => $e]);
+
+            return OfficialResultsApi::error('video_unreachable', JsonResponse::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        return OfficialResultsApi::json($key->toArray());
     }
 
     private static function maxSpectators(null|string $configured): int

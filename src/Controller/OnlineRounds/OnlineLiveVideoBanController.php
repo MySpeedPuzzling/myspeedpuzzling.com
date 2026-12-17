@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\OnlineRounds;
+
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Message\BanFromLiveVideo;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OfficialResultsApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Value\CanonicalUuid;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * A host keeps a participant out of the event's live video (docs/features/online-competitions/venue.md §2.3):
+ * `{participantId, minutes?}` (no minutes = for the whole event) → `{banned: true, removed: N}`. JSON on the rules of the
+ * round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE, the stateless CSRF header). The ban is stored first
+ * (BanFromLiveVideo, every new key refused from then on - LiveVideoKeys), then the participant is taken out of every
+ * room of the event at RealtimeKit (RemoveFromLiveVideo: `removed` participants deleted). With LiveKit the ban only
+ * refuses new keys. `participant_not_found` 404 for somebody of another event, `invalid_fields` 422.
+ */
+final class OnlineLiveVideoBanController extends AbstractController
+{
+    public const int MAX_MINUTES = 7 * 24 * 60;
+
+    public function __construct(
+        private readonly OnlineOrganiserApi $api,
+        private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly MessageBusInterface $messageBus,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/online-kola/{roundId}/video/vykazat',
+            'en' => '/en/online-rounds/{roundId}/live-video/ban',
+            'es' => '/es/online-rounds/{roundId}/live-video/ban',
+            'ja' => '/ja/online-rounds/{roundId}/live-video/ban',
+            'fr' => '/fr/online-rounds/{roundId}/live-video/ban',
+            'de' => '/de/online-rounds/{roundId}/live-video/ban',
+        ],
+        name: 'online_live_video_ban',
+        requirements: ['roundId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['POST'],
+    )]
+    public function __invoke(Request $request, string $roundId): JsonResponse
+    {
+        $access = $this->api->authorise($request, $roundId, review: false, write: true);
+
+        if ($access instanceof JsonResponse) {
+            return $access;
+        }
+
+        $body = OfficialResultsApi::body($request);
+
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
+
+        $participantId = $body['participantId'] ?? null;
+        $minutes = $body['minutes'] ?? null;
+
+        if (!CanonicalUuid::isValid($participantId) || ($minutes !== null && (!is_int($minutes) || $minutes < 1 || $minutes > self::MAX_MINUTES))) {
+            return OfficialResultsApi::error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $participantId = strtolower($participantId);
+        $competitionId = $access['round']->competition->id->toString();
+
+        try {
+            $this->messageBus->dispatch(new BanFromLiveVideo(
+                banId: Uuid::uuid7()->toString(),
+                competitionId: $competitionId,
+                participantId: $participantId,
+                bannedByPlayerId: $access['playerId'],
+                until: $minutes === null ? null : $this->clock->now()->modify('+' . $minutes . ' minutes'),
+            ));
+        } catch (CompetitionParticipantNotFound) {
+            return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        $removed = 0;
+
+        if ($this->liveVideoSettings->isRealtimeKit()) {
+            /** @var int $removed */
+            $removed = $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $competitionId,
+                customParticipantIds: [LiveVideoIdentity::participant($participantId)],
+            ))->last(HandledStamp::class)?->getResult() ?? 0;
+        }
+
+        return OfficialResultsApi::json(['banned' => true, 'removed' => $removed]);
+    }
+}

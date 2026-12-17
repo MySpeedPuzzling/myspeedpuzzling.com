@@ -2,7 +2,7 @@
  * What the moderators' console (console_video.js, the hall) and the host's studio page (online_studio_controller.js,
  * the studio) share (docs/features/online-competitions/contracts/phase-1b.md stream VM):
  *
- * - RoomLink: a moderator's connection to one room of the round - the token of `online_video_token`, livekit_session.js
+ * - RoomLink: a moderator's connection to one room of the round - the key of `online_video_token`, live_session.js
  *   joinRoom(), tried again with a growing wait when it fails or drops - after UNREACHABLE_AFTER failures in a row it
  *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the same moderator's
  *   video opened in another tab took over (LiveKit's DUPLICATE_IDENTITY) or when the server says there is no video
@@ -13,7 +13,7 @@
  * - studioRefusal(): the text key of a refused invite / end.
  */
 
-import { joinRoom } from './livekit_session.js';
+import { joinRoom, keyOptions } from './live_session.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { mergeInvites, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
@@ -102,7 +102,9 @@ export class RoomLink {
             return;
         }
 
-        if (answer.kind !== 'ok' || typeof answer.data?.token !== 'string') {
+        const key = answer.kind === 'ok' ? keyOptions(answer.data) : null;
+
+        if (key === null) {
             this.connecting = false;
 
             if (answer.kind === 'auth') {
@@ -122,7 +124,7 @@ export class RoomLink {
         let session;
 
         try {
-            session = await this.join({ url: answer.data.url, token: answer.data.token, ...this.joinOptions });
+            session = await this.join({ ...key, ...this.joinOptions });
         } catch (e) {
             this.connecting = false;
             this.joinFailures += 1;

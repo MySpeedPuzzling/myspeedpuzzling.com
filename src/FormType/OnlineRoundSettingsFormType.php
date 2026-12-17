@@ -19,7 +19,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * A round's online timing settings (online_round_settings, docs/features/online-competitions/): finish detection, what
  * participants report when time is up, the missing-piece rule - every choice a radio list, the organiser reads all of
- * them before choosing - and, with `video_available` (a media server is configured, LiveKitSettings), the live video
+ * them before choosing - and, with `video_available` (a media server is configured, LiveVideoSettings), the live video
  * switches: the puzzle cameras live, and participants seeing each other. With `detection_locked` (the round has a start -
  * OnlineRound::detectionModeLockedAt()) the finish detection is shown disabled: it keeps its value until a Reset - and
  * so is the camera mode (join-link.md §3.1, `cameraMode`: the simple timer or the camera on the puzzle - the template

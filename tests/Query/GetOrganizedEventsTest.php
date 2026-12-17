@@ -56,9 +56,9 @@ final class GetOrganizedEventsTest extends KernelTestCase
         self::assertSame(OrganizedEvent::KIND_EDITION, $clock->kind);
         self::assertSame(OrganizerBadge::Live, $clock->badge($today), 'ongoing (no rounds) is live for its organiser');
 
-        // Rounds on separate days: the next session stands for the edition - between two, it is upcoming, not live
+        // Rounds on separate days: the next session stands for the edition - between two, it has begun and says the next day, not live
         $sprint = $items[EventsPageFixture::EDITION_SPRINT_SEASON];
-        self::assertSame(OrganizerBadge::Upcoming, $sprint->badge($today));
+        self::assertSame(OrganizerBadge::UnderWay, $sprint->badge($today));
         $roundDays = EventsPageFixture::storedSprintRoundDays(self::getContainer()->get(Connection::class));
         self::assertSame($roundDays[2], $sprint->startDate?->format('Y-m-d'));
         $sprintSeries = $items[EventsPageFixture::SERIES_SPRINT_LEAGUE];

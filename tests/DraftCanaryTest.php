@@ -1775,4 +1775,50 @@ final class DraftCanaryTest extends WebTestCase
         $this->setDraft(self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, true);
         self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $this->surface($browser, '/en/puzzled/2026/player1', null), 'A draft event is a ticket of the public page.');
     }
+
+    /**
+     * An event's collection (docs/features/collections/event-collections.md): while the event or its series is a draft
+     * there is no list, no adding page and no "Pick one for us" for anybody off its team, and "Add to event…" does not name
+     * the event - whatever the list's own settings say.
+     */
+    public function testTheCollectionOfADraftIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $targets = [
+            [self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, EventCollectionSeeding::ofEvent($connection, OrganizationFixture::COMPETITION_DRAFT_NIGHT, 'everybody'), OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME],
+            [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, EventCollectionSeeding::ofSeries($connection, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, 'everybody'), OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME],
+            [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, EventCollectionSeeding::ofEvent($connection, OrganizationFixture::EDITION_QUIET_PINES_1, 'everybody'), OrganizationFixture::EDITION_QUIET_PINES_1_NAME],
+        ];
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ($targets as [$table, $id, $collectionId, $name]) {
+            EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_9000);
+            $urls = [
+                '/en/event-puzzles/' . $collectionId,
+                '/en/event-puzzles/' . $collectionId . '/add',
+                '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234',
+            ];
+            $modal = function () use ($browser): string {
+                $browser->request('POST', '/en/selected-puzzles/add-to-event', ['puzzleIds' => [PuzzleFixture::PUZZLE_500_01]], server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+                self::assertResponseIsSuccessful();
+
+                return (string) $browser->getResponse()->getContent();
+            };
+
+            $this->setDraft($table, $id, false);
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful('published - or the test proves nothing: ' . $url);
+            }
+            self::assertStringContainsString($name, $modal());
+
+            $this->setDraft($table, $id, true);
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
+            }
+            self::assertStringNotContainsString($name, $modal());
+        }
+    }
 }

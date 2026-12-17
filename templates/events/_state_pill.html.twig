@@ -1,0 +1,4 @@
+{# The state of an event or a series for its organiser (OrganizerBadge): `item` (OrganizedEvent), `today`. Between its nights an event says when the next one is #}
+{%- set badge = item.badge(today) -%}
+{%- set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info', under_way: 'info'} -%}
+<span class="mng-pill{{ tones[badge.value] is defined ? ' mng-pill--' ~ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans({'%date%': item.startDate ? item.startDate|events_date('MMMd') : ''}) }}</span>

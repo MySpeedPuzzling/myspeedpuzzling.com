@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\EventDetail\EventPagePuzzles;
 use SpeedPuzzling\Web\Services\EventDetail\EventPageResultsResolver;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
 use SpeedPuzzling\Web\Services\EventJustJoinedFlash;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionOnPage;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosEntry;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
@@ -64,6 +65,7 @@ final class EditionDetailController extends AbstractController
         readonly private LinkMyResultsEntry $linkMyResultsEntry,
         readonly private EventPageResultsResolver $eventPageResultsResolver,
         readonly private EventPhotosEntry $eventPhotosEntry,
+        readonly private EventCollectionOnPage $eventCollectionOnPage,
     ) {
     }
 
@@ -220,6 +222,8 @@ final class EditionDetailController extends AbstractController
             'delete_return' => $seriesOverview->slug !== null
                 ? $this->generateUrl('competition_series_detail', ['slug' => $seriesOverview->slug])
                 : $this->generateUrl('events'),
+            // "Puzzles people bring": no statement on an event without a collection, two on one with it
+            'event_collection' => $this->eventCollectionOnPage->ofEvent($competitionEvent, $loggedPlayer?->playerId),
             'event_offers' => $eventOffers,
             'event_offers_just_joined' => $justJoined,
             'partner_finder' => $partnerFinder,

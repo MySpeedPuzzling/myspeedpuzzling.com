@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * What the signed-in player looks after that has a page of its own (ViewerOrganizing): their organizations by name,
- * and whether they may change any league.
+ * whether they may change any league, and whether they referee an event now ("You referee").
  */
 readonly final class PlayerOrganizing
 {
@@ -16,11 +16,12 @@ readonly final class PlayerOrganizing
     public function __construct(
         public array $organizations = [],
         public bool $leagues = false,
+        public bool $referees = false,
     ) {
     }
 
     public function isEmpty(): bool
     {
-        return $this->organizations === [] && $this->leagues === false;
+        return $this->organizations === [] && $this->leagues === false && $this->referees === false;
     }
 }

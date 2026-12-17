@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -72,6 +75,38 @@ final class OrganizedEventsTest extends WebTestCase
         self::assertContains('Draft', $badges);
 
         $this->assertTheCountIsTheHeaderButtons($browser, $crawler, count($topLevel));
+    }
+
+    public function testAnEventTheViewerRefereesStandsFirstWithItsRoundsOfToday(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->insert('competition_referee', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP,
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'added_at' => '2026-01-01 00:00:00',
+        ]);
+        $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OfficialResultsFixture::ROUND_GROUP_B]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $event = '[data-refereed-id="' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '"]';
+        $crawler = $browser->request('GET', '/en/you-organize');
+        self::assertSame('You referee', $crawler->filter('[data-refereed] h2')->text());
+        self::assertCount(1, $crawler->filter($event));
+        self::assertSame(
+            '/en/live-results/' . OfficialResultsFixture::ROUND_GROUP_B,
+            $crawler->filter('[data-refereed-round="' . OfficialResultsFixture::ROUND_GROUP_B . '"] [data-refereed-enter]')->attr('href'),
+        );
+        // Nothing of the event a referee may not open
+        self::assertCount(0, $crawler->filter('[data-refereed] a[href*="manage-"]'));
+
+        // Back to a draft, and gone after its last day
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        self::assertCount(0, $browser->request('GET', '/en/you-organize')->filter($event));
+        $database->executeStatement("UPDATE competition SET is_draft = false, date_from = '2020-01-01', date_to = '2020-01-01' WHERE id = :id", ['id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2020-01-01 10:00:00' WHERE competition_id = :id", ['id' => OfficialResultsFixture::COMPETITION_RESULTS_CUP]);
+        self::assertCount(0, $browser->request('GET', '/en/you-organize')->filter($event));
     }
 
     public function testATeamMemberSeesTheOrganizationsOfTheTeamsAndTheirStates(): void

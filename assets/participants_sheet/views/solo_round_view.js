@@ -29,6 +29,7 @@ import {
     feedback,
     flagHtml,
     focusKey,
+    focusTool,
     keepOrder,
     matchPreview,
     nameCollator,
@@ -43,6 +44,8 @@ import {
     resultsColumnsShown,
     RoundDialog,
     roundEntries,
+    roundLinkHtml,
+    roundMenuHtml,
     roundRefusalText,
     RoundResultsCells,
     safeColor,
@@ -1015,8 +1018,7 @@ export class SoloRoundView {
             [urls.resultsDesk, 'link_results_desk', 'bi-table'],
             [this.tablesUsed ? urls.seating : null, 'link_seating', 'bi-grid-3x3-gap'],
         ].filter(([url]) => typeof url === 'string' && url !== '')
-            .map(([url, key, icon]) => `<a class="btn btn-sm btn-link" href="${escapeHtml(url)}" target="_blank" rel="noopener"><i class="bi ${icon}" aria-hidden="true"></i> ${escapeHtml(this.t(key))}<span class="visually-hidden"> ${escapeHtml(this.t('new_tab'))}</span></a>`)
-            .join('');
+            .map(([url, key, icon]) => roundLinkHtml(this, url, key, icon));
         // The filter stays - with "Show all" - while it matches nobody (D-M2)
         const filter = waitlisted > 0 || this.filter === 'waitlist'
             ? `<div class="sheet-round-filters" role="group" aria-label="${escapeHtml(this.t('filters_label'))}"><button type="button" class="btn btn-sm sheet-round-filter${this.filter === 'waitlist' ? ' active' : ''}" data-filter="waitlist" aria-pressed="${this.filter === 'waitlist' ? 'true' : 'false'}"><i class="bi bi-hourglass-split" aria-hidden="true"></i> ${escapeHtml(this.tc('filter_waitlist', waitlisted))}</button>${this.filter !== null ? `<button type="button" class="btn btn-sm btn-link" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : ''}</div>`
@@ -1030,9 +1032,7 @@ export class SoloRoundView {
             <div class="sheet-round-actions">
                 ${divisionToolbarHtml(this.model, this.roundId, this.texts)}
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-sort title="${escapeHtml(this.t('sort_hint'))}"><i class="bi bi-sort-numeric-down" aria-hidden="true"></i> ${escapeHtml(this.t('sort'))}</button>
-                ${this.showResults ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-rank-sort aria-pressed="${this.rankSort ? 'true' : 'false'}"><i class="bi bi-trophy" aria-hidden="true"></i> ${escapeHtml(this.t('sort_by_rank'))}</button>` : ''}
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-results aria-pressed="${this.showResults ? 'true' : 'false'}"><i class="bi bi-stopwatch" aria-hidden="true"></i> ${escapeHtml(this.t('results_columns'))}</button>
-                ${links}
+                ${roundMenuHtml(this, links)}
             </div>
             ${round.resultsPublished === true ? `<p class="sheet-round-published small mb-0"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> ${escapeHtml(this.t('results_published'))}</p>` : ''}`;
 
@@ -1042,7 +1042,7 @@ export class SoloRoundView {
             this.toolbar.dataset.html = html;
 
             if (focused) {
-                this.toolbar.querySelector(focused)?.focus();
+                focusTool(this.toolbar, focused);
             }
         }
     }

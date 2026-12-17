@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
+use SpeedPuzzling\Web\Query\GetParticipantTeamNames;
 use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -39,6 +40,14 @@ final class CompetitionCheckIn
     #[LiveProp(writable: true)]
     public string $searchQuery = '';
 
+    /** Only the people not here yet */
+    #[LiveProp(writable: true)]
+    public bool $onlyMissing = false;
+
+    /** The person ticked last stays in the "not here yet" list - a wrong tick is undone where it happened */
+    #[LiveProp]
+    public null|string $tickedLast = null;
+
     /**
      * Unlinked people get "Not linked · Show QR" - their personal claim link on the organiser's phone
      * (docs/features/competitions-management/participant-linking.md §7.4). Off on an event with online timing, whose
@@ -47,14 +56,22 @@ final class CompetitionCheckIn
     #[LiveProp]
     public bool $claimLinks = false;
 
+    /** The event asks an entry fee: who has not paid is said - without one a payment can only be noted */
+    #[LiveProp]
+    public bool $feeDue = true;
+
     /** @var array<ManageableCompetitionParticipant> */
     public array $participants = [];
+
+    /** @var array<string, list<string>> participant id => the names of their pairs and teams */
+    public array $teamNames = [];
 
     public int $checkedInCount = 0;
     public int $totalCount = 0;
 
     public function __construct(
         private readonly GetCompetitionParticipantsForManagement $getParticipants,
+        private readonly GetParticipantTeamNames $getParticipantTeamNames,
         private readonly MessageBusInterface $messageBus,
         private readonly Security $security,
     ) {
@@ -80,6 +97,7 @@ final class CompetitionCheckIn
             static fn (ManageableCompetitionParticipant $participant): bool => $participant->registrationStatus !== RegistrationStatus::Waitlisted,
         ));
 
+        $this->teamNames = $this->getParticipantTeamNames->ofCompetition($this->competitionId);
         $this->totalCount = count($this->participants);
         $this->checkedInCount = count(array_filter(
             $this->participants,
@@ -94,14 +112,12 @@ final class CompetitionCheckIn
     {
         $query = mb_strtolower(trim($this->searchQuery));
 
-        if ($query === '') {
-            return $this->participants;
-        }
-
         return array_values(array_filter(
             $this->participants,
-            static fn (ManageableCompetitionParticipant $participant): bool => str_contains(mb_strtolower($participant->participantName), $query)
-                || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query)),
+            fn (ManageableCompetitionParticipant $participant): bool => ($this->onlyMissing === false || $participant->checkedInAt === null || $participant->participantId === $this->tickedLast)
+                && ($query === '' || str_contains(mb_strtolower($participant->participantName), $query)
+                    || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query))
+                    || array_any($this->teamNames[$participant->participantId] ?? [], static fn (string $name): bool => str_contains(mb_strtolower($name), $query))),
         ));
     }
 
@@ -115,6 +131,7 @@ final class CompetitionCheckIn
             competitionId: $this->competitionId,
             participantId: $participant->participantId,
         ));
+        $this->tickedLast = $participant->participantId;
     }
 
     #[LiveAction]

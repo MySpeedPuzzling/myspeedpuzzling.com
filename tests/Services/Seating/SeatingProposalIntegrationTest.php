@@ -250,6 +250,8 @@ final class SeatingProposalIntegrationTest extends KernelTestCase
         self::assertSame(['Gina Quick', 'Hugo Slow', 'Ivan Last'], self::names($proposal));
         self::assertSame([1, 2, 3], self::tables($proposal));
         self::assertSame('Group B', $proposal->sameTables?->fromRoundName);
+        // Group A has tables too, of other people - not offered
+        self::assertSame(['Group B'], array_column($proposal->sameTables->rounds, 'name'));
 
         // Group A on request: none of them played it - by name from the first table
         $fromGroupA = $this->proposer->propose(OfficialResultsFixture::COMPETITION_RESULTS_CUP, OfficialResultsFixture::ROUND_FINAL, SeatingSource::SameTables, false, 1, 1, 'en', OfficialResultsFixture::ROUND_GROUP_A);

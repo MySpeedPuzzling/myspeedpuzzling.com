@@ -1,0 +1,11 @@
+{#
+    Any answer that changes what is on a collection page shows its Done section again, so "12 of 20 done" stays true.
+    Does nothing on a page without one (Component\Collections\DoneSection).
+
+    Variables: collection_id (null or __system_collection__ = the main collection), unfolded (bool)
+#}
+{% if collection_id|default(null) is not empty and collection_id != '__system_collection__' %}
+    <turbo-stream action="replace" target="collection-done-section">
+        <template><twig:Collections:DoneSection :collectionId="collection_id" :unfolded="unfolded|default(false)" /></template>
+    </turbo-stream>
+{% endif %}

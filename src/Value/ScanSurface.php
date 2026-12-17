@@ -22,6 +22,8 @@ enum ScanSurface: string
     case PuzzleSearch = 'puzzle_search';
     /** The site search overlay / page (site_search/_panel) - reported by the scanner itself */
     case SiteSearch = 'site_search';
+    /** "Add puzzles" to what people bring to an event (event_collection/add) - reported by the scanner itself */
+    case EventPuzzles = 'event_puzzles';
     case Unknown = 'unknown';
 
     public static function fromInput(null|string $value): self
@@ -38,6 +40,7 @@ enum ScanSurface: string
             self::GlobalSearch => 'Header search',
             self::PuzzleSearch => 'Puzzle search',
             self::SiteSearch => 'Site search',
+            self::EventPuzzles => 'Event puzzles',
             self::Unknown => 'Unknown',
         };
     }

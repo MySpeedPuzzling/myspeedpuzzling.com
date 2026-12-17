@@ -44,7 +44,6 @@ final class NativeBackLinkTest extends KernelTestCase
         'account_deleted.html.twig' => 'after a deletion there is nothing to go back to',
         'admin/puzzle_approval_detail.html.twig' => 'inside the "already approved" sentence',
         'badge_reveals.html.twig' => 'on to the profile once every badge is revealed',
-        'competition/participant_import_preview.html.twig' => 'on to the participants once the file is imported',
         'newsletter/' => 'opened from an e-mail',
         'online_rounds/watch_unavailable.html.twig' => 'opened from a shared link: on to the event',
         'players/set_country_failed.html.twig' => 'answered in place on the Community tab, whose root has no native Back',
@@ -55,11 +54,7 @@ final class NativeBackLinkTest extends KernelTestCase
 
         // Print sheets: the apps open them in the system browser (NativePathConfiguration::EXTERNAL_ROUTES)
         'collections/labels.html.twig' => 'print sheet',
-        'live_results/competition_tags.html.twig' => 'print sheet',
-        'live_results/name_tags.html.twig' => 'print sheet',
         'online_rounds/links_qr_sheet.html.twig' => 'print sheet',
-        'print_round_tables.html.twig' => 'print sheet',
-        'seating/print.html.twig' => 'print sheet',
     ];
 
     /** Earlier / later: pages of a list, years, days - they move inside the page */

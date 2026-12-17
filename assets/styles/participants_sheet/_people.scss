@@ -33,7 +33,7 @@ $people-panel-width: 24rem;
         position: absolute;
         top: 50%;
         left: .625rem;
-        color: $gray-600;
+        color: $gray-700;
         transform: translateY(-50%);
         pointer-events: none;
     }
@@ -67,8 +67,8 @@ $people-panel-width: 24rem;
     // The active filter: a filled pill and a bold label (pressed state is in aria-pressed, not only the colour)
     &.active,
     &[aria-pressed='true'] {
-        border-color: shade-color($accent, 15%);
-        background-color: shade-color($accent, 15%);
+        border-color: $gray-800;
+        background-color: $gray-800;
         color: $white;
         font-weight: $font-weight-semibold;
 
@@ -89,7 +89,7 @@ $people-panel-width: 24rem;
 
 .sheet-filter-count {
     margin-left: .125rem;
-    color: $gray-600;
+    color: $gray-700;
     font-variant-numeric: tabular-nums;
 }
 
@@ -122,7 +122,7 @@ $people-panel-width: 24rem;
 
     .bi {
         flex: none;
-        color: $gray-600;
+        color: $gray-700;
         font-size: .8125em;
     }
 
@@ -163,7 +163,7 @@ $people-panel-width: 24rem;
     }
 
     &:disabled {
-        color: $gray-600;
+        color: $gray-700;
     }
 }
 
@@ -295,7 +295,7 @@ $people-panel-width: 24rem;
 
     .sheet-row-removed > td,
     .sheet-row-removed > th {
-        color: $gray-600;
+        color: $gray-700;
     }
 }
 
@@ -321,7 +321,7 @@ $people-panel-width: 24rem;
 }
 
 .sheet-marker-info {
-    color: $gray-600;
+    color: $gray-700;
     font-weight: $font-weight-normal;
 
     .sheet-marker-text {
@@ -347,9 +347,9 @@ $people-panel-width: 24rem;
 }
 
 .sheet-reg-reserved {
-    border-color: rgba($accent, .35);
-    background-color: rgba($accent, .08);
-    color: shade-color($accent, 35%);
+    border-color: rgba($sheet-focus, .35);
+    background-color: rgba($sheet-focus, .08);
+    color: shade-color($sheet-focus, 35%);
 }
 
 .sheet-reg-paid {
@@ -459,7 +459,7 @@ $people-panel-width: 24rem;
 
     .sheet-cell-menu-help {
         display: block;
-        color: $gray-600;
+        color: $gray-700;
         font-size: .75rem;
     }
 }
@@ -544,7 +544,7 @@ $people-panel-width: 24rem;
 
 .sheet-person-position {
     flex: none;
-    color: $gray-600;
+    color: $gray-700;
     font-size: $font-size-sm;
     font-variant-numeric: tabular-nums;
 }
@@ -624,7 +624,7 @@ $people-panel-width: 24rem;
 
 .sheet-person-mark-saving,
 .sheet-person-mark-waiting {
-    color: $gray-600;
+    color: $gray-700;
 }
 
 .sheet-person-mark-conflict,
@@ -872,7 +872,7 @@ $people-panel-width: 24rem;
 
 .sheet-plist-empty {
     padding: 1rem .25rem;
-    color: $gray-600;
+    color: $gray-700;
 }
 
 .sheet-pcard {
@@ -892,7 +892,7 @@ $people-panel-width: 24rem;
     }
 
     &.is-removed {
-        color: $gray-600;
+        color: $gray-700;
     }
 }
 

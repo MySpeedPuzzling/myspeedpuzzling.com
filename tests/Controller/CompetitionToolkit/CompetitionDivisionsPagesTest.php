@@ -142,10 +142,9 @@ final class CompetitionDivisionsPagesTest extends WebTestCase
         self::assertIsArray($groupB);
         self::assertArrayNotHasKey('divisions', $groupB);
 
-        // The desk: the column, the chips' texts
+        // The desk: the chips (the division stands under the names - a column of its own left them no room)
         $desk = $this->browser->request('GET', '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $desk->filter('[data-results-desk-target="divisionColumn"]'));
         self::assertCount(1, $desk->filter('[data-results-desk-target="divisionFilter"]'));
         $texts = json_decode((string) $desk->filter('[data-controller="results-desk"]')->attr('data-results-desk-texts-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
@@ -153,7 +152,7 @@ final class CompetitionDivisionsPagesTest extends WebTestCase
 
         // ... and a round without divisions has none of it
         $desk = $this->browser->request('GET', '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_B);
-        self::assertCount(0, $desk->filter('[data-results-desk-target="divisionColumn"], [data-results-desk-target="divisionFilter"]'));
+        self::assertCount(0, $desk->filter('[data-results-desk-target="divisionFilter"]'));
         $texts = json_decode((string) $desk->filter('[data-controller="results-desk"]')->attr('data-results-desk-texts-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
         self::assertArrayNotHasKey('division_none', $texts);

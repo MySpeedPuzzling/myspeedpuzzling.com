@@ -1,47 +1,36 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'competition.stopwatch.title'|trans }} - {{ round.name }}{% endblock %}
+{#
+    The round's stopwatch for its organiser (docs/features/competitions-management/README.md "Round Stopwatch"): the clock,
+    large, with its state in words, then what comes next - Start, "Enter times" while it runs and after it, and Stop set apart.
+#}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition.manage_rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
-        {label: 'competition.stopwatch.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
+{% set competition_id = competition.id.toString %}
+{% set active = 'results' %}
+{% set crumbs = [{label: 'event_manage.tabs.results'|trans, url: path('competition_results_overview', {competitionId: competition_id})}] %}
+{% set page_title = 'competition.stopwatch.title'|trans %}
+{% set compact = true %}
 
+{% block title %}{{ page_title }} - {{ round.name }}{% endblock %}
+
+{% block event_content %}
     {# The phase as the server sees it now - round_stopwatch_controller.js keeps the clock, the badges and the buttons
        current while the page stays open (a scheduled start turns into running by itself) #}
     {% set phase = stopwatch.status == 'scheduled' ? 'scheduled' : (stopwatch.status == 'running' ? 'running' : (stopwatch.status == 'stopped' ? 'stopped' : 'idle')) %}
     {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\AbstractRoundStopwatchController::CSRF_TOKEN_ID')) %}
-    <div class="pb-4">
-        <h1 class="h2">{{ 'competition.stopwatch.title'|trans }}</h1>
-        <h2 class="h5 text-muted">{{ competition.name }} — {{ round.name }}</h2>
+    {% set back = {return: path('manage_round_stopwatch', {roundId: round.id}), return_title: page_title} %}
+    {% set online_tools = competition.isOnline ? online_round_tools(round.id.toString) : null %}
+    {% set enter = online_tools ? path('online_control_room', {roundId: round.id}|merge(back)) : path('live_results', {roundId: round.id}|merge(back)) %}
+    {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
+    {% set all_in = round_overview is not null and round_overview.entriesTotal > 0 and round_overview.entriesWithResult >= round_overview.entriesTotal %}
 
-        {{ include('seating/_readiness.html.twig', {overview: round_overview, wrapper_class: 'mt-3'}) }}
+    {% embed 'event_manage/_round_head.html.twig' with {competition: {id: competition_id, isOnline: competition.isOnline}, round_id: round.id.toString, current: 'stopwatch', switch: 'manage_round_stopwatch', back_to: back} only %}
+        {% block ways %}<div data-stopwatch-tools>{{ include('event_manage/_round_menu.html.twig', {item: item, competition: competition, back: back_to, current: 'stopwatch'}, with_context: false) }}</div>{% endblock %}
+    {% endembed %}
 
-        <div class="mb-3 mt-3 d-flex flex-wrap gap-2" data-stopwatch-tools>
-            <a href="{{ path('round_stopwatch', {'roundId': round.id}) }}" class="btn btn-outline-primary">
-                <i class="bi bi-display me-1"></i>{{ 'competition.stopwatch.screen'|trans }}
-            </a>
-            {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id.toString) %}{# Timer screens and stream overlays (competition toolkit D8, D-displays-overlays.md §8.1) - only for whom the toolkit is on (COMPETITION_TOOLKIT_MANAGE); written so the page is byte-identical without it #}<a href="{{ path('competition_displays', {competitionId: competition.id, return: path('manage_round_stopwatch', {roundId: round.id}), return_title: 'competition.stopwatch.title'|trans}) }}" class="btn btn-outline-primary" data-displays-link>
-                <i class="bi bi-tv me-1" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}
-            </a>
-            {% endif %}{% if round.slug is not null %}{# The commentators' analytics studio of this round (analytics-studio.md §8) - by the round's id, 0 statements here #}<a href="{{ path('analytics_studio_round', {roundId: round.id}) }}" class="btn btn-outline-primary" target="_blank" rel="nofollow noopener" data-analytics-studio-link>
-                <i class="bi bi-graph-up me-1" aria-hidden="true"></i>{{ 'analytics_studio.organiser.link'|trans }}
-            </a>
-            {% endif %}{# The round's results tools - referees enter results while the stopwatch runs #}
-            {{ include('official_results/_round_tool_links.html.twig', {
-                round_id: round.id,
-                is_online: competition.isOnline,
-                competition_id: competition.id,
-                table_numbers_off: round.tableNumbersOff,
-                button_class: 'btn-outline-primary',
-            }) }}
-        </div>
+    {{ include('seating/_readiness.html.twig', {overview: round_overview}, with_context: false) }}
 
-        <div class="card mt-4"
+        <section class="mng-card round-clock-card" aria-label="{{ page_title }}"
              data-controller="round-stopwatch{{ stopwatch_reveal is not empty ? ' round-stopwatch-reveal' }}"
              data-round-stopwatch-state-value="{{ stopwatch|json_encode|e('html_attr') }}"
              data-round-stopwatch-server-now-ms-value="{{ server_now_ms }}"
@@ -55,36 +44,47 @@
              data-round-stopwatch-reveal-confirm-value="{{ (round.stopwatchRevealDelayMinutes > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.confirm' : 'competition_toolkit.reveal_stopwatch.confirm')|trans({'%count%': stopwatch_reveal|length, '%minutes%': round.stopwatchRevealDelayMinutes}) }}"
              data-round-stopwatch-reveal-suffix-value="{{ 'competition_toolkit.reveal_stopwatch.button_suffix'|trans({'%count%': stopwatch_reveal|length}) }}"{% endif %}
         >
-            <div class="card-body">
-                {% if round.minutesLimit is not null %}
-                <p class="mb-3">
-                    <strong>{{ 'competition.round.minutes_limit'|trans }}:</strong> {{ round.minutesLimit }} min
+            <div class="round-clock-card-head">
+                <p class="round-clock-state" data-stopwatch-status>
+                    <span class="visually-hidden">{{ 'competition.stopwatch.status'|trans }}:</span>
+                    <span data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ 'competition.stopwatch.not_started'|trans }}</span>
+                    <span data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>{{ 'competition.stopwatch.scheduled'|trans }}</span>
+                    <span class="is-running" data-stopwatch-when="running" {{ phase != 'running' ? 'hidden' }}>{{ 'competition.stopwatch.running'|trans }}</span>
+                    <span class="is-over" data-stopwatch-when="times_up" hidden>{{ 'competition.stopwatch.times_up'|trans }}</span>
+                    <span data-stopwatch-when="stopped" {{ phase != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.stopped'|trans }}</span>
                 </p>
-                {% endif %}
-
-                <p class="mb-2" data-stopwatch-status>
-                    <strong>{{ 'competition.stopwatch.status'|trans }}:</strong>
-                    <span class="badge bg-secondary" data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ 'competition.stopwatch.not_started'|trans }}</span>
-                    <span class="badge bg-primary" data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>{{ 'competition.stopwatch.scheduled'|trans }}</span>
-                    <span class="badge bg-success" data-stopwatch-when="running" {{ phase != 'running' ? 'hidden' }}>{{ 'competition.stopwatch.running'|trans }}</span>
-                    <span class="badge bg-danger" data-stopwatch-when="times_up" hidden>{{ 'competition.stopwatch.times_up'|trans }}</span>
-                    <span class="badge bg-warning text-dark" data-stopwatch-when="stopped" {{ phase != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.stopped'|trans }}</span>
-                </p>
+                <div class="round-clock-card-ways">
+                    {% embed 'organizer/_menu.html.twig' with {label: 'competition.stopwatch.more'|trans} %}
+                        {% block items %}
+                            {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{# Timer screens and stream overlays (competition toolkit D8, D-displays-overlays.md §8.1) #}<li><a href="{{ path('competition_displays', {competitionId: competition_id}|merge(back)) }}" class="mng-menu-item" data-displays-link><i class="bi bi-tv" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}</a></li>{% endif %}
+                            {% if round.slug is not null %}{# The commentators' analytics studio of this round (analytics-studio.md §8) - by the round's id, 0 statements here #}<li><a href="{{ path('analytics_studio_round', {roundId: round.id}) }}" class="mng-menu-item" target="_blank" rel="nofollow noopener" data-analytics-studio-link><i class="bi bi-graph-up" aria-hidden="true"></i>{{ 'analytics_studio.organiser.link'|trans }}</a></li>{% endif %}
+                            {# Reset - back to not started, from anything that ran #}
+                            <li data-stopwatch-when="running times_up stopped" {{ phase not in ['running', 'stopped'] ? 'hidden' }}>
+                                <form method="post" action="{{ path('reset_round_stopwatch', {'roundId': round.id}) }}" data-mng-confirm="{{ 'competition.stopwatch.confirm_reset'|trans }}" data-mng-confirm-text="{{ 'competition.stopwatch.confirm_reset_text'|trans }}" data-mng-confirm-danger>
+                                    <input type="hidden" name="_token" value="{{ csrf }}">
+                                    <button type="submit" class="mng-menu-item mng-menu-item--danger"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>{{ 'competition.stopwatch.reset'|trans }}</button>
+                                </form>
+                            </li>
+                            <li data-stopwatch-when="idle scheduled" {{ phase not in ['idle', 'scheduled'] ? 'hidden' }}><span class="mng-menu-item is-off" aria-disabled="true"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>{{ 'competition.stopwatch.reset'|trans }}<small>{{ 'competition.stopwatch.not_started'|trans }}</small></span></span></li>
+                        {% endblock %}
+                    {% endembed %}
+                </div>
+            </div>
 
                 {# The countdown: when, in the round's zone, and how long until then #}
-                <div class="mb-2" data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>
+                <div class="round-clock-countdown" data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>
                     {% if stopwatch.startedAt is not null %}
-                        <p class="mb-1" data-stopwatch-starts-at>
+                        <p class="mng-card-sub" data-stopwatch-starts-at>
                             {{ 'competition.stopwatch.starts_at'|trans({
                                 '%time%': stopwatch.startedAt|format_datetime('full', 'medium', timezone=timezone),
                                 '%zone%': timezone_name(timezone, round.timezoneAssumed),
                             }) }}
                         </p>
                     {% endif %}
-                    <p class="fw-semibold text-primary mb-0" data-round-stopwatch-target="countdown" aria-live="off"></p>
+                    <p class="round-clock-starts-in" data-round-stopwatch-target="countdown" aria-live="off"></p>
                 </div>
 
-                <div class="font-monospace fw-bold fs-1 mb-3" data-round-stopwatch-target="clock" aria-live="off">
+                <div class="round-clock-time" data-round-stopwatch-target="clock" aria-live="off">
                     <span data-round-stopwatch-target="hours">00</span>:<span data-round-stopwatch-target="minutes">00</span>:<span data-round-stopwatch-target="seconds">00</span>
                 </div>
 
@@ -95,7 +95,7 @@
                     phase: phase,
                     round: round,
                 }) }}
-                <div class="d-flex flex-wrap gap-2">
+                <div class="round-clock-actions">
                     {# Start now - a resumed start for a stopped clock (in person: stopped = paused). Not for a round with
                        online timing: its phones must hear of the start before it comes - only a countdown starts it
                        (start-precision.md), and once ended only Reset runs it again #}
@@ -103,9 +103,9 @@
                     <div data-stopwatch-when="idle stopped" {{ phase not in ['idle', 'stopped'] ? 'hidden' }}>
                         <form method="post" action="{{ path('start_round_stopwatch', {'roundId': round.id}) }}" data-stopwatch-start{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
                             <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-play-fill me-1"></i>{{ 'competition.stopwatch.start'|trans }}
-                            </button>
+                            <input type="hidden" name="stay" value="1">
+                            <button type="submit" class="btn btn-primary" data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ 'competition.stopwatch.start'|trans }}</button>
+                            <button type="submit" class="btn btn-outline-secondary" data-stopwatch-when="stopped" {{ phase != 'stopped' ? 'hidden' }}>{{ 'competition.stopwatch.continue'|trans }}</button>
                         </form>
                     </div>
                     {% endif %}
@@ -115,59 +115,49 @@
                         <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" data-stopwatch-start{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="countdown" value="10">
-                            {# A start - green like Start and the control room's "Start in 10 s" #}
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-hourglass-split me-1"></i>{{ 'competition.stopwatch.start_in_10'|trans }}
-                            </button>
+                            <button type="submit" class="btn {{ online_timing ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'competition.stopwatch.start_in_10'|trans }}</button>
                         </form>
                     </div>
 
                     <div data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>
                         <form method="post" action="{{ path('cancel_round_start', {'roundId': round.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-outline-danger">
-                                <i class="bi bi-x-circle me-1"></i>{{ 'competition.stopwatch.cancel_start'|trans }}
-                            </button>
+                            <button type="submit" class="btn btn-outline-danger">{{ 'competition.stopwatch.cancel_start'|trans }}</button>
                         </form>
                     </div>
 
-                    <div data-stopwatch-when="running times_up" {{ phase != 'running' ? 'hidden' }}>
-                        <form method="post" action="{{ path('stop_round_stopwatch', {'roundId': round.id}) }}" onsubmit="return confirm('{{ 'competition.stopwatch.confirm_stop'|trans|e('js') }}')">
-                            <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-warning">
-                                <i class="bi bi-stop-fill me-1"></i>{{ 'competition.stopwatch.stop'|trans }}
-                            </button>
-                        </form>
-                    </div>
-
-                    {# Reset - back to not started, from anything that ran #}
                     <div data-stopwatch-when="running times_up stopped" {{ phase not in ['running', 'stopped'] ? 'hidden' }}>
-                        <form method="post" action="{{ path('reset_round_stopwatch', {'roundId': round.id}) }}" onsubmit="return confirm('{{ 'competition.stopwatch.confirm_reset'|trans|e('js') }}')">
+                        {% if all_in %}<a href="{{ path('results_desk', {roundId: round.id}|merge(back)) }}" class="btn btn-primary">{{ 'results_desk.title'|trans }}</a>
+                        {% else %}<a href="{{ enter }}" class="btn btn-primary" data-turbo="false" data-stopwatch-enter>{{ enter_label }}</a>{% endif %}
+                    </div>
+
+                    <a href="{{ path('round_stopwatch', {'roundId': round.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a>
+
+                    {# Far from the solid button: a wrong tap stops the clock of the whole hall - and it asks #}
+                    <div class="round-clock-stop" data-stopwatch-when="running times_up" {{ phase != 'running' ? 'hidden' }}>
+                        <form method="post" action="{{ path('stop_round_stopwatch', {'roundId': round.id}) }}" data-mng-confirm="{{ 'competition.stopwatch.confirm_stop'|trans }}" data-mng-confirm-text="{{ (online_timing ? 'competition.stopwatch.confirm_stop_online' : 'competition.stopwatch.confirm_stop_text')|trans }}" data-mng-confirm-danger>
                             <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-outline-danger">
-                                <i class="bi bi-arrow-counterclockwise me-1"></i>{{ 'competition.stopwatch.reset'|trans }}
-                            </button>
+                            <button type="submit" class="btn btn-outline-secondary">{{ 'competition.stopwatch.stop'|trans }}</button>
                         </form>
                     </div>
                 </div>
 
                 {# A start at a chosen moment - a wall time of the round's zone; the server says what is wrong with it #}
-                <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" class="mt-4" novalidate{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }} data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>
-                    <input type="hidden" name="_token" value="{{ csrf }}">
-                    <label for="round-stopwatch-start-at" class="form-label fw-semibold">{{ 'competition.stopwatch.start_at'|trans }}</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input type="text" id="round-stopwatch-start-at" name="at" class="form-control date-picker" style="max-width: 16rem;" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="round-stopwatch-start-at-help" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
-                        <button type="submit" class="btn btn-outline-primary">
-                            <i class="bi bi-alarm me-1"></i>{{ 'competition.stopwatch.schedule'|trans }}
-                        </button>
-                    </div>
-                    <div class="form-text" id="round-stopwatch-start-at-help">
-                        {{ 'competition.stopwatch.start_at_help'|trans({'%zone%': timezone_name(timezone, round.timezoneAssumed)}) }}
-                    </div>
-                </form>
-            </div>
-        </div>
+                <details class="mng-more round-clock-at" data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>
+                    <summary>{{ 'competition.stopwatch.start_at'|trans }}</summary>
+                    <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}" novalidate{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <label for="round-stopwatch-start-at" class="visually-hidden">{{ 'competition.stopwatch.start_at'|trans }}</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="text" id="round-stopwatch-start-at" name="at" class="form-control date-picker" style="max-width: 16rem;" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="round-stopwatch-start-at-help" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
+                            <button type="submit" class="btn btn-outline-primary">{{ 'competition.stopwatch.schedule'|trans }}</button>
+                        </div>
+                        <div class="form-text" id="round-stopwatch-start-at-help">
+                            {{ 'competition.stopwatch.start_at_help'|trans({'%zone%': timezone_name(timezone, round.timezoneAssumed)}) }}
+                        </div>
+                    </form>
+                </details>
+        </section>
 {# Spotlight on displays (competition toolkit v2 L2) - only for an event with displays (CompetitionDisplaysPresence, cached);
    written so the page is byte-identical without them #}{% if display_spotlight %}{{ include('competition_toolkit/_stopwatch_spotlight_card.html.twig') }}{% endif %}
-    </div>
 {% endblock %}

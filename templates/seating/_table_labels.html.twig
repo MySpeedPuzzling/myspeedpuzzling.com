@@ -9,11 +9,10 @@
 {% set guess_base = guess_style is null ? '' : first_label|slice(0, first_label|length - (guess_style == 'letter' ? 1 : 2)) %}
 {% set guess_seats = guess_style is null or current.count < 2 ? null : 1 + range(2, min(4, current.count))|filter(n => current.labelOf(n)|slice(0, guess_base|length) == guess_base and current.labelOf(n)|length == first_label|length)|length %}
 {% set same_kind = rounds|filter(other => other.roundId != round.id.toString and other.category == overview.category and not other.tableNumbersOff) %}
-<details class="card mb-4 seating-labels" data-seating-labels {{ app.request.query.has('labels') ? 'open' }}>
-    <summary class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2">
-        <i class="bi bi-grid-3x3 me-1" aria-hidden="true"></i>
-        <span class="fw-semibold">{{ 'seating.labels.title'|trans }}</span>
-        <span class="text-body-secondary small">
+<details class="mng-card mng-card--fold mng-more seating-labels" id="table-names" data-seating-labels {{ app.request.query.has('labels') ? 'open' }}>
+    <summary>
+        {{ 'seating.labels.title'|trans }}
+        <span class="mng-more-now">
             {% if current is null %}
                 {{ 'seating.labels.summary_numbers'|trans }}
             {% else %}
@@ -21,7 +20,7 @@
             {% endif %}
         </span>
     </summary>
-    <div class="card-body"
+    <div class="seating-labels-body"
          data-controller="table-labels-editor"
          data-table-labels-editor-url-value="{{ path('official_results_table_labels', {roundId: round.id}) }}"
          data-table-labels-editor-csrf-token-value="{{ csrf_token(csrf_token_id) }}"
@@ -51,27 +50,27 @@
              reason_seat_style: 'seating.labels.reason.seat_style'|trans,
          }|json_encode }}"
     >
-        <p class="text-body-secondary small">{{ 'seating.labels.intro'|trans }}</p>
+        <p class="mng-card-sub mb-3">{{ 'seating.labels.intro'|trans }}</p>
 
         <form class="seating-labels-generator" novalidate data-action="submit->table-labels-editor#fill">
             <h3 class="h6">{{ 'seating.labels.generator'|trans }}</h3>
             <div class="row g-2 align-items-end">
                 <div class="col-6 col-md-2">
-                    <label class="form-label small mb-1" for="labels-letters-{{ round.id }}">{{ 'seating.labels.letters'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-letters-{{ round.id }}">{{ 'seating.labels.letters'|trans }}</label>
                     <input type="text" class="form-control" id="labels-letters-{{ round.id }}" value="A-H" autocomplete="off" autocapitalize="characters" data-table-labels-editor-target="letters">
                 </div>
                 <div class="col-6 col-md-2">
-                    <label class="form-label small mb-1" for="labels-numbers-{{ round.id }}">{{ 'seating.labels.numbers'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-numbers-{{ round.id }}">{{ 'seating.labels.numbers'|trans }}</label>
                     <input type="text" class="form-control" id="labels-numbers-{{ round.id }}" value="1-22" autocomplete="off" inputmode="text" data-table-labels-editor-target="numbers">
                 </div>
                 <div class="col-6 col-md-2">
-                    <label class="form-label small mb-1" for="labels-seats-{{ round.id }}">{{ 'seating.labels.seats'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-seats-{{ round.id }}">{{ 'seating.labels.seats'|trans }}</label>
                     <select class="form-select" id="labels-seats-{{ round.id }}" data-table-labels-editor-target="seats">
                         {% for seats in 1..4 %}<option value="{{ seats }}"{{ guess_seats == seats ? ' selected' }}>{{ seats }}</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-6 col-md-3">
-                    <label class="form-label small mb-1" for="labels-style-{{ round.id }}">{{ 'seating.labels.seat_style'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-style-{{ round.id }}">{{ 'seating.labels.seat_style'|trans }}</label>
                     <select class="form-select" id="labels-style-{{ round.id }}" data-table-labels-editor-target="seatStyle">
                         <option value="side"{{ guess_style == 'side' ? ' selected' }}>{{ 'seating.labels.style_side'|trans }}</option>
                         <option value="letter"{{ guess_style == 'letter' ? ' selected' }}>{{ 'seating.labels.style_letter'|trans }}</option>
@@ -79,14 +78,14 @@
                     </select>
                 </div>
                 <div class="col-12 col-md-3">
-                    <label class="form-label small mb-1" for="labels-order-{{ round.id }}">{{ 'seating.labels.order'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-order-{{ round.id }}">{{ 'seating.labels.order'|trans }}</label>
                     <select class="form-select" id="labels-order-{{ round.id }}" data-table-labels-editor-target="order">
                         <option value="letters">{{ 'seating.labels.order_letters'|trans }}</option>
                         <option value="numbers">{{ 'seating.labels.order_numbers'|trans }}</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-6">
-                    <label class="form-label small mb-1" for="labels-skip-{{ round.id }}">{{ 'seating.labels.skip'|trans }}</label>
+                    <label class="form-label mb-1" for="labels-skip-{{ round.id }}">{{ 'seating.labels.skip'|trans }}</label>
                     <input type="text" class="form-control" id="labels-skip-{{ round.id }}" placeholder="{{ 'seating.labels.skip_placeholder'|trans }}" autocomplete="off" autocapitalize="characters" data-table-labels-editor-target="skip">
                 </div>
                 <div class="col-12 col-md-6">

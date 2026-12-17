@@ -12,9 +12,11 @@ use SpeedPuzzling\Web\Exceptions\CompetitionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotConvertible;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\EventCollectionRepository;
 use SpeedPuzzling\Web\Repository\EventUrlRedirectRepository;
 use SpeedPuzzling\Web\Repository\FollowedCompetitionRepository;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
+use SpeedPuzzling\Web\Value\EventCollectionHome;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\SeriesConversionBlocker;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -42,6 +44,7 @@ readonly final class ConvertCompetitionToSeriesHandler
         private SluggerInterface $slugger,
         private EventUrlRedirectRepository $eventUrlRedirectRepository,
         private EventUrlRedirects $eventUrlRedirects,
+        private EventCollectionRepository $eventCollectionRepository,
     ) {
     }
 
@@ -108,6 +111,11 @@ readonly final class ConvertCompetitionToSeriesHandler
         // An edition is followed through its series - the event's followers follow the new series
         foreach ($this->followedCompetitionRepository->listForCompetition($competition) as $followed) {
             $followed->moveToSeries($series);
+        }
+
+        if ($message->keepAsEdition === false) {
+            // The puzzles people bring stay - as an edition the event keeps its own, gone it hands them to the series
+            $this->eventCollectionRepository->findByHome(EventCollectionHome::competition($competition->id->toString()))?->moveToSeries($series);
         }
 
         $this->entityManager->flush();

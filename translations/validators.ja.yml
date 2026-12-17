@@ -89,3 +89,7 @@ competition_standing:
 
 competitor_page:
     needs_pages: "参加者の公開ページが必要です。そちらもオンにしてください。"
+
+event_collection:
+    who_can_add_required: "パズルを追加できる人を選んでください。"
+    who_can_see_required: "リストを見られる人を選んでください。"

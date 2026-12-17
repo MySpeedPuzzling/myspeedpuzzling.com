@@ -1,0 +1,16 @@
+{#
+    Who brings a puzzle to the event: `bringers` (list<EventCollectionBringer>), `max` (null = all of them). A masked one
+    (a private profile outside the list of participants) is a "Secret puzzler" - nothing of them is in the markup.
+#}
+{% set max = max|default(null) %}
+{% set shown = max is not null and bringers|length > max + 1 ? bringers|slice(0, max) : bringers %}
+<p class="ec-bringers"><i class="bi {{ bringers|length > 1 ? 'bi-people' : 'bi-person' }}" aria-hidden="true"></i><span><span class="visually-hidden">{{ 'event_collection.brought_by'|trans }} </span>
+    {%- for bringer in shown -%}
+        {%- if bringer.isMine -%}<strong>{{ 'event_collection.you'|trans }}</strong>
+        {%- elseif bringer.isMasked -%}<span data-masked-bringer>{{ 'secret_puzzler_name'|trans }}</span>
+        {%- else -%}<a href="{{ path('player_profile', {playerId: bringer.playerId}) }}">{{ player_display_name(bringer.playerName, bringer.playerCode) }}</a>
+        {%- endif -%}
+        {%- if not loop.last %}, {% endif -%}
+    {%- endfor -%}
+    {%- if bringers|length > shown|length %} <span class="text-nowrap">+{{ bringers|length - shown|length }}</span>{% endif -%}
+</span></p>

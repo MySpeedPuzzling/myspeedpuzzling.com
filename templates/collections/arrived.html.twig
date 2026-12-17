@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{# "It arrived" as a page (a link opened in a new tab, no JavaScript) - see _arrived_form.html.twig #}
+
+{% block title %}{{ 'collections.arrived.title'|trans }} - {{ puzzle_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="web-back mb-2">
+    <a href="{{ back_url }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
+        <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ list_name }}
+    </a>
+</div>
+
+<div class="mx-auto" style="max-width: 640px;">
+    <h1 class="h3 mb-3">{{ 'collections.arrived.title'|trans }}</h1>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {{ include('collections/_arrived_form.html.twig', {in_modal: false}) }}
+        </div>
+    </div>
+</div>
+{% endblock %}

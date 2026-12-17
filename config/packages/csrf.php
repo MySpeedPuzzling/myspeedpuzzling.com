@@ -137,6 +137,9 @@ return App::config([
                 // Hidden results (docs/features/hidden-results.md §6): Show now / Change time / Delete / "not a first try"
                 // on the owner's profile, a page the apps keep and refresh
                 'hidden_results',
+                // Puzzles people bring to an event (docs/features/collections/event-collections.md): adding and removing on
+                // the adding page, which stays open while it is searched, and Remove on the list
+                'event_collection',
             ],
         ],
     ],

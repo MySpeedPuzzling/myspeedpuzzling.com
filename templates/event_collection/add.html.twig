@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Adding puzzles to what people bring (AddToEventCollectionController, docs/features/collections/event-collections.md):
+    type or scan, one tap adds. With an empty field the player's own puzzles there. Somebody who is not going yet, where
+    attendees add, gets "I'm going" first. Variables: collection, search, results (list<PuzzleOverview>), own
+    (list<OwnEventPuzzle>), own_entries (puzzle id => entry id), limit, is_private.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set event_name = collection.home.displayName %}
+{% set event_url = collection.home.routeName ? path(collection.home.routeName, collection.home.routeParameters) : path('events') %}
+{% set list_url = path('event_collection', {collectionId: collection.collectionId}) %}
+
+{% block title %}{{ 'event_collection.add.title'|trans }} - {{ event_name }}{% endblock %}
+{% block native_title %}{{ 'event_collection.add.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="ec-page ec-add-page">
+        {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans}) }}
+        <h1 class="ep-title">{{ 'event_collection.add.title'|trans }}</h1>
+        <p class="ep-lead mb-3"><a href="{{ event_url }}">{{ event_name }}</a></p>
+
+        {% if not collection.canAdd %}
+            <div class="ec-panel" data-event-collection-join>
+                <h2 class="ec-panel-title">{{ 'event_collection.add.join_title'|trans }}</h2>
+                <p>{{ 'event_collection.add.join_text'|trans }}</p>
+                <a class="btn btn-primary" href="{{ event_url }}{{ collection.seriesId is null ? '#taking-part' }}">{{ 'event_collection.add.join_button'|trans }}</a>
+            </div>
+        {% else %}
+            {% if is_private %}{{ include('event_collection/_private_note.html.twig', {collection: collection}, with_context: false) }}{% endif %}
+            <div data-controller="barcode-scanner event-puzzle-search" data-action="barcode-scanner:scanned->event-puzzle-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'event_puzzles'}, with_context = false) }}>
+                <form method="get" action="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="event-puzzles-results">
+                    <label class="ec-search-field">
+                        <span class="visually-hidden">{{ 'event_collection.add.search'|trans }}</span>
+                        <i class="ci-search" aria-hidden="true"></i>
+                        <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="{{ 'event_collection.add.search'|trans }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="200"
+                               data-event-puzzle-search-target="input" data-barcode-scanner-target="input" data-action="input->event-puzzle-search#typed">
+                    </label>
+                    <button type="button" class="btn btn-outline-primary ec-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}"><i class="bi-upc-scan" aria-hidden="true"></i></button>
+                    <noscript><button type="submit" class="btn btn-primary">{{ 'event_collection.add.search_button'|trans }}</button></noscript>
+                </form>
+                {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-3'}, with_context: false) }}
+            </div>
+
+            <div class="ec-add-bar">
+                <span id="event-puzzles-mine" role="status">{{ 'event_collection.add.mine'|trans({'%count%': own|length}) }}</span>
+                <a href="{{ path('system_collection_detail', {playerId: collection.viewerId, event_collection: collection.collectionId, return: path('event_collection_add', {collectionId: collection.collectionId}), return_title: 'event_collection.add.title'|trans}) }}"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ 'event_collection.add.from_collection'|trans }}</a>
+            </div>
+
+            <turbo-frame id="event-puzzles-results" class="ec-results">
+                {% if search %}
+                    {% if results is empty %}
+                        <p class="ec-empty">{{ 'event_collection.add.nothing'|trans({'%query%': search}) }}</p>
+                    {% else %}
+                        <ul class="ec-rows">
+                            {% for puzzle in results %}
+                                {{ include('event_collection/_row.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle.puzzleId, puzzle_name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage, image_ratio: puzzle.puzzleImageRatio, position: loop.index, entry_id: own_entries[puzzle.puzzleId|lower] ?? null, search: search}, with_context: false) }}
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                {% elseif own is empty %}
+                    <p class="ec-empty">{{ 'event_collection.add.start'|trans }}</p>
+                {% else %}
+                    <ul class="ec-rows">
+                        {% for puzzle in own %}
+                            {{ include('event_collection/_row.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle.puzzleId, puzzle_name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.image, image_ratio: puzzle.imageRatio, position: loop.index, entry_id: puzzle.entryId, search: ''}, with_context: false) }}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </turbo-frame>
+        {% endif %}
+    </div>
+{% endblock %}

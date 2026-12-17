@@ -94,7 +94,9 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    `puzzles`, round-formats.md "Per-puzzle results of `pick` rounds"): the card shows a chip per round puzzle between the name and
    the time - its label always, the name and picture only once the puzzle is out (`hidden: false`; a name that came for
    a hidden slot anyway is not shown, a lock instead). The known choice (the server's, this device's waiting or refused
-   one) is preselected, else the league's planned puzzle, said as "(planned)" in the question (`../leagues/puzzle-plan.md`). One of N: a tap picks (again: none); K of N: taps in solving order (order badges), tap again
+   one) is preselected, else the league's planned puzzle, said as "(planned)" in the question (`../leagues/puzzle-plan.md`). An entry with a planned puzzle
+   shows one line - the letter, the full name and "Change" (all the puzzles, folded again after a choice) - also over a saved
+   result (then the puzzle saved); on the confirm step the line stands above the time. Nothing planned = all the puzzles. One of N: a tap picks (again: none - but with a planned puzzle a tap on the chosen one keeps it and folds the line); K of N: taps in solving order (order badges), tap again
    removes, a tap when K are chosen replaces the last. Save sends the result **and** the record that fits it as one
    outbox group (`enqueueGroup()`, A rule 7 - never split): finished = all K done (the desk's earlier splits kept when
    they still fit); Didn't finish = a row per chosen puzzle, finished or not (by default only the last chosen is not;
@@ -181,8 +183,8 @@ player; an edition is a competition - series owners and maintainers stay full or
   (`OfficialResultsSubscription::forRound($roundId, organiser: false)`): an update has no viewer, so it withholds
   every private player, and the live entry keeps what its own state showed of them (`keepWithheldPlayers()` in
   `official_results_live.js`). Organisers see every code as recorded. `RefereePrivatePlayersTest`.
-- **Referees page** (`competition_referees`, linked from the event/edition edit page and - through
-  `official_results/_referees_link.html.twig` - from the results overview): the referees with who added them and
+- **Referees page** (`competition_referees`, linked from the event's tab "More" and from the
+  ⋯ menu of its Results page): the referees with who added them and
   when, "Add referees" (the maintainers' player picker, `player_search_autocomplete`, up to 10 at once;
   `AddCompetitionReferee` answers `added` / `already_referee` / `organiser` (an organiser is never stored - they can
   enter results anyway) / `unknown_player` / `limit_reached` (200 per competition), shown as flashes), Remove
@@ -197,8 +199,10 @@ player; an edition is a competition - series owners and maintainers stay full or
   the day ("16 Nov 10:42") when it was not today there; "No results yet" when they changed none. A result changed later
   by somebody else counts for them; a cleared one counts nothing but moves "last". Below 768 px the column folds into
   the player cell. Per-save counts would need a player on `round_result_change_receipt` (v3).
-- Referees do not see the event under "My events" - they open the link they were given (the "My events" cards are
-  organiser cards with edit/delete; see docs/TODO.md).
+- **"You referee"** (2026-12-17, `events/_refereed.html.twig`): the first card of "You organize", also for somebody who organises
+  nothing - the account menu shows the entry then. Published events of others until the day after their last one
+  (`RefereedCompetitions`, drafts and rejected events never), on its day one row per round of today with "Enter times"; never
+  a link to an organiser's page.
 - A referee's account deletion removes the row (FK cascade); the organiser who added them going leaves `added_by` empty.
 
 ## Time proposals (competition toolkit C9, `assets/live_entry_proposals.js`)

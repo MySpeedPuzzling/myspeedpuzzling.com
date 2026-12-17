@@ -55,6 +55,14 @@ final class LeagueNightsNowTest extends TestCase
             'early' => [0, LeagueNightState::Entered],
             'late' => [0, LeagueNightState::Upcoming],
         ], 'late', 'early', 0, 1];
+        yield 'published with a time missing today: the missing time, before an older night' => [[
+            'old' => [-7, LeagueNightState::ToEnter],
+            'playing' => [0, LeagueNightState::Incomplete],
+        ], 'playing', null, 1, 0];
+        yield 'an older one published with a time missing waits behind what nobody sees yet' => [[
+            'incomplete' => [-7, LeagueNightState::Incomplete],
+            'old' => [-6, LeagueNightState::ToEnter],
+        ], 'old', null, 2, 0];
         yield 'nothing waits' => [['later' => [7, LeagueNightState::Upcoming]], null, 'later', 0, 0];
         yield 'a night of somebody else is never the one' => [['theirs' => [0, null]], null, 'theirs', 0, 0];
     }

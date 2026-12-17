@@ -24,6 +24,8 @@ readonly final class CollectionSelection
         // The collection the page shows, null = the system collection
         public null|string $collectionId,
         public string $collectionName,
+        // Null = the system collection
+        public null|CollectionType $type,
     ) {
     }
 
@@ -41,16 +43,24 @@ readonly final class CollectionSelection
         $puzzleIds = PuzzleSelection::fromRequest($request)->puzzleIds;
 
         if ($collectionId === Collection::SYSTEM_ID) {
-            return new self($puzzleIds, null, $systemCollectionName);
+            return new self($puzzleIds, null, $systemCollectionName, null);
         }
 
         foreach ($playerCollections as $collection) {
             if ($collection->collectionId === $collectionId) {
-                return new self($puzzleIds, $collectionId, $collection->name);
+                return new self($puzzleIds, $collectionId, $collection->name, $collection->type);
             }
         }
 
         return null;
+    }
+
+    /**
+     * Does the page list the player's own puzzles (OwnedCollectionItem)? Only those can be lent or get shelf labels.
+     */
+    public function countsAsOwned(): bool
+    {
+        return OwnedCollectionItem::in($this->type);
     }
 
     public function routeCollectionId(): string

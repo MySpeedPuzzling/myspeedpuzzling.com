@@ -878,6 +878,7 @@ export class PeopleView {
                 </div>
                 <select class="form-select form-select-sm sheet-people-round" data-people-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                 <div class="sheet-people-filters" role="group" aria-label="${escapeHtml(this.say('filters_label'))}" data-people-filters></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary sheet-people-add" data-people-add><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.say('add_people'))}</button>
                 <div class="dropdown sheet-people-columns">
                     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true">
                         <i class="bi bi-layout-three-columns" aria-hidden="true"></i> ${escapeHtml(this.say('columns_button'))}
@@ -892,6 +893,14 @@ export class PeopleView {
     wireChrome() {
         this.listen(this.searchInput, 'input', () => {
             this.setFilter(this.filter, { query: this.searchInput.value, announce: 'later' });
+        });
+        // To the empty row at the end of the list - where a name is typed or a list pasted
+        this.listen(this.host.querySelector('[data-people-add]'), 'click', () => {
+            if (!this.grid.rows.includes(NEW_ROW)) {
+                this.setFilter('all', { query: '', roundFilter: '' });
+            }
+
+            this.grid.focusCell(NEW_ROW, 'name');
         });
         this.listen(this.roundSelect, 'change', () => {
             this.setFilter(this.filter, { roundFilter: this.roundSelect.value });

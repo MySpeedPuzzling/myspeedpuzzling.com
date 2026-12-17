@@ -22,7 +22,7 @@
     <div class="mng-row-main">
         <div class="mng-row-title">
             <span class="mng-round-name" data-round-badge style="--round-color: {{ round.color }}">{{ round.name }}</span>
-            {% if item.today and state != 'published' %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
+            {% if item.today and state not in ['published', 'incomplete'] %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
         </div>
         <ul class="mng-facts mng-facts--small">
             {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }}{% if show_zone %} <span data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}</li>{% endif %}

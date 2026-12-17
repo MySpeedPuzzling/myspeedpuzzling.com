@@ -89,3 +89,7 @@ competition_standing:
 
 competitor_page:
     needs_pages: "Cela ne fonctionne qu'avec les pages publiques des participants. Activez-les aussi."
+
+event_collection:
+    who_can_add_required: "Choisissez qui peut ajouter des puzzles."
+    who_can_see_required: "Choisissez qui peut voir la liste."

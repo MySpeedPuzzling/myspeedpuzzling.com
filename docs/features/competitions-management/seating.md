@@ -35,9 +35,8 @@ desk, the round's state is fetched once a minute while the tab is shown, the las
 A state answer overtaken by a newer one, or older than entries merged while it was on its way, is dropped (and asked for
 again), so a slow GET never undoes newer numbers.
 
-Around it the page sits like the results desk and the live entry: breadcrumb Events › event › Results overview › round ›
-Seating, the round's tools (Live entry, Results desk - `official_results/_round_tool_links.html.twig`) and a round switch
-to the other rounds' seating.
+Around it the page sits in the event's frame like the Results desk (`organizer-pages.md` "The event day"): the round's head with its ⋯
+menu and the other rounds of the day, then the search first. Print is the solid button once everybody has a table.
 
 - **Readiness**: "Tables: 180 / 200 assigned - recommended before the round starts" ("Every entry has a table." when
   done) - by the one rule below; a round under way or over shows no line here either.

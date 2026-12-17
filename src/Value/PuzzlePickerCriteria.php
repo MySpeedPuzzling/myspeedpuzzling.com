@@ -45,6 +45,10 @@ use Symfony\Component\HttpFoundation\Request;
  * Who's solving (`solving`, docs/features/pair-team-predictions/README.md D4): `solo` or one of the viewer's line-ups
  * (a team id) - the cards' predictions are that line-up's; absent = the viewer's "Estimates for". Members with
  * predictions only; the controller resolves the id against the viewer's own line-ups (an unknown one = solo).
+ *
+ * Puzzles people bring to an event (`event_collection`, docs/features/collections/event-collections.md): the list to pick
+ * from - for everybody who may see it, a guest too (the controller asks EventCollectionAccess). It is the whole pool, so
+ * the shelf, the player's collections and lent-out puzzles say nothing then.
  */
 final readonly class PuzzlePickerCriteria
 {
@@ -125,6 +129,7 @@ final readonly class PuzzlePickerCriteria
         public bool $insightsAllowed,
         public bool $predictionsAllowed,
         public null|string $solving = null,
+        public null|string $eventCollectionId = null,
     ) {
         $this->solved = self::solvedShapeOf($solvedMin, $solvedMax);
     }
@@ -174,6 +179,7 @@ final readonly class PuzzlePickerCriteria
             insightsAllowed: $insightsAllowed,
             predictionsAllowed: $predictionsAllowed,
             solving: self::stringInput($query['solving'] ?? null),
+            eventCollectionId: self::stringInput($query['event_collection'] ?? null),
         );
     }
 
@@ -211,6 +217,7 @@ final readonly class PuzzlePickerCriteria
         bool $insightsAllowed = false,
         bool $predictionsAllowed = false,
         null|string $solving = null,
+        null|string $eventCollectionId = null,
     ): self {
         $defaultSource = self::defaultSourceFor($isAuthenticated);
         $sourceValue = $source !== null ? PuzzlePickerSource::tryFrom($source) ?? $defaultSource : $defaultSource;
@@ -284,6 +291,15 @@ final readonly class PuzzlePickerCriteria
             $sourceValue = PuzzlePickerSource::Mine;
         }
 
+        $eventCollectionId = $eventCollectionId !== null && Uuid::isValid($eventCollectionId) ? strtolower($eventCollectionId) : null;
+
+        // What people bring is the pool - whose shelf a puzzle is on does not matter there
+        if ($eventCollectionId !== null) {
+            $sourceValue = PuzzlePickerSource::Any;
+            $collectionIdsValue = [];
+            $includeLentOut = false;
+        }
+
         return new self(
             source: $sourceValue,
             solvedMin: $solvedMinValue,
@@ -309,6 +325,7 @@ final readonly class PuzzlePickerCriteria
             insightsAllowed: $insightsAllowed,
             predictionsAllowed: $predictionsAllowed,
             solving: $solving,
+            eventCollectionId: $eventCollectionId,
         );
     }
 
@@ -327,7 +344,8 @@ final readonly class PuzzlePickerCriteria
 
     public function isDefault(): bool
     {
-        return $this->source === $this->defaultSource()
+        return $this->eventCollectionId === null
+            && $this->source === $this->defaultSource()
             && $this->solvedMin === 0
             && $this->solvedMax === null
             && $this->sinceAmount === null
@@ -454,7 +472,9 @@ final readonly class PuzzlePickerCriteria
     {
         $parameters = [];
 
-        if ($this->source !== $this->defaultSource()) {
+        if ($this->eventCollectionId !== null) {
+            $parameters['event_collection'] = $this->eventCollectionId;
+        } elseif ($this->source !== $this->defaultSource()) {
             $parameters['source'] = $this->source->value;
         }
 
@@ -556,8 +576,18 @@ final readonly class PuzzlePickerCriteria
     {
         $filters = [];
 
+        // What people bring to an event replaces the shelf chip - it is the pool
+        if ($this->eventCollectionId !== null) {
+            $filters[] = new PuzzlePickerActiveFilter(
+                key: 'event_collection',
+                type: 'event_collection',
+                translationKey: 'puzzle_picker.chips.event_collection',
+                translationParameters: [],
+                queryParametersWithoutThis: $this->with(clearEventCollection: true)->toQueryParams(),
+                value: $this->eventCollectionId,
+            );
         // Specific collections replace the shelf chip - they are the shelf
-        if ($this->collectionIds !== []) {
+        } elseif ($this->collectionIds !== []) {
             foreach ($this->collectionIds as $collectionId) {
                 $filters[] = new PuzzlePickerActiveFilter(
                     key: 'collection:' . $collectionId,
@@ -811,6 +841,7 @@ final readonly class PuzzlePickerCriteria
         bool $replaceSeed = false,
         null|string $solving = null,
         bool $replaceSolving = false,
+        bool $clearEventCollection = false,
     ): self {
         return new self(
             source: $source ?? $this->source,
@@ -837,6 +868,7 @@ final readonly class PuzzlePickerCriteria
             insightsAllowed: $this->insightsAllowed,
             predictionsAllowed: $this->predictionsAllowed,
             solving: $replaceSolving ? $solving : $this->solving,
+            eventCollectionId: $clearEventCollection ? null : $this->eventCollectionId,
         );
     }
 

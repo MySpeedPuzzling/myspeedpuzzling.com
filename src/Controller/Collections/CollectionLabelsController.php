@@ -83,6 +83,11 @@ final class CollectionLabelsController extends AbstractController
             throw new CollectionNotFound();
         }
 
+        // Shelf labels are for puzzles the player has (CollectionType) - the page of another list has no link here
+        if ($selection->countsAsOwned() === false) {
+            throw $this->createNotFoundException();
+        }
+
         $items = $this->getCollectionItems->byCollectionAndPlayer($selection->collectionId, $player->playerId);
 
         if ($posted) {

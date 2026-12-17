@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollections;
 use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
 use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
+use SpeedPuzzling\Web\Query\GetExportableEventPuzzles;
 use SpeedPuzzling\Web\Query\GetExportableComments;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleQa;
 use SpeedPuzzling\Web\Query\GetExportableReactions;
@@ -29,6 +30,7 @@ use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableEventPhoto;
+use SpeedPuzzling\Web\Results\Export\ExportableEventPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableComment;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzleQaEntry;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzleQaHelpful;
@@ -97,6 +99,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableSoldSwapped $getExportableSoldSwapped,
         private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
         private GetExportableEventPhotos $getExportableEventPhotos,
+        private GetExportableEventPuzzles $getExportableEventPuzzles,
         private GetExportableReactions $getExportableReactions,
         private GetExportableComments $getExportableComments,
         private GetExportablePuzzleQa $getExportablePuzzleQa,
@@ -138,6 +141,7 @@ readonly final class PuzzleLibraryExportBuilder
         $soldSwapped = $this->getExportableSoldSwapped->byPlayerId($playerId);
         $previouslyOwned = $this->getExportablePreviouslyOwned->byPlayerId($playerId);
         $eventPhotos = $this->getExportableEventPhotos->byPlayerId($playerId);
+        $eventPuzzles = $this->getExportableEventPuzzles->byPlayerId($playerId);
         $reactions = $this->getExportableReactions->byPlayerId($playerId);
         $comments = $this->getExportableComments->byPlayerId($playerId);
         $puzzleQa = $this->getExportablePuzzleQa->entriesOf($playerId);
@@ -145,7 +149,7 @@ readonly final class PuzzleLibraryExportBuilder
         $hiddenResults = $this->getHiddenResults->exportableOf($playerId);
 
         $puzzleIds = [];
-        foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
+        foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned, $eventPuzzles] as $items) {
             foreach ($items as $item) {
                 if ($item->puzzle !== null) {
                     $puzzleIds[$item->puzzle->puzzleId] = $item->puzzle->puzzleId;
@@ -261,6 +265,15 @@ readonly final class PuzzleLibraryExportBuilder
                 rows: array_map(
                     static fn (ExportableEventPhoto $photo): array => $photo->toColumns(),
                     $eventPhotos,
+                ),
+            ),
+            new ExportSection(
+                name: 'event_puzzles',
+                description: 'Puzzles you added to what people bring to an event (docs/features/collections/event-collections.md). Without an event_id the list is the whole series\'.',
+                columns: [...ExportableEventPuzzle::COLUMNS, ...self::PUZZLE_COLUMNS],
+                rows: array_map(
+                    static fn (ExportableEventPuzzle $item): array => [...$item->toColumns(), ...$puzzleColumns($item->puzzle)],
+                    $eventPuzzles,
                 ),
             ),
             new ExportSection(

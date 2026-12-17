@@ -1,16 +1,339 @@
-// Results desk (docs/features/competitions-management/results-desk.md): editable cells look editable, the qualified
-// checkbox is a 44 px target on a tablet, the inline editors keep their width while the organiser types
+// Results desk (docs/features/competitions-management/results-desk.md) in the organiser pages' look (_organizer.scss):
+// whether the results are public, then the entries - columns from 992 px, below it a row of its own lines each
+.results-desk-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+
+  .mng-progress {
+    min-width: min(16rem, 100%);
+    font-size: .9375rem;
+  }
+}
+
+.results-desk-state-main {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: .5rem;
+  justify-items: start;
+  min-width: 0;
+
+  > [hidden],
+  > :empty {
+    display: none !important;
+  }
+}
+
+.results-desk-since {
+  margin-left: .375rem;
+  color: $gray-700;
+  font-size: .9375rem;
+}
+
+.results-desk-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+
+  .btn-primary {
+    order: 1;
+  }
+
+  // Side by side on a phone, the solid one first; one under the other where a language is longer
+  @include media-breakpoint-down(sm) {
+    flex: 1 1 100%;
+
+    .btn {
+      flex: 1 1 auto;
+      padding-inline: .75rem;
+    }
+
+    .btn-primary {
+      order: -1;
+    }
+
+    .mng-quiet {
+      order: 1;
+      margin-inline: auto;
+    }
+  }
+}
+
+// On a phone the list is what the page is for: the state takes one line
+@include media-breakpoint-down(md) {
+  .results-desk {
+    .mng-round-head {
+      margin: .75rem 0 .875rem;
+    }
+
+    .mng-toolbar {
+      padding: .625rem .75rem;
+    }
+  }
+
+  .results-desk-state {
+    gap: .625rem;
+    margin-bottom: .875rem;
+    padding: .75rem .875rem;
+
+    .mng-progress {
+      flex: 1 1 8rem;
+      min-width: 0;
+    }
+  }
+
+  .results-desk-state-main {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: .375rem .75rem;
+    align-items: center;
+  }
+}
+
+// "Everything is saved" is the rule: on a phone a tick says it, anything else comes with its words
+.results-desk-sync.mng-pill--ok > span {
+  @include media-breakpoint-down(md) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+// What stands under the words of a cell one can edit - under the words, not under the 44 px around them
+.results-desk-edit {
+  text-decoration: underline dashed $gray-500;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .25em;
+
+  &.is-empty {
+    color: $gray-700;
+    font-weight: 500;
+  }
+}
+
+.results-desk-editor-round {
+  margin: 0 0 .375rem;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.results-desk-saved {
+  margin: 0 0 .375rem;
+  color: $gray-900;
+  font-size: .9375rem;
+  font-weight: 600;
+
+  > span {
+    color: $gray-700;
+    font-size: .8125rem;
+    font-weight: 400;
+  }
+}
+
+// It deletes: quiet, last, away from "Save"
+.results-desk-clear {
+  margin: .75rem 0 0 -.625rem;
+}
+
+// Enter the missing times or publish without them: on a phone the two stand side by side, the × closes the question
+.results-desk .modal-footer:has([data-results-desk-target='publishEnter']:not([hidden])) {
+  @include media-breakpoint-down(sm) {
+    > [data-bs-dismiss] {
+      display: none;
+    }
+
+    > .btn {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+.results-desk-missing {
+  margin-bottom: 1rem;
+  padding: .75rem .875rem;
+  border-radius: .625rem;
+  background: #fff3dc;
+  color: $gray-900;
+  line-height: 1.5;
+
+  > strong {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.results-desk-filter {
+  flex: 0 1 auto;
+  width: auto;
+
+  @include media-breakpoint-down(md) {
+    flex: 1 1 7.5rem;
+    min-width: 0;
+  }
+}
+
+// The divisions: a line of their own under the search
+.results-desk-list [data-results-desk-target='divisionFilter'] {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+.results-desk-list-aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.results-desk-name {
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+
+.results-desk-people {
+  color: $gray-700;
+  font-size: .875rem;
+  overflow-wrap: break-word;
+}
+
+.results-desk-no-puzzle {
+  color: #7a4b00;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.results-desk-partner {
+  color: #7a4b00;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.results-desk-code {
+  color: $gray-700;
+  white-space: nowrap;
+}
+
+.results-desk-entered {
+  margin-top: .125rem;
+  color: $gray-700;
+  font-size: .8125rem;
+
+  @include media-breakpoint-up(xl) {
+    display: none;
+  }
+}
+
 .results-desk-table {
-  .results-desk-cell {
+  width: 100%;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: .5rem .625rem;
+    border-top: 1px solid $gray-300;
+    vertical-align: middle;
+
+    &:first-child {
+      padding-left: 1.25rem;
+    }
+
+    &:last-child {
+      padding-right: 1.25rem;
+    }
+  }
+
+  th {
+    border-top: 0;
+    color: $gray-700;
+    font-size: .8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .is-rank {
+    width: 3.5rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .is-entered {
+    color: $gray-700;
+    font-size: .8125rem;
+  }
+
+  .is-qualified {
+    text-align: center;
+  }
+
+  .is-menu {
+    width: 1%;
+    padding-left: 0;
+
+    .mng-menu > summary {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .mng-menu > summary:hover,
+    .mng-menu[open] > summary {
+      border-color: $gray-400;
+      background: $white;
+    }
+  }
+
+  .is-table .results-desk-cell,
+  .results-desk-result {
+    margin-left: -.375rem;
+  }
+
+  .is-table .results-desk-cell {
+    font-weight: 400;
+  }
+
+  .results-desk-result {
+    font-size: 1rem;
+    font-weight: 600;
+
+    > .text-body-secondary {
+      font-size: .875rem;
+      font-weight: 400;
+    }
+  }
+
+  tr.is-marked {
+    background: rgba($success, .09);
+  }
+
+  // A column nobody has anything in (results_desk_controller.js renderColumns)
+  &.no-tables .is-table,
+  &.no-entered .is-entered {
+    display: none;
+  }
+
+  .results-desk-cell.btn {
+    justify-content: flex-start;
     min-height: 2rem;
     padding: .125rem .375rem;
-    border-bottom: 1px dashed $gray-400;
-    border-radius: 0;
+    border-radius: .375rem;
 
     &:hover,
     &:focus-visible {
       background-color: $gray-100;
-      border-bottom-style: solid;
+
+      .results-desk-edit {
+        text-decoration-style: solid;
+      }
     }
 
     // A tablet at the desk: 44 px targets
@@ -20,6 +343,10 @@
   }
 
   .results-desk-check {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    justify-content: center;
     min-width: 2.75rem;
     min-height: 2.75rem;
     cursor: pointer;
@@ -38,31 +365,299 @@
   .results-desk-input-table {
     width: 5rem;
   }
+
+  .results-desk-input[data-row-at] {
+    width: 10.5rem;
+  }
+
+  .results-desk-editor .form-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  // Columns of a set width: they stand still while an editor opens in one
+  @include media-breakpoint-up(lg) {
+    table-layout: fixed;
+
+    .results-desk-phone {
+      display: none;
+    }
+
+    &:not(.no-divisions) .is-rank {
+      width: 8.5rem;
+    }
+
+    .is-table {
+      width: 4.75rem;
+    }
+
+    // What is in it, and room for the editor once one is open: the names get the rest (never under 14rem)
+    .is-result {
+      width: 12rem;
+    }
+
+    &:has(tr[data-editing='true'] .is-result form) .is-result {
+      width: 20rem;
+    }
+
+    .is-qualified {
+      width: 6.75rem;
+    }
+
+    .is-menu {
+      width: 4rem;
+    }
+
+    // A table number's editor floats over its narrow column, its messages ("Table 5 is …'s") widen it
+    td.is-table {
+      position: relative;
+
+      > .results-desk-editor {
+        position: absolute;
+        z-index: 2;
+        top: .25rem;
+        left: 0;
+        width: max-content;
+        max-width: 17rem;
+        padding: .5rem;
+        border: 1px solid $gray-400;
+        border-radius: .625rem;
+        background: $white;
+        box-shadow: 0 .5rem 1.5rem rgba($gray-900, .14);
+      }
+    }
+
+  }
+
+  @include media-breakpoint-up(xl) {
+    .is-entered {
+      width: 9.5rem;
+    }
+  }
+
+  // "Table 5 is …'s" under a number: wider than its column, it floats over the next one
+  @include media-breakpoint-up(lg) {
+    tr:has(td.is-table > [role='alert']) > td {
+      vertical-align: top;
+    }
+
+    td.is-table > [role='alert'] {
+      position: relative;
+      z-index: 1;
+      width: 16rem;
+      margin: 1.25rem 0 .25rem;
+      padding: .5rem .625rem;
+      border: 1px solid $gray-400;
+      border-radius: .625rem;
+      background: $white;
+      box-shadow: 0 .25rem .75rem rgba($gray-900, .1);
+    }
+  }
+
+  @include media-breakpoint-down(xl) {
+    .is-entered {
+      display: none;
+    }
+  }
+
+  // An entry below 992 px: the name and its time, the people, then the table and the puzzle in one line. The cells'
+  // parts are the places of one grid (`display: contents`); an editor and what went wrong take lines of their own
+  @include media-breakpoint-down(lg) {
+    --desk-rank: 1.75rem;
+
+    &,
+    tbody {
+      display: block;
+    }
+
+    // "Open 1" and "4 overall" under it
+    &:not(.no-divisions) {
+      --desk-rank: 4rem;
+    }
+
+    thead,
+    tr:not([data-editing='true']) .results-desk-entered {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-areas: "rank name name result menu" "rank people people people people" "rank table record qualified qualified";
+      grid-template-columns: var(--desk-rank) auto minmax(0, 1fr) auto auto;
+      gap: 0 .5rem;
+      align-items: center;
+      padding: .625rem 1rem;
+
+      + tr {
+        border-top: 1px solid $gray-300;
+      }
+    }
+
+    td,
+    td:first-child,
+    td:last-child {
+      width: auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .is-entrant,
+    .is-result {
+      display: contents;
+    }
+
+    .is-rank {
+      grid-area: rank;
+      align-self: start;
+      white-space: normal;
+    }
+
+    .results-desk-name {
+      grid-area: name;
+      align-self: start;
+    }
+
+    .results-desk-people,
+    .results-desk-division {
+      grid-column: 2 / -1;
+    }
+
+    .results-desk-people {
+      grid-row: 2;
+    }
+
+    // The rank says the division already
+    tr:has([data-division-rank]) .results-desk-division {
+      display: none;
+    }
+
+    // 44 px to tap, the height of its words in the row
+    .results-desk-cell.btn,
+    .is-menu .mng-menu > summary {
+      margin-block: -.625rem;
+    }
+
+    .results-desk-cell.results-desk-result {
+      grid-area: result;
+      align-self: start;
+      justify-self: end;
+      margin-right: -.375rem;
+      margin-left: 0;
+    }
+
+    .is-menu {
+      grid-area: menu;
+      align-self: start;
+      margin-right: -.625rem;
+    }
+
+    .is-table {
+      grid-area: table;
+      color: $gray-700;
+      margin-top: .25rem;
+
+      .results-desk-cell {
+        margin-left: -.375rem;
+        font-size: .875rem;
+      }
+
+      .results-desk-phone {
+        margin-right: .25em;
+      }
+    }
+
+    [data-record] {
+      grid-area: record;
+      margin: 0 !important;
+    }
+
+    &.no-tables [data-record] {
+      grid-column: 2 / span 2;
+    }
+
+    // Nobody is marked on a league's night: the puzzle's name takes that room
+    tr:has(.is-qualified[hidden]) [data-record] {
+      grid-column-end: -1;
+    }
+
+    .is-qualified {
+      grid-area: qualified;
+      justify-self: end;
+      color: $gray-700;
+      font-size: .875rem;
+
+      .results-desk-check {
+        margin-block: -.375rem;
+      }
+    }
+
+    .results-desk-editor,
+    [role='alert'],
+    .is-table:has(form, [role='alert']),
+    .is-qualified:has([role='alert']) {
+      grid-row: auto;
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      margin-top: .5rem;
+    }
+
+    // Enough for the whole word where a result is words ("463 of 500 pieces")
+    .results-desk-result {
+      max-width: 11rem;
+      text-align: right;
+      white-space: normal !important;
+    }
+  }
+
+  // A phone: the name has its line to itself, the time or "Add result" stands at the end of the table's line
+  @include media-breakpoint-down(md) {
+    tr {
+      grid-template-areas: "rank name name name menu" "rank people people people people" "rank table table result result" "rank record qualified qualified qualified";
+      grid-template-columns: var(--desk-rank) minmax(0, 1fr) auto auto auto;
+    }
+
+    .results-desk-name,
+    .results-desk-people {
+      min-width: 0;
+    }
+
+    .results-desk-cell.results-desk-result {
+      align-self: center;
+    }
+
+    tr:has(.is-qualified[hidden]) [data-record] {
+      grid-column: 2 / -1;
+    }
+
+    &.no-tables tr [data-record] {
+      grid-row: 3;
+      grid-column: 2 / span 2;
+    }
+  }
 }
 
 // A `pick` round's record chips under the result (real events L1): label | ✓ split | own time wrap one under the other
-// only when the column is narrow (a phone), never inside a word; a rounded rectangle, not a pill, so a chip of two or
-// three lines keeps its text off the border; below md a long label is cut short (the whole text is the chip's title)
+// only when the column is narrow, never inside a word; a rounded rectangle, not a pill, so a chip of two or three lines
+// keeps its text off the border
 .results-desk-chip {
   display: inline-flex;
   flex-wrap: wrap;
   column-gap: .25rem;
   row-gap: .125rem;
   max-width: 100%;
-  border-radius: var(--#{$prefix}border-radius-lg);
+  padding: .1875rem .4375rem;
+  border-radius: .375rem;
+  color: $gray-700;
+  font-size: .8125rem;
+  line-height: 1.35;
   white-space: normal;
 
-  .results-desk-chip-label {
-    white-space: nowrap;
-  }
-
-  @include media-breakpoint-down(md) {
-    flex-direction: column;
-
-    .results-desk-chip-label {
-      max-width: 7.5em;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  // One plain line on a phone, beside the table
+  @include media-breakpoint-down(lg) {
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    font-size: .875rem;
   }
 }

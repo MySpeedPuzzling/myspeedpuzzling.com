@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetPlayerPuzzleTimes;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
@@ -15,16 +17,19 @@ use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Ramsey\Uuid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class CollectionDetailController extends AbstractController
@@ -42,6 +47,9 @@ final class CollectionDetailController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
+        readonly private GetPlayerPuzzleTimes $getPlayerPuzzleTimes,
+        readonly private GetDoneCollectionItems $getDoneCollectionItems,
+        readonly private EventCollectionAccess $eventCollectionAccess,
     ) {
     }
 
@@ -59,7 +67,7 @@ final class CollectionDetailController extends AbstractController
         ],
         name: 'collection_detail',
     )]
-    public function __invoke(string $collectionId, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(Request $request, string $collectionId, #[CurrentUser] null|UserInterface $user): Response
     {
         try {
             $collection = $this->collectionRepository->get($collectionId);
@@ -81,6 +89,9 @@ final class CollectionDetailController extends AbstractController
             ]);
         }
 
+        $eventCollectionId = $request->query->getString('event_collection');
+        $eventCollectionId = Uuid::isValid($eventCollectionId) ? strtolower($eventCollectionId) : null;
+
         $items = $this->getCollectionItems->byCollectionAndPlayer($collectionId, $player->playerId);
 
         // The viewer's own times next to each item - always the
@@ -99,11 +110,21 @@ final class CollectionDetailController extends AbstractController
             name: $collection->name,
             description: $collection->description,
             visibility: $collection->visibility,
+            type: $collection->type,
         );
+
+        // Practice: the owner's best time and attempts, for them alone - "My times" tells it already when it is on
+        $practiceTimes = $isOwner && $collection->type->showsPractice() && $display->mode->showsTimes() === false
+            ? $this->getPlayerPuzzleTimes->forPuzzles($player->playerId, array_column($items, 'puzzleId'))
+            : null;
 
         return $this->render('collections/detail.html.twig', [
             'collection' => $collectionOverview,
             'items' => $items,
+            'practice_times' => $practiceTimes,
+            // An empty To do list says "all done" - to its owner only (Component\Collections\DoneSection)
+            'has_done_items' => $isOwner && $items === [] && $collection->type->keepsDone()
+                && $this->getDoneCollectionItems->ofSignedInOwner($collectionId, $player->playerId) !== [],
             'player' => $player,
             // The owner's lists: the badges on every card, and the owner's own menu
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
@@ -121,6 +142,10 @@ final class CollectionDetailController extends AbstractController
             'shared_with_count' => $isOwner && $collection->visibility === CollectionVisibility::Shared
                 ? $this->getCollectionViewers->countOf($collection->player->id->toString(), $collectionId)
                 : null,
+            // "Add to event…" is free (docs/features/collections/event-collections.md): on the owner's own page while an event
+            // takes their puzzles; `event_collection` is the one they came from
+            'offers_events' => $isOwner && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
+            'event_collection_id' => $isOwner ? $eventCollectionId : null,
             'shared_with_you' => $isOwner === false && $collection->visibility === CollectionVisibility::Shared,
         ]);
     }

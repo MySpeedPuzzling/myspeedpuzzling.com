@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
+use SpeedPuzzling\Web\Message\SettleToDoItems;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\HiddenUntil;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -39,6 +42,34 @@ final class HiddenResultReleaseTimingTest extends KernelTestCase
 
         self::assertNotNull($this->resultRow($id));
         self::assertNull($this->hiddenRow($id));
+    }
+
+    /**
+     * docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"
+     */
+    public function testAToDoListHearsOfItOnlyWhenItIsShown(): void
+    {
+        $list = Uuid::uuid7()->toString();
+        $listed = $this->clock()->now()->modify('-30 days')->format('Y-m-d H:i:s');
+        $this->db()->insert('collection', ['id' => $list, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'name' => 'To do', 'visibility' => 'public', 'type' => 'to_do', 'created_at' => $listed]);
+        $this->db()->insert('collection_item', ['id' => Uuid::uuid7()->toString(), 'collection_id' => $list, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'puzzle_id' => PuzzleFixture::PUZZLE_1500_02, 'added_at' => $listed]);
+        $settled = function () use ($list): mixed {
+            foreach ($this->asyncTransport()->getSent() as $envelope) {
+                if ($envelope->getMessage() instanceof SettleToDoItems) {
+                    $this->bus()->dispatch(new Envelope($envelope->getMessage(), [new ReceivedStamp('async')]));
+                }
+            }
+
+            return $this->db()->fetchOne('SELECT done_by_result_id FROM collection_item WHERE collection_id = :list', ['list' => $list]);
+        };
+
+        $until = $this->inDays(1);
+        $id = $this->saveHidden($until);
+        self::assertNull($settled());
+
+        $this->moveClockTo($until->releaseAt);
+        $this->deliver(new ReleaseHiddenResultWhenDue($id, $until->releaseAt));
+        self::assertSame($id, $settled());
     }
 
     public function testTheLiveMessageFollowsARoundMovedLater(): void

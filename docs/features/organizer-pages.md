@@ -206,7 +206,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
-  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
+  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`). An event that has begun says "Next: Tue, 22 Dec"
+  between its days (`OrganizerBadge::UnderWay`), not "Upcoming". Above it all "You referee"
+  (`competitions-management/live-results.md`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
 ## The toolkit
@@ -263,6 +265,23 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.
 - Styles of these pages: `assets/styles/_organizer-toolkit.scss`.
 
+## The event day
+
+- `compact` (a variable of `event_manage/_layout.html.twig`) for a tool used in the hall: on a phone the event's head is its
+  name and the tabs, so the tool starts on the first screen.
+- A page of one round starts with `event_manage/_round_head.html.twig`, `current` = the page; embed it to fill `ways` (the Results
+  desk's round switch). A select with `data-round-switch` there is the heading on a phone: the round's whole name in its colour,
+  wrapped, the select over it unseen. `switch` = a route with `roundId`: "Also today:" with the same page of the day's other rounds (two
+  divisions play at once). The rounds come from `event_rounds(competition_id)`.
+- **Stopwatch** (`manage_round_stopwatch.html.twig`, `.round-clock-*`): state and time, then one solid button - "Start", and from
+  then on "Enter times" until nobody is missing. Stop stands apart and asks; it says how many have no time yet. Reset is in ⋯.
+  Started here, the page stays (`stay=1`); the projector page's own start stays on the projector page.
+- **Check-in** (`.checkin-*`): how many are here, the search, "Not here yet", a ring per person that fills once they are here,
+  Undo beside it. The search finds a person by the name of their pair or team too (`GetParticipantTeamNames`). "Not paid" is said only where the event has an entry fee.
+- **Printed pages** (name tags, seating lists, table plan, the competitor tags) have no site frame: their bar is
+  `organizer/_print_bar_style.html.twig` (`.print-bar`, `.print-help`), never printed.
+- Results and Results desk: `competitions-management/results-desk.md`.
+
 ## Wizards
 
 The event wizard and the league wizard are one wizard to the organiser: one frame, `event_wizard/_page.html.twig` (both
@@ -293,7 +312,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- Results overview, Results desk and the online timing pages still show 12:00 for a round of which only the day is
-  known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
-- The toolkit says "Judges" where the event's pages say "Referees".
-- The pages a referee reaches from the referee link, and what a referee finds in "You organize".
+- The online timing pages still show 12:00 for a round of which only the day is known, and write times with
+  `format_datetime` / `zoned_datetime`.

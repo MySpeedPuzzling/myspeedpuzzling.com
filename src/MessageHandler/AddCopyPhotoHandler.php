@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoLimitReached;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
+use SpeedPuzzling\Web\Exceptions\NotPossibleOnThisList;
 use SpeedPuzzling\Web\Message\AddCopyPhoto;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CopyPhotoRepository;
@@ -39,6 +40,7 @@ readonly final class AddCopyPhotoHandler
 
     /**
      * @throws CollectionItemNotFound
+     * @throws NotPossibleOnThisList the item is on a list of puzzles the player does not (necessarily) have
      * @throws CopyPhotoLimitReached
      * @throws CopyPhotoUnreadable
      */
@@ -48,6 +50,10 @@ readonly final class AddCopyPhotoHandler
 
         if (strtolower($item->player->id->toString()) !== strtolower($message->playerId)) {
             throw new CollectionItemNotFound();
+        }
+
+        if ($item->countsAsOwned() === false) {
+            throw new NotPossibleOnThisList();
         }
 
         $photos = $this->copyPhotoRepository->ofCollectionItems([$item]);

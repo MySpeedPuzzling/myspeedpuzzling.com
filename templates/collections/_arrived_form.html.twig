@@ -1,0 +1,50 @@
+{#
+    "It arrived": which collection of the player's own puzzles it goes to (ReceiveOrderedPuzzleController) - the modal and
+    the page. The one picker of every "add to a collection" (_collection_quick_pick.html.twig), a typed name = a new one.
+
+    Variables: form, item_id, puzzle_name, list_name, collection_choices, system_collection_id, has_active_membership,
+    back_url, in_modal
+#}
+<div data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="{{ system_collection_id }}">
+    {{ form_start(form, {
+        action: path('collection_item_arrived', {itemId: item_id}),
+        attr: {'data-turbo': 'true', 'data-turbo-frame': in_modal ? 'modal-frame' : '_top', 'data-testid': 'arrived-form'},
+    }) }}
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
+
+        <p class="mb-3">{{ 'collections.arrived.intro'|trans({'%puzzle%': puzzle_name}) }}</p>
+
+        {% if has_active_membership %}
+            {{ include('collections/_collection_quick_pick.html.twig', {
+                field: form.collection,
+                choices: collection_choices,
+                system_id: system_collection_id,
+                widget_attr: {'data-puzzle-collection-form-target': 'collection'},
+            }) }}
+
+            {# A typed name creates the collection #}
+            <div class="mb-3 d-none" data-puzzle-collection-form-target="newCollection">
+                <div class="border rounded p-3 bg-light shadow-lg">
+                    <h6 class="mb-3">{{ 'collections.create.title'|trans }}</h6>
+                    {{ form_row(form.collectionVisibility) }}
+                    {{ form_row(form.collectionDescription) }}
+                </div>
+            </div>
+        {% else %}
+            <p class="fw-medium"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ 'collections.system_name'|trans }}</p>
+            <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ system_collection_id }}">
+            <input type="hidden" name="{{ form.collectionVisibility.vars.full_name }}" value="{{ form.collectionVisibility.vars.value }}">
+        {% endif %}
+
+        <p class="text-muted small">{{ 'collections.arrived.help'|trans({'%list%': list_name}) }}</p>
+
+        <div>
+            <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">{{ 'forms.add_puzzle_to_collection.submit'|trans }}</button>
+            {% if in_modal %}
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            {% else %}
+                <a href="{{ back_url }}" class="btn btn-secondary">{{ 'forms.cancel'|trans }}</a>
+            {% endif %}
+        </div>
+    {{ form_end(form, {render_rest: false}) }}
+</div>

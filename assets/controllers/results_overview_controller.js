@@ -2,7 +2,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { officialResultsRequest, isGone } from '../official_results_api.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
-import { startedAtMs } from '../round_stopwatch_clock.js';
+import { clockParts, startedAtMs } from '../round_stopwatch_clock.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 const REFRESH_EVERY_MS = 60000;
 const HIDDEN_LONG_MS = 10000;
@@ -16,9 +17,9 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
  * The results overview's counters follow the rounds' private Mercure topics (docs/features/competitions-management/
  * results-desk.md): one stream for all of them with the token the page came with (official_results_events.js), every
  * official results update carries the round's progress (RoundResultsOverview). The rows are server-rendered; this only
- * rewrites the numbers and badges of the round that changed. A refresh signal, the stream opening again, the tab
- * coming back and a minute while it is shown fetch every round's progress again (`official_results_competition_state`,
- * one statement) - its answer also renews the stream's token.
+ * rewrites the numbers of the round that changed and shows the parts of its phase (`data-overview-when`). A refresh
+ * signal, the stream opening again, the tab coming back and a minute while it is shown fetch every round's progress again
+ * (`official_results_competition_state`, one statement) - its answer also renews the stream's token.
  */
 export default class extends Controller {
     static values = {
@@ -46,6 +47,9 @@ export default class extends Controller {
         });
         this.events.start();
 
+        this.tick();
+        this.clockTimer = setInterval(() => this.tick(), 1000);
+
         this.refreshTimer = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 this.refresh();
@@ -56,10 +60,38 @@ export default class extends Controller {
     disconnect() {
         this.events.close();
         clearInterval(this.refreshTimer);
+        clearInterval(this.clockTimer);
         this.startTimers.forEach((timer) => clearTimeout(timer));
         this.startTimers.clear();
         this.startChecks.clear();
         document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+
+    counted(text, count) {
+        const { message, locale } = this.textsValue[text];
+
+        return (chooseTranslation(message, count, locale) ?? String(count)).replaceAll('%count%', String(count));
+    }
+
+    /**
+     * "Advance the qualified": its dialog stands at the end of the page (advance_qualified_controller.js). From the row of
+     * an empty round it comes with the rounds chosen - from where somebody is marked, into this one.
+     */
+    openAdvance({ params }) {
+        const step = params.to ? { sourceRoundIds: this.feeders(this.row(params.to)), targetRoundIds: [params.to] } : null;
+        window.dispatchEvent(new CustomEvent('advance-qualified:open', { detail: { step } }));
+    }
+
+    /** The rounds an empty one takes its entrants from, with somebody marked to go on */
+    feeders(row) {
+        return (row?.dataset.overviewFeeders ?? '').split(' ').filter((id) => id !== '' && Number(this.row(id)?.dataset.overviewQualified ?? 0) > 0);
+    }
+
+    tick() {
+        this.element.querySelectorAll('[data-overview-clock][data-started-at]').forEach((clock) => {
+            const { hours, minutes, seconds } = clockParts(Date.now() - Number(clock.dataset.startedAt) * 1000);
+            clock.textContent = `${Number(hours)}:${minutes}:${seconds}`;
+        });
     }
 
     row(roundId) {
@@ -127,37 +159,47 @@ export default class extends Controller {
         }
 
         const entries = round.entries ?? {};
-        const set = (field, text) => {
-            row.querySelectorAll(`[data-overview-field="${field}"]`).forEach((element) => { element.textContent = text; });
+        const total = entries.total ?? 0;
+        const withResult = entries.withResult ?? 0;
+        const set = (field, text, shown = true) => {
+            row.querySelectorAll(`[data-overview-field="${field}"]`).forEach((element) => {
+                (element.querySelector('a') ?? element).textContent = text;
+                element.hidden = !shown;
+            });
         };
+        const words = (text, params) => Object.entries(params).reduce((said, [key, value]) => said.replaceAll(`%${key}%`, String(value)), text);
 
-        set('entries', String(entries.total ?? 0));
-        set('results', `${entries.withResult ?? 0} / ${entries.total ?? 0}`);
-        set('qualified', String(entries.qualified ?? 0));
+        set('results', words(this.textsValue.entered, { done: withResult, total }));
+        set('qualified', this.counted('qualified', entries.qualified ?? 0), (entries.qualified ?? 0) > 0);
 
         const progress = row.querySelector('[data-overview-progress]');
         if (progress) {
-            const percent = entries.total > 0 ? Math.round((entries.withResult / entries.total) * 100) : 0;
-            progress.style.width = `${percent}%`;
-            progress.closest('[role="progressbar"]')?.setAttribute('aria-valuenow', String(percent));
+            progress.style.width = `${total > 0 ? Math.min(100, Math.round((withResult / total) * 100)) : 0}%`;
         }
 
-        const tables = row.querySelector('[data-overview-field="tables"]');
-        if (tables && !this.isOnlineValue) {
+        if (!this.isOnlineValue) {
             const seated = entries.withTableNumber ?? 0;
-            const total = entries.total ?? 0;
-
-            if (round.tableNumbersOff) {
-                tables.textContent = this.textsValue.tables_off;
-                tables.className = 'text-body-secondary';
-            } else {
-                tables.textContent = `${seated} / ${total}`;
-                tables.className = total > 0 && seated >= total ? 'text-success' : (round.tablesReadiness === true ? 'text-warning-emphasis' : '');
-            }
+            set('tables', words(this.textsValue.tables, { assigned: seated, total }), round.tablesReadiness === true && seated < total);
         }
 
-        row.querySelectorAll('[data-overview-published]').forEach((element) => {
-            element.hidden = (element.dataset.overviewPublished === 'true') !== (round.resultsPublished === true);
+        // What to do there now follows the numbers (LeagueNightState::of()): the last time in = publish, published = look
+        const published = !('overviewClosed' in row.dataset) && withResult < total ? 'incomplete' : 'published';
+        const phase = round.resultsPublished === true ? published : (total === 0 ? 'empty' : (withResult === 0 ? 'open' : (withResult >= total ? 'entered' : 'partly')));
+        row.dataset.overviewPhase = phase;
+        row.querySelectorAll('[data-overview-when]').forEach((element) => {
+            element.hidden = !element.dataset.overviewWhen.split(' ').includes(phase);
+        });
+        set('missing', this.counted('missing', Math.max(1, total - withResult)), phase === 'incomplete');
+
+        // An empty final is filled from the rounds before it, once somebody there is marked
+        row.dataset.overviewQualified = String(entries.qualified ?? 0);
+        this.element.querySelectorAll('[data-overview-feeders]').forEach((final) => {
+            const advances = final.dataset.overviewPhase === 'empty' && this.feeders(final).length > 0;
+            final.querySelector('[data-overview-main="advance"]').hidden = !advances;
+
+            if (final.dataset.overviewPhase === 'empty') {
+                final.querySelector('[data-overview-main="live"]').hidden = advances;
+            }
         });
 
         this.updateStopwatch(row, round);
@@ -172,8 +214,20 @@ export default class extends Controller {
         const status = round.stopwatch?.status ?? 'none';
 
         row.querySelectorAll('[data-overview-stopwatch]').forEach((element) => {
-            element.hidden = element.dataset.overviewStopwatch !== status;
+            // Everybody is in and it is public: the clock has nothing more to say
+            element.hidden = element.dataset.overviewStopwatch !== status || row.dataset.overviewPhase === 'published';
         });
+        row.querySelectorAll('[data-overview-clock]').forEach((clock) => {
+            const since = startedAtMs(round.stopwatch);
+
+            if (since === null) {
+                delete clock.dataset.startedAt;
+                clock.textContent = '';
+            } else {
+                clock.dataset.startedAt = String(since / 1000);
+            }
+        });
+        this.tick();
 
         clearTimeout(this.startTimers.get(round.id));
         this.startTimers.delete(round.id);

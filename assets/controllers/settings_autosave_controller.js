@@ -217,8 +217,13 @@ export default class extends Controller {
 
         const label = row.querySelector('.ns-row-label');
 
-        if (saved && label !== null) {
-            label.after(note);
+        const head = row.querySelector('.ns-row-head');
+
+        if (saved && head !== null) {
+            // After the ⓘ, so nothing moves under the finger
+            head.append(note);
+        } else if (saved && label !== null) {
+            label.append(note);
         } else {
             (row.querySelector('.ns-row-main') ?? row).append(note);
         }

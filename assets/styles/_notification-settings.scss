@@ -64,7 +64,9 @@ $ns-ios-footnote: #6d6d72;
 // The first row of a group draws no line (forms inside a group continue its rows)
 .ns-group > .ns-row:first-child,
 .ns-group > :first-child > .ns-row:first-child,
-.ns-group > :first-child > :first-child > .ns-row:first-child {
+.ns-group > :first-child > :first-child > .ns-row:first-child,
+// After a form's hidden fields
+.ns-group > :first-child > input[type='hidden'] + .ns-row {
     border-top: 0;
 }
 
@@ -293,7 +295,8 @@ body.ns-body-ios {
 
     .ns-group > .ns-row:first-child::before,
     .ns-group > :first-child > .ns-row:first-child::before,
-    .ns-group > :first-child > :first-child > .ns-row:first-child::before {
+    .ns-group > :first-child > :first-child > .ns-row:first-child::before,
+    .ns-group > :first-child > input[type='hidden'] + .ns-row::before {
         display: none;
     }
 

@@ -191,9 +191,8 @@
     color: $gray-700;
     font-weight: $font-weight-medium;
 
-    .ns-info + &,
-    .ns-row-head & {
-        margin-left: .25rem;
+    .ns-row-label > & {
+        margin-left: .5rem;
     }
 }
 
@@ -509,6 +508,12 @@ form.ns-row-action {
     }
 }
 
+// The chosen value without the grey box of a highlighted item
+.set-fields .ts-wrapper.single .ts-control > .item {
+    padding: 0;
+    background: none;
+}
+
 // Icon, name and the handle in one field
 .set-social {
     display: flex;
@@ -664,6 +669,11 @@ form.ns-row-action {
     font-size: 1.1875rem;
 }
 
+.ns-ios .set-bio,
+.ns-android .set-bio {
+    resize: none;
+}
+
 // --- iOS: grouped rows, a field's name on the left and its value on the right ----------------------------------------------
 .ns-ios {
     .settings-me .ns-row-help {
@@ -816,6 +826,7 @@ form.ns-row-action {
 
         .set-social-label {
             font-size: 1.0625rem;
+            font-weight: $font-weight-normal;
             flex-basis: 6rem;
             color: $gray-900;
         }

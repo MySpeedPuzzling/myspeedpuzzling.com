@@ -2115,6 +2115,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Classroom Kitten, Arcade Game Pac-Man, 1960 Mickey Anniversary; ~50 found by eye 2026-12-17, in artwork kind
       "assembled" and in firstPass flat turned into box_front by kindCheck); "Picture is fine" does not clear this
       badge. Promised to Allison (MSP #685, follow-up F330).
+- [ ] Online rounds: a time-lapse per participant, rendered after the round from pictures the phone sends straight to S3
+      - event timer in the corner stopping at the official time, organiser + MSP logo, download for the puzzler,
+      optional short-lived viewing on the results page (wanted for the Canadian JPA tests 24 + 28 Feb 2027). Promised to
+      Amanda (MSP #689, follow-up F333).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

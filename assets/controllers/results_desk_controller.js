@@ -58,7 +58,7 @@ export default class extends Controller {
         'tbody', 'tableColumn', 'syncPill', 'banner', 'conflictBar', 'counts', 'readiness', 'publication', 'search',
         'filter', 'emptyState', 'helperModal', 'helperBody', 'helperSummary', 'helperApply', 'publishModal',
         'publishModalTitle', 'publishModalBody', 'publishConfirm', 'publishEnter', 'revealMissed', 'divisionFilter', 'qualifiedColumn',
-        'table', 'progress', 'publishButton', 'enterLink',
+        'table', 'progress', 'publishButton', 'enterLink', 'advanceButton',
     ];
 
     static values = {
@@ -728,7 +728,7 @@ export default class extends Controller {
 
         // A result online timing recorded by itself (the puzzler's own tap) - nobody at the desk entered it
         const who = entry.enteredAutomatically ? this.t('entered_automatically') : (entry.enteredBy?.name ?? '');
-        const when = this.formatTime(entry.enteredAt);
+        const when = this.formatTime(entry.enteredAt).replace(/ /g, '\u00a0');
 
         return escapeHtml(who !== '' ? this.t('entered_by', { name: who, time: when }) : when);
     }
@@ -948,9 +948,13 @@ export default class extends Controller {
         }
 
         if (this.hasEnterLinkTarget) {
-            this.enterLinkTarget.hidden = published && allIn;
+            this.enterLinkTarget.hidden = (published && allIn) || this.waitsForAdvance();
             this.enterLinkTarget.classList.toggle('btn-primary', !allIn);
             this.enterLinkTarget.classList.toggle('btn-outline-secondary', allIn);
+        }
+
+        if (this.hasAdvanceButtonTarget) {
+            this.advanceButtonTarget.hidden = !this.waitsForAdvance();
         }
 
         if (this.hasReadinessTarget) {
@@ -1038,6 +1042,10 @@ export default class extends Controller {
         this.publicationTarget.querySelectorAll('[data-published]').forEach((element) => {
             element.hidden = (element.dataset.published === 'true') !== published;
         });
+
+        if (this.hasPublishButtonTarget && this.waitsForAdvance()) {
+            this.publishButtonTarget.hidden = true;
+        }
 
         const missing = [...this.entries.values()].filter((entry) => this.shown(entry, RESULT) === null).length;
         this.publicationTarget.querySelectorAll('[data-published-missing]').forEach((element) => {
@@ -1147,6 +1155,7 @@ export default class extends Controller {
         const option = (key, label) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${escapeHtml(label)}</option>`;
 
         return `<form class="results-desk-editor" data-editor="result" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
+            ${this.editorRoundHtml()}
             ${this.savedHtml(entry)}
             <div class="d-flex flex-wrap gap-1 align-items-center">
                 <select class="form-select form-select-sm w-auto" data-editor-mode aria-label="${escapeHtml(this.t('editor_kind'))}" data-action="change->results-desk#editorPreview">
@@ -1168,6 +1177,16 @@ export default class extends Controller {
             <div class="small mt-1" id="results-desk-preview" data-editor-preview aria-live="polite"></div>
             <div class="small text-danger mt-1" data-editor-meanwhile role="alert" hidden></div>
         </form>`;
+    }
+
+    /**
+     * Which round the result goes into, as its heading writes it: two divisions at once look alike and the heading is
+     * scrolled away
+     */
+    editorRoundHtml() {
+        const name = this.element.querySelector('[data-round-switch]') ? this.element.querySelector('.mng-round-title .mng-round-name') : null;
+
+        return name ? `<p class="results-desk-editor-round">${name.outerHTML}</p>` : '';
     }
 
     /**
@@ -1206,6 +1225,7 @@ export default class extends Controller {
         const totalOnly = record === null ? `<button type="button" class="btn btn-sm btn-link" data-action="results-desk#totalOnly">${escapeHtml(this.t('puzzles_total_only'))}</button>` : '';
 
         return `<form class="results-desk-editor results-desk-puzzles-editor" data-editor="puzzles" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
+            ${this.editorRoundHtml()}
             ${this.savedHtml(entry)}
             <div class="d-flex flex-wrap gap-1 align-items-center mb-1">
                 <select class="form-select form-select-sm w-auto" data-editor-mode aria-label="${escapeHtml(this.t('editor_kind'))}" data-action="change->results-desk#editorPreview">
@@ -2280,8 +2300,13 @@ export default class extends Controller {
     /**
      * "Advance the qualified" of a ⋯ menu: its dialog stands outside the menu (advance_qualified_controller.js)
      */
-    openAdvance() {
-        window.dispatchEvent(new CustomEvent('advance-qualified:open'));
+    openAdvance({ params }) {
+        window.dispatchEvent(new CustomEvent('advance-qualified:open', { detail: { step: params?.step ?? null } }));
+    }
+
+    /** An empty final somebody is marked for: "Advance the qualified" is the one thing to do until they are in */
+    waitsForAdvance() {
+        return this.hasAdvanceButtonTarget && this.entries.size === 0 && this.round.resultsPublished !== true;
     }
 
     openHelper(event) {

@@ -63,7 +63,7 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-tab-count {
-    color: $gray-600;
+    color: $gray-700;
     font-variant-numeric: tabular-nums;
 }
 
@@ -556,7 +556,7 @@ $sheet-cell-height: 2.25rem;
 
     .sheet-round-kind {
         grid-column: 2;
-        color: $gray-600;
+        color: $gray-700;
         font-size: .75rem;
         font-weight: $font-weight-normal;
     }
@@ -579,7 +579,7 @@ $sheet-cell-height: 2.25rem;
 
 .sheet-marker-saving,
 .sheet-marker-waiting {
-    color: $gray-600;
+    color: $gray-700;
 }
 
 .sheet-marker-saving .bi {
@@ -618,11 +618,11 @@ $sheet-cell-height: 2.25rem;
 }
 
 .sheet-muted {
-    color: $gray-600;
+    color: $gray-700;
 }
 
 .sheet-placeholder {
-    color: $gray-600;
+    color: $gray-700;
     font-style: italic;
     font-weight: $font-weight-normal;
 }
@@ -778,7 +778,7 @@ $sheet-cell-height: 2.25rem;
     }
 
     .sheet-option-detail {
-        color: $gray-600;
+        color: $gray-700;
     }
 }
 

@@ -343,7 +343,7 @@
         {# "Saved … Undo" lies over the bar's two lines of facts: always in sight, above the keyboard, and never over a name, a
            field or a button #}
         .lr-facts { position: relative; }
-        .lr-toast { position: absolute; top: 0; left: -.375rem; right: -.375rem; z-index: 1; display: flex; align-items: center; gap: .5rem; min-height: max(100%, 2.875rem); padding: 0 .25rem 0 .75rem; border-radius: .625rem; background: #212529; color: #fff; font-size: .9375rem; line-height: 1.25; box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
+        .lr-toast { position: absolute; top: 0; left: -.375rem; right: -.375rem; z-index: 1; display: flex; align-items: center; gap: .5rem; min-height: max(100%, 2.875rem); padding: .375rem .25rem .375rem .75rem; border-radius: .625rem; background: #212529; color: #fff; font-size: .9375rem; line-height: 1.25; box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
         .lr-toast-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
         .lr-toast .btn { min-height: 2.75rem; color: #ffc9c9; font-weight: 600; }
         .lr-overlay { position: fixed; inset: 0; z-index: 1090; display: flex; flex-direction: column; background: var(--cz-body-bg, #fff); overflow-y: auto; }
@@ -374,7 +374,7 @@
         .lr-planned img { flex: none; border-radius: .25rem; object-fit: cover; }
         .lr-planned .btn { flex: none; min-height: 2.75rem; }
         .lr-problem .btn { min-height: 2.75rem; }
-        .lr-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: .375rem; }
+        .lr-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 47%), 1fr)); gap: .375rem; }
         .lr-srow { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .375rem 0; border-top: 1px solid var(--cz-border-color, #e3e9ef); }
         {# Real events L6: the puzzle label keeps its width - the time moves to the next line at phone width instead #}
         .lr-srow-label { flex: 1 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -398,6 +398,14 @@
         .lr-proposal[data-state="decided"], .lr-proposal[data-state="matches"], .lr-proposal[data-state="sending"] { border-width: 1px; border-color: var(--cz-border-color, #e3e9ef); background: var(--cz-gray-100, #f8f9fa); }
         .lr-proposal-time { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
         .lr-hidden { display: none !important; }
+        {# The site's pale text colours, readable in a hall (at least 4.5:1) #}
+        .lr .text-muted, .lr .form-text { color: #4b566b !important; }
+        .lr .text-warning, .lr .text-warning-emphasis { color: #8a5300 !important; }
+        .lr .text-info-emphasis, .lr .alert-info { color: #1f5f9f !important; }
+        .lr .text-success { color: #146c43 !important; }
+        .lr .text-danger, .lr .lr-actions .btn-outline-danger:not(:hover) { color: #b02a37 !important; }
+        .lr .btn-warning { color: #212529; }
+        .lr-desk-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: #4b566b; text-decoration: underline; }
     </style>
 
     <div class="lr"
@@ -544,7 +552,7 @@
 
             {# Organisers only (referees get no organiser tools): shown by the controller #}
             <p class="text-center mt-4 mb-0" hidden data-live-results-target="organiserLink">
-                <a href="#" data-href="{{ path('results_desk', {roundId: uuid_placeholder}) }}" class="small">{{ 'live_results.results_desk'|trans }}</a>
+                <a href="#" data-href="{{ path('results_desk', {roundId: uuid_placeholder}) }}" class="small lr-desk-link">{{ 'live_results.results_desk'|trans }}</a>
             </p>
         </section>
 

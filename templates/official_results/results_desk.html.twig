@@ -21,6 +21,10 @@
     {% set is_published = overview.resultsPublishedAt is not null %}
     {% set all_in = overview.entriesTotal > 0 and overview.entriesWithResult >= overview.entriesTotal %}
     {% set missing = max(0, overview.entriesTotal - overview.entriesWithResult) %}
+    {# An empty final: the rounds of its kind played before it with somebody marked to go on (as on the Results page) - until
+       they are in there is nothing to enter or publish #}
+    {% set feeders = overview.entriesTotal > 0 or overview.isLeagueNight or is_published ? [] : rounds|filter(other => other.id != round.id and other.overview.category == overview.category and other.overview.startsAt <= overview.startsAt and other.overview.entriesQualified > 0) %}
+    {% set advances = feeders is not empty %}
     {% set online_tools = competition.isOnline ? online_round_tools(round.id) : null %}
     {% set enter = online_tools ? path('online_control_room', {roundId: round.id}|merge(back)) : path('live_results', {roundId: round.id}|merge(back)) %}
     {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
@@ -226,7 +230,7 @@
             {% block ways %}
                 {% if rounds|length > 1 %}
                     <label class="visually-hidden" for="results-desk-round">{{ 'results_desk.round_switch'|trans }}</label>
-                    <select class="form-select w-auto" id="results-desk-round" data-action="change->results-desk#switchRound">
+                    <select class="form-select w-auto" id="results-desk-round" data-round-switch data-action="change->results-desk#switchRound">
                         {% for other in rounds %}
                             <option value="{{ path('results_desk', {roundId: other.id}) }}" {{ other.id == round_id ? 'selected' }}>{{ other.overview.name }}</option>
                         {% endfor %}
@@ -256,8 +260,9 @@
                 {{ include('official_results/_waitlist_note.html.twig', {overview: overview, competition_id: competition.id}) }}
             </div>
             <div class="results-desk-state-actions">
-                    <button type="button" class="btn {{ all_in ? 'btn-primary' : 'btn-outline-primary' }}" data-publish-action="publish" data-published="false" data-action="results-desk#openPublish" data-results-desk-target="publishButton" {{ is_published ? 'hidden' }}>{{ 'results_desk.publish.button'|trans }}</button>
-                    <a href="{{ enter }}" class="btn {{ all_in ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink"{{ is_published and all_in ? ' hidden' }}>{{ enter_label }}</a>
+                    {% if advances %}<button type="button" class="btn btn-primary" data-action="results-desk#openAdvance" data-results-desk-step-param="{{ {sourceRoundIds: feeders|map(other => other.id)|reduce((list, id) => list|merge([id]), []), targetRoundIds: [round.id]}|json_encode|e('html_attr') }}" data-results-desk-target="advanceButton">{{ 'results_desk.advance.button'|trans }}</button>{% endif %}
+                    <button type="button" class="btn {{ all_in ? 'btn-primary' : 'btn-outline-primary' }}" data-publish-action="publish" data-published="false" data-action="results-desk#openPublish" data-results-desk-target="publishButton" {{ is_published or advances ? 'hidden' }}>{{ 'results_desk.publish.button'|trans }}</button>
+                    <a href="{{ enter }}" class="btn {{ all_in ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink"{{ advances or (is_published and all_in) ? ' hidden' }}>{{ enter_label }}</a>
                     <button type="button" class="mng-quiet mng-quiet--danger" data-publish-action="unpublish" data-published="true" data-action="results-desk#openPublish" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.unpublish.button'|trans }}</button>
                     {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>

@@ -22,7 +22,7 @@
             {% block ways %}
                 {% if rounds|length > 1 %}
                     <label class="visually-hidden" for="seating-round">{{ 'results_desk.round_switch'|trans }}</label>
-                    <select class="form-select w-auto" id="seating-round" data-seating-round-switch data-action="change->round-seating#switchRound">
+                    <select class="form-select w-auto" id="seating-round" data-seating-round-switch data-round-switch data-action="change->round-seating#switchRound">
                         {% for other in rounds %}
                             <option value="{{ path('round_seating', {roundId: other.roundId}) }}" {{ other.roundId == round_id ? 'selected' }}>{{ other.name }}</option>
                         {% endfor %}

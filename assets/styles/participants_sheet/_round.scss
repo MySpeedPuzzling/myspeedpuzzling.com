@@ -72,7 +72,7 @@
 }
 
 .sheet-round-hint {
-    color: $gray-600;
+    color: $gray-700;
 }
 
 .sheet-round-actions {
@@ -131,7 +131,7 @@
         }
 
         .sheet-col-extra {
-            color: $gray-600;
+            color: $gray-700;
         }
 
         .sheet-col-result,
@@ -338,7 +338,7 @@
     }
 
     &[aria-disabled='true'] {
-        color: $gray-600;
+        color: $gray-700;
         cursor: not-allowed;
     }
 
@@ -440,7 +440,7 @@
 
     &[data-empty]::after {
         content: attr(data-empty);
-        color: $gray-600;
+        color: $gray-700;
         font-size: $font-size-sm;
     }
 }
@@ -566,7 +566,7 @@
     float: right;
     margin-left: .375rem;
     padding: 0 .125rem;
-    color: $gray-600;
+    color: $gray-700;
     cursor: pointer;
 
     &:hover {

@@ -3249,7 +3249,7 @@ recap_progress:
                 <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu,</li>
                 <li>záznam o dárkových poukazech, které jste koupili (bod 6) – aby poukazy dál platily a bylo možné vyřídit vrácení peněz,</li>
                 <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy,</li>
-                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; fotky z online soutěží do konce jejich lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili jménem organizátorů akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, a vaše časosběry z online soutěží se smažou spolu s vaším účtem.</li>
+                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; fotky z online soutěží do konce jejich lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili jménem organizátorů akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, se smažou spolu s vaším účtem. Stejně tak vaše časosběry z online soutěží.</li>
             </ul>
             První tři uchováváme po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.
         </li>

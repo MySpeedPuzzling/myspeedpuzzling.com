@@ -283,9 +283,9 @@ final class OnlineAccuracyControllerTest extends WebTestCase
         $row = $crawler->filter('[data-accuracy-row="' . $quinnId . '"]');
         self::assertCount(1, $row);
         self::assertStringContainsString('463', $row->text());
-        self::assertStringNotContainsString('frame picked', $row->text());
+        self::assertStringNotContainsString('Picked in review', $row->text());
         // A frame the reviewer did pick still says so
-        self::assertStringContainsString('a frame picked in the review', $crawler->filter('[data-accuracy-row="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]')->text());
+        self::assertStringContainsString('Picked in review', $crawler->filter('[data-accuracy-row="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]')->text());
 
         $browser->request('GET', self::PAGE . '?format=csv');
         $lines = array_map(

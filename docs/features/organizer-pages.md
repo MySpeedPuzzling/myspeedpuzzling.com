@@ -55,7 +55,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
 | `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
-| `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height, so nothing jumps; `on_change` = it comes when a panel's own Save is not enough |
+| `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height (on a phone the words stand above the buttons where a language does not fit beside them: 20 px more); on a phone its words are short - "Not saved", "Save"; `on_change` = it comes when a panel's own Save is not enough |
 | `mng-field-country` | the width of a country select (30rem); the chosen value of every searchable select in `.mng` is plain text |
 | `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
@@ -172,6 +172,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 {% block event_content %} … {% endblock %}
 ```
 
+- **Time zones of a list of rounds** (Overview, Rounds, Results, Online timing): said once above the list, the zone most rounds
+  are in (`rounds_zone()`, `event_manage/_zone_help.html.twig`); only a round in another zone names its own.
 - **A day outside the event** (a round moved or added): said under the field (`round-day-outside`) and once on Rounds and Overview
   (`event_manage/_rounds_outside.html.twig`). The event's days never move by themselves.
 - **Waiting for approval is not private**: whoever has the link can open the event; approval adds it to our lists. Only a draft is
@@ -290,6 +292,37 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   `organizer/_print_bar_style.html.twig` (`.print-bar`, `.print-help`), never printed.
 - Results and Results desk: `competitions-management/results-desk.md`.
 
+## The online pages
+
+Online timing, Online timing settings and Timing accuracy (`templates/online_rounds/`, styles `online_rounds.scss`) stand in the
+event's frame with the tab More; the control room, the review and the studio keep their own head until they follow.
+
+- **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
+  its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
+  button to one row of the page: a round whose clock counts or runs, else the next to start, else the oldest with something
+  to confirm, and without online timing the next round that could still use it, today's included (rounds starting
+  together share it). With nobody going, getting people in is the solid button and the start an outline. People not
+  entered in the next round, nobody in a round of today (every one, not only the next), and on the day people without a
+  link are a line of the row. Then one row for the event's join link (on or off; it is changed in a round's settings), and
+  Personal links: a row per person with Copy, the rest in ⋯. The page says who sends them: the organiser. We send a link
+  only to somebody who joined through the join link and left an e-mail address; whoever joined by "I'm going" finds it on the
+  event's page; somebody claimed from the organiser's list does not until they have opened it once (`GetEventAttendance`).
+- **Online timing settings** (`settings.html.twig`): off = what it does and "Use our timer". On = a line per setting with
+  what is chosen (`_settings_form.html.twig`, one form, `organizer-edit-form`); the camera's lines show only with the
+  camera, and choosing a way of taking part suggests its way of recording results (`online_round_settings_controller.js`;
+  Cancel takes both back). A locked line says so and opens nothing; a change from a page opened before the start is refused
+  as a whole, with the reason above the lines - the page then shows what is stored, the suggested way of recording
+  included, so the next save stores nothing nobody chose. The join link is the event's: on or off, the link, its QR code, and whether
+  this round is offered on it (a form of its own); once joining has closed the line says so. A round that is over asks for
+  nobody. A save lands on the line it changed.
+- **Timing accuracy** (`accuracy.html.twig`): the typical correction and the spread in one sentence, how to read it folded,
+  then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name, the
+  official result first).
+- **Round Stopwatch** of a round with online timing: "146 of 150 ready" and "Who is missing?" before the start, asked
+  every 10 s while the page is shown. The line keeps its height and always says something (it is being checked, it cannot be
+  seen right now - never an old number), so "Start in 10 s" below it never moves. Nobody in the round: said from the first
+  paint, with the way to the participants sheet; starting stays possible.
+
 ## Wizards
 
 The event wizard and the league wizard are one wizard to the organiser: one frame, `event_wizard/_page.html.twig` (both
@@ -320,5 +353,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- The online timing pages still show 12:00 for a round of which only the day is known, and write times with
-  `format_datetime` / `zoned_datetime`.
+- The control room, the review and the studio still have their own head, and write times with `format_datetime` /
+  `zoned_datetime`.

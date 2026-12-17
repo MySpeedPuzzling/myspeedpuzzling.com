@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Services\CollectionSelectionResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SelectedPuzzlesCollectionTarget;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionSelection;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -78,14 +79,11 @@ final class MoveSelectedPuzzlesController extends AbstractController
             throw new CollectionNotFound();
         }
 
-        // Every own collection except the one the page shows
+        // Every own collection except the one the page shows (null = the system collection)
         $choices = [];
-        if ($selection->collectionId !== null) {
-            $choices[$this->translator->trans('collections.system_name')] = Collection::SYSTEM_ID;
-        }
-        foreach ($collections as $collection) {
-            if ($collection->collectionId !== $selection->collectionId) {
-                $choices[$collection->name] = $collection->collectionId;
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            if ($collection?->collectionId !== $selection->collectionId) {
+                $choices[$collection->name ?? $this->translator->trans('collections.system_name')] = $collection->collectionId ?? Collection::SYSTEM_ID;
             }
         }
 

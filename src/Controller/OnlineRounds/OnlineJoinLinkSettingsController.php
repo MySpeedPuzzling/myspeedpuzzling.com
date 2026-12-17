@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
@@ -86,6 +87,8 @@ final class OnlineJoinLinkSettingsController extends AbstractController
             if ($message !== null) {
                 $this->messageBus->dispatch($message);
                 $this->addFlash('success', $this->translator->trans('online_rounds.join_link.flash.' . $action));
+                // Turbo loses the "#" of a redirect
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $action === 'round' ? 'setting-join-round' : 'online-join-link');
             }
         } catch (OnlineTimingNotAvailable | OnlineRoundNotFound) {
             $this->addFlash('warning', $this->translator->trans('online_rounds.join_link.flash.unavailable'));

@@ -55,6 +55,38 @@ readonly final class CollectionRepository
         return $collection;
     }
 
+    /**
+     * The places of all custom collections of a player (CollectionOrder); one not named loses the place it had.
+     *
+     * Native SQL on purpose - a genuine bulk operation: an order is about every collection at once (a player may have
+     * dozens), and entities would be one UPDATE each on every drop of a row. `player_id` is the check that an id is the
+     * player's own. Collections loaded before keep their old `position` in memory - nothing in this message loads any.
+     *
+     * @param array<string, int> $positions collection id => place
+     */
+    public function arrange(Player $player, array $positions): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            <<<SQL
+UPDATE collection
+SET position = arranged.position
+FROM (
+    SELECT own.id, named.position
+    FROM collection own
+    LEFT JOIN unnest(CAST(:ids AS uuid[]), CAST(:positions AS int[])) AS named(id, position) ON named.id = own.id
+    WHERE own.player_id = :playerId
+) arranged
+WHERE collection.id = arranged.id AND collection.position IS DISTINCT FROM arranged.position
+SQL,
+            [
+                'playerId' => $player->id->toString(),
+                // Uuids and numbers only, nothing to quote in an array literal
+                'ids' => '{' . implode(',', array_keys($positions)) . '}',
+                'positions' => '{' . implode(',', $positions) . '}',
+            ],
+        );
+    }
+
     public function save(Collection $collection): void
     {
         $this->entityManager->persist($collection);

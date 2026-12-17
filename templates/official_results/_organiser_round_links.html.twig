@@ -8,7 +8,7 @@
 {%- if online|default(false) and online_round_tools(round_id) is not null -%}
     <p class="small mb-2 d-print-none d-flex flex-wrap align-items-center gap-2" data-organiser-round-links>
         {#- Online timing has one clock for the whole round - its organisers start it here (it used to be five steps away) -#}
-        <a href="{{ path('manage_round_stopwatch', {roundId: round_id}) }}" class="btn btn-sm btn-primary" data-round-tool="start-timer">
+        <a href="{{ online_start_url(round_id) }}" class="btn btn-sm btn-primary" data-round-tool="start-timer">
             <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ (round_over|default(false) ? 'competition.stopwatch.title' : 'online_rounds.start_timer')|trans }}
         </a>
         <span>

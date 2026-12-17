@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Api;
 
 use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Api\V1\LibraryCollectionResponse;
 use SpeedPuzzling\Web\Api\V1\LibraryLendBorrowSectionResponse;
@@ -107,24 +108,28 @@ final readonly class PuzzleLibrarySummaryFactory
         $isOwner = $this->visibility->isOwnedByTokenOwner($owner);
         $collections = [];
 
-        if ($this->visibility->isCollectionVisibleToTokenOwner($owner, null, $owner->puzzleCollectionVisibility)) {
-            $collections[] = new LibraryCollectionResponse(
-                collectionId: 'default',
-                name: self::SYSTEM_COLLECTION_NAME,
-                description: null,
-                visibility: $this->visibility->reportedCollectionVisibility($owner, $owner->puzzleCollectionVisibility),
-                itemCount: $this->getPlayerCollectionsWithCounts->countSystemCollection($owner->playerId),
-                collectionType: null,
-                look: $owner->mainCollectionLook(),
-            );
-        }
-
         // All of them for the owner, public ones and the ones shared with the token's player for anybody else
         $custom = $isOwner
             ? $this->getPlayerCollectionsWithCounts->byPlayerId($owner->playerId)
             : $this->getPlayerCollectionsWithCounts->byPlayerIdForViewer($owner->playerId);
 
-        foreach ($custom as $collection) {
+        foreach (CollectionOrder::withMain($custom) as $collection) {
+            if ($collection === null) {
+                if ($this->visibility->isCollectionVisibleToTokenOwner($owner, null, $owner->puzzleCollectionVisibility)) {
+                    $collections[] = new LibraryCollectionResponse(
+                        collectionId: 'default',
+                        name: self::SYSTEM_COLLECTION_NAME,
+                        description: null,
+                        visibility: $this->visibility->reportedCollectionVisibility($owner, $owner->puzzleCollectionVisibility),
+                        itemCount: $this->getPlayerCollectionsWithCounts->countSystemCollection($owner->playerId),
+                        collectionType: null,
+                        look: $owner->mainCollectionLook(),
+                    );
+                }
+
+                continue;
+            }
+
             $collections[] = new LibraryCollectionResponse(
                 collectionId: $collection->collectionId ?? 'default',
                 name: $collection->name,

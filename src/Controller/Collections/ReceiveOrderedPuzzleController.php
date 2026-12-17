@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Collections;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
@@ -86,9 +87,10 @@ final class ReceiveOrderedPuzzleController extends AbstractController
         }
 
         $choices = [$this->translator->trans('collections.system_name') => Collection::SYSTEM_ID];
+        $collections = $player->activeMembership ? $this->getPlayerCollections->byPlayerId($player->playerId, true) : [];
 
         if ($player->activeMembership) {
-            foreach ($this->getPlayerCollections->byPlayerId($player->playerId, true) as $collection) {
+            foreach ($collections as $collection) {
                 if ($collection->collectionId !== null && $collection->countsAsOwned()) {
                     $choices[$collection->name] = $collection->collectionId;
                 }
@@ -97,7 +99,7 @@ final class ReceiveOrderedPuzzleController extends AbstractController
 
         $formData = new CollectionPuzzleActionFormData();
         $formData->collection = CollectionPreselection::pick($player, $choices);
-        $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, ['collections' => $choices]);
+        $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, ['collections' => $choices, 'collection_looks' => CollectionLook::pickerLooks($collections, $player)]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {

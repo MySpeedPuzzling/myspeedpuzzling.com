@@ -36,6 +36,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Query/GetTimeProposals.php' => 'The judge page lists proposals decided in the last 10 minutes next to the pending ones - no round start, no reveal moment.',
         'src/Services/Leagues/PuzzlePlan/LeaguePuzzlePlanReader.php' => 'The puzzle plan: a night with results is over 12 hours after its start (a team without one missed it) - no reveal moment; what is secret comes from RoundPuzzleReveal::sqlHidden().',
         'src/Query/GetVenueEvents.php' => 'The online venue: which event a check-in goes to - its rounds\' window opens hours before the first start and closes hours after the last end (start + time limit) - no reveal moment, nothing of a puzzle.',
+        'src/Services/LiveVideo/RealtimeKitKeys.php' => 'Live video: a video key lasts until a few hours after the round ends (start + limit + margin) - no reveal moment.',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',
     ];
 

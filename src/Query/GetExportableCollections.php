@@ -30,13 +30,16 @@ SELECT
     c.name,
     c.description,
     c.visibility,
-    c.created_at
+    c.created_at,
+    c.type,
+    c.icon,
+    c.color
 FROM collection c
 WHERE c.player_id = :playerId
 ORDER BY c.created_at, c.id
 SQL;
 
-        /** @var list<array{collection_id: string, name: string, description: null|string, visibility: string, created_at: string}> $rows */
+        /** @var list<array{collection_id: string, name: string, description: null|string, visibility: string, created_at: string, type: string, icon: null|string, color: null|string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['playerId' => $playerId])
             ->fetchAllAssociative();

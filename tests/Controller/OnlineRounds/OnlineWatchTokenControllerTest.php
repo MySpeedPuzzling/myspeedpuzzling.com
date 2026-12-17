@@ -66,7 +66,7 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         self::assertSame([], $response->headers->getCookies());
 
         $answer = $this->json($browser);
-        self::assertSame(['url', 'token', 'identity', 'room'], array_keys($answer));
+        self::assertSame(['provider', 'url', 'token', 'identity', 'room'], array_keys($answer));
         self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $answer['url']);
         self::assertSame(self::STUDIO, $answer['room']);
         self::assertIsString($answer['identity']);

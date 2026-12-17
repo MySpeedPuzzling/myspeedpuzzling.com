@@ -11,11 +11,13 @@ use SpeedPuzzling\Web\FormData\CollectionFormData;
 use SpeedPuzzling\Web\FormType\CollectionFormType;
 use SpeedPuzzling\Web\Message\ChangeDefaultCollection;
 use SpeedPuzzling\Web\Message\EditCollection;
-use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionOverview;
+use SpeedPuzzling\Web\Entity\CollectionViewer;
+use SpeedPuzzling\Web\Services\CollectionPeople;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +34,7 @@ final class EditCollectionController extends AbstractController
         readonly private CollectionRepository $collectionRepository,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
-        readonly private GetCollectionViewers $getCollectionViewers,
+        readonly private CollectionPeople $collectionPeople,
     ) {
     }
 
@@ -74,6 +76,8 @@ final class EditCollectionController extends AbstractController
             description: $collection->description,
             visibility: $collection->visibility,
             type: $collection->type,
+            icon: $collection->icon,
+            color: $collection->color,
         );
 
         $formData = CollectionFormData::fromCollectionOverview($collectionOverview);
@@ -81,7 +85,24 @@ final class EditCollectionController extends AbstractController
         $wasDefault = CollectionPreselection::defaultOf($player) === $collectionId;
         $formData->isDefault = $wasDefault;
 
-        $form = $this->createForm(CollectionFormType::class, $formData, ['with_default' => $player->activeMembership]);
+        // The type, the look and adding people need a membership, like the collection itself; a lapsed member keeps them
+        $member = $player->activeMembership;
+        $chosen = $member ? $this->collectionPeople->chosen($player->playerId, $collectionId) : [];
+        $formData->players = array_map(static fn (array $option): string => $option['value'], $chosen);
+        $types = CollectionType::offered();
+
+        if (in_array($collection->type, $types, true) === false) {
+            $types[] = $collection->type;
+        }
+
+        $form = $this->createForm(CollectionFormType::class, $formData, [
+            'with_default' => $member,
+            'with_look' => $member,
+            'with_people' => $member,
+            'types' => $types,
+            'chosen_people' => $chosen,
+            'people_placeholder' => $this->translator->trans('collections.form.people_placeholder'),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -92,23 +113,31 @@ final class EditCollectionController extends AbstractController
                     name: $formData->name ?? '',
                     description: $formData->description,
                     visibility: $formData->visibility,
+                    type: $member ? ($formData->type ?? $collection->type) : $collection->type,
+                    icon: $member ? $formData->icon : $collection->icon,
+                    color: $member ? $formData->color : $collection->color,
                 ),
             );
 
             // Ticked = this one, unticked while it was the default = back to the system collection
-            if ($player->activeMembership && $formData->isDefault !== $wasDefault) {
+            // (a list that is not of own puzzles can not be it - changing the type forgot it already)
+            $isDefault = $formData->isDefault && ($formData->type ?? $collection->type)->countsAsOwned();
+
+            if ($player->activeMembership && $isDefault !== $wasDefault) {
                 $this->messageBus->dispatch(new ChangeDefaultCollection(
                     playerId: $player->playerId,
-                    collectionId: $formData->isDefault ? $collectionId : null,
+                    collectionId: $isDefault ? $collectionId : null,
                 ));
             }
 
-            // "Only people I choose" with nobody chosen yet (or asked from the sharing page): go and choose them
+            // "Only people I choose": members pick the people right in the form; asked from the sharing page = back there
             if ($formData->visibility === CollectionVisibility::Shared) {
-                $nobodyYet = $this->getCollectionViewers->countOf($player->playerId, $collectionId) === 0;
+                if ($member && CreateCollectionController::peopleSent($request, $form->getName()) && $this->collectionPeople->save($player->playerId, $collectionId, $formData->players) === false) {
+                    $this->addFlash('warning', $this->translator->trans('collection_sharing.limit_reached', ['%limit%' => CollectionViewer::MAX_PER_COLLECTION]));
+                }
 
-                if ($nobodyYet || $returnTo === 'sharing') {
-                    $this->addFlash('success', $this->translator->trans($nobodyYet ? 'collection_sharing.now_choose' : 'collections.flash.updated'));
+                if ($returnTo === 'sharing') {
+                    $this->addFlash('success', $this->translator->trans('collections.flash.updated'));
 
                     return $this->redirectToRoute('collection_sharing', ['collectionId' => $collectionId]);
                 }

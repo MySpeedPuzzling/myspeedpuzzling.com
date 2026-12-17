@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\AdminOnlineTiming;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -39,7 +39,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * Body (all optional - a field left out keeps the round's value; a round just turned on has the page's defaults
  * `none` / `automatic` / `off` / `left` / `complete_required`, video off): `cameraMode` (required | none - join-link.md
  * §3.1), `confirmation` (review | automatic - §3.2), `detectionMode` (off | shadow | on), `unfinishedMeasure`
- * (left | placed), `missingPieceRule` (complete_required | penalty_5s), `videoEnabled`, `participantsSeeEachOther`.
+ * (left | placed), `missingPieceRule` (complete_required | penalty_5s), `videoEnabled`, `participantsSeeEachOther` (whether
+ * the participants' pages show each other's puzzle cameras - what our pages show, never a promise that nobody else in the
+ * video room can watch a camera: venue.md §2.2).
  * The studio and recording are not on the page - kept as they are. Camera mode `none` (the simple timer) forces
  * detection off and every video switch off (OnlineRound::changeSettings()) - the answer shows what was stored. A body
  * asking for detection or video without naming `cameraMode` means the camera (`required`, with `review` unless
@@ -60,7 +62,7 @@ final class PutRoundOnlineTimingController extends AbstractController
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly MessageBusInterface $messageBus,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineRoundSettingsLiveUpdates $settingsLiveUpdates,
         private readonly ClockInterface $clock,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
@@ -107,7 +109,7 @@ final class PutRoundOnlineTimingController extends AbstractController
 
         // The page hides the video switches without a media server and keeps their values - a change asked for is refused
         if (
-            $this->liveKitSettings->isAvailable() === false
+            $this->liveVideoSettings->isAvailable() === false
             && ($videoEnabled !== $current['videoEnabled'] || $participantsSeeEachOther !== $current['participantsSeeEachOther'])
         ) {
             throw new OnlineVideoNotConfigured();
@@ -180,7 +182,7 @@ final class PutRoundOnlineTimingController extends AbstractController
             'turnedOn' => $turnedOn,
             'linksGiven' => $linksGiven,
             'detectionModeLocked' => $detectionLocked,
-            'videoAvailable' => $this->liveKitSettings->isAvailable(),
+            'videoAvailable' => $this->liveVideoSettings->isAvailable(),
             'onlineTiming' => AdminOnlineTiming::fromOnlineRound($onlineRound)->toArray(),
         ]);
     }

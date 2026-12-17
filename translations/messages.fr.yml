@@ -2694,7 +2694,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, l'une d'elles choisie par défaut quand vous ajoutez un puzzle, avec vos temps et prédictions sur chaque puzzle - et partagées avec les personnes de votre choix."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
@@ -3663,6 +3663,18 @@ competition_referees:
     "description": "Description"
     "name": "Nom"
     "visibility_help": "Les collections publiques sont visibles par tous les utilisateurs, les privées seulement par vous."
+    "type": "Qu'y a-t-il dedans ?"
+    "icon": "Icône"
+    "color": "Couleur"
+    "who_sees": "Qui peut la voir ?"
+    "visibility":
+      "private": "Seulement moi"
+      "shared": "Seulement les personnes que je choisis"
+      "public": "Tout le monde"
+    "people": "Qui peut la voir"
+    "people_help": "Personne d'autre ne voit la collection, et personne n'est prévenu quand tu l'ajoutes."
+    "people_placeholder": "Cherche par nom ou #code"
+    "preview_name": "Nouvelle collection"
   "items_count": "%count% puzzles"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
@@ -3708,6 +3720,66 @@ competition_referees:
   "visibility":
     "private": "Privée"
     "public": "Publique"
+  type:
+    "owned":
+      "name": "Mes puzzles"
+      "short": "Je les ai chez moi"
+    "wishlist":
+      "name": "Liste d'envies"
+      "short": "Je les veux"
+    "ordered":
+      "name": "Commandés"
+      "short": "En route vers moi"
+    "to_do":
+      "name": "À faire"
+      "short": "Je compte les faire"
+    "practice":
+      "name": "Entraînement"
+      "short": "Revanches et entraînement"
+    "sold":
+      "name": "Vendus ou donnés"
+      "short": "Je ne les ai plus"
+    "list":
+      "name": "Juste une liste"
+      "short": "Tout le reste"
+  counts_as_yours: "Compte parmi tes puzzles"
+  counts_as_yours_change: "Modifier"
+  icon:
+    "collection": "Pile"
+    "heart": "Cœur"
+    "card_list": "Liste"
+    "star": "Étoile"
+    "trophy": "Trophée"
+    "stopwatch": "Chronomètre"
+    "house": "Maison"
+    "box_seam": "Carton"
+    "cart": "Chariot"
+    "gift": "Cadeau"
+    "truck": "Camion"
+    "bookmark": "Marque-page"
+    "flag": "Drapeau"
+    "lightning": "Éclair"
+    "moon": "Lune"
+    "sun": "Soleil"
+    "snow": "Flocon"
+    "flower1": "Fleur"
+    "tree": "Arbre"
+    "cup_hot": "Boisson chaude"
+    "palette": "Palette"
+    "archive": "Archives"
+    "check2_circle": "Coche"
+    "people": "Personnes"
+  color:
+    "coral": "Corail"
+    "orange": "Orange"
+    "gold": "Doré"
+    "green": "Vert"
+    "teal": "Bleu canard"
+    "blue": "Bleu"
+    "indigo": "Indigo"
+    "purple": "Violet"
+    "pink": "Rose"
+    "grey": "Gris"
 "unsolved_puzzles":
   "description": "Puzzles dans votre collection que vous n'avez pas encore résolus"
   "description_other": "Puzzles que %name% possède mais n'a pas encore résolus"
@@ -4030,6 +4102,7 @@ competition_referees:
   "solved": "Résolu"
   "unsolved": "Non résolu"
   "wishlist": "Liste de souhaits"
+  "ordered": "Commandé"
 "solved_puzzles":
   "name": "Puzzles Résolus"
   "meta":
@@ -11470,7 +11543,6 @@ online_rounds:
             enabled: "Vidéo en direct"
             enabled_help: "Les téléphones des participants montrent leur caméra sur le puzzle en direct dans la salle de contrôle. L'animateur peut parler à tout le monde et inviter au studio ceux qui ont terminé."
             see_each_other: "Les participants se voient entre eux"
-            see_each_other_help: "Avec la vidéo en direct, les participants peuvent aussi voir les caméras des autres, comme dans un appel vidéo. Désactivé : seuls les modérateurs les voient."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -22633,3 +22705,6 @@ online_venue:
         title: "Salle en ligne"
         line: "Une adresse fixe et un mot de passe pour toutes vos compétitions en ligne."
         manage: "Ouvrir"
+
+live_video:
+    see_each_other_help: "Activé : les pages des participants montrent aussi les caméras des autres, comme dans un appel vidéo. Désactivé : seules les pages des modérateurs les montrent. Cela décide seulement de ce que montrent nos pages - d'autres personnes dans la salle vidéo de la manche pourraient tout de même voir une caméra."

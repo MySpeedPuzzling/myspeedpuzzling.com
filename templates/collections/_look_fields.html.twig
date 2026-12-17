@@ -1,0 +1,35 @@
+{#
+    The icon and colour radios of a collection form (CollectionFormType::addLook()) - custom collections and the main
+    one. Parameters: form, look (Value\CollectionLook it shows now). A radio stands checked at the type's default until
+    the member picks their own; what equals the default is stored as null (CollectionLook::stored()).
+#}
+<fieldset class="mb-4">
+    <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.icon'|trans }}</legend>
+    <div class="collection-icon-picker">
+        {% for choice in form.icon %}
+            <input type="radio" class="btn-check" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"
+                   {{ choice.vars.checked or (form.icon.vars.data is null and look and look.icon.value == choice.vars.value) ? 'checked' }}
+                   data-collection-form-target="icon" data-action="change->collection-form#iconPicked">
+            <label class="collection-icon-choice" for="{{ choice.vars.id }}" title="{{ choice.vars.label|trans }}">
+                <i class="bi bi-{{ choice.vars.value }}" aria-hidden="true"></i><span class="visually-hidden">{{ choice.vars.label|trans }}</span>
+            </label>
+            {% do choice.setRendered %}
+        {% endfor %}
+    </div>
+</fieldset>
+
+<fieldset class="mb-4">
+    <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.color'|trans }}</legend>
+    <div class="collection-color-picker">
+        {% for choice in form.color %}
+            <input type="radio" class="btn-check" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"
+                   {{ choice.vars.checked or (form.color.vars.data is null and look and look.color.value == choice.vars.value) ? 'checked' }}
+                   data-hex="{{ choice.vars.attr['data-hex'] }}"
+                   data-collection-form-target="color" data-action="change->collection-form#colorPicked">
+            <label class="collection-color-choice" for="{{ choice.vars.id }}" title="{{ choice.vars.label|trans }}" style="--collection-color: {{ choice.vars.attr['data-hex'] }}">
+                <i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{{ choice.vars.label|trans }}</span>
+            </label>
+            {% do choice.setRendered %}
+        {% endfor %}
+    </div>
+</fieldset>

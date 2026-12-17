@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Results\EventDetail\TimelineRound;
 use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -38,7 +38,7 @@ readonly final class RoundsTimelineBuilder
 
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
-        private LiveKitSettings $liveKitSettings,
+        private LiveVideoSettings $liveVideoSettings,
     ) {
     }
 
@@ -104,7 +104,7 @@ readonly final class RoundsTimelineBuilder
         $timelineRounds = [];
         $roundsWithResults = 0;
         // Live video needs a media server - without one (production until ADR D78) no round has a watch page
-        $videoAvailable = $isPublic && $this->liveKitSettings->isAvailable();
+        $videoAvailable = $isPublic && $this->liveVideoSettings->isAvailable();
 
         foreach ($rounds as $round) {
             $started = $round->startedAt($now) <= $now;

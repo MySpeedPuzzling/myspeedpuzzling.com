@@ -63,6 +63,12 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'event_url_redirect.competition_id' => self::REPOINTED,
         // The followers follow the series
         'followed_competition.competition_id' => self::MOVED,
+        // The live video of an online event (venue.md §2.3): rooms, hosts' ids, bans and voices belong to the event - an event
+        // that is converted is an umbrella without online rounds; its rows go with it
+        'live_video_ban.competition_id' => self::CASCADES,
+        'live_video_host.competition_id' => self::CASCADES,
+        'live_video_room.competition_id' => self::CASCADES,
+        'live_video_voice.competition_id' => self::CASCADES,
         // An organiser's "new community photos at …" (docs/features/galleries.md §4.8): an event with Community uploads is
         // refused (SeriesConversionBlocker::EventPhotos), so only a notification whose photos are gone goes with it
         'notification.target_competition_id' => self::CASCADES,

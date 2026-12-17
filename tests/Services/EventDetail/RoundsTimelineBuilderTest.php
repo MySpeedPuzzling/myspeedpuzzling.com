@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundStatus;
 
@@ -333,7 +335,7 @@ final class RoundsTimelineBuilderTest extends TestCase
             ? new LiveKitSettings('http://livekit.test:7880', 'wss://livekit.test', 'key', str_repeat('s', LiveKitSettings::MIN_SECRET_LENGTH))
             : new LiveKitSettings('', '', '', '');
 
-        return new RoundsTimelineBuilder(new PathUrlGenerator(), $liveKitSettings)->build(
+        return new RoundsTimelineBuilder(new PathUrlGenerator(), new LiveVideoSettings($liveKitSettings, new RealtimeKitSettings()))->build(
             $event ?? new CompetitionReference('Spring Open', 'spring-open'),
             'c-1',
             $rounds,

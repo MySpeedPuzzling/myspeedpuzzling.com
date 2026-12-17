@@ -13,6 +13,8 @@ The living record of where the prototype stands and what comes next. Updated by 
 **Cost rule (Jan, 2026-10-13):** we pay only for servers; every tool is open source and self-hosted.
 **Changed 2026-12-17 (Jan):** live video goes to Cloudflare RealtimeKit and the venue's files to Cloudflare R2 -
 [venue.md](venue.md) = the plan of the online venue, the work from now on.
+**2026-12-17, branch `venue-video`:** RealtimeKit behind the video keys (`LIVE_VIDEO_PROVIDER`, LiveKit stays the
+default) - venue.md §2.6 "As built", loose ends in `docs/TODO.md`.
 
 ---
 

@@ -25,7 +25,7 @@
  * clock are injected - pinned by tests/online-compete-video-harness.mjs.
  */
 
-import { joinRoom, SOURCE_CAMERA, SOURCE_MICROPHONE } from './livekit_session.js';
+import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
 import { isUnreachable } from './video_reach.js';
 import {
     CLIENT_INITIATED,
@@ -172,7 +172,9 @@ export class RoomLink {
             return;
         }
 
-        if (answer?.kind !== 'ok' || typeof answer.data?.token !== 'string' || typeof answer.data?.url !== 'string') {
+        const key = answer?.kind === 'ok' ? keyOptions(answer.data) : null;
+
+        if (key === null) {
             this.connecting = false;
 
             const code = typeof answer?.data?.error === 'string' ? answer.data.error : answer?.kind;
@@ -190,7 +192,7 @@ export class RoomLink {
         let session;
 
         try {
-            session = await this.join({ ...this.joinOptions(), url: answer.data.url, token: answer.data.token });
+            session = await this.join({ ...this.joinOptions(), ...key });
         } catch (e) {
             this.connecting = false;
             this.joinFailures += 1;
@@ -912,7 +914,7 @@ export class ParticipantVideo {
                     studio.micPublished = publication;
 
                     if (studio.micMuted) {
-                        publication?.mute?.();
+                        publication?.mute?.()?.catch?.(() => {});
                     }
                 }
             }).catch(() => {

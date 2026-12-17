@@ -46,6 +46,42 @@ final class CollectionWriteEndpointsTest extends WebTestCase
         self::assertSame('Renamed collection', $name);
     }
 
+    /**
+     * Type, icon and colour (docs/features/collections/types-and-look.md): accepted on create and update, in every answer;
+     * the Wishlist waits like in the form, anything unknown is a 422 naming what is allowed
+     */
+    public function testATypeAndALookOnCreateAndUpdate(): void
+    {
+        $browser = $this->patBrowser(PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $response = $this->json($browser, 'POST', '/api/v1/me/collections', ['name' => 'To solve this winter', 'type' => 'to_do', 'icon' => 'snow']);
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertSame(['to_do', 'snow', 'indigo', '#4e54c8'], [$response['type'], $response['icon'], $response['color'], $response['color_hex']]);
+        $id = $response['collection_id'];
+        self::assertIsString($id);
+
+        // Left out = unchanged; the type changes, its own icon stays, the colour follows the type
+        $response = $this->json($browser, 'PUT', '/api/v1/me/collections/' . $id, ['name' => 'To solve this winter', 'type' => 'practice']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['practice', 'snow', 'gold'], [$response['type'], $response['icon'], $response['color']]);
+
+        // GET lists them the same way, the default collection too
+        $browser->request('GET', '/api/v1/me/collections');
+        /** @var array{collections: list<array<string, mixed>>} $list */
+        $list = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $byId = array_column($list['collections'], null, 'collection_id');
+        self::assertSame('practice', $byId[$id]['type']);
+        self::assertSame('snow', $byId[$id]['icon']);
+
+        foreach ([['type' => 'wishlist'], ['type' => 'sometimes'], ['icon' => 'unicorn'], ['color' => 'neon']] as $wrong) {
+            $response = $this->json($browser, 'POST', '/api/v1/me/collections', ['name' => 'Wrong'] + $wrong);
+            self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY, (string) json_encode($wrong));
+            self::assertStringContainsString('Allowed:', (string) json_encode($response));
+        }
+
+        self::assertFalse($this->database()->fetchOne("SELECT COUNT(*) > 0 FROM collection WHERE name = 'Wrong'"));
+    }
+
     public function testUpdateForeignCollectionReturnsNotFound(): void
     {
         $browser = $this->patBrowser(PlayerFixture::PLAYER_WITH_STRIPE);
@@ -264,6 +300,20 @@ final class CollectionWriteEndpointsTest extends WebTestCase
         PatTestHelper::addBearerToken($browser, $token);
 
         return $browser;
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array<string, mixed>
+     */
+    private function json(KernelBrowser $browser, string $method, string $uri, array $body): array
+    {
+        $browser->request($method, $uri, server: ['CONTENT_TYPE' => 'application/json'], content: (string) json_encode($body));
+
+        /** @var array<string, mixed> $response */
+        $response = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        return $response;
     }
 
     private function database(): Connection

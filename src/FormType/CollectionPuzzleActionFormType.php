@@ -28,12 +28,16 @@ final class CollectionPuzzleActionFormType extends AbstractType
     {
         $collections = $options['collections'] ?? [];
 
+        /** @var array<string, array{icon: string, color: string}> $looks */
+        $looks = $options['collection_looks'];
         $collectionChoices = [];
         if (is_array($collections)) {
             foreach ($collections as $name => $collectionId) {
+                // The collection's look in the picker (assets/tom_select_default_option.js)
                 $collectionChoices[] = [
                     'value' => $collectionId,
                     'text' => $name,
+                    ...(is_string($collectionId) ? $looks[$collectionId] ?? [] : []),
                 ];
             }
         }
@@ -94,11 +98,14 @@ final class CollectionPuzzleActionFormType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
+            // CollectionLook::pickerLooks()
+            'collection_looks' => [],
             'data_class' => CollectionPuzzleActionFormData::class,
             'collections' => [],
             'csrf_protection' => false,
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');
+        $resolver->setAllowedTypes('collection_looks', 'array');
     }
 }

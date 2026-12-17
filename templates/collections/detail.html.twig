@@ -26,12 +26,12 @@
     <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
         <div>
             <h1 class="h3 mb-0 d-flex flex-wrap align-items-center">
-                <span><i class="bi bi-collection me-2"></i>{{ collection.name }}</span>
+                <span class="d-inline-flex align-items-center gap-2">{{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}{{ collection.name }}</span>
                 {% if is_default_collection %}
                     <span class="badge bg-primary rounded-pill fs-xs fw-normal ms-2" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>
                 {% endif %}
                 {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
-                    <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">
+                    <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">
                         {% if collection.visibility.value == 'shared' %}
                             <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.visibility_shared'|trans }}
                         {% else %}
@@ -58,12 +58,25 @@
                         <span class="text-muted px-2">•</span>
                     {% endif %}
                 {% endif %}
+                {% if collection.collectionId is not null and collection.type is not null and not (own_collection_page and collection.countsAsOwned) %}
+                    {# The type in words, never by colour alone #}
+                    <span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>
+                    <span class="text-muted px-2">•</span>
+                {% endif %}
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
             </p>
+            {% if own_collection_page and collection.collectionId is not null and collection.countsAsOwned and logged_user.profile.activeMembership %}
+                {# A quiet line for the owner: an existing collection counts as their own puzzles - the type can say otherwise #}
+                <p class="text-muted mb-0 small" data-testid="collection-counts-as-yours">
+                    {{ 'collections.counts_as_yours'|trans }} ·
+                    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="text-muted text-decoration-underline">{{ 'collections.counts_as_yours_change'|trans }}</a>
+                </p>
+            {% endif %}
         </div>
 
-        <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2">
+        {# Icons get their width before the icon font arrives, so no button grows and wraps after the first paint (CLS) #}
+        <div class="d-flex flex-wrap align-items-center justify-content-sm-end gap-2 collection-header-actions">
             {% if logged_user.profile is not null %}
                 {# Display: the viewer's own times (+ predictions for members) next to every item #}
                 {{ include('collections/_display_mode.html.twig', {
@@ -95,7 +108,7 @@
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
                     </a>
-                    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
+                    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
                         <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
                     </a>
                 {% else %}

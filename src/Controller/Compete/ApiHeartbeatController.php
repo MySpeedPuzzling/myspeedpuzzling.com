@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
@@ -29,7 +29,7 @@ use Symfony\Component\Routing\Attribute\Route;
  *   the round's `clock` itself (the stopwatch push's fields: a phone whose live stream delivers nothing counts down
  *   from this answer, start-precision.md), and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
  *
- * While live video is available (LiveKitSettings) the answer also carries `studioInviteId` - the participant's
+ * While live video is available (LiveVideoSettings) the answer also carries `studioInviteId` - the participant's
  * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): a data message the phone
  * missed costs nothing. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
  * answer stays exactly as it was before live video.
@@ -44,7 +44,7 @@ final class ApiHeartbeatController extends AbstractController
         private readonly OnlineParticipantApi $api,
         private readonly OnlineAccessLight $onlineAccessLight,
         private readonly OnlinePresence $onlinePresence,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly StudioInviteSignal $studioInviteSignal,
         private readonly LoggerInterface $logger,
     ) {
@@ -102,7 +102,7 @@ final class ApiHeartbeatController extends AbstractController
             'clock' => $hashes['clock'] ?? null,
         ];
 
-        if ($this->liveKitSettings->isAvailable()) {
+        if ($this->liveVideoSettings->isAvailable()) {
             $answer['studioInviteId'] = $access->roundId === null || $access->entryId === null
                 ? null
                 : $this->studioInviteSignal->open($access->roundId, $access->participantId);

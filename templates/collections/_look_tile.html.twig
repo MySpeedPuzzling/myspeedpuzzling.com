@@ -1,0 +1,6 @@
+{#
+    A collection's look: a rounded tile in its colour with a white icon (docs/features/collections/types-and-look.md "Look").
+    Parameters: look (Value\CollectionLook), size ('sm' 28 px, default 'md' 44 px). Decorative - the name and the type are
+    always written next to it.
+#}
+<span class="collection-tile collection-tile-{{ size|default('md') }}" style="--collection-color: {{ look.color.hex }}" aria-hidden="true"><i class="{{ look.icon.cssClass }}"></i></span>

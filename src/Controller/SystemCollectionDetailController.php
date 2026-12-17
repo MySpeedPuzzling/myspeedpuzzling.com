@@ -105,6 +105,8 @@ final class SystemCollectionDetailController extends AbstractController
             name: $collectionName,
             description: null,
             visibility: $visibility,
+            icon: $player->collectionIcon,
+            color: $player->collectionColor,
         );
 
         return $this->render('collections/detail.html.twig', [

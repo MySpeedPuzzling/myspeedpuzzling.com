@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
@@ -50,7 +50,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * round uses it, the button turning it on (EnableOnlineRound - also gives the participants their personal links), the
  * settings (UpdateOnlineRoundSettings) and how many of the event's participants are entered in the round. Organisers
  * for whom the feature is on (ONLINE_ROUNDS_MANAGE). The live video switches (contract phase-1b.md §2) are in the form
- * only while a media server is configured (LiveKitSettings); hidden, they keep their values.
+ * only while a media server is configured (LiveVideoSettings); hidden, they keep their values.
  *
  * Every POST either redirects (done - back to this page) or answers 422 (an invalid form, a refusal, an expired page):
  * Turbo Drive drops a 200 answer to a form. Never cached - the page leads to the personal links.
@@ -84,7 +84,7 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineRoundSettingsLiveUpdates $settingsLiveUpdates,
         private readonly ClockInterface $clock,
         private readonly OnlineCvSettings $onlineCvSettings,
@@ -158,7 +158,7 @@ final class OnlineRoundSettingsController extends AbstractController
 
         $form = null;
         // The live video switches only while a media server is configured - without one they keep their values
-        $videoAvailable = $this->liveKitSettings->isAvailable();
+        $videoAvailable = $this->liveVideoSettings->isAvailable();
         $detectionLocked = $onlineRound?->detectionModeLockedAt($this->clock->now()) === true;
 
         if ($onlineRound !== null) {

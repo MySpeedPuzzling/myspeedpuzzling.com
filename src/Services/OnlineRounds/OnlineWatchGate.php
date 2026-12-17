@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineWatchRound;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -31,7 +31,7 @@ final readonly class OnlineWatchGate
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
-        private LiveKitSettings $liveKitSettings,
+        private LiveVideoSettings $liveVideoSettings,
     ) {
     }
 
@@ -56,7 +56,7 @@ final readonly class OnlineWatchGate
             round: $round,
             onlineRound: $onlineRound,
             isPublic: $isPublic,
-            videoAvailable: $this->liveKitSettings->isAvailable() && $onlineRound->videoEnabled,
+            videoAvailable: $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled,
         );
     }
 }

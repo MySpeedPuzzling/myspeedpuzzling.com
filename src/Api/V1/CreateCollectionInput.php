@@ -35,4 +35,22 @@ final class CreateCollectionInput
      * managed there). Anything else is stored as "private".
      */
     public string $visibility = 'private';
+
+    /**
+     * "owned" (My puzzles), "ordered", "to_do", "practice", "sold" or "list" (Just a list). Left out = "owned".
+     */
+    #[Assert\Choice(callback: [CollectionLookValues::class, 'types'], message: 'Unknown type "{{ value }}". Allowed: {{ choices }}.')]
+    public null|string $type = null;
+
+    /**
+     * One of the fixed icons (Bootstrap Icons names, e.g. "flag", "truck"). Left out = the type's icon.
+     */
+    #[Assert\Choice(callback: [CollectionLookValues::class, 'icons'], message: 'Unknown icon "{{ value }}". Allowed: {{ choices }}.')]
+    public null|string $icon = null;
+
+    /**
+     * "coral", "orange", "gold", "green", "teal", "blue", "indigo", "purple", "pink" or "grey". Left out = the type's colour.
+     */
+    #[Assert\Choice(callback: [CollectionLookValues::class, 'colors'], message: 'Unknown color "{{ value }}". Allowed: {{ choices }}.')]
+    public null|string $color = null;
 }

@@ -839,7 +839,7 @@
         "text": "一緒に解く仲間とどれくらいうまくいっているかがわかります。"
       "collections":
         "title": "自分だけのコレクション"
-        "text": "いくつでも作れて、パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
+        "text": "いくつでも作れて、手持ち・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
         "short": "いくつでも"
       "multiscan":
         "title": "まとめてスキャン"
@@ -3593,6 +3593,18 @@ badges:
     "description": "説明"
     "name": "名前"
     "visibility_help": "公開コレクションはすべてのユーザーに表示され、非公開コレクションはあなただけに表示されます。"
+    "type": "何を入れる？"
+    "icon": "アイコン"
+    "color": "色"
+    "who_sees": "誰が見られる？"
+    "visibility":
+      "private": "自分だけ"
+      "shared": "選んだ人だけ"
+      "public": "全員"
+    "people": "見られる人"
+    "people_help": "ほかの人には見えません。追加しても相手に通知は届きません。"
+    "people_placeholder": "名前または#コードで検索"
+    "preview_name": "新しいコレクション"
   "items_count": "%count%個のパズル"
   "membership_required":
     "help_text": "パズルを複数のコレクションに整理したいですか？"
@@ -3641,6 +3653,66 @@ badges:
   "visibility":
     "private": "非公開"
     "public": "公開"
+  type:
+    "owned":
+      "name": "マイパズル"
+      "short": "家にある"
+    "wishlist":
+      "name": "ほしいもの"
+      "short": "ほしいパズル"
+    "ordered":
+      "name": "注文済み"
+      "short": "届くのを待っている"
+    "to_do":
+      "name": "やること"
+      "short": "これから解く"
+    "practice":
+      "name": "練習"
+      "short": "再挑戦と練習"
+    "sold":
+      "name": "売った・譲った"
+      "short": "もう持っていない"
+    "list":
+      "name": "ただのリスト"
+      "short": "その他"
+  counts_as_yours: "手持ちのパズルとして数えます"
+  counts_as_yours_change: "変更"
+  icon:
+    "collection": "重なり"
+    "heart": "ハート"
+    "card_list": "リスト"
+    "star": "星"
+    "trophy": "トロフィー"
+    "stopwatch": "ストップウォッチ"
+    "house": "家"
+    "box_seam": "箱"
+    "cart": "カート"
+    "gift": "プレゼント"
+    "truck": "トラック"
+    "bookmark": "しおり"
+    "flag": "旗"
+    "lightning": "稲妻"
+    "moon": "月"
+    "sun": "太陽"
+    "snow": "雪"
+    "flower1": "花"
+    "tree": "木"
+    "cup_hot": "温かい飲み物"
+    "palette": "パレット"
+    "archive": "アーカイブ"
+    "check2_circle": "チェック"
+    "people": "人"
+  color:
+    "coral": "コーラル"
+    "orange": "オレンジ"
+    "gold": "ゴールド"
+    "green": "グリーン"
+    "teal": "ティール"
+    "blue": "ブルー"
+    "indigo": "インディゴ"
+    "purple": "パープル"
+    "pink": "ピンク"
+    "grey": "グレー"
 "unsolved_puzzles":
   "description": "コレクションにあるがまだ完成していないパズル"
   "description_other": "%name%が所有しているがまだ完成していないパズル"
@@ -3988,6 +4060,7 @@ badges:
   "solved": "完成"
   "unsolved": "未完成"
   "wishlist": "ウィッシュリスト"
+  "ordered": "注文済み"
 "image_editor":
   "title": "画像を編集"
   "rotate_left": "左に回転"
@@ -11466,7 +11539,6 @@ online_rounds:
             enabled: "ライブ映像"
             enabled_help: "参加者のスマートフォンのパズル用カメラの映像が、コントロールルームにライブで表示されます。進行役は全員に話しかけ、完成した参加者をスタジオに招待できます。"
             see_each_other: "参加者同士で映像を見られる"
-            see_each_other_help: "ライブ映像がオンのとき、参加者はビデオ通話のようにお互いのパズル用カメラも見られます。オフの場合は、モデレーターだけが見られます。"
         live_note: "参加者の開いているスマートフォンには、数秒以内に変更が反映されます。"
         save: "設定を保存"
         reference:
@@ -22601,3 +22673,6 @@ online_venue:
         title: "オンライン会場"
         line: "すべてのオンライン大会に使える、変わらないアドレスと合言葉です。"
         manage: "開く"
+
+live_video:
+    see_each_other_help: "オン：参加者のページにも、ビデオ通話のようにお互いのパズル用カメラが表示されます。オフ：モデレーターのページだけに表示されます。これは私たちのページに何を表示するかだけを決めるもので、ラウンドのビデオルームにいるほかの人がパズル用カメラを見られる可能性はあります。"

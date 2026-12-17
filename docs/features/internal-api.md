@@ -381,7 +381,7 @@ the web page it mirrors. Drafts work; no feature flag (the internal API is admin
 
 | Method | Path | Mirrors | Body |
 |---|---|---|---|
-| `PUT` | `/internal-api/rounds/{roundId}/online-timing` | the round's "Online timing" page | `detectionMode` (`off`/`shadow`/`on`), `unfinishedMeasure` (`left`/`placed`), `missingPieceRule` (`complete_required`/`penalty_5s`), `videoEnabled`, `participantsSeeEachOther` - all optional |
+| `PUT` | `/internal-api/rounds/{roundId}/online-timing` | the round's "Online timing" page | `detectionMode` (`off`/`shadow`/`on`), `unfinishedMeasure` (`left`/`placed`), `missingPieceRule` (`complete_required`/`penalty_5s`), `videoEnabled`, `participantsSeeEachOther` (what the participants' pages show - not a promise that nobody else in the video room sees a camera, online-competitions/venue.md §2.2) - all optional |
 | `POST` | `/internal-api/competitions/{competitionId}/participants` | the participants sheet | `participants` (`[{"name", "country"}]`, ≤ 1000), `roundIds` (required, `[]` = none) |
 | `GET` | `/internal-api/competitions/{competitionId}/online-links` | the links page / its CSV | - |
 

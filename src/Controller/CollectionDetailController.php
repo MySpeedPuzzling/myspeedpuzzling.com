@@ -111,6 +111,8 @@ final class CollectionDetailController extends AbstractController
             description: $collection->description,
             visibility: $collection->visibility,
             type: $collection->type,
+            icon: $collection->icon,
+            color: $collection->color,
         );
 
         // Practice: the owner's best time and attempts, for them alone - "My times" tells it already when it is on
@@ -144,7 +146,8 @@ final class CollectionDetailController extends AbstractController
                 : null,
             // "Add to event…" is free (docs/features/collections/event-collections.md): on the owner's own page while an event
             // takes their puzzles; `event_collection` is the one they came from
-            'offers_events' => $isOwner && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
+            // Not from a list of puzzles the player does not have (CollectionType::mayBeAtHand())
+            'offers_events' => $isOwner && $collection->type->mayBeAtHand() && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
             'event_collection_id' => $isOwner ? $eventCollectionId : null,
             'shared_with_you' => $isOwner === false && $collection->visibility === CollectionVisibility::Shared,
         ]);

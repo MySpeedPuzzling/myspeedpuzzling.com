@@ -27,4 +27,19 @@ final class PlayerSearchAutocompleteControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
     }
+
+    /**
+     * Players are shown as "#CODE" (the collection form's player search says "by name or #code")
+     */
+    public function testACodeIsFoundWithItsHashToo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['player4', '#player4', ' #PLAYER4'] as $query) {
+            $browser->request('GET', '/en/player-search-autocomplete/?query=' . urlencode($query));
+            self::assertResponseIsSuccessful();
+            self::assertContains(PlayerFixture::PLAYER_WITH_STRIPE, array_column((array) json_decode((string) $browser->getResponse()->getContent(), true), 'value'), $query);
+        }
+    }
 }

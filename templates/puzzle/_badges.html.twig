@@ -8,6 +8,13 @@
 {% if puzzle_id in puzzle_statuses.collection %}
     <span class="mt-1 badge border border-primary text-primary rounded-pill"><i class="bi bi-collection"></i> {{ 'status.collection'|trans }}</span>
 {% endif %}
+{% if puzzle_statuses.isOrdered(puzzle_id) %}
+    <span class="mt-1 badge border border-info text-info rounded-pill"><i class="bi bi-truck"></i> {{ 'status.ordered'|trans }}</span>
+{% endif %}
+{# The player's lists that are not their puzzles - by name, never "In Collection" #}
+{% for list in puzzle_statuses.listsOf(puzzle_id) %}
+    <span class="mt-1 badge border text-body rounded-pill collection-list-badge text-truncate"><i class="{{ list.look.icon.cssClass }}" style="color: {{ list.look.color.hex }}"></i> {{ list.name }}</span>
+{% endfor %}
 {% if puzzle_id in puzzle_statuses.unsolved %}
     <span class="mt-1 badge border border-info text-info rounded-pill"><i class="ci-time"></i> {{ 'status.unsolved'|trans }}</span>
 {% endif %}

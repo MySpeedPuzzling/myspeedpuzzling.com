@@ -2638,7 +2638,7 @@ badges:
         "text": "Mira qué tal te va con las personas con las que resuelves."
       "collections":
         "title": "Tus propias colecciones"
-        "text": "Tantas como quieras, una de ellas elegida por defecto al añadir un puzzle, con tus tiempos y predicciones en cada puzzle, y compartidas con las personas que elijas."
+        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas."
         "short": "Todas las que quieras"
       "multiscan":
         "title": "Escaneo múltiple"
@@ -3607,6 +3607,18 @@ badges:
     "description": "Descripción"
     "name": "Nombre"
     "visibility_help": "Las colecciones públicas son visibles para todos los usuarios, las privadas solo para ti."
+    "type": "¿Qué hay dentro?"
+    "icon": "Icono"
+    "color": "Color"
+    "who_sees": "¿Quién puede verla?"
+    "visibility":
+      "private": "Solo yo"
+      "shared": "Solo las personas que elija"
+      "public": "Todo el mundo"
+    "people": "Quién puede verla"
+    "people_help": "Nadie más ve la colección y nadie recibe un aviso cuando lo añades."
+    "people_placeholder": "Busca por nombre o #código"
+    "preview_name": "Nueva colección"
   "items_count": "%count% puzzles"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
@@ -3652,6 +3664,66 @@ badges:
   "visibility":
     "private": "Privada"
     "public": "Pública"
+  type:
+    "owned":
+      "name": "Mis puzzles"
+      "short": "Los tengo en casa"
+    "wishlist":
+      "name": "Lista de deseos"
+      "short": "Los quiero"
+    "ordered":
+      "name": "Pedidos"
+      "short": "Vienen de camino"
+    "to_do":
+      "name": "Pendientes"
+      "short": "Pienso armarlos"
+    "practice":
+      "name": "Práctica"
+      "short": "Revanchas y entrenamiento"
+    "sold":
+      "name": "Vendidos o regalados"
+      "short": "Ya no los tengo"
+    "list":
+      "name": "Solo una lista"
+      "short": "Cualquier otra cosa"
+  counts_as_yours: "Cuenta como tus puzzles"
+  counts_as_yours_change: "Cambiar"
+  icon:
+    "collection": "Pila"
+    "heart": "Corazón"
+    "card_list": "Lista"
+    "star": "Estrella"
+    "trophy": "Trofeo"
+    "stopwatch": "Cronómetro"
+    "house": "Casa"
+    "box_seam": "Caja"
+    "cart": "Carrito"
+    "gift": "Regalo"
+    "truck": "Camión"
+    "bookmark": "Marcador"
+    "flag": "Bandera"
+    "lightning": "Rayo"
+    "moon": "Luna"
+    "sun": "Sol"
+    "snow": "Copo de nieve"
+    "flower1": "Flor"
+    "tree": "Árbol"
+    "cup_hot": "Bebida caliente"
+    "palette": "Paleta"
+    "archive": "Archivo"
+    "check2_circle": "Marca"
+    "people": "Personas"
+  color:
+    "coral": "Coral"
+    "orange": "Naranja"
+    "gold": "Dorado"
+    "green": "Verde"
+    "teal": "Verde azulado"
+    "blue": "Azul"
+    "indigo": "Índigo"
+    "purple": "Morado"
+    "pink": "Rosa"
+    "grey": "Gris"
 "unsolved_puzzles":
   "description": "Puzzles en tu colección que aún no has resuelto"
   "description_other": "Puzzles que %name% posee pero aún no ha resuelto"
@@ -3974,6 +4046,7 @@ badges:
   "solved": "Resuelto"
   "unsolved": "Sin resolver"
   "wishlist": "Lista de deseos"
+  "ordered": "Pedido"
 "solved_puzzles":
   "name": "Puzzles Resueltos"
   "meta":
@@ -11475,7 +11548,6 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
-            see_each_other_help: "Con el vídeo en directo activado, los participantes también pueden ver las cámaras de los demás, como en una videollamada. Desactivado: solo los moderadores las ven."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -22640,3 +22712,6 @@ online_venue:
         title: "Sala en línea"
         line: "Una dirección fija y una contraseña para todas tus competiciones en línea."
         manage: "Abrir"
+
+live_video:
+    see_each_other_help: "Activado: las páginas de los participantes también muestran las cámaras de los demás, como en una videollamada. Desactivado: solo las páginas de los moderadores las muestran. Solo decide lo que muestran nuestras páginas: otras personas en la sala de vídeo de la ronda podrían ver igualmente la cámara de un puzzle."

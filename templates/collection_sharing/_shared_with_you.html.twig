@@ -13,7 +13,7 @@
                href="{{ shared.collectionId is null ? path('system_collection_detail', {playerId: shared.ownerId}) : path('collection_detail', {collectionId: shared.collectionId}) }}">
                 {{ include('messaging/_avatar.html.twig', {avatar: shared.ownerAvatar, size: 40}) }}
                 <span class="min-width-0 flex-grow-1">
-                    <span class="d-block fw-medium text-truncate text-body">{{ shared.collectionName ?? 'collections.system_name'|trans }}</span>
+                    <span class="d-block fw-medium text-truncate text-body">{{ include('collections/_look_tile.html.twig', {look: shared.look, size: 'xs'}) }} {{ shared.collectionName ?? 'collections.system_name'|trans }}</span>
                     <span class="d-block fs-sm text-muted text-truncate">{{ owner_name }}</span>
                 </span>
                 <span class="fs-sm text-muted text-nowrap flex-shrink-0">

@@ -12,7 +12,8 @@ readonly final class ExportableCollectionItem
     // `copies` and `photos` came later (home collection) - new columns at the end of the item's own ones, FORMAT_VERSION
     // unchanged. `photos` = how many photos of the copy the player keeps on the item - a count, never a URL: the photos
     // are private objects reached only by short-lived URLs minted for their owner.
-    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies', 'photos'];
+    // `done_at` (1b, docs/features/collections/types-and-look.md): when a To do, Ordered or Wishlist item was done, else empty.
+    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies', 'photos', 'done_at'];
 
     public function __construct(
         public string $collectionItemId,
@@ -23,6 +24,7 @@ readonly final class ExportableCollectionItem
         public null|ExportablePuzzle $puzzle,
         public int $copies = 1,
         public int $photos = 0,
+        public null|DateTimeImmutable $doneAt = null,
     ) {
     }
 
@@ -31,7 +33,7 @@ readonly final class ExportableCollectionItem
      */
     public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
     {
-        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string, copies: int, photos?: int|string} $row */
+        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string, copies: int, photos?: int|string, done_at?: null|string} $row */
         return new self(
             collectionItemId: $row['collection_item_id'],
             collectionId: $row['collection_id'],
@@ -41,6 +43,7 @@ readonly final class ExportableCollectionItem
             puzzle: ExportablePuzzle::fromDatabaseRow($row, $uploadedAssetsBaseUrl),
             copies: $row['copies'],
             photos: (int) ($row['photos'] ?? 0),
+            doneAt: isset($row['done_at']) ? new DateTimeImmutable($row['done_at']) : null,
         );
     }
 
@@ -59,6 +62,7 @@ readonly final class ExportableCollectionItem
             'comment' => $this->comment,
             'copies' => $this->copies,
             'photos' => $this->photos,
+            'done_at' => $this->doneAt?->format('Y-m-d H:i:s'),
         ];
     }
 }

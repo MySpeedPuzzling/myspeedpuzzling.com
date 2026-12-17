@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -345,7 +346,8 @@ final class PuzzleAddController extends AbstractController
         $systemCollectionName = $this->translator->trans('collections.system_name');
         $collections[$systemCollectionName] = Collection::SYSTEM_ID;
 
-        foreach ($this->getPlayerCollections->byPlayerId($userProfile->playerId) as $collection) {
+        $playerCollections = $this->getPlayerCollections->byPlayerId($userProfile->playerId);
+        foreach ($playerCollections as $collection) {
             if ($collection->collectionId !== null) {
                 $collections[$collection->name] = $collection->collectionId;
             }
@@ -387,6 +389,7 @@ final class PuzzleAddController extends AbstractController
 
         $addTimeForm = $this->createForm(PuzzleAddFormType::class, $data, [
             'collections' => $collections,
+            'collection_looks' => CollectionLook::pickerLooks($playerCollections, $userProfile),
             'has_active_membership' => $hasActiveMembership,
             'current_competition_pick' => $deepLinkPick,
             'submitted_competition_pick' => $this->submittedCompetitionPick($request),

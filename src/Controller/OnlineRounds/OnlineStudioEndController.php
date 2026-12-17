@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Message\EndStudioGuest;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Results\StudioInviteState;
-use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
@@ -37,7 +37,7 @@ final class OnlineStudioEndController extends AbstractController
 {
     public function __construct(
         private readonly OnlineOrganiserApi $api,
-        private readonly LiveKitSettings $liveKitSettings,
+        private readonly LiveVideoSettings $liveVideoSettings,
         private readonly StudioInviteRepository $studioInviteRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly StudioLiveUpdates $studioLiveUpdates,
@@ -69,7 +69,7 @@ final class OnlineStudioEndController extends AbstractController
             return $access;
         }
 
-        if ($this->liveKitSettings->isAvailable() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

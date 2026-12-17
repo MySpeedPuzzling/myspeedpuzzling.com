@@ -450,6 +450,40 @@ SQL,
         self::assertNotContains(LeagueFixture::ROUND_A_MAKE_UP_3, array_column($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), 'round_id'));
     }
 
+    public function testANightMovedOutOfAWeekRemovedInTheSameSaveStaysInTheLeague(): void
+    {
+        [$values, $removed, $kept] = $this->twoWeeks();
+        $keptId = $values['weeks'][$kept]['id'];
+        $moved = $values['weeks'][$removed]['rounds'][0]['roundId'];
+        $gone = $values['weeks'][$removed]['rounds'][1]['roundId'];
+        $values['weeks'][$removed]['rounds'][0]['week'] = (string) $kept;
+        $values['weeks'][$removed]['remove'] = '1';
+        $this->browser->request('POST', self::PAIRS . '/weeks', $values);
+        self::assertResponseStatusCodeSame(303);
+
+        $roundIds = array_column($this->weekRounds(LeagueFixture::LEAGUE_PAIRS), 'round_id');
+        self::assertContains($moved, $roundIds);
+        self::assertNotContains($gone, $roundIds);
+        self::assertSame($keptId, $this->weekOf($moved));
+
+        // Both things are told
+        $page = $this->browser->followRedirect();
+        self::assertMatchesRegularExpression('/Week 1 is removed from the league\. .+ is now in .+\./', $page->text());
+    }
+
+    public function testANightMovedIntoAWeekRemovedInTheSameSaveStaysInItsOwnWeek(): void
+    {
+        [$values, $removed, $kept] = $this->twoWeeks();
+        $keptId = $values['weeks'][$kept]['id'];
+        $roundId = $values['weeks'][$kept]['rounds'][0]['roundId'];
+        $values['weeks'][$kept]['rounds'][0]['week'] = (string) $removed;
+        $values['weeks'][$removed]['remove'] = '1';
+        $this->browser->request('POST', self::PAIRS . '/weeks', $values);
+        self::assertResponseStatusCodeSame(303);
+
+        self::assertSame($keptId, $this->weekOf($roundId));
+    }
+
     public function testANightSharedByDivisionsIsOneRowAndMovesWhole(): void
     {
         $roundId = LeagueFixture::round('a', 'competitive', 2);
@@ -811,6 +845,30 @@ SQL,
         $menu = $this->browser->request('GET', '/en/event-actions/competition/' . LeagueFixture::VENUE_A, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $menu->filter(sprintf('a[href^="/en/add-to-league/%s"]', LeagueFixture::VENUE_A)));
+    }
+
+    /**
+     * What the weeks page posts, the index of its first week (to remove) and of the second (to keep)
+     *
+     * @return array{array{weeks: array<int, array{id: string, remove?: string, rounds: array<int, array{roundId: string, week: string}>}>}, int, int}
+     */
+    private function twoWeeks(): array
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        /** @var array{weeks: array<int, array{id: string, rounds: array<int, array{roundId: string, week: string}>}>} $values */
+        $values = $page->filter('[data-league-weeks-save]')->form()->getPhpValues();
+        $weeks = array_keys(array_filter($values['weeks'], static fn (array $week): bool => $week['id'] !== ''));
+
+        return [$values, $weeks[0], $weeks[1]];
+    }
+
+    private function weekOf(string $roundId): string
+    {
+        $weekId = $this->database->fetchOne('SELECT week_id::text FROM league_week_round WHERE round_id = :id', ['id' => $roundId]);
+        self::assertIsString($weekId);
+
+        return $weekId;
     }
 
     /**

@@ -62,7 +62,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
 
         $page = $this->plan();
         self::assertStringContainsString('No team sees a puzzle right now.', $this->row($page));
-        self::assertStringContainsString('Why: 2 have nobody linked to a MySpeedPuzzling account yet, 1 has a player for you to confirm.', $this->row($page));
+        self::assertStringContainsString('Why: 1 has a player for you to confirm, 2 have nobody linked to a MySpeedPuzzling account yet. Link them in Teams', $this->row($page));
         $list = $page->filter('[data-league-names-to-confirm]');
         self::assertStringContainsString('1 team has a player who picked their own name.', $list->filter('summary')->text());
         $person = $list->filter('[data-league-name-to-confirm]')->text();

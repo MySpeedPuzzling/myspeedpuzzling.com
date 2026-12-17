@@ -74,7 +74,7 @@
                         <twig:XpRecapCelebration solvingTimeId="{{ solved_puzzle.timeId }}" :celebrate="celebrate" />
                     {% endif %}
                     {% if has_month %}
-                        <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"><span class="rp-tile rp-tile--loading"></span></turbo-frame>
+                        <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"><span class="rp-stat rp-stat--loading"></span></turbo-frame>
                     {% endif %}
                 </section>
             {% endif %}

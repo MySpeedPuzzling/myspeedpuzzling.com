@@ -240,6 +240,7 @@ readonly final class OnlineReview
             detectionErrorMs: null,
             check: $entry->check,
             autoConfirmedAtMs: $entry->autoConfirmedAtMs,
+            notes: $entry->notes,
         );
     }
 
@@ -363,6 +364,8 @@ readonly final class OnlineReview
             storedFlags: $row['flags'],
             detection: $detection,
             gaps: $gaps,
+            pairedDevices: $row['paired_devices'],
+            cameraRound: $row['camera_round'],
         );
 
         return [new OnlineReviewEntry(
@@ -386,6 +389,7 @@ readonly final class OnlineReview
             candidates: count($assessment->candidates),
             detectionErrorMs: $assessment->detectionErrorMs,
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
+            notes: $assessment->notes,
         ), $assessment];
     }
 

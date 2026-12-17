@@ -22,6 +22,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
     /**
      * @param OnlineReviewAssessment::STATUS_* $status
      * @param list<OnlineReviewFlag> $flags
+     * @param list<OnlineReviewNote> $notes
      */
     public function __construct(
         public string $participantId,
@@ -44,6 +45,8 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         public null|false|OnlineFinishPhotoCheck $check = false,
         // When the confirmation was made by itself (join-link.md §3.2) - null: by a person, or not confirmed
         public null|int $autoConfirmedAtMs = null,
+        // What the review mentions without asking for a look (venue.md §4)
+        public array $notes = [],
     ) {
     }
 
@@ -72,6 +75,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
             detectionErrorMs: $this->detectionErrorMs,
             check: $check,
             autoConfirmedAtMs: $this->autoConfirmedAtMs,
+            notes: $this->notes,
         );
     }
 
@@ -107,6 +111,11 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         // Only while the completeness check is on - otherwise the row is byte for byte what it was before it
         if ($this->check !== false) {
             $data['check'] = $this->check;
+        }
+
+        // Only when there is something to mention - the row as before otherwise
+        if ($this->notes !== []) {
+            $data['notes'] = $this->notes;
         }
 
         return $data;

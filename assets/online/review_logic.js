@@ -347,3 +347,31 @@ export function nextToReview(rows, index) {
 
     return -1;
 }
+
+/**
+ * The photos around a moment of this run - the last one taken before it and the first one from it on (null each:
+ * none): what the camera saw before and after it moved to the other device (docs/features/online-competitions/venue.md
+ * §4). Bursts are no single photo.
+ *
+ * @param {{kind: string, takenMs: number, earlierRun?: boolean}[]} media   the detail's evidence
+ * @param {number} atMs
+ * @returns {{before: object|null, after: object|null}}
+ */
+export function photosAround(media, atMs) {
+    let before = null;
+    let after = null;
+
+    for (const item of Array.isArray(media) ? media : []) {
+        if (item.kind === 'burst' || item.earlierRun === true || !Number.isFinite(item.takenMs)) {
+            continue;
+        }
+
+        if (item.takenMs < atMs) {
+            before = before === null || item.takenMs > before.takenMs ? item : before;
+        } else {
+            after = after === null || item.takenMs < after.takenMs ? item : after;
+        }
+    }
+
+    return { before, after };
+}

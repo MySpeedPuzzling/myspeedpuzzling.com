@@ -22567,6 +22567,7 @@ online_devices:
     use_both: "Nur dieses Gerät nutzen"
     camera:
         filming: "Es wird gefilmt. Deine Fertig-Taste ist auf dem anderen Gerät."
+        missing: "Noch filmt kein anderes Gerät. Mach zuerst das andere bereit oder filme mit diesem Gerät."
     finish:
         elsewhere: "Auf deinem anderen Gerät erfasst."
     panel:
@@ -22603,3 +22604,5 @@ online_devices:
             too_many: "Zu viele Versuche. Bitte warte ein paar Minuten."
     review:
         earlier_tap_elsewhere: "{1}Ein Tipp auf einem anderen Gerät %seconds% s früher zählte nicht|[0,Inf[%count% Tipps auf einem anderen Gerät, bis zu %seconds% s früher, zählten nicht"
+        no_camera: "Diese Runde hat niemand gefilmt: Kein Gerät hatte die Kamera an"
+        camera_moved: "Die Kamera ist um %time% auf das andere Gerät gewechselt"

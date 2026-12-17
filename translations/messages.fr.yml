@@ -22563,6 +22563,7 @@ online_devices:
     use_both: "Utiliser seulement cet appareil"
     camera:
         filming: "Ça filme. Ton bouton Terminé est sur l'autre appareil."
+        missing: "Aucun autre appareil ne filme pour l'instant. Préparez d'abord l'autre, ou filmez avec celui-ci."
     finish:
         elsewhere: "Enregistré sur ton autre appareil."
     panel:
@@ -22599,3 +22600,5 @@ online_devices:
             too_many: "Trop d'essais. Attends quelques minutes."
     review:
         earlier_tap_elsewhere: "{1}Un appui sur un autre appareil %seconds% s plus tôt n'a pas compté|[0,Inf[%count% appuis sur un autre appareil, jusqu'à %seconds% s plus tôt, n'ont pas compté"
+        no_camera: "Personne n'a filmé cette manche : aucun appareil n'avait sa caméra allumée"
+        camera_moved: "La caméra est passée sur l'autre appareil à %time%"

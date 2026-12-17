@@ -32,6 +32,7 @@ import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
     autoConfirmOf,
+    browserStorage,
     buildEvent,
     CAMERA_NONE,
     cameraModeOf,
@@ -77,6 +78,9 @@ import {
     wakeTapNeeded,
     wakeTapText,
     pageNames,
+    cameraMissing,
+    codePartners,
+    controlsOffer,
     devicePlan,
     nextDeviceMode,
     evidenceWanted,
@@ -86,8 +90,11 @@ import {
     PAIRED_BUFFER_SECONDS,
     PAIRED_POLL_MS,
     pageFinish,
-    PAIRING_POLL_MS,
+    pairingLive,
+    pairingPollMs,
+    pairingsOf,
     readyRoles,
+    rolesStale,
     saveDeviceMode,
     takenByPartner,
 } from '../online/compete_flow.js';
@@ -185,21 +192,6 @@ const COMPETING_SCREENS = ['countdown', 'running', 'finished'];
 
 // A click this soon after a handled pointerdown is the same tap
 const SAME_TAP_MS = 1500;
-const STORAGE_PROBE = 'msp-online-probe';
-
-/**
- * localStorage, or null where it throws (private windows, blocked site data) - the page then keeps nothing.
- */
-function browserStorage() {
-    try {
-        const storage = window.localStorage;
-        storage.getItem(STORAGE_PROBE);
-
-        return storage;
-    } catch (e) {
-        return null;
-    }
-}
 
 /**
  * A tap's moment on performance.now()'s clock: the event's own timestamp (taken when the finger touched, before any
@@ -487,7 +479,7 @@ export default class extends Controller {
         this.voiceUnlock();
         this.wakeLock.request();
 
-        if (!readiness(this.camera, this.clock.quality(), this.cameraMode()).canBeReady || this.detectionBlocksReady()) {
+        if (!this.mayBeReady(this.clock.quality())) {
             return;
         }
 
@@ -496,6 +488,13 @@ export default class extends Controller {
         this.finishClaim(this.startClaim(), this.recordDeviceReady(false));
         this.beat();
         this.render();
+    }
+
+    /**
+     * The checklist's verdict - and for the Done button of a pairing: another device of the entry films
+     */
+    mayBeReady(quality) {
+        return readiness(this.camera, quality, this.cameraMode()).canBeReady && !this.detectionBlocksReady() && !this.isCameraMissing();
     }
 
     async takeOver() {
@@ -752,9 +751,18 @@ export default class extends Controller {
 
     /**
      * "Use this device as the Done button": no camera here - the other device films. Told to the server at once when
-     * the device is ready (else with its "I'm ready").
+     * the device is ready (else with its "I'm ready"). A device that was never paired types the other one's code first.
      */
     useAsControls() {
+        // Never paired with the other device: the code first (venue.md §4) - the page comes back as the Done button
+        if ((codePartners(this.state, this.deviceId) ?? []).length === 0) {
+            if (!this.preview && typeof this.urlsValue.pairPage === 'string') {
+                window.location.assign(this.urlsValue.pairPage);
+            }
+
+            return;
+        }
+
         this.touched = true;
         this.beeps.unlock();
         this.setDeviceMode('controls');
@@ -814,7 +822,7 @@ export default class extends Controller {
 
     /**
      * "Use a second device": a pairing code with its QR code (ApiPairingCodeController) - valid ten minutes and once; the
-     * page looks every few seconds whether the other device came.
+     * page looks every few seconds whether the other device came, until the code has run out (dropExpiredPairing()).
      */
     async showPairingCode() {
         this.touched = true;
@@ -824,7 +832,8 @@ export default class extends Controller {
         }
 
         this.pairingFailed = false;
-        const answer = await this.api.pairingCode();
+        this.pairingExpired = false;
+        const answer = await this.api.pairingCode({ deviceId: this.deviceId });
 
         if (answer.kind !== 'ok' || typeof answer.data?.code !== 'string') {
             this.pairingFailed = true;
@@ -837,7 +846,7 @@ export default class extends Controller {
             code: answer.data.code,
             expiresAtMs: answer.data.expiresAtMs,
             pairUrl: answer.data.pairUrl,
-            partners: this.devices().partner === null ? 0 : 1,
+            pairings: pairingsOf(this.state, this.deviceId),
         };
 
         if (this.hasPairingQrTarget) {
@@ -860,7 +869,17 @@ export default class extends Controller {
     }
 
     /**
-     * After a state: a device alone that sees a Done-button device of its entry films from now on; a device whose camera
+     * The code on screen has run out: gone, with a line that says so - and no more looking for the other device
+     */
+    dropExpiredPairing() {
+        if (this.pairing !== null && !pairingLive(this.pairing, this.clock.serverNow())) {
+            this.pairingExpired = true;
+            this.hidePairingCode();
+        }
+    }
+
+    /**
+     * After a state: the device whose code the other device typed films from now on; a device whose camera
      * another device of the pair took becomes the Done button; the camera device takes the photo and the burst of the
      * other device's Done; the pairing code goes once the other device came.
      */
@@ -869,16 +888,15 @@ export default class extends Controller {
             return;
         }
 
-        const plan = this.devices();
+        const partnerCame = this.pairing !== null && pairingsOf(this.state, this.deviceId) > this.pairing.pairings;
 
-        const awaitingPartner = this.pairing !== null;
-
-        if (awaitingPartner && plan.partner !== null) {
+        if (partnerCame) {
             this.hidePairingCode();
             this.notify(this.t('devices_paired'), 'success');
         }
 
-        this.applyNextMode(awaitingPartner);
+        this.applyNextMode(partnerCame);
+        this.announceRoles();
         this.collectPartnerEvidence();
     }
 
@@ -886,13 +904,13 @@ export default class extends Controller {
      * The mode the page switches to by itself (compete_flow.js nextDeviceMode()) - told to the server when it changed what
      * the device says it is (its effective mode), and the device is ready
      */
-    applyNextMode(awaitingPartner = false) {
+    applyNextMode(partnerCame = false) {
         const before = this.devices().mode;
         const next = nextDeviceMode({
             mode: this.deviceMode,
             state: this.state,
             deviceId: this.deviceId,
-            awaitingPartner,
+            partnerCame,
             otherDeviceActive: this.otherDeviceActive,
             takenOver: this.takenOver,
             holder: this.lastHolder,
@@ -906,13 +924,41 @@ export default class extends Controller {
         }
 
         this.setDeviceMode(next);
-        const after = this.devices().mode;
 
-        if (after !== before && this.progress.ready && this.mayRecord()) {
+        if (this.devices().mode !== before && this.progress.ready && this.mayRecord()) {
             this.recordDeviceReady(false);
         }
+    }
 
-        this.lastAnnouncedMode = after;
+    /**
+     * A ready device the server does not list as it is now (it was ready before it was paired, its Done button went to
+     * the other device - compete_flow.js rolesStale()) says so - once for each thing it is, never in a loop
+     */
+    announceRoles() {
+        if (!this.progress.ready || this.takenOver || !this.mayRecord() || !rolesStale({ mode: this.deviceMode, state: this.state, deviceId: this.deviceId })) {
+            return;
+        }
+
+        const announced = JSON.stringify([this.roundId, this.runKey, this.devices().mode, pairingsOf(this.state, this.deviceId)]);
+
+        if (this.announcedRoles !== announced) {
+            this.announcedRoles = announced;
+            this.recordDeviceReady(false);
+        }
+    }
+
+    /**
+     * This device is the Done button of a pairing (as it counts now - never a device the server does not know as paired)
+     */
+    isControls() {
+        return this.devices().mode === 'controls';
+    }
+
+    /**
+     * ... and nobody films for it (compete_flow.js cameraMissing())
+     */
+    isCameraMissing() {
+        return cameraMissing({ mode: this.deviceMode, state: this.state, deviceId: this.deviceId });
     }
 
     /**
@@ -1397,12 +1443,18 @@ export default class extends Controller {
         const serverNow = this.clock.serverNow();
         const at = nextStateCheckAt(this.state, serverNow);
         let delay;
+        this.dropExpiredPairing();
         // Two devices (venue.md §4): the pairing code on screen looks for the other device; a paired round that runs
         // hears of the other device's Done by the push, else by this poll
         const plan = this.devices();
-        const poll = this.pairing !== null
-            ? PAIRING_POLL_MS
-            : (plan.paired && this.view?.screen === 'running' ? PAIRED_POLL_MS + Math.random() * 2000 : null);
+        const every = pairingPollMs({
+            pairing: this.pairing,
+            serverNowMs: serverNow,
+            paired: plan.paired,
+            running: this.view?.screen === 'running',
+            waitsForCamera: this.isCameraMissing(),
+        });
+        const poll = every === PAIRED_POLL_MS ? every + Math.random() * 2000 : every;
 
         if (at !== null) {
             delay = poll === null ? at - serverNow : Math.min(at - serverNow, poll);
@@ -1582,7 +1634,7 @@ export default class extends Controller {
         }
 
         // The Done button of a pairing never holds the entry - and is never taken over (venue.md §4)
-        if (this.deviceMode === 'controls') {
+        if (this.isControls()) {
             this.otherDeviceActive = this.lastHolder !== null && this.lastHolder !== this.deviceId;
             this.takenOver = false;
 
@@ -1911,7 +1963,7 @@ export default class extends Controller {
      */
     cameraMode() {
         // The Done button of a pairing has no camera: it is a simple timer (venue.md §4)
-        return this.deviceMode === 'controls' ? CAMERA_NONE : cameraModeOf(this.state);
+        return this.isControls() ? CAMERA_NONE : cameraModeOf(this.state);
     }
 
     withCamera() {
@@ -1923,7 +1975,7 @@ export default class extends Controller {
      */
     welcomeDone() {
         // The Done button of a pairing films nothing - the welcome was the camera device's
-        if (this.deviceMode === 'controls') {
+        if (this.isControls()) {
             return true;
         }
 
@@ -2542,7 +2594,8 @@ export default class extends Controller {
         this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
         this.setShown('liveBanner', screen === 'checklist' && view.screen === 'running');
         this.setShown('countdownBanner', screen === 'checklist' && view.screen === 'countdown');
-        this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && this.deviceMode !== 'controls');
+        const plan = this.devices();
+        this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls');
         this.paintDevices(screen);
         this.setShown('keepOpen', competing && live);
         this.setShown('afterPending', screen === 'after' && this.hasUnsent());
@@ -2576,20 +2629,28 @@ export default class extends Controller {
         this.setShown('devicesPairing', pairing !== null);
         this.setShown('devicesPairButton', pairing === null && plan.partner === null);
         this.setShown('devicesPartner', plan.partner !== null);
+        this.setShown('devicesPairExpired', this.pairingExpired === true && pairing === null);
         this.setShown('devicesPairFailed', this.pairingFailed === true && pairing === null);
         this.setShown('devicesSoundHere', plan.paired && plan.sound);
         this.setShown('devicesSoundElsewhere', plan.paired && !plan.sound);
         this.setShown('devicesUseCamera', plan.paired && !plan.films);
         // Only next to another device - a device alone keeps its camera and its Done button
-        this.setShown('devicesUseControls', this.deviceMode !== 'controls' && (plan.paired || this.otherDeviceActive));
-        this.setShown('devicesUseBoth', plan.paired && this.deviceMode !== 'both');
-        this.setField('devicesMode', plan.paired ? this.t(`devices_mode_${this.deviceMode}`) : '');
+        this.setShown('devicesUseControls', controlsOffer({
+            mode: this.deviceMode,
+            state: this.state,
+            deviceId: this.deviceId,
+            otherDeviceActive: this.otherDeviceActive,
+        }) !== 'no');
+        this.setShown('devicesUseBoth', plan.paired && plan.mode !== 'both');
+        this.setField('devicesMode', plan.paired ? this.t(`devices_mode_${plan.mode}`) : '');
+        // The Done button of a camera round nobody films for: said wherever it stands until somebody does
+        this.setShown('cameraMissing', !this.preview && ['checklist', 'waiting', 'countdown', 'running'].includes(screen) && this.isCameraMissing());
 
         if (pairing !== null) {
             const left = Math.max(0, pairing.expiresAtMs - this.clock.serverNow());
             this.setField('devicesCode', `${pairing.code.slice(0, 3)} ${pairing.code.slice(3)}`);
             this.setField('devicesPairUrl', String(pairing.pairUrl ?? '').replace(/^https?:\/\//, ''));
-            this.setField('devicesCodeExpires', left > 0 ? this.t('devices_code_expires', { time: countdownText(left) }) : this.t('devices_code_expired'));
+            this.setField('devicesCodeExpires', this.t('devices_code_expires', { time: countdownText(left) }));
         }
     }
 
@@ -2687,7 +2748,7 @@ export default class extends Controller {
             }
         }
 
-        const canBeReady = readiness(this.camera, quality, this.cameraMode()).canBeReady && !this.detectionBlocksReady();
+        const canBeReady = this.mayBeReady(quality);
 
         if (this.readyButtonTarget.disabled === canBeReady) {
             this.readyButtonTarget.disabled = !canBeReady;
@@ -2961,7 +3022,7 @@ export default class extends Controller {
             linkDead: this.linkDead,
             // The Done button of a pairing watches and never publishes the puzzle camera (venue.md §9: it asks for a
             // video key as `screen`)
-            secondScreen: this.secondScreen || this.deviceMode === 'controls',
+            secondScreen: this.secondScreen || this.isControls(),
             cameraStatus: this.camera.status,
             cameraTrack: this.camera.track,
             practice: this.practice !== null,
@@ -3085,7 +3146,7 @@ export default class extends Controller {
      */
     planDetection(screen, view, serverNow) {
         // The Done button of a pairing has no camera to watch (venue.md §4)
-        if (this.detectionConfig === null || this.deviceMode === 'controls') {
+        if (this.detectionConfig === null || this.isControls()) {
             return;
         }
 
@@ -3209,7 +3270,7 @@ export default class extends Controller {
      * mode: `shadow` loads in the background and never holds anybody up.
      */
     detectionBlocksReady() {
-        if (this.detectionConfig === null || detectionMode(this.state) !== MODE_ON || this.preview || this.deviceMode === 'controls') {
+        if (this.detectionConfig === null || detectionMode(this.state) !== MODE_ON || this.preview || this.isControls()) {
             return false;
         }
 

@@ -22531,6 +22531,7 @@ online_devices:
     use_both: "この端末だけを使う"
     camera:
         filming: "撮影中です。完成ボタンはもう一方の端末にあります。"
+        missing: "まだどの端末も撮影していません。先にもう一台を準備するか、この端末で撮影してください。"
     finish:
         elsewhere: "もう一方の端末で記録されました。"
     panel:
@@ -22567,3 +22568,5 @@ online_devices:
             too_many: "試行回数が多すぎます。数分待ってください。"
     review:
         earlier_tap_elsewhere: "{1}別の端末での%seconds%秒前のタップは数えられませんでした|[0,Inf[別の端末での最大%seconds%秒前のタップ%count%回は数えられませんでした"
+        no_camera: "このラウンドは撮影されていません。カメラをオンにした端末がありませんでした"
+        camera_moved: "%time%にカメラがもう一台の端末に移りました"

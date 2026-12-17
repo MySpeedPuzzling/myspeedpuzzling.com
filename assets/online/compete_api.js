@@ -183,10 +183,11 @@ export function createCompeteApi({
         },
 
         /**
-         * Two devices (venue.md §4): a pairing code for a second device → `{code, expiresAtMs, pairUrl, qrSvg}`
+         * Two devices (venue.md §4): a pairing code for a second device, shown on `{deviceId}` →
+         * `{code, expiresAtMs, pairUrl, qrSvg}`
          */
-        pairingCode() {
-            return json('pairingCode', urls.pairingCode ?? null, {});
+        pairingCode(body) {
+            return json('pairingCode', urls.pairingCode ?? null, body);
         },
 
         /**

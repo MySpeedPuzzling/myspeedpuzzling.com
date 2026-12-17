@@ -10,6 +10,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 
@@ -45,6 +46,8 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     reviewed_at_ms: null|int,
  *     auto_confirmed_at_ms: null|int,
  *     flags: list<string>,
+ *     paired_devices: list<string>,
+ *     camera_round: bool,
  * }
  * @phpstan-type OnlineReviewEventRow array{
  *     online_entry_id: string,
@@ -160,7 +163,9 @@ SQL;
     oe.confirmed_source,
     (EXTRACT(EPOCH FROM oe.reviewed_at) * 1000)::bigint AS reviewed_at_ms,
     (EXTRACT(EPOCH FROM oe.auto_confirmed_at) * 1000)::bigint AS auto_confirmed_at_ms,
-    oe.flags
+    oe.flags,
+    (SELECT json_agg(d.device_id ORDER BY d.device_id) FROM online_entry_device d WHERE d.online_entry_id = oe.id) AS paired_devices,
+    (SELECT our.camera_mode FROM online_round our WHERE our.round_id = :roundId) AS camera_mode
 SQL;
     }
 
@@ -189,6 +194,9 @@ SQL;
             'reviewed_at_ms' => self::integer($row['reviewed_at_ms']),
             'auto_confirmed_at_ms' => self::integer($row['auto_confirmed_at_ms']),
             'flags' => GetOnlineLiveParticipants::flags($row['flags']),
+            // The entry's devices paired with a code (venue.md §4) - none for a device alone
+            'paired_devices' => GetOnlineLiveParticipants::flags($row['paired_devices']),
+            'camera_round' => $row['camera_mode'] === OnlineCameraMode::Required->value,
         ];
     }
 

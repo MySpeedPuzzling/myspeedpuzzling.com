@@ -22570,6 +22570,7 @@ online_devices:
     use_both: "Usar solo este dispositivo"
     camera:
         filming: "Grabando. Tu botón Terminado está en el otro dispositivo."
+        missing: "Todavía no graba ningún otro dispositivo. Prepara primero el otro o graba con este."
     finish:
         elsewhere: "Registrado en tu otro dispositivo."
     panel:
@@ -22606,3 +22607,5 @@ online_devices:
             too_many: "Demasiados intentos. Espera unos minutos."
     review:
         earlier_tap_elsewhere: "{1}Un toque en otro dispositivo %seconds% s antes no contó|[0,Inf[%count% toques en otro dispositivo, hasta %seconds% s antes, no contaron"
+        no_camera: "Nadie grabó esta ronda: ningún dispositivo tenía la cámara encendida"
+        camera_moved: "La cámara pasó al otro dispositivo a las %time%"

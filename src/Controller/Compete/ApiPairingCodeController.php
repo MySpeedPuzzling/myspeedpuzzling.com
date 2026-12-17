@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Results\OnlinePairingCodeIssued;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,7 +21,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * A pairing code for a second device (docs/features/online-competitions/venue.md §4): `{code, expiresAtMs, pairUrl,
+ * A pairing code for a second device (docs/features/online-competitions/venue.md §4): `{deviceId}` (the device that shows
+ * it - the server keeps which two devices a code paired) → `{code, expiresAtMs, pairUrl,
  * qrSvg}` - the code, when it stops working, the address to type it at (`/pair`) and a QR code of that address with the
  * code after `#` (the fragment never reaches a server, so no log holds it; the /pair page reads it). Like every
  * participant API answer `private, no-store`; limited per link like event batches. The code is never stored - only its
@@ -49,8 +51,20 @@ final class ApiPairingCodeController extends AbstractController
             return $access;
         }
 
+        $body = $this->api->body($request);
+
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
+
+        $deviceId = OnlineHeartbeat::deviceId($body['deviceId'] ?? null);
+
+        if ($deviceId === null) {
+            return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         try {
-            $issued = $this->messageBus->dispatch(new CreateOnlinePairingCode($access->participant->id->toString()))
+            $issued = $this->messageBus->dispatch(new CreateOnlinePairingCode($access->participant->id->toString(), $deviceId))
                 ->last(HandledStamp::class)?->getResult();
         } catch (HandlerFailedException $failed) {
             if ($failed->getPrevious() instanceof OnlineLinkNotFound) {

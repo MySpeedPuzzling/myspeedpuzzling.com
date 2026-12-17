@@ -19,9 +19,9 @@ use Ramsey\Uuid\UuidInterface;
 /**
  * One device of an online entry that competes together with another one (docs/features/online-competitions/venue.md
  * §4): two phones, or a notebook and a phone - one films the puzzle, the other has the Done button, or one does both;
- * a pair's or team's partner phone is a device like any other. A row exists only for a device in such a pairing (its
- * page says so with every `device.ready`: `paired`, `roles`) - a device alone on its link has none and behaves exactly
- * as before two devices.
+ * a pair's or team's partner phone is a device like any other. A row exists only for a device paired with a code
+ * (OnlineDevicePairs - the server's record, never the page's word; its roles come with every `device.ready`) - a device
+ * alone on its link, or one that opened the link without a code, has none and is treated exactly as before two devices.
  *
  * At most one camera and one sound device per entry - RecordOnlineEntryEventsHandler keeps that: a device taking the
  * camera (or the sound) takes it from the others. OnlineEntry::$activeDeviceId stays the camera device.

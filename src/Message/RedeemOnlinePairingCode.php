@@ -13,6 +13,8 @@ readonly final class RedeemOnlinePairingCode
 {
     public function __construct(
         public string $code,
+        // The device that typed it - null: its page did not say, it gets the link but is paired with nothing
+        public null|string $deviceId,
     ) {
     }
 }

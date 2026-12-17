@@ -22566,6 +22566,7 @@ online_devices:
     use_both: "Používat jen toto zařízení"
     camera:
         filming: "Natáčí se. Tlačítko Hotovo máš na druhém zařízení."
+        missing: "Zatím nenatáčí žádné druhé zařízení. Nejdřív připrav to druhé, nebo natáčej tímto."
     finish:
         elsewhere: "Zaznamenáno na tvém druhém zařízení."
     panel:
@@ -22602,3 +22603,5 @@ online_devices:
             too_many: "Příliš mnoho pokusů. Počkej prosím pár minut."
     review:
         earlier_tap_elsewhere: "{1}Klepnutí na jiném zařízení o %seconds% s dřív se nepočítalo|[2,4]%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítala|[0,Inf[%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítalo"
+        no_camera: "Toto kolo nikdo nenatáčel: žádné zařízení nemělo zapnutou kameru"
+        camera_moved: "Kamera přešla na druhé zařízení v %time%"

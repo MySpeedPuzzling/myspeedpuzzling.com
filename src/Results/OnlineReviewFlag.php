@@ -32,6 +32,9 @@ readonly final class OnlineReviewFlag implements \JsonSerializable
     // or after the result was confirmed
     public const string EARLIER_TAP_ELSEWHERE = 'earlier_tap_elsewhere';
 
+    // A camera round in which no device filmed (every one said it was only the Done button) - never confirmed automatically
+    public const string NO_CAMERA = 'no_camera';
+
     public function __construct(
         public string $code,
         public null|int $count = null,

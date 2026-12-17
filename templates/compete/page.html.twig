@@ -132,6 +132,11 @@
             {{ include('compete/_video_studio.html.twig') }}
             {%~ endif %}
         </div>
+        {# Two devices (venue.md §4): the Done button of a camera round nobody films for - never a round without a camera #}
+        <div class="compete-alert" data-compete-show="cameraMissing" role="status" hidden>
+            <p class="mb-2">{{ 'online_devices.camera.missing'|trans }}</p>
+            <button type="button" class="btn btn-sm btn-light" data-action="compete#useAsCamera">{{ 'online_devices.use_as_camera'|trans }}</button>
+        </div>
         {{ include('compete/_devices.html.twig') }}
         {%~ if video is not null %}
         {{ include('compete/_video_strip.html.twig') }}

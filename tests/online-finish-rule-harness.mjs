@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    becomesCameraDevice,
+    cameraMissing,
+    codePartners,
+    controlsOffer,
     currentFinish,
     effectiveMode,
     nextDeviceMode,
@@ -20,7 +22,13 @@ import {
     mergeFinishTaps,
     openedFromPairing,
     pageFinish,
+    PAIRED_POLL_MS,
+    PAIRING_POLL_MS,
+    pairingLive,
+    pairingPollMs,
+    pairingsOf,
     readyRoles,
+    rolesStale,
     saveDeviceMode,
     saveProgress,
     screenFor,
@@ -153,16 +161,76 @@ scenario('the merge: without the state\'s taps (an older server) only this devic
     assert.equal(pageFinish({ entry: { taps: 3 } }, { finishes: [] }, 'A'), null);
 });
 
-const devices = (...rows) => ({ entry: { devices: rows } });
+scenario('a real Done after an undo on the other device stays: this page never flips back to running', () => {
+    const startedAtMs = 1_792_000_000_000;
+    const at = (ms) => startedAtMs + ms;
+    const state = {
+        round: { id: 'r1', startedAtMs, stoppedAtMs: null, minutesLimit: 60, status: 'running' },
+        entry: {
+            taps: 0,
+            review: 'pending',
+            confirmedMomentMs: null,
+            runTaps: [{ eventId: 'a1', deviceId: 'A', momentMs: at(100000), receivedAtMs: at(100100), undone: true, continued: false, takenBackAtMs: at(102000) }],
+        },
+    };
+    // B tapped 7 s after A's tap, 5 s after A took it back - in its outbox, then known to the server
+    const progress = { ...emptyProgress(), ready: true, finishes: [{ eventId: 'b1', momentMs: at(107000), undone: false, continued: false }] };
+    const view = deriveView(state, at(108000));
+
+    assert.equal(pageFinish(state, progress, 'B')?.eventId, 'b1');
+    assert.equal(screenFor({ state, view, consent: true, progress, finish: pageFinish(state, progress, 'B') }), 'finished');
+
+    state.entry.runTaps.push({ eventId: 'b1', deviceId: 'B', momentMs: at(107000), receivedAtMs: at(107100), undone: false, continued: false, takenBackAtMs: null });
+    assert.equal(pageFinish(state, progress, 'B')?.eventId, 'b1');
+    assert.equal(pageFinish(state, { ...emptyProgress(), ready: true }, 'A')?.eventId, 'b1', 'on the device that took its tap back too');
+});
+
+scenario('a take-back made here counts from its own moment, before the state knows it', () => {
+    const runTaps = [
+        { eventId: 'a1', deviceId: 'A', momentMs: 100000, receivedAtMs: 100100, undone: false, continued: false, takenBackAtMs: null },
+        { eventId: 'b1', deviceId: 'B', momentMs: 108000, receivedAtMs: 108100, undone: false, continued: false, takenBackAtMs: null },
+    ];
+    const state = { entry: { review: 'pending', confirmedMomentMs: null, runTaps } };
+
+    for (const how of ['undone', 'continued']) {
+        // Of the other device's tap (takenBack), and of its own (the tap itself)
+        assert.equal(pageFinish(state, { finishes: [], takenBack: { a1: { how, atMs: 103000 } } }, 'B')?.eventId, 'b1', how);
+        assert.equal(pageFinish(state, { finishes: [{ eventId: 'a1', momentMs: 100000, [how]: true, takenBackAtMs: 103000 }], takenBack: {} }, 'A')?.eventId, 'b1', how);
+    }
+
+    const storage = memoryStorage();
+    const progress = { ...emptyProgress(), finishes: [{ eventId: 'b1', momentMs: 108000, undone: true, continued: false, takenBackAtMs: 109000 }], takenBack: { a1: { how: 'undone', atMs: 103000 } } };
+    saveProgress(storage, 'p1', 'round-1', progress, 1000);
+    const loaded = loadProgress(storage, 'p1', 'round-1', 1000);
+    assert.equal(loaded.finishes[0].takenBackAtMs, 109000, 'kept over a reload');
+    assert.deepEqual(loaded.takenBack, { a1: { how: 'undone', atMs: 103000 } });
+});
+
+// A camera round whose entry has these devices, A and B paired with a code
+const devices = (...rows) => ({ round: { settings: { camera: 'required' } }, entry: { devices: rows, pairs: [['A', 'B']] } });
+const alone = { round: { settings: { camera: 'required' } }, entry: { devices: [], pairs: [] } };
 
 scenario('a device alone is exactly what it was: no pairing, every role, the sound', () => {
-    assert.deepEqual(devicePlan({ mode: 'both', state: devices(), deviceId: 'A' }), { paired: false, partner: null, films: true, controls: true, sound: true, mode: 'both' });
+    assert.deepEqual(devicePlan({ mode: 'both', state: alone, deviceId: 'A' }), { paired: false, partner: null, films: true, controls: true, sound: true, mode: 'both' });
     assert.deepEqual(readyRoles({ mode: 'both', paired: false, sound: true }), { paired: false, roles: { camera: true, controls: true, sound: true } });
+    assert.equal(rolesStale({ mode: 'both', state: alone, deviceId: 'A' }), false, 'it says what it is once, as before');
+    assert.equal(cameraMissing({ mode: 'both', state: alone, deviceId: 'A' }), false);
+    assert.equal(controlsOffer({ mode: 'both', state: alone, deviceId: 'A' }), 'no');
+});
+
+scenario('who is paired is the server\'s record: a chain of codes counts, a stranger\'s pair does not', () => {
+    const state = { entry: { pairs: [['A', 'B'], ['B', 'C'], ['X', 'Y']] } };
+
+    assert.deepEqual(codePartners(state, 'A'), ['B', 'C']);
+    assert.deepEqual(codePartners(state, 'X'), ['Y']);
+    assert.deepEqual(codePartners(state, 'Z'), []);
+    assert.equal(codePartners({ entry: null }, 'A'), null, 'nothing known: nothing changes');
+    assert.equal(pairingsOf(state, 'B'), 2);
 });
 
 scenario('the Done button of a pair: no camera, the sound until the state says otherwise', () => {
-    const alone = devicePlan({ mode: 'controls', state: devices(), deviceId: 'B' });
-    assert.deepEqual(alone, { paired: true, partner: null, films: false, controls: true, sound: true, mode: 'controls' });
+    const before = devicePlan({ mode: 'controls', state: devices(), deviceId: 'B' });
+    assert.deepEqual(before, { paired: true, partner: null, films: false, controls: true, sound: true, mode: 'controls' });
     assert.deepEqual(readyRoles({ mode: 'controls', paired: true, sound: true }), { paired: true, roles: { camera: false, controls: true, sound: true } });
 
     const known = devicePlan({ mode: 'controls', state: devices({ deviceId: 'B', camera: false, controls: true, sound: false }, { deviceId: 'A', camera: true, controls: false, sound: true }), deviceId: 'B' });
@@ -170,17 +238,69 @@ scenario('the Done button of a pair: no camera, the sound until the state says o
     assert.equal(known.partner.deviceId, 'A');
 });
 
-scenario('the device that showed the code films once a Done-button device of its entry is there', () => {
-    const partnerCame = devices({ deviceId: 'B', camera: false, controls: true, sound: true });
+scenario('a Done button without a camera: not ready in a camera round until another device films', () => {
+    const filming = { deviceId: 'A', camera: true, controls: true, sound: false };
 
-    assert.equal(becomesCameraDevice({ mode: 'both', state: partnerCame, deviceId: 'A', otherDeviceActive: false }), true);
-    assert.equal(becomesCameraDevice({ mode: 'both', state: partnerCame, deviceId: 'A', otherDeviceActive: true }), false, 'not while another device films');
-    assert.equal(becomesCameraDevice({ mode: 'both', state: devices(), deviceId: 'A', otherDeviceActive: false }), false);
-    assert.equal(becomesCameraDevice({ mode: 'controls', state: partnerCame, deviceId: 'A', otherDeviceActive: false }), false);
+    // Just paired, the phone not ready yet - and the next round, before anybody is
+    assert.equal(cameraMissing({ mode: 'controls', state: devices(), deviceId: 'B' }), true);
+    assert.equal(cameraMissing({ mode: 'controls', state: devices({ deviceId: 'B', camera: false, controls: true, sound: true }), deviceId: 'B' }), true);
+    assert.equal(cameraMissing({ mode: 'controls', state: devices({ ...filming, camera: false }), deviceId: 'B' }), true, 'the other one is there but does not film');
+    assert.equal(cameraMissing({ mode: 'controls', state: devices(filming), deviceId: 'B' }), false);
+    assert.equal(cameraMissing({ mode: 'controls', state: { ...devices(), round: { settings: { camera: 'none' } } }, deviceId: 'B' }), false, 'the simple timer needs no camera');
+    assert.equal(devicePlan({ mode: 'controls', state: devices(), deviceId: 'B' }).films, false, 'a fresh Done button is never asked for the camera');
+});
 
-    const plan = devicePlan({ mode: 'camera', state: partnerCame, deviceId: 'A' });
+scenario('the saved mode never outlives the pairing', () => {
+    for (const mode of ['controls', 'camera']) {
+        assert.equal(devicePlan({ mode, state: alone, deviceId: 'B' }).mode, 'both', mode);
+        assert.equal(devicePlan({ mode, state: alone, deviceId: 'B' }).films, true, mode);
+        assert.equal(nextDeviceMode({ mode, state: alone, deviceId: 'B' }), 'both', `${mode} is forgotten`);
+        assert.equal(nextDeviceMode({ mode, state: { entry: null }, deviceId: 'B' }), mode, 'a page without a round forgets nothing');
+    }
+});
+
+scenario('the Done button is offered next to a device that films - after a code', () => {
+    const filming = devices({ deviceId: 'B', camera: true, controls: true, sound: true }, { deviceId: 'A', camera: false, controls: true, sound: false });
+
+    assert.equal(controlsOffer({ mode: 'both', state: filming, deviceId: 'A' }), 'yes');
+    assert.equal(controlsOffer({ mode: 'both', state: filming, deviceId: 'B' }), 'no', 'never the only device that films');
+    assert.equal(controlsOffer({ mode: 'both', state: alone, deviceId: 'C', otherDeviceActive: true }), 'pair', 'opened without a code: one is typed first');
+});
+
+scenario('the pairing code: looked for while it works, dropped when it has run out', () => {
+    const pairing = { expiresAtMs: 600000 };
+    const poll = (serverNowMs, more = {}) => pairingPollMs({ pairing, serverNowMs, paired: false, running: false, waitsForCamera: false, ...more });
+
+    assert.equal(pairingLive(pairing, 599999), true);
+    assert.equal(pairingLive(pairing, 600000), false);
+    assert.equal(pairingLive(null, 0), false);
+    assert.equal(poll(599999), PAIRING_POLL_MS);
+    assert.equal(poll(600000), null, 'no more looking');
+    assert.equal(poll(600000, { paired: true, running: true }), PAIRED_POLL_MS);
+    assert.equal(poll(600000, { paired: true }), null);
+    assert.equal(poll(600000, { waitsForCamera: true }), PAIRED_POLL_MS, 'the Done button looks for the camera device');
+});
+
+scenario('the device that showed the code films once the other one typed it, and keeps Done until that one is there', () => {
+    assert.equal(nextDeviceMode({ mode: 'both', state: devices(), deviceId: 'A', partnerCame: true }), 'camera');
+    assert.equal(nextDeviceMode({ mode: 'both', state: devices(), deviceId: 'A', partnerCame: true, otherDeviceActive: true }), 'both', 'not while another device films');
+    assert.equal(nextDeviceMode({ mode: 'controls', state: devices(), deviceId: 'A', partnerCame: true }), 'controls');
+
+    const before = devicePlan({ mode: 'camera', state: devices({ deviceId: 'A', camera: true, controls: true, sound: true }), deviceId: 'A' });
+    assert.equal(before.controls, true, 'Done stays until the other device is ready');
+
+    const there = devices({ deviceId: 'A', camera: true, controls: true, sound: false }, { deviceId: 'B', camera: false, controls: true, sound: true });
+    const plan = devicePlan({ mode: 'camera', state: there, deviceId: 'A' });
     assert.equal(plan.sound, false, 'the Done button has the sound');
     assert.equal(plan.controls, false, 'no Done button on the camera device');
+    assert.equal(rolesStale({ mode: 'camera', state: there, deviceId: 'A' }), true, 'it tells the server');
+});
+
+scenario('a device that was ready before it was paired tells the server - once it is listed right, no more', () => {
+    assert.equal(rolesStale({ mode: 'camera', state: devices(), deviceId: 'A' }), true);
+    assert.equal(rolesStale({ mode: 'camera', state: devices({ deviceId: 'A', camera: true, controls: true, sound: true }), deviceId: 'A' }), false);
+    // The other device took the camera meanwhile: never taken back by an announcement
+    assert.equal(rolesStale({ mode: 'camera', state: devices({ deviceId: 'A', camera: false, controls: false, sound: false }, { deviceId: 'B', camera: true, controls: true, sound: true }), deviceId: 'A' }), false);
 });
 
 scenario('a camera taken by the other device of the pair is no takeover - one taken by a stranger is', () => {
@@ -256,7 +376,7 @@ scenario('the Done-button device dies: "Use only this device" stays, the dead pa
     let mode = 'both';
 
     // The code is on screen and the notebook comes: the phone films from now on
-    mode = nextDeviceMode({ mode, state: withPartner, deviceId: 'A', awaitingPartner: true });
+    mode = nextDeviceMode({ mode, state: withPartner, deviceId: 'A', partnerCame: true });
     assert.equal(mode, 'camera');
     assert.equal(devicePlan({ mode, state: withPartner, deviceId: 'A' }).controls, false);
 
@@ -305,10 +425,10 @@ scenario('a camera device without its partner (the next round, another day) film
     assert.equal(effectiveMode('camera', [{ deviceId: 'B' }]), 'camera');
     assert.equal(effectiveMode('controls', []), 'controls');
 
-    const alone = devicePlan({ mode: 'camera', state: devices(), deviceId: 'A' });
-    assert.equal(alone.mode, 'both');
-    assert.equal(alone.controls, true);
-    assert.equal(alone.paired, false);
+    const next = devicePlan({ mode: 'camera', state: devices(), deviceId: 'A' });
+    assert.equal(next.mode, 'both');
+    assert.equal(next.controls, true);
+    assert.equal(next.paired, false);
 });
 
 process.stdout.write(JSON.stringify(results));

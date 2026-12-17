@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Exceptions\OnlinePairingCodeNotUsable;
 use SpeedPuzzling\Web\Message\RedeemOnlinePairingCode;
+use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +16,7 @@ use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -24,8 +27,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * forgets it, compete_flow.js). For guests too - no account, no session, no cookie.
  *
  * A code that opens nothing - unknown, expired, used, or of a link made anew - gets one answer, 422 with the form again.
- * Limits per address and for the whole site come before the code is looked at (a guess at 887 million codes valid
- * ten minutes gets nowhere at 20 tries in 10 minutes). The code is never logged: it comes in the body, OnlineTokenRedactor
+ * Limits per address (an IPv6 one by its /64 network - one household's or phone's own) and for the whole site count the
+ * codes that opened nothing only: a hall of people pairing over one Wi-Fi never fills them, a guess at 887 million codes
+ * valid ten minutes gets nowhere at 20 wrong ones in 10 minutes. The form also names the device (`device`, its id on this
+ * site) - the server keeps which two devices the code paired (OnlineDevicePairs). The code is never logged: it comes in the body, OnlineTokenRedactor
  * keeps it out of the logs and Sentry, and the database holds its hash only.
  */
 final class PairPageController extends AbstractController
@@ -60,7 +65,10 @@ final class PairPageController extends AbstractController
 
             if ($error === null) {
                 try {
-                    $token = $this->messageBus->dispatch(new RedeemOnlinePairingCode($request->request->getString('code')))
+                    $token = $this->messageBus->dispatch(new RedeemOnlinePairingCode(
+                        $request->request->getString('code'),
+                        OnlineHeartbeat::deviceId($request->request->all()['device'] ?? null),
+                    ))
                         ->last(HandledStamp::class)?->getResult();
                     assert(is_string($token));
 
@@ -69,6 +77,11 @@ final class PairPageController extends AbstractController
                 } catch (HandlerFailedException $failed) {
                     if (!$failed->getPrevious() instanceof OnlinePairingCodeNotUsable) {
                         throw $failed;
+                    }
+
+                    // Only now: a code that worked never counts
+                    foreach ($this->limiters($request) as $limiter) {
+                        $limiter->consume();
                     }
 
                     $error = 'online_devices.pair.error.not_usable';
@@ -91,13 +104,33 @@ final class PairPageController extends AbstractController
             return 'online_devices.pair.error.expired';
         }
 
-        foreach ([$this->onlinePairIpLimiter->create($request->getClientIp() ?? 'unknown'), $this->onlinePairSiteLimiter->create('site')] as $limiter) {
-            if ($limiter->consume()->isAccepted() === false) {
+        foreach ($this->limiters($request) as $limiter) {
+            // Asks without counting - consume(0) is always accepted, what is left says whether the limit is reached
+            if ($limiter->consume(0)->getRemainingTokens() <= 0) {
                 return 'online_devices.pair.error.too_many';
             }
         }
 
         return null;
+    }
+
+    /**
+     * @return list<LimiterInterface> the address's, the site's
+     */
+    private function limiters(Request $request): array
+    {
+        return [
+            $this->onlinePairIpLimiter->create(self::network($request->getClientIp())),
+            $this->onlinePairSiteLimiter->create('site'),
+        ];
+    }
+
+    /**
+     * An IPv4 address as it is, an IPv6 one as its /64 network: one connection has billions of addresses in it
+     */
+    public static function network(null|string $ip): string
+    {
+        return $ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false ? 'unknown' : IpUtils::anonymize($ip, v4Bytes: 0, v6Bytes: 8);
     }
 
     private static function private(Response $response): Response

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewFlag;
+use SpeedPuzzling\Web\Results\OnlineReviewNote;
 use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 
@@ -40,6 +41,11 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
  *   START_LATE_MS or more after GO; a tap later than its own arrival or measured on a clock that may be half a second
  *   off (start-precision.md); and whatever the entry
  *   stores itself.
+ * - **Two devices** (venue.md §4) - `$pairedDevices` are the entry's devices paired with a code, from the server's record
+ *   (OnlineEntryDevice), never from what an event claims; none = everything above exactly as before. They count as one
+ *   device for the takeover flag; the camera moving between two of them is a calm **note** (OnlineReviewNote), no flag;
+ *   camera lost, hidden, offline and reloads of one of them are left out only while another one held the camera
+ *   (cameraHolders()). A camera round (`$cameraRound`) in which no device filmed is flagged `no_camera`.
  * - **Adjustment**: a confirmed moment against the tap of the run nearest to it - confirmed − tap, the reviewer's
  *   correction (the accuracy report).
  * - **Detection** (Phase 2, the accuracy report - README §5.9): the detected candidate is the counting candidate
@@ -128,6 +134,11 @@ final readonly class OnlineReviewAssessment
         // The finish rule as the participant's page and the automatic confirmation read it - "Keep puzzling" takes a finish
         // back (venue.md §4)
         public null|OnlineFinishRule $finishRule = null,
+        // What the review mentions without a flag, by moment (the camera moved between two paired devices)
+        /** @var list<OnlineReviewNote> */
+        public array $notes = [],
+        // The entry has devices paired with a code
+        public bool $paired = false,
     ) {
     }
 
@@ -135,6 +146,8 @@ final readonly class OnlineReviewAssessment
      * @param list<OnlineReviewEventRow> $events the entry's events (any order)
      * @param list<string> $storedFlags OnlineEntry::$flags
      * @param list<string> $gaps the event ids of the moments a reviewer marked as a gap (GetOnlineMomentVerdicts)
+     * @param list<string> $pairedDevices the entry's devices paired with a code (the server's record, OnlineEntryDevice)
+     * @param bool $cameraRound the round's participants film their puzzle
      */
     public static function of(
         RoundClock $clock,
@@ -148,6 +161,8 @@ final readonly class OnlineReviewAssessment
         array $storedFlags = [],
         OnlineDetectionMode $detection = OnlineDetectionMode::Off,
         array $gaps = [],
+        array $pairedDevices = [],
+        bool $cameraRound = false,
     ): self {
         $marked = array_fill_keys(array_map(strtolower(...), $gaps), true);
         $isGap = static fn (string $eventId): bool => isset($marked[strtolower($eventId)]);
@@ -262,11 +277,14 @@ final readonly class OnlineReviewAssessment
             static fn (OnlineReviewTap $tap): bool => $isGap($tap->eventId) && $tap->momentMs !== $confirmedMoment,
         ));
 
+        $paired = array_fill_keys($pairedDevices, true);
+        $holders = self::cameraHolders($events, $paired);
+
         return new self(
             taps: $taps,
             suggestion: $suggestion,
             status: $status,
-            flags: self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps),
+            flags: self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps, $paired, $holders, $cameraRound),
             adjustedTap: $adjustedTap,
             adjustmentMs: $adjustedTap === null ? null : $confirmedMomentMs - $adjustedTap->momentMs,
             candidates: $candidates,
@@ -282,6 +300,8 @@ final readonly class OnlineReviewAssessment
             falseDetections: $falseDetections,
             prematureTaps: $prematureTaps,
             finishRule: $pageRule,
+            notes: self::cameraMoves($clock, $nowMs, $holders, $paired),
+            paired: $paired !== [],
         );
     }
 
@@ -533,18 +553,15 @@ final readonly class OnlineReviewAssessment
      * @param list<OnlineReviewTap> $taps the run's own (from its start on)
      * @param list<string> $storedFlags
      * @param list<OnlineReviewTap> $allTaps every tap, by moment
+     * @param array<array-key, true> $paired the devices paired with a code
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
      * @return list<OnlineReviewFlag>
      */
-    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $storedFlags, OnlineFinishRule $rule, array $allTaps): array
+    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $storedFlags, OnlineFinishRule $rule, array $allTaps, array $paired, array $holders, bool $cameraRound): array
     {
         $flags = [];
-        // Two devices (venue.md §4): only the camera device's absence matters to the evidence - a device of a pairing
-        // that is only the Done button going hidden or offline is left out
-        $roleChanges = self::roleChanges($events);
-        $evidenceEvents = $roleChanges === [] ? $events : array_values(array_filter(
-            $events,
-            static fn (array $event): bool => self::controlsOnlyAt($roleChanges, $event['device_id'], $event['client_ms']) === false,
-        ));
+        // Two devices (venue.md §4): only the absence of the one that films matters to the evidence
+        $evidenceEvents = self::evidenceEvents($events, $paired, $holders);
 
         $late = array_filter(
             $taps,
@@ -609,13 +626,16 @@ final readonly class OnlineReviewAssessment
         }
 
         $devices = $startMs === null ? [] : self::devicesOfTheRun($events, $startMs);
-        // The devices of a pairing are one: a paired device is no takeover (venue.md §4)
-        $paired = self::pairedDevices($events);
-        $unpaired = array_values(array_filter($devices, static fn (string $device): bool => !isset($paired[$device])));
-        $holders = count($unpaired) + (count($unpaired) < count($devices) ? 1 : 0);
+        // The devices paired with a code are one - any other device is a takeover, whatever it says about itself
+        $unpaired = array_filter($devices, static fn (string $device): bool => !isset($paired[$device]));
+        $deviceCount = count($unpaired) + (count($unpaired) < count($devices) ? 1 : 0);
 
-        if ($holders > 1) {
-            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: $holders);
+        if ($deviceCount > 1) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: $deviceCount);
+        }
+
+        if ($cameraRound && $startMs !== null && self::filmedByNobody($events, $startMs, $rule->finish->momentMs ?? $endMs ?? max($startMs, $nowMs))) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::NO_CAMERA);
         }
 
         // Taps of two devices within the undo window are one finish (OnlineFinishRule) - with one device, every counting tap
@@ -715,70 +735,161 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
-     * The devices that said they compete in a pairing (a `device.ready` with `paired`, venue.md §4)
-     *
-     * @param list<OnlineReviewEventRow> $events
-     * @return array<string, true>
-     */
-    private static function pairedDevices(array $events): array
-    {
-        $paired = [];
-
-        foreach ($events as $event) {
-            if ($event['type'] === OnlineEventType::DeviceReady->value && ($event['payload']['paired'] ?? null) === true) {
-                $paired[$event['device_id']] = true;
-            }
-        }
-
-        return $paired;
-    }
-
-    /**
-     * What the devices of a pairing said they were for, in order: device => [moment, only the Done button] of each of its
-     * `device.ready` with `paired` - empty when no device competes in a pairing (the flags are then exactly as before)
+     * Who filmed, in order: the moments the camera holder changed and the device that held it from then on (null: the
+     * holder gave it up and nobody took it yet) - read as RecordOnlineEntryEventsHandler decides OnlineEntry::$activeDeviceId:
+     * every `device.ready` takes the camera, but that of a device paired with a code that says it is only the Done button
      *
      * @param list<OnlineReviewEventRow> $events by moment
-     * @return array<string, list<array{int, bool}>>
+     * @param array<array-key, true> $paired
+     * @return list<array{atMs: int, deviceId: null|string}>
      */
-    private static function roleChanges(array $events): array
+    private static function cameraHolders(array $events, array $paired): array
     {
-        $paired = self::pairedDevices($events);
-        $changes = [];
+        $holders = [];
+        $holder = null;
 
         foreach ($events as $event) {
-            if ($event['type'] !== OnlineEventType::DeviceReady->value || !isset($paired[$event['device_id']])) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value) {
                 continue;
             }
 
-            $roles = $event['payload']['roles'] ?? null;
-            $changes[$event['device_id']][] = [
-                $event['client_ms'],
-                ($event['payload']['paired'] ?? null) === true && is_array($roles) && ($roles['camera'] ?? null) === false,
-            ];
+            $next = $event['device_id'];
+
+            if (isset($paired[$event['device_id']]) && self::saysNoCamera($event)) {
+                $next = $holder === $event['device_id'] ? null : $holder;
+            }
+
+            if ($next !== $holder) {
+                $holders[] = ['atMs' => $event['client_ms'], 'deviceId' => $next];
+                $holder = $next;
+            }
         }
 
-        return $changes;
+        return $holders;
     }
 
     /**
-     * Was the device only the Done button of a pairing at that moment? Its latest `device.ready` up to then said so - like
-     * detectorRunningAt(), its own reports decide.
+     * The camera moved from one device of a pairing to another one while the round ran - each time
      *
-     * @param array<string, list<array{int, bool}>> $roleChanges roleChanges()
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
+     * @param array<array-key, true> $paired
+     * @return list<OnlineReviewNote>
      */
-    private static function controlsOnlyAt(array $roleChanges, string $deviceId, int $momentMs): bool
+    private static function cameraMoves(RoundClock $clock, int $nowMs, array $holders, array $paired): array
     {
-        $controlsOnly = false;
+        [$startMs, $endMs] = self::window($clock);
 
-        foreach ($roleChanges[$deviceId] ?? [] as [$atMs, $only]) {
-            if ($atMs > $momentMs) {
-                break;
-            }
-
-            $controlsOnly = $only;
+        if ($startMs === null || $paired === []) {
+            return [];
         }
 
-        return $controlsOnly;
+        $untilMs = $endMs ?? max($startMs, $nowMs);
+        $notes = [];
+        $last = null;
+
+        foreach ($holders as ['atMs' => $atMs, 'deviceId' => $deviceId]) {
+            if ($deviceId === null) {
+                continue;
+            }
+
+            if ($last !== null && $last !== $deviceId && isset($paired[$last], $paired[$deviceId]) && $atMs >= $startMs && $atMs <= $untilMs) {
+                $notes[] = new OnlineReviewNote(OnlineReviewNote::CAMERA_MOVED, $atMs);
+            }
+
+            $last = $deviceId;
+        }
+
+        return $notes;
+    }
+
+    /**
+     * The events the evidence flags (camera lost, hidden, offline, reloaded) read: without those a paired device sent
+     * while another paired device held the camera. A device the camera moved away from is back from whatever it was
+     * gone for at that moment - the other one films from there on.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param array<array-key, true> $paired
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
+     * @return list<OnlineReviewEventRow> by moment
+     */
+    private static function evidenceEvents(array $events, array $paired, array $holders): array
+    {
+        if ($paired === []) {
+            return $events;
+        }
+
+        $kept = [];
+        $holder = null;
+        $next = 0;
+
+        foreach ($events as $event) {
+            while ($next < count($holders) && $holders[$next]['atMs'] <= $event['client_ms']) {
+                $holder = $holders[$next]['deviceId'];
+
+                if ($holder !== null && isset($paired[$holder])) {
+                    foreach (array_keys($paired) as $device) {
+                        if ((string) $device !== $holder) {
+                            foreach ([OnlineEventType::CameraBack, OnlineEventType::PageVisible, OnlineEventType::NetworkOnline] as $return) {
+                                $kept[] = [...$event, 'type' => $return->value, 'device_id' => (string) $device, 'client_ms' => $holders[$next]['atMs'], 'payload' => []];
+                            }
+                        }
+                    }
+                }
+
+                $next++;
+            }
+
+            $elsewhere = $holder !== null && $holder !== $event['device_id'] && isset($paired[$holder], $paired[$event['device_id']]);
+
+            if ($elsewhere === false) {
+                $kept[] = $event;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Nobody filmed between two moments of a camera round: devices were ready, and every one that was ready then said it
+     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     */
+    private static function filmedByNobody(array $events, int $fromMs, int $untilMs): bool
+    {
+        $holder = null;
+        $filmed = false;
+        $ready = false;
+
+        foreach ($events as $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs) {
+                continue;
+            }
+
+            $ready = true;
+
+            if ($event['client_ms'] > $fromMs && $holder !== null) {
+                $filmed = true;
+            }
+
+            if (self::saysNoCamera($event) === false) {
+                $holder = $event['device_id'];
+            } elseif ($holder === $event['device_id']) {
+                $holder = null;
+            }
+        }
+
+        return $ready && $filmed === false && $holder === null;
+    }
+
+    /**
+     * @param OnlineReviewEventRow $event a `device.ready`
+     */
+    private static function saysNoCamera(array $event): bool
+    {
+        $roles = $event['payload']['roles'] ?? null;
+
+        return is_array($roles) && ($roles['camera'] ?? null) === false;
     }
 
     /**

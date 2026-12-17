@@ -216,25 +216,39 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - **Roles come from the device.** Each device keeps a mode per participant in localStorage (`compete_flow.js`
   `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films, no Done button: a big calm picture with
   "Filming"), `controls` (the clock, Done and undo; the simple timer's look, no camera, no welcome, no detection). Every
-  `device.ready` says `paired` and `roles {camera, controls, sound}`; a ready without them (an old page) is exactly what
-  it always was. `OnlineEntryDevice` rows exist only for devices with `paired: true` (plus `rolesAtMs` - an older
-  declaration arriving late changes nothing). A controls-only ready never takes `activeDeviceId` and never sets
+  `device.ready` says `roles {camera, controls, sound}` (and `paired`, which the server ignores); a ready without them (an
+  old page) is exactly what it always was. `OnlineEntryDevice` rows exist only for devices **paired with a code** (plus
+  `rolesAtMs` - an older declaration arriving late changes nothing).
+- **The server decides who is paired**, from its own record: `online_pairing_code` keeps the device that showed the code
+  (`device_id`) and the one that typed it (`used_by_device_id`), for the link as it is now (`OnlineDevicePairs`, the
+  state's `entry.pairs`; a chain of codes is one group). Only then are a device's roles read and its row made; the
+  device that was ready before it was paired gets its row with its partner's first ready. A device that only *says* it
+  is paired, or one paired in another group, is what a second device always was: it takes the entry, the review flags
+  `takeover`. A controls-only ready never takes `activeDeviceId` and never sets
   `readyAt` or the clock values; a device taking the camera or the sound takes it from the others.
 - **Pairing.** "Devices → Use a second device" asks `POST /api/compete/{token}/pairing-code` → code, expiry, `/pair`
   and a QR code of `/pair#CODE` (the fragment never reaches a server, the SVG is never cached). `online_pairing_code`
   keeps only SHA-256 of the code and of the personal link it was made for (a link made anew kills old codes); 31
   characters without 0/O/1/I/L; redeemed under a row lock, so two devices typing it at once never both get it.
   `/pair` → `/{locale}/pair` (cs `/sparovat`, PreferredLocale) - one answer (422) for wrong, expired and used codes,
-  limits `online_pair_ip` 20 / 10 min and `online_pair_site` 3,000 / 10 min, `OnlineTokenRedactor` keeps the typed code
+  limits `online_pair_ip` 20 / 10 min (IPv6: the /64 network) and `online_pair_site` 3,000 / 10 min - **only codes that
+  open nothing count**, a whole hall pairs over one Wi-Fi - `OnlineTokenRedactor` keeps the typed code
   out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
-  that showed the code sees the partner (it polls every 3 s while the code is shown) and turns into `camera` - only
+  that showed the code sees the new pair (it polls every 3 s while the code works; after `expiresAtMs` the code goes
+  from the screen, with a line that says so, and so does the poll) and turns into `camera` - only
   then, once (`compete_flow.js nextDeviceMode()`): "Use only this device" stays chosen even while a dead partner's row
   is still there. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
-  Done (`effectiveMode()`). "Film with this device" makes the device `both` (it keeps Done - the other one may be
+  Done (`effectiveMode()`). **A mode never outlives its pairing:** a device in no pair of the state is `both`, and that
+  is what it keeps (a link made anew, a page opened without a code).
+- **Never a camera round without a camera.** A Done-button device is not ready in a camera round until another device of
+  the entry films: "I'm ready" stays off and the page says why, with "Film with this device" beside it
+  (`cameraMissing()`; the same notice while the round waits or runs). It is never asked for the camera by itself. The
+  server keeps its own check: the review flag `no_camera` (every device that was ready said it did not film) holds the
+  automatic confirmation. "Film with this device" makes the device `both` (it keeps Done - the other one may be
   dead); a Done-button device that never agreed to the photos gets the welcome first and claims the camera right after
-  it, and a heartbeat still naming the dead phone never sends it back to `controls` before its claim is through. A partner
-  with their own link, or a second browser on the same link, can choose "Use this device as the Done button" where the
-  checklist says the link is open on another device, and on the "Opened on another device" screen.
+  it, and a heartbeat still naming the dead phone never sends it back to `controls` before its claim is through. A second
+  browser on the same link that chooses "Use this device as the Done button" (the checklist, the "Opened on another
+  device" screen) is sent to `/pair` to type a code first, unless it was paired.
 - **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
   `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
   (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one
@@ -243,7 +257,9 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   gone; a confirmed result freezes the standing finish at the confirmed moment (a later-arriving earlier tap of the same
   finish goes to `earlier_tap_elsewhere`); the undo window of a finish ends 10 s after its **last** tap (page and
   automatic confirmation). An undo or "Keep puzzling" made on another device than the tap names that tap's id; the page
-  keeps such take-backs (`progress.takenBack`) until the state has them.
+  keeps such take-backs (`progress.takenBack`, with their moment) until the state has them. **A tap made after its finish
+  was taken back is a finish of its own** (`takenBackAtMs` = the `client_ms` of the undo or "Keep puzzling"), also within
+  the 10 seconds: a wrong tap undone on one device never swallows the real Done on the other.
 - **Where it is used:** `OnlineReviewAssessment` (suggestion and reference tap; `finishRule` for the automatic
   confirmation), `OnlineAutoConfirmation` (no more `continuedTapMoments()`), `OnlineAccess` (a round's open end - a tap
   after the end still answers it, as before), the state (`entry.finish`, `entry.runTaps`, `entry.devices`; `taps` kept
@@ -251,9 +267,15 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   `OnlineReviewMoments` (gap marks per moment). **Not yet:** the control room's tap column (`GetOnlineLiveParticipants`)
   still shows the last tap not undone by its own id - with two devices it may show the later tap of a finish, or a tap
   taken back through its partner (`docs/TODO.md`). Detection `on` with two devices still suggests the first tap.
-- **Review flags:** the devices of a pairing count as one for `takeover`; a device's hidden page / offline / reload is
-  left out while its latest ready said it was only the Done button; `several_taps` counts finishes; new
-  `earlier_tap_elsewhere` (count, seconds).
+- **The automatic confirmation** of a device alone is exactly what it was: the tap the review suggests, unless the
+  participant went on from it. Only with paired devices it takes the finish their pages stand on.
+- **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
+  page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
+  `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and
+  `no_camera`.
+- **The camera moving between two paired devices is a calm note** (Jan, 2026-12-17), no warning: "Camera moved to the
+  other device at 23:41" (`OnlineReviewNote`, the entry's `notes`), a plain chip not counted as a flag, and in the
+  timeline with the last photo before and the first one after it. Automatic results go through.
 - **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
   `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
   pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a

@@ -26,6 +26,8 @@
         <form method="post" action="{{ path('online_pair_page') }}" class="online-join-card" data-turbo="false" novalidate
               data-controller="online-pair">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            {# Which device this is - its own id on this site, the one the compete page uses (filled in by the controller) #}
+            <input type="hidden" name="device" value="" data-online-pair-target="device">
             <label class="form-label fw-semibold" for="online-pair-code">{{ 'online_devices.pair.code_label'|trans }}</label>
             <input type="text" id="online-pair-code" name="code"
                    class="form-control form-control-lg text-center text-uppercase online-pair-code{% if error %} is-invalid{% endif %}"

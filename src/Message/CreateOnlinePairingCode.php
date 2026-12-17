@@ -13,6 +13,8 @@ readonly final class CreateOnlinePairingCode
 {
     public function __construct(
         public string $participantId,
+        // The device that shows the code
+        public string $deviceId,
     ) {
     }
 }

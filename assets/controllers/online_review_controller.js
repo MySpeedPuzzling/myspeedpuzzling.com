@@ -17,6 +17,7 @@ import {
     resultSeconds,
     reviewKey,
     stepIndex,
+    photosAround,
 } from '../online/review_logic.js';
 import { checkBadge, gapBoxes, reviewOrder } from '../online/review_check.js';
 import { gapMark, GapMarks } from '../online/review_gaps.js';
@@ -228,6 +229,16 @@ export default class extends Controller {
         const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0 };
 
         return typeof this.textsValue[key] === 'object' ? this.tc(key, flag.count ?? 1, params) : this.t(key, params);
+    }
+
+    /**
+     * A calm note of the row (OnlineReviewNote) with its clock time - "Camera moved to the other device at 23:41"
+     */
+    noteText(note) {
+        const key = `note_${note.code}`;
+        const time = new Date(note.atMs).toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+
+        return this.textsValue[key] === undefined ? note.code : this.t(key, { time });
     }
 
     // ---------------------------------------------------------------- the list
@@ -572,6 +583,13 @@ export default class extends Controller {
             const item = document.createElement('li');
             item.className = 'online-chip online-chip--warn';
             item.textContent = this.flagText(flag);
+
+            return item;
+        }), ...(entry.notes ?? []).map((note) => {
+            // Mentioned, nothing to look into: a plain chip, not counted on the participant's row
+            const item = document.createElement('li');
+            item.className = 'online-chip';
+            item.textContent = this.noteText(note);
 
             return item;
         }));
@@ -1189,6 +1207,14 @@ export default class extends Controller {
         const eventItem = (event) => ({ atMs: event.atMs, label: this.eventLabel(event), kind: 'event', type: event.type });
         const photoItem = (item) => ({ atMs: item.takenMs, label: this.t(`photo_${item.kind}`), kind: 'photo', media: item });
         items.push(...events.current.map(eventItem), ...media.current.map(photoItem));
+
+        // The camera moved to the other device (venue.md §4): the last photo before it and the first one after it
+        for (const note of this.detail.entry?.notes ?? []) {
+            const { before, after } = photosAround(this.detail.media, note.atMs);
+            const photos = [before, after].filter((photo) => photo !== null);
+            items.push({ atMs: note.atMs, label: this.noteText(note), kind: 'event', photos: photos.map(photoItem) });
+        }
+
         const earlier = [...events.earlier.map(eventItem), ...media.earlier.map(photoItem)];
 
         const nodes = this.timelineNodes(items, start);
@@ -1244,6 +1270,10 @@ export default class extends Controller {
 
             if (item.kind === 'photo') {
                 node.append(this.thumbnail(item, start, false));
+            }
+
+            for (const photo of item.photos ?? []) {
+                node.append(this.thumbnail(photo, start));
             }
 
             nodes.push(node);

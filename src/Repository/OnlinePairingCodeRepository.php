@@ -7,10 +7,14 @@ namespace SpeedPuzzling\Web\Repository;
 use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlinePairingCode;
+use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 
 readonly final class OnlinePairingCodeRepository
 {
+    private const int PAIRS_READ = 20;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {
@@ -36,6 +40,31 @@ readonly final class OnlinePairingCodeRepository
             ->getOneOrNullResult();
 
         return $code;
+    }
+
+    /**
+     * The devices paired with a code for the participant's personal link as it is now - a link made anew starts with
+     * none (the latest PAIRS_READ, in the order they were paired)
+     */
+    public function pairsOf(CompetitionParticipant $participant): OnlineDevicePairs
+    {
+        if ($participant->onlineToken === null) {
+            return new OnlineDevicePairs([]);
+        }
+
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT device_id, used_by_device_id FROM online_pairing_code WHERE participant_id = :participantId AND token_hash = :tokenHash AND used_by_device_id IS NOT NULL ORDER BY used_at DESC, id DESC LIMIT ' . self::PAIRS_READ,
+            ['participantId' => $participant->id->toString(), 'tokenHash' => hash('sha256', $participant->onlineToken)],
+        );
+        $pairs = [];
+
+        foreach (array_reverse($rows) as $row) {
+            if (is_string($row['device_id']) && is_string($row['used_by_device_id'])) {
+                $pairs[] = [$row['device_id'], $row['used_by_device_id']];
+            }
+        }
+
+        return new OnlineDevicePairs($pairs);
     }
 
     public function existsWithHash(string $codeHash): bool

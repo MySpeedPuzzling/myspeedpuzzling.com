@@ -22828,6 +22828,7 @@ online_devices:
     use_both: "Use only this device"
     camera:
         filming: "Filming. Your Done button is on the other device."
+        missing: "No other device is filming yet. Get it ready first, or film with this device."
     finish:
         elsewhere: "Recorded on your other device."
     panel:
@@ -22864,3 +22865,5 @@ online_devices:
             too_many: "Too many tries. Please wait a few minutes."
     review:
         earlier_tap_elsewhere: "{1}A tap on another device %seconds% s earlier did not count|[0,Inf[%count% taps on another device, up to %seconds% s earlier, did not count"
+        no_camera: "Nobody filmed this round: no device had its camera on"
+        camera_moved: "Camera moved to the other device at %time%"

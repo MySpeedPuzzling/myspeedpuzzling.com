@@ -17,9 +17,13 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlinePairingCodeIssued;
+use SpeedPuzzling\Web\Results\OnlineReviewEntry;
+use SpeedPuzzling\Web\Results\OnlineReviewFlag;
+use SpeedPuzzling\Web\Results\OnlineReviewNote;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
@@ -27,6 +31,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -62,6 +67,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testADoneButtonDeviceNeverTakesTheEntryAndTheCameraDeviceKeepsIt(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $nowMs = TestClock::milliseconds();
         $camera = $this->record(self::CAMERA, [self::ready($nowMs - 5_000, camera: true, controls: false, sound: false)]);
         $notebook = $this->record(self::NOTEBOOK, [self::ready($nowMs, camera: false, controls: true, sound: true)]);
@@ -78,6 +84,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testTheOtherDeviceTakesTheCameraAndTheSoundGoesToOneDeviceOnly(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $nowMs = TestClock::milliseconds();
         $this->record(self::CAMERA, [self::ready($nowMs - 10_000, camera: true, controls: false, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($nowMs - 8_000, camera: false, controls: true, sound: true)]);
@@ -113,6 +120,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testEveryDeviceReadsTheFinishOfTheOtherAndTheEntrysSignalTopic(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $startMs = $this->startOnlineRound();
         $nowMs = TestClock::milliseconds();
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: false, sound: false)]);
@@ -137,6 +145,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testTapsOfBothDevicesAreOneFinishAtTheEarliestAndAnUndoOnOneTakesBackBoth(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $this->confirmation(OnlineConfirmation::Automatic);
         $startMs = $this->startOnlineRound();
         $nowMs = TestClock::milliseconds();
@@ -155,6 +164,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testTapsOfBothDevicesAreConfirmedAtTheEarliestOnceTheLastUndoWindowPassed(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $this->confirmation(OnlineConfirmation::Automatic);
         $startMs = $this->startOnlineRound();
         $nowMs = TestClock::milliseconds();
@@ -178,6 +188,7 @@ final class TwoDevicesTest extends KernelTestCase
 
     public function testKeepPuzzlingOnOneDeviceTakesBackTheTapsOfBothAfterTheEnd(): void
     {
+        $this->pair(self::CAMERA, self::NOTEBOOK);
         $startMs = $this->startOnlineRound(3000);
         $this->endOnlineRound(60);
         $nowMs = TestClock::milliseconds();
@@ -247,6 +258,195 @@ final class TwoDevicesTest extends KernelTestCase
         $this->entityManager()->flush();
         $this->assertNotUsable($renewed, 'a link made anew');
         $this->assertNotUsable('ABCDE', 'not a code');
+    }
+
+    public function testADeviceThatWasNeverPairedWithACodeIsATakeoverWhateverItSays(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: true)]);
+        // Claims to be the Done button of a pair - nobody showed it a code
+        $claimed = $this->record(self::NOTEBOOK, [self::ready($startMs + 60_000, camera: false, controls: true, sound: true)]);
+
+        self::assertTrue($claimed->activeDeviceChanged, 'it takes the entry, as it always did');
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+        self::assertSame([], $this->devices());
+        self::assertContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+        self::assertSame([], $this->reviewRow()->notes);
+    }
+
+    public function testADevicePairedElsewhereDoesNotJoinThePairOfTheEntry(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->pair('helper-1', 'helper-2');
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: true)]);
+        $this->record('helper-1', [self::ready($startMs + 60_000, camera: true, controls: true, sound: true)]);
+
+        self::assertSame([[self::CAMERA, false, true, true]], $this->devices());
+        self::assertContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+    }
+
+    public function testThePhoneThatWasReadyBeforeItWasPairedJoinsThePairWithItsPartnersFirstReady(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: true, paired: false)]);
+        self::assertSame([], $this->devices());
+
+        // The phone is never heard of again - the notebook films on
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->record(self::NOTEBOOK, [self::ready($startMs + 60_000, camera: true, controls: true, sound: true)]);
+
+        self::assertSame([
+            [self::NOTEBOOK, true, true, true],
+            [self::CAMERA, false, true, false],
+        ], $this->devices());
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+    }
+
+    public function testTheCameraMovingBetweenPairedDevicesIsACalmNoteAndTheResultStillComesByItself(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: false, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs + 600_000, camera: true, controls: true, sound: true)]);
+        $this->record(self::NOTEBOOK, [self::event('finish.button', $nowMs - 40_000)]);
+
+        $row = $this->reviewRow();
+        self::assertNotContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+        self::assertEquals([new OnlineReviewNote(OnlineReviewNote::CAMERA_MOVED, $startMs + 600_000)], $row->notes);
+
+        $this->autoConfirm();
+        self::assertSame('confirmed', $this->reviewStatus());
+    }
+
+    public function testACameraRoundNobodyFilmedWaitsForAPerson(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        // Both say they are only the Done button - the page refuses that, a changed one might not
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: false, controls: true, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        $this->record(self::NOTEBOOK, [self::event('finish.button', TestClock::milliseconds() - 40_000)]);
+
+        self::assertNull($this->activeDevice());
+        self::assertContains(OnlineReviewFlag::NO_CAMERA, $this->reviewCodes());
+
+        $this->autoConfirm();
+        self::assertSame('pending', $this->reviewStatus());
+    }
+
+    public function testARealTapAfterAnUndoOnTheOtherDeviceIsTheFinishEveryDeviceReads(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        $mistake = self::event('finish.button', $startMs + 100_000);
+        $this->record(self::CAMERA, [$mistake, self::event('finish.button.undone', $startMs + 102_000, ['eventId' => $mistake['id']])]);
+        $real = self::event('finish.button', $startMs + 107_000);
+        $this->record(self::NOTEBOOK, [$real]);
+
+        $entry = $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry'];
+        self::assertIsArray($entry);
+        self::assertSame($real['id'], $entry['finish']['eventId'] ?? null);
+        self::assertSame([$startMs + 102_000, null], array_column($entry['runTaps'], 'takenBackAtMs'));
+        self::assertSame($startMs + 107_000, $this->reviewRow()->suggestion->momentMs);
+        self::assertNotContains(OnlineReviewFlag::SEVERAL_TAPS, $this->reviewCodes());
+    }
+
+    public function testADeviceAloneIsConfirmedFromTheSuggestedTapAsBeforeTwoDevices(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $this->detectionMode(OnlineDetectionMode::On);
+        $startMs = $this->startOnlineRound();
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: true, paired: false)]);
+        $first = self::event('finish.button', $startMs + 100_000);
+        $this->record(self::CAMERA, [
+            $first,
+            self::finishCandidateEvent($startMs + 600_000),
+            self::event('finish.button.continued', $startMs + 120_000, ['eventId' => $first['id']]),
+            self::event('finish.button', $startMs + 590_000),
+        ]);
+
+        // With detection on the review suggests the first tap - the participant went on from it, so a person decides
+        self::assertSame($startMs + 100_000, $this->reviewRow()->suggestion->momentMs);
+        $this->autoConfirm();
+        self::assertSame('pending', $this->reviewStatus());
+    }
+
+    public function testADeviceAloneWithTwoTapsAndDetectionOnIsConfirmedAtTheSuggestedOne(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $this->detectionMode(OnlineDetectionMode::On);
+        $startMs = $this->startOnlineRound();
+        $this->record(self::CAMERA, [
+            self::ready($startMs - 5_000, camera: true, controls: true, sound: true, paired: false),
+            self::event('finish.button', $startMs + 100_000),
+            self::event('finish.button', $startMs + 300_000),
+            self::finishCandidateEvent($startMs + 600_000),
+        ]);
+
+        $this->autoConfirm();
+        self::assertSame('confirmed', $this->reviewStatus());
+        self::assertSame($startMs + 100_000, $this->connection->fetchOne('SELECT confirmed_moment_ms FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]));
+    }
+
+    public function testWhoIsPairedIsWhatTheCodesSayForTheLinkAsItIsNow(): void
+    {
+        self::assertSame([], $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['pairs'] ?? null);
+
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        self::assertContains(
+            OnlineEntryLiveSignal::topic(OnlineRoundsFixture::ENTRY_CONNECTED),
+            $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['mercure']['topics'] ?? [],
+            'a Done button waiting for the camera device hears that it is ready',
+        );
+        // Its own code, and a page that did not say which device it is: the link opens, nothing is paired
+        $this->redeem($this->pairingCode(self::OLIVIA), self::CAMERA);
+        $this->redeem($this->pairingCode(self::OLIVIA), null);
+        self::assertSame([[self::CAMERA, self::NOTEBOOK]], $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['pairs'] ?? null);
+
+        self::getContainer()->get(CompetitionParticipantRepository::class)->get(self::OLIVIA)->onlineToken = 'NewTokenAfterRegenerat';
+        $this->entityManager()->flush();
+        self::assertSame([], $this->stateOf('NewTokenAfterRegenerat')['entry']['pairs'] ?? null, 'a link made anew starts alone');
+    }
+
+    private function pair(string $shown, string $typed): void
+    {
+        $this->redeem($this->pairingCode(self::OLIVIA, $shown), $typed);
+    }
+
+    private function reviewRow(): OnlineReviewEntry
+    {
+        $row = self::getContainer()->get(OnlineReview::class)->row($this->onlineRound(), self::OLIVIA, $this->detection());
+        self::assertNotNull($row);
+
+        return $row;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function reviewCodes(): array
+    {
+        return array_map(static fn (OnlineReviewFlag $flag): string => $flag->code, $this->reviewRow()->flags);
+    }
+
+    private function detection(): OnlineDetectionMode
+    {
+        return self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND)->detectionMode ?? OnlineDetectionMode::Off;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function finishCandidateEvent(int $clientMs): array
+    {
+        return self::event('finish.candidate', $clientMs, ['score' => 0.9]);
     }
 
     /**
@@ -346,18 +546,18 @@ final class TwoDevicesTest extends KernelTestCase
         ));
     }
 
-    private function pairingCode(string $participantId): string
+    private function pairingCode(string $participantId, string $deviceId = self::CAMERA): string
     {
-        $issued = self::getContainer()->get(MessageBusInterface::class)->dispatch(new CreateOnlinePairingCode($participantId))->last(HandledStamp::class)?->getResult();
+        $issued = self::getContainer()->get(MessageBusInterface::class)->dispatch(new CreateOnlinePairingCode($participantId, $deviceId))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(OnlinePairingCodeIssued::class, $issued);
         self::assertEquals(TestClock::now()->modify('+600 seconds'), $issued->expiresAt);
 
         return $issued->code;
     }
 
-    private function redeem(string $code): mixed
+    private function redeem(string $code, null|string $deviceId = self::NOTEBOOK): mixed
     {
-        $token = self::getContainer()->get(MessageBusInterface::class)->dispatch(new RedeemOnlinePairingCode($code))->last(HandledStamp::class)?->getResult();
+        $token = self::getContainer()->get(MessageBusInterface::class)->dispatch(new RedeemOnlinePairingCode($code, $deviceId))->last(HandledStamp::class)?->getResult();
         $this->entityManager()->clear();
 
         return $token;

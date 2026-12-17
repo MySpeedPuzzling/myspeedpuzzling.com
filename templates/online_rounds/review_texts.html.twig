@@ -2,7 +2,7 @@
     JS texts of the review (assets/controllers/online_review_controller.js): one JSON object, keys = what the JS asks
     for. Plain texts with |trans (their %placeholders% filled in the browser), plural texts with browser_translation()
     (chosen by translation_choice.js). Flags are `flag_<code>`, statuses `status_<status>`, timeline lines
-    `event_<type with _>` / `photo_<kind>`, sources `source_<source>`. Pinned by tests/OnlineRoundsTextsTest.php.
+    `event_<type with _>` / `photo_<kind>`, sources `source_<source>`, notes `note_<code>`. Pinned by tests/OnlineRoundsTextsTest.php.
     Phase 3: the completeness check's texts (`check_*`, assets/online/review_check.js checkBadge()) only while the check
     is on (completeness_check) - off, the page is what it was before.
 #}
@@ -27,6 +27,8 @@
     flag_clock_ahead: 'online_rounds.review.flag.clock_ahead'|trans,
     flag_clock_unsure: 'online_rounds.review.flag.clock_unsure'|trans,
     flag_earlier_tap_elsewhere: browser_translation('online_devices.review.earlier_tap_elsewhere'),
+    flag_no_camera: 'online_devices.review.no_camera'|trans,
+    note_camera_moved: 'online_devices.review.camera_moved'|trans,
     not_started: 'online_rounds.review.not_started'|trans,
     not_connected: 'online_rounds.review.detail.not_connected'|trans,
     tap: 'online_rounds.review.detail.tap'|trans,

@@ -38,7 +38,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   rounds with detection `on`) is never confirmed by itself: a person looks at its photo.
  * - Two devices (venue.md §4): the finish is OnlineFinishRule's as the page reads it - taps of different devices within
  *   the undo window are one finish at its earliest moment, confirmed only once the undo window of its last tap passed;
- *   an undo or "Keep puzzling" on any device takes back all of its taps; one device alone is exactly as before.
+ *   an undo or "Keep puzzling" on any device takes back all of its taps. Only for devices paired with a code; a device
+ *   alone is exactly as before: the tap the review suggests, unless the participant continued from it.
  * - "Not complete? Keep puzzling" (`finish.button.continued` naming a tap - the participant's own word that the tap was
  *   not a complete puzzle; the page offers Finished again only after it): such a tap is never confirmed, and an automatic
  *   confirmation of it gives way to the participant's next counting tap (always a later, slower time - nothing to gain)
@@ -205,23 +206,35 @@ readonly final class OnlineAutoConfirmation
             return null;
         }
 
-        if (($tapSuggested || $automaticTap) && $finish !== null) {
+        // Which tap, and the last one of its finish: with paired devices the finish their pages stand on - a device alone is
+        // exactly as before two devices, the tap the review suggests unless the participant continued from it
+        [$momentMs, $lastMomentMs] = match (true) {
+            $assessment->paired => ($tapSuggested || $automaticTap) && $finish !== null ? [$finish->momentMs, $finish->lastMomentMs] : [null, null],
+            $tapSuggested && in_array($suggestion->momentMs, $continued, true) === false => [
+                $suggestion->momentMs,
+                $finish?->momentMs === $suggestion->momentMs ? $finish->lastMomentMs : $suggestion->momentMs,
+            ],
+            default => [null, null],
+        };
+
+        if ($momentMs !== null) {
             // Until the undo window of its last tap has passed - a tap of the other device may still take it back
-            if ($finish->lastMomentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
+            if ($lastMomentMs + OnlineAutoConfirmTiming::UNDO_WINDOW_MS > $nowMs) {
                 return null;
             }
 
-            // A tap later than its own arrival: the phone's clock was wrong - a person decides
-            if (array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD)) {
+            // A tap later than its own arrival: the phone's clock was wrong; or nobody filmed a round that is filmed - a
+            // person decides
+            if (array_any($entry->flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::CLOCK_AHEAD || $flag->code === OnlineReviewFlag::NO_CAMERA)) {
                 return null;
             }
 
             // Their next tap - for an automatic result to replace, a later one (a tap is never confirmed twice)
-            if ($automaticTap && $finish->momentMs <= $confirmedMomentMs) {
+            if ($automaticTap && $momentMs <= $confirmedMomentMs) {
                 return null;
             }
 
-            return [$finish->momentMs, OnlineConfirmedSource::Button, null, $seenResult];
+            return [$momentMs, OnlineConfirmedSource::Button, null, $seenResult];
         }
 
         if ($tapSuggested || $automaticTap) {

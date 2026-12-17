@@ -14,7 +14,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * A typed pairing code becomes the participant's personal link (docs/features/online-competitions/venue.md §4) - once:
  * the row is locked and used up in this transaction, so two devices typing it at the same moment never both get the
- * link. One refusal for every reason (OnlinePairingCodeNotUsable).
+ * link. The row keeps which two devices it paired (OnlineDevicePairs). One refusal for every reason (OnlinePairingCodeNotUsable).
  */
 #[AsMessageHandler]
 readonly final class RedeemOnlinePairingCodeHandler
@@ -45,7 +45,7 @@ readonly final class RedeemOnlinePairingCodeHandler
             throw new OnlinePairingCodeNotUsable();
         }
 
-        $pairing->use($now);
+        $pairing->use($now, $message->deviceId);
 
         return $token;
     }

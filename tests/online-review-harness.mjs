@@ -13,6 +13,7 @@ import {
     nextMoment,
     nextToReview,
     piecesConfirmation,
+    photosAround,
     piecesPlaced,
     reloadedLine,
     resultSeconds,
@@ -614,6 +615,21 @@ const scenarios = {
         assert.equal(quiet.isUnsaved('p-1', 'tap-9'), false);
         assert.equal(offline.length, 1, 'back to what the server has - nothing to send');
     },
+};
+
+scenarios['the photos around the moment the camera moved: the last before it, the first after it'] = () => {
+    const media = [
+        { id: 'p3', kind: 'periodic', takenMs: 300 },
+        { id: 'p1', kind: 'periodic', takenMs: 100 },
+        { id: 'old', kind: 'periodic', takenMs: 190, earlierRun: true },
+        { id: 'burst', kind: 'burst', takenMs: 195 },
+        { id: 'p2', kind: 'periodic', takenMs: 180 },
+        { id: 'p4', kind: 'end', takenMs: 400 },
+    ];
+
+    assert.deepEqual([photosAround(media, 200).before.id, photosAround(media, 200).after.id], ['p2', 'p3']);
+    assert.deepEqual(photosAround(media, 50), { before: null, after: media[1] });
+    assert.deepEqual(photosAround(undefined, 50), { before: null, after: null });
 };
 
 function document() {

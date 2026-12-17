@@ -706,6 +706,47 @@ export function partnerDevices(state, deviceId) {
 }
 
 /**
+ * The devices this one was paired with by a code (the state's `entry.pairs`, the server's record - the twin of
+ * OnlineDevicePairs::partnersOf()): a chain of codes counts. Null while the state does not say (no round, not entered).
+ *
+ * @returns {string[]|null}
+ */
+export function codePartners(state, deviceId) {
+    const pairs = state?.entry?.pairs;
+
+    if (!Array.isArray(pairs)) {
+        return null;
+    }
+
+    const group = new Set([deviceId]);
+    let size;
+
+    do {
+        size = group.size;
+
+        for (const [shown, typed] of pairs) {
+            if (group.has(shown) || group.has(typed)) {
+                group.add(shown);
+                group.add(typed);
+            }
+        }
+    } while (group.size > size);
+
+    group.delete(deviceId);
+
+    return [...group];
+}
+
+/**
+ * How many codes this device showed or typed that were used - one more while its code is on screen: the other device came.
+ */
+export function pairingsOf(state, deviceId) {
+    const pairs = Array.isArray(state?.entry?.pairs) ? state.entry.pairs : [];
+
+    return pairs.filter((pair) => Array.isArray(pair) && pair.includes(deviceId)).length;
+}
+
+/**
  * Where this device stands in a pairing: `paired` (a mode of its own, or another device of the entry competes with it),
  * `partner` (one other device, the first), whether it films (`films`), has Done (`controls`) and the sound (`sound` - the
  * state's word once it knows this device; before that the Done-button device has it, a device alone always).
@@ -714,9 +755,9 @@ export function partnerDevices(state, deviceId) {
  */
 export function devicePlan({ mode: chosen, state, deviceId }) {
     const partners = partnerDevices(state, deviceId);
-    const mode = effectiveMode(chosen, partners);
+    const mode = effectiveMode(chosen, partners, codePartners(state, deviceId));
     const paired = mode !== 'both' || partners.length > 0;
-    const own = (Array.isArray(state?.entry?.devices) ? state.entry.devices : []).find((device) => device?.deviceId === deviceId) ?? null;
+    const own = ownDevice(state, deviceId);
     const films = mode !== 'controls';
     const controls = mode !== 'camera';
     let sound = !paired || mode === 'controls';
@@ -730,19 +771,104 @@ export function devicePlan({ mode: chosen, state, deviceId }) {
     return { paired, partner: partners[0] ?? null, films, controls, sound, mode };
 }
 
+function ownDevice(state, deviceId) {
+    return (Array.isArray(state?.entry?.devices) ? state.entry.devices : []).find((device) => device?.deviceId === deviceId) ?? null;
+}
+
 /**
- * The mode as it counts now: a device kept as `camera` whose entry has no other device (the next round before the other
- * device is ready, another day) films AND has Done - never a camera device without a Done button anywhere.
+ * The mode as it counts now:
+ * - a device kept as `camera` whose entry has no other device (the next round before the other device is ready, another
+ *   day) films AND has Done - never a camera device without a Done button anywhere;
+ * - a device the server does not know as paired (`linked` empty - the link was made anew, it was opened without a code)
+ *   is a device alone: films and has Done, whatever it was before.
+ *
+ * @param {string} mode
+ * @param {object[]} partners       partnerDevices()
+ * @param {string[]|null} linked    codePartners() - null: not known now, the mode stays
  */
-export function effectiveMode(mode, partners) {
+export function effectiveMode(mode, partners, linked = null) {
+    if (linked !== null && linked.length === 0) {
+        return 'both';
+    }
+
     return mode === 'camera' && partners.length === 0 ? 'both' : mode;
+}
+
+/**
+ * The Done-button device of a camera round that no other device of its entry films for (venue.md §4): it can not say
+ * "I'm ready" - the page says what is missing and offers to film with this device. Never a camera round without a camera.
+ */
+export function cameraMissing({ mode, state, deviceId }) {
+    return devicePlan({ mode, state, deviceId }).mode === 'controls'
+        && cameraModeOf(state) !== CAMERA_NONE
+        && !partnerDevices(state, deviceId).some((device) => device.camera === true);
+}
+
+/**
+ * May this device become the Done button now? It was paired with a code, and another device films (a simple-timer round
+ * films nothing). A device opened without a code types one first (`/pair`).
+ *
+ * @returns {'yes'|'pair'|'no'}   `pair`: another device holds the entry, and this one was never paired with it
+ */
+export function controlsOffer({ mode, state, deviceId, otherDeviceActive = false }) {
+    const plan = devicePlan({ mode, state, deviceId });
+
+    if (plan.mode === 'controls') {
+        return 'no';
+    }
+
+    if ((codePartners(state, deviceId) ?? []).length === 0) {
+        return otherDeviceActive ? 'pair' : 'no';
+    }
+
+    const filmed = cameraModeOf(state) === CAMERA_NONE
+        ? plan.partner !== null
+        : partnerDevices(state, deviceId).some((device) => device.camera === true);
+
+    return filmed || otherDeviceActive ? 'yes' : 'no';
+}
+
+/**
+ * Should a ready device say again what it is? The server does not list it among the entry's devices yet though it was
+ * paired meanwhile, or lists it with another Done button / camera than it has now.
+ */
+export function rolesStale({ mode, state, deviceId }) {
+    if ((codePartners(state, deviceId) ?? []).length === 0) {
+        return false;
+    }
+
+    const plan = devicePlan({ mode, state, deviceId });
+    const own = ownDevice(state, deviceId);
+
+    return own === null || own.controls !== plan.controls || (!plan.films && own.camera === true);
+}
+
+/**
+ * The pairing code on screen still works - the page drops it, and stops looking for the other device, once it has not.
+ */
+export function pairingLive(pairing, serverNowMs) {
+    return pairing !== null && pairing !== undefined && Number.isFinite(pairing.expiresAtMs) && serverNowMs < pairing.expiresAtMs;
+}
+
+/**
+ * How often the page fetches its state because of a pairing, besides the push and the planned checks - null: not at all.
+ * While a live pairing code is on screen often, while a paired round runs or the Done button waits for a camera now and
+ * then.
+ */
+export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera }) {
+    if (pairingLive(pairing, serverNowMs)) {
+        return PAIRING_POLL_MS;
+    }
+
+    return (paired && running) || waitsForCamera ? PAIRED_POLL_MS : null;
 }
 
 /**
  * What this device's mode becomes after a state or a heartbeat (venue.md §4) - one place for every switch the page makes
  * by itself:
- * - the device that showed the pairing code (`awaitingPartner`, only while it is shown - once) and sees a Done-button
- *   device of its entry appear films from then on (`camera`), unless another device films;
+ * - a device that is in no pairing the server knows is a device alone (`both`): its mode never outlives the pairing;
+ * - the device that showed the pairing code films from the moment the other device typed it (`partnerCame`, once),
+ *   unless another device films - it keeps Done until the other one is there (effectiveMode());
  * - a device whose camera another device of the pair took (the heartbeat's holder is a device of the pairing) becomes
  *   the Done button - unless this device chose to film itself and its claim is not through yet (`filmChosen`: the
  *   other device may be dead and still named until this one's claim is stored);
@@ -750,8 +876,14 @@ export function effectiveMode(mode, partners) {
  *
  * @returns {string} one of DEVICE_MODES
  */
-export function nextDeviceMode({ mode, state, deviceId, awaitingPartner = false, otherDeviceActive = false, takenOver = false, holder = null, filmChosen = false }) {
-    if (awaitingPartner && becomesCameraDevice({ mode, state, deviceId, otherDeviceActive: otherDeviceActive || takenOver })) {
+export function nextDeviceMode({ mode, state, deviceId, partnerCame = false, otherDeviceActive = false, takenOver = false, holder = null, filmChosen = false }) {
+    const linked = codePartners(state, deviceId);
+
+    if (linked !== null && linked.length === 0) {
+        return 'both';
+    }
+
+    if (partnerCame && mode === 'both' && !otherDeviceActive && !takenOver) {
         return 'camera';
     }
 
@@ -763,18 +895,6 @@ export function nextDeviceMode({ mode, state, deviceId, awaitingPartner = false,
 }
 
 /**
- * A device alone on its link that sees a Done-button device of its entry appear (the other device of a pairing) films
- * from then on - the Done button is on the other one. Only while it holds the entry (no other device films).
- */
-export function becomesCameraDevice({ mode, state, deviceId, otherDeviceActive }) {
-    if (mode !== 'both' || otherDeviceActive) {
-        return false;
-    }
-
-    return partnerDevices(state, deviceId).some((device) => device.controls === true && device.camera !== true);
-}
-
-/**
  * The device that holds the entry now (the heartbeat's `takenOverBy`) is another device of this pairing: this one does
  * not show "Opened on another device" - it becomes the Done button (the other one took the camera).
  */
@@ -783,8 +903,8 @@ export function takenByPartner(state, deviceId, holder) {
 }
 
 /**
- * What `device.ready` says about the device (venue.md §4): its roles and whether it competes in a pairing. A device alone
- * says `paired: false` with every role - the server treats it exactly as a page of before two devices.
+ * What `device.ready` says about the device (venue.md §4): its roles and whether it thinks it competes in a pairing. The
+ * server reads the roles of a device paired with a code only (its own record decides, never `paired`).
  */
 export function readyRoles({ mode, paired, sound }) {
     // `mode` as it counts now (devicePlan().mode)
@@ -1362,6 +1482,22 @@ export function saveProgress(storage, participantId, roundId, progress, runKey =
     }
 
     return write(storage, `${PROGRESS_PREFIX}${participantId}:${roundId}${RUN_INFIX}${runKey}`, run) && savedSetUp;
+}
+
+const STORAGE_PROBE = 'msp-online-probe';
+
+/**
+ * localStorage, or null where it throws (private windows, blocked site data) - the page then keeps nothing.
+ */
+export function browserStorage() {
+    try {
+        const storage = window.localStorage;
+        storage.getItem(STORAGE_PROBE);
+
+        return storage;
+    } catch (e) {
+        return null;
+    }
 }
 
 /**

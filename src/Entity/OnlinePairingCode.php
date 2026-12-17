@@ -22,12 +22,20 @@ use Ramsey\Uuid\UuidInterface;
  * code itself is never kept, logged or put in a URL the server sees (the QR code carries it after `#`). `tokenHash` is
  * the SHA-256 of the personal link it was made for: a link made anew meanwhile (RegenerateOnlineToken) is not handed out
  * by an old code.
+ *
+ * A used code is also the server's record that two devices belong together (OnlineDevicePairs): `deviceId` showed it,
+ * `usedByDeviceId` typed it. Only such devices count as a pairing - in the entry's devices, the review's flags and the
+ * automatic confirmation.
  */
 #[Entity]
 class OnlinePairingCode
 {
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $usedAt = null;
+
+    // Null: not used, or used by a page that did not say which device it is (nothing is paired then)
+    #[Column(length: 64, nullable: true)]
+    public null|string $usedByDeviceId = null;
 
     public function __construct(
         #[Id]
@@ -45,6 +53,9 @@ class OnlinePairingCode
         #[Column(length: 64)]
         public string $tokenHash,
         #[Immutable]
+        #[Column(length: 64)]
+        public string $deviceId,
+        #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
         #[Immutable]
@@ -53,8 +64,10 @@ class OnlinePairingCode
     ) {
     }
 
-    public function use(DateTimeImmutable $at): void
+    public function use(DateTimeImmutable $at, null|string $byDeviceId): void
     {
         $this->usedAt = $at;
+        // A device typing its own code pairs with nobody
+        $this->usedByDeviceId = $byDeviceId === $this->deviceId ? null : $byDeviceId;
     }
 }

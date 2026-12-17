@@ -53,6 +53,7 @@ readonly final class CreateOnlinePairingCodeHandler
             participant: $participant,
             codeHash: OnlinePairingCodeText::hash($code),
             tokenHash: hash('sha256', $participant->onlineToken),
+            deviceId: $message->deviceId,
             createdAt: $now,
             expiresAt: $expiresAt,
         ));

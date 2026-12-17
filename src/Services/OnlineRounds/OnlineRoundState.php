@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
+use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -60,8 +61,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   result's moment frozen; null: none), `runTaps` the run's Finished taps inside the round in the order the server got
  *   them (`{eventId, momentMs, deviceId, receivedAtMs, undone, continued, takenBackAtMs}` - the page's own judgement runs the same rule
  *   over them and its taps not sent yet: compete_flow.js pageFinish()), `devices` the entry's devices in a pairing
- *   (`{deviceId, camera, controls, sound}` - empty for a device alone; then `mercure` also lists the entry's private
- *   signal topic, OnlineEntryLiveSignal).
+ *   (`{deviceId, camera, controls, sound}` - empty for a device alone; with any, or any `pairs`, `mercure` also lists the entry's private
+ *   signal topic, OnlineEntryLiveSignal), `pairs` which devices were paired with a code for this link - the device that
+ *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone.
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
@@ -94,6 +96,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     finish: null|array{eventId: string, momentMs: int, deviceId: string, lastMomentMs: int},
  *     runTaps: list<array{eventId: string, momentMs: int, deviceId: string, receivedAtMs: int, undone: bool, continued: bool, takenBackAtMs: int|null}>,
  *     devices: list<array{deviceId: string, camera: bool, controls: bool, sound: bool}>,
+ *     pairs: list<array{string, string}>,
  * }
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
@@ -112,6 +115,7 @@ readonly final class OnlineRoundState
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private OnlineEntryDeviceRepository $onlineEntryDeviceRepository,
+        private OnlinePairingCodeRepository $onlinePairingCodeRepository,
         private OfficialResultsSubscription $officialResultsSubscription,
         private GetOnlineTeamMembers $getOnlineTeamMembers,
         private ClockInterface $clock,
@@ -128,8 +132,9 @@ readonly final class OnlineRoundState
         $player = $participant->player;
         $round = $this->round($context);
         $entry = $this->entry($context);
-        // Only an entry whose devices compete in a pairing follows its signal topic - a link on one device keeps its topics
-        $pairedEntryId = $entry !== null && $entry['devices'] !== [] ? $context->entry?->id->toString() : null;
+        // Only an entry whose devices compete in a pairing (or were paired with a code and are not ready yet) follows its
+        // signal topic - a link on one device keeps its topics
+        $pairedEntryId = $entry !== null && ($entry['devices'] !== [] || $entry['pairs'] !== []) ? $context->entry?->id->toString() : null;
         $mercure = $context->round === null
             ? null
             : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds, $pairedEntryId);
@@ -248,6 +253,7 @@ readonly final class OnlineRoundState
                 'controls' => $device->hasControls,
                 'sound' => $device->hasSound,
             ], $devices),
+            'pairs' => $this->onlinePairingCodeRepository->pairsOf($context->participant)->pairs,
         ];
     }
 

@@ -18996,7 +18996,7 @@ league_manage:
             second_night_one: "%team%: zapsáno na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
         visibility:
             title: "Kdo vidí plán"
-            who: "Vidí ho jen přihlášení hráči propojení s týmem, a to jen puzzle svého týmu. Puzzle, které je zatím tajné, zůstane tajné."
+            who: "Vidí ho jen přihlášení hráči propojení s týmem, a to jen puzzle svého týmu. Kdo si jen sám vybral své jméno ze seznamu u akce, se nepočítá, dokud ho nepropojíš ty. Puzzle, které je zatím tajné, zůstane tajné."
             organisers:
                 title: "Jen organizátoři"
                 help: "Týmy z plánu nevidí nic - ani to, že nějaký existuje."

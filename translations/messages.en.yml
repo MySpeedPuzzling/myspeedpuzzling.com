@@ -19252,7 +19252,7 @@ league_manage:
             second_night_one: "%team% is entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one: %nights%. Take it out of the night it does not play."
         visibility:
             title: "Who sees the plan"
-            who: "Only signed-in players who are linked to a team see it, and only their own team's puzzle. A puzzle that is still secret stays secret."
+            who: "Only signed-in players who are linked to a team see it, and only their own team's puzzle. Somebody who only picked their name from the event's list does not count until you link them yourself. A puzzle that is still secret stays secret."
             organisers:
                 title: "Only organisers"
                 help: "Teams see nothing of it - not even that there is a plan."

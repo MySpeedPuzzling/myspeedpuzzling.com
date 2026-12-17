@@ -249,7 +249,7 @@ final class LeagueFixture extends Fixture implements DependentFixtureInterface
             "INSERT INTO competition_round (id, competition_id, name, starts_at) VALUES ('{$id(11)}', '{$venueId}', 'Week 6', " . TestClock::SQL_NOW . " + INTERVAL '7 days')",
             "INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES ('{$id(12)}', '{$id(10)}', '{$id(11)}', '{$division}', false)",
             "INSERT INTO league_planned_puzzle (id, league_id, entrant_id, round_id, puzzle_id, by_hand) VALUES ('{$id(13)}', '{$league}', '{$entrantId}', '{$id(11)}', '{$puzzle}', false)",
-            "INSERT INTO competition_participant (id, name, source, player_id, competition_id) VALUES ('{$id(14)}', 'Robin Vale', 'imported', '{$playerId}', '{$venueId}')",
+            "INSERT INTO competition_participant (id, name, source, player_id, connected_via, competition_id) VALUES ('{$id(14)}', 'Robin Vale', 'imported', '{$playerId}', 'organiser', '{$venueId}')",
             "INSERT INTO league_entrant_link (id, kind, via, created_at, substitute, league_id, entrant_id, participant_id) VALUES ('{$id(15)}', 'linked', 'organiser', " . TestClock::SQL_NOW . ", false, '{$league}', '{$entrantId}', '{$id(14)}')",
         ];
     }

@@ -156,7 +156,7 @@ final class TeamPuzzlesNow
     {
         return count(array_filter(
             array_keys($this->teams),
-            fn (string $teamId): bool => $this->source->identity->playersOfTeam($teamId) !== [] && $this->ofTeam($teamId) !== null,
+            fn (string $teamId): bool => $this->source->identity->hasConfirmedPlayer($teamId) && $this->ofTeam($teamId) !== null,
         ));
     }
 

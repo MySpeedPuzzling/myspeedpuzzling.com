@@ -35,6 +35,7 @@ final class LeagueYourPuzzleTest extends WebTestCase
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string PLAYER = PlayerFixture::PLAYER_REGULAR;
     private const string OTHER_TEAM = PlayerFixture::PLAYER_WITH_FAVORITES;
+    private const string RIVAL = PlayerFixture::PLAYER_PRIVATE;
     // On no night of the league, so that nothing but the plan can name it
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_01;
     private const string PAGE = '/en/leagues/lantern-street-puzzle-league';
@@ -51,8 +52,8 @@ final class LeagueYourPuzzleTest extends WebTestCase
         $this->database = self::getContainer()->get(Connection::class);
         // The first night began an hour ago
         $this->season = PuzzlePlanSeason::create(self::getContainer()->get(EntityManagerInterface::class), self::ORGANISER, new DateTimeImmutable('2026-10-14 11:00:00'), 2, ['Monday' => ['teams' => ['Amber Owls', 'Birch Street']]], [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02]);
-        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player WHERE name = 'Amber Owls Two'", ['player' => self::PLAYER]);
-        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player WHERE name = 'Birch Street One'", ['player' => self::OTHER_TEAM]);
+        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player, connected_via = 'organiser' WHERE name = 'Amber Owls Two'", ['player' => self::PLAYER]);
+        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player, connected_via = 'organiser' WHERE name = 'Birch Street One'", ['player' => self::OTHER_TEAM]);
         $this->database->executeStatement("INSERT INTO league_puzzle_set_item (id, league_id, puzzle_id, copies, position) VALUES (gen_uuid_v7(), :league, :puzzle, 3, 1)", ['league' => $this->season->leagueId, 'puzzle' => self::PUZZLE]);
         $this->database->executeStatement('INSERT INTO league_planned_puzzle (id, league_id, entrant_id, round_id, puzzle_id, by_hand) VALUES (gen_uuid_v7(), :league, :team, :night, :puzzle, false)', [
             'league' => $this->season->leagueId,
@@ -78,7 +79,7 @@ final class LeagueYourPuzzleTest extends WebTestCase
         $this->database->executeStatement('UPDATE league SET published_at = NULL WHERE id = :league', ['league' => $this->season->leagueId]);
         self::assertStringContainsString('the league\'s page is not public', $this->row($this->browser->request('GET', $this->planUrl())));
         // The organisers' preview shows what the public will see - no block, also when they play themselves
-        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player WHERE name = 'Amber Owls One'", ['player' => self::ORGANISER]);
+        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player, connected_via = 'organiser' WHERE name = 'Amber Owls One'", ['player' => self::ORGANISER]);
         $this->browser->request('GET', self::PAGE);
         self::assertSelectorExists('[data-league-preview-banner]');
         self::assertSelectorNotExists('[data-league-your-puzzle]');
@@ -138,6 +139,11 @@ final class LeagueYourPuzzleTest extends WebTestCase
 
         $this->browser->restart();
         $this->assertNothingOfThePlan('a guest, after');
+
+        // A rival who picked an unlinked name of the team from the event's list
+        $this->database->executeStatement("UPDATE competition_participant SET player_id = :player, connected_via = 'claim' WHERE name = 'Amber Owls One'", ['player' => self::RIVAL]);
+        TestingLogin::asPlayer($this->browser, self::RIVAL);
+        $this->assertNothingOfThePlan('a rival who picked a name');
     }
 
     public function testThePageAsksForThePlanOnlyWhenItIsOpenToTheTeams(): void

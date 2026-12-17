@@ -18994,7 +18994,7 @@ league_manage:
             second_night_one: "%team% est inscrit à deux soirées d'une même semaine. Le plan donne à une équipe un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
         visibility:
             title: "Qui voit le plan"
-            who: "Seuls les joueurs connectés et liés à une équipe le voient, et uniquement le puzzle de leur propre équipe. Un puzzle encore secret reste secret."
+            who: "Seuls les joueurs connectés et liés à une équipe le voient, et uniquement le puzzle de leur propre équipe. Une personne qui a seulement choisi son nom dans la liste de l'événement ne compte pas tant que vous ne l'avez pas liée vous-même. Un puzzle encore secret reste secret."
             organisers:
                 title: "Seulement les organisateurs"
                 help: "Les équipes n'en voient rien, pas même qu'il existe un plan."

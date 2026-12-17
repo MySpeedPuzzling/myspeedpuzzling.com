@@ -29,7 +29,13 @@ final readonly class LeagueIdentity
     private array $playerTeams;
 
     /**
-     * @param array<string, array{playerId: null|string, ticket: null|string}> $participants by participant id (lower case)
+     * @var array<string, list<string>> the same by confirmed links alone
+     */
+    private array $confirmedPlayerTeams;
+
+    /**
+     * @param array<string, array{playerId: null|string, ticket: null|string, confirmed?: bool}> $participants by participant id (lower case);
+     *     confirmed = more than the player's own word links them (ParticipantLinkMethod::isConfirmed())
      * @param list<array{participantId: string, entrantId: string, linked: bool, substitute: bool}> $links
      * @param array<string, string> $tickets ticket key => team id
      * @param array<string, array{entrantId: null|string, substitute: bool, weekId: null|string}> $entryLinks by entry ref (`participant_round:<id>` / `team:<id>`)
@@ -43,6 +49,7 @@ final readonly class LeagueIdentity
         private array $teams,
     ) {
         $playerTeams = [];
+        $confirmed = [];
 
         foreach ($participants as $participantId => $participant) {
             if ($participant['playerId'] === null) {
@@ -51,10 +58,15 @@ final readonly class LeagueIdentity
 
             foreach ($this->baseTeams((string) $participantId) as $entrantId) {
                 $playerTeams[$participant['playerId']][$entrantId] = true;
+
+                if ($participant['confirmed'] ?? false) {
+                    $confirmed[$participant['playerId']][$entrantId] = true;
+                }
             }
         }
 
         $this->playerTeams = array_map(static fn (array $teams): array => array_map(strval(...), array_keys($teams)), $playerTeams);
+        $this->confirmedPlayerTeams = array_map(static fn (array $teams): array => array_map(strval(...), array_keys($teams)), $confirmed);
     }
 
     /**
@@ -181,18 +193,24 @@ final readonly class LeagueIdentity
     }
 
     /**
-     * The teams a player belongs to, whichever event says so: an organiser's link or the ticket, (a) non-substitute and
-     * (b) - somebody who only stood in once is not one of the team. Removed teams are left out.
+     * The teams whose own secrets a player may be told, whichever event says so: an organiser's link or the ticket, (a)
+     * non-substitute and (b) - somebody who only stood in once is not one of the team. A name the player merely picked from
+     * an event's list does not count: anybody could pick a rival's. Removed teams are left out.
      *
      * @return list<string>
      */
-    public function teamsOfPlayer(string $playerId): array
+    public function confirmedTeamsOfPlayer(string $playerId): array
     {
-        return array_values(array_filter($this->playerTeams[strtolower($playerId)] ?? [], fn (string $entrantId): bool => ($this->teams[$entrantId]['removed'] ?? true) === false));
+        return array_values(array_filter($this->confirmedPlayerTeams[strtolower($playerId)] ?? [], fn (string $entrantId): bool => ($this->teams[$entrantId]['removed'] ?? true) === false));
+    }
+
+    public function hasConfirmedPlayer(string $entrantId): bool
+    {
+        return array_any($this->confirmedPlayerTeams, static fn (array $teams): bool => in_array($entrantId, $teams, true));
     }
 
     /**
-     * teamsOfPlayer() the other way round.
+     * Every player linked to one of the team's people, confirmed or not.
      *
      * @return list<string>
      */

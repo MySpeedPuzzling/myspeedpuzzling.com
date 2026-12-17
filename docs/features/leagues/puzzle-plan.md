@@ -114,8 +114,12 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
 | `night_start` | the puzzle of the last night that began, until the team has its result |
 | `before_night` | that night while its day lasts, then the team's next night - one night, never the season |
 
-- **Who**: a signed-in player who is one of the team's people (`LeagueIdentity::teamsOfPlayer()`: a link or a ticket, the
-  first member and mates alike). Not a substitute, not a removed team. A player with a team in two divisions sees both.
+- **Who**: a signed-in player who is one of the team's people (`LeagueIdentity::confirmedTeamsOfPlayer()`: a link or a ticket,
+  the first member and mates alike). Not a substitute, not a removed team. A player with a team in two divisions sees both.
+- **Not who only picked their name from the event's list** (`connected_via` = `claim`, or NULL = from before it was recorded;
+  `ParticipantLinkMethod::isConfirmed()`): by default an event links such a pick at once, so anybody could pick a rival's
+  unlinked name and read that team's puzzle. Counted are the organiser's link, an import, an approved claim, a personal
+  link and the player's own row.
 - **When a night starts**: its start; or the moment its stopwatch was first started, when that was earlier (a start set for
   later or a reset one is none). A round with a day only never starts at its stored noon: at the stopwatch, else when the
   day is over at the venue - anywhere on Earth when nobody said where it is.
@@ -134,7 +138,7 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
 - Cost: 0 statements while it is closed or for a guest, 1 for a player of no team, 4 for a team's player.
 
 Tests: `LeagueTeamPuzzlesTest` (the rule), `LeagueYourPuzzleTest` (pages, shared answers, statements), the blocklist,
-private-profile and draft canaries (`LeagueFixture::yourPuzzle()`).
+private-profile, draft and secret-puzzle canaries (`LeagueFixture::yourPuzzle()`).
 
 ## Secrecy
 

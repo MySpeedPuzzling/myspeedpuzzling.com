@@ -194,7 +194,10 @@ final class LeagueTeamPuzzlesTest extends KernelTestCase
         yield 'the league\'s home is not public' => ['UPDATE competition_series SET approved_at = NULL WHERE id = (SELECT series_id FROM league WHERE id = :league)'];
         yield 'the team left the league' => ["UPDATE league_entrant SET removed_at = '2026-10-01' WHERE id = :team"];
         yield 'the player only stood in' => ['UPDATE league_entrant_link SET substitute = true WHERE entrant_id = :team'];
-        yield 'the link was refused' => ["UPDATE league_entrant_link SET kind = 'not_linked' WHERE entrant_id = :team"];
+        // Anybody may pick an unlinked name from an event's list, a rival's too
+        yield 'the player only picked the name' => ["UPDATE competition_participant SET connected_via = 'claim' WHERE player_id = :player"];
+        yield 'nobody knows how the player was linked' => ['UPDATE competition_participant SET connected_via = NULL WHERE player_id = :player'];
+        yield 'the link was refused' => ["UPDATE league_entrant_link SET kind = 'refused' WHERE entrant_id = :team"];
         yield 'the participant is gone' => ["UPDATE competition_participant SET deleted_at = '2026-10-01' WHERE player_id = :player"];
     }
 
@@ -255,7 +258,7 @@ final class LeagueTeamPuzzlesTest extends KernelTestCase
     private function play(PuzzlePlanSeason $season, string $person, string $playerId): void
     {
         self::assertSame(1, $this->database->executeStatement(
-            'UPDATE competition_participant SET player_id = :player WHERE name = :person AND competition_id IN (SELECT r.competition_id FROM competition_round r INNER JOIN league_week_round x ON x.round_id = r.id INNER JOIN league_week w ON w.id = x.week_id WHERE w.league_id = :league)',
+            'UPDATE competition_participant SET player_id = :player, connected_via = \'organiser\' WHERE name = :person AND competition_id IN (SELECT r.competition_id FROM competition_round r INNER JOIN league_week_round x ON x.round_id = r.id INNER JOIN league_week w ON w.id = x.week_id WHERE w.league_id = :league)',
             ['player' => $playerId, 'person' => $person, 'league' => $season->leagueId],
         ));
     }

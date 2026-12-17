@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
  * signed-in player's own teams, one per team - a player may have a team in each division. Only LeagueDetailController
  * asks, outside the table part that guests share; what it returns belongs to this player and goes into nothing cached.
  *
+ * Only for a link that is more than the player's own word (ParticipantLinkMethod::isConfirmed()) - by default anybody may
+ * pick an unlinked name from an event's list, a rival's too.
+ *
  * Nothing is read unless the organisers opened the plan to the teams; one statement for a player of no team.
  */
 readonly final class LeagueTeamPuzzles
@@ -38,7 +41,7 @@ readonly final class LeagueTeamPuzzles
         }
 
         $participants = $this->getLeagueParticipantEntrants->read($head->id);
-        $teamIds = $participants['identity']->teamsOfPlayer($playerId);
+        $teamIds = $participants['identity']->confirmedTeamsOfPlayer($playerId);
 
         if ($teamIds === []) {
             return [];

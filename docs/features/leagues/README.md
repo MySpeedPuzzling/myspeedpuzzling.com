@@ -6,6 +6,9 @@ the events' participants, and computes a table per division - plus optional "sid
 South) and award lines. Delivered in lanes (Foundation, core, organiser pages, links, public page, API, roster import,
 wizard, hardening); [STATUS.md](STATUS.md) is the record of what has landed.
 
+This is the **season** kind of league (`league.kind = season`). The second kind, **a ranking over time** of people over
+a home's individual events for a rolling period, has its own record: [ranking.md](ranking.md).
+
 **This repository is public.** Every organiser, venue, team and person name in this document, the code, the fixtures
 and the tests is made up ("Brookfield Pub Puzzle Nights", "Corner Crew", "Riverbend Jigsaw Association"). A ticketing
 vendor is called "the ticketing export", never by name.

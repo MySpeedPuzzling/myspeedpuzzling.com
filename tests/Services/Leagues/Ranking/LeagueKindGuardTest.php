@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\NameRankingPerson;
 use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Services\Leagues\LeagueKindGuard;
+use SpeedPuzzling\Web\Tests\Controller\InternalApi\InternalApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,6 +26,7 @@ use Throwable;
  */
 final class LeagueKindGuardTest extends WebTestCase
 {
+    use InternalApiRequests;
     use WithRankingData;
 
     /**
@@ -113,5 +115,19 @@ final class LeagueKindGuardTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/en/manage-league/' . $ranking);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheInternalApiReadsNoRankingAsASeason(): void
+    {
+        $browser = self::createClient();
+        $league = '/internal-api/leagues/' . $this->rankingData()->ranking();
+
+        foreach (['', '/divisions', '/weeks', '/entrants', '/links', '/standings', '/puzzles', '/puzzle-plan', '/roster/' . str_repeat('a', 32)] as $read) {
+            self::callInternalApi($browser, 'GET', $league . $read);
+            self::assertResponseStatusCodeSame(404, $read);
+        }
+
+        self::callInternalApi($browser, 'PUT', $league . '/groups', ['groups' => [['name' => 'North']]]);
+        self::assertResponseStatusCodeSame(404);
     }
 }

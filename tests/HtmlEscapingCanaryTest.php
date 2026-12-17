@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Doctrine\DBAL\Connection;
@@ -39,6 +41,8 @@ use Twig\Environment;
  */
 final class HtmlEscapingCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use PopularPuzzlesSeeding;
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
@@ -844,5 +848,34 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertIsString($value);
 
         return $value;
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): names, events and notes typed or imported, its own name and description -
+     * on the public page, the opened lines, the embed and the organiser's pages.
+     */
+    public function testARankingOverTime(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $ranking = $data->ranking(name: self::PAYLOAD);
+        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD, 'id' => $ranking]);
+        $line = static fn (string $name, string $event, string $day, null|string $country): RankingImportedLine => new RankingImportedLine($name, $event, $day, 500, place: 1, fieldSize: 3, note: self::PAYLOAD, country: $country);
+        $data->import($ranking, [$line(self::PAYLOAD . ' A', self::PAYLOAD, '2026-03-07', 'cz'), $line(self::PAYLOAD . ' A', self::PAYLOAD . ' 2', '2026-06-07', 'pl')]);
+        $page = $data->published($ranking);
+        $crawler = $browser->request('GET', $page);
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'A ranking');
+        $lines = (string) $crawler->filter('turbo-frame')->attr('src');
+        $person = $data->database->fetchOne('SELECT id FROM league_ranking_person WHERE league_id = :id', ['id' => $ranking]);
+        self::assertIsString($person);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $manage = '/en/manage-ranking/' . $ranking;
+
+        foreach ([$lines, '/embed/league/' . $ranking, $manage, $manage . '/settings', $manage . '/people', $manage . '/people?merge=' . $person, $manage . '/people/' . $person, $manage . '/who-is-who', $manage . '/points'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), $url);
+        }
     }
 }

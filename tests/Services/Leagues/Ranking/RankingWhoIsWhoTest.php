@@ -103,6 +103,18 @@ final class RankingWhoIsWhoTest extends TestCase
         self::assertSame(RankingMatch::SameEntry, $who->of(self::line('Robin Vale', 'spring', scope: 'b'))->match);
     }
 
+    public function testWhoeverHasAnAccountAndTwoOfOneNameInOneEventAreAskedFirst(): void
+    {
+        $lines = [
+            'winter' => self::line('Robin Vale', 'a winter'),
+            'spring b' => self::line('Robin Vale', 'spring', scope: 'b'),
+            'spring a' => self::line('Robin Vale', 'spring', scope: 'a'),
+            'account' => self::line('Robin Vale', 'summer', playerId: 'account-a'),
+        ];
+
+        self::assertSame(['account', 'spring a', 'spring b', 'winter'], array_keys(RankingWhoIsWho::inOrder($lines)));
+    }
+
     public function testTheSameAccountTwiceInOneEventIsNoProofOfTwoPeople(): void
     {
         $who = new RankingWhoIsWho();

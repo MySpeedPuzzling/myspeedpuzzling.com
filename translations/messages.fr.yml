@@ -19906,6 +19906,9 @@ league_ranking:
         delete_help: "Supprime le classement avec les points que vous avez apportés et vos réponses sur qui est qui. Les événements et résultats restent tels quels."
         delete_owner_only: "Seul le propriétaire de %home% peut supprimer ce classement."
     flash:
+        published: "Le classement est publié."
+        unpublished: "Le classement n'est plus public."
+        deleted: "Le classement est supprimé. Tes événements et leurs résultats restent comme avant."
         created: "Le classement est créé. Réglez ses règles : il ne sera public qu'une fois publié."
         imported: "%count% ligne de points ajoutée.|%count% lignes de points ajoutées."
         import_removed: "La liste et ses points ont été retirés."

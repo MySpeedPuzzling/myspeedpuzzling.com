@@ -59,6 +59,31 @@ final class RankingWhoIsWho
         return 'n:' . sha1($nameKey);
     }
 
+    /**
+     * The order the lines are asked about in - one for the preview and for the real thing, or they would answer
+     * differently. Whoever has an account first (a name alone then finds them), then two of one name in one event (they
+     * are two people for sure, the others are asked against both), then day by day.
+     *
+     * @template K of array-key
+     *
+     * @param array<K, RankingEvidence> $lines
+     *
+     * @return array<K, RankingEvidence>
+     */
+    public static function inOrder(array $lines): array
+    {
+        $scopes = [];
+
+        foreach ($lines as $line) {
+            $scopes[$line->nameKey][$line->eventKey][$line->scope] = true;
+        }
+
+        $rank = static fn (RankingEvidence $line): int => $line->playerId !== null ? 0 : (count($scopes[$line->nameKey][$line->eventKey]) > 1 ? 1 : 2);
+        uasort($lines, static fn (RankingEvidence $a, RankingEvidence $b): int => [$rank($a), $a->day, $a->scope, $a->key] <=> [$rank($b), $b->day, $b->scope, $b->key]);
+
+        return $lines;
+    }
+
     public function addPerson(string $personId, null|string $playerId): void
     {
         $this->people[$personId] ??= ['player' => null, 'names' => [], 'scopes' => [], 'events' => [], 'countries' => [], 'emails' => [], 'tickets' => [], 'slots' => [], 'lines' => 0];

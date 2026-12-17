@@ -19908,6 +19908,9 @@ league_ranking:
         delete_help: "Smaže žebříček i s body, které jsi přinesl/a, a s odpověďmi, kdo je kdo. Akce a výsledky zůstanou, jak jsou."
         delete_owner_only: "Tento žebříček může smazat jen vlastník „%home%“."
     flash:
+        published: "Žebříček je zveřejněný."
+        unpublished: "Žebříček už není veřejný."
+        deleted: "Žebříček je smazaný. Tvoje akce a jejich výsledky zůstaly, jak byly."
         created: "Žebříček je vytvořený. Nastav jeho pravidla - veřejný bude, až ho zveřejníš."
         imported: "Přidán %count% řádek s body.|Přidány %count% řádky s body.|Přidáno %count% řádků s body."
         import_removed: "Seznam i jeho body jsou pryč."

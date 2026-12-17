@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingDecision;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
@@ -77,7 +79,7 @@ readonly final class LeagueRankingRepository
     }
 
     /**
-     * @return list<LeagueRankingPoint> every line, with its entry, participant, round and event loaded
+     * @return list<LeagueRankingPoint> every line with its person; its round and entry are references, only their ids are read
      */
     public function points(League $league): array
     {
@@ -122,6 +124,21 @@ readonly final class LeagueRankingRepository
     public function pointsOfImport(LeagueRankingImport $import): array
     {
         return $this->entityManager->getRepository(LeagueRankingPoint::class)->findBy(['import' => $import]);
+    }
+
+    /**
+     * What a line points to, known to exist from the read it was made of - a reference, so a ranking of thousands of
+     * results is counted without loading each of them.
+     *
+     * @template T of CompetitionRound|CompetitionParticipantRound|Player
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    public function reference(string $class, string $id): object
+    {
+        return $this->entityManager->getReference($class, Uuid::fromString($id)) ?? throw new \LogicException($class . ' ' . $id . ' is gone');
     }
 
     public function import(League $league, string $importId): null|LeagueRankingImport

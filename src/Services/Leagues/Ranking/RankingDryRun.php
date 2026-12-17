@@ -54,13 +54,10 @@ readonly final class RankingDryRun
             }
         }
 
-        uasort($new, static fn (RankingEvidence $a, RankingEvidence $b): int => ($a->playerId === null) <=> ($b->playerId === null)
-            ?: ($a->from ?? 0) <=> ($b->from ?? 0)
-            ?: strcmp($a->scope, $b->scope));
         $who = [];
         $personIds = [];
 
-        foreach ($new as $key => $known) {
+        foreach (RankingWhoIsWho::inOrder($new) as $key => $known) {
             $answer = $whoIsWho->of($known);
             $who[$key] = $answer;
 

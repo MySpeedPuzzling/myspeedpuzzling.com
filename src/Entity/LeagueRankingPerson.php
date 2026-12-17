@@ -64,7 +64,7 @@ class LeagueRankingPerson
         $this->name = self::cut($name);
     }
 
-    public function connect(Player $player, bool $byOrganiser = false): void
+    public function linkAccount(Player $player, bool $byOrganiser = false): void
     {
         $this->player = $player;
         $this->accountByOrganiser = $byOrganiser;
@@ -73,7 +73,7 @@ class LeagueRankingPerson
     /**
      * The account is being deleted, or no line carries it any more - what the organiser wrote stays, by name.
      */
-    public function disconnect(): void
+    public function unlinkAccount(): void
     {
         $this->player = null;
         $this->accountByOrganiser = false;

@@ -53,7 +53,7 @@ readonly final class ConnectRankingPersonHandler
             return;
         }
 
-        $person->connect($player, byOrganiser: true);
+        $person->linkAccount($player, byOrganiser: true);
         $league->rankingChanged($this->clock->now());
     }
 }

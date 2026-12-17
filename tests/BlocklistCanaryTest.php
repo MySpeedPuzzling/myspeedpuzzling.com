@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -51,6 +52,8 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
  */
 final class BlocklistCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use AnalyticsStudioTesting;
     use InteractsWithLiveComponents;
     use UnfinishedResultSeeding;
@@ -3112,5 +3115,31 @@ final class BlocklistCanaryTest extends WebTestCase
 
         EventPhotoSeeding::block($connection, PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
         self::assertSame(['p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS], $hidden());
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): somebody the viewer blocked is neither in the table nor behind an address
+     * of their lines, and the places of the others stay. PLAYER_REGULAR blocks PLAYER_PRIVATE. The JSON and the embed have
+     * no viewer, like every league's.
+     */
+    public function testABlockedPersonIsNowhereInARankingOverTime(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $data->event('Spring', '2026-03-07 10:00:00', ['Hidden Hal' => ['seconds' => 1700, 'player' => PlayerFixture::PLAYER_PRIVATE], 'Robin Vale' => 1800]);
+        $page = $data->published($data->ranking());
+        $places = static fn (Crawler $crawler): array => $crawler->filter('[data-ranking-rows] .rk-place')->each(static fn (Crawler $place): string => trim($place->text()));
+        $crawler = $browser->request('GET', $page);
+        self::assertStringContainsString('Hidden Hal', $crawler->filter('[data-ranking-rows]')->text(), 'No canary');
+        self::assertSame(['1', '2'], $places($crawler));
+        $lines = (string) $crawler->filter('[data-ranking-rows] turbo-frame')->first()->attr('src');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', $page);
+        self::assertStringNotContainsString('Hidden Hal', (string) $browser->getResponse()->getContent());
+        self::assertSame(['2'], $places($crawler));
+        $browser->request('GET', $lines);
+        self::assertResponseStatusCodeSame(404, 'the lines of somebody the viewer blocked open by their address');
     }
 }

@@ -128,9 +128,9 @@ class LeagueRankingPoint
         $this->nameKey = mb_substr($nameKey, 0, LeagueRankingSharedName::NAME_KEY_MAX_LENGTH);
     }
 
-    public static function ofRound(UuidInterface $id, League $league, CompetitionParticipantRound $entry, string $name, string $nameKey, DateTimeImmutable $day, RankingPointFacts $facts): self
+    public static function ofRound(UuidInterface $id, League $league, CompetitionRound $round, CompetitionParticipantRound $entry, string $name, string $nameKey, DateTimeImmutable $day, RankingPointFacts $facts): self
     {
-        return new self($id, $league, $name, $nameKey, $day, $facts->points, 1, $facts->place, $facts->fieldSize, $facts->unfinished, round: $entry->round, entry: $entry);
+        return new self($id, $league, $name, $nameKey, $day, $facts->points, 1, $facts->place, $facts->fieldSize, $facts->unfinished, round: $round, entry: $entry);
     }
 
     public static function imported(UuidInterface $id, LeagueRankingImport $import, RankingImportedLine $line, null|Player $player): self

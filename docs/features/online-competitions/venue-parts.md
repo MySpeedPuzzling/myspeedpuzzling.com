@@ -898,6 +898,29 @@ merge and split, one statement budget for 2,000 people with 100 events.
 **Built last:** the preview of rules, percent strategies, "counts as N", the personal line. **The smallest useful version
 is the import with the period, the minimum and the explanation.** It does not need the formula.
 
+### As built (2026-12-17, branch `venue-ranking`)
+
+The record is `docs/features/leagues/ranking.md`. Built as designed: the second kind of league (`league.kind`), lines of
+points, the rolling calculator, the period family and "We give the points", the minimum, the import with its preview, the
+public page with every line and its reason, "Not ranked yet", the own place, "How it works", settings with the preview of
+the table, people (merge, split, connect, shown name), "Who is who?", lines made by themselves from published results with
+the nightly check, and what was to be built last (preview of the rules, percent strategies, "counts as N", the personal
+line). Where it departs:
+
+- **One line per round, not per event.** Two individual rounds of one event give two lines; the organiser leaves a round
+  out in the settings. (Question for Jan: should an event count once, with its best or its last round?)
+- **No tie-breaks** for a ranking: same points = same place, the next one left out, as written above. The leagues'
+  tie-break family is not offered.
+- **The ticket** is agreeing evidence only, **an e-mail** joins only with the same name; another e-mail or ticket makes the
+  line wait (never decides alone that two people are different, beyond "wait").
+- **"The same file"** = the same file name by default; the organiser can pick any earlier list to replace, or none.
+- The organiser's answers are a table of their own (`league_ranking_decision`), and so are the shared names and the left
+  out rounds - the rules jsonb stays rules only.
+- A ranking is left out of API v1 and the internal API's league list for now (their DTOs are a season's); its JSON is
+  `/api/leagues/{id}` as for every league.
+- Settings and creating are the ranking's own pages (`ranking_settings`, the kind chosen on `league_new`), not the season
+  settings with families hidden: the season's form stays untouched.
+
 ## 9. Pairs and teams at check-in
 
 ### What changes

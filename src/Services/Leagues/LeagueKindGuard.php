@@ -119,6 +119,17 @@ readonly final class LeagueKindGuard
         UnpublishLeague::class,
     ];
 
+    private const string INTERNAL_API_PREFIX = 'speedpuzzling_web_internalapi_';
+
+    /**
+     * The internal API's reads that go through LeagueReader alone - it knows no ranking (GetLeagueStructure), so asking
+     * again would only cost a statement.
+     */
+    private const array REFUSED_BY_THE_READER = [
+        'speedpuzzling_web_internalapi_getleaguepuzzles__invoke',
+        'speedpuzzling_web_internalapi_getleaguestandings__invoke',
+    ];
+
     // Route => where the same thing is for a ranking (null = nowhere: not found)
     public const array SEASON_ROUTES = [
         'league_add_rounds' => null,
@@ -244,6 +255,16 @@ readonly final class LeagueKindGuard
         if ($actual !== null && $actual !== $kind) {
             throw new LeagueOfAnotherKind($actual);
         }
+    }
+
+    public static function isInternalApi(string $route): bool
+    {
+        return str_starts_with($route, self::INTERNAL_API_PREFIX);
+    }
+
+    public static function isRefusedByTheReader(string $route): bool
+    {
+        return in_array($route, self::REFUSED_BY_THE_READER, true);
     }
 
     public static function kindOfRoute(string $route): null|LeagueKind

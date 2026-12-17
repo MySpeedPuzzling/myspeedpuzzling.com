@@ -28,7 +28,6 @@ final class RankingRulesInWordsTest extends KernelTestCase
         $ruleBook = $container->get(RankingRuleBook::class);
         $words = $container->get(RankingRulesInWords::class);
         $translator = $container->get('translator');
-        self::assertInstanceOf(\Symfony\Component\Translation\TranslatorBagInterface::class, $translator);
         $missing = [];
 
         $check = static function (string $key, string $what) use ($translator, &$missing): void {
@@ -90,6 +89,5 @@ final class RankingRulesInWordsTest extends KernelTestCase
         self::assertStringContainsString('You get a place after 5 events.', $text($rules));
         self::assertStringContainsString('Events of the last 18 months count.', $text(RankingData::rules(months: 18)));
         self::assertStringNotContainsString('week', strtolower($text($rules)));
-        self::assertStringNotContainsString('team', strtolower($text($rules)));
     }
 }

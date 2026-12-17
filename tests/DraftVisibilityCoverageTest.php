@@ -68,6 +68,8 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetParticipantsToConfirm.php' => 'organiser tooling: the players to confirm on a league\'s plan and teams page, only of events the viewer may COMPETITION_EDIT (LeagueNamesToConfirm, ConfirmLeaguePlayersController)',
         'Query/GetLeagueTeamLinks.php' => self::ORGANISER . ' A league\'s stored participant links on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetManagedLeagues.php' => self::ORGANISER . ' The leagues of the homes a player edits (LEAGUE_EDIT) - only whether an event is in a league is read.',
+        'Query/GetRankingTable.php' => 'A ranking over time\'s table and lines: every round is read through GetRankingRounds::sqlInRanking(), which embeds IsCompetitionPubliclyVisible::SQL_CONDITION (DraftCanaryTest::testADraftEventMakesNoPointsInARankingOverTime).',
+        'Query/GetRankingQuestions.php' => self::ORGANISER . ' The waiting lines of a ranking over time on its "Who is who?" (LEAGUE_EDIT) - the event\'s name of a line already made.',
         'Query/GetEventsWithParticipantEmails.php' => self::WRITE . ' The daily erasure of the organisers\' participant addresses (participant-linking.md D15) - every ended event, a draft too; nothing is shown.',
         'Query/GetParticipantClaimPolicy.php' => self::ORGANISER . ' Resolves one event\'s claim policy (participant-linking.md D3) for the hub card and the join page, which 404s a draft first (IsCompetitionPubliclyVisible) - no event is listed.',
         'Query/GetEditionRounds.php' => self::PAGE_GATED,

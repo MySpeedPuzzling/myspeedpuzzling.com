@@ -19913,6 +19913,9 @@ league_ranking:
         delete_help: "Elimina el ranking con los puntos que trajiste y tus respuestas sobre quién es quién. Los eventos y los resultados se quedan como están."
         delete_owner_only: "Solo el propietario de %home% puede eliminar este ranking."
     flash:
+        published: "El ranking está publicado."
+        unpublished: "El ranking ya no es público."
+        deleted: "El ranking está eliminado. Tus eventos y sus resultados siguen como estaban."
         created: "El ranking está creado. Ajusta sus reglas: no será público hasta que lo publiques."
         imported: "%count% línea de puntos añadida.|%count% líneas de puntos añadidas."
         import_removed: "La lista y sus puntos ya no están."

@@ -64,6 +64,7 @@ SQL, ['ids' => $entryIds], ['ids' => ArrayParameterType::STRING]);
                 ticket: mb_strlen($ticket) >= self::TICKET_MIN_LENGTH ? mb_strtolower($ticket) : null,
                 from: $from,
                 until: $from !== null ? $from + $row['minutes_limit'] * 60 : null,
+                day: substr($row['starts_at'], 0, 10),
             );
         }
 

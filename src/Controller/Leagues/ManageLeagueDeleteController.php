@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Message\DeleteLeague;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueKindGuard;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +30,7 @@ final class ManageLeagueDeleteController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly LeagueKindGuard $leagueKindGuard,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -54,9 +57,10 @@ final class ManageLeagueDeleteController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        $texts = $this->leagueKindGuard->kindOf($leagueId) === LeagueKind::Rolling ? 'league_ranking' : 'league_manage';
         $this->messageBus->dispatch(new DeleteLeague($leagueId));
         $this->leagueLiveUpdates->changed($leagueId);
-        $this->addFlash('success', $this->translator->trans('league_manage.flash.deleted'));
+        $this->addFlash('success', $this->translator->trans($texts . '.flash.deleted'));
 
         return $this->redirectToRoute('league_list', [], Response::HTTP_SEE_OTHER);
     }

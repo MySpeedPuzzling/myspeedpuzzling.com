@@ -328,9 +328,16 @@
     margin-bottom: .75rem;
 }
 
+// Floated, or the browser draws a legend over the card's top border
 .rk-question-name {
-    float: none;
+    float: left;
+    width: 100%;
     margin: 0;
+
+    + * {
+        clear: both;
+    }
+
     font-size: 1.0625rem;
     font-weight: 600;
     overflow-wrap: anywhere;

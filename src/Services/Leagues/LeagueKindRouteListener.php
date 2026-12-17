@@ -37,14 +37,14 @@ readonly final class LeagueKindRouteListener
         $leagueId = $request->attributes->get('leagueId');
         $kind = is_string($route) ? LeagueKindGuard::kindOfRoute($route) : null;
 
-        if ($kind === null || !is_string($leagueId)) {
+        if ($kind === null || !is_string($leagueId) || LeagueKindGuard::isRefusedByTheReader($route)) {
             return;
         }
 
         $actual = $this->guard->kindOf($leagueId);
 
         // Somebody who may not manage it learns nothing of its kind: the page's own check refuses them
-        if ($actual === null || $actual === $kind || $this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_EDIT, strtolower($leagueId)) === false) {
+        if ($actual === null || $actual === $kind || (LeagueKindGuard::isInternalApi($route) === false && $this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_EDIT, strtolower($leagueId)) === false)) {
             return;
         }
 

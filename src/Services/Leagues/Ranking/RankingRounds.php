@@ -7,11 +7,12 @@ namespace SpeedPuzzling\Web\Services\Leagues\Ranking;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Query\GetLeagueRoundEntries;
 use SpeedPuzzling\Web\Query\GetRankingRounds;
-use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingRound;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
@@ -27,7 +28,6 @@ readonly final class RankingRounds
         private LeagueRankingRepository $repository,
         private GetRankingRounds $getRankingRounds,
         private GetLeagueRoundEntries $getLeagueRoundEntries,
-        private CompetitionParticipantRoundRepository $entryRepository,
         private RankingRuleBook $ruleBook,
         private RankingPeople $people,
         private ClockInterface $clock,
@@ -84,7 +84,7 @@ readonly final class RankingRounds
                 unset($stored[$entryId]);
 
                 if ($line === null) {
-                    $line = LeagueRankingPoint::ofRound(Uuid::uuid7(), $league, $this->entryRepository->get($entryId), $name, $nameKey, $day, $facts);
+                    $line = LeagueRankingPoint::ofRound(Uuid::uuid7(), $league, $this->repository->reference(CompetitionRound::class, (string) $roundId), $this->repository->reference(CompetitionParticipantRound::class, (string) $entryId), $name, $nameKey, $day, $facts);
                     $this->repository->save($line);
                     $changed = true;
                 } else {

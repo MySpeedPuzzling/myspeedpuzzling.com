@@ -20164,6 +20164,9 @@ league_ranking:
         delete_help: "Deletes the ranking with the points you brought and your answers about who is who. Events and results stay as they are."
         delete_owner_only: "Only the owner of %home% can delete this ranking."
     flash:
+        published: "The ranking is published."
+        unpublished: "The ranking is not public any more."
+        deleted: "The ranking is deleted. Your events and their results stay as they were."
         created: "The ranking is created. Set its rules - it is not public until you publish it."
         imported: "%count% line of points added.|%count% lines of points added."
         import_removed: "The list and its points are gone."

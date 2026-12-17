@@ -19910,6 +19910,9 @@ league_ranking:
         delete_help: "Löscht die Rangliste mit den mitgebrachten Punkten und deinen Antworten, wer wer ist. Events und Ergebnisse bleiben, wie sie sind."
         delete_owner_only: "Nur der Inhaber von „%home%“ kann diese Rangliste löschen."
     flash:
+        published: "Die Rangliste ist veröffentlicht."
+        unpublished: "Die Rangliste ist nicht mehr öffentlich."
+        deleted: "Die Rangliste ist gelöscht. Deine Events und ihre Ergebnisse bleiben, wie sie waren."
         created: "Die Rangliste ist angelegt. Stell die Regeln ein - öffentlich wird sie erst, wenn du sie veröffentlichst."
         imported: "%count% Punktezeile hinzugefügt.|%count% Punktezeilen hinzugefügt."
         import_removed: "Die Liste und ihre Punkte sind weg."

@@ -53,8 +53,7 @@ readonly final class RankingAnswers
             $line->belongsTo($person, RankingMatch::Organiser);
         }
 
-        $this->remember($league, $waiting);
-        $this->settled($league, $all);
+        $this->settled($league, $all, $this->remember($league, $waiting));
     }
 
     public function confirm(League $league, LeagueRankingPerson $person): void
@@ -105,7 +104,8 @@ readonly final class RankingAnswers
         }
 
         $this->repository->delete($merged);
-        $names = $this->remember($league, $theirs);
+        $answers = $this->remember($league, $theirs);
+        $names = array_values(array_unique(array_map(static fn (LeagueRankingPoint $line): string => $line->nameKey, $theirs)));
 
         // Nobody else carries the name: it says who it is again
         $others = [];
@@ -116,7 +116,7 @@ readonly final class RankingAnswers
             }
         }
 
-        $this->settled($league, $all, array_values(array_filter($names, static fn (string $nameKey): bool => !isset($others[$nameKey]))));
+        $this->settled($league, $all, $answers, array_values(array_filter($names, static fn (string $nameKey): bool => !isset($others[$nameKey]))));
     }
 
     /**
@@ -144,8 +144,7 @@ readonly final class RankingAnswers
             $line->belongsTo($new, RankingMatch::Organiser);
         }
 
-        $this->remember($league, $lines);
-        $this->settled($league, $this->repository->points($league));
+        $this->settled($league, $this->repository->points($league), $this->remember($league, $lines));
     }
 
     /**
@@ -206,7 +205,7 @@ readonly final class RankingAnswers
      *
      * @param array<array-key, LeagueRankingPoint> $lines
      *
-     * @return list<string> their name keys
+     * @return array<string, LeagueRankingPerson> scope => person, what was remembered
      */
     private function remember(League $league, array $lines): array
     {
@@ -243,16 +242,17 @@ readonly final class RankingAnswers
             }
         }
 
-        return array_map(strval(...), array_keys($names));
+        return $answers;
     }
 
     /**
      * @param list<LeagueRankingPoint> $lines
+     * @param array<string, LeagueRankingPerson> $answers scope => person
      * @param list<string> $oneAgain name keys
      */
-    private function settled(League $league, array $lines, array $oneAgain = []): void
+    private function settled(League $league, array $lines, array $answers, array $oneAgain = []): void
     {
-        $this->people->settle($league, $lines, [], $oneAgain);
+        $this->people->settle($league, $lines, [], $oneAgain, $answers);
         $league->rankingChanged($this->clock->now());
     }
 }

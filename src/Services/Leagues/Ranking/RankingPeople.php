@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingPerson;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Entity\LeagueRankingSharedName;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\GetRankingEvidence;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingEvidence;
@@ -34,12 +35,21 @@ readonly final class RankingPeople
      * @param list<LeagueRankingPoint> $lines every line of the ranking as it is to be, new ones included
      * @param array<string, true> $renamed ids of lines whose name changed since their person was found
      * @param list<string> $oneAgain names (keys) that stopped being shared - two people became one
+     * @param array<string, LeagueRankingPerson> $answers scope => person, the organiser's answers given just now
      *
      * @return bool whether a line moved
      */
-    public function settle(League $league, array $lines, array $renamed = [], array $oneAgain = []): bool
+    public function settle(League $league, array $lines, array $renamed = [], array $oneAgain = [], array $answers = []): bool
     {
         $people = $this->repository->people($league);
+
+        // Also those made just now - not in the database yet
+        foreach ($lines as $line) {
+            if ($line->person !== null) {
+                $people[$line->person->id->toString()] ??= $line->person;
+            }
+        }
+
         $sharedNames = $this->repository->sharedNames($league);
         $evidence = $this->evidence($lines);
 
@@ -52,7 +62,10 @@ readonly final class RankingPeople
 
         $whoIsWho = new RankingWhoIsWho(
             array_fill_keys(array_map(strval(...), array_keys($sharedNames)), true),
-            array_map(static fn ($decision): string => $decision->person->id->toString(), $this->repository->decisions($league)),
+            [
+                ...array_map(static fn ($decision): string => $decision->person->id->toString(), $this->repository->decisions($league)),
+                ...array_map(static fn (LeagueRankingPerson $person): string => $person->id->toString(), $answers),
+            ],
         );
 
         foreach ($people as $personId => $person) {
@@ -79,23 +92,20 @@ readonly final class RankingPeople
 
             // Their account came later, on a line that is theirs already
             if ($known->playerId !== null && $line->person->player === null) {
-                $player = $line->entry?->participant->player ?? $line->importedPlayer;
-
-                if ($player !== null) {
-                    $line->person->connect($player);
-                }
+                $line->person->linkAccount($this->repository->reference(Player::class, $known->playerId));
             }
         }
 
         $moved = false;
 
-        // Whoever has an account first - a name alone then finds them
-        usort($open, static fn (LeagueRankingPoint $a, LeagueRankingPoint $b): int => ($evidence[$a->id->toString()]->playerId === null) <=> ($evidence[$b->id->toString()]->playerId === null)
-            ?: $a->day <=> $b->day
-            ?: strcmp($evidence[$a->id->toString()]->scope, $evidence[$b->id->toString()]->scope));
+        $questions = [];
 
-        foreach ($open as $line) {
-            $known = $evidence[$line->id->toString()];
+        foreach ($open as $key => $line) {
+            $questions[$key] = $evidence[$line->id->toString()];
+        }
+
+        foreach (RankingWhoIsWho::inOrder($questions) as $key => $known) {
+            $line = $open[$key];
             $who = $whoIsWho->of($known);
             $before = [$line->person, $line->waitsBecause];
 
@@ -108,10 +118,9 @@ readonly final class RankingPeople
 
             $person = $who->personId !== null ? $people[$who->personId] : $this->newPerson($league, $line);
             $people[$person->id->toString()] = $person;
-            $player = $line->entry?->participant->player ?? $line->importedPlayer;
 
-            if ($player !== null && $person->player === null) {
-                $person->connect($player);
+            if ($known->playerId !== null && $person->player === null) {
+                $person->linkAccount($this->repository->reference(Player::class, $known->playerId));
             }
 
             $line->belongsTo($person, $who->match ?? RankingMatch::First);
@@ -159,6 +168,7 @@ readonly final class RankingPeople
                     eventKey: RankingImportedLine::eventKeyOf((string) $line->eventName, $line->day->format('Y-m-d')),
                     playerId: $line->importedPlayer?->id->toString(),
                     country: $line->country,
+                    day: $line->day->format('Y-m-d'),
                 );
         }
 
@@ -213,7 +223,7 @@ readonly final class RankingPeople
 
         foreach ($people as $personId => $person) {
             if ($person->player !== null && $person->accountByOrganiser === false && !isset($carried[$personId])) {
-                $person->disconnect();
+                $person->unlinkAccount();
             }
         }
     }

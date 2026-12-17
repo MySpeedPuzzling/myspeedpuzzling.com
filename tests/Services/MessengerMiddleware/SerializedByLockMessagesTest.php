@@ -194,6 +194,21 @@ use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
+use SpeedPuzzling\Web\Message\AnnounceRankingChange;
+use SpeedPuzzling\Web\Message\AnswerRankingWho;
+use SpeedPuzzling\Web\Message\ConfirmRankingPerson;
+use SpeedPuzzling\Web\Message\ConnectRankingPerson;
+use SpeedPuzzling\Web\Message\EditRanking;
+use SpeedPuzzling\Web\Message\ImportRankingPoints;
+use SpeedPuzzling\Web\Message\MergeRankingPeople;
+use SpeedPuzzling\Web\Message\NameRankingPerson;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
+use SpeedPuzzling\Web\Message\RemoveRankingImport;
+use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
+use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
+use SpeedPuzzling\Web\Message\SplitRankingPerson;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
@@ -507,6 +522,20 @@ final class SerializedByLockMessagesTest extends TestCase
             // The puzzle plan's nights: the league's key first, each night's event besides
             new AddLeaguePlanPuzzlesToNights($leagueId, [], null),
             new PublishLeagueWizard(new PublishLeague($leagueId), []),
+            // A ranking over time (docs/features/leagues/ranking.md)
+            new AnswerRankingWho($leagueId, []),
+            new ConfirmRankingPerson($leagueId, 'person'),
+            new ConnectRankingPerson($leagueId, 'person', 'CODE'),
+            new EditRanking($leagueId, 'Ranking', null, new RankingRules(), []),
+            new ImportRankingPoints($leagueId, 'import', false, 'points.csv', [], false, null),
+            new MergeRankingPeople($leagueId, 'kept', 'merged'),
+            new NameRankingPerson($leagueId, 'person', null),
+            new RecalculateRanking($leagueId),
+            new RecalculateRankingRound($leagueId, 'round'),
+            new RemoveRankingImport($leagueId, 'import'),
+            new RemoveRankingImportedPoints($leagueId, 'person'),
+            new ShowRankingImportedNames($leagueId),
+            new SplitRankingPerson($leagueId, 'person', []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -636,6 +665,10 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
+        EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
+        RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',
+        RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
         RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',

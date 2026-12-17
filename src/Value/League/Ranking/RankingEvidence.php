@@ -17,6 +17,7 @@ final readonly class RankingEvidence
      *     kept under it (LeagueRankingDecision)
      * @param string $eventKey two lines of one event key with different scopes are two people
      * @param null|int $from $until the round's start and end (unix), null = not known
+     * @param string $day Y-m-d
      */
     public function __construct(
         public string $key,
@@ -30,6 +31,7 @@ final readonly class RankingEvidence
         public null|string $ticket = null,
         public null|int $from = null,
         public null|int $until = null,
+        public string $day = '',
     ) {
     }
 

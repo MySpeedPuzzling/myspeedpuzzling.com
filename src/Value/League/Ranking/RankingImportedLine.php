@@ -47,6 +47,7 @@ final readonly class RankingImportedLine
             scope: $this->scope(),
             name: $this->name,
             nameKey: $this->nameKey,
+            day: $this->day,
             eventKey: $this->eventKey(),
             playerId: $playerId,
             country: $this->country,

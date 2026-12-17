@@ -129,6 +129,31 @@ final class RankingPagesTest extends WebTestCase
         self::assertContains('2026-03-07 Robin Vale -> P' . 2 . ': 1', $this->data->lines($ranking), $spring['round']);
     }
 
+    public function testThePreviewNamesExactlyTheLinesThatWaitAfterwards(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+
+        // Two at the Spring are two people for sure, so the Winter and the Summer are asked - although the Winter came first
+        $crawler = $this->upload($ranking, "Name;Event;Date;Points\n"
+            . "Anna Kowal;Winter;5.12.2025;16\n"
+            . "Mia;Winter;5.12.2025;9\n"
+            . "Anna Kowal;Spring;7.3.2026;37\n"
+            . "Anna Kowal;Spring;7.3.2026;29\n"
+            . "Mia;Spring;7.3.2026;3\n"
+            . "Anna Kowal;Summer;6.6.2026;23\n");
+        $expected = ['Anna Kowal Summer', 'Anna Kowal Winter', 'Mia Spring'];
+        $waiting = $crawler->filter('[data-ranking-preview-waiting] li')->each(static fn (Crawler $row): string => $row->filter('.mng-row-title')->text() . ' ' . explode(' · ', $row->filter('.mng-row-sub')->first()->text())[1]);
+        self::assertSame($expected, self::sorted($waiting));
+        $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form(), ['names_may_be_shown' => '1']);
+
+        self::assertSame($expected, $this->data->database->fetchFirstColumn("SELECT name || ' ' || event_name FROM league_ranking_point WHERE league_id = :league AND person_id IS NULL ORDER BY 1", ['league' => $ranking]));
+        $crawler = $this->get('/en/manage-ranking/' . $ranking . '/who-is-who');
+        self::assertCount(3, $crawler->filter('[data-ranking-question]'));
+        // Both Annas are offered for each of hers
+        self::assertCount(5, $crawler->filter('[data-ranking-question] input[type=radio]:not([value=""])')->reduce(static fn (Crawler $input): bool => strlen((string) $input->attr('value')) === 36));
+    }
+
     public function testAnUnreadableFileIsSaidSo(): void
     {
         $ranking = $this->data->ranking();
@@ -224,7 +249,7 @@ final class RankingPagesTest extends WebTestCase
 
         $lines = $this->get($frame);
         self::assertSame(['counted', 'counted', 'not_among_best', 'older_than_period'], self::sorted($lines->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line'))));
-        self::assertStringContainsString('1st of 3', $lines->text());
+        self::assertStringContainsString('Place 1 of 3', $lines->text());
 
         $json = json_decode($this->get('/api/leagues/' . $ranking)->text('') ?: (string) $this->browser->getResponse()->getContent(), true);
         self::assertIsArray($json);

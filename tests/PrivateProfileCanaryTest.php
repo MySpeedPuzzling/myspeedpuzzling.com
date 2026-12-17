@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -53,6 +54,8 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
  */
 final class PrivateProfileCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use InteractsWithLiveComponents;
     use SpotlightSeeding;
 
@@ -3297,5 +3300,45 @@ final class PrivateProfileCanaryTest extends WebTestCase
         EventCollectionSeeding::going($connection, $event, self::OWNER);
         $browser->getCookieJar()->clear();
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $urls[1]), 'The list of participants names her already');
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): the organiser's name only, without a link, a #code or an id - also in the
+     * opened lines, the JSON and the embed; her profile is linked for her friend.
+     */
+    public function testARankingOverTimeLinksHerProfileForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $data->event('Spring', '2026-03-07 10:00:00', ['Ivy Brook' => ['seconds' => 1700, 'player' => self::OWNER]]);
+        $ranking = $data->ranking();
+        $page = $data->published($ranking);
+        $code = $data->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $lines = (string) $browser->request('GET', $page)->filter('[data-ranking-rows] turbo-frame')->attr('src');
+
+        foreach ([null, PlayerFixture::PLAYER_WITH_STRIPE, self::FRIEND] as $viewer) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([$page, $lines, '/api/leagues/' . $ranking, '/embed/league/' . $ranking] as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString('Ivy Brook', $content, 'No canary: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                self::assertStringNotContainsString('#' . strtoupper($code), $content, $url);
+
+                if ($viewer === self::FRIEND && $url === $lines) {
+                    self::assertStringContainsString('/en/player-profile/' . self::OWNER, $content, 'No canary: her friend gets no link');
+
+                    continue;
+                }
+
+                self::assertStringNotContainsString(self::OWNER, $content, $url);
+            }
+        }
     }
 }

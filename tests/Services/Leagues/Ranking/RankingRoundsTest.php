@@ -169,6 +169,22 @@ final class RankingRoundsTest extends KernelTestCase
         self::assertSame(['2026-03-07 Anna -> P1: 1', '2026-09-07 Anna -> P1: 1', '2026-10-01 Anna -> P1: 1'], $this->data->lines($ranking));
     }
 
+    public function testOneAnswerIsEnoughForEveryWaitingLineOfAFirstName(): void
+    {
+        $this->data->event('Spring', '2026-03-07 10:00:00', ['Anna' => 1800]);
+        $this->data->event('Summer', '2026-06-07 10:00:00', ['Anna' => 1800]);
+        $this->data->event('Autumn', '2026-09-07 10:00:00', ['Anna' => 1800]);
+        $ranking = $this->data->ranking();
+        $waiting = $this->line($ranking, 'Anna', '2026-06-07');
+        $this->data->bus->dispatch(new AnswerRankingWho($ranking, [$waiting->id->toString() => $waiting->likelyPerson?->id->toString()]));
+
+        // Not only once the table is counted the next time - the organiser would see a list that empties by itself
+        $answered = ['2026-03-07 Anna -> P1: 1', '2026-06-07 Anna -> P1: 1', '2026-09-07 Anna -> P1: 1'];
+        self::assertSame($answered, $this->data->lines($ranking));
+        $this->recalculate($ranking);
+        self::assertSame($answered, $this->data->lines($ranking));
+    }
+
     public function testAnAccountLinkedLaterMovesTheLinesToItsPerson(): void
     {
         $spring = $this->data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => ['seconds' => 1800, 'player' => PlayerFixture::PLAYER_REGULAR]]);

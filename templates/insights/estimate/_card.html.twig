@@ -40,7 +40,7 @@
         {%- elseif estimates.optedOut -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-opted-out">
                 <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
-                <a href="{{ path('edit_profile') }}" data-turbo-frame="_top">{{ 'statistics.change_in_settings'|trans }}</a>
+                <a href="{{ path('settings_features') }}#feature-time-predictions" data-turbo-frame="_top">{{ 'statistics.change_in_settings'|trans }}</a>
             </p>
         {%- elseif not solo_tab -%}
             {{- include('insights/line_up/_card_line_up.html.twig', {card: card}, with_context = false) -}}

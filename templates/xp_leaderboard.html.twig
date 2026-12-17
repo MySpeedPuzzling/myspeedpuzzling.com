@@ -65,7 +65,7 @@
             <a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'leaderboards.not_on_board.sign_in'|trans }}</a>
         {%- elseif reason in ['private', 'experience_opted_out', 'karma_opted_out', 'achievements_opted_out'] -%}
             {{ ('leaderboards.not_on_board.' ~ reason)|trans }}
-            <a href="{{ path('edit_profile') }}">{{ 'leaderboards.not_on_board.settings'|trans }}</a>
+            <a href="{{ reason == 'private' ? path('settings_privacy') ~ '#private-profile' : path('settings_features') ~ {experience_opted_out: '#feature-experience-system', karma_opted_out: '#feature-karma', achievements_opted_out: '#feature-achievements'}[reason] }}">{{ 'leaderboards.not_on_board.settings'|trans }}</a>
         {%- elseif reason == 'not_member' -%}
             {{ 'leaderboards.not_on_board.not_member'|trans }}
             {%- if sells_membership() %}

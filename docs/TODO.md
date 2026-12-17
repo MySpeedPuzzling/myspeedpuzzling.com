@@ -3012,7 +3012,6 @@ Mirrored in [#212](https://github.com/MySpeedPuzzling/myspeedpuzzling.com/issues
 - [ ] Empty states with one sentence + one button on the owner's own empty profile, collections and wishlist
       (only empty statistics has one today); link to the guide's anchors `#track`, `#library`
 - [ ] Welcome e-mail with the same first steps + the guide link (today only the verification mail goes out)
-- [ ] Edit profile: basic form (name, photo, country…) to the top, developer cards (tokens, applications) folded at the bottom
 - [ ] `membership.full_description` is out of date: no Insights / picker filters, "coming soon" items that shipped
 
 **Verify / decide**
@@ -3348,3 +3347,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
+
+## Settings (docs/features/settings.md)
+
+- [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
+  anybody from the list. Let them open it to remove people only.
+- [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).

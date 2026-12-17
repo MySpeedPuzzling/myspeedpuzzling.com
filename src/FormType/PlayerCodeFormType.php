@@ -23,6 +23,8 @@ final class PlayerCodeFormType extends AbstractType
         $builder->add('code', TextType::class, [
             'label' => 'forms.player_code',
             'required' => true,
+            // An emptied field stays a string for the form data - refused by its Length
+            'empty_data' => '',
             'help' => 'forms.player_code_help',
             'attr' => EditProfileFormType::HANDLE_ATTRIBUTES,
         ]);

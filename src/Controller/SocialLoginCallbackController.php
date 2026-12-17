@@ -131,7 +131,7 @@ final class SocialLoginCallbackController extends AbstractController
 
     private function linkResult(OauthProvider $provider, string $result): Response
     {
-        return $this->redirectToRoute('edit_profile', [
+        return $this->redirectToRoute('settings_security', [
             'social_link_result' => $result,
             'social_link_provider' => $provider->value,
         ]);

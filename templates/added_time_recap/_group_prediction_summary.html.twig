@@ -7,7 +7,7 @@
     {% if group_prediction_hidden ?? false %}
     {% elseif logged_user.profile.timePredictionsOptedOut %}
         {% embed 'added_time_recap/_prediction_quiet.html.twig' with {testid: 'recap-prediction-opted-out'} only %}{% block text %}
-            {{- 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }} <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            {{- 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }} <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         {%- endblock %}{% endembed %}
     {% elseif group_prediction_card is defined and group_prediction_card is not null %}
         {{ include('added_time_recap/_group_prediction_card.html.twig', {card: group_prediction_card}) }}

@@ -373,15 +373,15 @@ final class CustomFieldsPageTest extends WebTestCase
         self::assertSame(1, $scenario->fieldsOf(self::PLAYER));
     }
 
-    public function testTheProfileSettingsLinkToThePage(): void
+    public function testTheSettingsLinkToThePage(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::PLAYER);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('/en/custom-fields', $crawler->filter('#custom-fields a.btn')->attr('href'));
+        self::assertSame('/en/custom-fields', $crawler->filter('[data-testid="settings-open-fields"]')->attr('href'));
     }
 
     /**

@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Settings (docs/features/settings.md): the short list everything opens from. The apps reach it from Me, the web from the
+    player's menu. Every row says how it is set now, so most visits end here.
+#}
+
+{% import 'settings/_rows.html.twig' as rows %}
+
+{% set hide_comparison_launcher = true %}
+{% set ns_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+{% set page_body_class = 'ns-body ns-body-' ~ ns_platform %}
+
+{% block title %}{{ 'settings.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set place = [player.countryCode ? player.countryCode.localizedName(app.request.locale) : null, player.city]|filter(part => part is not empty)|join(' · ') %}
+    <div class="ns ns-{{ ns_platform }}" data-testid="settings">
+        <h1 class="ns-title">{{ 'settings.title'|trans }}</h1>
+
+        <section class="ns-section">
+            <div class="ns-group">
+                <a class="ns-row ns-row-open settings-me" href="{{ path('edit_profile') }}" data-testid="settings-profile">
+                    {{ include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(player.playerName, player.code), avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) }}
+                    <span class="ns-row-main">
+                        <span class="settings-me-name">{{ player_display_name(player.playerName, player.code) }}</span>
+                        {% if place %}<span class="ns-row-help">{{ place }}</span>{% endif %}
+                        <span class="settings-me-edit">{{ 'edit_profile.title'|trans }}</span>
+                    </span>
+                    <i class="bi bi-chevron-right ns-row-go" aria-hidden="true"></i>
+                </a>
+            </div>
+        </section>
+
+        <section class="ns-section">
+            <div class="ns-group">
+                {{ rows.open(path('settings_privacy'), 'settings.privacy.title'|trans, {icon: 'bi-shield-lock', help: ('settings.hub.' ~ (player.isPrivate ? 'private' : 'public') ~ '_messages_' ~ (player.allowDirectMessages ? 'on' : 'off'))|trans, testid: 'settings-open-privacy'}) }}
+                {{ rows.open(path('settings_features'), 'settings.features.title'|trans, {icon: 'bi-toggles', help: features_off > 0 ? 'settings.hub.features_off'|trans({'%count%': features_off}) : 'settings.hub.features_on'|trans, testid: 'settings-open-features'}) }}
+                {{ rows.open(path('push_notification_settings'), 'settings.notifications.title'|trans, {icon: 'bi-bell', help: 'settings.hub.notifications'|trans, testid: 'settings-open-notifications'}) }}
+                {{ rows.open(path('settings_security'), 'settings.security.title'|trans, {icon: 'bi-key', help: account_email, testid: 'settings-open-security'}) }}
+            </div>
+        </section>
+
+        <section class="ns-section">
+            <div class="ns-group">
+                {{ rows.open(path('my_fields'), 'my_fields.title'|trans, {icon: 'bi-ui-checks', tone: 'rare', help: 'settings.hub.fields'|trans, testid: 'settings-open-fields'}) }}
+                {{ rows.open(path('settings_developers'), 'menu.for_developers'|trans, {icon: 'bi-code-slash', tone: 'rare', help: 'settings.hub.developers'|trans, testid: 'settings-open-developers'}) }}
+                {{ rows.open(path('settings_delete_account'), 'settings.delete.title'|trans, {icon: 'bi-trash3', tone: 'danger', testid: 'settings-open-delete'}) }}
+            </div>
+        </section>
+
+        {# The apps have no footer: help and the legal pages (_legal_links.html.twig) #}
+        {% if is_native_app() %}
+            <section class="ns-section" aria-labelledby="settings-help" data-testid="settings-legal-links">
+                <h2 class="ns-section-title" id="settings-help">{{ 'settings.hub.help'|trans }}</h2>
+                <div class="ns-group">
+                    {{ rows.open(path('contact'), 'support.menu_label'|trans, {testid: 'legal-link-support'}) }}
+                    {{ rows.open(path('privacy_policy'), 'menu.privacy_policy'|trans, {testid: 'legal-link-privacy'}) }}
+                    {{ rows.open(path('terms_of_service'), 'menu.terms_of_service'|trans, {testid: 'legal-link-terms'}) }}
+                    {{ rows.open(path('data_deletion'), 'menu.data_deletion'|trans, {testid: 'legal-link-data-deletion'}) }}
+                </div>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

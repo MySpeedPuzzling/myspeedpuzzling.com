@@ -115,7 +115,7 @@ Guideline numbers in brackets.
 
 **Accounts and privacy** [5.1.1, 4.8]
 - [x] done - guests use Home, Puzzles and Community without an account [5.1.1(v)].
-- [x] done - account deletion in the app: Me → Edit profile → Danger zone, and ☰ → Delete account; the Sign in with
+- [x] done - account deletion in the app: Me → Settings → Delete account, and ☰ → Delete account; the Sign in with
   Apple token is revoked on deletion [5.1.1(v)].
 - [ ] open - the deletion is confirmed by an e-mailed link that opens in the browser (`confirm_account_deletion` is not
   an app link); App Review cannot read the demo mailbox, so the notes ask them to delete an account of their own. A

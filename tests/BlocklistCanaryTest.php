@@ -1105,7 +1105,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
     /**
      * "Block this player" on a Community upload credited "A puzzler" (docs/features/galleries.md §4.3, E3): the blocker's
-     * blocklist - its page and edit-profile - names nothing that ties the photo to a player: a masked row with no name,
+     * blocklist - its page and the settings - names nothing that ties the photo to a player: a masked row with no name,
      * no code and no id (Unblock goes by the block's own id). Control: a public player they block keeps their code.
      * Unblock from the masked row lifts the block.
      */
@@ -1124,12 +1124,18 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->submit($tile->filter('[data-testid="event-photos-upload-block"]')->form());
         self::assertTrue(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_PRIVATE), 'No canary: the block did not happen.');
 
-        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
-            $browser->request('GET', $url);
+        foreach (['/en/blocked-users', '/en/settings/privacy'] as $url) {
+            $crawler = $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
-            self::assertStringContainsString('#PLAYER1', $content, "{$url}: a public player's row keeps their code");
+
+            if ($url === '/en/blocked-users') {
+                self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
+                self::assertStringContainsString('#PLAYER1', $content, "{$url}: a public player's row keeps their code");
+            } else {
+                self::assertGreaterThan(1, (int) $crawler->filter('#blocked-players .ns-row-value')->text(), 'No canary: the settings count no blocks');
+            }
+
             self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $content, $url);
             self::assertStringNotContainsStringIgnoringCase('player2', $content, $url);
         }

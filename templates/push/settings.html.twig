@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'settings/_layout.html.twig' %}
 
 {#
     Notification settings (PushNotificationSettingsController, docs/features/notifications.md "Settings", 2026-12-12):
@@ -13,18 +13,13 @@
 
 {% import 'push/_settings_macros.html.twig' as ns %}
 
-{% set hide_comparison_launcher = true %}
-{% set ns_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
-{% set page_body_class = 'ns-body ns-body-' ~ ns_platform %}
+{% set settings_page = 'notifications' %}
 {% set push_app = is_native_app() and native_bridge_component('push') %}
 {% set this_phone_registered = push_app and push_device_registered(logged_user.profile.playerId) %}
 
-{% block title %}{{ 'notifications.settings'|trans }}{% endblock %}
+{% block settings_title %}{{ 'notifications.settings'|trans }}{% endblock %}
 
-{% block content %}
-    <div class="ns ns-{{ ns_platform }}" data-testid="notification-settings">
-        <h1 class="ns-title">{{ 'notifications.settings'|trans }}</h1>
-
+{% block settings_content %}
         {# In the app: the bell and its count are always there; the switches choose which kinds reach the bell (and so a
            phone - a push is a bell row on its way out) #}
         <section class="ns-section" id="in-app-notifications" aria-labelledby="ns-in-app">
@@ -38,7 +33,7 @@
                     </span>
                     <span class="ns-row-value">{{ 'notification_settings.in_app.always_on'|trans }}</span>
                 </div>
-                {{ form_start(in_app_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-in-app-form'}}) }}
+                {{ form_start(in_app_form, {attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-in-app-form'}}) }}
                     {{ ns.errors(in_app_form) }}
                     {% if in_app_form.notifyReactions is defined %}{{ ns.switch(in_app_form.notifyReactions) }}{% endif %}
                     {% if in_app_form.notifyComments is defined %}
@@ -139,7 +134,7 @@
         <section class="ns-section" id="email-notifications" aria-labelledby="ns-email">
             <h2 class="ns-section-title" id="ns-email">{{ 'notification_settings.email.title'|trans }}</h2>
             <div class="ns-group">
-                {{ form_start(email_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-email-form'}}) }}
+                {{ form_start(email_form, {attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-email-form'}}) }}
                     {{ ns.errors(email_form) }}
                     <div data-controller="conditional-field">
                         {{ ns.switch(email_form.emailNotificationsEnabled) }}
@@ -162,11 +157,4 @@
                 {{ form_end(email_form) }}
             </div>
         </section>
-
-        {# "Saved" after every switch - one quiet line at the bottom of the screen, read out by screen readers #}
-        <div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
-            <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>{{ 'notification_settings.saved'|trans }}</span>
-            <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'notification_settings.save_failed'|trans }}</span>
-        </div>
-    </div>
 {% endblock %}

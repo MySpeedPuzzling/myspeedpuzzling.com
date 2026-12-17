@@ -54,6 +54,6 @@ final class RevokePersonalAccessTokenController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('flashes.pat_revoked'));
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_developers');
     }
 }

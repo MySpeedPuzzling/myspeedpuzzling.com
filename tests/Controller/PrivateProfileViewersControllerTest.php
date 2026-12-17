@@ -96,7 +96,7 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
 
         $browser->request('GET', self::URL);
 
-        self::assertResponseRedirects('/en/edit-profile');
+        self::assertResponseRedirects('/en/settings/privacy');
     }
 
     public function testASolvedPuzzleNotificationNamesThePrivatePlayerForTheFriendOnlyWhileTheyAreAllowed(): void

@@ -894,7 +894,7 @@
   "how_to_auth_title": "So authentifizieren Sie sich"
   "what_is_good_for": "Wofür ist das gut?"
   "pat_good_for": "Wenn Sie nur auf Ihre eigenen Daten zugreifen möchten. Perfekt für persönliche Automatisierungen — importieren Sie Ihre Ergebnisse in Home Assistant, zeigen Sie Ihre Statistiken auf einem persönlichen Dashboard an, verfolgen Sie Ihren Fortschritt in einer Tabelle oder erstellen Sie ein benutzerdefiniertes Benachrichtigungsskript."
-  "pat_how_to": "Generieren Sie einen Token in Ihren <strong>Profileinstellungen</strong> und verwenden Sie ihn im <code>Authorization</code>-Header:"
+  "pat_how_to": "Generieren Sie einen Token in Ihren <strong>Einstellungen</strong> und verwenden Sie ihn im <code>Authorization</code>-Header:"
   "pat_note": "PAT gibt Ihnen vollen Zugriff auf alle <code>/api/v1/me/*</code>-Endpoints. Keine Scopes erforderlich. Zugriff auf Daten anderer Spieler ist nicht möglich."
   "auth_code_flow_title": "OAuth2 Authorization Code Flow"
   "auth_code_good_for": "Wenn Sie eine App entwickeln, bei der sich Benutzer mit ihrem MySpeedPuzzling-Konto anmelden. Ihre App kann dann in ihrem Namen auf ihre Daten zugreifen — ihre Ergebnisse auf Ihrer Website anzeigen, ihnen ermöglichen, Lösezeiten über Ihr Wettbewerbstool hinzuzufügen, oder ihre Sammlungen über eine benutzerdefinierte Oberfläche verwalten."
@@ -927,7 +927,7 @@
   "fup_description": "Bevor Sie Tokens generieren oder API-Zugang beantragen, lesen und akzeptieren Sie bitte unsere <a href=\"%link%\">API Fair-Use-Richtlinie</a>."
   "get_started_title": "Erste Schritte"
   "get_started_personal_title": "Persönliche Nutzung"
-  "get_started_personal_description": "Möchten Sie auf Ihre eigenen Daten zugreifen? Generieren Sie sofort einen Personal Access Token in Ihren Profileinstellungen. Keine Genehmigung erforderlich."
+  "get_started_personal_description": "Möchten Sie auf Ihre eigenen Daten zugreifen? Generieren Sie sofort einen Personal Access Token in Ihren Einstellungen. Keine Genehmigung erforderlich."
   "get_started_personal_button": "Zu den Einstellungen"
   "get_started_app_title": "Drittanbieter-Anwendung"
   "get_started_app_description": "Entwickeln Sie eine App, die OAuth2-Zugang benötigt? Senden Sie eine Anfrage und wir prüfen sie. Sie erhalten Ihre Zugangsdaten nach Genehmigung."
@@ -1079,7 +1079,7 @@ competition_referees:
   "question_duplicate_accounts": "Ich habe versehentlich ein zweites Konto angelegt (z. B. über die Anmeldung mit Google, Microsoft, Apple oder Facebook) – was nun?"
   "answer_duplicate_accounts": |
     <p>Das kann passieren, wenn Sie sich bei Google, Microsoft, Apple oder Facebook mit einer anderen E-Mail-Adresse anmelden als der, die Ihr MySpeedPuzzling-Konto verwendet (zum Beispiel mit einer Adresse aus Apples „E-Mail-Adresse verbergen“). Wir können dann nicht erkennen, dass Sie es sind, und es entsteht ein neues, separates Konto.</p>
-    <p><strong>So vermeiden Sie es:</strong> Melden Sie sich zuerst bei Ihrem bestehenden Konto an (mit E-Mail und Passwort oder einem Anmeldelink), öffnen Sie <a href="%edit_profile_link%">Profil bearbeiten</a> und verknüpfen Sie den Anbieter unter <strong>Verbundene Anmeldemethoden</strong>. Ab dann führt Sie die Anmeldung mit Google, Microsoft, Apple oder Facebook direkt in Ihr Konto – auch wenn der Anbieter eine andere E-Mail-Adresse verwendet.</p>
+    <p><strong>So vermeiden Sie es:</strong> Melden Sie sich zuerst bei Ihrem bestehenden Konto an (mit E-Mail und Passwort oder einem Anmeldelink), öffnen Sie <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> und verknüpfen Sie den Anbieter dort. Ab dann führt Sie die Anmeldung mit Google, Microsoft, Apple oder Facebook direkt in Ihr Konto – auch wenn der Anbieter eine andere E-Mail-Adresse verwendet.</p>
     <p class="mb-0"><strong>Wenn es schon passiert ist:</strong> Keine Sorge, es geht nichts verloren. Schreiben Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, nennen Sie uns die E-Mail-Adressen (oder Spielercodes) beider Konten und welches Sie behalten möchten. Ein Administrator führt die Konten dann manuell zusammen.</p>
   "question_instagram_sign_in": "Kann ich mich mit Instagram anmelden?"
   "answer_instagram_sign_in": |
@@ -1130,8 +1130,6 @@ competition_referees:
   "meta":
     "title": "Profil bearbeiten"
   "title": "Profil bearbeiten"
-  "player_code_change": "Spielercode ändern"
-  "profile_visibility": "Profilsichtbarkeit"
   "allow_direct_messages": "Anderen Benutzern erlauben, mir direkt zu schreiben"
   "email_notifications": "E-Mail-Zusammenfassungen für ungelesene Nachrichten und Anfragen aktivieren"
   "email_notification_frequency": "E-Mail-Zusammenfassungsfrequenz"
@@ -1147,56 +1145,29 @@ competition_referees:
   "result_emails_help": "Wir sagen Ihnen Bescheid, wenn einige Ihrer Ergebnisse anscheinend doppelt vorhanden sind oder wenn wir eine überzählige Kopie entfernt haben. Höchstens einmal pro Woche und nur, wenn es etwas Neues gibt."
   "feature_request_emails": "E-Mails zu Funktionsvorschlägen"
   "feature_request_emails_help": "Eine E-Mail, wenn ein Funktionsvorschlag umgesetzt oder abgelehnt wird. Wählen Sie „Alle Funktionsvorschläge“, um von allem zu erfahren, was wir veröffentlichen."
-  "messaging_notifications": "Nachrichten & Benachrichtigungen"
-  "personal_access_tokens": "Persönliche Zugriffstoken"
-  "personal_access_tokens_description": "Token für den Zugriff auf Ihre eigenen Daten über die API - und zur Verwaltung der Wettbewerbe, die Sie organisieren (geheime Puzzles enthüllen, die Rundenstoppuhr bedienen). Halten Sie sie geheim."
-  "pat_created_title": "Ihr persönlicher Zugriffstoken"
-  "pat_created_warning": "Dieser Token wird nie wieder angezeigt. Kopieren Sie ihn jetzt und bewahren Sie ihn an einem sicheren Ort auf."
-  "pat_created_hint": "Verwenden Sie diesen Token im Authorization-Header: Token msp_pat_..."
+  "pat_created_title": "Dein persönlicher Zugriffstoken"
+  "pat_created_warning": "Dieser Token wird nie wieder angezeigt. Kopiere ihn jetzt und bewahre ihn an einem sicheren Ort auf."
+  "pat_created_hint": "Verwende diesen Token im Authorization-Header: Token msp_pat_..."
   "pat_created_at": "Erstellt"
   "pat_never_used": "Nie"
-  "pat_revoke_confirm": "Sind Sie sicher, dass Sie diesen Token widerrufen möchten? Er wird sofort aufhören zu funktionieren."
-  "pat_name_label": "Token-Name"
+  "pat_revoke_confirm": "Möchtest du diesen Token wirklich widerrufen? Er funktioniert dann sofort nicht mehr."
   "pat_name_placeholder": "z. B. Home Assistant, Mein Skript"
-  "pat_accept_fup_first": "Bevor Sie einen persönlichen Zugriffstoken generieren, müssen Sie die API-Nutzungsrichtlinie lesen und akzeptieren."
-  "oauth2_accept_fup_first": "Bevor Sie einen OAuth2 API-Zugang beantragen, müssen Sie die API-Nutzungsrichtlinie lesen und akzeptieren."
-  "read_accept_fup": "API-Nutzungsrichtlinie lesen & akzeptieren"
-  "pat_create_button": "Token erstellen"
-  "my_applications": "Meine Anwendungen"
-  "my_applications_description": "OAuth2-Anwendungen, die Sie registriert haben."
   "request_api_access": "API-Zugang beantragen"
-  "connected_applications": "Verbundene Anwendungen"
-  "connected_applications_description": "Anwendungen, denen Sie Zugriff auf Ihr Konto gewährt haben."
   "consented_at": "Autorisiert"
   "last_used_at": "Zuletzt verwendet"
   "revoke_access": "Widerrufen"
-  "revoke_confirm": "Sind Sie sicher, dass Sie den Zugriff für diese Anwendung widerrufen möchten?"
-  "features_options": "Funktionsoptionen"
-  "hide_ranking": "Mein Ranking & Skill ausblenden"
-  "hide_ranking_help": "Deine Skill-Stufe und Rating-Platzierung werden ausgeblendet. Du erscheinst nicht auf der MSP Rating Rangliste. Deine Daten werden weiterhin für Berechnungen der Puzzle-Schwierigkeit und Rankings anderer Spieler verwendet."
-  "hide_time_predictions": "Zeitvorhersagen ausblenden"
-  "hide_time_predictions_help": "Deine persönlichen Zeitvorhersagen werden auf Puzzle-Seiten und in Zeit-Zusammenfassungen ausgeblendet, und niemand sieht sie im Analytics-Studio von Events. Schalte sie aus, wenn du einfach nur Spaß am Puzzeln haben möchtest, ohne den Druck oder die Enttäuschung einer vorhergesagten Zeit — das sind nur unsere magischen Berechnungen, wir wollen dich nicht stressen!"
-  "hide_streak": "Meine Serie ausblenden"
-  "hide_streak_help": "Deine Serie wird nicht auf deiner Statistikseite angezeigt."
+  "revoke_confirm": "Möchtest du den Zugriff für diese Anwendung wirklich widerrufen?"
   "change_password": "Passwort"
-  "change_password_native_description": "Legen Sie mit Ihrem aktuellen Passwort ein neues fest. Ihr Passwort-Manager speichert es unter myspeedpuzzling.com."
   "change_password_native_button": "Passwort ändern"
-  "recent_activity_description": "Überprüfen Sie die letzten Anmeldungen und Sicherheitsänderungen in Ihrem Konto – einschließlich der Information, woher sie kamen."
-  "recent_activity_button": "Letzte Aktivitäten anzeigen"
   "social":
-    "title": "Verbundene Anmeldemethoden"
-    "description": "Melden Sie sich mit Google, Microsoft, Apple oder Facebook bei genau diesem Konto an. Ein hier verbundener Anbieter wird mit diesem Konto verknüpft – auch wenn er eine andere E-Mail-Adresse verwendet."
     "connect": "%provider% verbinden"
     "disconnect": "Trennen"
     "disconnected": "%provider% wurde getrennt."
-    "linked_at": "Verbunden"
     "cannot_unlink_last": "Dies ist derzeit die einzige Möglichkeit, sich bei Ihrem Konto anzumelden. Fügen Sie zuerst ein Passwort hinzu und trennen Sie die Verbindung danach."
-    "no_password_hint": "Ihr Konto hat kein Passwort – Sie melden sich über ein verbundenes Konto an. Fügen Sie ein Passwort hinzu, um sich zusätzlich mit E-Mail + Passwort anmelden zu können."
     "set_password_button": "Passwort hinzufügen"
     "result_connected": "Verbunden! Sie können sich jetzt damit anmelden."
     "result_connected_provider": "%provider% ist verbunden. Sie können sich jetzt damit anmelden."
     "just_connected": "Verbunden – Sie können sich jetzt damit anmelden."
-    "not_connected": "Nicht verbunden"
     "result_already_linked": "Dieses Anbieter-Konto ist bereits mit einem MySpeedPuzzling-Konto verbunden."
     "result_cancelled": "Verbindung abgebrochen – nichts wurde geändert."
     "result_failed": "Das Verbinden ist fehlgeschlagen. Bitte versuchen Sie es gleich noch einmal."
@@ -1214,27 +1185,15 @@ competition_referees:
   "change_email_saved": "Ihre E-Mail-Adresse wurde geändert. Schauen Sie im neuen Postfach nach dem Bestätigungslink."
   "change_email_taken": "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto."
   "change_email_failed": "Wir konnten Ihre E-Mail-Adresse nicht ändern. Bitte versuchen Sie es gleich noch einmal."
-  "email_verified": "E-Mail-Adresse bestätigt"
-  "email_not_verified": "E-Mail-Adresse noch nicht bestätigt"
-  "email_verify_resend": "Bestätigungs-E-Mail erneut senden"
-  "back": "Zurück zu den Profileinstellungen"
+  "back": "Zurück zu Anmeldung und Sicherheit"
   "danger_zone":
-    "title": "Gefahrenzone"
-    "intro": "Sie denken darüber nach zu gehen? Schade – aber wir verstehen das, so etwas passiert. Wir hoffen, Sie hatten eine schöne Zeit mit MySpeedPuzzling, und dass Sie eines Tages zurückkommen, wenn Sie wieder Lust haben, Ihre Zeiten zu erfassen."
-    "export_hint": "Bitte exportieren Sie Ihre Daten, bevor Sie gehen. Sobald das Konto gelöscht ist, lassen sich Ihre Legezeiten nicht mehr wiederherstellen – mit einem Export können Sie sie aber mitnehmen und eines Tages wieder mitbringen."
-    "how_it_works": "Das Löschen Ihres Kontos geschieht in zwei Schritten, damit es nie aus Versehen passiert: Wir schicken einen Bestätigungslink an %email% (eine Stunde gültig), und die Seite, die er öffnet, fragt ein letztes Mal nach. Danach werden Ihr Konto und alle Daten endgültig gelöscht – es gibt keinen Weg zurück."
-    "export_button": "Zuerst meine Daten exportieren"
-    "request_button": "Bestätigungslink per E-Mail schicken"
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schauen Sie in Ihr Postfach (und in den Spam-Ordner)."
     "too_many_requests": "Sie haben mehrere Links hintereinander angefordert. Bitte prüfen Sie Ihr Postfach (und den Spam-Ordner) und warten Sie einen Moment, bevor Sie einen weiteren anfordern."
     "failed": "Wir konnten die Bestätigungs-E-Mail nicht senden. Bitte versuchen Sie es gleich noch einmal."
   "result_photos":
-    "title": "Fotos Ihrer Ergebnisse"
+    "title": "Fotos deiner Ergebnisse"
     "default_label": "Neue Fotos anderen zeigen"
-    "default_help": "Wie der Schalter „Anderen zeigen“ startet, wenn Sie einem Ergebnis Fotos hinzufügen. Sie entscheiden bei jedem Ergebnis - diese Einstellung allein zeigt kein Foto."
-    "older_help": "Fotos, die Sie hinzugefügt haben, bevor es den Schalter „Anderen zeigen“ gab, sehen nur Sie und die anderen im jeweiligen Ergebnis."
-    "older_button": "1 älteres Foto anderen zeigen|Alle %count% älteren Fotos anderen zeigen"
-    "older_confirm": "1 älteres Foto anderen zeigen? Sie können es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Sie können sie bei jedem Ergebnis wieder ausschalten."
+    "older_confirm": "1 älteres Foto anderen zeigen? Du kannst es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Du kannst sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
   notify_reactions: "Reaktionen auf meine Ergebnisse"
   notify_reactions_help: "Applaus für deine Ergebnisse"
@@ -1610,7 +1569,6 @@ competition_referees:
   "membership_plan_switched": "Vielen Dank! Ihr Tarifwechsel ist gespeichert."
   "membership_plan_kept": "Erledigt – Ihr Tarif bleibt, wie er ist. Es wurde nichts berechnet."
   "membership_plan_keep_not_possible": "Die geplante Änderung kann hier nicht rückgängig gemacht werden. Es hat sich nichts geändert – bitte schreiben Sie uns, wir kümmern uns darum."
-  "non_unique_player_code": "Es tut uns leid, aber es scheint, dass dieser Code bereits vergeben ist. Bitte wählen Sie einen anderen."
   "unknown_error": "Es tut uns leid, aber etwas ist schief gelaufen - wir wurden benachrichtigt und werden versuchen, es so schnell wie möglich zu beheben. Bitte versuchen Sie es später erneut."
   "exclusive_membership_feature": "Diese Funktion ist ausschließlich für Mitglieder. Wenn Sie sie nutzen möchten, kaufen Sie bitte eine Mitgliedschaft."
   "oauth2_consent_revoked": "Der Zugriff der Anwendung wurde widerrufen."
@@ -2064,7 +2022,7 @@ xp:
             old_solves_question: "Zählen alte Ergebnisse?"
             old_solves_answer: "Ja. Jedes Puzzle, das du vor dem Start der XP erfasst hast, hat Basis, Schwierigkeitsbonus und Blind-gelegt-Bonus gebracht. Tempobonus und Wochen-Boost zählen nur für Ergebnisse seit dem Start — sie belohnen, was du ab jetzt tust."
             opt_out_question: "Ich will das alles nicht."
-            opt_out_answer: "Verstanden — aktiviere in deinen Profileinstellungen \"XP und Level ausblenden\", und dein Level, deine XP und die Jubelmomente verschwinden aus der Ansicht."
+            opt_out_answer: "Verstanden — schalte unter Einstellungen → Funktionen „XP und Level“ aus, und dein Level, deine XP und die Jubelmomente verschwinden aus der Ansicht."
             friend_question: "Warum hat jemand anderes mehr XP für dasselbe Puzzle bekommen?"
             fair_play_question: "Wie bleibt das fair?"
             fair_play_answer: "Ein paar stille, automatische Leitplanken halten die Zahlen ehrlich — alles darüber liest du auf der Seite <a href=\"%fair_play_link%\">Fair Play &amp; Vertrauen</a>."
@@ -2243,7 +2201,7 @@ badges:
         cataloger: "Lass den Puzzle-Katalog wachsen — jedes genehmigte Puzzle, das du hinzufügst, zählt."
         muscle_memory: "Lege dasselbe 500-Teile-Puzzle solo immer wieder, bis deine Hände es kennen — dein meistgelegtes Puzzle bestimmt deine Stufe, entspannte Lösungen zählen mit."
         muscle_memory_unboxed: "Dasselbe 500-Teile-Puzzle solo, ohne auf die Schachtel zu schauen — dein meistgelegtes Puzzle bestimmt deine Stufe."
-        night_owl: "Puzzle bis tief in die Nacht — jedes Ergebnis zählt, das du zwischen 22 und 4 Uhr am Tag des Fertigstellens einträgst. Dafür braucht es deine Zeitzone in den Profileinstellungen."
+        night_owl: "Puzzle bis tief in die Nacht — jedes Ergebnis zählt, das du zwischen 22 und 4 Uhr am Tag des Fertigstellens einträgst. Dafür braucht es deine Zeitzone in den Einstellungen."
         competitor: "Nimm vor Ort an Puzzle-Wettbewerben teil — jeder beendete Wettbewerb zählt, mit dem du verbunden bist oder in dem du ein Ergebnis hast."
         online_competitor: "Tritt online an — jedes Ergebnis, das du einem Online-Wettbewerb zuordnest, zählt."
     requirement:
@@ -2440,7 +2398,7 @@ badges:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "Das Speed Puzzling Event des Jahres ist da! Wir bringen Ihnen einige Statistiken, damit Sie kennenlernen können, gegen wen Sie antreten werden. Alle präsentierten Statistiken sind 500-teilige Puzzles der letzten 3 Monate nur, um sicherzustellen, dass sie so relevant wie möglich sind. Wenn Sie das gleiche Puzzle mehrmals gelöst haben, nehmen wir nur das schnellste! Verbinden Sie Ihr Profil mit Ihrem WJPC-Konto in <a href=\"%link%\">Ihren Profileinstellungen</a>. Nur für Wettbewerber in der Einzelkategorie."
+  "intro": "Das Speed Puzzling Event des Jahres ist da! Wir bringen Ihnen einige Statistiken, damit Sie kennenlernen können, gegen wen Sie antreten werden. Alle präsentierten Statistiken sind 500-teilige Puzzles der letzten 3 Monate nur, um sicherzustellen, dass sie so relevant wie möglich sind. Wenn Sie das gleiche Puzzle mehrmals gelöst haben, nehmen wir nur das schnellste! Verbinden Sie Ihr Profil mit Ihrem WJPC-Konto in <a href=\"%link%\">Ihren Einstellungen</a>. Nur für Wettbewerber in der Einzelkategorie."
   "connected_participants": "Verbundene Teilnehmer"
   "not_connected_participants": "Teilnehmer"
   "puzzle_solved": "Puzzle gelöst"
@@ -2468,7 +2426,7 @@ badges:
     "ppm": "%ppm% Teile pro Minute"
     "prediction_unavailable_baseline": "Löse mehr Erstversuche mit %pieces%-Teile-Puzzles, um Zeitvorhersagen freizuschalten."
     "prediction_unavailable_difficulty": "Noch nicht genügend Löser haben dieses Puzzle abgeschlossen, um Vorhersagen zu erstellen."
-    "prediction_unavailable_opted_out": "Ranking ist in deinen Profileinstellungen deaktiviert."
+    "prediction_unavailable_opted_out": "Ranking ist in deinen Einstellungen deaktiviert."
   "history":
     "show_all": "Alle %count% Versuche anzeigen"
     "show_fewer": "Weniger anzeigen"
@@ -2963,7 +2921,7 @@ badges:
     <h3 class="h5">Zweck und Rechtsgrundlage</h3>
     <p>Wir verwenden diese Daten ausschließlich, um Sie anzumelden und Ihr Konto zu schützen. Rechtsgrundlage ist die Vertragserfüllung – die Bereitstellung des Dienstes, für den Sie sich registriert haben (Art. 6 Abs. 1 lit. b DSGVO). Wir nutzen sie nicht für Werbung und geben sie an niemanden weiter.</p>
     <h3 class="h5">Einen Anbieter trennen</h3>
-    <p>Sie können einen Anbieter jederzeit unter <a href="%edit_profile_link%">Profil bearbeiten</a> → <strong>Verbundene Anmeldemethoden</strong> trennen, sofern Ihnen eine andere Anmeldemöglichkeit (zum Beispiel ein Passwort) bleibt. Durch das Trennen wird die gespeicherte Verknüpfung sofort gelöscht. Um uns auch beim Anbieter den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in dessen Einstellungen:</p>
+    <p>Sie können einen Anbieter jederzeit unter <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> trennen, sofern Ihnen eine andere Anmeldemöglichkeit (zum Beispiel ein Passwort) bleibt. Durch das Trennen wird die gespeicherte Verknüpfung sofort gelöscht. Um uns auch beim Anbieter den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in dessen Einstellungen:</p>
     <ul>
         <li><strong>Facebook:</strong> Einstellungen und Privatsphäre → Einstellungen → Apps und Websites</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Sicherheit → Ihre Verbindungen zu Drittanbieter-Apps und -Diensten</li>
@@ -2982,7 +2940,7 @@ badges:
     <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos.</p>
     <ul>
         <li>Jeder Eintrag enthält die Art des Ereignisses, den Zeitpunkt, die verwendete Anmeldemethode, die betroffene E-Mail-Adresse, die IP-Adresse und die Kennung Ihres Browsers und Geräts (den sogenannten User-Agent).</li>
-        <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Profileinstellungen einsehen.</li>
+        <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Einstellungen einsehen.</li>
         <li>Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit Ihres Kontos und der gesamten Plattform (Art. 6 Abs. 1 lit. f DSGVO).</li>
         <li>Einträge werden nach 24 Monaten automatisch gelöscht; die zu Ihrem Konto gehörenden Einträge werden sofort zusammen mit dem Konto gelöscht. Einträge, die mit keinem Konto verknüpft sind (zum Beispiel ein Anmeldeversuch mit einer Adresse, zu der es hier kein Konto gibt), werden erst nach Ablauf der 24 Monate gelöscht.</li>
     </ul>
@@ -3015,7 +2973,7 @@ badges:
         <li><strong>Google Ireland Limited</strong> (Google Analytics) – Besucherstatistiken der Website,</li>
         <li><strong>Cloudflare, Inc.</strong> (USA) – schnelle Auslieferung von Bildern (img.myspeedpuzzling.com).</li>
     </ul>
-    <p>Google, Microsoft, Apple und Meta (wenn Sie sich über sie anmelden) sowie die World Jigsaw Puzzle Federation (wenn Sie Ihre Konten verknüpfen) verarbeiten Daten als eigenständige Verantwortliche. Wenn Sie einer Drittanwendung über unsere API Zugriff auf Ihr Konto gewähren, erhält sie die Daten, die Sie in dieser Anfrage freigegeben haben; den Zugriff können Sie jederzeit in Ihren Profileinstellungen widerrufen.</p>
+    <p>Google, Microsoft, Apple und Meta (wenn Sie sich über sie anmelden) sowie die World Jigsaw Puzzle Federation (wenn Sie Ihre Konten verknüpfen) verarbeiten Daten als eigenständige Verantwortliche. Wenn Sie einer Drittanwendung über unsere API Zugriff auf Ihr Konto gewähren, erhält sie die Daten, die Sie in dieser Anfrage freigegeben haben; den Zugriff können Sie jederzeit in Ihren Einstellungen widerrufen.</p>
     <h2>14. Cookies</h2>
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
     <ul>
@@ -3041,7 +2999,7 @@ badges:
     <h2>17. Ihre Rechte</h2>
     <p>Nach der DSGVO haben Sie das Recht,</p>
     <ul>
-        <li>Auskunft über Ihre personenbezogenen Daten und eine Kopie davon zu erhalten – Ihre Legezeiten können Sie in Ihren Profileinstellungen selbst exportieren,</li>
+        <li>Auskunft über Ihre personenbezogenen Daten und eine Kopie davon zu erhalten – Ihre Legezeiten können Sie in Ihren Einstellungen selbst exportieren,</li>
         <li>unrichtige Daten berichtigen zu lassen – das meiste können Sie unter <a href="%edit_profile_link%">Profil bearbeiten</a> selbst ändern,</li>
         <li>Ihre Daten löschen zu lassen – Ihr Konto können Sie jederzeit selbst löschen,</li>
         <li>die Einschränkung der Verarbeitung zu verlangen und Ihre Daten in einem übertragbaren Format zu erhalten,</li>
@@ -3128,7 +3086,7 @@ badges:
     <h3 class="h5">Zweck und Rechtsgrundlage</h3>
     <p>Wir verwenden diese Daten ausschließlich, um Sie anzumelden und Ihr Konto zu schützen. Rechtsgrundlage ist die Vertragserfüllung – die Bereitstellung des Dienstes, für den Sie sich registriert haben (Art. 6 Abs. 1 lit. b DSGVO). Wir nutzen sie nicht für Werbung und geben sie an niemanden weiter.</p>
     <h3 class="h5">Einen Anbieter trennen</h3>
-    <p>Sie können einen Anbieter jederzeit unter <a href="%edit_profile_link%">Profil bearbeiten</a> → <strong>Verbundene Anmeldemethoden</strong> trennen, sofern Ihnen eine andere Anmeldemöglichkeit (zum Beispiel ein Passwort) bleibt. Durch das Trennen wird die gespeicherte Verknüpfung sofort gelöscht. Um uns auch beim Anbieter den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in dessen Einstellungen:</p>
+    <p>Sie können einen Anbieter jederzeit unter <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> trennen, sofern Ihnen eine andere Anmeldemöglichkeit (zum Beispiel ein Passwort) bleibt. Durch das Trennen wird die gespeicherte Verknüpfung sofort gelöscht. Um uns auch beim Anbieter den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in dessen Einstellungen:</p>
     <ul>
         <li><strong>Facebook:</strong> Einstellungen und Privatsphäre → Einstellungen → Apps und Websites</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Sicherheit → Ihre Verbindungen zu Drittanbieter-Apps und -Diensten</li>
@@ -3147,7 +3105,7 @@ badges:
     <p>Zum Schutz Ihres Kontos protokollieren wir sicherheitsrelevante Ereignisse: erfolgreiche und fehlgeschlagene Anmeldungen, Abmeldungen, Anfragen nach Anmelde- oder Passwort-Reset-Links, Änderungen von Passwort und E-Mail-Adresse, die Registrierung, das Verknüpfen und Trennen von Google, Microsoft, Apple oder Facebook sowie Anträge auf Löschung des Kontos.</p>
     <ul>
         <li>Jeder Eintrag enthält die Art des Ereignisses, den Zeitpunkt, die verwendete Anmeldemethode, die betroffene E-Mail-Adresse, die IP-Adresse und die Kennung Ihres Browsers und Geräts (den sogenannten User-Agent).</li>
-        <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Profileinstellungen einsehen.</li>
+        <li>Wir nutzen das Protokoll, um unbefugte Zugriffe auf Konten zu erkennen und aufzuklären, und um Ihnen Ihren eigenen Verlauf zu zeigen – Sie können ihn jederzeit auf der Seite <strong>Letzte Kontoaktivitäten</strong> in Ihren Einstellungen einsehen.</li>
         <li>Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit Ihres Kontos und der gesamten Plattform (Art. 6 Abs. 1 lit. f DSGVO).</li>
         <li>Einträge werden nach 24 Monaten automatisch gelöscht; die zu Ihrem Konto gehörenden Einträge werden sofort zusammen mit dem Konto gelöscht. Einträge, die mit keinem Konto verknüpft sind (zum Beispiel ein Anmeldeversuch mit einer Adresse, zu der es hier kein Konto gibt), werden erst nach Ablauf der 24 Monate gelöscht.</li>
     </ul>
@@ -3185,7 +3143,7 @@ badges:
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – Zustellung von Push-Benachrichtigungen an die Android-App (Abschnitt 19) und der Benachrichtigungen von Google Play über darin gekaufte Abos,</li>
         <li><strong>jsDelivr</strong> (ein öffentliches Netzwerk für Open-Source-Code) – nur wenn unsere eigene Kopie nicht geladen werden kann, lädt der Barcode-Scanner seine Code-Bibliothek von dort, und Online-Wettbewerbe laden die Dateien für die Handzeichen-Erkennung von dort und von Google; Ihr Gerät verbindet sich dann direkt mit ihnen, und sie sehen seine IP-Adresse.</li>
     </ul>
-    <p>Google, Microsoft, Apple und Meta (wenn Sie sich über sie anmelden), Apple und Google (wenn Sie in der App eine Mitgliedschaft kaufen, Abschnitt 6) sowie die World Jigsaw Puzzle Federation (wenn Sie Ihre Konten verknüpfen) verarbeiten Daten als eigenständige Verantwortliche. Wenn Sie einer Drittanwendung über unsere API Zugriff auf Ihr Konto gewähren, erhält sie die Daten, die Sie in dieser Anfrage freigegeben haben; den Zugriff können Sie jederzeit in Ihren Profileinstellungen widerrufen.</p>
+    <p>Google, Microsoft, Apple und Meta (wenn Sie sich über sie anmelden), Apple und Google (wenn Sie in der App eine Mitgliedschaft kaufen, Abschnitt 6) sowie die World Jigsaw Puzzle Federation (wenn Sie Ihre Konten verknüpfen) verarbeiten Daten als eigenständige Verantwortliche. Wenn Sie einer Drittanwendung über unsere API Zugriff auf Ihr Konto gewähren, erhält sie die Daten, die Sie in dieser Anfrage freigegeben haben; den Zugriff können Sie jederzeit in Ihren Einstellungen widerrufen.</p>
     <p>Zum Schutz der Website vor Angriffen sperrt unser Server IP-Adressen, die ihn angreifen oder absuchen, und meldet sie an die gemeinsame Sperrliste der CrowdSec SAS (Frankreich), die auch andere Websites schützt. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <h2>14. Cookies</h2>
     <p>Wir verwenden Cookies und ähnliche Speichermöglichkeiten in Ihrem Browser für folgende Zwecke:</p>
@@ -3218,7 +3176,7 @@ badges:
     <h2>17. Ihre Rechte</h2>
     <p>Nach der DSGVO haben Sie das Recht,</p>
     <ul>
-        <li>Auskunft über Ihre personenbezogenen Daten und eine Kopie davon zu erhalten – Ihre Legezeiten können Sie in Ihren Profileinstellungen selbst exportieren,</li>
+        <li>Auskunft über Ihre personenbezogenen Daten und eine Kopie davon zu erhalten – Ihre Legezeiten können Sie in Ihren Einstellungen selbst exportieren,</li>
         <li>unrichtige Daten berichtigen zu lassen – das meiste können Sie unter <a href="%edit_profile_link%">Profil bearbeiten</a> selbst ändern,</li>
         <li>Ihre Daten löschen zu lassen – Ihr Konto können Sie jederzeit selbst löschen,</li>
         <li>die Einschränkung der Verarbeitung zu verlangen und Ihre Daten in einem übertragbaren Format zu erhalten,</li>
@@ -3383,7 +3341,7 @@ badges:
     "bug": "Einen Fehler gefunden? Senden Sie Feedback oder schreiben Sie uns - ein Screenshot hilft sehr."
   "delete":
     "title": "Konto löschen"
-    "text": "Sie können Ihr Konto samt allen personenbezogenen Daten jederzeit selbst löschen: Profil bearbeiten → Gefahrenzone. Wir schicken Ihnen einen Link zur Bestätigung per E-Mail."
+    "text": "Sie können Ihr Konto samt allen personenbezogenen Daten jederzeit selbst löschen: Einstellungen → Konto löschen. Wir schicken Ihnen einen Link zur Bestätigung per E-Mail."
     "link": "So löschen Sie Ihre Daten"
   "ideas":
     "title": "Ideen für neue Funktionen"
@@ -3443,10 +3401,9 @@ badges:
     <p>Sie können Ihr MySpeedPuzzling-Konto samt Ihren personenbezogenen Daten selbst löschen – jederzeit und mit wenigen Klicks. Auf dieser Seite erfahren Sie, wie das geht, was genau gelöscht wird und was Sie tun können, wenn Sie nur Google, Microsoft, Apple oder Facebook trennen möchten.</p>
     <h2>1. Konto löschen</h2>
     <ol>
-        <li>Melden Sie sich an und öffnen Sie <a href="%edit_profile_link%">Profil bearbeiten</a> (im Benutzermenü).</li>
-        <li>Scrollen Sie ganz nach unten zur <strong>Gefahrenzone</strong>.</li>
-        <li>Sie möchten Ihre Legezeiten behalten? Klicken Sie auf <strong>Zuerst meine Daten exportieren</strong> – nach der Löschung des Kontos lassen sie sich nicht mehr wiederherstellen.</li>
-        <li>Klicken Sie auf <strong>Bestätigungslink per E-Mail schicken</strong>. Wir senden ihn an die E-Mail-Adresse Ihres Kontos; er ist eine Stunde gültig.</li>
+        <li>Melden Sie sich an und öffnen Sie <a href="%delete_link%">Einstellungen → Konto löschen</a> (die Einstellungen finden Sie im Benutzermenü).</li>
+        <li>Sie möchten Ihre Legezeiten behalten? Klicken Sie auf <strong>Meine Daten exportieren</strong> – nach der Löschung des Kontos lassen sie sich nicht mehr wiederherstellen.</li>
+        <li>Klicken Sie auf <strong>Link per E-Mail senden</strong>. Wir senden ihn an die E-Mail-Adresse Ihres Kontos; er ist eine Stunde gültig.</li>
         <li>Öffnen Sie den Link, setzen Sie das Häkchen bei <strong>Ich verstehe, dass dies endgültig ist und nicht rückgängig gemacht werden kann.</strong> und klicken Sie auf <strong>Ja, mein Konto endgültig löschen</strong>.</li>
     </ol>
     <p>Ihr Konto wird sofort gelöscht. Es gibt keine Wartefrist und keinen Weg zurück.</p>
@@ -3467,7 +3424,7 @@ badges:
     <p>Wir bewahren sie so lange auf, wie sie für diese Zwecke erforderlich sind oder das Gesetz es verlangt. Die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege) bewahrt Stripe, das unsere Zahlungen auf der Website abwickelt, oder bei einem Kauf in der App Apple bzw. Google so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt. Unsere Backups werden innerhalb von 7 Tagen überschrieben, sodass die gelöschten Daten bis dahin auch aus ihnen verschwinden.</p>
     <p>Außerdem: Ihre Einträge in Veranstaltungen, sofern sie offizielle Ergebnisse haben oder von den Veranstaltern angelegt wurden, bleiben in der Veranstaltung unter dem Namen, mit dem sie eingetragen wurden, ohne Verbindung zu Ihnen; Fotos aus Online-Wettbewerben werden bis zum Ende ihrer Frist aufbewahrt (30 Tage bei den kleinen Fotos, 12 Monate bei den anderen); Kopien der E-Mails, die wir Ihnen gesendet haben, werden 90 Tage ab dem Versand aufbewahrt; die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung und bleiben dort, ohne Verbindung zu Ihnen. Wenn Sie Geschenkgutscheine gekauft haben, bleibt die Aufzeichnung über den Kauf erhalten, damit die Gutscheine gültig bleiben. Kopien ohne Namen und E-Mail-Adressen aus Konten, mit denen wir eigene Modelle entwickeln, werden nach höchstens 12 Monaten gelöscht.</p>
     <h2>4. Nur Google, Microsoft, Apple oder Facebook trennen</h2>
-    <p>Wenn Sie Ihr Konto behalten und sich nur nicht mehr über Google, Microsoft, Apple oder Facebook anmelden möchten, öffnen Sie <a href="%edit_profile_link%">Profil bearbeiten</a> → <strong>Verbundene Anmeldemethoden</strong> und klicken Sie beim Anbieter auf <strong>Trennen</strong>. Die gespeicherte Verknüpfung (die Kennung des Anbieters, die E-Mail-Adresse zum Zeitpunkt der Verknüpfung, wann sie angelegt und zuletzt genutzt wurde, sowie bei Apple das Token zum Widerrufen unseres Zugriffs) wird sofort gelöscht. Ist das Ihre einzige Anmeldemöglichkeit, legen Sie zuerst ein Passwort fest, damit Sie sich nicht aussperren.</p>
+    <p>Wenn Sie Ihr Konto behalten und sich nur nicht mehr über Google, Microsoft, Apple oder Facebook anmelden möchten, öffnen Sie <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> und klicken Sie beim Anbieter auf <strong>Trennen</strong>. Die gespeicherte Verknüpfung (die Kennung des Anbieters, die E-Mail-Adresse zum Zeitpunkt der Verknüpfung, wann sie angelegt und zuletzt genutzt wurde, sowie bei Apple das Token zum Widerrufen unseres Zugriffs) wird sofort gelöscht. Ist das Ihre einzige Anmeldemöglichkeit, legen Sie zuerst ein Passwort fest, damit Sie sich nicht aussperren.</p>
     <h2>5. MySpeedPuzzling beim Anbieter entfernen</h2>
     <p>Das Trennen bei uns ändert nichts an Ihrem Google-, Microsoft-, Apple- oder Facebook-Konto. Um uns auch dort den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in den Einstellungen des Anbieters:</p>
     <ul>
@@ -4902,7 +4859,7 @@ puzzle_intelligence:
         section_data_quality_outlier: "<strong>Ausreißerfilter:</strong> Schwierigkeitsindizes über 5,0 werden ausgeschlossen (wahrscheinlich Timer-Fehler)"
         section_data_quality_recency: "<strong>Aktualitätsgewichtung:</strong> Neuere Lösungen zählen mehr — Baselines, Skill-Stufen und Rating verwenden alle Zeitverfall, um deine aktuelle Fähigkeit widerzuspiegeln"
         section_opt_out_title: "Abmeldung"
-        section_opt_out_desc: "Spieler können sich in ihren <a href=\"%url%\">Profileinstellungen</a> vom Ranking und Skill-Tracking abmelden. Abgemeldete Spieler sind weiterhin in allen Hintergrundberechnungen enthalten — ihre Ergebnisse tragen zu Puzzle-Schwierigkeitsgraden und Rankings anderer Spieler bei. Sie erscheinen einfach nicht auf der öffentlichen MSP Rating Rangliste und sehen ihre eigene Skill-Stufe oder Rating-Bewertung nicht. Eine erneute Anmeldung stellt die volle Sichtbarkeit sofort wieder her."
+        section_opt_out_desc: "Spieler können sich in ihren <a href=\"%url%\">Einstellungen</a> vom Ranking und Skill-Tracking abmelden. Abgemeldete Spieler sind weiterhin in allen Hintergrundberechnungen enthalten — ihre Ergebnisse tragen zu Puzzle-Schwierigkeitsgraden und Rankings anderer Spieler bei. Sie erscheinen einfach nicht auf der öffentlichen MSP Rating Rangliste und sehen ihre eigene Skill-Stufe oder Rating-Bewertung nicht. Eine erneute Anmeldung stellt die volle Sichtbarkeit sofort wieder her."
         section_personality_title: "Puzzle-Persönlichkeitsmetriken"
         personality_box_dependence_detail: "Verhältnis der Schwierigkeit ohne Schachtel zur Schwierigkeit mit Schachtel. 1,0 = kein Unterschied, 2,0 = doppelt so schwer ohne Schachtel. Min: 10 Löser ohne Schachtel + 5 mit Schachtel."
         personality_improvement_ceiling_detail: "Verhältnis der mittleren Erstversuch-Zeit zum 10. Perzentil aller Versuche. Höher bedeutet, dass Übung die Zeiten dramatisch verbessert. Min: 20 Löser."
@@ -6895,7 +6852,7 @@ official_results:
     "pending_payout": "Ausstehende Auszahlung"
     "your_supporters": "Deine Unterstützer"
     "supporters_privacy_note": "%total% Unterstützer insgesamt, %shown% öffentlich angezeigt"
-    "code_change_warning": "Dein Empfehlungscode ist dein Spielercode. Wenn du deinen Spielercode im Profil änderst, ändert sich auch dein Empfehlungslink."
+    "code_change_warning": "Dein Empfehlungscode ist dein Spielercode. Wenn du deinen Spielercode unter Einstellungen → Profil bearbeiten änderst, ändert sich auch dein Empfehlungslink."
     "how_it_works_title": "So funktioniert es"
     "how_it_works_step1": "Teile deinen Empfehlungslink oder Code mit deiner Community"
     "how_it_works_step2": "Wenn jemand über deinen Link oder Code abonniert, wird er dein Unterstützer"
@@ -7166,10 +7123,10 @@ auth:
             message: "Vielen Dank – Ihre E-Mail-Adresse ist bestätigt."
         expired:
             headline: "Dieser Link ist abgelaufen"
-            message: "Bestätigungslinks sind 24 Stunden gültig. Melden Sie sich an und schicken Sie sich in Ihren Profileinstellungen einen neuen."
+            message: "Bestätigungslinks sind 24 Stunden gültig. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
         invalid:
             headline: "Dieser Link funktioniert nicht"
-            message: "Er wurde möglicherweise bereits verwendet, oder die Adresse des Kontos hat sich seit dem Versand geändert. Melden Sie sich an und schicken Sie sich in Ihren Profileinstellungen einen neuen."
+            message: "Er wurde möglicherweise bereits verwendet, oder die Adresse des Kontos hat sich seit dem Versand geändert. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
         failed:
             headline: "Etwas ist schiefgelaufen"
             message: "Wir konnten Ihre E-Mail-Adresse nicht bestätigen. Bitte versuchen Sie es gleich noch einmal."
@@ -7234,7 +7191,7 @@ auth:
     account_set_password:
         title: "Passwort hinzufügen"
         intro: "Sie melden sich über ein verbundenes Konto an. Wenn Sie ein Passwort hinzufügen, können Sie sich zusätzlich klassisch mit E-Mail + Passwort anmelden – praktisch als zusätzliche Anmeldemethode."
-        back: "Zurück zu den Profileinstellungen"
+        back: "Zurück zu Anmeldung und Sicherheit"
     back_to_sign_in: "Zurück zur Anmeldung"
     password:
         show: "Passwort anzeigen"
@@ -7410,7 +7367,7 @@ account_deletion:
         switch_notice: "Gelöscht wird nur das Konto %target%. Sie bleiben als %current% angemeldet."
     dead_link:
         nothing_deleted: "Es wurde nichts gelöscht – Ihr Konto ist genau so, wie es war."
-        to_settings: "Neuen Link in den Profileinstellungen anfordern"
+        to_settings: "Neuen Link anfordern"
     expired:
         headline: "Dieser Löschlink ist abgelaufen"
         message: "Löschlinks sind eine Stunde gültig. Wenn Sie Ihr Konto weiterhin löschen möchten, fordern Sie einen neuen Link an und verwenden Sie ihn sofort."
@@ -7837,7 +7794,7 @@ blocklist:
     other_direction: "Soll jemand <strong>Sie</strong> nicht mehr sehen? Schreiben Sie uns an <a href=\"mailto:%email%\">%email%</a> - wir kümmern uns diskret darum."
     modal_title: "Diesen Spieler blockieren?"
     modal_text: "Sie sehen diesen Spieler dann nirgendwo mehr auf MySpeedPuzzling - Ranglisten, Ergebnisse, Aktivitäten, Benachrichtigungen - und er kann Ihnen keine Nachrichten schreiben. Er erfährt es nie, und auf seiner Seite ändert sich nichts."
-    modal_undo: "Sie können das jederzeit unter Profil bearbeiten im Abschnitt Blockierte Spieler rückgängig machen."
+    modal_undo: "Sie können das jederzeit unter Einstellungen → Privatsphäre im Abschnitt Blockierte Spieler rückgängig machen."
     cancel: "Abbrechen"
     unblock: "Blockierung aufheben"
     unblock_confirm: "Blockierung dieses Spielers aufheben? Sie sehen ihn dann wieder."
@@ -7857,7 +7814,7 @@ private_profile_viewers:
     title: "Wer mein Profil sehen kann"
     intro: "Ihr Profil ist privat, daher sehen Sie alle als Versteckten Puzzler. Die Spieler, die Sie hier hinzufügen, sehen Sie so, als wäre Ihr Profil öffentlich: Ihren Namen, Ihr Profil und Ihre Ergebnisse bei Puzzles, in den letzten Aktivitäten und in ihren Benachrichtigungen. Niemand sonst, und Sie können jeden jederzeit wieder entfernen. Globale Ranglisten und die MSP-Rating-Rangliste bleiben für private Profile für alle geschlossen."
     profile_is_public: "Ihr Profil ist derzeit öffentlich, daher hat diese Liste keine Wirkung. Sie bleibt gespeichert, falls Sie wieder zu einem privaten Profil wechseln."
-    back_to_settings: "Profileinstellungen"
+    back_to_settings: "Privatsphäre"
     add_title: "Jemandem erlauben, mich zu sehen"
     add_label: "Spieler"
     add_help: "Suchen Sie nach Name oder Spielercode."
@@ -8042,7 +7999,7 @@ onboarding:
         intro: "Damit andere Sie erkennen und Sie in der Rangliste Ihres Landes erscheinen."
         more: "Mehr hinzufügen: Stadt, über mich, soziale Netzwerke"
         later: "Später"
-        everything_else: "Privatsphäre, Benachrichtigungen und alles andere: Avatar-Menü → <a href=\"%link%\">Profil bearbeiten</a>."
+        everything_else: "Privatsphäre, Benachrichtigungen und alles andere: Avatar-Menü → <a href=\"%link%\">Einstellungen</a>."
     checklist:
         title: "Erste Schritte"
         progress: "%done% von %total%"
@@ -8083,7 +8040,7 @@ onboarding:
         profile:
             title: "Machen Sie es zu Ihrem"
             text: "Fügen Sie Name, Foto und Land hinzu, damit andere Sie erkennen und Sie in der Rangliste Ihres Landes erscheinen."
-            where: "Avatar-Menü → <strong>Profil bearbeiten</strong>."
+            where: "Avatar-Menü → <strong>Einstellungen → Profil bearbeiten</strong>."
             button: "Mein Profil vervollständigen"
             more_title: "Was kann ich noch ändern?"
             more_basics: "<strong>Über Sie</strong>: Name, Foto, Land, Stadt, ein paar Worte, soziale Netzwerke."
@@ -8606,7 +8563,7 @@ result_emails:
         text: "Sie möchten keine E-Mails mehr zu doppelt vorhandenen Ergebnissen erhalten? Ihre anderen E-Mails (die Nachrichten-Zusammenfassung, der Newsletter) bleiben, wie sie sind."
         confirm_button: "Diese E-Mails abbestellen"
         done: "Erledigt – Sie erhalten keine E-Mails zu Ihren Ergebnissen mehr."
-        settings_hint: "Sie können sie jederzeit in Ihren Profileinstellungen unter „Nachrichten & Benachrichtigungen“ wieder einschalten."
+        settings_hint: "Sie können sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
 
 digest_emails:
     unsubscribe:
@@ -8614,7 +8571,7 @@ digest_emails:
         text: "Sie möchten keine E-Mails mehr zu neuen Nachrichten und Konversationsanfragen erhalten? Ihre anderen E-Mails (zu Ihren Ergebnissen, der Newsletter) bleiben, wie sie sind."
         confirm_button: "Diese E-Mails abbestellen"
         done: "Erledigt – Sie erhalten keine E-Mails zu neuen Nachrichten mehr. Ihre Nachrichten kommen auf MySpeedPuzzling weiterhin wie gewohnt an."
-        settings_hint: "Sie können sie jederzeit in Ihren Profileinstellungen unter „Nachrichten & Benachrichtigungen“ wieder einschalten."
+        settings_hint: "Sie können sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
 
 comparison_entry:
     add: "Zum Vergleich hinzufügen"
@@ -8801,7 +8758,7 @@ puzzle_names:
 api_usage:
     title: "API-Nutzung"
     description: "Alle Anfragen, die Ihre persönlichen Zugriffstoken und verbundenen Apps an die MySpeedPuzzling-API senden, und alle Anfragen der Apps, die Sie registriert haben. Wird alle 5 Minuten aktualisiert, Tage in UTC."
-    back_to_profile: "Zurück zum Profil bearbeiten"
+    back_to_profile: "Für Entwickler"
     previous_month: "Vorheriger Monat"
     next_month: "Nächster Monat"
     nothing_to_show: "Sie haben noch kein persönliches Zugriffstoken, keine verbundene und keine registrierte App."
@@ -10878,9 +10835,6 @@ karma:
     leaderboard:
         kind_label: "Was zählt"
         period_label: "Zeitraum"
-    opt_out:
-        help: "Deine Beiträge zählen weiter und bleiben erhalten, aber dein Karma wird auf deinem Profil ausgeblendet, und du erscheinst nicht auf der Karma-Liste. Schaltest du das aus, ist wieder alles sichtbar."
-        label: "Mein Karma ausblenden"
     period:
         12m: "Letzte 12 Monate"
         all: "Gesamter Zeitraum"
@@ -11068,13 +11022,8 @@ recap_progress:
         title: "Mit dieser Zeit hast du einen Erfolg verdient."
     title: "Dein Fortschritt"
 
-xp_opt_out:
-    help: "Dein Level und deine XP verschwinden von deinen Seiten und aus deinen E-Mails, und du erscheinst nicht in den XP- und Erfolgspunkte-Ranglisten und nicht in den Listen, wer einen Erfolg verdient hat. XP und Erfolge zählen still weiter, es geht also nichts verloren, wenn du das wieder ausschaltest. Deine Erfolge haben einen eigenen Schalter."
-    label: "XP und Level ausblenden"
 
 achievements_opt_out:
-    label: "Meine Erfolge ausblenden"
-    help: "Deine Erfolge verschwinden von deinem Profil, aus deinen Ergebnissen und aus deinen E-Mails, für dich und für alle anderen, und du erscheinst nicht in der Erfolgspunkte-Rangliste und nicht in den Listen, wer einen Erfolg verdient hat. Sie zählen still weiter, es geht also nichts verloren, wenn du das wieder ausschaltest."
     hidden_note: "Du hast deine Erfolge ausgeblendet: Niemand sieht sie, auch du nicht, und du stehst nicht in der Erfolgspunkte-Rangliste. Sie zählen still weiter."
     hidden_change: "In den Einstellungen ändern"
 
@@ -11118,16 +11067,16 @@ leaderboards:
     not_on_board:
         guest: "Sieh nach, wo du in dieser Bestenliste stehst:"
         private: "Dein Profil ist privat, deshalb stehst du nicht in den Bestenlisten."
-        experience_opted_out: "Du hast Level und Erfolge ausgeschaltet, deshalb stehst du nicht hier. In deinen Profileinstellungen kannst du sie wieder einschalten."
-        karma_opted_out: "Du hast dein Karma ausgeblendet, deshalb stehst du nicht hier. In deinen Profileinstellungen kannst du es wieder einblenden."
-        achievements_opted_out: "Du hast deine Erfolge ausgeblendet, deshalb stehst du nicht hier. In deinen Profileinstellungen kannst du sie wieder einblenden."
+        experience_opted_out: "Du hast Level und Erfolge ausgeschaltet, deshalb stehst du nicht hier. In deinen Einstellungen kannst du sie wieder einschalten."
+        karma_opted_out: "Du hast dein Karma ausgeblendet, deshalb stehst du nicht hier. In deinen Einstellungen kannst du es wieder einblenden."
+        achievements_opted_out: "Du hast deine Erfolge ausgeblendet, deshalb stehst du nicht hier. In deinen Einstellungen kannst du sie wieder einblenden."
         xp: "Trag dein erstes gelöstes Puzzle ein, um in diese Bestenliste zu kommen."
         achievement-points: "Verdiene deinen ersten Erfolg, um in diese Bestenliste zu kommen."
         karma: "Dein erster angenommener Beitrag zur Puzzle-Datenbank bringt dich in diese Bestenliste."
         karma_filtered: "In dieser Auswahl zählt noch nichts von dir."
         not_member: "Erfolgspunkte gehören zur Mitgliedschaft: Hier stehen Mitglieder."
         other_country: "Diese Liste zeigt nur Puzzler aus %country%."
-        settings: "Profileinstellungen"
+        settings: "In den Einstellungen ändern"
         membership: "Mitgliedschaft"
         sign_in: "Anmelden"
         xp_month: "Trag diesen Monat ein Puzzle ein, um in diese Liste zu kommen."
@@ -13111,7 +13060,7 @@ feature_request_emails:
         text: "Sie möchten keine E-Mails mehr zu umgesetzten und abgelehnten Funktionsvorschlägen? Ihre anderen E-Mails (zu Nachrichten, zu Ihren Ergebnissen, der Newsletter) bleiben, wie sie sind."
         confirm_button: "Diese E-Mails abbestellen"
         done: "Erledigt – Sie erhalten keine E-Mails mehr zu Funktionsvorschlägen, auch nicht zu Ihren eigenen."
-        settings_hint: "Sie können sie jederzeit in Ihren Profileinstellungen unter „Nachrichten & Benachrichtigungen“ wieder einschalten."
+        settings_hint: "Sie können sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
 puzzles_needing_improvement:
     title: "Puzzles, die Verbesserung brauchen"
     footer_link: "Hilf, Puzzles zu verbessern"
@@ -13344,7 +13293,7 @@ partner_finder:
             text: "Du möchtest keine E-Mails mehr, wenn jemand mit dir puzzeln möchte? Die Anfragen siehst du weiterhin in deinen Benachrichtigungen, und deine anderen E-Mails bleiben, wie sie sind."
             confirm_button: "Diese E-Mails abbestellen"
             done: "Erledigt - du bekommst keine E-Mails der Partnersuche mehr. Anfragen kommen weiterhin in deinen Benachrichtigungen an."
-            settings_hint: "Du kannst sie jederzeit in deinen Profileinstellungen unter „Nachrichten & Benachrichtigungen“ wieder einschalten."
+            settings_hint: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
 
 
     # Part D: gate.*
@@ -13428,7 +13377,7 @@ borrow_request:
             text: "Keine E-Mails mehr, wenn jemand Puzzles aus deiner Sammlung ausleihen möchte? Die Anfragen siehst du weiterhin in deinen Benachrichtigungen."
             confirm_button: "Diese E-Mails abbestellen"
             done: "Erledigt. Wir schreiben dir keine E-Mails mehr zu Ausleihanfragen."
-            settings_hint: "In deinen Profileinstellungen kannst du sie wieder einschalten."
+            settings_hint: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
     notification:
         requested: "{1}%player% möchte ein Puzzle von dir ausleihen.|[0,Inf[%player% möchte %count% Puzzles von dir ausleihen."
         answered: "{0}%player% hat auf deine Ausleihanfrage geantwortet - diesmal nicht.|]0,Inf[%player% hat auf deine Ausleihanfrage geantwortet: Ja zu %count% von %total%."
@@ -13536,7 +13485,7 @@ listing_request:
             text: "Keine E-Mails mehr, wenn jemand nach Puzzles auf deiner Verkaufs-/Tauschliste fragt? Die Anfragen siehst du weiterhin in deinen Benachrichtigungen."
             confirm_button: "Diese E-Mails abbestellen"
             done: "Erledigt. Wir schicken dir keine E-Mails mehr zu Verkaufs-/Tauschanfragen."
-            settings_hint: "In deinen Profileinstellungen kannst du sie wieder einschalten."
+            settings_hint: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
     notification:
         requested: "{1}%player% fragt nach einem Puzzle auf deiner Verkaufs-/Tauschliste.|[0,Inf[%player% fragt nach %count% Puzzles auf deiner Verkaufs-/Tauschliste."
         answered: "{0}%player% hat auf deine Anfrage geantwortet - diesmal nicht.|]0,Inf[%player% hat auf deine Anfrage geantwortet: Ja zu %count% von %total%."
@@ -13699,7 +13648,6 @@ my_fields:
     title: "Meine Felder"
     intro: "Eigene Felder für das, was du dir zu einem Ergebnis oder zu einem Puzzle deiner Sammlung merken möchtest: Notizen, eine Zahl, ein Datum, eine Bewertung, Tags. Füge ein fertiges Feld mit einem Tippen hinzu oder lege ein eigenes an."
     private_note: "Deine Felder und was du hineinschreibst, siehst nur du - auch bei einem Ergebnis, das du zu zweit oder im Team gepuzzelt hast."
-    back_to_settings: "Profileinstellungen"
     manage_link: "Meine Felder verwalten"
     in_use_title: "Felder in Verwendung (%count% von %limit%)"
     empty: "Noch keine Felder. Füge unten ein fertiges Feld hinzu oder lege ein eigenes an."
@@ -15015,7 +14963,7 @@ data_import:
         text: "Du möchtest keine E-Mail mehr, wenn dein Tabellen-Import fertig ist? In deinen Benachrichtigungen siehst du es weiterhin, und deine anderen E-Mails bleiben, wie sie sind."
         confirm_button: "Diese E-Mails beenden"
         done: "Erledigt - du bekommst keine Import-E-Mails mehr. In deinen Benachrichtigungen siehst du es weiterhin."
-        settings_hint: "Du kannst sie jederzeit in deinen Profileinstellungen unter „Nachrichten & Benachrichtigungen“ wieder einschalten."
+        settings_hint: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
     notification:
         done: "Dein Import von %file% ist fertig."
         added: "{0}Nichts hinzugefügt|{1}1 Zeile hinzugefügt|]1,Inf[%count% Zeilen hinzugefügt"
@@ -20786,12 +20734,6 @@ result_comments:
     deleted: "Gelöscht - 30 Tage lang für die Moderation aufbewahrt, dann entfernt."
     open: "Öffnen"
     more: "Mehr anzeigen"
-comments_opt_out:
-  label: "Kommentare ausblenden"
-  help: "Du siehst keine Kommentare und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."
-reactions_opt_out:
-  label: "Applaus ausblenden"
-  help: "Du siehst keinen Applaus und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."
 online_join:
     title: "Teilnehmen: %event%"
     eyebrow: "Online-Wettbewerb"
@@ -21153,7 +21095,6 @@ hidden_results:
 notification_settings:
     summary: "In der App, auf dem Handy und per E-Mail"
     saved: "Gespeichert"
-    save_failed: "Speichern hat nicht geklappt - die Einstellung ist wieder wie vorher. Bitte versuche es noch einmal."
     in_app:
         saved: "Deine Einstellungen für Benachrichtigungen in der App sind gespeichert."
         title: "In der App"
@@ -21639,4 +21580,169 @@ profile_link:
     newcomer: "Hat gerade mit dem Puzzeln begonnen"
     private: "Dieses Profil ist privat"
     qr_hint: "Scanne ihn, um das Profil zu öffnen."
-    your_link: "Dein Profil-Link, kurz genug zum Weitersagen:"
+
+# Settings (docs/features/settings.md)
+settings:
+    title: "Einstellungen"
+    more_about: "Mehr zu %setting%"
+    members: "Für Mitglieder"
+    save_failed: "Speichern hat nicht geklappt, alles ist wieder wie vorher. Bitte versuche es noch einmal."
+    saved_flash: "Gespeichert."
+    moved_flash: "Diese Einstellung hat einen neuen Platz: hier. Es wurde nichts geändert, bitte stelle sie noch einmal ein."
+    hub:
+        public_messages_on: "Öffentliches Profil, Nachrichten an"
+        public_messages_off: "Öffentliches Profil, Nachrichten aus"
+        private_messages_on: "Privates Profil, Nachrichten an"
+        private_messages_off: "Privates Profil, Nachrichten aus"
+        features_on: "Serie, Rating, XP, Kommentare"
+        features_off: "1 ausgeschaltet|%count% ausgeschaltet"
+        notifications: "In der App, auf dem Handy, per E-Mail"
+        fields: "Eigene Notizen zu Ergebnissen und Puzzles"
+        developers: "Tokens und Anwendungen"
+        help: "Hilfe und Rechtliches"
+    notifications:
+        title: "Benachrichtigungen"
+    privacy:
+        title: "Privatsphäre"
+        your_profile: "Dein Profil"
+        private:
+            label: "Privates Profil"
+            'on': "Deine Ergebnisse zeigen „Versteckter Puzzler“"
+            'off': "Aus: Alle sehen deinen Namen und deine Ergebnisse"
+            members: "Zeigt „Versteckter Puzzler“ statt deines Namens"
+            more: "Deine Ergebnisse zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Du kannst Spieler auswählen, die dich weiterhin sehen."
+            more_qa: "Deine Ergebnisse, Kommentare, Fragen und Tipps zeigen „Versteckter Puzzler“. Du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name erscheint weiterhin dort, wo du persönlich auftrittst: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Du kannst Spieler auswählen, die dich weiterhin sehen."
+            failed: "Speichern hat nicht geklappt. Dein Profil ist noch öffentlich, bitte versuche es noch einmal."
+            ended: "Deine Mitgliedschaft ist abgelaufen"
+            ended_help: "Dein Profil bleibt privat. Du kannst es jederzeit öffentlich machen, aber um es wieder privat zu stellen, brauchst du eine Mitgliedschaft."
+        viewers_help: "Sie sehen deinen Namen, dein Profil und deine Ergebnisse"
+        nobody: "Niemand"
+        links_paused: "1 geteilter Galerie-Link ist pausiert|%count% geteilte Galerie-Links sind pausiert"
+        links_paused_help: "Er funktioniert wieder, sobald du ihn bestätigst|Sie funktionieren wieder, sobald du sie bestätigst"
+        features: "Serie, Rating, XP und mehr"
+        features_help: "Wähle, was dein Profil zeigt"
+        contact: "Wer dich kontaktieren kann"
+        messages:
+            label: "Nachrichten von anderen"
+            'on': "Puzzler können dir eine Nachrichtenanfrage schicken"
+            'off': "Nur Leute, mit denen du schon schreibst, Interessenten für deine Angebote und Antworten auf deine eigenen Anfragen"
+        photos_help: "Die Voreinstellung. Du entscheidest weiterhin bei jedem Ergebnis"
+        older_photos: "1 älteres Foto|%count% ältere Fotos"
+        older_photos_help: "Im Moment sehen sie nur du und die anderen im jeweiligen Ergebnis"
+        older_photos_button: "Anderen zeigen"
+        wrote: "Was du geschrieben hast"
+        ask_private:
+            title: "Dein Profil privat machen?"
+            text: "Deine Ergebnisse zeigen „Versteckter Puzzler“ statt deines Namens, und du verlässt die MSP-Rating-Rangliste und die XP-Rangliste. Dein Name bleibt bei Marktplatz-Angeboten, Bewertungen, Nachrichten, Ausleihen und Funktionswünschen sichtbar."
+            links: "1 geteilter Galerie-Link funktioniert nicht mehr, bis du ihn bestätigst.|%count% geteilte Galerie-Links funktionieren nicht mehr, bis du sie bestätigst."
+            yes: "Privat machen"
+        ask_public:
+            title: "Dein Profil öffentlich machen?"
+            text: "Alle sehen dann deinen Namen und deine Ergebnisse. Deine Mitgliedschaft ist abgelaufen: Um dein Profil wieder privat zu machen, brauchst du eine neue."
+            yes: "Öffentlich machen"
+    features:
+        title: "Funktionen"
+        lead: "Behalte, was dir Spaß macht, und schalte den Rest aus. Nichts wird gelöscht, und du kannst alles jederzeit wieder einschalten."
+        on_profile: "Auf deinem Profil"
+        on_profile_lead: "Ausgeschaltet sieht es niemand, auch du nicht."
+        you_see: "Was du siehst"
+        streak:
+            label: "Serie"
+            help: "Auf deiner Statistikseite"
+        ranking:
+            label: "Rating und Skill"
+            help: "Deine Stufe und dein Platz in der MSP-Rating-Rangliste"
+            more: "Ausgeschaltet sind deine Skill-Stufe und dein Rating verborgen, und du verlässt die MSP-Rating-Rangliste. Deine Zeiten helfen weiterhin, die Schwierigkeit von Puzzles und die Rankings anderer Spieler zu berechnen."
+        experience_system:
+            label: "XP und Level"
+            help: "Dein Level und die XP-Rangliste"
+            more: "Ausgeschaltet verschwinden dein Level und deine XP von deinen Seiten und aus deinen E-Mails, und du verlässt die Ranglisten für XP und Erfolgspunkte. Im Hintergrund wird weitergezählt. Erfolge haben einen eigenen Schalter."
+        achievements:
+            label: "Erfolge"
+            help: "Auf deinem Profil und bei deinen Ergebnissen"
+            more: "Ausgeschaltet sieht niemand deine Erfolge, auch du nicht, und du verlässt die Erfolgspunkte-Rangliste. Im Hintergrund wird weitergezählt."
+        karma:
+            label: "Karma"
+            help: "Für deine Hilfe mit der Puzzle-Datenbank"
+            more: "Ausgeschaltet ist dein Karma auf deinem Profil verborgen, und du verlässt die Karma-Liste. Deine Beiträge zählen weiter."
+        time_predictions:
+            label: "Zeitvorhersagen"
+            help: "Unsere Schätzung deiner Zeit für ein Puzzle"
+            more: "Ausgeschaltet verschwinden Vorhersagen von Puzzle-Seiten und aus Zeit-Zusammenfassungen, und niemand sieht sie im Event-Studio. Gut, wenn du das Puzzeln einfach genießen willst, ohne eine Zahl im Nacken."
+        reactions:
+            label: "Applaus"
+            help: "Aus: für dich verborgen, ohne Benachrichtigungen. Andere sehen ihn weiterhin"
+        comments:
+            label: "Kommentare"
+            help: "Aus: für dich verborgen, ohne Benachrichtigungen. Andere können weiterhin schreiben"
+    security:
+        title: "Anmeldung und Sicherheit"
+        how: "So meldest du dich an"
+        email: "E-Mail"
+        confirmed: "Bestätigt"
+        not_confirmed: "Noch nicht bestätigt"
+        not_confirmed_help: "Öffne den Link, den wir an diese Adresse geschickt haben"
+        send_again: "Erneut senden"
+        password_help: "Ändere es mit deinem aktuellen"
+        add_password_help: "Dann kannst du dich auch mit deiner E-Mail anmelden"
+        one_tap: "Mit einem Fingertipp anmelden"
+        one_tap_footer: "Damit meldest du dich bei genau diesem Konto an, auch wenn dort eine andere E-Mail-Adresse hinterlegt ist."
+        only_way: "Deine einzige Anmeldemöglichkeit. Füge ein Passwort hinzu, bevor du die Verbindung trennst."
+        connect: "Verbinden"
+        access: "Wer Zugriff hat"
+        apps: "Verbundene Apps"
+        apps_lead: "Anwendungen, denen du Zugriff auf dein Konto gegeben hast. Widerrufen beendet ihn sofort."
+        no_apps: "Keine"
+    developers:
+        lead: "Mit Tokens können Skripte und Apps deine Daten lesen und Wettbewerbe verwalten, die du organisierst. Die meisten Puzzler brauchen das nie."
+        start: "Hier anfangen"
+        policy: "API-Nutzungsrichtlinie"
+        policy_text: "Lies sie und akzeptiere sie einmal. Danach kannst du Tokens erstellen und Zugang für deine Anwendung beantragen."
+        policy_button: "Richtlinie lesen"
+        tokens: "Zugriffstokens"
+        create_token: "Token erstellen"
+        create_token_help: "Gib ihm einen Namen, damit du weißt, was ihn nutzt. Der Token wird nur einmal angezeigt, bewahre ihn sicher auf."
+        create_token_button: "Erstellen"
+        token_footer: "Sende ihn bei jeder Anfrage mit:"
+        applications: "Deine Anwendungen"
+        status:
+            pending: "Wartet auf Freigabe"
+            approved: "Freigegeben"
+            rejected: "Abgelehnt"
+        request_help: "Für eine Anwendung, in der sich auch andere Puzzler anmelden"
+        usage_help: "Anfragen der letzten 30 Tage"
+        documentation: "Dokumentation"
+    delete:
+        title: "Konto löschen"
+        lead: "Damit werden dein Konto und alle Daten endgültig gelöscht. Es gibt kein Zurück."
+        export_title: "1. Daten exportieren (optional)"
+        export_text: "Falls du einmal zurückkommst, kannst du deine Zeiten mitbringen."
+        export_button: "Meine Daten exportieren"
+        confirm_title: "2. Per E-Mail bestätigen"
+        confirm_text: "Wir schicken einen Link an %email%, er gilt eine Stunde. Gelöscht wird erst, wenn du auf der geöffneten Seite bestätigst."
+        confirm_button: "Link per E-Mail senden"
+    profile:
+        add_photo: "Foto hinzufügen"
+        change_photo: "Foto ändern"
+        seen: "Das sehen alle"
+        seen_private: "Auf deinem Profil"
+        seen_private_help: "Dein Profil ist privat. Das sehen nur Leute, die du ausgewählt hast."
+        name: "Name oder Spitzname"
+        city: "Wo du wohnst"
+        find_me: "Du findest mich auf"
+        social_placeholder: "Name oder Link"
+        just_you: "Nur für dich"
+        timezone_help: "Zeigt Zeiten in deiner Ortszeit. Nur du siehst sie."
+        birth_year_help: "Freiwillig. Andere sehen vielleicht deine Altersgruppe, etwa 40–49, nie das Jahr."
+        not_saved: "Noch nicht gespeichert"
+        discard: "Verwerfen"
+        leave_title: "Ohne Speichern verlassen?"
+        leave_text: "Die Änderungen an deinem Profil sind noch nicht gespeichert."
+        keep_editing: "Weiter bearbeiten"
+        preview: "So sehen dich andere"
+    profile_link:
+        title: "Dein Profil-Link"
+        change: "Ändern"
+        help: "3 bis 8 Buchstaben und Zahlen. Dein alter Link funktioniert weiter, bis jemand anderes diesen Code nimmt."
+        saved: "Dein neuer Link funktioniert jetzt."
+        taken: "Dieser Code ist schon vergeben. Versuche einen anderen."

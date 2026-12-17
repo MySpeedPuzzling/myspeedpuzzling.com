@@ -27,9 +27,17 @@ readonly final class EditFeaturesOptionsHandler
     {
         $player = $this->playerRepository->get($message->playerId);
 
-        $player->changeStreakOptedOut($message->streakOptedOut);
-        $player->changeRankingOptedOut($message->rankingOptedOut);
-        $player->changeTimePredictionsOptedOut($message->timePredictionsOptedOut);
+        if ($message->streakOptedOut !== null) {
+            $player->changeStreakOptedOut($message->streakOptedOut);
+        }
+
+        if ($message->rankingOptedOut !== null) {
+            $player->changeRankingOptedOut($message->rankingOptedOut);
+        }
+
+        if ($message->timePredictionsOptedOut !== null) {
+            $player->changeTimePredictionsOptedOut($message->timePredictionsOptedOut);
+        }
 
         if ($message->experienceSystemOptedOut !== null) {
             $player->changeExperienceSystemOptedOut($message->experienceSystemOptedOut);

@@ -51,6 +51,6 @@ final class AcceptFairUsePolicyController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('flashes.fair_use_policy_accepted'));
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_developers');
     }
 }

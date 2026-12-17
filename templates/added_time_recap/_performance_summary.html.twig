@@ -6,7 +6,7 @@
     {% if prediction_hidden ?? false %}
     {% elseif player.timePredictionsOptedOut %}
         {% embed 'added_time_recap/_prediction_quiet.html.twig' with {testid: 'recap-prediction-opted-out'} only %}{% block text %}
-            {{- 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }} <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            {{- 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }} <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         {%- endblock %}{% endembed %}
     {% elseif prediction_card is defined and prediction_card is not null %}
         {{ include('added_time_recap/_prediction_card.html.twig', {card: prediction_card}) }}

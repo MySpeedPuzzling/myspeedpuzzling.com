@@ -327,7 +327,7 @@ shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked 
   after that, are decisions. **No photo, no row**: the row goes when the last photo goes (the form, a moderator's
   removal), and a duplicate merge that hands a copy's cover to the kept result hands over the copy's decision too
   (`KeepDuplicateCopyHandler::takeOverShowToOthers()` - a copy without a row leaves the kept one without a row).
-- **Edit profile** card "Photos of your results" (`#result-photos`): "Show new photos to others" (`ChangeResultPhotosDefault`,
+- **Settings → Privacy** (until 2026-12-17 Edit profile), "Photos of your results" (`#result-photos`): "Show new photos to others" (`ChangeResultPhotosDefault`,
   `ResultPhotosDefaultController`; the switch submits itself - Turbo gets a toast and the page stays where it is, without
   the script a Save button and a redirect) and, while any result of theirs has photos without a row, "Show all N older
   photos to others" (`GetOlderPrivateResultPhotos::countFor()` = cover + photos 2-5 of those results;

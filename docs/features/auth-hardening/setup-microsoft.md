@@ -181,9 +181,9 @@ production smoke test (items 1, 2, 4, 5) right after the deploy.
 1. **Button:** `/login` and `/register` in a private window → white "Continue with Microsoft" button with the
    four-colour squares and the small "Outlook.com, Hotmail, Live or Xbox account" line; order Google, Microsoft,
    Apple, Facebook (on `/register` after "Continue with email").
-2. **Connect from settings:** Edit profile → **Connected sign-in methods** → **Continue with Microsoft** → Microsoft
+2. **Connect from settings:** Settings → Sign-in and security → Microsoft **Connect** → Microsoft
    account picker → consent screen (shows "MySpeedPuzzling", *unverified*, and the requested permissions) → **Accept**
-   → back on edit profile with "Connected!".
+   → back on the same page with "Connected!".
 3. **Security notice e-mail** "Microsoft sign-in was connected to your MySpeedPuzzling account".
 4. **Sign in with Microsoft:** sign out → `/login` → Continue with Microsoft → pick the same account → signed in.
 5. **Recent activity** (`/en/account/recent-activity`): "Sign-in method connected" + "Signed in with a connected

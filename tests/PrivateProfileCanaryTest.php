@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
@@ -3297,5 +3298,49 @@ final class PrivateProfileCanaryTest extends WebTestCase
         EventCollectionSeeding::going($connection, $event, self::OWNER);
         $browser->getCookieJar()->clear();
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $urls[1]), 'The list of participants names her already');
+    }
+
+    /**
+     * Who is who in the live video of an online round (docs/features/online-competitions/venue-parts.md §0, §1): she is
+     * in it by the name the organiser typed, as in the official results - without her id, code, picture or name of the
+     * profile. Only a holder of a personal link whom she allowed gets the picture; the public watch page never.
+     */
+    public function testThePeopleOfAnOnlineRoundCarryNothingOfHerProfileButForTheFriend(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE online_round SET video_enabled = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        // The fixture's holder of the link blocked her - that would leave her out (BlocklistCanaryTest)
+        $database->executeStatement('DELETE FROM user_block');
+        $database->executeStatement("UPDATE player SET avatar = 'avatars/private-canary.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new InviteToStudio(
+            OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+            PlayerFixture::PLAYER_ADMIN,
+        ));
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $link = '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people';
+        $watch = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch/people';
+        // The fixture's holder of the link, PLAYER_REGULAR, is nobody she allowed
+        $strangers = $this->get($browser, $link);
+        // The watch page reveals nobody, whoever is signed in
+        $asGuest = $this->get($browser, $watch);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $asFriend = $this->get($browser, $watch);
+
+        foreach (['link' => $strangers, 'watch, a guest' => $asGuest, 'watch, the friend' => $asFriend] as $read => $content) {
+            self::assertStringContainsString('Arthur Anonymous', $content, "$read: she is not in it - no canary.");
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $read);
+            self::assertStringNotContainsStringIgnoringCase(self::OWNER, $content, $read);
+            self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $read);
+            self::assertStringNotContainsString('private-canary', $content, $read);
+        }
+
+        $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::FRIEND, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertStringContainsString('private-canary', $this->get($browser, $link), 'Her friend does not get the picture - no canary.');
     }
 }

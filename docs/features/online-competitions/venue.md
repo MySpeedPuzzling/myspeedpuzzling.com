@@ -299,7 +299,7 @@ RealtimeKit lists in the meeting is deleted (`LiveVideoNamesRemoval`), then the 
   Hidden viewers of the watch page stay (called "Viewer", a random id, possibly thousands).
 - **The event has ended** = its last day and the planned end of its last round, as they stand today - never the day in the
   room's name. An event moved or going on for weeks keeps everybody; a studio also waits for its own round, wherever it
-  moved. A room made less than a day ago and a room with somebody connected wait (a deletion throws people out).
+  moved. With neither a date nor a round the day the room was made counts. A room made less than a day ago and a room with somebody connected wait (a deletion throws people out).
 - **A failure** leaves the room for the next day; one warning per run, with the number of rooms. No answer, a refused
   token or too many requests (Cloudflare: 1,200 calls in 5 minutes for everything together) end the run; a run stops
   after 600 participants.
@@ -451,6 +451,9 @@ switches the venue on**, with all of this true:
 - [ ] **Cloudflare's data processing agreement in place** for the account - checked by Jan.
 - [ ] **Cron** on lily: `myspeedpuzzling:prune-live-video-names` daily; `prune-online-media` knows the new kinds (pictures 7
       days, of a solve in advance from the end of the round; videos 30 days); messages, the hosts' log and slides 30 days.
+- [ ] **Deleting an account** deletes the player's messages, tables' seats and reports with it (venue-parts.md "For every
+      part"): the policy names only entries and the evidence photos as what stays (16). If a branch keeps them for their
+      30 days, 16 and "How to delete your data" must say so.
 - [ ] **Each part below is live, or its sentences go out again** (all six languages):
 
 | Sentences | Branch |

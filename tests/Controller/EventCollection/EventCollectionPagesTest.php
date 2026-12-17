@@ -51,7 +51,18 @@ final class EventCollectionPagesTest extends WebTestCase
         self::assertStringContainsString('Add the first puzzle you will bring', $section->text());
         self::assertCount(1, $section->filter('a[href*="/add"]'));
         self::assertCount(0, $section->filter('a[href*="event_collection="]'), 'Nothing to pick from yet');
-        self::assertStringNotContainsString('public', (string) $browser->getResponse()->headers->get('Cache-Control'));
+
+        // Every page that showed a list only some people may see stays out of shared caches
+        EventCollectionSeeding::entry($this->connection(), $collectionId, self::SELLER, PuzzleFixture::PUZZLE_500_01);
+
+        foreach ([self::EVENT_PAGE, '/en/event-puzzles/' . $collectionId, '/en/event-puzzles/' . $collectionId . '/add', '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234'] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
+            self::assertStringContainsString('no-store', $cacheControl, $page);
+            self::assertStringContainsString('private', $cacheControl, $page);
+            self::assertStringNotContainsString('public', $cacheControl, $page);
+        }
     }
 
     public function testTheWholeListWithEverybodyWhoBringsAPuzzleAndTheOfferHere(): void

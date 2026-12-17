@@ -1712,6 +1712,7 @@ export default class extends Controller {
                 report: resultReport(this.shownFinish(), this.progress),
                 settled: this.isSettled(),
                 serverNowMs: serverNow,
+                decided: personDecision(this.state) !== null,
             }),
         });
         // A hall that reports its pieces at once asks spread over two seconds
@@ -2891,7 +2892,8 @@ export default class extends Controller {
         this.setShown('finishSavedPictures', caption === 'saved' && pictures);
         this.setShown('finishWaiting', caption === 'waiting' && !forPictures);
         this.setShown('finishWaitingPictures', caption === 'waiting' && forPictures);
-        this.setShown('finishTitleTap', caption !== 'recorded');
+        // "Finish recorded" over a time only - a person's pieces or "did not start" say what they are under it
+        this.setShown('finishTitleTap', caption !== 'recorded' && !(decided && seconds === null));
         this.setShown('finishTitleRecorded', caption === 'recorded');
         const after = finishCaption(result);
         this.setShown('afterVerifying', after === 'verifying');

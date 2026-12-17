@@ -12,6 +12,8 @@ import {
     CONFIRM_FIRST_MS,
     CONFIRM_LONG_MS,
     confirmationPollMs,
+    DECISION_POLL_MS,
+    DECISION_WATCH_MS,
     HOST_POLL_MS,
     ownTapMoment,
     resultSettled,
@@ -654,10 +656,16 @@ scenario('an automatic camera round: the page asks whether its finish was confir
     assert.equal(ask({ serverNowMs: 970_000 }), CONFIRM_FIRST_MS - 20_000);
     assert.equal(ask({ serverNowMs: 950_000 + CONFIRM_FIRST_MS }), CONFIRM_POLL_MS);
     assert.equal(ask({ serverNowMs: 950_000 + CONFIRM_LONG_MS }), HOST_POLL_MS);
-    assert.equal(ask({ settled: true }), null);
+    assert.equal(ask({ settled: true }), DECISION_POLL_MS, 'recorded: now and then, whether a person changed it');
+    assert.equal(ask({ settled: true, serverNowMs: 950_000 + DECISION_WATCH_MS }), null, 'not for ever');
     assert.equal(ask({ report: null }), null);
     assert.equal(ask({ state: heardOf({ camera: 'none' }) }), CONFIRM_FIRST_MS, 'the simple timer too');
-    assert.equal(ask({ state: { ...state, round: { settings: { camera: 'required' } } } }), null, 'a person confirms');
+    const reviewed = { ...state, round: { settings: { camera: 'required' } } };
+    assert.equal(ask({ state: reviewed }), DECISION_POLL_MS, 'a person confirms: the page learns it without a reload');
+    assert.equal(ask({ state: reviewed, decided: true }), null, 'decided: nothing more to ask');
+    assert.equal(ask({ decided: true }), null);
+    assert.equal(ask({ state: reviewed, serverNowMs: 950_000 + DECISION_WATCH_MS - 1 }), DECISION_POLL_MS);
+    assert.equal(ask({ state: reviewed, serverNowMs: 950_000 + DECISION_WATCH_MS }), null);
 
     const poll = (more) => pairingPollMs({ pairing: null, serverNowMs: 0, paired: false, running: true, waitsForCamera: false, ...more });
     assert.equal(poll({ confirmIn: CONFIRM_POLL_MS }), CONFIRM_POLL_MS);

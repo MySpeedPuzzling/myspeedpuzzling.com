@@ -460,7 +460,7 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the state says confirmed - or `entry.decided`, a result typed past the review -, "waits for the organiser" as soon as that
   is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
   minutes every 30 s (`confirmationPollMs()`).
-- **A result a person decided is final on the puzzler's page** (Jan's decision, 2026-12-17): the state carries
+- **A result a person decided is final on the puzzler's page** (decided 2026-12-17): the state carries
   `entry.decidedByPerson` = the official result (`{seconds}` / `{piecesPlaced}` / `{didNotStart}`) whenever
   `decidedByPerson()` says so - in a round the organiser reviews too. The page reads it, never a rule of its own
   (`personDecision()`): the finished screen (or the end screen) shows that time with "The organiser confirmed your time"
@@ -469,9 +469,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   up; a page still on the Finished button switches to that screen. The texts take the places of the captions they
   replace, so nothing above them moves when the decision comes in. A tap that still arrives (an offline phone) is
   recorded as it is (the review sees it as a later tap) and changes nothing; the let-go device's page then says "records
-  nothing any more", never "saved". The page learns of it with its next state: the confirmation polls of an automatic
-  round, the 30 s poll of a result waiting for the organiser, a push or a reload - a round the organiser reviews has no
-  poll of its own after the finish (unchanged).
+  nothing any more", never "saved". Nothing pushes a person's decision to a phone, so the page asks for it: after the
+  confirmation polls of an automatic round (and once it was recorded by itself), and in a round the organiser reviews,
+  every 60 s (`DECISION_POLL_MS`) for two hours after the finish or the pieces (`DECISION_WATCH_MS`,
+  `confirmationPollMs()`), until a person decided; a result waiting for the organiser keeps its 30 s poll.
 - **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
   page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
   `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and

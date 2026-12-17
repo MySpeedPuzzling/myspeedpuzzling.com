@@ -221,7 +221,10 @@ readonly final class RecordOnlineEntryEventsHandler
                 // person does ("Use this device instead", `takeover`)
                 $letGo = $input->paired() && !$input->takesOver() && $pairs->partnersOf($message->deviceId) === [];
 
-                if (($letGo && $onlineEntry->activeDeviceId !== null) === false && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
+                // ... from another device that holds it - its own ready (a newer clock) and an entry nobody holds go on as before
+                $keptFromIt = $letGo && $onlineEntry->activeDeviceId !== null && $onlineEntry->activeDeviceId !== $message->deviceId;
+
+                if (!$keptFromIt && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
                     $activeDeviceChanged = true;
                 }
 

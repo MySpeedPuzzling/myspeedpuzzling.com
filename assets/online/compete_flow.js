@@ -714,6 +714,10 @@ export const PARTNER_POLL_MS = 5000;
 export const CONFIRM_FIRST_MS = 32000;
 export const CONFIRM_POLL_MS = 5000;
 export const CONFIRM_LONG_MS = 120000;
+// Nothing tells a phone that a person decided its result (the review, the results desk, qualified, published - no push):
+// while one may still come, the page asks this often (personDecision()), for this long after its finish or pieces
+export const DECISION_POLL_MS = 60000;
+export const DECISION_WATCH_MS = 2 * 60 * 60 * 1000;
 // While the pairing code is on screen, the page looks this often whether the other device came
 export const PAIRING_POLL_MS = 3000;
 
@@ -1083,21 +1087,28 @@ export function resultSettled(state, taps) {
 }
 
 /**
- * In how long the page asks whether the result was recorded - null: nothing to ask (no result, a round the organiser
- * confirms, settled, waiting for the organiser: that has its own poll).
+ * In how long the page asks whether the result was recorded - null: nothing to ask (no result, a person decided it,
+ * waiting for the organiser: that has its own poll). Once recorded by itself, and in a round the organiser confirms, it
+ * still asks now and then whether a person decided it (DECISION_POLL_MS, for DECISION_WATCH_MS), so the page shows
+ * their result as final without a reload.
  *
  * @param {object} input
  * @param {object} input.state
  * @param {{momentMs: number}|null} input.report   resultReport()
  * @param {boolean} input.settled   resultSettled()
  * @param {number} input.serverNowMs
+ * @param {boolean} [input.decided]   personDecision() !== null
  */
-export function confirmationPollMs({ state, report, settled, serverNowMs }) {
-    if (!autoConfirmOf(state) || report === null || settled) {
+export function confirmationPollMs({ state, report, settled, serverNowMs, decided = false }) {
+    if (report === null || decided) {
         return null;
     }
 
     const age = serverNowMs - report.momentMs;
+
+    if (!autoConfirmOf(state) || settled) {
+        return age < DECISION_WATCH_MS ? DECISION_POLL_MS : null;
+    }
 
     if (age < CONFIRM_FIRST_MS) {
         return CONFIRM_FIRST_MS - age;

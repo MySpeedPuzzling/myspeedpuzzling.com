@@ -1,70 +1,65 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'competition.participants.import.preview.title'|trans }} - {{ competition.name }}{% endblock %}
+{#
+    What importing a participants file would do, line by line, before anything is saved
+    (docs/features/competitions-management/participant-import-preview.md): the file, its columns, the mode, the plan, and
+    one button that says how many people it adds and changes.
+#}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'participants' %}
+{% set participants_url = path('participants_sheet', {competitionId: competition_id}) %}
+{% set prefix = 'competition.participants.import.preview.' %}
+{% set crumbs = [{label: 'event_manage.tabs.participants'|trans, url: participants_url}] %}
+{% set page_title = (prefix ~ 'title')|trans %}
+{% set compact = true %}
 
-{% block content %}
-    {% set participants_url = path('participants_sheet', {competitionId: competition.id}) %}
-    {% set prefix = 'competition.participants.import.preview.' %}
-
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'participants_sheet.title'|trans, url: participants_url},
-        {label: (prefix ~ 'title')|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: participants_url, fallbackTitle: 'participants_sheet.title'|trans}) }}
-
-    <div class="pb-4">
-        <h1 class="h2">{{ competition.name }}</h1>
-        <h2 class="h4 mt-3">{{ (prefix ~ 'title')|trans }}</h2>
+{% block event_content %}
+    <div class="import-page">
+        <h2 class="mng-section-title">{{ page_title }}</h2>
 
         {% if preview is null %}
             <div class="alert alert-info mt-3">
                 <p class="mb-2">{{ (prefix ~ 'already_imported')|trans }}</p>
-                <a href="{{ participants_url }}" class="btn btn-primary btn-sm">
-                    <i class="ci-arrow-left me-1"></i>{{ (prefix ~ 'back_to_participants')|trans }}
-                </a>
+                <a href="{{ participants_url }}" class="btn btn-primary">{{ (prefix ~ 'back_to_participants')|trans }}</a>
             </div>
         {% else %}
             {% set csrf = csrf_token(csrf_token_id) %}
             {% set preview_url = path('participant_import_preview', {competitionId: competition.id, token: stashed.token}) %}
 
-            <p class="text-muted">{{ (prefix ~ 'intro')|trans }}</p>
+            <p class="mng-card-sub mb-3">{{ (prefix ~ 'intro')|trans }}</p>
 
             <turbo-frame id="participant-import-preview" data-turbo-action="advance">
                 {# File + start over #}
-                <div class="card shadow-sm mb-3">
-                    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="mng-card mng-card--list import-file">
+                    <div class="import-file-head">
                         <div class="text-break">
-                            <i class="bi bi-file-earmark-spreadsheet me-1"></i>
+                            <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>
                             <strong>{{ stashed.fileName }}</strong>
                             <span class="text-muted small ms-1">{{ (prefix ~ 'uploaded_at')|trans({'%date%': stashed.storedAt|format_datetime('medium', 'short')}) }}</span>
                         </div>
                         <form method="post" action="{{ path('participant_import_discard', {competitionId: competition.id, token: stashed.token}) }}" data-turbo-frame="_top" onsubmit="return confirm('{{ (prefix ~ 'start_over_confirm')|trans|e('js') }}')">
                             <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                <i class="bi bi-arrow-counterclockwise me-1"></i>{{ (prefix ~ 'start_over')|trans }}
+                            <button type="submit" class="btn btn-outline-secondary">{{ (prefix ~ 'start_over')|trans }}
                             </button>
                         </form>
                     </div>
 
                     {# A ticketing roster: the files joined on the order number and what the join noticed (docs/features/leagues/roster-import.md) #}
                     {% if preview.roster is not null %}
-                        <div class="card-footer bg-transparent">
+                        <div class="import-file-part">
                             {{ include('league_roster/_files.html.twig', {roster: preview.roster, captain_only: preview.roster.captainOnlyTeams}) }}
                         </div>
                     {% endif %}
 
                     {% if preview.sheets|length > 1 %}
-                        <div class="card-footer bg-transparent">
+                        <div class="import-file-part">
                             <div class="small fw-semibold mb-1">{{ (prefix ~ 'sheet')|trans }}</div>
                             <nav class="nav nav-pills flex-wrap gap-1" aria-label="{{ (prefix ~ 'sheet')|trans }}">
                                 {% for sheet_info in preview.sheets %}
                                     {# A sheet link drops the mapping - it belongs to the current sheet's columns #}
                                     <a href="{{ path('participant_import_preview', {competitionId: competition.id, token: stashed.token}|merge(preview.sheetQuery(sheet_info.index))) }}"
-                                       class="nav-link py-1 px-2 small {{ sheet_info.index == preview.sheetIndex ? 'active' : 'border' }}"
+                                       class="nav-link {{ sheet_info.index == preview.sheetIndex ? 'active' : 'border' }}"
                                        {% if sheet_info.index == preview.sheetIndex %}aria-current="page"{% endif %}>
                                         {{ sheet_info.name is empty ? (prefix ~ 'sheet_unnamed')|trans({'%number%': sheet_info.index + 1}) : sheet_info.name }}
                                         {% if sheet_info.hidden %}<span class="fst-italic">{{ (prefix ~ 'sheet_hidden')|trans }}</span>{% endif %}
@@ -86,8 +81,8 @@
                         {% set detected = stashed.detectedOptions %}
                         <div class="row g-2 mb-3" style="max-width: 36rem;">
                             <div class="col-sm-6">
-                                <label for="participant-import-encoding" class="form-label small fw-semibold mb-1">{{ (prefix ~ 'encoding')|trans }}</label>
-                                <select id="participant-import-encoding" name="encoding" class="form-select form-select-sm" onchange="this.form.requestSubmit()">
+                                <label for="participant-import-encoding" class="form-label mb-1">{{ (prefix ~ 'encoding')|trans }}</label>
+                                <select id="participant-import-encoding" name="encoding" class="form-select" onchange="this.form.requestSubmit()">
                                     {% for encoding in encodings %}
                                         <option value="{{ encoding }}" {{ encoding == preview.options.encoding ? 'selected' }}>
                                             {%- if encoding == 'auto' -%}
@@ -100,8 +95,8 @@
                                 </select>
                             </div>
                             <div class="col-sm-6">
-                                <label for="participant-import-separator" class="form-label small fw-semibold mb-1">{{ (prefix ~ 'separator')|trans }}</label>
-                                <select id="participant-import-separator" name="separator" class="form-select form-select-sm" onchange="this.form.requestSubmit()">
+                                <label for="participant-import-separator" class="form-label mb-1">{{ (prefix ~ 'separator')|trans }}</label>
+                                <select id="participant-import-separator" name="separator" class="form-select" onchange="this.form.requestSubmit()">
                                     <option value="auto" {{ preview.options.separator == 'auto' ? 'selected' }}>
                                         {{- detected is not null and detected.separator != 'auto' ? (prefix ~ 'automatic_detected')|trans({'%value%': (prefix ~ 'separator_' ~ detected.separator)|trans}) : (prefix ~ 'automatic')|trans -}}
                                     </option>
@@ -124,8 +119,9 @@
                         <input type="hidden" name="mode" value="{{ preview.mode.value }}">
                     {% else %}
                         {# Columns #}
-                        <h3 class="h5 mt-2">{{ (prefix ~ 'columns_title')|trans }}</h3>
-                        <p class="small text-muted mb-2">{{ (prefix ~ 'columns_intro')|trans }}</p>
+                        <section class="mng-card import-part">
+                        <h3 class="mng-card-title">{{ (prefix ~ 'columns_title')|trans }}</h3>
+                        <p class="mng-card-sub mb-2">{{ (prefix ~ 'columns_intro')|trans }}</p>
 
                         {% if preview.mappingErrors is not empty %}
                             <div class="alert alert-danger py-2" role="alert">
@@ -148,12 +144,12 @@
                         {% set duplicate_columns = preview.duplicateColumns %}
                         {# position-relative: the visually hidden labels stay inside the scroller (no page overflow on a phone) #}
                         <div class="table-responsive position-relative mb-3">
-                            <table class="table table-sm align-middle mb-0" id="participant-import-columns">
+                            <table class="table align-middle mb-0 import-table import-table--stacked" id="participant-import-columns">
                                 <thead>
                                     <tr>
                                         <th scope="col">{{ (prefix ~ 'column')|trans }}</th>
                                         <th scope="col">{{ (prefix ~ 'samples')|trans }}</th>
-                                        <th scope="col" style="min-width: 14rem;">{{ (prefix ~ 'imported_as')|trans }}</th>
+                                        <th scope="col">{{ (prefix ~ 'imported_as')|trans }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -167,7 +163,7 @@
                                                     <strong>{{ header }}</strong>
                                                 {% endif %}
                                                 {% if value == 'ignore' and header is not empty %}
-                                                    <span class="badge bg-light text-muted border ms-1">{{ (prefix ~ 'not_imported')|trans }}</span>
+                                                    <span class="mng-pill ms-1">{{ (prefix ~ 'not_imported')|trans }}</span>
                                                 {% endif %}
                                             </td>
                                             <td class="small text-break">
@@ -177,7 +173,7 @@
                                             </td>
                                             <td>
                                                 <label class="visually-hidden" for="participant-import-map-{{ index }}">{{ (prefix ~ 'imported_as')|trans }}: {{ header }}</label>
-                                                <select id="participant-import-map-{{ index }}" name="map[{{ index }}]" class="form-select form-select-sm {{ index in duplicate_columns ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                <select id="participant-import-map-{{ index }}" name="map[{{ index }}]" class="form-select {{ index in duplicate_columns ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
                                                     <option value="ignore" {{ value == 'ignore' ? 'selected' }}>{{ 'competition.participants.import.mapping.ignore'|trans }}</option>
                                                     {% for field in fields %}
                                                         <option value="{{ field.value }}" {{ value == field.value ? 'selected' }}>{{ ('competition.participants.import.field.' ~ field.value)|trans }}</option>
@@ -202,17 +198,20 @@
                             </table>
                         </div>
 
+                        </section>
+
                         {# Team rows: which round each ticket type means (participant-import-preview.md "As built: team rows") #}
                         {% set ticket_types = preview.ticketTypes %}
                         {% if ticket_types is not empty %}
-                            <h3 class="h5 mt-4">{{ 'team_tickets.preview.tickets_title'|trans }}</h3>
-                            <p class="small text-muted mb-2">{{ 'team_tickets.preview.tickets_intro'|trans }}</p>
+                            <section class="mng-card import-part">
+                            <h3 class="mng-card-title">{{ 'team_tickets.preview.tickets_title'|trans }}</h3>
+                            <p class="mng-card-sub mb-2">{{ 'team_tickets.preview.tickets_intro'|trans }}</p>
                             <div class="table-responsive position-relative mb-3">
-                                <table class="table table-sm align-middle mb-0" id="participant-import-tickets">
+                                <table class="table align-middle mb-0 import-table import-table--stacked" id="participant-import-tickets">
                                     <thead>
                                         <tr>
                                             <th scope="col">{{ 'team_tickets.preview.ticket_type'|trans }}</th>
-                                            <th scope="col" style="min-width: 14rem;">{{ 'team_tickets.preview.imported_into'|trans }}</th>
+                                            <th scope="col">{{ 'team_tickets.preview.imported_into'|trans }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -240,7 +239,7 @@
                                                         </fieldset>
                                                         {% if preview.divisions is not empty %}
                                                             <label class="small mt-1 mb-0" for="participant-import-ticket-division-{{ ticket.key }}">{{ 'league_roster.event.division'|trans }}</label>
-                                                            <select id="participant-import-ticket-division-{{ ticket.key }}" name="ticketDivisions[{{ ticket.key }}]" class="form-select form-select-sm" onchange="this.form.requestSubmit()">
+                                                            <select id="participant-import-ticket-division-{{ ticket.key }}" name="ticketDivisions[{{ ticket.key }}]" class="form-select" onchange="this.form.requestSubmit()">
                                                                 <option value="">{{ 'league_roster.event.no_division'|trans }}</option>
                                                                 {% for division in preview.divisions %}
                                                                     <option value="{{ division.id }}" {{ ticket.division == division.id ? 'selected' }}>{{ division.name }}</option>
@@ -249,7 +248,7 @@
                                                         {% endif %}
                                                     {% else %}
                                                     <label class="visually-hidden" for="participant-import-ticket-{{ ticket.key }}">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</label>
-                                                    <select id="participant-import-ticket-{{ ticket.key }}" name="tickets[{{ ticket.key }}]" class="form-select form-select-sm {{ ticket.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                    <select id="participant-import-ticket-{{ ticket.key }}" name="tickets[{{ ticket.key }}]" class="form-select {{ ticket.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
                                                         <option value="" {{ ticket.choice is null ? 'selected' }}>{{ 'team_tickets.preview.choose_round'|trans }}</option>
                                                         {% for round in preview.rounds %}
                                                             <option value="{{ round.id }}" {{ ticket.choice == round.id ? 'selected' }}>{{ round.name }}</option>
@@ -266,15 +265,17 @@
                                     </tbody>
                                 </table>
                             </div>
+                            </section>
                         {% endif %}
 
                         {# Mode #}
-                        <h3 class="h5 mt-4">{{ (prefix ~ 'mode_title')|trans }}</h3>
+                        <section class="mng-card import-part">
+                        <h3 class="mng-card-title">{{ (prefix ~ 'mode_title')|trans }}</h3>
                         {% set sync_blockers = plan is not null ? plan.syncBlockers : [] %}
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
-                                <label class="card h-100 {{ preview.mode.value == 'update' ? 'border-primary' }}" for="participant-import-mode-update">
-                                    <span class="card-body">
+                                <label class="import-mode{{ preview.mode.value == 'update' ? ' is-chosen' }}" for="participant-import-mode-update">
+                                    <span>
                                         <span class="form-check mb-1">
                                             <input class="form-check-input" type="radio" name="mode" value="update" id="participant-import-mode-update" {{ preview.mode.value == 'update' ? 'checked' }} onchange="this.form.requestSubmit()">
                                             <span class="form-check-label fw-semibold">{{ (prefix ~ 'mode_update')|trans }}</span>
@@ -284,8 +285,8 @@
                                 </label>
                             </div>
                             <div class="col-md-6">
-                                <label class="card h-100 {{ preview.mode.value == 'sync' ? 'border-danger' }}" for="participant-import-mode-sync">
-                                    <span class="card-body">
+                                <label class="import-mode{{ preview.mode.value == 'sync' ? ' is-chosen import-mode--sync' }}" for="participant-import-mode-sync">
+                                    <span>
                                         <span class="form-check mb-1">
                                             <input class="form-check-input" type="radio" name="mode" value="sync" id="participant-import-mode-sync" {{ preview.mode.value == 'sync' ? 'checked' }} {{ sync_blockers is not empty ? 'disabled' }} onchange="this.form.requestSubmit()">
                                             <span class="form-check-label fw-semibold">{{ (prefix ~ 'mode_sync')|trans }}</span>
@@ -312,11 +313,10 @@
                                 </label>
                             </div>
                         </div>
+                        </section>
                     {% endif %}
 
-                    <button type="submit" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-arrow-repeat me-1"></i>{{ (prefix ~ 'update_preview')|trans }}
-                    </button>
+                    <button type="submit" class="btn btn-outline-secondary">{{ (prefix ~ 'update_preview')|trans }}</button>
                 </form>
 
                 {% if plan is not null %}

@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Services\DataImport\ImportResultQuestions;
 use SpeedPuzzling\Web\Services\DataImport\ImportNeverTwice;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
+use SpeedPuzzling\Web\Services\AwaitedPuzzles;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultOutcome;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
@@ -81,6 +82,7 @@ readonly final class UnlistedPairer
         private GetImportPuzzleCandidates $candidates,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private CollectionItemRepository $collectionItemRepository,
+        private AwaitedPuzzles $awaitedPuzzles,
         private WishListItemRepository $wishListItemRepository,
         private PuzzleSolvingTimeRepository $solvingTimeRepository,
         private PuzzleRedirectRepository $puzzleRedirectRepository,
@@ -447,7 +449,7 @@ readonly final class UnlistedPairer
             $item->changeCopies($ownership->copies);
         }
 
-        // As ImportRowAdder: the event's one reaction removes a wish list item behind Undo's back, so it is taken off
+        // As ImportRowAdder: the event's first reaction removes a wish list item behind Undo's back, so it is taken off
         // and the player's setting is honoured here, where it is written down
         foreach ($item->popEvents() as $event) {
             if ($event instanceof PuzzleAddedToCollection === false) {
@@ -456,11 +458,12 @@ readonly final class UnlistedPairer
         }
 
         $this->collectionItemRepository->save($item);
-        $made = null;
+        $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
+        $made = $arrived === [] ? null : ['awaitedItemsGotten' => $arrived];
         $wish = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString());
 
         if ($wish !== null) {
-            $made = ['removedWishListItems' => [self::removedWish($wish->id->toString(), $puzzle->id->toString(), $wish->addedAt)]];
+            $made['removedWishListItems'] = [self::removedWish($wish->id->toString(), $puzzle->id->toString(), $wish->addedAt)];
             $this->wishListItemRepository->delete($wish);
         }
 
@@ -490,6 +493,7 @@ readonly final class UnlistedPairer
                     }
 
                     $this->collectionItemRepository->delete($item);
+                    $this->awaitedPuzzles->tookBack($ownership->made['awaitedItemsGotten'] ?? null, $player->id->toString());
                 }
             }
 

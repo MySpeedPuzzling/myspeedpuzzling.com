@@ -10,6 +10,9 @@ use SpeedPuzzling\Web\Query\GetEventsViewerData;
 use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
+use SpeedPuzzling\Web\Results\EventRound;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
+use SpeedPuzzling\Web\Services\EventRounds;
 use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OrganizerBadge;
@@ -34,6 +37,7 @@ final class OrganizedEventsController extends AbstractController
         readonly private ViewerOrganizing $viewerOrganizing,
         readonly private GetOrganizedEvents $getOrganizedEvents,
         readonly private GetEventDeletionFacts $getEventDeletionFacts,
+        readonly private EventRounds $eventRounds,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -62,6 +66,8 @@ final class OrganizedEventsController extends AbstractController
             $ownOrganizationIds,
         );
 
+        // Whoever organises an event too finds it in their own lists
+        $refereedIds = array_values(array_diff($viewer->refereedCompetitionIds, array_map(strval(...), array_keys($viewer->organizedCompetitions))));
         $organizations = [];
         /** @var array<string, list<OrganizedEvent>> $underOrganization */
         $underOrganization = [];
@@ -93,12 +99,33 @@ final class OrganizedEventsController extends AbstractController
         return $this->render('events/organized.html.twig', [
             'groups' => $groups,
             'items' => self::sorted($rest, $today),
+            'refereed' => $this->refereed($refereedIds, $today),
             'total' => count($groups) + count($rest),
             'has_leagues' => $viewer->organizesLeagues,
             'today' => $today,
             // What Delete in an event's ⋯ menu names
             'deletions' => $this->getEventDeletionFacts->ofEvents($viewer->organizedCompetitionIds()),
         ]);
+    }
+
+    /**
+     * The events the viewer only enters times at, each with its rounds of today - `main` is the one of them to enter now.
+     *
+     * @param list<string> $competitionIds
+     *
+     * @return list<array{event: OrganizedEvent, rounds: list<EventRound>, main: null|string}>
+     */
+    private function refereed(array $competitionIds, DateTimeImmutable $today): array
+    {
+        $refereed = [];
+
+        foreach ($competitionIds === [] ? [] : self::sorted($this->getOrganizedEvents->byIds($competitionIds, [], []), $today) as $event) {
+            $rounds = $event->badge($today) === OrganizerBadge::Live ? array_values(array_filter($this->eventRounds->of($event->id), static fn (EventRound $round): bool => $round->today)) : [];
+            $main = LeagueNightsNow::of($rounds)->main;
+            $refereed[] = ['event' => $event, 'rounds' => $rounds, 'main' => $main instanceof EventRound ? $main->round->id : null];
+        }
+
+        return $refereed;
     }
 
     /**

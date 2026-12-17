@@ -8,7 +8,9 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 
 readonly final class GetPlayerCollectionsWithCounts
 {
@@ -82,20 +84,24 @@ SQL;
      */
     private function fetch(string $playerId, string $visibilityCondition, array $parameters): array
     {
+        // The number on the card is what the collection's page lists - never the finished ones (OpenCollectionItem)
+        $open = OpenCollectionItem::condition('ci');
+
         $query = <<<SQL
 SELECT 
     c.id, 
     c.name, 
     c.description, 
     c.visibility, 
+    c.type,
     c.created_at,
     COALESCE(ci_counts.item_count, 0) as item_count
 FROM collection c
 LEFT JOIN (
-    SELECT collection_id, COUNT(*) as item_count
-    FROM collection_item
-    WHERE player_id = :playerId
-    GROUP BY collection_id
+    SELECT ci.collection_id, COUNT(*) as item_count
+    FROM collection_item ci
+    WHERE ci.player_id = :playerId AND {$open}
+    GROUP BY ci.collection_id
 ) ci_counts ON c.id = ci_counts.collection_id
 WHERE c.player_id = :playerId {$visibilityCondition}
 ORDER BY c.created_at DESC
@@ -117,6 +123,7 @@ SQL;
              *     name: string,
              *     description: string|null,
              *     visibility: string,
+             *     type: string,
              *     created_at: string,
              *     item_count: int,
              * } $row
@@ -130,6 +137,7 @@ SQL;
                 createdAt: new DateTimeImmutable($row['created_at']),
                 itemCount: $row['item_count'],
                 isSystemCollection: false,
+                type: CollectionType::from($row['type']),
             );
         }
 

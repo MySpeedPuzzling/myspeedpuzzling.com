@@ -14,16 +14,19 @@ use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Ramsey\Uuid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class SystemCollectionDetailController extends AbstractController
@@ -40,6 +43,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
+        readonly private EventCollectionAccess $eventCollectionAccess,
     ) {
     }
 
@@ -57,7 +61,7 @@ final class SystemCollectionDetailController extends AbstractController
         ],
         name: 'system_collection_detail',
     )]
-    public function __invoke(string $playerId, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(Request $request, string $playerId, #[CurrentUser] null|UserInterface $user): Response
     {
         try {
             $player = $this->getPlayerProfile->byId($playerId);
@@ -79,6 +83,9 @@ final class SystemCollectionDetailController extends AbstractController
                 'collectionName' => $collectionName,
             ]);
         }
+
+        $eventCollectionId = $request->query->getString('event_collection');
+        $eventCollectionId = Uuid::isValid($eventCollectionId) ? strtolower($eventCollectionId) : null;
 
         $items = $this->getCollectionItems->byCollectionAndPlayer(null, $player->playerId);
 
@@ -120,6 +127,10 @@ final class SystemCollectionDetailController extends AbstractController
             'shared_with_count' => $isOwner && $visibility === CollectionVisibility::Shared
                 ? $this->getCollectionViewers->countOf($player->playerId, null)
                 : null,
+            // "Add to event…" is free (docs/features/collections/event-collections.md): on the owner's own page while an event
+            // takes their puzzles; `event_collection` is the one they came from
+            'offers_events' => $isOwner && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
+            'event_collection_id' => $isOwner ? $eventCollectionId : null,
             'shared_with_you' => $isOwner === false && $visibility === CollectionVisibility::Shared,
         ]);
     }

@@ -1,7 +1,7 @@
 {# The organiser's official results tools of one round - Live entry (live_results), Results (results_desk) and
    Seating (round_seating, in-person events only; "not used" while the round goes without table numbers).
    Shared by the round list, the results overview and the results desk (docs/features/competitions-management/results-desk.md).
-   Expects: round_id, is_online; optional: table_numbers_off (false), current ('live' | 'desk' | 'seating' - left out),
+   Expects: round_id, is_online; optional: table_numbers_off (false), current ('live' | 'desk' | 'seating' | 'stopwatch' - left out),
    button_class ('btn-sm btn-outline-primary'), layout ('buttons' | 'menu' - the items of an organiser page's ⋯ menu), return_url + return_title (passed on as ?return=), with_stopwatch (false -
    also the round's stopwatch control page, for the results overview), competition_id (also "Participants": the round's
    tab of the participants sheet - organisers only, and every page including this partial is one: COMPETITION_EDIT. The
@@ -24,7 +24,7 @@
 {%- if competition_id|default(null) is not null -%}
     {%- set tools = tools|merge([{key: 'participants', icon: 'bi-people', label: 'participants_sheet.title', url: path('participants_sheet', {competitionId: competition_id, tab: round_id}|merge(tool_query))}]) -%}
 {%- endif -%}
-{%- if with_stopwatch|default(false) -%}
+{%- if with_stopwatch|default(false) and current|default(null) != 'stopwatch' -%}
     {%- set tools = tools|merge([{key: 'stopwatch', icon: 'bi-stopwatch', label: 'competition.stopwatch.title', url: path('manage_round_stopwatch', {roundId: round_id}|merge(in_menu ? tool_query : {}))}]) -%}
 {%- endif -%}
 {#- A round that uses online timing (docs/features/online-competitions/): its settings and the event's personal links -

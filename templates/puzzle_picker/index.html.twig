@@ -23,7 +23,12 @@
            (tester report 2026-12-09, docs/features/puzzle-picker/README.md). Guests keep seedless links (landing). #}
         {% set picker_link_seed = {seed: next_seed} %}
 
-        {{ include('puzzle_picker/_presets.html.twig') }}
+        {% if event_collection %}
+            {# "Pick one for us": the pool is what people bring - the quick starts would leave it #}
+            <p class="ec-picker-from" data-picker-event-collection><i class="bi bi-basket" aria-hidden="true"></i><span>{{ 'event_collection.picking_from'|trans }} <a href="{{ path('event_collection', {collectionId: event_collection.collectionId}) }}">{{ event_collection.home.displayName }}</a></span></p>
+        {% else %}
+            {{ include('puzzle_picker/_presets.html.twig') }}
+        {% endif %}
 
         {{ include('puzzle_picker/_filter_bar.html.twig') }}
 

@@ -91,6 +91,12 @@ readonly final class CollectionItemRows
             $staying->fillCustomValueGapsFrom($leaving);
             $staying->keepTheLargerCopiesOf($leaving);
 
+            // Two merged puzzles on one list: finished on either = finished. A puzzle moved onto a list that has it
+            // finished is wanted there once more - the move handlers open it
+            if ($staying->collection === $leaving->collection) {
+                $staying->takeDoneFrom($leaving);
+            }
+
             $next = 0;
 
             foreach ($photos as $photo) {

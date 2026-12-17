@@ -9,6 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\UniqueConstraint;
@@ -19,10 +20,12 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\InvalidCopies;
 use SpeedPuzzling\Web\Value\CustomValues;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 #[Entity]
 #[UniqueConstraint(columns: ['collection_id', 'player_id', 'puzzle_id'])]
+#[Index(columns: ['done_by_result_id'])]
 class CollectionItem implements EntityWithEvents
 {
     use HasEvents;
@@ -48,6 +51,33 @@ class CollectionItem implements EntityWithEvents
      */
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     private null|array $customValues = null;
+
+    /**
+     * When the puzzle was finished on a list that keeps a Done section (docs/features/collections/types-and-look.md
+     * "Done (To do, Ordered, Wishlist)"): solved on a To do list, arrived on an Ordered one - or marked done by hand. Null = open.
+     * Private to the owner: nobody else is told about a finished item, nor counts it (OpenCollectionItem). Kept when the
+     * collection's type changes, and ignored by the types without a Done section.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $doneAt = null;
+
+    /**
+     * The result that finished it, null = finished by hand or by arriving. No foreign key: a deleted result is found by
+     * this id and opens the item again (Services\ToDoItems).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: UuidType::NAME, nullable: true)]
+    public null|UuidInterface $doneByResultId = null;
+
+    /**
+     * Since when it waits on this list, null = since it was added ($addedAt). Set when the item came here another way -
+     * moved or copied (both keep the older $addedAt), added once more, opened again by hand: only a result after that
+     * finishes it, never the one the player had before.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $openSince = null;
 
     public function __construct(
         #[Id]
@@ -88,6 +118,68 @@ class CollectionItem implements EntityWithEvents
     public function countsAsOwned(): bool
     {
         return OwnedCollectionItem::in($this->collection?->type);
+    }
+
+    /**
+     * Is it still on its list, for everybody who sees the list? The one rule: OpenCollectionItem.
+     */
+    public function isOpen(): bool
+    {
+        return OpenCollectionItem::is($this->doneAt, $this->collection?->type);
+    }
+
+    public function waitingSince(): DateTimeImmutable
+    {
+        return $this->openSince ?? $this->addedAt;
+    }
+
+    /**
+     * Finished: solved (with the result that did it), arrived or marked done by hand. One that is finished already keeps
+     * its date - only the result may change (the first one was deleted, another one counts too).
+     */
+    public function finish(DateTimeImmutable $now, null|UuidInterface $resultId = null): void
+    {
+        $this->doneAt ??= $now;
+        $this->doneByResultId = $resultId;
+    }
+
+    /**
+     * Open again because the player wants the puzzle on the list once more (by hand, or added again): results they had
+     * until now finish nothing.
+     */
+    public function openAgain(DateTimeImmutable $now): void
+    {
+        $this->resultNoLongerFinishes();
+        $this->startsWaiting($now);
+    }
+
+    /**
+     * Open again because the result that finished it is gone or does not count any more - as if it had never been.
+     */
+    public function resultNoLongerFinishes(): void
+    {
+        $this->doneAt = null;
+        $this->doneByResultId = null;
+    }
+
+    /**
+     * The item came onto this list now, whatever its (older) added date says. Nothing waits outside of the lists that
+     * keep a Done section.
+     */
+    public function startsWaiting(DateTimeImmutable $now): void
+    {
+        $this->openSince = $this->collection?->type->keepsDone() === true ? $now : null;
+    }
+
+    /**
+     * Two merged puzzles on one list: finished on either = finished.
+     */
+    public function takeDoneFrom(self $leaving): void
+    {
+        if ($this->doneAt === null && $leaving->doneAt !== null) {
+            $this->doneAt = $leaving->doneAt;
+            $this->doneByResultId = $leaving->doneByResultId;
+        }
     }
 
     public function changeComment(null|string $comment): void
@@ -158,11 +250,14 @@ class CollectionItem implements EntityWithEvents
      *
      * From a list of puzzles the player does not (necessarily) have into a collection of their own ones = they got the
      * puzzle: the same event as adding it, with the same effects.
+     *
+     * Finished on one list says nothing about another: it is open where it comes to, and waits there from now on.
      */
-    public function moveTo(null|Collection $collection): void
+    public function moveTo(null|Collection $collection, DateTimeImmutable $now): void
     {
         $wasOwned = $this->countsAsOwned();
         $this->collection = $collection;
+        $this->openAgain($now);
 
         if ($wasOwned === false && $this->countsAsOwned()) {
             $this->recordThat(new PuzzleAddedToCollection(

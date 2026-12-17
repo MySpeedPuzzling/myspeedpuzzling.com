@@ -9,6 +9,8 @@ use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
+use SpeedPuzzling\Web\Services\DoneItemResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +31,8 @@ final class RemovePuzzleFromCollectionController extends AbstractController
         readonly private GetCollectionItems $getCollectionItems,
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetBorrowedPuzzles $getBorrowedPuzzles,
+        readonly private CollectionRepository $collectionRepository,
+        readonly private DoneItemResponder $doneItemResponder,
     ) {
     }
 
@@ -74,6 +78,15 @@ final class RemovePuzzleFromCollectionController extends AbstractController
             $currentCollectionId = $request->request->getString('currentCollectionId', '');
             if ($currentCollectionId === '__system_collection__' || $currentCollectionId === '') {
                 $currentCollectionId = null;
+            }
+
+            // A finished puzzle taken off a To do or Ordered list: only the Done section of the page changes
+            if ($context === 'done-section' && is_string($collectionId)) {
+                return $this->doneItemResponder->removedFromDone(
+                    $this->collectionRepository->get($collectionId),
+                    $puzzleId,
+                    $this->translator->trans('collections.flash.puzzle_removed'),
+                );
             }
 
             // Different response based on context

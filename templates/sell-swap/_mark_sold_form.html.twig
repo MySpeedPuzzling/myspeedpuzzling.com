@@ -52,6 +52,30 @@
     </fieldset>
 {% endif %}
 
+{# The member's own collection for sold puzzles (types-and-look.md "Sold or given away") - offered, never done by itself:
+   off until switched on, one list by its name, several to choose from #}
+{% if sold_lists|default([]) is not empty %}
+    <div class="sold-at-home mb-3" data-testid="sold-list">
+        {% if sold_lists|length == 1 %}
+            {% set sold_list_id = sold_lists|keys|first %}
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="sold-list-{{ item_id }}" name="sold_list" value="{{ sold_list_id }}" data-testid="sold-list-switch">
+                <label class="form-check-label fw-medium text-break" for="sold-list-{{ item_id }}">{{ 'collections.sold.add_to'|trans({'%collection%': sold_lists[sold_list_id]}) }}</label>
+            </div>
+        {% else %}
+            <div class="flex-grow-1 min-w-0">
+                <label class="form-label fw-medium mb-1" for="sold-list-{{ item_id }}">{{ 'collections.sold.add_to_list'|trans }}</label>
+                <select class="form-select form-select-sm" id="sold-list-{{ item_id }}" name="sold_list">
+                    <option value="">{{ 'collections.sold.no_list'|trans }}</option>
+                    {% for id, name in sold_lists %}
+                        <option value="{{ id }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+
 <div class="mb-4" data-controller="favorite-player-select">
     {{ form_label(form.buyerInput) }}
     <div class="input-group input-group-sm">

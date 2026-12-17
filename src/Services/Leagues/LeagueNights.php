@@ -62,7 +62,7 @@ readonly final class LeagueNights
                 today: $day->format('Y-m-d') === $today,
                 toCome: $day->format('Y-m-d') > $today,
                 mayEdit: $editable,
-                state: $editable ? LeagueNightState::of($fact['published'], $fact['starts_at'] <= $now, $fact['entries'], $fact['with_result']) : null,
+                state: $editable ? LeagueNightState::of($fact['published'], $fact['starts_at'] <= $now, $fact['entries'], $fact['with_result'], $day->format('Y-m-d'), $today) : null,
                 entries: $editable ? $fact['entries'] : null,
                 withResult: $editable ? $fact['with_result'] : null,
                 puzzles: $puzzles[$roundId],

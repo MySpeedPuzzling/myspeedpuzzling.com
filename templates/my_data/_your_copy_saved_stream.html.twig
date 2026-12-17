@@ -8,7 +8,7 @@
     "Add details" toast), the card's targets are not on the page and only the modal closes.
 
     Variables: item_id, puzzle_id, comment (null|string, as stored), copies (int, as stored), moved (bool),
-    over_its_page (bool), remaining_count (null|int, when moved over its page), notices (list of {type, text})
+    over_its_page (bool), remaining_count (null|int, when moved over its page), left_collection_id (null|string), notices (list of {type, text})
 #}
 {{ include('_modal_close_stream.html.twig') }}
 
@@ -24,6 +24,8 @@
             <template>{{ include('collections/_empty_state.html.twig', {own_collection: true}) }}</template>
         </turbo-stream>
     {% endif %}
+
+    {{ include('collections/_done_section_stream.html.twig', {collection_id: left_collection_id}, with_context = false) }}
 {% elseif not moved %}
     <turbo-stream action="replace" target="collection-item-{{ item_id }}-comment">
         <template>{{ include('collections/_item_comment.html.twig', {item_id: item_id, comment: comment}, with_context = false) }}</template>

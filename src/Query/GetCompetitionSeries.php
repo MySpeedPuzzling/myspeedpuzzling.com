@@ -106,10 +106,13 @@ SQL;
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         // The public leagues living in the series (leagues PUB) - the series page links them at no statement of its own
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.series_id = cs.id');
+        // Whether the series has a collection of puzzles people bring - a page without one runs no statement about it
+        $hasEventCollection = GetEventCollection::sqlExistsForSeries('cs');
 
         return <<<SQL
 cs.id, cs.name, cs.slug, cs.logo, cs.description, cs.link, cs.is_online, cs.location, cs.location_country_code, cs.added_by_player_id, cs.approved_at, cs.rejected_at,
        EXISTS (SELECT 1 FROM competition_page_section s WHERE {$shownOnPage}) AS has_page_sections,
+       {$hasEventCollection} AS has_event_collection,
        cs.eligibility, cs.schedule, cs.is_draft, cs.event_types,
        o.id AS organization_id, o.name AS organization_name, o.short_name AS organization_short_name, o.slug AS organization_slug,
        COALESCE(({$organizationVisible}), false) AS organization_public,
@@ -256,6 +259,7 @@ SQL;
          *     rejected_at: null|string,
          *     added_by_player_name?: null|string,
          *     has_page_sections?: bool,
+         *     has_event_collection?: bool,
          *     eligibility?: null|string,
          *     schedule?: null|string,
          *     is_draft?: bool,
@@ -284,6 +288,7 @@ SQL;
             rejectedAt: $row['rejected_at'] !== null ? new DateTimeImmutable($row['rejected_at']) : null,
             addedByPlayerName: $row['added_by_player_name'] ?? null,
             hasPageSections: $row['has_page_sections'] ?? false,
+            hasEventCollection: $row['has_event_collection'] ?? false,
             organization: OrganizationRef::fromRow($row),
             eligibility: $row['eligibility'] ?? null,
             schedule: $row['schedule'] ?? null,

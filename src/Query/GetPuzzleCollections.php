@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PuzzleCollectionOverview;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 
 readonly final class GetPuzzleCollections
 {
@@ -20,6 +21,9 @@ readonly final class GetPuzzleCollections
      */
     public function byPlayerAndPuzzle(string $playerId, string $puzzleId): array
     {
+        // Finished on a list = no longer on it (OpenCollectionItem)
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
+
         $query = <<<SQL
 SELECT 
     ci.id as collection_item_id,
@@ -28,7 +32,7 @@ SELECT
     c.visibility
 FROM collection_item ci
 LEFT JOIN collection c ON ci.collection_id = c.id
-WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId
+WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND {$open}
 ORDER BY 
     CASE WHEN ci.collection_id IS NULL THEN 0 ELSE 1 END,
     c.name ASC

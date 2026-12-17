@@ -51,7 +51,7 @@
             {% if rounds|length > shown|slice(0, 4)|length %}<div class="mng-card-foot"><a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="mng-quiet">{{ 'event_manage.overview.all_rounds'|trans({'%count%': rounds|length}) }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>{% endif %}
         </div>
     {% elseif rounds is not empty and shown is empty %}
-        {% set published = rounds|filter(item => item.state and item.state.value == 'published')|length %}
+        {% set published = rounds|filter(item => item.state and item.state.value in ['published', 'incomplete'])|length %}
         {% embed 'organizer/_notice.html.twig' with {
             tone: published > 0 ? 'success' : 'info',
             title: published == rounds|length ? 'event_manage.overview.all_published'|trans : 'event_manage.overview.all_played'|trans,
@@ -66,7 +66,7 @@
     {{ include('organizer/_section_head.html.twig', {title: 'event_manage.overview.set_up'|trans}, with_context: false) }}
     <div class="mng-card mng-card--list">
         <ul class="mng-list">
-            {% set published = rounds|filter(item => item.state and item.state.value == 'published')|length %}
+            {% set published = rounds|filter(item => item.state and item.state.value in ['published', 'incomplete'])|length %}
             {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration and setup.registration.value == 'open' and head.isDraft ? 'on_publish' : setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
             {% for line in [
                 {icon: 'bi-stopwatch', label: 'event_manage.tabs.rounds', unset: rounds is empty, value: rounds is empty ? 'event_manage.overview.no_rounds'|trans : 'event_manage.overview.rounds_count'|trans({'%count%': rounds|length}) ~ (published > 0 ? ' · ' ~ 'event_manage.overview.published_count'|trans({'%count%': published}) : ''), url: path('manage_competition_rounds', {competitionId: competition.id})},

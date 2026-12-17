@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\Controller\SellSwap;
 
 use SpeedPuzzling\Web\FormData\MarkAsSoldSwappedFormData;
 use SpeedPuzzling\Web\FormType\MarkAsSoldSwappedFormType;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetConversationPartnersForListing;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
+use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
@@ -44,6 +46,7 @@ final class MarkAsSoldSwappedController extends AbstractController
         readonly private GetUnsolvedPuzzles $getUnsolvedPuzzles,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
+        readonly private GetPlayerCollections $getPlayerCollections,
     ) {
     }
 
@@ -92,6 +95,7 @@ final class MarkAsSoldSwappedController extends AbstractController
                     // "Also remove it from my collection" - only on the form when one copy is owned; absent = on
                     keepInCollection: $request->request->getString('remove_from_collection', '1') === '0',
                     howForBoth: HowPuzzleLeft::tryFrom($request->request->getString('how')),
+                    soldListId: $this->chosenSoldList($request, $loggedPlayer->activeMembership),
                 ));
             } catch (SellSwapListItemNotFound) {
                 // The listing was already sold, swapped or removed elsewhere.
@@ -120,21 +124,25 @@ final class MarkAsSoldSwappedController extends AbstractController
                     'puzzle_stays' => $atHome->puzzleStays(),
                 ];
 
-                if ($atHome->puzzleStays() && $context === 'collection-detail') {
-                    // One copy less, or kept: the card stays - shown again with its copies and without the listing
+                if ($context === 'collection-detail') {
                     $collectionId = $request->request->getString('collection_id');
+                    $collectionIdForQuery = ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null;
+
+                    // Still on this page - one copy less, kept, or the page is a list a sale does not touch (To do, just
+                    // a list …): the card is shown again with its copies and without the listing
                     $templateParams['item'] = $this->getCollectionItems->getByPuzzleIdAndPlayerId(
                         $puzzleId,
                         $loggedPlayer->playerId,
-                        ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null,
+                        $collectionIdForQuery,
                     );
                     $templateParams['collection_id'] = $collectionId;
-                    $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
 
-                    if ($templateParams['item'] === null) {
-                        // Not on this page (an item of another collection lost the copy): the card goes as before
+                    if ($templateParams['item'] !== null) {
+                        $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+                    } else {
+                        // Gone from it, or never there (an item of another collection lost the copy): the card goes
                         $templateParams['remaining_count'] = $this->getCollectionItems->countByCollectionAndPlayer(
-                            ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null,
+                            $collectionIdForQuery,
                             $loggedPlayer->playerId,
                         );
                     }
@@ -145,16 +153,6 @@ final class MarkAsSoldSwappedController extends AbstractController
                     if ($templateParams['item'] === null) {
                         $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
                     }
-                } elseif ($context === 'collection-detail') {
-                    // For collection-detail context, get remaining count for counter update
-                    $collectionId = $request->request->getString('collection_id');
-                    // Handle __system_collection__ marker - treat as null (system collection)
-                    $collectionIdForQuery = ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null;
-
-                    $templateParams['remaining_count'] = $this->getCollectionItems->countByCollectionAndPlayer(
-                        $collectionIdForQuery,
-                        $loggedPlayer->playerId,
-                    );
                 } elseif ($context === 'unsolved-detail') {
                     // For unsolved-detail context: remove the card and update count
                     // When puzzle is marked as sold, user no longer owns it
@@ -190,6 +188,8 @@ final class MarkAsSoldSwappedController extends AbstractController
             'form' => $form,
             // What the sale will do at home (docs/features/collections/home-collection/README.md "Selling and swapping")
             'owned_copies' => $this->getCollectionItems->ownedCopies($loggedPlayer->playerId, $puzzleId),
+            // "Also add it to my list" - the member's collections for sold puzzles (CollectionType), mostly none
+            'sold_lists' => $loggedPlayer->activeMembership ? $this->soldLists($loggedPlayer->playerId) : [],
             'asks_how' => $sellSwapListItem->listingType === ListingType::Both,
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
@@ -204,5 +204,28 @@ final class MarkAsSoldSwappedController extends AbstractController
 
         // Non-Turbo request: return full page for progressive enhancement
         return $this->render('sell-swap/mark_sold.html.twig', $templateParams);
+    }
+
+    private function chosenSoldList(Request $request, bool $activeMembership): null|string
+    {
+        $soldListId = $request->request->getString('sold_list');
+
+        return $activeMembership && Uuid::isValid($soldListId) ? $soldListId : null;
+    }
+
+    /**
+     * @return array<string, string> collection id => name
+     */
+    private function soldLists(string $playerId): array
+    {
+        $lists = [];
+
+        foreach ($this->getPlayerCollections->byPlayerId($playerId, true) as $collection) {
+            if ($collection->collectionId !== null && $collection->type?->takesSoldPuzzles() === true) {
+                $lists[$collection->collectionId] = $collection->name;
+            }
+        }
+
+        return $lists;
     }
 }

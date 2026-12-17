@@ -87,14 +87,20 @@ readonly final class SeatingProposer
         $compareNames = self::nameComparator($locale);
 
         // "Same tables as round X": an earlier round of the same kind with table numbers (all of them are loaded above)
-        $sameTablesRounds = self::sameTablesRounds($rounds, $target);
+        $roundsWithTables = self::sameTablesRounds($rounds, $target);
+        // Offered: the ones somebody of this round had a table in - the other division of a league night has tables too,
+        // of other people. A round with nobody in it yet has nobody to look for: all of them
+        $sameTablesRounds = $entries === [] ? $roundsWithTables : array_values(array_filter(
+            $roundsWithTables,
+            static fn (RoundResultsOverview $round): bool => self::sameTables($entries, $entriesByEarlierRound[$round->roundId] ?? [], $firstTable, $compareNames)['matched'] !== [],
+        ));
         $defaultFromRound = self::defaultSameTablesRound($sameTablesRounds, $rounds, $target);
         $fromRound = $defaultFromRound;
 
         if ($fromRoundId !== null) {
             $fromRound = null;
 
-            foreach ($sameTablesRounds as $candidate) {
+            foreach ($roundsWithTables as $candidate) {
                 if ($candidate->roundId === strtolower($fromRoundId)) {
                     $fromRound = $candidate;
                 }

@@ -81,3 +81,7 @@ organizer_form:
     brand_required: "ブランドを選んでください。"
     puzzle_required: "パズルを選んでください。"
     pieces_required: "ピース数を入力してください。"
+
+event_collection:
+    who_can_add_required: "パズルを追加できる人を選んでください。"
+    who_can_see_required: "リストを見られる人を選んでください。"

@@ -45,7 +45,10 @@
                         </div>
                     {% endif %}
 
-                    {# 1. Where to pick from #}
+                    {# 1. Where to pick from - for "Pick one for us" that is decided: what people bring to the event #}
+                    {% if event_collection %}
+                        <input type="hidden" name="event_collection" value="{{ event_collection.collectionId }}">
+                    {% else %}
                     <fieldset class="mb-3 {{ is_guest ? 'opacity-50' }}" data-picker-group="personal" {{ is_guest ? 'disabled' }}>
                         <legend class="fs-sm fw-bold mb-1">{{ 'puzzle_picker.filters.source.label'|trans }}</legend>
                         <div class="d-flex flex-wrap align-items-center gap-1">
@@ -92,6 +95,7 @@
                             <label class="form-check-label fs-sm" for="picker-lent">{{ 'puzzle_picker.filters.source.include_lent_out'|trans }}</label>
                         </div>
                     </fieldset>
+                    {% endif %}
 
                     {# 2. Pieces #}
                     <fieldset class="mb-3">

@@ -19,26 +19,8 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class GetCompetitionPermissions implements ResetInterface
 {
-    /** @var array<string, CompetitionPermissions> */
-    private array $cache = [];
-
-    public function __construct(
-        private readonly Connection $database,
-    ) {
-    }
-
-    public function reset(): void
-    {
-        $this->cache = [];
-    }
-
-    public function forPlayer(string $playerId): CompetitionPermissions
-    {
-        if (isset($this->cache[$playerId])) {
-            return $this->cache[$playerId];
-        }
-
-        $query = <<<SQL
+    /** What the player may manage, one row each (`kind`, `id` as text, `owner`) - to join in another statement. Bind :playerId. */
+    public const string SQL = <<<SQL
 SELECT 'competition' AS kind, id::text AS id, true AS owner FROM competition WHERE added_by_player_id = :playerId
 UNION ALL
 SELECT 'competition', competition_id::text, false FROM competition_maintainer WHERE player_id = :playerId
@@ -67,9 +49,28 @@ WHERE COALESCE(c.organization_id, cs.organization_id) IN (SELECT o.id FROM organ
                                                           UNION SELECT om.organization_id FROM organization_maintainer om WHERE om.player_id = :playerId)
 SQL;
 
+    /** @var array<string, CompetitionPermissions> */
+    private array $cache = [];
+
+    public function __construct(
+        private readonly Connection $database,
+    ) {
+    }
+
+    public function reset(): void
+    {
+        $this->cache = [];
+    }
+
+    public function forPlayer(string $playerId): CompetitionPermissions
+    {
+        if (isset($this->cache[$playerId])) {
+            return $this->cache[$playerId];
+        }
+
         /** @var list<array{kind: string, id: string, owner: bool}> $rows */
         $rows = $this->database
-            ->executeQuery($query, ['playerId' => $playerId])
+            ->executeQuery(self::SQL, ['playerId' => $playerId])
             ->fetchAllAssociative();
 
         $editableCompetitionIds = [];

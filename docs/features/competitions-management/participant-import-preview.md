@@ -82,6 +82,7 @@ command.
 - `participant_import_preview` GET `/en/import-event-participants/{competitionId}/{token}`: file + sheet chooser +
   encoding/separator, mapping table, mode cards, summary, grouped warnings, rows (unchanged collapsed), "on the site but
   not in the file", confirm form. `noindex`, `Cache-Control: private, no-store`, `Referrer-Policy: same-origin`.
+- The button says what it does ("Add 40, change 3"); in "Update only" the list of who is not in the file is folded.
 - `participant_import_confirm` POST `…/confirm`, `participant_import_discard` POST `…/discard`.
 
 ## Tests

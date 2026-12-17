@@ -16,10 +16,11 @@ applies only the plan the organiser reviewed), then the speed of the common path
 |---|---|---|
 | Results desk (per round) | `results_desk` (`/en/manage-round-results/{roundId}`) | ranked table, inline edits, qualified marks + helpers, advance, publish, export |
 | Export | `results_desk_export` (`…/{roundId}/export/{csv\|xlsx}`) | the round as one CSV file / one XLSX sheet |
-| Results overview (per event) | `competition_results_overview` (`/en/manage-event-results/{competitionId}`) | the control room: every round's progress + its tools, advance across rounds |
+| Results overview (per event) | `competition_results_overview` (`/en/manage-event-results/{competitionId}`) | the event's tab "Results": every round's progress, the one thing to do there, its tools in ⋯, advance across rounds |
 
 All three: `IS_AUTHENTICATED_REMEMBERED` + `CompetitionEditVoter` on the round's competition, `noindex, nofollow`,
-`Cache-Control: private, no-store`. Linked from: the round list (`manage_competition_rounds`: per round "Live entry",
+`Cache-Control: private, no-store`. Both pages stand in the event's frame (`event_manage/_layout.html.twig`,
+[organizer-pages.md](../organizer-pages.md)). Linked from: the round list (`manage_competition_rounds`: per round "Live entry",
 "Results desk", "Seating" + "Results overview" at the top), the event edit page and the series' editions list (one
 "Results overview" button), the overview's rows, the desk itself (round switcher, the other tools of the round), the
 seating page and the stopwatch control page (the round's tools), the live entry ("Results desk"), and - for the event's
@@ -28,7 +29,7 @@ included by that page; an untouched round page asks nobody's permissions).
 One name everywhere: **Results desk**.
 
 `templates/official_results/_round_tool_links.html.twig` is the **one** place a round's tools are linked
-(`live_results`, `results_desk`, `round_seating` - Seating only for in-person events, marked "not used" while the
+(`live_results` - "Enter times" in a ⋯ menu -, `results_desk`, `round_seating` - Seating only for in-person events, marked "not used" while the
 round goes without table numbers; `with_stopwatch` adds the stopwatch control page, on the overview). The "Tables: x / y
 assigned" line is `seating/_readiness.html.twig` (`compact` here) and shows by the one rule of
 [seating.md](seating.md#the-seating-step-one-rule) (`SeatingReadiness`, `overview.showsTablesReadiness` / JSON
@@ -43,7 +44,7 @@ the zone a start is shown in) with their progress (`GetRoundResultsOverview`) an
 
 The page bootstraps exactly what `official_results_round_state` answers (plus the colours and the public URL) - its
 live updates token included (see "Live updates" below). Columns: rank, table (hidden for online events and rounds without
-table numbers), entrant (team: members with flags and #CODE), country flags, result, entered by · at (a result online
+table numbers), entrant (flags before the name; team: members with flags and #CODE), result, entered by · at (a result online
 timing recorded by itself reads "Automatic (online) · at" - `OnlineAutomaticResult`, join-link.md 2026-12-12), Qualified.
 Entries without a result and did-not-start are listed (organisers only). Search by table number (exact), names,
 member names and #CODE (accent-insensitive); filter all / without a result / qualified / not saved yet. "Entered at"
@@ -52,12 +53,22 @@ moment falls on the round's own day and that day is today, else with the date ("
 this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a test run made on 12 Dec for a round on
 16 Jan read as if entered on the 16th).
 
-- **Divisions** (shared-puzzles-and-divisions.md D2, a round that uses divisions only): a "Division" column after the
-  rank, the rank cell "S 1 · 3 overall" (the division's short label - else its name - and the rank within it, then the
+- **The look** (2026-12-17, presentation only): the first card says whether the results are public, "9 of 21 entered" and
+  carries the one solid button - "Enter times" until all are in, then "Publish results" (`renderCounts()` moves the
+  colour); published with a result missing it reads "Published, 1 time missing" and "Enter times" stays solid; Unpublish is
+  quiet text. One toolbar: search, filter, the saved pill, "Qualified" (the marking helpers +
+  Advance; on a league's night in the ⋯ menu) and ⋯ (Excel, CSV); division chips under it. A column nobody has anything in
+  is left out with classes on the table (`no-tables`, `no-entered` - the cells stay, so a row being edited
+  keeps its shape); "Give a table number" in the row's ⋯ brings the Table column back. Every row has the ⋯: "Correct the result" where there is one, "Take out of this round"
+  (greyed with the reason while there is a result). An editor opened on a saved result says what is saved now and is red only
+  after something was typed; after a correction a message says the new place and the row is scrolled to. Below 992 px an entry is a row of its own lines (`_results-desk.scss`), an editor or a refusal takes its whole
+  width; from 992 px the columns have set widths and stand still while one types.
+- **Divisions** (shared-puzzles-and-divisions.md D2, a round that uses divisions only): the division's pill under the
+  names (no column of its own since 2026-12-17: it left the names 88 px), the rank cell "S 1 · 3 overall" (the division's short label - else its name - and the rank within it, then the
   overall rank: `rankParts()`, the same form as the participants sheet since 2026-12-16;
   `rankEntries()` computes `divisionRank` in the browser like `OfficialResultsRanking::rankWithin()`), chips All / each
   division / No division above the table (a client filter), and "N without a division" in the counts line. The page
-  renders the column and the texts only for a round that has divisions when it loads (divisions added while it is open
+  renders the chips and the texts only for a round that has divisions when it loads (divisions added while it is open
   show after a reload). Entries are put into a division on the event's divisions page / the internal API - the desk
   has no Division editor yet (v2, `docs/TODO.md`); walk-ins recorded at the desk get none.
 - **Qualified on a league night** (2026-12-16): the column, its filter option and "N qualified" are left out while nobody
@@ -114,8 +125,7 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   (`deskRecordChips()` of official_results_desk_puzzles.js: `own` + `title`) is a rounded rectangle whose label, ✓ split
   and own time wrap one under the other only when the column is narrow, the label cut at 7.5em below `md` with the
   whole text in the chip's title. Desktop shows the same one-line chips as before.
-  A round with divisions (L5): the Division column is hidden below `sm` too - the division chip sits under the
-  entrant's name and the rank cell's "· REG 1" drops to a second line, so Result and Qualified show at 375 px.
+  A round with divisions (L5): the rank cell's "· REG 1" drops to a second line, so Result and Qualified show at 375 px.
 - **`?entry=<ref>`** (competition toolkit v2 C5 - the participants sheet's "Edit on the results desk"): `team:<uuid>` /
   `participant_round:<uuid>` (`deskEntryFromQuery()` of official_results_desk_puzzles.js) opens that entry's result
   editor - the per-puzzle editor on a `pick` round - once the page's state is there, scrolled into view. An invalid or
@@ -141,13 +151,18 @@ to), so a mark another organiser changed meanwhile surfaces as a conflict.
   country" is Top N, then the country helper). The dialog shows the diff: "Will mark 12, unmark 3 - 50 qualified
   afterwards", with the names behind each number.
 
+### A puzzle nobody chose
+
+Where a round leaves a choice (more puzzles than each entrant solves), a time or pieces without a puzzle says "No puzzle
+chosen" in its row, "1 without a puzzle" in the counts, and the publish question names the entries. It never blocks publishing.
+
 ### Publish / unpublish
 
-`official_results_publish` / `unpublish` behind a confirmation that says what becomes public (pair/team names and
-their members), that linked players with a finished result get a notification - each once, also for a result added
+`official_results_publish` / `unpublish` behind a question that names the round and who has no result yet ("1 of 12 pairs has
+no time yet: Interlock (table 12)", up to five, then "and 3 more") with "Enter times" and "Publish 11 of 12" - one short
+question and one button when all are in. It says that linked players with a finished result get a notification - each once, also for a result added
 after publishing (`official-results.md`); a republished round tells only who was not told yet - that the event is not
-public yet when it is not (nobody is told until it is approved), and warns about entries without a result and about
-this page's unsaved changes. The card shows the state and links the public
+public yet when it is not (nobody is told until it is approved), and warns about this page's unsaved changes. The card shows the state and links the public
 round page (when the round has an address).
 
 A round whose secret puzzles still wait for a stopwatch start with "Reveal" after its time is over (round state
@@ -245,11 +260,16 @@ delete), `AdvancementStepsPagesTest` (voter, forms, hub card, desk banner/prefil
 
 ## Results overview (`results_overview_controller.js`)
 
-A row per round: badge + category, start (round's zone) + stopwatch running/stopped, entries, results entered
-(x / y + bar), qualified, tables (x / y or "not used"; no column for online events; warning colour only while the
-seating step is recommended), published (+ public page), Live entry / Results desk / Seating / Stopwatch. At the top:
-Advance the qualified, the round list, **Name tags** (in-person events) and the **Referees** page
-(`official_results/_referees_link.html.twig`). The counters follow every round's private topic on one stream (the page's token lists every round;
+The rounds in groups - Today, Still to finish, To come, Done (folded over 4) - as rows of the event frame
+(`official_results/_overview_row.html.twig`, `EventRounds` + `LeagueNightsNow`, the rule of Overview and Rounds): day, name,
+stopwatch counting down/running, start, entries, qualified (only when somebody is), tables only while the seating step is
+recommended. Each row has one main action by phase - times missing = "Enter times", all in = "Check and publish",
+public with a time missing (`incomplete`, for 14 days - `LeagueNightState::ASKS_FOR_MISSING_DAYS`) = "Enter times" again, an
+empty final once somebody before it is marked = "Advance the qualified" (`data-overview-feeders`; never on a league night),
+public = its page and the desk as quiet text - one of them on the page is solid; every other tool is in the row's ⋯ menu.
+The page's ⋯ menu: Advance the qualified, **Name tags** (in-person events), **Referees**, Standings. `data-overview-when`
+names the phases (`empty|open|partly|entered|incomplete|published`) a part shows in, so the main action follows the numbers while the
+page is open. The counters follow every round's private topic on one stream (the page's token lists every round;
 each update carries the round's progress). A refresh signal, the stream opening again, the tab coming back after 10 s
 and every minute while it is shown fetch `official_results_competition_state` (`GET /{_locale}/official-results/
 competitions/{competitionId}`, organisers only: every round's progress in one statement + a fresh token) and rewrite

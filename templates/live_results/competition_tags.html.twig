@@ -14,15 +14,7 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 16px; font-size: 14px; }
-        .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 12px; }
-        .controls a, .controls button { color: #333; }
-        .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; }
-        .controls select, .controls button, .controls input[type="number"] { min-height: 36px; padding: 4px 10px; font-size: 14px; }
-        .controls input[type="number"] { width: 7em; }
-        .controls label.inline { flex-direction: row; align-items: center; min-height: 36px; color: #333; }
-        .controls input[type="checkbox"] { width: 18px; height: 18px; vertical-align: middle; }
-        .controls .print { font-weight: bold; }
-        .hint { max-width: 180mm; margin-bottom: 16px; color: #555; font-size: 13px; line-height: 1.4; }
+        {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
         .warning { max-width: 180mm; margin-bottom: 16px; padding: 10px 12px; border: 1px solid #e0b252; background: #fff8e6; font-size: 13px; line-height: 1.4; }
         .warning ul { margin: 6px 0 0 18px; }
         .empty { color: #666; }
@@ -128,15 +120,15 @@
         {% endif %}
         @media print {
             body { padding: 0; }
-            .controls, .hint, .warning { display: none; }
+            .warning { display: none; }
             .tents { gap: 0; }
             .tent { border: 0; }
         }
     </style>
 </head>
 <body{{ flags ? ' class="with-flags"' }}>
-    <form class="controls" method="get" action="{{ path('competition_name_tags', {competitionId: competition.id}) }}" data-tag-controls>
-        <a href="{{ path('participants_sheet', {competitionId: competition.id}) }}">&larr; {{ 'name_tags.back'|trans }}</a>
+    <form class="print-bar" method="get" action="{{ path('competition_name_tags', {competitionId: competition.id}) }}" data-tag-controls>
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('participants_sheet', {competitionId: competition.id}) }}">&larr; {{ 'name_tags.back'|trans }}</a>{% endif %}
         <label>
             {{ 'name_tags.toolkit.kind'|trans }}
             <select name="kind" onchange="this.form.submit()" data-tag-kind>
@@ -223,48 +215,38 @@
             <input type="hidden" name="flags" value="1">
         {% endif %}
         <noscript><button type="submit">{{ 'name_tags.show'|trans }}</button></noscript>
-        <button type="button" class="print" onclick="window.print()">{{ 'name_tags.print'|trans }}</button>
-        <span>{{ 'name_tags.toolkit.count'|trans({'%count%': tags|length}) }}</span>
+        <button type="button" class="print" onclick="window.print()"{{ tags is empty ? ' disabled' }}>{{ 'name_tags.print'|trans }} ({{ 'name_tags.toolkit.count'|trans({'%count%': tags|length}) }})</button>
     </form>
 
-    {% if kind == 'claims' %}
-    <p class="hint" data-claims-hint>{{ 'participant_claim_link.slips.hint'|trans }}</p>
-    {% if claims_online_timing %}
+    {% if kind == 'claims' and claims_online_timing %}
         <p class="warning" data-claims-online>{{ 'participant_claim_link.slips.online_timing'|trans }} <a href="{{ path('online_links_qr_sheet', {competitionId: competition.id}) }}">{{ 'participant_claim_link.slips.online_timing_link'|trans }}</a></p>
     {% endif %}
-    {% else %}
-    <p class="hint">{{ ('name_tags.toolkit.hint_' ~ kind)|trans }} <span data-scan-public>{{ (competitor_pages ? 'competitor_page.print.scan_page' : 'competitor_page.print.scan_event')|trans }}</span></p>
+    {% if boxes != [] and boxes_several_tables > 0 %}
+        <p class="warning" data-plates-several-tables>{{ 'name_tags.plates.several_tables'|trans({'%count%': boxes_several_tables}) }}</p>
     {% endif %}
-    {% if layout == 'tents' %}
-        <p class="hint">{{ 'name_tags.toolkit.hint_tents'|trans }}</p>
-    {% else %}
-        <p class="hint">{{ 'name_tags.toolkit.hint_tags'|trans }}</p>
-    {% endif %}
-    {% if round is null and uses_table_numbers %}
-        {% if kind == 'people' %}
-            <p class="hint" data-first-round-note>{{ 'name_tags.first_round_note'|trans }}</p>
-        {% elseif kind == 'lineups' %}
-            <p class="hint" data-first-round-note>{{ 'name_tags.toolkit.lineups_first_round_note'|trans }}</p>
+    <details class="print-help">
+        <summary>{{ 'name_tags.how'|trans }}</summary>
+        {% if kind == 'claims' %}
+            <p data-claims-hint>{{ 'participant_claim_link.slips.hint'|trans }}</p>
+        {% else %}
+            <p>{{ ('name_tags.toolkit.hint_' ~ kind)|trans }} <span data-scan-public>{{ (competitor_pages ? 'competitor_page.print.scan_page' : 'competitor_page.print.scan_event')|trans }}</span></p>
         {% endif %}
-    {% endif %}
-    {% if boxes != [] %}
-        <p class="hint" data-plates-hint>{{ 'name_tags.plates.hint'|trans({'%round%': round.name}) }}</p>
-        {% if boxes_several_tables > 0 %}
-            <p class="warning" data-plates-several-tables>{{ 'name_tags.plates.several_tables'|trans({'%count%': boxes_several_tables}) }}</p>
+        <p>{{ (layout == 'tents' ? 'name_tags.toolkit.hint_tents' : 'name_tags.toolkit.hint_tags')|trans }}</p>
+        {% if round is null and uses_table_numbers and kind in ['people', 'lineups'] %}
+            <p data-first-round-note>{{ (kind == 'people' ? 'name_tags.first_round_note' : 'name_tags.toolkit.lineups_first_round_note')|trans }}</p>
         {% endif %}
-    {% endif %}
-    {% if kind == 'tables' and table_labels is not null %}
-        <p class="hint" data-table-names-hint>{{ 'name_tags.plates.table_names_hint'|trans({'%round%': round.name}) }}</p>
-    {% endif %}
-    {% if kind == 'tables' %}
-        <p class="hint" data-tables-used>
-            {% if tables_used is empty %}
-                {{ 'name_tags.toolkit.tables_none'|trans }}
-            {% else %}
-                {{ 'name_tags.toolkit.tables_used'|trans({'%numbers%': tables_used|join(', ')}) }}
-            {% endif %}
-        </p>
-    {% endif %}
+        {% if boxes != [] %}<p data-plates-hint>{{ 'name_tags.plates.hint'|trans({'%round%': round.name}) }}</p>{% endif %}
+        {% if kind == 'tables' and table_labels is not null %}<p data-table-names-hint>{{ 'name_tags.plates.table_names_hint'|trans({'%round%': round.name}) }}</p>{% endif %}
+        {% if kind == 'tables' %}
+            <p data-tables-used>
+                {% if tables_used is empty %}
+                    {{ 'name_tags.toolkit.tables_none'|trans }}
+                {% else %}
+                    {{ 'name_tags.toolkit.tables_used'|trans({'%numbers%': tables_used|join(', ')}) }}
+                {% endif %}
+            </p>
+        {% endif %}
+    </details>
     {% if lineup_changes is not empty %}
         <div class="warning" data-lineup-changes>
             <strong>{{ 'name_tags.toolkit.lineup_changes_title'|trans }}</strong><br>

@@ -27,7 +27,8 @@ readonly final class GetCompetitionEvents
 
     /**
      * @param bool $withPhotos also whether its Photos page has something to show (CompetitionEvent::$hasPhotos) - only
-     *        the event and edition pages ask (docs/features/galleries.md §5.1)
+     *        the event and edition pages ask (docs/features/galleries.md §5.1) - and, for the same two pages, whether
+     *        a collection of puzzles people bring is on (CompetitionEvent::$hasEventCollection)
      */
     public function byId(string $competitionId, bool $withPhotos = false): CompetitionEvent
     {
@@ -47,7 +48,7 @@ readonly final class GetCompetitionEvents
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT lw.league_id FROM competition_round lr INNER JOIN league_week_round lwr ON lwr.round_id = lr.id INNER JOIN league_week lw ON lw.id = lwr.week_id WHERE lr.competition_id = c.id)');
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
         // the "Organized by" byline costs no query (docs/features/organizations/README.md)
-        $hasPhotos = $withPhotos ? '(' . self::sqlHasPhotos() . ') AS has_photos,' : '';
+        $hasPhotos = $withPhotos ? '(' . self::sqlHasPhotos() . ') AS has_photos, ' . GetEventCollection::sqlExistsForEvent('c') . ' AS has_event_collection,' : '';
         $query = <<<SQL
 SELECT
     c.*,{$hasPhotos}

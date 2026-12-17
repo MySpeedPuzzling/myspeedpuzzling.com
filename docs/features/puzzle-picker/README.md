@@ -67,6 +67,7 @@ Grouped the way the filter sheet shows them. `★` = requested by Jan, `+` = pro
 - ★ In my collection: **Yes** (default when the player has ≥ 1 item) / **No** (discovery: things I don't own) / **Any**
 - ★ Only these collections: multi-select of my collections (system "My puzzles" + custom) — *members*
 - + Availability: exclude puzzles I currently **lent out** (default on — they are not on my shelf), include puzzles I **borrowed** (default on). Both come from `lent_puzzle` (`owner_player_id` / `current_holder_player_id`).
+- An event's collection, "Pick one for us" (2026-12-17, docs/features/collections/event-collections.md): `?event_collection={id}` replaces the whole group - the pool is the puzzles the event's list shows this viewer, free, for guests too (the tool, not the landing page); no approval, shelf or lent-out rule joins in. `PuzzlePickerCriteria::$eventCollectionId`, `GetPuzzlePickerSuggestions::pick(onlyPuzzleIds:)`; the card says who brings the puzzle, the quick starts are left out (they would leave the event).
 - + (later) Wishlist as source — "what to buy next"; cheap, `wish_list_item`.
 
 **My history**

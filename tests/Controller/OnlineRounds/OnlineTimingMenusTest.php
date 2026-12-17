@@ -125,12 +125,12 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Online timing settings');
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '.breadcrumb a'));
-        self::assertSame('Round Stopwatch', $this->labelOf($crawler, $stopwatch, '[data-online-tool="stopwatch"]'));
+        self::assertSame('Round stopwatch', $this->labelOf($crawler, $stopwatch, '[data-online-tool="stopwatch"]'));
 
         $crawler = $browser->request('GET', $stopwatch);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Round Stopwatch');
-        self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '[data-stopwatch-tools] a'));
+        self::assertStringStartsWith('Round stopwatch', trim($crawler->filter('title')->text()));
+        self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '.round-clock-card a'));
         self::assertSame('Online timing settings', $this->labelOf($crawler, $settings, '[data-round-tool="online"]'));
         self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-round-tool="online-links"]'));
 
@@ -143,7 +143,7 @@ final class OnlineTimingMenusTest extends WebTestCase
         $crawler = $browser->request('GET', $screen);
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('Stopwatch screen', trim($crawler->filter('title')->text()));
-        self::assertSame('Round Stopwatch', $this->labelOf($crawler, $stopwatch, 'a'));
+        self::assertSame('Round stopwatch', $this->labelOf($crawler, $stopwatch, 'a'));
     }
 
     /**
@@ -179,9 +179,9 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * "Start in 10 s" is one button wherever it is: green like every start, in the control room and on the Round Stopwatch
+     * "Start in 10 s" is the one solid button of both pages that start the round, by one name
      */
-    public function testStartInTenSecondsLooksTheSameOnBothPages(): void
+    public function testStartInTenSecondsIsTheMainButtonOnBothPages(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -191,7 +191,7 @@ final class OnlineTimingMenusTest extends WebTestCase
 
         self::assertNotNull($stopwatch);
         self::assertSame('btn btn-success', $control->attr('class'));
-        self::assertSame('btn btn-success', $stopwatch->attr('class'));
+        self::assertSame('btn btn-primary', $stopwatch->attr('class'));
         self::assertSame(trim($control->text()), trim($stopwatch->text()));
     }
 

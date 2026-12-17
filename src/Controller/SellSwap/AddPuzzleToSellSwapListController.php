@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPicker;
 use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
+use SpeedPuzzling\Web\Services\OwnedListGuard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,6 +45,7 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private ListingPhotoPicker $listingPhotoPicker,
         readonly private ListingPhotoPublisher $listingPhotoPublisher,
+        readonly private OwnedListGuard $ownedListGuard,
     ) {
     }
 
@@ -69,6 +71,8 @@ final class AddPuzzleToSellSwapListController extends AbstractController
 
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
+
+        $this->ownedListGuard->assertHoldsOwnPuzzles($request->request->getString('collection_id', $request->query->getString('collection_id')));
 
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
 

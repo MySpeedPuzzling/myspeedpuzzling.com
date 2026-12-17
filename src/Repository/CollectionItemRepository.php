@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\CollectionItemNotFound;
+use SpeedPuzzling\Web\Value\CollectionType;
 
 readonly final class CollectionItemRepository
 {
@@ -203,6 +204,66 @@ readonly final class CollectionItemRepository
             ->getResult();
 
         return self::owned($items);
+    }
+
+    /**
+     * The items one of the results finished, whatever type their list is of now - the collections and players loaded
+     * along. A deleted result is found here only (Services\ToDoItems).
+     *
+     * @param list<string> $resultIds
+     * @return list<CollectionItem>
+     */
+    public function findFinishedByResults(array $resultIds): array
+    {
+        if ($resultIds === []) {
+            return [];
+        }
+
+        /** @var list<CollectionItem> $items */
+        $items = $this->entityManager->createQueryBuilder()
+            ->select('item', 'collection', 'player')
+            ->from(CollectionItem::class, 'item')
+            ->join('item.player', 'player')
+            ->leftJoin('item.collection', 'collection')
+            ->where('item.doneByResultId IN (:resultIds)')
+            ->setParameter('resultIds', $resultIds, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        return $items;
+    }
+
+    /**
+     * The players' items of the puzzles on lists of the given types, whether finished or not, the collections and
+     * players loaded along.
+     *
+     * @param list<string> $playerIds
+     * @param list<string> $puzzleIds
+     * @param list<CollectionType> $types
+     * @return list<CollectionItem>
+     */
+    public function findOnListsOfType(array $playerIds, array $puzzleIds, array $types): array
+    {
+        if ($playerIds === [] || $puzzleIds === [] || $types === []) {
+            return [];
+        }
+
+        /** @var list<CollectionItem> $items */
+        $items = $this->entityManager->createQueryBuilder()
+            ->select('item', 'collection', 'player')
+            ->from(CollectionItem::class, 'item')
+            ->join('item.player', 'player')
+            ->join('item.collection', 'collection')
+            ->where('item.player IN (:playerIds)')
+            ->andWhere('item.puzzle IN (:puzzleIds)')
+            ->andWhere('collection.type IN (:types)')
+            ->setParameter('playerIds', $playerIds, ArrayParameterType::STRING)
+            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING)
+            ->setParameter('types', array_map(static fn (CollectionType $type): string => $type->value, $types), ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        return $items;
     }
 
     /**

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\AutocompletePuzzle;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
@@ -407,12 +408,14 @@ SQL;
         $teamSolved = "pst.team IS NOT NULL AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:listPlayerId AS UUID)))";
         // Solved / unsolved: an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
+        // A picked collection is what its page lists - not what was finished on it (OpenCollectionItem)
+        $open = OpenCollectionItem::condition('ci');
         // Only "unsolved" asks what the player owns - a collection picked by name shows what is in it, whatever its type
         $owned = OwnedCollectionItem::condition('ci');
 
         $subquery = match ($list->kind) {
             PuzzleSearchListKind::Library => 'SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id IS NULL',
-            PuzzleSearchListKind::Collection => 'SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id = :listCollectionId',
+            PuzzleSearchListKind::Collection => "SELECT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :listPlayerId AND ci.collection_id = :listCollectionId AND {$open}",
             PuzzleSearchListKind::Wishlist => 'SELECT wli.puzzle_id FROM wish_list_item wli WHERE wli.player_id = :listPlayerId',
             PuzzleSearchListKind::SellSwap => 'SELECT ssli.puzzle_id FROM sell_swap_list_item ssli WHERE ssli.player_id = :listPlayerId',
             PuzzleSearchListKind::Borrowed => $borrowed,

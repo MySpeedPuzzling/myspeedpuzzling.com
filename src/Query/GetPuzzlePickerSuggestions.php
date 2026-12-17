@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidateCentreSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzlePickerGap;
 use SpeedPuzzling\Web\Value\PuzzlePickerOrder;
@@ -81,8 +82,17 @@ readonly final class GetPuzzlePickerSuggestions
         return $solving !== null && self::budgetPredictionSql($solving) === self::budgetPredictionSql(null);
     }
 
-    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0, null|LineUp $solving = null): PuzzlePickerPick
+    /**
+     * @param null|list<string> $onlyPuzzleIds the whole pool: the puzzles people bring to an event
+     *     (docs/features/collections/event-collections.md, GetEventCollectionPuzzles::idsOf()) - also one that waits for
+     *     approval, it stands on the table. Null = the source of the criteria
+     */
+    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0, null|LineUp $solving = null, null|array $onlyPuzzleIds = null): PuzzlePickerPick
     {
+        if ($onlyPuzzleIds === []) {
+            return new PuzzlePickerPick([], 0);
+        }
+
         $now = $this->clock->now();
         $params = [
             'now' => $now->format('Y-m-d H:i:s'),
@@ -101,6 +111,15 @@ readonly final class GetPuzzlePickerSuggestions
             'offset' => $offset,
         ];
         $types = [];
+        $poolCondition = 'p.approved = true';
+
+        if ($onlyPuzzleIds !== null) {
+            $poolCondition = 'p.id IN (:onlyPuzzleIds)';
+            $params['onlyPuzzleIds'] = $onlyPuzzleIds;
+            $types['onlyPuzzleIds'] = ArrayParameterType::STRING;
+            // Somebody brings it - that I lent my own copy out does not matter
+            $params['includeLentOut'] = 1;
+        }
 
         // --- Free precision filters: my times, my collections, community results ---
 
@@ -250,6 +269,8 @@ SQL;
         $countsAsSolve = CountsAsSolve::condition('pst');
 
         $owned = OwnedCollectionItem::joinedCondition('c');
+        // What is still on the picked list, not what was finished on it
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
 
         $query = <<<SQL
 WITH RECURSIVE {$predictionCte} my_solves AS (
@@ -298,6 +319,7 @@ my_items AS (
     LEFT JOIN collection c ON c.id = ci.collection_id
     WHERE :playerId::uuid IS NOT NULL
         AND ci.player_id = :playerId
+        AND {$open}
     GROUP BY ci.puzzle_id
 ),
 lent_out AS (
@@ -335,7 +357,7 @@ picked AS (
     LEFT JOIN my_items mi ON mi.puzzle_id = p.id
     LEFT JOIN lent_out lo ON lo.puzzle_id = p.id
     LEFT JOIN borrowed b ON b.puzzle_id = p.id{$insightsJoins}
-    WHERE p.approved = true
+    WHERE {$poolCondition}
         AND (p.hide_until IS NULL OR p.hide_until < :now::timestamp)
         AND (
             :source = 'any'

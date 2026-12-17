@@ -6,8 +6,9 @@ namespace SpeedPuzzling\Web\Controller\OfficialResults;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\OfficialResultsRounds;
+use SpeedPuzzling\Web\Services\EventRounds;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,8 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The organiser's control room during the event (docs/features/competitions-management/results-desk.md): every
- * round with its entries, results entered, qualified, seating and publication, the way into each round's live
- * entry, results desk and seating, and "Advance the qualified" across rounds. The counters follow the rounds'
+ * round with how far its results are, whether they are public and the one thing to do there by phase (LeagueNightsNow -
+ * the same rule as Overview and Rounds), every other tool in its menu, and "Advance the qualified" across rounds. The counters follow the rounds'
  * private Mercure topics (one subscription for all of them, renewed through `official_results_competition_state`).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -25,7 +26,7 @@ final class CompetitionResultsOverviewController extends AbstractController
 {
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
-        private readonly OfficialResultsRounds $officialResultsRounds,
+        private readonly EventRounds $eventRounds,
         private readonly OfficialResultsSubscription $subscription,
     ) {
     }
@@ -48,12 +49,13 @@ final class CompetitionResultsOverviewController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $rounds = $this->officialResultsRounds->forCompetition($competition->id);
+        $rounds = $this->eventRounds->of($competition->id, withPublicPages: true);
 
         $response = $this->render('official_results/competition_results_overview.html.twig', [
             'competition' => $competition,
             'rounds' => $rounds,
-            'mercure' => $this->subscription->forRounds(array_map(static fn ($round): string => $round->id(), $rounds)),
+            'now' => LeagueNightsNow::of($rounds),
+            'mercure' => $this->subscription->forRounds(array_map(static fn ($round): string => $round->round->id, $rounds)),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\EventCollectionAdders;
 use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 
@@ -26,6 +27,10 @@ readonly final class EventSetupFacts
         public int $hiddenPageSections,
         public int $officialPhotos,
         public int $displays,
+        // Who adds to its collection of puzzles people bring - null = it has none turned on of its own
+        public null|EventCollectionAdders $collectionAdders = null,
+        // Its series has one turned on - an edition without its own shows that
+        public bool $seriesHasCollection = false,
     ) {
     }
 }

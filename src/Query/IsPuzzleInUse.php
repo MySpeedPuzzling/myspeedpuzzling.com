@@ -32,6 +32,8 @@ readonly final class IsPuzzleInUse
         'tag_puzzle' => 'puzzle_id',
         // A result waiting to be shown (docs/features/hidden-results.md)
         'hidden_result' => 'puzzle_id',
+        // What people bring to an event (docs/features/collections/event-collections.md)
+        'event_collection_entry' => 'puzzle_id',
     ];
 
     public function __construct(

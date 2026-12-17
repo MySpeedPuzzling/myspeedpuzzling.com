@@ -1950,6 +1950,28 @@ const scenarios = {
         assert.equal(outbox.hasUnsent(), false, 'Undo of one change of the group takes the group back');
     },
 
+    async 'a Save of which one part clashed, as the server answers it: keep mine saves both, take theirs leaves nothing unsent, Discard removes exactly its own part'() {
+        // The time without its puzzle does not add up, the puzzle without its time is refused along
+        for (const [clashing, partner, reason] of [['puzzles', 'result', 'puzzles_mismatch'], ['result', 'puzzles', 'group_refused']]) {
+            for (const answer of ['keepMine', 'takeTheirs', 'remove']) {
+                const { outbox, server } = setup();
+                const saved = {};
+                server.decide = (change) => (change.field === clashing ? { status: 'conflict', current: null } : { status: 'rejected', reason });
+                await outbox.enqueueGroup([
+                    { roundId: ROUND_A, entryRef: ANNA, field: 'puzzles', to: [{ roundPuzzleId: P_A, done: true }] },
+                    { roundId: ROUND_A, entryRef: ANNA, field: 'result', to: { seconds: 110 } },
+                ]).persisted;
+                await outbox.flush();
+
+                server.decide = (change) => { saved[change.field] = change.to; return { status: 'applied' }; };
+                await outbox[answer](outbox.all().find((item) => item.field === (answer === 'remove' ? partner : clashing)).id);
+                await outbox.flush();
+                assert.deepEqual(outbox.all().map((item) => [item.field, item.state]), answer === 'remove' ? [[clashing, 'conflict']] : [], `${clashing}, ${answer}`);
+                assert.deepEqual(saved, answer === 'keepMine' ? { puzzles: [{ roundPuzzleId: P_A, done: true }], result: { seconds: 110 } } : {}, `${clashing}, ${answer}`);
+            }
+        }
+    },
+
     async 'Undo of a pick round Save already sent takes back the result and the record, as one group'() {
         const { outbox, server } = setup();
         const { items, persisted } = outbox.enqueueGroup([

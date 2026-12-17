@@ -30,11 +30,12 @@ export function formatDeskMoment(iso, { now, zone, locale, roundStartsAt = null 
     const timeOnly = day(now) === day(date) && onRoundDay;
     const otherYear = day(now).slice(0, 4) !== day(date).slice(0, 4);
     const options = timeOnly
-        ? { hour: '2-digit', minute: '2-digit' }
-        : { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit' };
+        ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+        : { day: 'numeric', month: 'short', ...(otherYear ? { year: 'numeric' } : {}), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
     try {
-        return new Intl.DateTimeFormat(locale || undefined, { ...options, timeZone }).format(date);
+        // "8 Dec", as every date of the English pages
+        return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : (locale || undefined), { ...options, timeZone }).format(date);
     } catch (e) {
         return date.toLocaleString();
     }

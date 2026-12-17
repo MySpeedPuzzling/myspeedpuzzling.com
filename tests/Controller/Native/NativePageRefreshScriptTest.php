@@ -508,6 +508,33 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
+     * The month shared in the editor over Home: the Puzzled card comes in the month card's place. A refresh keeps what a
+     * controller set on its element (class, style), so without ids of their own the one became the other in its colours.
+     */
+    public function testTheMonthCardNeverBecomesThePuzzledCardInItsColours(): void
+    {
+        $root = static function (string $template): string {
+            $source = (string) file_get_contents(__DIR__ . '/../../../templates/' . $template);
+            self::assertSame(1, preg_match('/<div (class="(?:month-card|puzzled-entry) mb-3"\s+id="[a-z-]+")/', $source, $found), $template . ': the card has an id');
+
+            return '<div ' . preg_replace('/\s+/', ' ', $found[1]);
+        };
+        $month = $root('month_recap/_card.html.twig') . ' data-controller="month-card" style="--month-card-ground: pink">December</div>';
+        $puzzled = $root('puzzled/_entry_card.html.twig') . ' data-controller="dismiss-hint">Puzzled</div>';
+        $slot = static fn(string $card): string => '<div id="card-slot">' . $card . '</div>';
+
+        foreach ([[$month, $puzzled], [$puzzled, $month]] as [$before, $fresh]) {
+            $after = $this->after($this->harness(['scenario' => 'shown-again', 'extraMain' => $slot($before), 'freshExtraMain' => $slot($fresh)]));
+            self::assertSame($fresh, $after['card']);
+        }
+
+        // The same card again keeps the colours its controller gave it: no blink
+        $plain = str_replace(' style="--month-card-ground: pink"', '', $month);
+        $after = $this->after($this->harness(['scenario' => 'shown-again', 'extraMain' => $slot($month), 'freshExtraMain' => $slot($plain)]));
+        self::assertSame($month, $after['card']);
+    }
+
+    /**
      * The launcher slipped away while scrolling (`is-away`, comparison_launcher_controller.js) is the same launcher as the
      * fresh page's: kept as it is, still away - no pill popping up under the reader's thumb. A changed one is replaced.
      */

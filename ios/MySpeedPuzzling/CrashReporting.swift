@@ -292,6 +292,8 @@ enum BridgeTrail {
         guard CrashReporting.isRunning, let body = body as? [String: Any],
               let component = name(body["component"]), let event = name(body["event"]) else { return }
 
+        // A picture comes in dozens of parts, which would push everything else out of the trail
+        guard event != "picture" else { return }
         guard event == "connect" else {
             CrashReporting.breadcrumb("bridge", "\(component) \(event)")
             return

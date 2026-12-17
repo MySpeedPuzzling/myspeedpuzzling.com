@@ -11,11 +11,11 @@ use Ramsey\Uuid\Uuid;
 use ReflectionClass;
 use SpeedPuzzling\Web\Query\GetMonthRecapCardAnswers;
 use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapAvailability;
+use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\MonthRecapSeeding;
-use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -57,11 +57,13 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertCount(0, $hub->filter('[data-testid="puzzled-entry-hub"]'), 'one card at a time, the month first');
         self::assertCount(1, $browser->request('GET', self::PROFILE)->filter('[data-testid="month-card-profile"]'));
 
-        // The apps can not save several pictures yet: nothing of it there, and Puzzled keeps its place
-        $app = ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']];
+        // An app before 1.2.0 takes one picture at a time: nothing of it there, and Puzzled keeps its place
+        $app = ['HTTP_USER_AGENT' => NativeChromeTest::ios('share', 'image-actions')];
         self::assertNoTrace($browser, '/en/hub', 'in the app', $app);
         self::assertCount(1, $browser->getCrawler()->filter('[data-testid="puzzled-entry-hub"]'));
         self::assertNoTrace($browser, self::STATISTICS . '?year=2026&month=12', 'Statistics in the app', $app);
+        $browser->request('GET', '/en/my-month/2026-12', server: $app);
+        self::assertResponseRedirects(self::STATISTICS . '?year=2026&month=12', 303, 'a link somebody sent');
 
         $this->itIs('2027-01-10 22:59');
         self::assertCount(1, $browser->request('GET', '/en/hub')->filter('[data-testid="month-card-hub"]'));
@@ -70,6 +72,42 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertNoTrace($browser, '/en/hub', 'the 11th');
         self::assertCount(1, $browser->getCrawler()->filter('[data-testid="puzzled-entry-hub"]'), 'Puzzled comes back');
         self::assertCount(1, $browser->request('GET', self::STATISTICS . '?year=2026&month=12')->filter('[data-testid="month-recap-link"]'), 'the month stays in Statistics');
+    }
+
+    /** docs/features/mobile-apps/share-studio.md: the apps from 1.2.0 share and save several pictures at once */
+    public function testAnAppThatTakesSeveralPicturesHasTheSameRecap(): void
+    {
+        $browser = $this->browserOn('2026-12-31 22:59');
+        $this->solvedOn('2026-12-14 10:00:00');
+        $apps = ['iOS' => NativeChromeTest::ios('share', 'image-actions', 'picture-share'), 'Android' => NativeChromeTest::android('share', 'image-actions', 'picture-share')];
+
+        foreach ($apps as $agent) {
+            self::assertNoTrace($browser, '/en/hub', 'not before 1 January there either', ['HTTP_USER_AGENT' => $agent]);
+        }
+
+        $this->itIs('2026-12-31 23:00');
+
+        foreach ($apps as $platform => $agent) {
+            $app = ['HTTP_USER_AGENT' => $agent];
+            self::assertSame('/en/my-month/2026-12', $browser->request('GET', '/en/hub', server: $app)->filter('[data-testid="month-card-hub"] a')->attr('href'), $platform);
+            self::assertCount(1, $browser->request('GET', self::PROFILE, server: $app)->filter('[data-testid="month-card-profile"]'), $platform);
+            self::assertCount(1, $browser->request('GET', self::STATISTICS . '?year=2026&month=12', server: $app)->filter('[data-testid="month-recap-link"]'), $platform);
+
+            $editor = $browser->request('GET', '/en/my-month/2026-12', server: $app);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $editor->filter('.rpe.rpe--app[data-native-prevent-pull-to-refresh] [data-testid="month-recap-save"]'), $platform);
+            self::assertCount(0, $editor->filter('.rpe-head .web-back'), 'the app has its own way out');
+            self::assertSame($platform === 'iOS' ? 'image/*' : null, $editor->filter('[data-month-recap-target="file"]')->attr('accept'));
+            /** @var array{saved: list<string>} $texts */
+            $texts = self::value($editor, 'texts');
+            self::assertSame([10, '1 picture saved to your photos', '10 pictures saved to your photos'], [count($texts['saved']), $texts['saved'][0] ?? null, $texts['saved'][9] ?? null]);
+        }
+
+        self::assertCount(0, $browser->request('GET', '/en/my-month/2026-12', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0'])->filter('[data-testid="month-recap-save"]'), 'a browser has one way');
+
+        // Nothing finished in December: nothing of it in the app either
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertNoTrace($browser, '/en/hub', 'a player without a solve', ['HTTP_USER_AGENT' => $apps['iOS']]);
     }
 
     public function testNobodyElseSeesIt(): void

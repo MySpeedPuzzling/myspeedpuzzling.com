@@ -1,9 +1,11 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
 import * as carousel from '../result_picture/carousel.js';
-import { blobOf, canShareFiles, download, icon, isAppleTouch, node, rebuild } from '../result_picture/dom.js';
+import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
+import { tellMonthShared } from '../result_picture/joined.js';
 import { zip } from '../result_picture/zip.js';
 import { showToast } from './reactions_controller.js';
 
@@ -15,7 +17,7 @@ import { showToast } from './reactions_controller.js';
  * - It opens after the first pictures - or without them: the others take their places as they come, a picture that does not
  *   come is left out.
  * - Out: a phone that shares files gets all the pages in order, made ahead of the tap (Safari forgets the tap across a slow
- *   wait); any other browser saves one file.
+ *   wait); any other browser saves one file. Our apps take the pages themselves (native_pictures.js) and share or save them all.
  */
 const AT_ONCE = 4;
 // What the first page needs; the editor does not wait longer than this for them
@@ -25,23 +27,33 @@ const FIRST_WAIT = 2500;
 const BEHIND = 2;
 // Share and Save wait this long for the pictures of the pages, then go without those that did not come
 const OUT_WAIT = 8000;
+// The app opens its share window at once or not at all; saving asks the player first
+const OPEN_MS = 10000;
+const SAVE_MS = 30000;
 // Large pictures kept in memory, each some 4 MB
 const MAX_LARGE = 14;
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 export default class extends Controller {
-    static targets = ['strip', 'dots', 'undo', 'format', 'tab', 'panel', 'sheet', 'sheetBody', 'file', 'main', 'mainText', 'one', 'work', 'fallback'];
+    static targets = ['strip', 'dots', 'undo', 'format', 'tab', 'panel', 'sheet', 'sheetBody', 'file', 'main', 'mainText', 'one', 'save', 'work', 'fallback'];
 
     static values = { facts: Object, texts: Object, logo: String, month: String, sharedUrl: String, token: String };
 
     async connect() {
         this.alive = true;
+        this.left = new Promise((resolve) => { this.leave = resolve; });
         this.history = [];
         this.timers = new Map();
         this.pictures = new Map();
         this.added = [];
         this.tab = 'sets';
-        this.sharesFiles = canShareFiles();
+        this.app = takesPictures();
+        this.sharesFiles = !this.app && canShareFiles();
+        this.askTheApp();
+        this.clearSystemBar = keepClearOfSystemBar(this.element);
+        this.clearSystemBar();
+        this.later('bar', 1000, this.clearSystemBar);
+        window.addEventListener('resize', this.clearSystemBar);
 
         try {
             await this.open();
@@ -52,6 +64,8 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
+        this.leave();
+        window.removeEventListener('resize', this.clearSystemBar);
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
         this.resizes?.disconnect();
@@ -361,7 +375,7 @@ export default class extends Controller {
             }
         });
 
-        if (this.sharesFiles) {
+        if (this.sharesFiles || this.app) {
             this.later('files', 1200, () => {
                 // Not yet: the last picture to come is back here
                 if (this.missing().length + this.large().missing.length === 0) {
@@ -440,10 +454,10 @@ export default class extends Controller {
         [...this.stripTarget.children].forEach((page, i) => page.classList.toggle('is-current', i === current));
         this.dotsTarget.replaceChildren(...set.pages.map((_, i) => node('i', { class: i === current ? 'is-on' : null })));
         this.dotsTarget.setAttribute('aria-label', this.textsValue.pageOf.replace('%page%', current + 1).replace('%pages%', count));
-        this.mainTextTarget.textContent = this.waits ? this.textsValue.loading : (this.sharesFiles ? this.textsValue.share : this.textsValue.save)[count - 1];
-        this.mainTarget.querySelector('i').className = `bi bi-${this.sharesFiles ? 'share' : 'download'}`;
+        this.mainTextTarget.textContent = this.waits ? this.textsValue.loading : (this.sharesFiles || this.app ? this.textsValue.share : this.textsValue.save)[count - 1];
+        this.mainTarget.querySelector('i').className = `bi bi-${this.sharesFiles || this.app ? 'share' : 'download'}`;
         // A phone's Safari keeps a download among the files - there "Save Image" is in the share window
-        this.oneTarget.hidden = count === 1 || (this.sharesFiles && isAppleTouch());
+        this.oneTarget.hidden = count === 1 || this.app || (this.sharesFiles && isAppleTouch());
     }
 
     // ---------- moving between the pages
@@ -1137,6 +1151,19 @@ export default class extends Controller {
         return this.busy(this.mainTarget, async () => {
             const files = await this.currentFiles();
 
+            if (this.app) {
+                await this.handOver('share', files, ({ result }) => {
+                    // iOS tells once the window is closed. Android never does: an open window is not a shared month, the card stays
+                    if (result === 'completed') {
+                        this.tellShared();
+                    } else if (result !== 'opened' && result !== 'cancelled') {
+                        this.toast(this.textsValue.failed, 'danger');
+                    }
+                });
+
+                return;
+            }
+
             if (this.sharesFiles && navigator.canShare({ files })) {
                 try {
                     await navigator.share({ files });
@@ -1156,6 +1183,49 @@ export default class extends Controller {
             download(files.length === 1 ? files[0] : await zip(files, `myspeedpuzzling-${this.monthValue}.zip`));
             this.toast(this.textsValue.downloaded);
             this.tellShared();
+        });
+    }
+
+    /** An app that takes the pages also says whether this phone can save them */
+    async askTheApp() {
+        if (this.app) {
+            const { saves } = await askAboutPictures();
+
+            if (this.alive && this.hasSaveTarget) {
+                this.saveTarget.hidden = saves === false;
+            }
+        }
+    }
+
+    /** All the pages into the phone's photos, in their order */
+    saveAll() {
+        return this.busy(this.saveTarget, async () => {
+            const files = await this.currentFiles();
+            await this.handOver('save', files, ({ result }) => {
+                if (result === 'saved') {
+                    this.tellShared();
+                }
+
+                this.toast({ saved: this.textsValue.saved[files.length - 1], denied: this.textsValue.denied }[result] ?? this.textsValue.failed, result === 'saved' ? 'success' : 'danger');
+            });
+        });
+    }
+
+    /** Waits for its turn and for the app's first word; what it says later still counts */
+    handOver(event, files, answered) {
+        return inTurn(async () => {
+            const batch = await handPictures(files, () => this.alive);
+
+            if (batch === null) {
+                return;
+            }
+
+            const said = await askForThem(event, batch, { answered, left: this.left, wait: event === 'save' ? SAVE_MS : OPEN_MS });
+
+            // Somebody may still be reading the question about their photos: nothing is said then
+            if (!said && this.alive && event !== 'save') {
+                throw new Error('The app opened nothing');
+            }
         });
     }
 
@@ -1186,7 +1256,13 @@ export default class extends Controller {
         const body = new FormData();
         body.append('_token', this.tokenValue);
         fetch(this.sharedUrlValue, { method: 'POST', body, credentials: 'same-origin', keepalive: true })
-            .then((response) => { this.told = response.ok; })
+            .then((response) => {
+                this.told = response.ok;
+
+                if (response.ok) {
+                    tellMonthShared(this.monthValue);
+                }
+            })
             .catch(() => { this.told = false; });
     }
 

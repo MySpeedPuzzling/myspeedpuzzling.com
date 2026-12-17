@@ -114,7 +114,13 @@ filters are under "Photo".
   the result has already stays in it.
 - **In the apps** "Save" is answered by the shell: the photos join only when it says `saved`, not on `denied` or `failed` (they
   keep their ticks for the next try). The button stays busy until then. iOS takes the bridge away with the screen: an editor
-  closed before the answer, or none for 30 s, counts as handed over (`answerFromApp()`). "Share" gets no answer, so there they join once the picture was handed over to the app.
+  closed before the answer, or none for 30 s, counts as handed over (`answerFromApp()`). "Share" gets no answer before 1.2.0 and
+  on Android, so there they join once the picture was handed over to the app.
+- **iOS from 1.2.0 tells what came of the share window** (`{opened, tells: true}`). Once it has said so, only `completed` (the photos
+  join) or `cancelled` (they keep their ticks) decides: a locked phone or a look at another app means nothing, the window is still
+  open behind it. **When the answer never comes** - the app was closed, or the editor went with the window open - **they do not join**:
+  nobody knows whether the picture was shared, and a photo must not appear in a result by a guess. It is still in the phone. Leaving
+  before the window opened counts as handed over, as everywhere else.
 - **Saved, then gone** to another page of the site: the rest is made smaller and sent all the same, the page that is gone is not
   touched. Not saved = the rest is dropped. The word at the end names the number that was really saved (`kept_many`).
 - **After the picture is out** they are sent one by one, the first picked first (it may become the cover). One that fails stops no
@@ -131,13 +137,14 @@ filters are under "Photo".
 |---|---|---|
 | Computer | Save picture | Label only (PNG, see-through), Text |
 | Phone's browser | Share (the file itself) | Save, Text |
-| Our apps | Share (the shell's share window) | Save (into Photos), Text |
+| Our apps | Share (the shell's share window) | Save (into Photos), Instagram story (from 1.2.0), Text |
 
 - Safari lets a page share only right after a tap, so the file is made half a second after the last change, not in the tap.
-- The installed shells take a picture only from a path of this site, without cookies. So the app's picture is sent to the
+- An app from 1.2.0 takes the picture itself, straight from the page ([share-studio.md](mobile-apps/share-studio.md)).
+- The older shells take a picture only from a path of this site, without cookies. So their picture is sent to the
   server, drawn again with Imagick (nothing hidden in the file survives; exactly 1080 wide, at most 1920 high), stored
   under `tmp-uploads/shared-pictures/` and served for **30 minutes** from a signed address. The daily `PhotoStash` prune
-  removes it. App 1.2.0 can take the picture straight from the page.
+  removes it. Also the way back for a new app that did not take the picture.
 - `result_picture` limiter: 120 uploads an hour per player.
 
 ## On each platform
@@ -149,7 +156,7 @@ filters are under "Photo".
 - Found by walking both apps (2026-12-16): an editor closed right after the tap still sends the photos (`handOver()`); the
   same picture shared again first asks whether its address is still good (the shells give up without a word); `.rpe` keeps
   Android's pull-to-refresh away (an app started before the full-screen rule opens it as an ordinary page); an Android WebView
-  that does not report the system's buttons gets 3rem of room for them (`clearSystemBar()`).
+  that does not report the system's buttons gets 3rem of room for them (`keepClearOfSystemBar()`).
 - The result page under the editor fetches its top part again once a photo joined, without a visit: it stays scrolled where it
   is, what is open over it stays open (`assets/result_picture/joined.js`, told through the
   storage: on iOS the two pages live in two WebViews).

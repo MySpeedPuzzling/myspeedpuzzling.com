@@ -51,5 +51,22 @@ export const canShareFiles = () => {
     }
 };
 
+/**
+ * Older Android WebViews do not say how high the system's buttons at the bottom are, and those lay over Share: then their
+ * room is kept free (_result-picture.scss) - not over an open keyboard, which makes the window lower. Returns what to call
+ * whenever the window's size changed
+ */
+export const keepClearOfSystemBar = (element) => {
+    let tallest = 0;
+
+    return () => {
+        if (window.isNativeApp === true && /Android/i.test(navigator.userAgent)) {
+            tallest = Math.max(tallest, window.innerHeight);
+            element.classList.remove('is-over-bar');
+            element.classList.toggle('is-over-bar', window.innerHeight > tallest - 150 && (Number.parseFloat(getComputedStyle(element).paddingBottom) || 0) === 0);
+        }
+    };
+};
+
 /** Safari keeps a download among the files, not the photos: there "Save Image" is in the share window */
 export const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

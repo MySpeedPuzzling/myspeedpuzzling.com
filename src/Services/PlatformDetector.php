@@ -27,6 +27,12 @@ final readonly class PlatformDetector
      */
     public const string STORE_SUBSCRIPTION_COMPONENT = 'store-subscription';
 
+    /**
+     * The bridge component that takes finished pictures straight from the page, several at once (from version 1.2.0,
+     * docs/features/mobile-apps/share-studio.md): only an app with it gets the month recap.
+     */
+    public const string PICTURE_SHARE_COMPONENT = 'picture-share';
+
     public function __construct(
         private RequestStack $requestStack,
         private StoreBillingSettings $storeBillingSettings,

@@ -9,12 +9,20 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] 1.1.1 not approved by about 2026-12-23: take the hat out again before it goes live.
 - [ ] First days of January 2027: the normal icon back (`build_icons.py --install prism --ios-only`) and a new iOS version sent to Apple, also when nothing else is ready.
 
+## Apps 1.2.0: pictures straight to the app (docs/features/mobile-apps/share-studio.md)
+
+- [ ] After the test builds of 1.2.0 are out: set `INSTAGRAM_STORIES_APP_ID` on production to the ID of our Facebook sign-in app - the
+  "Story" button is hidden until then
+- [ ] Then, seen by a player who shares anyway (we publish nothing on Instagram ourselves, not even a test): does the story open with
+  the photo and the label as two layers, and does iOS ask about pasting
+- [ ] Look at the "Clear" style in a real Instagram story the same way: white text without its shade, on a bright photo
+- [ ] A month of 10 pages on an older real phone: how long between the tap and the share window
+- [ ] When nobody uses an app before 1.2.0 any more: the temporary address (`SharedPictures` and its routes) can go
+
 ## Result picture editor (docs/features/result-picture.md)
 
 - [ ] Watch the uploads: the added photo goes through PHP (made smaller first); move it to the add form's direct upload if it
   ever holds workers (docs/features/photo-uploads/README.md)
-- [ ] App 1.2.0: hand the picture to the shells straight from the page (no temporary address), Instagram stories with the
-  photo and the label as two layers, several pictures at once
 - [ ] Walk it on a real iPhone and a real Android phone, in the browser and in the app - also several photos picked at once
   (iPhone Safari, Android Chrome, later the Android app's own chooser)
 - [ ] Look at "Full picture" with real photos in a story: how often a table counts as one (`emptyFoot()` was tuned on drawn
@@ -24,8 +32,6 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] 1 January 2027: look at Home with the card (Sentry, the share of the card's answers), and again on the 11th
 - [ ] Jan decides: a notification "Your month is ready" (and an e-mail) - nothing is built
-- [ ] The apps: the card, the link in Statistics and the editor are web only until the shells share several pictures at once
-  (App 1.2.0, the picture editor's list above)
 - [ ] A result without a finish date (2 % in November 2026) counts by its saved day here and in Puzzled, but not in Statistics
 - [ ] Walk it on a real iPhone and a real Android phone: Instagram with several pictures from the share window
 

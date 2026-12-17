@@ -172,6 +172,40 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame([true, true, true], $card['without'], 'the lazy part did not come: the title and its link stay');
         self::assertSame([true, [['/hidden', 'token']], ['info: hidden']], $card['hidden']);
         self::assertSame([false, ['danger: failed']], $card['notKept'], 'a × the server did not keep is not shown as kept, and said');
+        self::assertSame([true, true], $card['shared'], 'the month shared in the editor over Home: its card goes, another month\'s stays');
+    }
+
+    /** docs/features/mobile-apps/share-studio.md: an app from 1.2.0 takes every page at once and says what came of it */
+    public function testAnAppTakesAllThePagesAndSaysWhatCameOfThem(): void
+    {
+        $told = [['/shared', 'token']];
+        $app = static fn (string $name): array => self::out('app-' . $name, 'asked', 'posts', 'messages', 'told', 'busy');
+        $shared = [['share', 4, 'image/jpeg']];
+
+        self::assertSame(['share 4', false, true], self::out('app-completed', 'main', 'one', 'save'), 'all of them, saved or shared');
+        self::assertSame([0, false], self::scenario('app-completed')['open'], 'the window is open: nothing is known yet, the button is free');
+        self::assertSame([$shared, $told, [], true, false], $app('completed'));
+        self::assertSame([$shared, [], [], false, false], $app('cancelled'), 'they changed their mind: the card stays, not a word');
+        self::assertSame([$shared, [], [], false, false], $app('android'), 'Android never says what came of it: the card stays, not a word');
+        self::assertSame([$shared, [], ['danger: failed'], false, false], $app('failed'));
+        self::assertSame([$shared, [], ['danger: failed'], false, false], $app('silent'));
+        self::assertSame([[], [], ['danger: failed'], false, false], $app('refused'));
+        self::assertSame([[['save', 4, 'image/jpeg']], $told, ['success: saved 4'], true, false], $app('saved'));
+        self::assertSame([[['save', 4, 'image/jpeg']], [], ['danger: denied'], false, false], $app('denied'));
+        self::assertFalse(self::scenario('app-cannotSave')['save'], 'a phone that cannot save offers no Save');
+    }
+
+    /** The app holds one batch: two at once would both be refused */
+    public function testASecondWayOutWaitsForTheFirst(): void
+    {
+        $saved = ['success: saved 4'];
+
+        foreach (['shareThenSave' => [['share', 'save'], 2, $saved], 'saveThenShare' => [['save', 'share'], 2, $saved], 'failedThenSave' => [['share', 'save'], 2, ['danger: failed', ...$saved]], 'silentThenSave' => [['share', 'save'], 1, ['danger: failed', ...$saved]], 'silentSaveThenShare' => [['save', 'share'], 1, []]] as $name => [$expected, $before, $messages]) {
+            $scenario = self::scenario('app-' . $name);
+            self::assertSame([$expected, $before, $messages, false, true], [array_column((array) $scenario['asked'], 0), $scenario['before'], $scenario['messages'], $scenario['mixed'], $scenario['free']], $name);
+        }
+
+        self::assertSame([['share', 4, 'image/jpeg']], self::scenario('app-afterLeft')['asked'], 'the editor before it was left without an answer');
     }
 
     /**

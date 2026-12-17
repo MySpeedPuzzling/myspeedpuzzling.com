@@ -31,7 +31,7 @@ readonly final class MonthRecapAvailability
      */
     public function cardMonth(PlayerProfile $player): null|DateTimeImmutable
     {
-        $month = $this->platformDetector->isWeb() ? $this->calendarOf($player)->cardMonth() : null;
+        $month = $this->canShareAMonth() ? $this->calendarOf($player)->cardMonth() : null;
 
         if (
             $month === null
@@ -45,12 +45,11 @@ readonly final class MonthRecapAvailability
     }
 
     /**
-     * Whether the recap of this month may be opened: finished, with a solve, on the web (the apps can not hand over several
-     * pictures at once yet)
+     * Whether the recap of this month may be opened: finished, with a solve, and somewhere its pages can be shared from
      */
     public function canOpen(PlayerProfile $player, DateTimeImmutable $month): bool
     {
-        return $this->platformDetector->isWeb()
+        return $this->canShareAMonth()
             && $this->calendarOf($player)->isOpen($month, early: $player->isAdmin)
             && $this->getPlayerMonthRecap->hasSolve($player->playerId, $month);
     }
@@ -61,6 +60,15 @@ readonly final class MonthRecapAvailability
     public function isCardsMonth(PlayerProfile $player, DateTimeImmutable $month): bool
     {
         return $this->calendarOf($player)->cardMonth()?->format('Y-m') === $month->format('Y-m');
+    }
+
+    /**
+     * The web, or an app that takes several pictures from the page (docs/features/mobile-apps/share-studio.md). An older app
+     * gets nothing of the recap
+     */
+    private function canShareAMonth(): bool
+    {
+        return $this->platformDetector->isWeb() || $this->platformDetector->hasBridgeComponent(PlatformDetector::PICTURE_SHARE_COMPONENT);
     }
 
     private function calendarOf(PlayerProfile $player): MonthRecapCalendar

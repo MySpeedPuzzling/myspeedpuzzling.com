@@ -7,10 +7,24 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
+## 1.2.0 - not sent yet
+
+Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this version.
+
+- A picture made in the editor ("Share your result") goes straight to the app: no upload, no waiting for an address, and it works on a
+  slow line. On the iPhone the app knows whether it was really shared *(both)* - [share-studio.md](share-studio.md)
+- The month recap ("Your December is ready") is in the app too: all its pages shared or saved at once *(both)* -
+  [month-recap.md](../month-recap.md)
+- "Story" puts the picture into Instagram's story editor, the photo and our label as two layers. Hidden until the website has the Meta
+  App ID (`INSTAGRAM_STORIES_APP_ID`) *(both)* - [share-studio.md](share-studio.md) "Instagram stories"
+- The picture editor ("Share your result") and the month recap open full screen. The server's rules bring it to every installed version; the copy
+  inside the app is in this one *(both)* - [result-picture.md](../result-picture.md)
+
 ## 1.1.1 - App Store 2026-12-16 (build 1425)
 
 iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, approved and released the same evening, together with the 8
 discount products ([in-app-discounts.md](in-app-discounts.md)). Merged later = not in it.
+iOS only: no Android build 1.1.1 was ever made, what is marked *(Android)* or *(both)* here reaches Android with 1.2.0.
 
 - A player's short link (`myspeedpuzzling.com/@code`) opens in the app *(Android)*; iOS gets the link shape from the server -
   [profile-link.md](../profile-link.md)
@@ -36,8 +50,6 @@ discount products ([in-app-discounts.md](in-app-discounts.md)). Merged later = n
 - "Search puzzles" (long press on the app icon) opens the puzzles with the tab bar again, not in a full-screen window without
   it. The server's rules fix it in every installed version; the copy inside the app follows with the next build *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md) "Guard"
-- The picture editor ("Share your result") opens full screen. The server's rules bring it to every installed version; the copy
-  inside the app follows with the next build *(both)* - [result-picture.md](../result-picture.md)
 
 ## 1.1.0 - App Store 2026-12-16 (build 1386)
 

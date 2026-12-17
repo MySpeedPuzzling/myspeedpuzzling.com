@@ -31,6 +31,11 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- "Instagram story" is offered only where Instagram is installed (PictureShareComponent.swift) -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>instagram-stories</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!-- The Keychain group of both entitlements files, with the team's prefix (Shared/WidgetAuth.swift) -->

@@ -97,6 +97,11 @@ final class NativeContractTest extends WebTestCase
         // {imageUrl (a path), title} answered by {result: copied|saved|denied|unsupported|failed, confirmed?} -
         // result_share_controller.js; only a shell advertising it gets the two buttons
         'image-actions',
+        // Pictures straight from the page, several at once (share-studio.md): `connect` answered by {saves, stories}; `picture`
+        // {batch, index, count, type, part, parts, data} by {result: received|refused}; `share` / `save` {batch} and `story`
+        // {batch, appId} by {result: opened|completed|cancelled|saved|denied|unsupported|unavailable|failed, tells?} -
+        // assets/native_pictures.js. Only a shell advertising it has the month recap
+        'picture-share',
         // The personal home-screen widget's read-only token (widget.md "Personal widget"): `connect` {token, account},
         // both null signed out, no reply - native_widget_controller.js
         'widget',

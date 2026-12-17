@@ -23,6 +23,8 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- "Instagram story" (PictureShareComponent.kt) is offered only where Instagram is installed -->
+        <package android:name="com.instagram.android" />
     </queries>
 
     <application

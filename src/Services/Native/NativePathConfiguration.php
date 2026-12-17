@@ -140,6 +140,8 @@ final readonly class NativePathConfiguration
         'puzzled_story',
         'puzzled_public',
         'result_picture',
+        // The month recap's editor: pages are swiped and dragged (docs/features/month-recap.md)
+        'month_recap',
     ];
 
     /**

@@ -2,8 +2,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
+import { askAboutPictures, askForThem, handPictures, inTurn, takesPictures } from '../native_pictures.js';
 import { tellPhotoJoined } from '../result_picture/joined.js';
-import { blobOf, canShareFiles, download, icon, isAppleTouch, node, rebuild } from '../result_picture/dom.js';
+import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
 import { FONTS } from '../result_picture/styles.js';
 import { showToast } from './reactions_controller.js';
@@ -14,12 +15,15 @@ import { showToast } from './reactions_controller.js';
  * the server brings the texts and numbers ready in the player's language (ResultPictureFacts).
  *
  * - What is pressed is what moves: the label, or the photo under it; two fingers (or the round corner) size and tilt it.
- * - Out: the apps get a temporary address of the site (their shells take nothing else), a browser that shares files gets
+ * - Out: the apps from 1.2.0 get the picture itself (native_pictures.js), older ones a temporary address of the site (their
+ *   shells take nothing else), a browser that shares files gets
  *   the file, made ahead of the tap (Safari forgets the tap across a slow wait), any other saves it.
  * - Photos added here join the result when the picture is shared or saved - beside it, one after another, never in its way.
  * - Anything that breaks shows the way to the share sheet, which needs nothing of this.
  */
 const ANSWER_MS = 30000;
+// A share window opens at once or not at all
+const OPEN_MS = 10000;
 const REMEMBERED = 'msp-result-picture';
 const MEMORY = ['format', 'style', 'show', 'all', 'caption', 'view', 'label', 'edit', 'tone', 'type', 'whole', 'source'];
 // The order in the strip: what most people want first. "faster" is there only for somebody who was faster than before
@@ -35,7 +39,7 @@ const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.strin
 /**
  * What the app says about a picture. iOS takes the bridge away with the screen, so an answer after that never comes: left
  * (also before the picture was handed over), or silent for too long, counts as handed over - only "refused" and "failed"
- * keep the photos here.
+ * keep the photos here. Except a share window of an app that tells what comes of it: from then on only that counts.
  */
 function answerFromApp() {
     let late = null;
@@ -43,11 +47,14 @@ function answerFromApp() {
     reply.promise = new Promise((resolve) => {
         const left = () => document.hidden && reply.resolve(true);
         reply.resolve = (saved) => {
+            reply.known = true;
             clearTimeout(late);
             document.removeEventListener('visibilitychange', left);
             resolve(saved);
         };
         document.addEventListener('visibilitychange', left);
+        // A look at another app, a locked phone: the window is still open behind it
+        reply.willTell = () => document.removeEventListener('visibilitychange', left);
     });
 
     return reply;
@@ -56,7 +63,7 @@ function answerFromApp() {
 export default class extends Controller {
     static targets = [
         'stage', 'canvas', 'guide', 'hint', 'undo', 'format', 'tab', 'panel', 'styles', 'tones', 'photos', 'keep', 'edits',
-        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'camera', 'sheet', 'corners', 'main', 'save', 'label', 'joins', 'fallback', 'work',
+        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'camera', 'sheet', 'corners', 'main', 'save', 'story', 'label', 'joins', 'fallback', 'work',
     ];
 
     static values = {
@@ -71,10 +78,14 @@ export default class extends Controller {
         shareUrl: String,
         token: String,
         title: String,
+        storyApp: String,
     };
 
     async connect() {
         this.alive = true;
+        this.left = new Promise((resolve) => { this.leave = resolve; });
+        this.handing = new Set();
+        this.opening = false;
         this.placed = null;
         this.history = [];
         this.added = [];
@@ -94,14 +105,16 @@ export default class extends Controller {
         this.timers = new Map();
         this.native = hasNativeBridgeComponent('share');
         this.nativeImage = hasNativeBridgeComponent('image-actions');
+        this.direct = takesPictures();
         this.sharesFiles = !this.native && canShareFiles();
         // Chrome's photo picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
         this.camera = this.hasCameraTarget && /Android/i.test(navigator.userAgent);
         this.showActions();
+        this.askTheApp();
+        this.clearSystemBar = keepClearOfSystemBar(this.element);
         this.clearSystemBar();
         this.later('bar', 1000, () => this.clearSystemBar());
-        this.onWindowSize = () => this.clearSystemBar();
-        window.addEventListener('resize', this.onWindowSize);
+        window.addEventListener('resize', this.clearSystemBar);
 
         try {
             await this.open();
@@ -112,8 +125,9 @@ export default class extends Controller {
 
     disconnect() {
         this.alive = false;
-        window.removeEventListener('resize', this.onWindowSize);
-        this.handing?.resolve(true);
+        this.leave();
+        window.removeEventListener('resize', this.clearSystemBar);
+        this.handing.forEach((reply) => reply.resolve(true));
         this.timers.forEach((timer) => clearTimeout(timer));
         cancelAnimationFrame(this.frame);
         this.resizes?.disconnect();
@@ -122,18 +136,6 @@ export default class extends Controller {
         this.small.clear();
         this.looked.clear();
         engine.forget();
-    }
-
-    /**
-     * Older Android WebViews do not say how high the system's buttons at the bottom are, and those lay over Share: then
-     * their room is kept free (_result-picture.scss) - not over an open keyboard, which makes the window lower
-     */
-    clearSystemBar() {
-        if (this.native && /Android/i.test(navigator.userAgent)) {
-            this.tallest = Math.max(this.tallest ?? 0, window.innerHeight);
-            this.element.classList.remove('is-over-bar');
-            this.element.classList.toggle('is-over-bar', window.innerHeight > this.tallest - 150 && (Number.parseFloat(getComputedStyle(this.element).paddingBottom) || 0) === 0);
-        }
     }
 
     async open() {
@@ -463,6 +465,7 @@ export default class extends Controller {
         this.press(this.formatTargets, (button) => button.value === this.state.format);
         this.captionTarget.value = this.state.caption;
         this.undoTarget.disabled = this.history.length === 0;
+        this.offerStory();
         this.changed();
         this.loadGallery();
     }
@@ -1534,6 +1537,25 @@ export default class extends Controller {
         this.labelTarget.hidden = shares;
     }
 
+    /** An app that takes the picture itself also says what else the phone can do */
+    async askTheApp() {
+        if (this.direct) {
+            this.can = await askAboutPictures();
+
+            if (this.alive) {
+                this.saveTarget.hidden = this.can.saves === false;
+                this.offerStory();
+            }
+        }
+    }
+
+    /** Instagram gets what is on the screen: only a picture in the shape of a story */
+    offerStory() {
+        if (this.hasStoryTarget) {
+            this.storyTarget.hidden = !(this.can?.stories === true && this.storyAppValue !== '' && this.state?.format === 'story');
+        }
+    }
+
     lead() {
         return this.mainTarget.dataset.does === 'share' ? this.share() : this.savePicture();
     }
@@ -1624,8 +1646,12 @@ export default class extends Controller {
     share() {
         return this.busy(this.mainTarget, async () => {
             if (this.native) {
-                // The app never says whether it was shared: handed over counts
-                await this.handOver('share', 'share', (reply) => reply.resolve(true));
+                await this.handOver('share', {
+                    picture: 'share',
+                    // An older app never says whether it was shared: handed over counts
+                    sent: (reply) => reply.resolve(true),
+                    answered: (reply, { result, tells }) => this.windowAnswered(reply, result, tells),
+                });
 
                 return;
             }
@@ -1646,15 +1672,79 @@ export default class extends Controller {
         });
     }
 
-    /** Gives the picture to the app's shell; the photos join as soon as it is out, or the player left meanwhile */
-    async handOver(component, event, sent, answered = null) {
+    /** Android opens the share window and never learns the rest; iOS tells once it is closed: nothing shared, nothing joins - also when it never gets to tell */
+    windowAnswered(reply, result, tells) {
+        if (result === 'opened') {
+            if (tells === true) {
+                reply.willTell();
+            } else {
+                reply.resolve(true);
+            }
+
+            return;
+        }
+
+        reply.resolve(result === 'completed');
+
+        if (result !== 'completed' && result !== 'cancelled') {
+            this.toast(this.textsValue.failed, 'danger');
+        }
+    }
+
+    /**
+     * Gives the picture to the app's shell; the photos join as soon as it is out, or the player left meanwhile.
+     * `picture`: the older apps' component that takes an address
+     */
+    async handOver(event, { picture, sent, answered, files = async () => [await this.makeFile()] }) {
+        const opens = this.direct && event !== 'save';
+
+        if (opens && this.opening) {
+            // Share and Instagram right after each other: one window at a time, the first one tapped
+            return;
+        }
+
+        this.opening ||= opens;
         const reply = answerFromApp();
         this.keepPhotos(reply.promise);
         // Left before it is handed over: the photos join, the app opens nothing over the next page
-        this.handing = reply;
+        this.handing.add(reply);
 
         try {
-            const imageUrl = await this.makeAddress();
+            if (this.direct) {
+                const pictures = await files();
+                const taken = await inTurn(async () => {
+                    const batch = await this.handDirectly(pictures, picture !== null);
+
+                    if (batch === null) {
+                        return false;
+                    }
+
+                    this.handing.delete(reply);
+                    const data = event === 'story' ? { appId: this.storyAppValue } : {};
+
+                    // A window opens at once or never; once it is open it stays so as long as they like
+                    if (!await askForThem(event, batch, { data, left: this.left, wait: opens ? OPEN_MS : ANSWER_MS, answered: (said) => answered(reply, said) })) {
+                        // Neither opened nor left: there is no window
+                        if (opens && this.alive && !reply.known) {
+                            throw new Error('The app opened nothing');
+                        }
+
+                        reply.resolve(true);
+                    }
+
+                    return true;
+                });
+
+                if (taken) {
+                    if (!opens) {
+                        await reply.promise;
+                    }
+
+                    return;
+                }
+            }
+
+            const imageUrl = this.alive && picture !== null ? await this.makeAddress() : null;
 
             if (!this.alive) {
                 reply.resolve(true);
@@ -1662,13 +1752,13 @@ export default class extends Controller {
                 return;
             }
 
-            this.handing = null;
+            this.handing.delete(reply);
 
-            if (!await sendToNative(component, event, { imageUrl, title: this.titleValue }, answered && ((data) => answered(reply, data)))) {
+            if (await sendToNative(picture, event, { imageUrl, title: this.titleValue }, event === 'save' ? (data) => answered(reply, data) : null)) {
+                sent(reply);
+            } else {
                 throw new Error('The app does not take the picture');
             }
-
-            sent(reply);
         } catch (error) {
             reply.resolve(!this.alive);
 
@@ -1678,10 +1768,29 @@ export default class extends Controller {
 
             throw error;
         } finally {
-            this.handing = null;
+            this.handing.delete(reply);
+
+            if (opens) {
+                this.opening = false;
+            }
         }
 
         await reply.promise;
+    }
+
+    /** The batch the app holds; null when the page was left, or the app did not take it and there is another way */
+    async handDirectly(files, another) {
+        try {
+            return await handPictures(files, () => this.alive);
+        } catch (error) {
+            window.reportError?.(error);
+
+            if (!another) {
+                throw error;
+            }
+
+            return null;
+        }
     }
 
     savePicture() {
@@ -1689,11 +1798,15 @@ export default class extends Controller {
 
         return this.busy(button, async () => {
             if (this.nativeImage) {
-                await this.handOver('image-actions', 'save', (reply) => reply.wait(), (reply, { result }) => {
-                    // Refused or failed: the photos stay here too
-                    reply.resolve(result === 'saved');
-                    const text = { saved: this.textsValue.saved, denied: this.textsValue.denied }[result] ?? this.textsValue.failed;
-                    this.toast(text, result === 'saved' ? 'success' : 'danger');
+                await this.handOver('save', {
+                    picture: 'image-actions',
+                    sent: (reply) => reply.wait(),
+                    answered: (reply, { result }) => {
+                        // Refused or failed: the photos stay here too
+                        reply.resolve(result === 'saved');
+                        const text = { saved: this.textsValue.saved, denied: this.textsValue.denied }[result] ?? this.textsValue.failed;
+                        this.toast(text, result === 'saved' ? 'success' : 'danger');
+                    },
                 });
             } else {
                 download(await this.makeFile());
@@ -1701,6 +1814,29 @@ export default class extends Controller {
                 this.keepPhotos();
             }
         });
+    }
+
+    /** Into Instagram's own story editor: the photo, and the label on it as a sticker of its own; a whole picture as it is */
+    shareStory() {
+        return this.busy(this.storyTarget, () => this.handOver('story', {
+            picture: null,
+            answered: (reply, { result }) => this.windowAnswered(reply, result, false),
+            files: async () => {
+                const picture = await this.makeFile();
+                const { overlay } = engine.STYLES[this.state.style];
+
+                if (!overlay) {
+                    return [picture];
+                }
+
+                const photo = document.createElement('canvas');
+                engine.render(photo, { ...this.drawing(), withoutLabel: true }, 1);
+                const ground = await blobOf(photo, 'image/jpeg');
+                photo.width = 0;
+
+                return [ground, await blobOf(engine.sticker(this.drawing(), overlay), 'image/png')];
+            },
+        }));
     }
 
     /** The label alone on a see-through ground, to be put on a story by hand */

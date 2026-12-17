@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { renderLetters } from '../result_picture/carousel.js';
 import { fonts, load, palette } from '../result_picture/engine.js';
+import { onMonthShared } from '../result_picture/joined.js';
 import { showToast } from './reactions_controller.js';
 
 /**
@@ -12,7 +13,16 @@ import { showToast } from './reactions_controller.js';
 export default class extends Controller {
     static targets = ['letters'];
 
-    static values = { url: String, token: String, hiddenText: String, failedText: String, closeText: String };
+    static values = { month: String, url: String, token: String, hiddenText: String, failedText: String, closeText: String };
+
+    /** Shared in the editor over this page: the card has done its work */
+    connect() {
+        this.stop = onMonthShared(this.monthValue, () => this.element.remove());
+    }
+
+    disconnect() {
+        this.stop();
+    }
 
     async lettersTargetConnected(canvas) {
         const { word, pictures, colours } = canvas.dataset;

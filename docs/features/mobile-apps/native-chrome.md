@@ -48,6 +48,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image / result_share controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 | `image-actions` | `result_share_controller.js` (a result's share sheet; the buttons only when advertised) | `copy`; `save` | `{imageUrl, title}` - `imageUrl` a path of this site | the same event → `{result: copied\|saved\|denied\|unsupported\|failed, confirmed?: true}` ("Image actions" below) |
+| `picture-share` | `assets/native_pictures.js` (picture editor, month recap; both only when advertised) | `connect`; `picture`; `share`; `save`; `story` | pictures as base64 parts, then one order for the batch | every message by its own id - [share-studio.md](share-studio.md) "Messages" |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 | `app-settings` | `barcode_scanner_controller.js` `openAppSettings` (the button only when advertised) | `open` | none | none - the shell opens the app's own page in the system settings ([rc-fixes.md](rc-fixes.md)) |
 | `review-prompt` | `native_review_prompt_controller.js` (the recap of a saved result) | `ask` | none | none - the store decides whether its rating window shows and never tells ([review-prompt.md](review-prompt.md)) |

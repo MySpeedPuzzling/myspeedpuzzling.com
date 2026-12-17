@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -153,7 +154,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $connection = self::getContainer()->get(Connection::class);
-        $connection->executeStatement("UPDATE organization SET rejected_at = NOW(), rejection_reason = 'Who are you?' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_MAPLE_PENDING]);
+        $connection->executeStatement('UPDATE organization SET rejected_at = ' . TestClock::SQL_NOW . ", rejection_reason = 'Who are you?' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_MAPLE_PENDING]);
 
         foreach (
             [

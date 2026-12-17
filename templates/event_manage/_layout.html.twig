@@ -7,7 +7,8 @@
     Variables: competition_id, page_title, active (overview|rounds|participants|results|details|more|null - a page opened
     from a tab names that tab), crumbs (list of {label, url} between the event and this page), landing (the id a refused
     save lands at; after a saved one the flash says it), publish_next (publishing is the page's one solid button),
-    publish_missing (names of rounds without a puzzle - the question before publishing says them). Block: event_content.
+    publish_missing (names of rounds without a puzzle - the question before publishing says them), compact (a tool used in
+    the hall: on a phone the event's head is its name alone). Block: event_content.
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -31,9 +32,9 @@
     {# Opened from another page (the events page's ⋯ menu, a league…): the way back there #}
     {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
 
-    <div class="mng pb-4" data-event-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
+    <div class="mng pb-4{{ compact|default(false) ? ' mng--compact' }}" data-event-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% set badge = event_badge(head) %}
-        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} %}
+        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info', under_way: 'info'} %}
         {% set country = head.countryCode ? head.countryCode.localizedName(app.request.locale) : null %}
         {% set city = head.location is not empty and (country is null or (country|lower) not in (head.location|lower)) ? head.location : null %}
         {% set facts = [] %}
@@ -47,7 +48,7 @@
         {% endif %}
         {% embed 'organizer/_header.html.twig' with {
             title: event_name,
-            pill: badge.value == 'date_not_set' ? null : {label: badge.translationKey|trans, tone: tones[badge.value] ?? null, icon: badge.value == 'rejected' ? 'bi-x-lg' : null, attr: 'data-event-state="' ~ badge.value ~ '"'},
+            pill: badge.value == 'date_not_set' ? null : {label: badge.translationKey|trans({'%date%': head.startDate ? head.startDate|events_date('MMMd') : ''}), tone: tones[badge.value] ?? null, icon: badge.value == 'rejected' ? 'bi-x-lg' : null, attr: 'data-event-state="' ~ badge.value ~ '"'},
             facts: facts,
         } %}
             {% block actions %}

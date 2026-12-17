@@ -17,13 +17,14 @@
     - remaining_count: Number of remaining items in the sell/swap list
 
     puzzle_stays (docs/features/collections/home-collection/README.md "Selling and swapping"): one copy less, or the
-    seller kept it - on a collection / unsolved page the card is shown again (`item`, `puzzle_statuses`, its copies
-    and without the listing) instead of being removed.
+    seller kept it - on an unsolved page the card is shown again (`item`, `puzzle_statuses`, its copies
+    and without the listing) instead of being removed. A collection page shows its card again whenever the puzzle is
+    still on it: a list a sale does not touch (CollectionType) keeps it whatever happened at home.
 #}
 
 {{ include('_modal_close_stream.html.twig') }}
 
-{% if puzzle_stays|default(false) and context|default('detail') == 'collection-detail' and item|default(null) is not null %}
+{% if context|default('detail') == 'collection-detail' and item|default(null) is not null %}
     {% set coll_id = collection_id|default('__system_collection__') %}
     {{ include('_library_item_stream.html.twig', {
         action: 'replace',

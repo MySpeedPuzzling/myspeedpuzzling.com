@@ -278,6 +278,15 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertSame(0, $count($on, 'image_estimate_evaluation'), 'no gate record without a k = 0 picture candidate');
         self::assertSame(0, $predictionStatements($on), 'no GetPlayerPrediction statement');
 
+        // On a list of puzzles the member does not have, nothing is "the hardest in your collection"
+        self::assertSame(1, $inCollection, 'No canary: the puzzle is in no collection');
+        $connection->executeStatement("UPDATE collection SET type = 'to_do' WHERE player_id = :player", ['player' => self::MEMBER]);
+        $connection->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND collection_id IS NULL', ['player' => self::MEMBER]);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', $urls['puzzle page']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $count($this->executedSql($browser), 'collection_item own'));
+
         // Picker
         $on = $sql['picker'];
         self::assertSame(1, $count($on, 'listed AS ('));

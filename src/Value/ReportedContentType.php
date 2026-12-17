@@ -27,4 +27,7 @@ enum ReportedContentType: string
     // A question, answer or tip about a puzzle (docs/features/home-feed/phase-5-puzzle-qa.md) - by the entry id, so a
     // masked author ("Hidden Puzzler") can be reported too
     case PuzzleQaEntry = 'puzzle_qa_entry';
+    // A puzzle somebody added to an event's collection (docs/features/collections/event-collections.md) - by the entry id,
+    // so a masked person's entry can be reported too
+    case EventPuzzle = 'event_puzzle';
 }

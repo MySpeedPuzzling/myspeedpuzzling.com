@@ -63,6 +63,12 @@ readonly final class AddPuzzleToCollectionHandler
                 $existingItem->changeComment($message->comment);
                 $this->collectionItemRepository->save($existingItem);
             }
+
+            // Finished on this list and wanted there once more ("Done" in docs/features/collections/types-and-look.md)
+            if ($existingItem->isOpen() === false) {
+                $existingItem->openAgain($this->clock->now());
+            }
+
             return;
         }
 

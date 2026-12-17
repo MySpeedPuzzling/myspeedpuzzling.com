@@ -149,6 +149,9 @@
 // An event's Photos page and its card on the event pages (docs/features/galleries.md, E1)
 @import "event-photos";
 
+// Puzzles people bring to an event (docs/features/collections/event-collections.md)
+@import "event-collection";
+
 // Galleries G2: My galleries, the owner's page of an album, the bulk picker (docs/features/galleries.md §6.2)
 @import "galleries";
 
@@ -206,6 +209,8 @@
 @import "data-import";
 // Home collection: "Your copy", photos of a copy, sharing, owner tools, previously owned (docs/features/collections/home-collection/)
 @import "home-collection";
+// Collection types: the "Done" section of a To do or Ordered list (docs/features/collections/types-and-look.md)
+@import "collection-types";
 
 // One conversation: full-height chat, composer pinned to the bottom (templates/messaging/conversation_detail.html.twig)
 @import "conversation-page";

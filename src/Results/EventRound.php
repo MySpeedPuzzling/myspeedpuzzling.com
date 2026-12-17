@@ -30,6 +30,8 @@ readonly final class EventRound implements RoundToWorkOn
         // People, pairs or teams in the round, and how many of them have a result
         public int $entries,
         public int $withResult,
+        // The same round as the official results tools take it - its public page only when asked for (EventRounds)
+        public OfficialResultsRound $official,
     ) {
     }
 }

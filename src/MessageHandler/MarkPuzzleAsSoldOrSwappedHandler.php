@@ -6,12 +6,16 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
+use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
+use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
@@ -38,6 +42,8 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
         private PlayerRepository $playerRepository,
         private SystemMessageSender $systemMessageSender,
         private ClockInterface $clock,
+        private CollectionRepository $collectionRepository,
+        private AddPuzzleToCollectionHandler $addPuzzleToCollection,
     ) {
     }
 
@@ -68,12 +74,41 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
         $this->listingRequestCloser->listingsGoing([$item], isSale: $buyerName === null, soldTo: $buyerPlayer);
         $sale = $this->recordSale($item, $buyerPlayer, $buyerName);
 
-        return $this->removeEverywhere(
+        $puzzleId = $item->puzzle->id->toString();
+        $soldList = $message->soldListId === null ? null : $this->soldListOf($item->player, $message->soldListId);
+
+        $atHome = $this->removeEverywhere(
             $item,
             $sale,
             HowPuzzleLeft::fromListing($item->listingType, $message->howForBoth),
             $message->keepInCollection,
         );
+
+        if ($soldList !== null) {
+            ($this->addPuzzleToCollection)(new AddPuzzleToCollection(
+                playerId: $message->playerId,
+                puzzleId: $puzzleId,
+                collectionId: $soldList->id->toString(),
+                comment: null,
+            ));
+        }
+
+        return $atHome;
+    }
+
+    /**
+     * Nothing is refused over it - the sale is what matters: a list deleted, or turned into another type, while the
+     * dialog was open simply does not get the puzzle.
+     */
+    private function soldListOf(Player $seller, string $soldListId): null|Collection
+    {
+        try {
+            $collection = $this->collectionRepository->getOwnedBy($soldListId, $seller);
+        } catch (CollectionNotFound) {
+            return null;
+        }
+
+        return $collection?->type->takesSoldPuzzles() === true ? $collection : null;
     }
 
     /**

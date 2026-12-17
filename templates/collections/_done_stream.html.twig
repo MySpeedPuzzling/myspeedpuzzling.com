@@ -1,0 +1,31 @@
+{#
+    The owner's page of a To do or Ordered list after a puzzle of it was finished, or a finished one removed
+    (DoneItemResponder): the card leaves, the count and the Done section follow, one toast.
+
+    Variables: collection_id, type (CollectionType), puzzle_id, open_count, message, open_url (null|string - the collection
+    an arrived puzzle went to), only_section (bool - a finished puzzle was removed: the list itself is as it was)
+#}
+{{ include('_modal_close_stream.html.twig') }}
+
+{% if not only_section %}
+    {{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'collection', puzzle_id: puzzle_id}) }}
+
+    <turbo-stream action="update" target="collection-count">
+        <template>{{ open_count }}</template>
+    </turbo-stream>
+
+    {% if open_count == 0 %}
+        <turbo-stream action="update" target="collection-list-container">
+            <template>{{ include('collections/_empty_state.html.twig', {all_done: type}) }}</template>
+        </turbo-stream>
+    {% endif %}
+{% endif %}
+
+{{ include('collections/_done_section_stream.html.twig', {collection_id: collection_id, unfolded: only_section}) }}
+
+{{ include('_toast_stream.html.twig', {
+    message: message,
+    type: 'success',
+    link_url: open_url,
+    link_label: 'collection_selection.done.open'|trans,
+}) }}

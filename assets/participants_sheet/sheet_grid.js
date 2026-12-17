@@ -1859,6 +1859,16 @@ export class SheetGrid {
         this.on(this.notice, 'focusout', () => this.onNoticeFocusOut());
         this.on(this.table, 'pointerdown', (event) => this.onPointerDown(event));
         this.on(this.table, 'pointermove', (event) => this.onPointerMove(event));
+        // A name cut by its column is told whole under the pointer
+        this.on(this.table, 'pointerover', (event) => {
+            const cell = event.target.closest?.('tbody td, tbody th');
+
+            if (cell && cell.scrollWidth > cell.clientWidth) {
+                cell.title = cell.textContent.trim();
+            } else {
+                cell?.removeAttribute('title');
+            }
+        });
         this.on(this.table, 'dblclick', (event) => this.onDoubleClick(event));
         this.on(this.table, 'change', (event) => this.onChange(event));
         this.on(this.table, 'focusin', (event) => this.onFocusIn(event));

@@ -121,7 +121,7 @@ final class ViewerOrganizing implements ResetInterface
 
         /** @var list<array{name: string, slug: string}> $organizations as store() wrote them */
         $organizations = $memo['organizations'];
-        $organizing = new PlayerOrganizing($organizations, $memo['leagues']);
+        $organizing = new PlayerOrganizing($organizations, $memo['leagues'], ($memo['referees'] ?? false) === true);
         $route = $this->requestStack->getMainRequest()?->attributes->get('_route');
 
         if ($organizing->isEmpty() && is_string($route) && preg_match('/^league_(wizard|manage|list|new)/', $route) === 1) {
@@ -138,6 +138,7 @@ final class ViewerOrganizing implements ResetInterface
             // Plain values: a session outlives a deploy, a class may not
             'organizations' => $organizing->organizations,
             'leagues' => $organizing->leagues,
+            'referees' => $organizing->referees,
             'until' => $this->clock->now()->getTimestamp() + ($organizing->isEmpty() ? self::REMEMBER_NOTHING_SECONDS : self::REMEMBER_SOME_SECONDS),
         ]);
     }

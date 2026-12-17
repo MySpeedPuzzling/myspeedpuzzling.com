@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\DataImportPuzzle;
 use SpeedPuzzling\Web\Entity\ImportPuzzleDecision;
+use SpeedPuzzling\Web\Entity\EventCollectionEntry;
 use SpeedPuzzling\Web\Entity\LeaguePlannedPuzzle;
 use SpeedPuzzling\Web\Entity\LeaguePuzzleSetItem;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
@@ -497,6 +498,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $setItem->puzzleMergedInto($restored);
+
+            return true;
+        });
+
+        $movedBack['eventCollectionEntries'] = $this->each(EventCollectionEntry::class, self::movedIds($migrated, 'eventCollectionEntries'), static function (EventCollectionEntry $entry) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($entry->puzzle) === false) {
+                return false;
+            }
+
+            $entry->puzzleMergedInto($restored);
 
             return true;
         });

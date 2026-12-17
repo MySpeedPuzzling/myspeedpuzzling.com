@@ -55,7 +55,7 @@ final class AnalyticsStudioLinksTest extends WebTestCase
         $browser = $this->browser();
         [$crawler, $withSlug] = $this->page($browser, self::STOPWATCH);
 
-        $link = $crawler->filter('[data-stopwatch-tools] a[data-analytics-studio-link]');
+        $link = $crawler->filter('.round-clock-card a[data-analytics-studio-link]');
         self::assertSame('/en/analytics-studio/' . OfficialResultsFixture::ROUND_GROUP_A, $link->attr('href'));
         self::assertSame('nofollow noopener', $link->attr('rel'));
 

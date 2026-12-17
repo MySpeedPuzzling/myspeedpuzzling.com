@@ -48,6 +48,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // Standings (competition toolkit A6) sum the event's rounds - an event with rounds is refused
         // (SeriesConversionBlocker::Rounds), so only an empty standing of a round-less event goes with it
         'competition_standing.competition_id' => self::CASCADES,
+        // The puzzles people bring (docs/features/collections/event-collections.md): the series takes the collection over,
+        // its puzzles, people and answers with it
+        'event_collection.competition_id' => self::MOVED,
         // Photos uploaded to the event (docs/features/galleries.md §4.6) and the finishes its team hid from Community:
         // they belong to the event. With keepAsEdition the row stays (an edition now), so they stay with it; without
         // it they would go with the row - SeriesConversionBlocker::EventPhotos (either of them)

@@ -59,6 +59,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
             BridgeComponentFactory("overlay", ::OverlayComponent), // = OverlayComponent.NAME
+            // Back asks before typed text is lost (LeaveGuardComponent.kt, native-chrome.md "Back over unsaved text")
+            BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
             BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME

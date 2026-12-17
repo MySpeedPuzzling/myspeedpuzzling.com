@@ -9,14 +9,7 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 16px; font-size: 14px; }
-        .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 12px; }
-        .controls a, .controls button { color: #333; }
-        .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; }
-        .controls select, .controls button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
-        .controls label.inline { flex-direction: row; align-items: center; min-height: 36px; color: #333; }
-        .controls input[type="checkbox"] { width: 18px; height: 18px; vertical-align: middle; }
-        .controls .print { font-weight: bold; }
-        .hint { max-width: 180mm; margin-bottom: 16px; color: #555; font-size: 13px; line-height: 1.4; }
+        {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
         .sheet { display: grid; grid-template-columns: repeat(2, 90mm); grid-auto-rows: 55mm; }
         .tag { position: relative; display: flex; gap: 3mm; padding: 4mm 4mm 4mm 5mm; border: 1px dashed #bbb; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
         .tag-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -35,17 +28,19 @@
         @media screen and (max-width: 720px) {
             .sheet { grid-template-columns: minmax(0, 90mm); }
         }
+        @media screen and (max-width: 359px) {
+            .tag-name, .tag-name.long { font-size: 13pt; }
+        }
 
         @page { size: A4; margin: 10mm 15mm; }
         @media print {
             body { padding: 0; }
-            .controls, .hint { display: none; }
         }
     </style>
 </head>
 <body>
-    <form class="controls" method="get" action="{{ path('competition_name_tags', {competitionId: competition.id}) }}">
-        <a href="{{ path('participants_sheet', {competitionId: competition.id}) }}">&larr; {{ 'name_tags.back'|trans }}</a>
+    <form class="print-bar" method="get" action="{{ path('competition_name_tags', {competitionId: competition.id}) }}">
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('participants_sheet', {competitionId: competition.id}) }}">&larr; {{ 'name_tags.back'|trans }}</a>{% endif %}
         <label>
             {{ 'name_tags.round'|trans }}
             <select name="round" onchange="this.form.submit()">
@@ -70,13 +65,15 @@
             </label>
         {% endif %}
         <noscript><button type="submit">{{ 'name_tags.show'|trans }}</button></noscript>
-        <button type="button" class="print" onclick="window.print()">{{ 'name_tags.print'|trans }}</button>
-        <span>{{ 'name_tags.count'|trans({'%count%': tags|length}) }}</span>
+        {% if tags is not empty %}<button type="button" class="print" onclick="window.print()">{{ 'name_tags.print_count'|trans({'%count%': tags|length}) }}</button>{% endif %}
     </form>
 
-    <p class="hint">{{ 'name_tags.hint'|trans }}</p>
-    {% if round is null and uses_table_numbers %}
-        <p class="hint" data-first-round-note>{{ 'name_tags.first_round_note'|trans }}</p>
+    {% if tags is not empty %}
+        <details class="print-help">
+            <summary>{{ 'name_tags.how'|trans }}</summary>
+            <p>{{ 'name_tags.hint'|trans }}</p>
+            {% if round is null and uses_table_numbers %}<p data-first-round-note>{{ 'name_tags.first_round_note'|trans }}</p>{% endif %}
+        </details>
     {% endif %}
 
     {% if tags is empty %}

@@ -17,6 +17,7 @@ another.
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
 | A gallery's words - title, description (since 2026-12-08, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
 | A photo uploaded to an event - Community or Official (since 2026-12-08, docs/features/galleries.md "As built (E3)") | "Report photo" in the ⋯ menu under each Community upload and in the photo viewer's ⋯ / ⋮ menu (Community and Official tabs of `event_photos/page.html.twig`), only for a photo the player sees that is not their own; a guest's leads to sign in, and the page's footer names the support e-mail for people in a photo without an account | the Community uploader (nobody for an Official photo - it is the event's) |
+| A puzzle somebody brings to an event (since 2026-12-17, docs/features/collections/event-collections.md) | "Report" in the ⋯ menu of a card on the event's list, one line per person when several bring it; never one's own | whoever added it |
 | A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
@@ -29,7 +30,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 
 ## Flow
 
-- `GET|POST /{_locale}/report/{player|result|result_comment|puzzle_qa_entry|listing|gallery|event_photo}/{id}` (`ReportContentController`, route `report_content`): the form
+- `GET|POST /{_locale}/report/{player|result|result_comment|puzzle_qa_entry|listing|gallery|event_photo|event_puzzle}/{id}` (`ReportContentController`, route `report_content`): the form
   opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
   bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
   for a profile and a result, not a listing) + optional details ≤ 1000. `?photo=1..5` on a result (the viewer sends the
@@ -63,6 +64,10 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   address until it expires (`docs/TODO.md` "Purge by URL on removal"). **The uploader's delete keeps the evidence**: while
   a report about the photo waits, Delete hides it for everybody (`removed_by_uploader_at`) and keeps the row and object;
   resolving or dismissing the last pending report deletes both (`ResolveContentReportHandler`).
+- **A puzzle people bring to an event** (`type=event_puzzle`): the reporter must see the entry on the list as it is shown to
+  them (`ReportableEventPuzzle`: the list itself, no block either way, not secret, not their own) - else the 404 an unknown
+  id gets, before the form renders and again in the handler. No "Inappropriate picture" (the picture is the catalogue's).
+  The copy names the event, the puzzle and who added it; a moderator takes it off on the event's list.
 - **"Shows me without my consent"** (`ContentReportReason::Privacy`) is offered on every report form (since
   2026-12-08, with event photos); admins handle it with the same 24 h promise.
 - **Block this player from a gallery** (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof): the

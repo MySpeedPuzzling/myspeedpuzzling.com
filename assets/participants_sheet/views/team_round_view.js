@@ -43,6 +43,7 @@ import {
     feedback,
     flagHtml,
     focusKey,
+    focusTool,
     keepOrder,
     matchPreview,
     memberSlots,
@@ -58,6 +59,8 @@ import {
     resultsColumnsShown,
     RoundDialog,
     roundEntries,
+    roundLinkHtml,
+    roundMenuHtml,
     roundRefusalText,
     RoundResultsCells,
     safeColor,
@@ -506,12 +509,12 @@ export class TeamRoundView {
             this.tablesUsed
                 ? { key: 'table', label: this.t('col_table'), kind: 'list', width: 72, autoHighlight: false, className: 'sheet-col-table' }
                 : { key: 'table', label: this.t('col_index'), kind: 'readonly', width: 52, className: 'sheet-col-table' },
-            { key: 'name', label: this.tk('col_name'), kind: 'text', width: 180 },
+            { key: 'name', label: this.tk('col_name'), kind: 'text', width: 200 },
         ];
 
         for (let index = 0; index < this.memberCount; index++) {
             // Enter alone takes only the one exact name that moves nobody (D-m2)
-            columns.push({ key: `m${index}`, label: this.t('col_member', { number: index + 1 }), kind: 'list', width: 175, autoHighlight: 'exact', className: 'sheet-col-member' });
+            columns.push({ key: `m${index}`, label: this.t('col_member', { number: index + 1 }), kind: 'list', width: 200, autoHighlight: 'exact', className: 'sheet-col-member' });
         }
 
         columns.push({
@@ -523,7 +526,7 @@ export class TeamRoundView {
             autoHighlight: 'exact',
             className: 'sheet-col-member sheet-col-extra',
         });
-        columns.push({ key: 'size', label: this.t('col_size'), kind: 'readonly', width: 215, className: 'sheet-col-size' });
+        columns.push({ key: 'size', label: this.t('col_size'), kind: 'readonly', width: 155, className: 'sheet-col-size' });
         // A round that uses divisions (shared-puzzles-and-divisions.md §3.4): the pair's/team's - every other round's
         // columns stay
         const division = divisionColumn(this.model, this.roundId, this.texts);
@@ -1612,10 +1615,7 @@ export class TeamRoundView {
             <div class="sheet-round-actions">
                 ${divisionToolbarHtml(this.model, this.roundId, this.texts)}
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-sort title="${escapeHtml(this.t('sort_hint'))}"><i class="bi bi-sort-numeric-down" aria-hidden="true"></i> ${escapeHtml(this.t('sort'))}</button>
-                ${this.showResults ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-rank-sort aria-pressed="${this.rankSort ? 'true' : 'false'}"><i class="bi bi-trophy" aria-hidden="true"></i> ${escapeHtml(this.t('sort_by_rank'))}</button>` : ''}
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-results aria-pressed="${this.showResults ? 'true' : 'false'}"><i class="bi bi-stopwatch" aria-hidden="true"></i> ${escapeHtml(this.t('results_columns'))}</button>
-                ${otherTeamRounds(this.model, this.roundId).length > 0 ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-copy-people aria-haspopup="dialog"><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.t('copy_people'))}</button>` : ''}
-                ${links}
+                ${roundMenuHtml(this, links, otherTeamRounds(this.model, this.roundId).length > 0)}
             </div>
             ${round.resultsPublished === true ? `<p class="sheet-round-published small mb-0"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> ${escapeHtml(this.t('results_published'))}</p>` : ''}`;
 
@@ -1625,7 +1625,7 @@ export class TeamRoundView {
             this.toolbar.dataset.html = html;
 
             if (focused) {
-                this.toolbar.querySelector(focused)?.focus();
+                focusTool(this.toolbar, focused);
             }
         }
     }
@@ -1638,7 +1638,7 @@ export class TeamRoundView {
             [this.tablesUsed ? urls.seating : null, 'link_seating', 'bi-grid-3x3-gap'],
         ].filter(([url]) => typeof url === 'string' && url !== '');
 
-        return links.map(([url, key, icon]) => `<a class="btn btn-sm btn-link" href="${escapeHtml(url)}" target="_blank" rel="noopener"><i class="bi ${icon}" aria-hidden="true"></i> ${escapeHtml(this.t(key))}<span class="visually-hidden"> ${escapeHtml(this.t('new_tab'))}</span></a>`).join('');
+        return links.map(([url, key, icon]) => roundLinkHtml(this, url, key, icon));
     }
 
     onToolbarClick(event) {

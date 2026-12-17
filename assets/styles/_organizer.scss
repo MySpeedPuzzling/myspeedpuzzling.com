@@ -38,6 +38,10 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         color: $mng-coral-ink;
     }
 
+    .text-success {
+        color: $mng-ok !important;
+    }
+
     a:focus-visible,
     button:focus-visible,
     summary:focus-visible {
@@ -349,6 +353,16 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// Only a ⋯ menu beside it: in the corner on a phone too
+.mng-section-head:has(> .mng-row-aside > .mng-menu:only-child) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > div:first-child {
+        flex-basis: 0;
+    }
+}
+
 .mng-section-title {
     margin: 0;
     font-size: 1.25rem;
@@ -475,6 +489,16 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     .mng-list > & + &,
     .mng-list > * + * > & {
         border-top: 1px solid $mng-line;
+    }
+}
+
+// A round under its event: no day of its own, its words start where the event's do
+.mng-row.mng-row--sub {
+    padding-left: 1.25rem;
+    border-top-style: dashed;
+
+    @include media-breakpoint-up(md) {
+        padding-left: 5.875rem;
     }
 }
 
@@ -1474,10 +1498,28 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// What it does, in a line under its words
+.mng-menu-item small {
+    display: block;
+    color: $mng-muted;
+    font-size: .8125rem;
+    line-height: 1.35;
+}
+
 .mng-menu-item--danger,
 .mng-menu-item--danger:hover,
 .mng-menu-item--danger .bi {
     color: $mng-danger;
+}
+
+// Cannot be done now, and why
+.mng-menu-item.is-off {
+    color: $mng-muted;
+    cursor: default;
+
+    &:hover {
+        background: none;
+    }
 }
 
 // ---- Empty state -------------------------------------------------------------------------------------------------
@@ -1670,7 +1712,8 @@ html:has(.has-bar) {
     scroll-padding-bottom: 6rem;
 }
 
-// What a save has just changed, or a link jumped to (organizer_landing_controller.js)
+// What a save has just changed, or a link jumped to (organizer_landing_controller.js): a soft background that fades -
+// nothing moves, so it is the same with reduced motion; a frame, let alone a red one, reads as an error
 .mng [id] {
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
@@ -1680,11 +1723,6 @@ html:has(.has-bar) {
 
     &:focus {
         outline: 0;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-        box-shadow: inset 0 0 0 2px $mng-coral-ink;
     }
 }
 
@@ -1697,11 +1735,6 @@ html:has(.has-bar) {
     > .mng-card,
     > form > .mng-card {
         animation: mng-landed 2.5s ease-out;
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
-            box-shadow: inset 0 0 0 2px $mng-coral-ink;
-        }
     }
 }
 
@@ -1845,7 +1878,7 @@ html:has(.has-bar) {
     display: inline-block;
 
     > summary {
-        text-decoration: underline dotted $gray-600;
+        text-decoration: underline dotted $mng-muted;
         text-underline-offset: 4px;
         list-style: none;
         cursor: pointer;
@@ -3183,6 +3216,55 @@ html:has(.has-bar) {
 // ---- The pages of an event (templates/event_manage/) -------------------------------------------------------------
 
 // A round's name with its colour before it (`--round-color`) - the event's public page shows the filled badge
+// Only the ⋯ in the round's head: beside the name on a phone too
+.mng-round-ways--menu {
+    align-self: flex-start;
+}
+
+.mng-round-head:has(> .mng-round-ways--menu) > .mng-row-main {
+    flex-basis: 0;
+}
+
+.mng-round-others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .875rem;
+    align-items: center;
+    margin: .25rem 0 0;
+    color: $mng-muted;
+    font-size: .9375rem;
+
+    > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        font-weight: 500;
+    }
+}
+
+// One of several to tick or pick, each with a few words about it
+.mng-round-choice {
+    padding-top: .375rem;
+    padding-bottom: .375rem;
+    margin-bottom: 0;
+
+    > .form-check-label {
+        display: block;
+        min-height: 1.5rem;
+    }
+
+    @include media-breakpoint-down(md) {
+        padding-top: .625rem;
+        padding-bottom: .625rem;
+    }
+}
+
+.mng-round-choice-note {
+    display: block;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
 .mng-round-name {
     display: inline-flex;
     gap: .5rem;
@@ -3533,6 +3615,28 @@ html:has(.has-bar) {
     }
 }
 
+// A tool used in the hall: on a phone the event is its name and the tabs, its dates and buttons are on its other pages
+.mng--compact {
+    @include media-breakpoint-down(md) {
+        > .mng-head {
+            margin-bottom: .25rem;
+
+            .mng-title {
+                font-size: 1.25rem;
+            }
+
+            .mng-facts,
+            .mng-head-actions {
+                display: none;
+            }
+        }
+
+        .mng-round-head {
+            margin: 1rem 0;
+        }
+    }
+}
+
 // ---- A page about one round: which one it is (event_manage/_round_head.html.twig) ------------------------------------
 
 .mng-round-head {
@@ -3544,6 +3648,78 @@ html:has(.has-bar) {
 
     > .mng-row-main {
         flex: 1 1 14rem;
+    }
+}
+
+// A phone: the switch between the rounds is the heading - the round's whole name in its colour, the select over it unseen
+.mng-round-head:has([data-round-switch]) {
+    @include media-breakpoint-down(md) {
+        display: grid;
+        grid-template-areas: "day switch menu" "facts facts facts";
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: .375rem .625rem;
+
+        > .mng-row-main,
+        > .mng-round-ways {
+            display: contents;
+        }
+
+        > .mng-day {
+            grid-area: day;
+        }
+
+        .mng-round-title {
+            display: flex;
+            grid-area: switch;
+            gap: .5rem;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 2.75rem;
+            margin: 0;
+            padding: .375rem .75rem;
+            border: 1px solid $gray-400;
+            border-radius: $border-radius;
+            background: $white;
+            font-size: 1.0625rem;
+            line-height: 1.3;
+
+            &::after {
+                flex: none;
+                width: .5rem;
+                height: .5rem;
+                margin-top: -.25rem;
+                border: solid $gray-700;
+                border-width: 0 2px 2px 0;
+                content: "";
+                transform: rotate(45deg);
+            }
+        }
+
+        .mng-round-name {
+            overflow-wrap: break-word;
+        }
+
+        &:has([data-round-switch]:focus-visible) .mng-round-title {
+            outline: 2px solid $mng-info;
+            outline-offset: 1px;
+        }
+
+        [data-round-switch] {
+            z-index: 1;
+            grid-area: switch;
+            width: 100% !important;
+            height: 100%;
+            min-height: 2.75rem;
+            opacity: 0;
+        }
+
+        .mng-facts {
+            grid-area: facts;
+        }
+
+        .mng-round-ways > div {
+            grid-area: menu;
+        }
     }
 }
 
@@ -3938,7 +4114,7 @@ html:has(.has-bar) {
     flex: none;
     margin: 0 -.375rem 0 -.5rem;
     padding: .625rem .25rem;
-    color: $gray-600;
+    color: $mng-muted;
     cursor: grab;
     touch-action: none;
 }
@@ -3975,7 +4151,7 @@ html:has(.has-bar) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: $gray-600;
+    color: $mng-muted;
     font-size: 1.25rem;
 }
 
@@ -4109,4 +4285,432 @@ html:has(.has-bar) {
     flex-wrap: wrap;
     gap: .25rem 1rem;
     margin: 0 0 0 -.625rem;
+}
+
+// The round's stopwatch (manage_round_stopwatch.html.twig): the state in words, the clock as large as the room allows
+.round-clock-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.round-clock-card-ways {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+}
+
+.round-clock-state {
+    margin: 0;
+    color: $mng-ink;
+    font-size: 1.25rem;
+    font-weight: 600;
+
+    > .is-running {
+        color: $mng-ok;
+    }
+
+    > .is-over {
+        color: $mng-danger;
+    }
+}
+
+.round-clock-time {
+    margin: .25rem 0 1rem;
+    color: $mng-ink;
+    font-size: clamp(3rem, max(12vw, min(4rem, 17.2vw)), 7rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.round-clock-countdown .mng-card-sub,
+.round-clock-starts-in {
+    margin: 0;
+}
+
+.round-clock-starts-in {
+    color: $mng-ink;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.round-clock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+}
+
+.round-clock-stop {
+    margin-left: auto;
+
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        margin-top: .75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid $mng-line;
+    }
+}
+
+.round-clock-at {
+    margin-top: .75rem;
+
+    > form {
+        padding-top: .5rem;
+    }
+}
+
+// Who is here (competition_check_in.html.twig): a ring per person that fills green, the search and the count at hand
+.checkin-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .5rem;
+
+    > .mng-section-title {
+        margin: 0;
+    }
+}
+
+.checkin-bar {
+    display: flex;
+    position: sticky;
+    z-index: 5;
+    top: var(--header-height, 0);
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    margin-bottom: .75rem;
+    padding: .5rem 0;
+    background: $body-bg;
+}
+
+.checkin-count {
+    flex: none;
+    margin: 0;
+    color: $mng-ink;
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.checkin-filter {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+
+    > .form-check-input {
+        flex: none;
+        margin: 0;
+    }
+
+    @include media-breakpoint-down(md) {
+        order: 1;
+        margin-left: auto;
+    }
+}
+
+.checkin-bar > .mng-search {
+    @include media-breakpoint-down(md) {
+        order: 2;
+    }
+}
+
+.checkin-list {
+    list-style: none;
+}
+
+.checkin-row {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    min-height: 3.75rem;
+    padding: .5rem .5rem .5rem 1rem;
+
+    + .checkin-row {
+        border-top: 1px solid $mng-line;
+    }
+}
+
+.checkin-who {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.checkin-name,
+.checkin-sub {
+    margin: 0;
+}
+
+.checkin-name {
+    color: $mng-ink;
+    font-weight: 600;
+
+    .is-here & {
+        color: $mng-muted;
+        font-weight: 500;
+    }
+}
+
+.checkin-sub,
+.checkin-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .25rem;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+// "Show QR" is only beside somebody not linked: on a phone the button alone says it, read aloud it keeps the words
+.checkin-unlinked {
+    @include media-breakpoint-down(sm) {
+        @include visually-hidden;
+    }
+}
+
+.checkin-facts .mng-quiet {
+    padding: 0 .375rem;
+
+    @media (min-width: 360px) {
+        white-space: nowrap;
+    }
+
+    &:first-child {
+        margin-left: -.375rem;
+    }
+}
+
+.checkin-due {
+    color: $mng-warn;
+    font-weight: 600;
+}
+
+.checkin-tick {
+    flex: none;
+    padding: .25rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+}
+
+.checkin-ring {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px solid #8a93a5;
+    border-radius: 50%;
+    color: transparent;
+    font-size: 1.375rem;
+    transition: background-color .15s, border-color .15s;
+
+    .checkin-tick:hover &,
+    .checkin-tick:active & {
+        border-color: $mng-ok;
+        color: $mng-ok;
+    }
+
+    .is-here > & {
+        margin: .25rem;
+        border-color: $mng-ok;
+        background: $mng-ok;
+        color: $white;
+    }
+}
+
+// The table plan (manage_round_tables.html.twig): rows of tables, a place per person
+.tables-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+
+    .mng-section-title,
+    .mng-card-sub {
+        margin: 0;
+    }
+}
+
+.tables-ways {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+}
+
+.tables-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.tables-table {
+    min-width: 0;
+    border: 1px solid $mng-line;
+    border-radius: .5rem;
+}
+
+.tables-table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 .25rem 0 .75rem;
+    border-bottom: 1px solid $mng-line;
+    color: $mng-ink;
+}
+
+.tables-spots {
+    margin: 0;
+    padding: 0 .25rem 0 .75rem;
+    list-style: none;
+    overflow-wrap: anywhere;
+
+    > li + li {
+        border-top: 1px solid $mng-line;
+    }
+
+    > li > div {
+        min-height: 2.75rem;
+    }
+
+    .mng-card-sub {
+        margin: 0;
+    }
+}
+
+// The place or who sits there, the buttons beside it
+.tables-spot {
+    display: flex;
+    gap: .25rem;
+    align-items: center;
+    justify-content: space-between;
+
+    > div {
+        display: flex;
+        flex: none;
+    }
+}
+
+.tables-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .375rem;
+    background: none;
+    color: $mng-muted;
+
+    &:hover {
+        background: $gray-100;
+        color: $mng-danger;
+    }
+}
+
+.tables-form-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 12rem));
+    gap: 0 1rem;
+
+    @include media-breakpoint-down(md) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// A file before it is imported (competition/participant_import_preview.html.twig)
+.import-file-head,
+.import-file-part {
+    padding: .75rem 1rem;
+}
+
+.import-file-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.import-file-part {
+    border-top: 1px solid $mng-line;
+}
+
+.import-part {
+    margin-bottom: 1rem;
+}
+
+.import-plan {
+    margin-top: 1.5rem;
+}
+
+.import-count {
+    padding: .25rem .75rem;
+    font-size: 1rem;
+}
+
+.import-table > :not(caption) > * > * {
+    padding: .5rem;
+}
+
+// What the file's columns and tickets are imported as: on a phone each is a block, its choice as wide as the card
+.import-table--stacked {
+    th:last-child {
+        width: 50%;
+    }
+
+    @include media-breakpoint-down(md) {
+        display: block;
+
+        > thead {
+            @include visually-hidden;
+        }
+
+        > tbody,
+        > tbody > tr,
+        > tbody > tr > td {
+            display: block;
+        }
+
+        > tbody > tr {
+            padding: .75rem 0;
+            border-bottom: 1px solid $mng-line;
+
+            &:last-child {
+                border-bottom: 0;
+            }
+        }
+
+        > tbody > tr > td {
+            padding: .125rem 0;
+            border: 0;
+        }
+    }
+}
+
+.import-mode {
+    display: block;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid $mng-line;
+    border-radius: .5rem;
+    cursor: pointer;
+
+    &.is-chosen {
+        border-color: $primary;
+        box-shadow: 0 0 0 1px $primary;
+    }
 }

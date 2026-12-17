@@ -39,12 +39,15 @@
         {% endif %}
     {% endif %}
 {% elseif context|default('detail') == 'recap' %}
-    {# Recap page after adding a time: the CTA becomes a quiet confirmation #}
+    {# Recap page after adding a time: the CTA becomes a quiet confirmation - of a collection of own puzzles only. Put on
+       another list (CollectionType) the toast says where it went, and the offer to add it to the own ones stays #}
+    {% if puzzle_id in puzzle_statuses.collection %}
     <turbo-stream action="update" target="recap-collection-cta">
         <template>
             <span class="small text-success text-nowrap"><i class="bi bi-bookmark-check-fill"></i> {{ 'added_time_recap.in_collection'|trans }}</span>
         </template>
     </turbo-stream>
+    {% endif %}
 {% else %}
     {# Puzzle detail page: update badges and dropdown #}
     <turbo-stream action="update" target="puzzle-badges-{{ puzzle_id }}">

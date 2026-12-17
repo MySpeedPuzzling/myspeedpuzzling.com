@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -900,5 +901,54 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertNotNull($roundPuzzle);
 
         return $roundPuzzle->puzzle->id->toString();
+    }
+
+    /**
+     * Puzzles people bring to an event (docs/features/collections/event-collections.md): the event's secret puzzle is not
+     * found by the adding page, is refused like one that does not exist, and an entry of it (added before it was hidden) is
+     * on no page and in no "Pick one for us" - for its organisers neither. Revealed, it is there.
+     */
+    public function testAnEventsCollectionNeitherOffersNorTakesNorShowsTheSecret(): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+        $collectionId = EventCollectionSeeding::ofEvent($connection, CompetitionApiFixture::COMPETITION_API, 'everybody');
+        EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_WITH_FAVORITES, $puzzleId);
+        EventCollectionSeeding::entry($connection, $collectionId, PlayerFixture::PLAYER_WITH_FAVORITES, PuzzleFixture::PUZZLE_9000);
+        $list = '/en/event-puzzles/' . $collectionId;
+        $urls = [
+            '/en/events/api-reveal-test-competition',
+            $list,
+            $list . '/add',
+            $list . '/add?q=' . rawurlencode(self::SECRET_NAME),
+            $list . '/add?q=' . self::SECRET_EAN,
+            '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234',
+        ];
+
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_ADMIN] as $playerId) {
+            TestingLogin::asPlayer($browser, $playerId);
+
+            foreach ($urls as $url) {
+                $crawler = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                // The event's own page names the secret to its organisers among the rounds - that is not this list
+                $content = str_contains($url, '/events/') ? $crawler->filter('[data-event-collection]')->outerHtml() : (string) $browser->getResponse()->getContent();
+                self::assertStringNotContainsString($puzzleId, $content, $url);
+                self::assertStringNotContainsString('>' . self::SECRET_NAME . '<', $content, $url);
+            }
+
+            $answers = [];
+            foreach ([$puzzleId, Uuid::uuid7()->toString()] as $tried) {
+                $browser->request('POST', $list . '/add', ['puzzleId' => $tried, '_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+                self::assertResponseStatusCodeSame(422);
+                $answers[] = str_replace($tried, '', (string) $browser->getResponse()->getContent());
+            }
+            self::assertSame($answers[0], $answers[1]);
+        }
+
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL WHERE id = :id', ['id' => $puzzleId]);
+        $browser->request('GET', $list);
+        self::assertStringContainsString($puzzleId, (string) $browser->getResponse()->getContent(), 'Revealed - or the test proves nothing');
     }
 }

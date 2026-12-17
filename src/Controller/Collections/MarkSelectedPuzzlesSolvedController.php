@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Collections;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Message\SettleToDoPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Services\CollectionSelectionResponder;
 use SpeedPuzzling\Web\Services\MarkSelectedPuzzlesSolved;
@@ -14,6 +16,7 @@ use SpeedPuzzling\Web\Value\CollectionSelection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -31,6 +34,8 @@ final class MarkSelectedPuzzlesSolvedController extends AbstractController
         readonly private MarkSelectedPuzzlesSolved $markSelectedPuzzlesSolved,
         readonly private CollectionSelectionResponder $responder,
         readonly private TranslatorInterface $translator,
+        readonly private MessageBusInterface $messageBus,
+        readonly private LoggerInterface $logger,
     ) {
     }
 
@@ -70,6 +75,8 @@ final class MarkSelectedPuzzlesSolvedController extends AbstractController
         $attempt = $this->markSelectedPuzzlesSolved->attempt($request, $player, $selection->puzzleIds);
 
         if ($attempt->isDone() && $attempt->outcome !== null && $attempt->toast !== null) {
+            $this->finishOnThisList($player->playerId, $selection);
+
             return $this->responder->respond(
                 request: $request,
                 selection: $selection,
@@ -93,5 +100,26 @@ final class MarkSelectedPuzzlesSolvedController extends AbstractController
         }
 
         return $response;
+    }
+
+    /**
+     * The page of a To do list loads again right away: what was just solved must be in its Done section by then, not when
+     * the queued SettleToDoItems comes to it. The results are saved already - a failure here is only logged, the queued
+     * message does the same work a moment later.
+     */
+    private function finishOnThisList(string $playerId, CollectionSelection $selection): void
+    {
+        if ($selection->type?->finishesWhenSolved() !== true) {
+            return;
+        }
+
+        try {
+            $this->messageBus->dispatch(new SettleToDoPuzzles($playerId, $selection->puzzleIds));
+        } catch (\Throwable $exception) {
+            $this->logger->warning('The puzzles just marked as solved could not be finished on the To do list at once', [
+                'exception' => $exception,
+                'collectionId' => $selection->collectionId,
+            ]);
+        }
     }
 }

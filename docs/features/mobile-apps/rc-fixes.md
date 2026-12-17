@@ -33,14 +33,14 @@ Bridge component `overlay`, Android only (iOS has no system Back on a tab root).
 (rendered at the end of `base.html.twig` for a shell that advertises it) sends `change {open}` whenever the search bar
 (`body.global-search-shown`), a Bootstrap modal / offcanvas or a `<dialog>` opens or closes, or a dropdown Bootstrap
 opened (`shown.bs.dropdown` / `hidden.bs.dropdown` - a menu a template renders with `show` is not an overlay).
-`OverlayComponent.kt` keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
+`OverlayComponent.kt` (through `HeldBack.kt`) keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
 otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
 charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →
 modal → offcanvas → search bar) and answers at once with what is still open (`open: false` when it found nothing it
 knows how to close).
 
 - **Never a dead Back**: a new visit, a cold boot or an error screen on the page releases it (`MspWebFragment` →
-  `OverlayComponent.releaseFor`), and when the page does not answer within 400 ms (replaced, loading, never loaded)
+  `HeldBack.releaseFor`), and when the page does not answer within 400 ms (replaced, loading, never loaded)
   Back is passed on as if nothing were open (`OverlayBack.unanswered`). Emulator: an error screen after a failed
   refresh with the search bar open - Back leaves; a search bar left open on a hidden tab never takes Back, also after
   switching back and forth (MainActivity's tab listener runs after Hotwire's visibility switch - no post needed).
@@ -48,9 +48,9 @@ knows how to close).
 - "In front": the destination is started and its view is visible up to the activity's content view - not
   `View.isShown`, which is still false in `onStart` (the window's decor stays invisible until resume; back from the
   settings the callback stayed off). A tab switch only hides the other tabs' views, so MainActivity refreshes every
-  component on tab selection (`OverlayComponent.refreshAll`).
+  component on tab selection (`HeldBack.refreshAll`).
 - The keyboard: the first Back on a phone hides the keyboard (system), the next one closes the search bar.
-- The decision is `OverlayBack` (JVM test `OverlayBackTest`).
+- The decision is `OverlayBack` (JVM tests `OverlayBackTest`, `HeldBackTest`).
 
 ## iOS: the page text follows Dynamic Type (#5)
 

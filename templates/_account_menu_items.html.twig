@@ -35,7 +35,7 @@
                                     {% endif %}
                                     {{ account_menu.item(account_menu_mode, {href: currentRoute == 'progression_hub' or is_native_app() or no_analytics|default(false) ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}), icon: 'bi-question-circle', label: 'progression_hub.menu_label'|trans, rel: true, spacer: true, group: 'learn', active: currentRoute == 'progression_hub'}) }}
                                     {% endif %}
-                                    {% if viewer_organizing.any %}{# Only for a player who manages a league or an organization - remembered in the session (ViewerOrganizing) #}{{ account_menu.item(account_menu_mode, {href: path('organized_events'), icon: 'bi-trophy', label: 'events_organizer.organize.title'|trans, testid: 'menu-organize', active: currentRoute == 'organized_events'}) }}
+                                    {% if viewer_organizing.any %}{# Only for a player who manages a league or an organization, or referees an event now - remembered in the session (ViewerOrganizing) #}{{ account_menu.item(account_menu_mode, {href: path('organized_events'), icon: 'bi-trophy', label: 'events_organizer.organize.title'|trans, testid: 'menu-organize', active: currentRoute == 'organized_events'}) }}
                                     {% endif %}{{ account_menu.item(account_menu_mode, {href: path('pairs_and_teams'), icon: 'bi-people', label: 'menu.pairs_and_teams'|trans, spacer: true, active: currentRoute == 'pairs_and_teams'}) }}
 
                                     {{ account_menu.divider(account_menu_mode) }}

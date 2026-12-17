@@ -66,6 +66,7 @@ readonly final class CollectionSelectionResponder
             return new Response($this->twig->render('collections/_selected_stream.html.twig', [
                 'removed_puzzle_ids' => $removeCards ? $selection->puzzleIds : [],
                 'remaining_count' => $this->getCollectionItems->countByCollectionAndPlayer($selection->collectionId, $playerId),
+                'collection_id' => $selection->collectionId,
                 'message' => $toast,
                 'open_url' => $openUrl,
             ]), headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE]);

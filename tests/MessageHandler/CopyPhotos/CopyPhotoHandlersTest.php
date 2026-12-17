@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\CopyPhotoLimitReached;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoNotFound;
 use SpeedPuzzling\Web\Exceptions\CopyPhotoUnreadable;
 use SpeedPuzzling\Web\Exceptions\InvalidCopyPhotoCaption;
+use SpeedPuzzling\Web\Exceptions\NotPossibleOnThisList;
 use SpeedPuzzling\Web\Message\AddCopyPhoto;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
@@ -99,6 +100,20 @@ final class CopyPhotoHandlersTest extends KernelTestCase
         // What the file carried, summarised before the strip (docs/features/upload-image-metadata.md)
         self::assertIsString($row['upload_metadata']);
         self::assertStringContainsString('Apple', $row['upload_metadata']);
+    }
+
+    public function testAListOfPuzzlesSomebodyDoesNotHaveTakesNoPhotosAndKeepsThoseItHas(): void
+    {
+        $this->addRows(self::ITEM, 1);
+        $this->database->executeStatement("UPDATE collection SET type = 'sold' WHERE id = (SELECT collection_id FROM collection_item WHERE id = :item)", ['item' => self::ITEM]);
+
+        try {
+            $this->messageBus->dispatch(new AddCopyPhoto(Uuid::uuid7(), self::ITEM, self::OWNER, $this->upload(ExifPhotos::png(1200, 900, ExifPhotos::iphoneExif()), 'png')));
+            self::fail('A copy that is not there was photographed');
+        } catch (NotPossibleOnThisList) {
+        }
+
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :item', ['item' => self::ITEM]));
     }
 
     /**

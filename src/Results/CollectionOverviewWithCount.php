@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 readonly final class CollectionOverviewWithCount
@@ -24,6 +25,8 @@ readonly final class CollectionOverviewWithCount
         public bool $isSolvedPuzzles = false,
         public int $lentCount = 0,
         public int $borrowedCount = 0,
+        // Null = a built-in list
+        public null|CollectionType $type = null,
     ) {
     }
 

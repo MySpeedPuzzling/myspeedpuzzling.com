@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 
 /**
  * "Shared with you" on the viewer's own library: the collections other players shared with them that they may open
@@ -34,6 +35,9 @@ readonly final class GetCollectionsSharedWithViewer
 
         $counts = CollectionAccess::sqlViewerRowCounts('cv', ':viewerId');
 
+        // What the collection's page lists for them - a number with the finished ones would give those away
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
+
         $query = <<<SQL
 SELECT
     cv.owner_id,
@@ -50,7 +54,7 @@ SELECT
         )
         ELSE (
             SELECT COUNT(*) FROM collection_item ci
-            WHERE ci.collection_id = cv.collection_id
+            WHERE ci.collection_id = cv.collection_id AND {$open}
         )
     END AS item_count
 FROM collection_viewer cv

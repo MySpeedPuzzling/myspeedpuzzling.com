@@ -80,7 +80,7 @@
                 {% if podium is not null %}{{ include('event_parts/_results_preview.html.twig', {preview: podium, title_id: 'series-podium-title', with_event_name: true}) }}{% endif %}
                 {{ include('series/_next.html.twig') }}
                 {{ include('series/_filters.html.twig') }}
-                {{ include('series/_upcoming.html.twig') }}
+                {{ include('series/_upcoming.html.twig') }}{% if event_collection %}{{ include('event_parts/_event_collection.html.twig') }}{% endif %}
                 {#- Organiser-written sections (docs/features/competitions-management/public-page.md): between Upcoming and
                     Past - nothing at all without them -#}
                 {% if page_sections is not empty %}{{ include('_page_sections.html.twig', {sections: page_sections}) }}{% endif %}

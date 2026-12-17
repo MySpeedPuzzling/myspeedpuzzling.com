@@ -229,6 +229,8 @@ export default class extends Controller {
         // "Puzzle missing" list on/off
         this.choice = [];
         this.choicePlanned = false;
+        // "Change" of a planned entry's puzzle: all the round's puzzles instead of the one line
+        this.choosing = false;
         this.plannedPuzzles = {};
         // v2 C3: the choice shown is the pending proposal's, untouched by the judge (a push may update it)
         this.choiceFromProposal = false;
@@ -1053,10 +1055,13 @@ export default class extends Controller {
         }
 
         try {
-            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit' });
+            // The event's clock, as on the Results desk - also on the phone of somebody who helps from another time zone
+            const timeZone = this.round?.timezone;
+            const time = date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone });
+            const day = roundDay(iso, this.localeValue, Date.now(), timeZone);
 
             // A result of another day says so ("Thu 10 Dec, 22:20") - last week's is never taken for tonight's
-            return date.toDateString() === new Date().toDateString() ? time : `${roundDay(iso, this.localeValue, Date.now())}, ${time}`;
+            return day === roundDay(new Date().toISOString(), this.localeValue, Date.now(), timeZone) ? time : `${day}, ${time}`;
         } catch (e) {
             return date.toISOString().slice(11, 16);
         }
@@ -1759,6 +1764,8 @@ export default class extends Controller {
     renderHeader() {
         const status = this.outbox ? this.outbox.status() : { pending: 0, conflicts: 0, rejected: 0, forbidden: 0, blocked: null, offline: false, sending: false };
         const blocked = this.stateBlocked === 'another_account' ? 'another_account' : (status.blocked ?? this.stateBlocked);
+        // Pairs, not parts: a time and its puzzle are one thing to the one who typed them
+        const pairs = (...states) => new Set((this.outbox?.all() ?? []).filter((item) => states.includes(item.state)).map((item) => item.entryRef)).size;
         let state = 'saved';
         let text = this.t('syncSaved');
 
@@ -1783,10 +1790,10 @@ export default class extends Controller {
             text = this.t('syncGone');
         } else if (status.conflicts + status.rejected + status.forbidden > 0) {
             state = 'problem';
-            text = this.plural('attention', status.conflicts + status.rejected + status.forbidden);
+            text = this.plural('attention', pairs('conflict', 'rejected', 'forbidden'));
         } else if (status.pending > 0) {
             state = 'waiting';
-            text = status.offline ? this.plural('offline', status.pending) : (status.sending ? this.t('syncSending') : this.plural('waiting', status.pending));
+            text = status.offline ? this.plural('offline', pairs('pending')) : (status.sending ? this.t('syncSending') : this.plural('waiting', pairs('pending')));
         }
 
         this.pillTarget.dataset.state = state;
@@ -1797,6 +1804,7 @@ export default class extends Controller {
         }
 
         this.renderRoundLine();
+        this.sayKept();
 
         if (this.usesTables() && this.round?.entries) {
             const tables = this.t('tables', { '%assigned%': this.round.entries.withTableNumber, '%total%': this.round.entries.total });
@@ -2110,6 +2118,17 @@ export default class extends Controller {
             sub.push(`#${code.toUpperCase()}`);
         }
 
+        if (this.alone(entry)) {
+            sub.push(this.t('partnerMissing'));
+        }
+
+        // Which of the puzzles: its letter before the time, a longer label under the name
+        const choice = result.value ? describeChoice(pickFormat(this.round), shownValue(entry, 'puzzles', this.outbox?.all() ?? []).value) : '';
+
+        if (choice.length > 3) {
+            sub.push(choice);
+        }
+
         if (entry.local) {
             sub.push(this.t('local'));
         }
@@ -2134,9 +2153,14 @@ export default class extends Controller {
                 <span class="lr-row-name">${flag}${escapeHtml(entry.displayName ?? entry.name ?? '')}</span>
                 ${sub.length > 0 ? `<span class="lr-row-sub">${escapeHtml(sub.join(' · '))}</span>` : ''}
             </span>
-            <span class="lr-row-result">${escapeHtml(result.value === null || result.value === undefined ? '' : this.describe(result.value, this.shownMissing(entry)))}</span>
+            <span class="lr-row-result">${choice !== '' && choice.length <= 3 ? `<span class="lr-row-choice">${escapeHtml(choice)}</span>` : ''}${escapeHtml(result.value === null || result.value === undefined ? '' : this.describe(result.value, this.shownMissing(entry)))}</span>
             <span class="lr-row-sync">${sync}</span>
         </button>`;
+    }
+
+    /** A pair of which only one person is known. */
+    alone(entry) {
+        return this.round?.category === 'duo' && (entry.members ?? []).length === 1;
     }
 
     tableHtml(number) {
@@ -2160,7 +2184,10 @@ export default class extends Controller {
         const name = entry.displayName ?? entry.name ?? '';
 
         this.setText(this.entryNameTarget, name);
-        this.setText(this.entryMembersTarget, entry.kind === 'team' && entry.name !== null ? (entry.members ?? []).map((member) => member.name).join(', ') : (entry.playerCode ? `#${entry.playerCode.toUpperCase()}` : ''));
+        this.setText(this.entryMembersTarget, [
+            entry.kind === 'team' && entry.name !== null ? (entry.members ?? []).map((member) => member.name).join(', ') : (entry.playerCode ? `#${entry.playerCode.toUpperCase()}` : ''),
+            this.alone(entry) ? this.t('partnerMissing') : '',
+        ].filter((part) => part !== '').join(' · '));
         this.setText(this.entryTableTarget, typeof entry.tableNumber === 'number' ? this.tableName(entry.tableNumber) : '–');
         this.entryTableTarget.classList.toggle('lr-table-none', typeof entry.tableNumber !== 'number');
 
@@ -2613,7 +2640,7 @@ export default class extends Controller {
             navigator.vibrate(30);
         }
 
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describe(value) + choice }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describe(value) + choice }, saved);
         this.afterSave(entry.ref);
     }
 
@@ -2705,9 +2732,17 @@ export default class extends Controller {
                 && !(this.choicePlanned && (value === null || value === undefined))
                 && !(allSolved && (value === null || value === undefined));
 
-            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip ? ` <span class="text-nowrap" data-planned>· ${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
+            // The plan knows the entry's puzzle: one line with it (or with the one saved or chosen instead), not all ten.
+            // On the confirm step it stands above the time; its own "Change" leads back to both
+            const one = plannedChip && note === null && (confirming || !this.choosing) && format.toSolve === 1 ? options.find((chip) => chip.order > 0) ?? null : null;
+
+            html = `<div class="small fw-medium mb-1${missing ? ' text-warning-emphasis' : ' text-muted'}">${escapeHtml(missing ? this.t('puzzlesMissingNote') : head)}${plannedChip && !this.choice.includes(planned) ? ` <span class="text-nowrap" data-planned>${escapeHtml(this.t('puzzlePlanned', { '%puzzle%': plannedChip.label }))}</span>` : ''}</div>
                 ${note !== null ? `<div class="small fw-semibold text-info-emphasis mb-1" data-proposal-choice="${note.key}">${escapeHtml(this.t(note.key, { '%labels%': note.labels ?? '' }))}</div>` : ''}
-                <div class="lr-chips">${chips}</div>
+                ${one === null ? `<div class="lr-chips">${chips}</div>` : `<div class="lr-planned" data-planned-puzzle>
+                    ${one.imageUrl ? `<img src="${escapeHtml(one.imageUrl)}" alt="" width="40" height="40">` : ''}
+                    <span class="lr-planned-name"><strong>${escapeHtml(one.label)}</strong> ${escapeHtml(one.name ?? '')}${one.hidden ? ` <i class="bi bi-lock" title="${escapeHtml(this.t('puzzleHidden'))}" aria-label="${escapeHtml(this.t('puzzleHidden'))}"></i>` : ''}</span>
+                    ${confirming ? '' : `<button type="button" class="btn btn-outline-secondary" data-action="live-results#changePuzzle" aria-label="${escapeHtml(`${this.t('puzzleChange')}: ${one.label} ${one.name ?? ''}`)}">${escapeHtml(this.t('puzzleChange'))}</button>`}
+                </div>`}
                 ${canSaveChoice ? `<button type="button" class="btn btn-outline-primary w-100 mt-2" data-action="live-results#saveChoice">${escapeHtml(this.t(allSolved ? 'puzzlesSaveOrder' : 'puzzlesSave'))}</button>` : ''}`;
         }
 
@@ -3270,6 +3305,7 @@ export default class extends Controller {
         const record = format === null ? null : shownValue(entry, 'puzzles', this.outbox?.all() ?? []).value;
         // ... completed from the pending proposal's puzzles (v2 C3) - shown only, Confirm or Save sends it
         this.choice = choiceOf(format, record);
+        this.choosing = false;
         this.applyProposalChoice(entry, true);
         this.startFromPlan(entry, record);
         this.showTimeForm();
@@ -3738,7 +3774,7 @@ export default class extends Controller {
                     ? `<input class="form-control lr-time-input" data-id="${escapeHtml(row.id)}" value="${escapeHtml(row.text)}" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" placeholder="${what}" aria-label="${label} - ${what}" data-action="input->live-results#pieceRowTyped">`
                     : '<span></span>';
 
-                return `<div class="lr-prow"><button type="button" class="lr-chip${row.open ? '' : ' lr-chip-on'}" data-id="${escapeHtml(row.id)}" data-action="live-results#toggleOpenPuzzle" aria-pressed="${!row.open}"><span class="lr-chip-order">${index + 1}</span><span class="lr-chip-text"><strong>${label}</strong><span class="lr-chip-name">${escapeHtml(this.t(row.open ? 'missingNotFinished' : 'missingFinished'))}</span></span></button>${field}<div class="lr-pparsed" data-parsed="${escapeHtml(row.id)}"></div></div>`;
+                return `<div class="lr-prow"><button type="button" class="lr-chip${row.open ? '' : ' lr-chip-on'}" data-id="${escapeHtml(row.id)}" data-action="live-results#toggleOpenPuzzle" aria-pressed="${!row.open}"><span class="lr-chip-order">${index + 1}</span><span class="lr-chip-text"><strong>${label}</strong><span class="lr-chip-name">${escapeHtml(this.t(row.open ? 'missingNotFinished' : 'missingFinished'))}</span></span></button>${field}<div class="lr-pparsed" data-parsed="${escapeHtml(row.id)}" data-keep="${row.open ? escapeHtml(this.t('missingRowInvalid', { '%max%': row.pieces ?? '' })) : ''}"></div></div>`;
             }).join('');
         }
 
@@ -3828,6 +3864,17 @@ export default class extends Controller {
         }
     }
 
+    /** "Change" beside the planned puzzle: all the round's puzzles to choose from - folded again once one is chosen. */
+    changePuzzle() {
+        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
+
+        if (entry !== null) {
+            this.choosing = true;
+            this.renderEntryInfo();
+            this.puzzlesTarget.querySelector('.lr-chip-on')?.focus({ preventScroll: true });
+        }
+    }
+
     pickPuzzle(event) {
         const format = pickFormat(this.round);
         const entry = this.openRef !== null ? this.entry(this.openRef) : null;
@@ -3836,10 +3883,18 @@ export default class extends Controller {
             return;
         }
 
+        // The plan knows this entry's puzzle and one is chosen: a tap on it says "yes, this one" - never "none"
+        if (this.choice.includes(event.currentTarget.dataset.id) && plannedPuzzle(format, this.plannedPuzzles, entry.ref) !== null) {
+            this.choosing = false;
+
+            return this.renderEntryInfo();
+        }
+
         const before = this.choice;
         this.choice = togglePick(this.choice, event.currentTarget.dataset.id, format.toSolve);
         this.choiceFromProposal = false;
         this.choicePlanned = false;
+        this.choosing = false;
         this.openPuzzles = openAfterPick(before, this.choice, this.openPuzzles);
         this.proposalNeedsChoice = false;
 
@@ -3888,7 +3943,7 @@ export default class extends Controller {
         }
 
         const saved = this.enqueueSave(entry, withShownFrom(fields, this.shownFrom));
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describeField('puzzles', record) }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.describeField('puzzles', record) }, saved);
         this.afterSave(entry.ref);
     }
 
@@ -4080,7 +4135,7 @@ export default class extends Controller {
         }
 
         const label = puzzleChips(format, []).find((chip) => chip.id === String(id).toLowerCase())?.label ?? '';
-        this.showToast(this.t('toastSaved', { '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.t('splitToast', { '%label%': label, '%time%': formatResultTime(seconds) }) }), saved);
+        this.showSaved({ '%name%': entry.displayName ?? entry.name ?? '', '%result%': this.t('splitToast', { '%label%': label, '%time%': formatResultTime(seconds) }) }, saved);
         this.renderEntryInfo();
         this.rememberDraft();
     }
@@ -4209,7 +4264,7 @@ export default class extends Controller {
         const date = new Date(ms);
 
         try {
-            return date.toLocaleTimeString(this.localeValue || undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+            return date.toLocaleTimeString(this.localeValue || undefined, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit', timeZone: this.round?.timezone });
         } catch (e) {
             return date.toISOString().slice(11, 19);
         }
@@ -4315,17 +4370,34 @@ export default class extends Controller {
             navigator.vibrate(30);
         }
 
-        this.showToast(this.t('toastSaved', {
+        this.showSaved({
             '%name%': entry.displayName ?? entry.name ?? '',
             '%result%': (value === null ? this.t('clearResult') : this.describe(value, missingOf(this.pendingMissing ?? this.shownMissing(entry)))) + choice,
-        }), item);
+        }, item);
         this.afterSave(entry.ref);
     }
 
     // ---- Toast + undo ----
 
+    /** "Saved: …" - and without a connection the truth: kept on this phone, not sent yet. */
+    showSaved(said, item) {
+        this.showToast('', item);
+        this.toastSaid = said;
+        this.sayKept();
+    }
+
+    /** Asked of this one result, not of the phone: what was sent before the connection went stays "Saved". */
+    sayKept() {
+        if (this.toastSaid) {
+            const waits = (this.outbox.status().offline || navigator.onLine === false)
+                && [this.toastItem].flat().some((saved) => this.outbox.all().some((item) => item.entryRef === saved?.entryRef && item.field === saved.field));
+            this.setText(this.toastTextTarget, this.t(waits ? 'toastKept' : 'toastSaved', this.toastSaid));
+        }
+    }
+
     showToast(text, item) {
         clearTimeout(this.toastTimer);
+        this.toastSaid = null;
         this.toastItem = item;
         this.toastTextTarget.textContent = text;
         this.toastUndoTarget.hidden = item === null;
@@ -4337,6 +4409,7 @@ export default class extends Controller {
         clearTimeout(this.toastTimer);
         this.toastTarget.hidden = true;
         this.toastItem = null;
+        this.toastSaid = null;
     }
 
     async undo() {

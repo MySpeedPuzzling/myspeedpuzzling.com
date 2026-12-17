@@ -32,6 +32,22 @@ final class OrganizedEventTest extends TestCase
         self::assertSame(OrganizerBadge::Past, $edition->badge(new DateTimeImmutable('2026-01-15 06:00', new DateTimeZone('UTC'))));
     }
 
+    public function testBetweenItsDaysAnEventThatHasBegunSaysTheNextOne(): void
+    {
+        $event = static fn (bool $hasBegun): OrganizedEvent => new OrganizedEvent(
+            kind: OrganizedEvent::KIND_EVENT,
+            id: '018d0042-0000-0000-0000-00000000cccc',
+            name: 'Tuesday League',
+            startDate: new DateTimeImmutable('2026-01-20', new DateTimeZone('UTC')),
+            zone: 'America/New_York',
+            isApproved: true,
+            hasBegun: $hasBegun,
+        );
+
+        self::assertSame(OrganizerBadge::UnderWay, $event(true)->badge(new DateTimeImmutable('2026-01-15 12:00', new DateTimeZone('UTC'))));
+        self::assertSame(OrganizerBadge::Upcoming, $event(false)->badge(new DateTimeImmutable('2026-01-15 12:00', new DateTimeZone('UTC'))));
+    }
+
     public function testASeriesIsLiveWhenItsNextEditionRunsInItsZone(): void
     {
         $series = new OrganizedEvent(

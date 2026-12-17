@@ -2,29 +2,29 @@
 {% set prefix = 'competition.participants.import.preview.' %}
 {% set is_sync = plan.mode.value == 'sync' %}
 {% set action_badges = {
-    new: 'bg-success',
-    update: 'bg-primary',
-    restore: 'bg-info text-dark',
-    unchanged: 'bg-light text-muted border',
-    remove: 'bg-danger',
-    skipped: 'bg-warning text-dark',
-    same_person: 'bg-light text-muted border',
+    new: 'mng-pill--ok',
+    update: 'mng-pill--info',
+    restore: 'mng-pill--info',
+    unchanged: '',
+    remove: 'mng-pill--danger',
+    skipped: 'mng-pill--warn',
+    same_person: '',
 } %}
 
-<div id="participant-import-plan" class="mt-4">
-    <h3 class="h5">{{ (prefix ~ 'summary_title')|trans }}</h3>
+<div id="participant-import-plan" class="import-plan">
+    <h3 class="mng-section-title">{{ (prefix ~ 'summary_title')|trans }}</h3>
 
     <div class="d-flex flex-wrap gap-2 mb-3" id="participant-import-summary">
         {% for action in actions %}
             {% set count = plan.count(action) %}
             {% if count > 0 %}
-                <span class="badge rounded-pill fs-6 fw-normal {{ action_badges[action.value] }}" data-import-action="{{ action.value }}">
+                <span class="mng-pill import-count {{ action_badges[action.value] }}" data-import-action="{{ action.value }}">
                     {{ ('competition.participants.import.preview.summary.' ~ action.value)|trans({'%count%': count}) }}
                 </span>
             {% endif %}
         {% endfor %}
         {% if is_sync and preview.removedPeople > 0 %}
-            <span class="badge rounded-pill fs-6 fw-normal bg-danger" data-import-action="removed">
+            <span class="mng-pill import-count mng-pill--danger" data-import-action="removed">
                 {{ (prefix ~ 'summary.removed')|trans({'%count%': preview.removedPeople}) }}
             </span>
         {% endif %}
@@ -74,7 +74,7 @@
     {% macro rows_table(rows, action_badges) %}
         {% set prefix = 'competition.participants.import.preview.' %}
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table class="table align-middle mb-0 import-table">
                 <thead>
                     <tr>
                         <th scope="col" class="text-nowrap">{{ (prefix ~ 'row')|trans }}</th>
@@ -112,7 +112,7 @@
                                 <td class="text-muted">{{ row.rowNumber }}</td>
                             {% endif %}
                             <td class="text-break">
-                                <span class="badge {{ action_badges[row.action.value] }} me-1">{{ (prefix ~ 'action.' ~ row.action.value)|trans }}</span>
+                                <span class="mng-pill {{ action_badges[row.action.value] }} me-1">{{ (prefix ~ 'action.' ~ row.action.value)|trans }}</span>
                                 {% if row.name is empty %}
                                     <span class="fst-italic text-muted">{{ (prefix ~ 'no_name')|trans }}</span>
                                 {% else %}
@@ -152,10 +152,10 @@
                                 {% if row.roundsAdded is not empty or row.roundsRemoved is not empty %}
                                     <div>
                                         {% for round in row.roundsAdded %}
-                                            <span class="badge bg-light text-success border">+ {{ round }}</span>
+                                            <span class="mng-pill mng-pill--ok">+ {{ round }}</span>
                                         {% endfor %}
                                         {% for round in row.roundsRemoved %}
-                                            <span class="badge bg-light text-danger border">− {{ round }}</span>
+                                            <span class="mng-pill mng-pill--danger">− {{ round }}</span>
                                         {% endfor %}
                                     </div>
                                 {% endif %}
@@ -191,15 +191,15 @@
     {% endmacro %}
 
     {% if changing_rows is not empty %}
-        <h3 class="h5 mt-4">{{ (prefix ~ 'rows_title')|trans }}</h3>
-        <div id="participant-import-rows">
+        <div class="mng-card import-part" id="participant-import-rows">
+            <h3 class="mng-card-title">{{ (prefix ~ 'rows_title')|trans }}</h3>
             {{ _self.rows_table(changing_rows, action_badges) }}
         </div>
     {% endif %}
 
     {% if quiet_rows is not empty %}
-        <details class="mt-3" id="participant-import-quiet-rows">
-            <summary class="small">{{ (prefix ~ 'quiet_rows')|trans({'%count%': quiet_rows|length}) }}</summary>
+        <details class="mng-card mng-card--fold mng-more" id="participant-import-quiet-rows">
+            <summary>{{ (prefix ~ 'quiet_rows')|trans({'%count%': quiet_rows|length}) }}</summary>
             <div class="mt-2">
                 {{ _self.rows_table(quiet_rows, action_badges) }}
             </div>
@@ -208,9 +208,16 @@
 
     {# On the site but not in the file - kept in "Update only", removed by full sync #}
     {% set removals = plan.removals %}
-    <section class="mt-4" id="participant-import-removals">
-        <h3 class="h5">{{ (prefix ~ (is_sync ? 'removals_removed_title' : 'removals_kept_title'))|trans }}</h3>
-        <p class="small text-muted mb-2">{{ (prefix ~ (is_sync ? 'removals_removed_intro' : 'removals_kept_intro'))|trans }}</p>
+    {# Nothing of it changes in "Update only": folded, so the button that saves is not under a list of everybody #}
+    {% set kept_folded = not is_sync and not (removals.isEmpty and removals.participantsKeptWithResults is empty and removals.roundEntriesKeptWithResults is empty) %}
+    {% if kept_folded %}
+    <details class="mng-card mng-card--fold mng-more" id="participant-import-removals">
+        <summary>{{ (prefix ~ 'removals_kept_title')|trans }}</summary>
+    {% else %}
+    <section class="mng-card import-part" id="participant-import-removals">
+        <h3 class="mng-card-title">{{ (prefix ~ (is_sync ? 'removals_removed_title' : 'removals_kept_title'))|trans }}</h3>
+    {% endif %}
+        <p class="mng-card-sub mb-2">{{ (prefix ~ (is_sync ? 'removals_removed_intro' : 'removals_kept_intro'))|trans }}</p>
 
         {% if removals.isEmpty and removals.participantsKeptWithResults is empty and removals.roundEntriesKeptWithResults is empty %}
             <p class="small mb-0">{{ (prefix ~ 'removals_nothing')|trans }}</p>
@@ -306,12 +313,12 @@
                 {% endif %}
             </div>
         {% endif %}
-    </section>
+    {% if kept_folded %}</details>{% else %}</section>{% endif %}
 
     {# Confirm - a POST of its own carrying exactly the previewed state #}
-    <div class="card shadow-sm mt-4 {{ plan.removesAnything ? 'border-danger' }}" id="participant-import-confirm">
-        <div class="card-body">
-            <p class="small text-muted">{{ 'competition.participants.import.confirm.nothing_saved_yet'|trans }}</p>
+    <div class="mng-card import-part" id="participant-import-confirm">
+        <div>
+            <p class="mng-card-sub">{{ 'competition.participants.import.confirm.nothing_saved_yet'|trans }}</p>
 
             <form method="post" action="{{ path('participant_import_confirm', {competitionId: competition.id, token: stashed.token}) }}" data-turbo-frame="_top">
                 <input type="hidden" name="_token" value="{{ csrf }}">
@@ -339,20 +346,20 @@
                                 <label class="form-label small" for="participant-import-removed-count">
                                     {{ 'competition.participants.import.confirm.removed_count_label'|trans({'%count%': preview.removedPeople}) }}
                                 </label>
-                                <input class="form-control form-control-sm" type="number" inputmode="numeric" min="0" name="removed_count" id="participant-import-removed-count" required autocomplete="off" style="max-width: 8rem;">
+                                <input class="form-control" type="number" inputmode="numeric" min="0" name="removed_count" id="participant-import-removed-count" required autocomplete="off" style="max-width: 8rem;">
                             </div>
                         {% endif %}
                     {% endif %}
 
-                    <button type="submit" class="btn {{ plan.removesAnything ? 'btn-danger' : 'btn-primary' }}">
-                        <i class="bi bi-check2-circle me-1"></i>{{ ('competition.participants.import.confirm.' ~ (plan.removesAnything ? 'button_sync' : 'button'))|trans }}
-                    </button>
+                    {% set added = plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').New) + plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').Restore) %}
+                    {% set changed = plan.count(enum('SpeedPuzzling\\Web\\Value\\ParticipantImportRowAction').Update) %}
+                    <button type="submit" class="btn {{ plan.removesAnything ? 'mng-danger-button' : 'btn-primary' }}">{{ ('competition.participants.import.confirm.' ~ (plan.removesAnything ? 'button_sync' : (added > 0 and changed > 0 ? 'button_add_change' : (added > 0 ? 'button_add' : (changed > 0 ? 'button_change' : 'button')))))|trans({'%added%': added, '%changed%': changed}) }}</button>
                 {% else %}
                     <p class="text-danger small mb-2">
                         {{ ('competition.participants.import.confirm.' ~ (plan.errors is not empty ? 'cannot_apply_errors' : 'cannot_apply_sync'))|trans }}
                     </p>
                     <button type="submit" class="btn btn-primary" disabled>
-                        <i class="bi bi-check2-circle me-1"></i>{{ 'competition.participants.import.confirm.button'|trans }}
+                        {{ 'competition.participants.import.confirm.button'|trans }}
                     </button>
                 {% endif %}
             </form>

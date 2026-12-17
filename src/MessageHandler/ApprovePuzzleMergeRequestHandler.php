@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Entity\EventCollectionEntry;
 use SpeedPuzzling\Web\Entity\LeaguePlannedPuzzle;
 use SpeedPuzzling\Web\Entity\LeaguePuzzleSetItem;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
@@ -468,6 +469,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'hiddenResults' => [],
             'leaguePlannedPuzzles' => [],
             'leaguePuzzleSetItems' => ['moved' => [], 'droppedAsDuplicate' => []],
+            'eventCollectionEntries' => ['moved' => [], 'droppedAsDuplicate' => []],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
             'stopwatches' => [],
@@ -690,6 +692,26 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 } else {
                     $setItem->puzzleMergedInto($survivorPuzzle);
                     $inventory['leaguePuzzleSetItems']['moved'][] = $setItem->id->toString();
+                }
+
+                $onSurvivor[$key] = true;
+            }
+
+            // Who brings the puzzle to an event (docs/features/collections/event-collections.md): one entry per person there
+            foreach ($this->entityManager->getRepository(EventCollectionEntry::class)->findBy(['puzzle' => $puzzleToMerge]) as $eventEntry) {
+                $key = 'event_collection|' . $eventEntry->collection->id->toString() . '|' . $eventEntry->player->id->toString();
+                $alreadyBrought = $onSurvivor[$key] ?? $this->entityManager->getRepository(EventCollectionEntry::class)->findOneBy([
+                    'collection' => $eventEntry->collection,
+                    'player' => $eventEntry->player,
+                    'puzzle' => $survivorPuzzle,
+                ]) !== null;
+
+                if ($alreadyBrought) {
+                    $this->entityManager->remove($eventEntry);
+                    $inventory['eventCollectionEntries']['droppedAsDuplicate'][] = $eventEntry->id->toString();
+                } else {
+                    $eventEntry->puzzleMergedInto($survivorPuzzle);
+                    $inventory['eventCollectionEntries']['moved'][] = $eventEntry->id->toString();
                 }
 
                 $onSurvivor[$key] = true;

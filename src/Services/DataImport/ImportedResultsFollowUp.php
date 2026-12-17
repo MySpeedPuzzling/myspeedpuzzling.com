@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\PuzzleStatistics;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
+use SpeedPuzzling\Web\Message\SettleToDoItems;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\PuzzleStatisticsRepository;
 use SpeedPuzzling\Web\Services\PuzzleStatisticsCalculator;
@@ -26,6 +27,7 @@ use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
  *   registered person of the result to what a replay of the result's puzzle writes and touches nothing else of
  *   theirs: other puzzles' entries, settlements and the audit entries of deleted solves stay as they are. A full
  *   rebuild per player (RecalculateXpForPlayer) would be one job instead of many, but it wipes exactly those;
+ * - the To do lists these results finish something on: one SettleToDoItems for all of them;
  * - achievements of every registered person, once each (RecalculateBadgesForPlayer);
  * - the reconstructed predictions of the players whose solo results wait for one (the message a back-dated add
  *   queues - SolvingTimePredictor::scheduleReconstruction()).
@@ -59,7 +61,7 @@ readonly final class ImportedResultsFollowUp
      * What is owed once per person is told back and done by forPeople() when the batch is through.
      *
      * @param iterable<ImportedResultOutcome> $outcomes only added results count
-     * @param null|string $xpTransport the transport the XP awards are queued on; null = where the message is routed
+     * @param null|string $xpTransport the transport the XP awards and the To do lists are queued on; null = where the message is routed
      *        (`async`, like the add form's). An import names its own queue, so thousands of awards never stand in
      *        front of other players' jobs
      *
@@ -100,6 +102,14 @@ readonly final class ImportedResultsFollowUp
         foreach ($solvingTimeIds as $solvingTimeId) {
             $this->messageBus->dispatch(
                 new AwardXpForSolvingTime($solvingTimeId),
+                $xpTransport === null ? [] : [new TransportNamesStamp([$xpTransport])],
+            );
+        }
+
+        if ($solvingTimeIds !== []) {
+            // ImportedResultWriter records no PuzzleSolved: the To do lists hear about the whole batch at once
+            $this->messageBus->dispatch(
+                new SettleToDoItems($solvingTimeIds),
                 $xpTransport === null ? [] : [new TransportNamesStamp([$xpTransport])],
             );
         }

@@ -29,7 +29,7 @@ final class GenerateTableLayoutControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/generate-table-layout/' . CompetitionRoundFixture::ROUND_CZECH_FINAL);
         $this->assertResponseIsSuccessful();
 
-        $form = $crawler->filter('form')->form([
+        $form = $crawler->filter('form[name="generate_table_layout_form"]')->form([
             'generate_table_layout_form[numberOfRows]' => '2',
             'generate_table_layout_form[tablesPerRow]' => '3',
             'generate_table_layout_form[spotsPerTable]' => '2',

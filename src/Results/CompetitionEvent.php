@@ -58,6 +58,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
  *     organization_ref_slug?: null|string,
  *     organization_ref_public?: bool|string,
  *     has_photos?: bool|string,
+ *     has_event_collection?: bool|string,
  * }
  */
 readonly final class CompetitionEvent
@@ -130,6 +131,10 @@ readonly final class CompetitionEvent
         // Something to show on its Photos page (docs/features/galleries.md §5.1, E1: a shared finish photo) - only
         // GetCompetitionEvents::byId(withPhotos: true) reads it, so only the event and edition pages pay for it
         public bool $hasPhotos = false,
+        // A collection of puzzles people bring is turned on for it or for its series
+        // (docs/features/collections/event-collections.md) - only GetCompetitionEvents::byId(withPhotos: true) reads it, so a
+        // page without one runs no statement about it
+        public bool $hasEventCollection = false,
     ) {
         $this->link = $this->appendUtm($link);
         // While the event manages registration on MySpeedPuzzling the external link stays saved but is not shown -
@@ -190,6 +195,7 @@ readonly final class CompetitionEvent
             competitorPages: self::parseBool($row['competitor_pages'] ?? false),
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
             hasPhotos: self::parseBool($row['has_photos'] ?? false),
+            hasEventCollection: self::parseBool($row['has_event_collection'] ?? false),
         );
     }
 

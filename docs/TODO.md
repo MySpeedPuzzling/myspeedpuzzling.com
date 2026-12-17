@@ -16,6 +16,34 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
 - [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
 - [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
+- [ ] Table plan on screen: two icons beside each person (× take off this place, bin delete place) - only × beside a person, the bin on an empty place or in the table's ⋯
+- [ ] Table plan on screen: the grey "manual" pill on almost every person - only where it tells something
+- [ ] Enter times, "saved meanwhile": "Result" ends the first line and the sentence goes on below in lower case - "Piece Keepers: 0:25:00 was saved meanwhile (06:39). Yours: 0:25:21.", naming who saved it if it was somebody else
+- [ ] Enter times, "Unsent results": the switches (scan the next tag, open a table, My tables) belong to the settings, not under a problem; at 1280 the sheet could be 560 px wide
+- [ ] Enter times at 375: "Week 4 Division / B" leaves the letter alone beside the pill - a space that does not break before the last word
+- [ ] Seating at 320: a very long pair name ("The Extraordinarily Patient ...") breaks inside a word
+- [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
+
+## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
+- [ ] Check-in by pairs: one tap for both partners, and "Partner missing" that goes from here to the pair. The check-in is a list
+  of people; a pair belongs to a round, so it needs the round of the day and what one absent partner means for the result
+- [ ] Name tags "only those without one yet": the site does not know whose tag was printed (a date on the participant)
+- [ ] "Start in 10 s" is coral on the stopwatch page and green in the online rounds' control room - one look, with the toolkit pages
+- [ ] Secret puzzles "10 minutes after the start" count from the planned start, not from the stopwatch: with a late start the names
+  come out before the pairs begin. Say so where the rule is chosen, or let a late start move it
+- [ ] Results: after publishing with one time missing, the solid button goes to the next division before that one time
+- [ ] Results before the start: "Enter times" is solid, the jobs are the tables and the stopwatch
+- [ ] Stop the stopwatch: its question could name the pairs without a time, as the publish question does
+- [ ] Import, "Full sync": "nothing - everything on the site is in the file" is said also when people stay only because they have
+  results
+- [ ] "Advance the qualified": the dialog's old look (filled badges with small text, 20 px ticks)
+- [ ] Enter times: one card for one Save that clashed or was refused (now one per change: the time and its puzzle). Tried and taken
+  out: Discard would have to remove both, and the partner of a clash comes back as `group_refused` or, a time whose puzzle
+  clashed, as `puzzles_mismatch`
+- [ ] Enter times: a Save the server refused still says "Saved: ..." for its 8 seconds, beside "1 needs you"
+- [ ] Participants sheet: "1 without a partner" could lead to that pair; its search's placeholder is cut at 320 px
+- [ ] Small: check-in's "Not here yet" tick (16 px, its label 44 px) and division chips (36 px); "Table 21" beside a puzzle name of
+  three lines; "Prüfen und veröffentlichen" on two lines in the Results list at 1280
 
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it
@@ -259,7 +287,6 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
   release build - place it, Reconfigure, the upgrade from 1.0.0 with a widget placed, one night offline
 - [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
   apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
-
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 
@@ -1949,10 +1976,8 @@ A second puzzler asked for much the same, so it is not a one-off wish.
       makes paging stable (`GetPuzzlePickerSuggestions` takes `LIMIT :limit OFFSET :offset`).
 - [ ] A short explanation of what each preset ("Surprise me", "Quick one", "Rating grind", …) and each filter does,
       next to it - for accessibility, not only for newcomers.
-- [ ] Pick from the puzzles people bring to a meetup. Today it needs a temporary custom collection (members only,
-      one owner). Idea: a shared collection where each attendee adds the puzzles they bring, which the picker then
-      uses as its source like any collection. Check overlap with "Marketplace at events" (`11-events.md`, sellers
-      mark listings they are *bringing*) before designing a second "bringing" concept.
+- [x] Pick from the puzzles people bring to a meetup: "Pick one for us" on an event's collection (2026-12-17,
+      docs/features/collections/event-collections.md).
 - [ ] "Similar puzzles" (more like a puzzle I liked / want to improve on): needs image/category classification
       (small models, embeddings) - not before the more important backlog items. Same person offered help with
       embedding models (no training, existing models only).
@@ -2255,8 +2280,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Referees (`docs/features/competitions-management/live-results.md` "Referees")
 
-- [ ] "My events" does not list the events a player referees (its cards are organiser cards with edit/delete) - a
-      referee opens the link they were given. A "Referee at" list with a Live entry button when referees ask for it.
 - [ ] A newly added referee is not told (no notification/e-mail) - the organiser hands them the link.
 - [ ] Referees on the results desk (read-only ranking) if events want referees to check what others entered.
 - [ ] A referee's live updates withhold every private player (the update has no viewer); a referee on a private
@@ -3283,7 +3306,6 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 - [x] Link suggestions on the phone list and in the person editor (L5 built them on the desktop People grid only). Follow-ups FU-L #470.
 - [x] The sheet's setup checklist row "Help people link their profiles" (§7.5) - built as a "Get ready" tip on the edit page (`ParticipantLinksTip`, ≤ 14 days, someone not linked, → hub card `#participant-links`), follow-ups FU-L #470.
 
-
 ## Shared puzzles - explicit round (S3)
 See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As built: S3".
 - [ ] Browser walk before merge (no-Docker mode): Add to my profile from two rounds sharing a puzzle, the round page's "This is my time - link it", the result detail's "Choose the round" in the modal and on the full page, an unfinished entry from Add to my profile
@@ -3394,10 +3416,6 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
-
-## Settings (docs/features/settings.md)
-
-- [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
 - [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\EventsViewerData;
 
@@ -13,12 +14,13 @@ use SpeedPuzzling\Web\Results\EventsViewerData;
  * going (the going rule), followed events, series and organizations, organised events, series and organizations
  * (created or maintained - drafts, waiting for approval and rejected ones included). The team of an organization
  * organises its series and one-time events too (docs/features/organizations/README.md). Each organised item carries the
- * organization it is under. Only ids, never other players.
+ * organization it is under. The events they referee (RefereedCompetitions). Only ids, never other players.
  */
 readonly final class GetEventsViewerData
 {
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -34,6 +36,7 @@ readonly final class GetEventsViewerData
     UNION SELECT team_om.organization_id FROM organization_maintainer team_om WHERE team_om.player_id = :playerId)
 SQL;
 
+        $refereed = RefereedCompetitions::SQL;
         $query = <<<SQL
 SELECT 'going' AS kind, cp.competition_id::text AS id, NULL::text AS series_id, NULL::text AS organization_id, NULL::text AS name, NULL::text AS slug
 FROM competition_participant cp
@@ -78,6 +81,8 @@ WHERE l.organization_id IN {$teamOrganizations}
     OR EXISTS (SELECT 1 FROM competition_series_maintainer csm WHERE csm.competition_series_id = cs.id AND csm.player_id = :playerId)
     OR cs.organization_id IN {$teamOrganizations}
 LIMIT 1)
+UNION ALL
+SELECT 'referee_competition', refereed.id::text, NULL, NULL, NULL, NULL FROM ({$refereed}) refereed
 SQL;
 
         $going = [];
@@ -90,10 +95,11 @@ SQL;
         $organizationOfItem = [];
         $organizationLinks = [];
         $organizesLeagues = false;
+        $refereedCompetitions = [];
 
         /** @var array<string, null|string|int|bool> $row */
 
-        foreach ($this->database->executeQuery($query, ['playerId' => $playerId])->fetchAllAssociative() as $row) {
+        foreach ($this->database->executeQuery($query, ['playerId' => $playerId, 'refereedSince' => RefereedCompetitions::since($this->clock->now())])->fetchAllAssociative() as $row) {
             $id = strtolower((string) $row['id']);
             $seriesId = is_string($row['series_id']) ? strtolower($row['series_id']) : null;
 
@@ -110,6 +116,7 @@ SQL;
                 'organize_series' => $organizedSeries[$id] = $id,
                 'organize_organization' => $organizedOrganizations[$id] = $id,
                 'organize_league' => $organizesLeagues = true,
+                'referee_competition' => $refereedCompetitions[$id] = $id,
                 default => null,
             };
 
@@ -129,6 +136,7 @@ SQL;
             organizationOfItem: $organizationOfItem,
             organizationLinks: $organizationLinks,
             organizesLeagues: $organizesLeagues,
+            refereedCompetitionIds: array_values($refereedCompetitions),
         );
     }
 }

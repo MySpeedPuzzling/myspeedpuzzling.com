@@ -1,0 +1,111 @@
+{% extends home.seriesId is not null ? 'series_manage/_layout.html.twig' : 'event_manage/_layout.html.twig' %}
+
+{#
+    The organiser's page of an event's or a series' collection (ManageEventCollectionController,
+    docs/features/collections/event-collections.md): the switch, and with it two questions with nothing preselected. The
+    people come below once an answer is "Chosen people". Variables: home (EventCollectionHome), is_online, collection
+    (null|EventCollectionView), form, people_form (null|FormView), people (list<EventCollectionPersonRow>), people_limit,
+    kept (puzzles waiting in one that is off), series_collection (null|EventCollectionView - this date shows its series' one).
+#}
+
+{% set is_series = home.seriesId is not null %}
+{% set series_id = home.seriesId %}
+{% set competition_id = home.competitionId %}
+{% set active = is_series ? 'page' : 'more' %}
+{% set sub_page = true %}
+{% set crumbs = is_series
+    ? [{label: 'series_manage.tabs.page'|trans, url: path('manage_series_page', {seriesId: series_id})}]
+    : [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})}] %}
+{% set page_title = (is_online ? 'event_collection.settings.title_online' : 'event_collection.title')|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {'event-collection-add': ['whoCanAdd'], 'event-collection-see': ['whoCanSee']}) : null %}
+{% set is_on = collection is not null and collection.enabled %}
+
+{% block event_content %}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
+
+    {% if series_collection is not null %}
+        {% embed 'organizer/_notice.html.twig' with {title: 'event_collection.settings.series_title'|trans, text: 'event_collection.settings.series_text'|trans, attr: 'data-series-collection'} %}
+            {% block actions %}{% if is_granted('COMPETITION_SERIES_EDIT', series_collection.seriesId) %}<a class="btn btn-outline-secondary" href="{{ path('manage_series_collection', {seriesId: series_collection.seriesId}) }}">{{ 'event_collection.settings.series_button'|trans }}</a>{% endif %}{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {{ form_start(form, {attr: {class: 'mng-form mng-switched' ~ (refused ? ' is-open'), novalidate: 'novalidate', 'data-event-collection-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+        {{ form_errors(form) }}
+        <div class="mng-card mng-form-card">
+            <label class="mng-switch-line">
+                {{ form_widget(form.enabled, {label: false, attr: {class: 'mng-switch-input', role: 'switch', 'aria-describedby': 'event-collection-help'}}) }}
+                <span>
+                    <span class="mng-option-title">{{ (is_online ? 'event_collection.settings.enabled_online' : 'event_collection.settings.enabled')|trans }}</span>
+                    <span class="mng-option-text" id="event-collection-help">{{ (is_series ? 'event_collection.settings.help_series' : 'event_collection.settings.help')|trans }}</span>
+                </span>
+            </label>
+            {{ form_errors(form.enabled) }}
+            {% if kept > 0 %}<p class="form-text mng-switched-on" data-event-collection-kept>{{ 'event_collection.settings.kept'|trans({'%count%': kept}) }}</p>{% endif %}
+            {% if is_on %}<p class="form-text mng-switched-off">{{ 'event_collection.settings.turning_off'|trans }}</p>{% endif %}
+            {% if is_on and collection.canSee %}
+                <div class="mng-card-links"><a class="btn btn-outline-secondary" href="{{ path('event_collection', {collectionId: collection.collectionId}) }}"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'event_collection.settings.view'|trans }}</a></div>
+            {% endif %}
+        </div>
+
+        <div class="mng-switched-on">
+            {% for field, question in {whoCanAdd: 'add', whoCanSee: 'see'} %}
+                <section class="mng-form-section">
+                    {{ include('organizer/_section_head.html.twig', {title: ('event_collection.settings.who_can_' ~ question)|trans, id: 'event-collection-' ~ question ~ '-title'}, with_context: false) }}
+                    <fieldset class="mng-card mng-form-card" id="event-collection-{{ question }}" aria-labelledby="event-collection-{{ question }}-title">
+                        {{ form_errors(form[field]) }}
+                        <div class="mng-options mng-options--cards">
+                            {% for choice in form[field] %}
+                                {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('event_collection.settings.' ~ question ~ '.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
+                        </div>
+                        {% do form[field].setRendered %}
+                        {% if question == 'see' %}<p class="form-text mb-0">{{ 'event_collection.settings.adders_see'|trans }}</p>{% endif %}
+                    </fieldset>
+                </section>
+            {% endfor %}
+        </div>
+
+        {{ form_rest(form) }}
+        {{ include('organizer/_save_bar.html.twig', {label: 'competition.save_changes'|trans}, with_context: false) }}
+    {{ form_end(form) }}
+
+    {% if people_form is not null %}
+        <section class="mng-form-section" id="event-collection-people" data-event-collection-people>
+            {{ include('organizer/_section_head.html.twig', {title: 'event_collection.people.title'|trans, help: 'event_collection.people.help'|trans}, with_context: false) }}
+            <div>
+                <div class="mng-card mng-form-card">
+                    {% if people|length >= people_limit %}
+                        <p class="mb-0">{{ 'event_collection.people.limit'|trans({'%count%': people_limit}) }}</p>
+                    {% else %}
+                        {{ form_start(people_form, {action: app.request.requestUri}) }}
+                            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">{{ form_row(people_form.players) }}</div>
+                            <button type="submit" class="btn btn-primary mt-3">{{ 'collection_sharing.add_submit'|trans }}</button>
+                        {{ form_end(people_form) }}
+                    {% endif %}
+                </div>
+                <div class="mng-card mng-card--list mt-3">
+                    {% if people is empty %}
+                        <p class="ec-nobody" data-event-collection-nobody>{{ 'event_collection.people.nobody'|trans }}</p>
+                    {% else %}
+                        <ul class="mng-list">
+                            {% for person in people %}
+                                {% set person_name = person.playerId is null ? 'secret_puzzler_name'|trans : player_display_name(person.playerName, person.playerCode) %}
+                                <li class="mng-row">
+                                    {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: person_name, avatar: person.playerAvatar, country_code: person.playerCountry ? person.playerCountry.name : null, hidden: person.playerId is null}, with_context: false) }}
+                                    <div class="mng-row-main">{% if person.playerId is null %}{{ person_name }}{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}">{{ person_name }}</a>{% endif %}</div>
+                                    <form method="post" action="{{ path('event_collection_person_remove', {personId: person.personId}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
+                                        <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                        <button type="submit" class="mng-quiet" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': person_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
+                                    </form>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

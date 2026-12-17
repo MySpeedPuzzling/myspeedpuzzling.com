@@ -1300,7 +1300,7 @@ included); every text by `tests/ParticipantsSheetRoundTextsTest.php` (round text
 - **Toolbar** (both grids): the round, counts and "N qualified" (BR6); problem filters (pair/team tab) or the waitlist
   filter (solo tab) - an active filter and "Show all" stay while it matches nothing, and the row being worked on (the
   focused / edited row, pairs/teams or people added meanwhile) stays until the filter changes (review D-M2, People's
-  rule); members per team (team rounds); Sort (table, then name); **Sort by rank** (`aria-pressed`, while the results
+  rule); members per team (team rounds); Sort (table, then name); and one menu "More" (`roundMenuHtml()`) with **Sort by rank** (`aria-pressed`, while the results
   columns show: ranked entries first, then table and name - the rows follow the ranks, never while an editor is open);
   Results columns; Live entry / Results desk / Seating; and while the round's results are published (`rounds[].
   resultsPublished`, kept current by `model.updateRound`) a line "Results published - changes are public and notify

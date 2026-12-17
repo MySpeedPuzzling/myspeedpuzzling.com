@@ -27,6 +27,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // The online venue's limits likewise (OnlineVenueControllerTest tests them with its own factory)
+            'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_venue_venue' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'login_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

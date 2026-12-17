@@ -1,0 +1,108 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The venue's check-in form (OnlineVenueController, docs/features/online-competitions/venue.md §3): one phone-first
+    screen. The event (a choice only when several are open), the passcode, then a name (guest) or one tap (signed in),
+    "I'm playing instead of …" folded away, Turnstile for guests. Never a name of the list. A wrong passcode and a closed
+    venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>), chosen_event, profile,
+    viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null), turnstile_site_key,
+    page_url, login_url, csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="form">
+        {{ include('online_venue/_head.html.twig') }}
+
+        {% if notice %}
+            <div class="alert alert-light border" role="status" data-venue-notice>{{ notice|trans }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
+              {% if turnstile_site_key %}
+              data-controller="turnstile"
+              data-turnstile-site-key-value="{{ turnstile_site_key }}"
+              data-turnstile-action-value="online_venue"
+              data-turnstile-language-value="{{ app.request.locale }}"
+              {% endif %}
+              data-venue-form>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            <input type="hidden" name="action" value="check_in">
+
+            {% if errors.form is defined %}
+                <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
+            {% endif %}
+
+            {% if events|length > 1 %}
+                <fieldset class="mb-3" data-venue-events>
+                    <legend class="form-label fs-base">{{ 'online_venue.form.event'|trans }}</legend>
+                    {% for event in events %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}"{% if event.competitionId == chosen_event.competitionId %} checked{% endif %}>
+                            <label class="form-check-label" for="venue-event-{{ loop.index }}">{{ event.name }}</label>
+                        </div>
+                    {% endfor %}
+                    {% if errors.event is defined %}<div class="invalid-feedback d-block">{{ errors.event|trans }}</div>{% endif %}
+                </fieldset>
+            {% else %}
+                <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
+                <h2 class="h5 mb-3" data-venue-event>{{ chosen_event.name }}</h2>
+                {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert">{{ errors.event|trans }}</div>{% endif %}
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label" for="venue-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
+                <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if errors.passcode is defined %} aria-describedby="venue-passcode-error"{% endif %}>
+                {% if errors.passcode is defined %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
+                <p class="online-join-why">{{ 'online_venue.form.passcode_help'|trans }}</p>
+            </div>
+
+            {% if profile is not null %}
+                <div class="mb-3">
+                    <span class="form-label d-block">{{ 'online_venue.form.you_label'|trans }}</span>
+                    <span class="online-join-you" data-venue-you>
+                        <span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                        {{ viewer_name }}
+                    </span>
+                </div>
+            {% else %}
+                <div class="mb-3">
+                    <label class="form-label" for="venue-name">{{ 'online_venue.form.name'|trans }}</label>
+                    <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="venue-name" name="name" value="{{ values.name }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-describedby="venue-name-error"{% endif %}>
+                    {% if errors.name is defined %}<div class="invalid-feedback" id="venue-name-error">{{ errors.name|trans }}</div>{% endif %}
+                    <p class="online-join-why">{{ 'online_venue.form.name_help'|trans }}</p>
+                </div>
+            {% endif %}
+
+            <details class="mb-3"{% if values.instead_of != '' %} open{% endif %} data-venue-instead>
+                <summary class="small">{{ 'online_venue.form.instead_summary'|trans }}</summary>
+                <label class="form-label mt-2" for="venue-instead-of">{{ 'online_venue.form.instead_label'|trans }}</label>
+                <input type="text" class="form-control" id="venue-instead-of" name="instead_of" value="{{ values.instead_of }}" maxlength="255" autocomplete="off">
+                <p class="online-join-why">{{ 'online_venue.form.instead_help'|trans }}</p>
+            </details>
+
+            {% if turnstile_site_key %}
+                <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+                <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
+                {{ (profile is not null ? 'online_venue.form.submit_player' : 'online_venue.form.submit')|trans }}
+            </button>
+        </form>
+
+        {% if profile is null %}
+            <p class="text-center small" data-venue-sign-in>
+                {{ 'online_venue.form.have_account'|trans }}
+                <a href="{{ login_url }}">{{ 'online_venue.sign_in'|trans }}</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

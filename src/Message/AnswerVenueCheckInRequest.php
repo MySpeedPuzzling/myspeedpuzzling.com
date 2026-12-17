@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Message;
+
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+
+/**
+ * A host answers a check-in waiting at the online venue (docs/features/online-competitions/venue.md §3). Yes
+ * ($accept) with $participantId = let them in as that participant of the event, null = as a new person; for "I'm playing
+ * instead of …" $participantId = the person they replace (null: the one the request matched). The handler answers
+ * VenueCheckInAnswer. Serialised with every other participant write of the event.
+ */
+readonly final class AnswerVenueCheckInRequest implements SerializedByLock
+{
+    public function __construct(
+        // The event the caller was authorised on (ONLINE_ROUNDS_MANAGE)
+        public string $competitionId,
+        public string $requestId,
+        public string $actingPlayerId,
+        public bool $accept,
+        public null|string $participantId = null,
+    ) {
+    }
+
+    public function lockKey(): string
+    {
+        return CompetitionParticipantsLock::key($this->competitionId);
+    }
+}

@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+/**
+ * Why a check-in at the online venue let nobody in and asked nobody (CheckInToVenue) - thrown before anything changed
+ */
+enum VenueCheckInRefusal: string
+{
+    // A wrong passcode or a closed venue - one answer for both (venue.md §3): a guess never learns which
+    case Door = 'door';
+    // The event is not one the venue checks people in to now
+    case NotNow = 'not_now';
+    case NameMissing = 'name_missing';
+    case NameTooLong = 'name_too_long';
+}

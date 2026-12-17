@@ -1,0 +1,289 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The online venue's guest pages (docs/features/online-competitions/venue.md §3, §8): the address without a language,
+ * an unknown address, the form, a wrong passcode and a closed venue answering the same, in at once with the browser's
+ * cookie, coming back by it (also after the round), waiting for a host and the yes arriving, the choice of the event
+ * (one, several, none) and the lasting results link. HTTPS on: the cookies are Secure.
+ */
+final class OnlineVenueControllerTest extends WebTestCase
+{
+    private const string PAGE = '/en/play/' . OnlineVenueScene::SLUG;
+
+    private KernelBrowser $browser;
+    private Connection $database;
+    private MessageBusInterface $messageBus;
+
+    protected function setUp(): void
+    {
+        TurnstileHttpMock::reset();
+        $this->browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $this->database = self::getContainer()->get(Connection::class);
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        OnlineVenueScene::build($this->database, $this->messageBus);
+    }
+
+    public function testTheAddressWithoutALanguageLeadsToThePageAndAnUnknownOneNowhere(): void
+    {
+        $this->browser->request('GET', '/play/' . OnlineVenueScene::SLUG, server: ['HTTP_ACCEPT_LANGUAGE' => 'cs']);
+        self::assertResponseStatusCodeSame(302);
+        self::assertSame('/hrat/' . OnlineVenueScene::SLUG, $this->browser->getResponse()->headers->get('Location'));
+
+        $crawler = $this->browser->request('GET', '/en/play/no-such-venue');
+        self::assertResponseStatusCodeSame(404);
+        self::assertCount(1, $crawler->filter('[data-venue-state="not_found"]'));
+
+        // Any case of the address leads to its one spelling
+        $this->browser->request('GET', '/en/play/RiverBend');
+        self::assertResponseStatusCodeSame(301);
+    }
+
+    public function testAWrongPasscodeAndAClosedVenueAnswerTheSameAndTheRightOneLetsTheGuestIn(): void
+    {
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex', $this->browser->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+        self::assertCount(1, $crawler->filter('input[name="passcode"]'));
+        self::assertCount(1, $crawler->filter('[data-turnstile-target="widget"]'));
+        // The list's names never reach a guest
+        self::assertStringNotContainsString('Arthur Anonymous', (string) $this->browser->getResponse()->getContent());
+
+        // Without the robot check: nothing happens
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'cf-turnstile-response' => '']));
+        self::assertResponseStatusCodeSame(422);
+
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'passcode' => 'wrong one']));
+        self::assertResponseStatusCodeSame(422);
+        $wrong = $this->browser->getCrawler()->filter('[data-venue-error="passcode"]')->text();
+
+        $this->messageBus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, false));
+        $crawler = $this->browser->request('GET', self::PAGE);
+        // A closed venue looks the same before the passcode
+        self::assertCount(1, $crawler->filter('input[name="passcode"]'));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($wrong, $this->browser->getCrawler()->filter('[data-venue-error="passcode"]')->text());
+        self::assertSame(0, $this->checkIns());
+
+        $this->messageBus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, true));
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->browser->getResponse()->headers->get('Location'));
+
+        $cookie = $this->responseCookie(OnlineVenueCookie::NAME, self::PAGE);
+        self::assertNotNull($cookie);
+        self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $cookie->getValue());
+        self::assertTrue($cookie->isSecure());
+        self::assertTrue($cookie->isHttpOnly());
+        self::assertSame('lax', $cookie->getSameSite());
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::NAME, OnlineVenueCookie::PAIR_PATH));
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::NAME, '/play/' . OnlineVenueScene::SLUG));
+
+        // Coming back with the same browser - also once the round is long over
+        $this->keepCookie(OnlineVenueCookie::NAME, OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '3 days' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-state="welcome_back"]'));
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $crawler->filter('[data-venue-compete]')->attr('href'));
+
+        // "Not you?" forgets it
+        $this->browser->request('POST', self::PAGE, ['action' => 'forget']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
+    }
+
+    public function testANameThatNeedsAHostWaitsAndTheYesArrives(): void
+    {
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Olivia Online']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(self::PAGE, $this->browser->getResponse()->headers->get('Location'));
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        // Never a guest's link for an account holder's row
+        self::assertNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="waiting"]'));
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('account', strtolower($crawler->filter('[data-venue-state="waiting"] section')->text()));
+        self::assertStringNotContainsString(OnlineRoundsFixture::TOKEN_CONNECTED, $html);
+
+        $this->browser->request('GET', self::PAGE . '/status');
+        self::assertSame('{"status":"pending"}', $this->browser->getResponse()->getContent());
+
+        // The host lets them in as a new person - the waiting browser follows
+        $requestId = $this->database->fetchOne('SELECT id FROM online_check_in_request WHERE wait_token = :token', ['token' => $wait->getValue()]);
+        self::assertIsString($requestId);
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, null));
+
+        $this->browser->request('GET', self::PAGE . '/status');
+        self::assertSame('{"status":"answered"}', $this->browser->getResponse()->getContent());
+
+        $this->browser->request('GET', self::PAGE);
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringStartsWith('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
+    }
+
+    public function testAHostsNoShowsTheFormAgainWithoutSayingWhy(): void
+    {
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Olivia Online']));
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $requestId = $this->database->fetchOne('SELECT id FROM online_check_in_request WHERE wait_token = :token', ['token' => $wait->getValue()]);
+        self::assertIsString($requestId);
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, false));
+
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-notice]'));
+        self::assertCount(1, $crawler->filter('input[name="passcode"]'));
+        self::assertNotNull($this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE));
+    }
+
+    public function testASignedInPlayerOnTheListIsInWithOneTapAndKeepsNoCookie(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-you]'));
+        self::assertCount(0, $crawler->filter('input[name="name"]'));
+        self::assertCount(0, $crawler->filter('[data-turnstile-target="widget"]'));
+
+        $this->browser->request('POST', self::PAGE, ['_token' => 'csrf-token', 'action' => 'check_in', 'passcode' => OnlineVenueScene::PASSCODE]);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, $this->browser->getResponse()->headers->get('Location'));
+        self::assertNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
+    }
+
+    public function testSeveralEventsAreAChoiceAndNoneShowsTheNextDate(): void
+    {
+        $second = $this->addOnlineEvent('Riverbend Night Two', 120);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(2, $crawler->filter('[data-venue-events] input[name="event"]'));
+
+        // The second one chosen
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'event' => $second]));
+        self::assertResponseStatusCodeSame(303);
+        // Arthur is not on the second event's list and its join link is off: a host
+        self::assertSame(self::PAGE, $this->browser->getResponse()->headers->get('Location'));
+
+        // Both out of the window: the next date
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE competition_id IN (:a, :b)", ['a' => OnlineVenueScene::COMPETITION, 'b' => $second]);
+        $this->browser->getCookieJar()->clear();
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="nothing_now"]'));
+        self::assertSame('Online Test Cup', $crawler->filter('[data-venue-next]')->text());
+    }
+
+    public function testADraftEventIsNeverNamedNorCheckedInTo(): void
+    {
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="nothing_now"]'));
+        self::assertStringNotContainsString('Online Test Cup', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testTheResultsLinkLeadsToTheLatestPublicOnlineResults(): void
+    {
+        $crawler = $this->browser->request('GET', '/play/' . OnlineVenueScene::SLUG . '/results', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-state="no_results"]'));
+
+        $this->database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+
+        $this->browser->request('GET', '/play/' . OnlineVenueScene::SLUG . '/results', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseStatusCodeSame(302);
+        self::assertSame('/en/events/online-test-cup/results/online-round', $this->browser->getResponse()->headers->get('Location'));
+
+        // Never to a draft's
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $this->browser->request('GET', '/play/' . OnlineVenueScene::SLUG . '/results', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * @param array<string, string> $fields
+     * @return array<string, string>
+     */
+    private function fields(array $fields): array
+    {
+        return $fields + [
+            '_token' => 'csrf-token',
+            'action' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ];
+    }
+
+    private function addOnlineEvent(string $name, int $startsInMinutes): string
+    {
+        $competitionId = Uuid::uuid7()->toString();
+        $roundId = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            'INSERT INTO competition (id, name, slug, is_online, approved_at, created_at, organization_id) VALUES (:id, :name, :slug, true, ' . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', :organization)',
+            ['id' => $competitionId, 'name' => $name, 'slug' => 'venue-' . substr($competitionId, -8), 'organization' => OnlineVenueScene::ORGANIZATION],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) VALUES (:id, :competition, 'Round', 60, " . TestClock::SQL_NOW . " + INTERVAL '{$startsInMinutes} minutes', 'round', 'solo')",
+            ['id' => $roundId, 'competition' => $competitionId],
+        );
+        $this->messageBus->dispatch(new EnableOnlineRound($competitionId, $roundId, PlayerFixture::PLAYER_ADMIN));
+
+        return $competitionId;
+    }
+
+    private function checkIns(): int
+    {
+        $count = $this->database->fetchOne('SELECT COUNT(*) FROM online_check_in_request');
+        self::assertTrue(is_int($count) || is_string($count));
+
+        return (int) $count;
+    }
+
+    private function responseCookie(string $name, string $path): null|ResponseCookie
+    {
+        foreach ($this->browser->getResponse()->headers->getCookies() as $cookie) {
+            if ($cookie->getName() === $name && $cookie->getPath() === $path) {
+                return $cookie;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Without its expiry: it counts from the test's fixed clock, while the test browser drops cookies by the real one
+     */
+    private function keepCookie(string $name, string $value): void
+    {
+        $this->browser->getCookieJar()->set(new Cookie($name, $value, null, self::PAGE, 'localhost', true, true));
+    }
+}

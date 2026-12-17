@@ -7,7 +7,8 @@
     none drawn here, the page stays light for hundreds of rows), "New link" - with the CSV and the printable QR sheet. The
     links are secrets (the page is never cached).
     Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the camera only then), rounds (list of {round, online, availability}),
-    uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, missing_count, csrf_token_id
+    uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, missing_count, csrf_token_id,
+    venue (the organisation's OnlineVenue, null - its card links the check-ins)
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -76,6 +77,18 @@
                 {% endif %}
             </div>
         </section>
+
+        {% if venue is not null %}
+            <section class="card shadow-sm mb-4" data-online-venue-link>
+                <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                    <div class="me-auto">
+                        <h2 class="h5 mb-1">{{ 'online_venue.links_card.title'|trans }}</h2>
+                        <p class="small text-muted mb-0">{{ 'online_venue.links_card.line'|trans({'%address%': '/play/' ~ venue.slug}) }}</p>
+                    </div>
+                    <a href="{{ path('online_venue_attendance', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary">{{ 'online_venue.links_card.open'|trans }}</a>
+                </div>
+            </section>
+        {% endif %}
 
         {% if uses_online_timing %}
             <section data-online-links aria-labelledby="online-links-title">

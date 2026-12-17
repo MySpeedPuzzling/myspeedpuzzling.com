@@ -66,6 +66,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // An organiser's "new community photos at …" (docs/features/galleries.md §4.8): an event with Community uploads is
         // refused (SeriesConversionBlocker::EventPhotos), so only a notification whose photos are gone goes with it
         'notification.target_competition_id' => self::CASCADES,
+        // The online venue's check-ins (docs/features/online-competitions/venue.md §3) are about the event's participants -
+        // an event with participants converts only with dropParticipants; its check-ins go with the event
+        'online_check_in_request.competition_id' => self::CASCADES,
         // Participant link requests (participant-linking.md §3.3) are about the event's participants - an event with
         // participants converts only with dropParticipants, and its requests cascade with them (and with the event)
         'participant_link_request.competition_id' => self::CASCADES,

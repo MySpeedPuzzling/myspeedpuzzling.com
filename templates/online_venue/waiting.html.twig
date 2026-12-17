@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A check-in waiting for a host (OnlineVenueController): the same words whatever the reason - a guest never learns why
+    a name needs the organiser. Live: the check-in's data-free Mercure signal, the status every few seconds behind it
+    (online_venue_wait_controller.js); an answer reloads the page, which sends a yes to the personal link. Signing in is
+    offered (a player on the list is in with one tap). Variables: venue, page_url, status_url, topic, signed_in.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.waiting.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="waiting"
+         data-controller="online-venue-wait"
+         data-online-venue-wait-status-url-value="{{ status_url }}"
+         data-online-venue-wait-topic-value="{{ topic }}"
+         data-online-venue-wait-hub-value="{{ mercure_public_url }}">
+        {{ include('online_venue/_head.html.twig') }}
+        <section class="online-join-card text-center" aria-live="polite">
+            <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-hourglass-split fs-1"></i></span>
+            <h2 class="h4">{{ 'online_venue.waiting.title'|trans }}</h2>
+            <p>{{ 'online_venue.waiting.line'|trans }}</p>
+            <p class="online-join-why mb-0">{{ 'online_venue.waiting.keep_open'|trans }}</p>
+        </section>
+        {% if not signed_in %}
+            <p class="text-center small">
+                {{ 'online_venue.waiting.have_account'|trans }}
+                <a href="{{ path('login', {return: page_url}) }}">{{ 'online_venue.sign_in'|trans }}</a>
+            </p>
+        {% endif %}
+        <form method="post" action="{{ page_url }}" class="text-center" data-turbo="false">
+            <input type="hidden" name="action" value="forget">
+            <button type="submit" class="btn btn-link btn-sm text-muted" data-venue-forget>{{ 'online_venue.waiting.start_over'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

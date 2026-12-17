@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -106,6 +107,29 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('WHERE online_join_token = [redacted]', $redactor->redact('WHERE online_join_token = ' . self::TOKEN));
         self::assertSame('WHERE online_token = [redacted]', $redactor->redact('WHERE online_token = AnonymousTestCupToken2'));
+    }
+
+    /**
+     * On the online venue's pages the secrets of its two cookies (a guest's link, a waiting check-in's) are redacted
+     * wherever they stand - on another route they are just text
+     */
+    public function testTheVenuesCookieSecretsAreRedactedOnItsPages(): void
+    {
+        $cookies = [OnlineVenueCookie::NAME => 'AnonymousTestCupToken2', OnlineVenueCookie::WAIT_NAME => self::TOKEN];
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/play/riverbend', 'POST', cookies: $cookies);
+        $request->attributes->set('_route', 'online_venue_page');
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('WHERE online_token = [redacted]', $redactor->redact('WHERE online_token = AnonymousTestCupToken2'));
+        self::assertSame('WHERE wait_token = [redacted]', $redactor->redact('WHERE wait_token = ' . self::TOKEN));
+
+        $elsewhere = new RequestStack();
+        $hub = Request::create('/en/hub', cookies: $cookies);
+        $hub->attributes->set('_route', 'hub');
+        $elsewhere->push($hub);
+        self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($elsewhere))->redact('code ' . self::TOKEN));
     }
 
     public function testTokensFoundInPathsAreKnownEverywhere(): void

@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\OnlineVenue;
+
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\GetVenueAttendance;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * The hosts' attendance view of an event at the online venue (docs/features/online-competitions/venue.md §3): waiting
+ * for an answer (each check-in with "Let in as …", "Let in as a new person" or, for "I'm playing instead of …", the
+ * person replaced - and "Don't let in"), arrived, not on the list, missing - with "Take back" on every arrival. Hosts =
+ * the event's organisers (ONLINE_ROUNDS_MANAGE, the organisation's team included). Live: the venue's data-free Mercure
+ * signal of the event, polling behind it; `?part=list` answers the list part alone for that refetch. Never cached.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class OnlineVenueAttendanceController extends AbstractController
+{
+    public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
+        private readonly OnlineVenueRepository $venueRepository,
+        private readonly GetVenueAttendance $getVenueAttendance,
+        private readonly OnlineRoundRepository $onlineRoundRepository,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/online-souteze/{competitionId}/prichody',
+            'en' => '/en/online-competitions/{competitionId}/attendance',
+            'es' => '/es/online-competitions/{competitionId}/attendance',
+            'ja' => '/ja/online-competitions/{competitionId}/attendance',
+            'fr' => '/fr/online-competitions/{competitionId}/attendance',
+            'de' => '/de/online-competitions/{competitionId}/attendance',
+        ],
+        name: 'online_venue_attendance',
+        requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['GET'],
+    )]
+    public function __invoke(Request $request, string $competitionId): Response
+    {
+        // Loaded before the access check: a missing event is 404, not 403
+        $competition = $this->competitionRepository->get($competitionId);
+        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
+        $competitionId = $competition->id->toString();
+
+        $organization = $competition->organization ?? $competition->series?->organization;
+        $venue = $organization !== null ? $this->venueRepository->findOfOrganization($organization->id->toString()) : null;
+        $attendance = $this->getVenueAttendance->ofCompetition($competitionId);
+
+        $arrived = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt !== null && $row->notOnList === false));
+        $newcomers = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt !== null && $row->notOnList));
+        $missing = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt === null));
+
+        $response = $this->render($request->query->getString('part') === 'list' ? 'online_venue/_attendance_list.html.twig' : 'online_venue/attendance.html.twig', [
+            'competition' => $competition,
+            'venue' => $venue,
+            'waiting' => $attendance['waiting'],
+            'arrived' => $arrived,
+            'newcomers' => $newcomers,
+            'missing' => $missing,
+            // Arrival times in the zone of the event's first round with online timing
+            'event_timezone' => ($this->onlineRoundRepository->ofCompetition($competitionId)[0] ?? null)?->round->displayTimezone() ?? 'UTC',
+            'topic' => OnlineVenueLiveUpdates::attendanceTopic($competitionId),
+            'csrf_token_id' => OnlineVenueAnswerController::CSRF_TOKEN_ID,
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
+    }
+}

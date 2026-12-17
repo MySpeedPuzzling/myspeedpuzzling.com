@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -45,6 +46,7 @@ final class OnlineLinksController extends AbstractController
         private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly OnlineVenueRepository $venueRepository,
     ) {
     }
 
@@ -87,7 +89,12 @@ final class OnlineLinksController extends AbstractController
         $rows = $this->getOnlineLinks->ofCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
         $going = array_values(array_filter($rows, static fn (OnlineLinkRow $row): bool => $row->waitlisted === false));
 
+        // The organisation's online venue checks people in to this event (docs/features/online-competitions/venue.md §3)
+        $organization = $competition->organization ?? $competition->series?->organization;
+        $venue = $usesOnlineTiming && $organization !== null ? $this->venueRepository->findOfOrganization($organization->id->toString()) : null;
+
         $response = $this->render('online_rounds/links.html.twig', [
+            'venue' => $venue,
             'competition' => $competition,
             // The one rule - an edition by its series
             'event_is_online' => EventIsOnline::of($competition),

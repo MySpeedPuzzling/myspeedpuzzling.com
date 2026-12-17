@@ -7,6 +7,10 @@ paths:
   - "templates/compete/**"
   - "templates/online_rounds/**"
   - "templates/online_join/**"
+  - "templates/online_venue/**"
+  - "src/**/OnlineVenue/**"
+  - "src/**/*Venue*"
+  - "tests/**/OnlineVenue/**"
   - "assets/controllers/compete_controller.js"
   - "assets/controllers/online_*"
   - "assets/styles/compete.scss"
@@ -101,6 +105,24 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
   ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
   HtmlEscaping canaries.
+- **Online venue - address and check-in** (venue.md §3 "As built: A", 2026-12-17): `online_venue` (one per organisation,
+  `slug` 3-20 `[a-z0-9-]`, `passcode` compared without case/spaces, `is_open`; set up closed by `SetUpOnlineVenue`, page
+  `online_venue_settings` = ORGANIZATION_EDIT, linked from the edit organisation page). `/play/{slug}` → 302 to
+  `online_venue_page` (`/en/play/{slug}`, cs `/hrat/{slug}`). Events = the organisation's **public** online events with
+  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`).
+  `CheckInToVenue` (event lock, every check first): a wrong passcode and a closed venue = one refusal (`door`) and one
+  422 page; a signed-in player linked to a going row is in at once; a guest's name (ParticipantNameKey, first/last
+  swapped - `VenueNameMatcher`) is in at once **only** as the one free exact match (not linked, not used = no check-in,
+  confirmed link, online entry, taken-back/declined check-in; no similar name beside it); anything else that matches,
+  "I'm playing instead of …", or nobody while the join link takes nobody = `online_check_in_request` `pending`. No match
+  + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
+  `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
+  `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
+  row; a substitute = a new row taking the original's untouched online entries, the original's link changes),
+  `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time). Cookies `msp_venue` (a guest's
+  link; venue paths, `/play/{slug}`, `/pair`) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
+  `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
+  the Draft and HtmlEscaping canaries.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.

@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Repository;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
+use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
+use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+
+/**
+ * Check-ins to online venues (OnlineCheckInRequest, docs/features/online-competitions/venue.md §3)
+ */
+readonly final class OnlineCheckInRequestRepository
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+    ) {
+    }
+
+    /**
+     * A check-in of the given event - another event's is not found (the host was authorised for $competitionId only)
+     *
+     * @throws OnlineCheckInRequestNotFound
+     */
+    public function getOfCompetition(string $competitionId, string $requestId): OnlineCheckInRequest
+    {
+        if (!Uuid::isValid($requestId)) {
+            throw new OnlineCheckInRequestNotFound();
+        }
+
+        $request = $this->entityManager->find(OnlineCheckInRequest::class, $requestId);
+
+        if ($request === null || $request->competition->id->toString() !== strtolower($competitionId)) {
+            throw new OnlineCheckInRequestNotFound();
+        }
+
+        return $request;
+    }
+
+    /**
+     * The check-in a waiting browser's secret belongs to - a malformed one never reaches the database
+     */
+    public function findByWaitToken(string $waitToken): null|OnlineCheckInRequest
+    {
+        if (OnlineToken::looksValid($waitToken) === false) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(OnlineCheckInRequest::class)->findOneBy(['waitToken' => $waitToken]);
+    }
+
+    /**
+     * The signed-in player's request still waiting at the event - asking twice makes no second one
+     */
+    public function findPendingOfPlayer(string $competitionId, string $playerId): null|OnlineCheckInRequest
+    {
+        if (!Uuid::isValid($competitionId) || !Uuid::isValid($playerId)) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(OnlineCheckInRequest::class)->findOneBy([
+            'competition' => strtolower($competitionId),
+            'player' => strtolower($playerId),
+            'status' => VenueCheckInStatus::Pending,
+        ]);
+    }
+
+    /**
+     * The participant's check-ins that let somebody in (admitted or accepted), newest first - what a take-back undoes
+     *
+     * @return list<OnlineCheckInRequest>
+     */
+    public function inOfParticipant(string $participantId): array
+    {
+        if (!Uuid::isValid($participantId)) {
+            return [];
+        }
+
+        /** @var list<OnlineCheckInRequest> $requests */
+        $requests = $this->entityManager->createQueryBuilder()
+            ->select('request')
+            ->from(OnlineCheckInRequest::class, 'request')
+            ->where('request.participant = :participantId')
+            ->andWhere('request.status IN (:in)')
+            ->setParameter('participantId', strtolower($participantId))
+            ->setParameter('in', [VenueCheckInStatus::Admitted->value, VenueCheckInStatus::Accepted->value])
+            ->orderBy('request.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        return $requests;
+    }
+
+    public function save(OnlineCheckInRequest $request): void
+    {
+        $this->entityManager->persist($request);
+    }
+}

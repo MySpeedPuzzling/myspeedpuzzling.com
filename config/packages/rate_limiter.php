@@ -38,6 +38,20 @@ return App::config([
                 'limit' => 5,
                 'interval' => '1 hour',
             ],
+            // The online venue's check-in (docs/features/online-competitions/venue.md §3): every attempt counts, a wrong
+            // passcode and a closed venue alike (one answer for both). Per IP: a household or a club behind one NAT with a
+            // few typos each; per venue: 150 people checking in within minutes before a start must pass, a guessing run
+            // of the passcode must not.
+            'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            'online_venue_venue' => [
+                'policy' => 'sliding_window',
+                'limit' => 1500,
+                'interval' => '10 minutes',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
 use SpeedPuzzling\Web\Message\AddPuzzleToWishList;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCollection;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromWishList;
 use SpeedPuzzling\Web\Message\RemovePuzzlesFromCollection;
@@ -126,7 +127,13 @@ final class WishlistCollectionTest extends WebTestCase
         self::assertStringNotContainsString('Lighthouse at Dusk', (string) $this->browser->getResponse()->getContent(), 'Not chosen yet');
 
         $this->database()->insert('collection_viewer', ['id' => Uuid::uuid7()->toString(), 'owner_id' => $this->wisher, 'collection_id' => $this->wishes, 'viewer_id' => $this->friend, 'added_at' => TestClock::sqlParameter()]);
-        // On the owner's private wishlist as well - not the friend's business either
+        // Asked somebody for it, and on the owner's private wishlist as well - not the friend's business either
+        $lender = $this->seedPlayer('Petra', userId: 'test|lender');
+        $this->seedFavorite($this->wisher, $lender);
+        $this->seedCollectionVisibility($lender, true);
+        $this->seedOwned($lender, $this->lighthouse);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(Uuid::uuid7()->toString(), $this->wisher, [$lender => [$this->lighthouse]]));
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM borrow_request WHERE asker_id = :wisher', ['wisher' => $this->wisher]));
         $this->seedWished($this->wisher, $this->lighthouse);
         $crawler = $this->browser->request('GET', '/en/collection/' . $this->wishes);
         self::assertResponseIsSuccessful();
@@ -134,7 +141,7 @@ final class WishlistCollectionTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertCount(1, $crawler->filter('#library-collection-' . $this->lighthouse));
 
-        foreach ([$this->gotIt, 'Harbour at Dawn', '1 offer', 'has it', 'data-offers', 'data-favorites', '/en/borrow-requests/ask', 'collection-done-section', 'Got it', 'On wishlist', 'data-collection-selection-target'] as $ownersOnly) {
+        foreach ([$this->gotIt, 'Harbour at Dawn', '1 offer', 'has it', 'data-offers', 'data-favorites', '/en/borrow-requests/ask', 'collection-done-section', 'Got it', 'Asked ', 'Petra', '/en/borrow-requests/', 'On wishlist', 'data-collection-selection-target'] as $ownersOnly) {
             self::assertStringNotContainsString($ownersOnly, $content);
         }
     }

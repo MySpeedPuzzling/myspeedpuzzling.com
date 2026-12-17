@@ -67,6 +67,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |
 | `event_manage/_delete_form`, `series_manage/_delete_form`, `_delete_organization` (over `_delete.html.twig`) | deleting one of them: the same question with what goes, wherever it stands |
 | `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone |
+| `mng-people` | the people of a team, above the field that adds one |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
@@ -194,7 +195,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 
 - **A series** extends `series_manage/_layout.html.twig` (`series_id`, `active`: dates|page|details|null, `page_title`, the block
   `event_content`): head, Publish, ⋯ menu and the tabs **Dates · Page content · Details** (`series_head()`). One of its dates is an
-  event and has the event's frame. A page that serves both (page content) picks the layout by its owner.
+  event and has the event's frame. A page that serves both (page content) picks the layout by its owner. `sub_page` = the last crumb
+  of a page under a tab.
 - **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
   than five; a round in a row leads to its form and back.
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
@@ -209,4 +211,4 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is
   known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
 - The toolkit says "Judges" where the event's pages say "Referees".
-- The pages a referee reaches from the referee link.
+- The pages a referee reaches from the referee link, and what a referee finds in "You organize".

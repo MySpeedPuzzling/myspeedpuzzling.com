@@ -58,6 +58,21 @@ final class LeaveGuardWalkTests: XCTestCase {
         XCTAssertTrue(city.exists || keep.exists, "a long press of Back left the unsaved text")
     }
 
+    func testASecondTapOnMeLeavesTheSwipeWorking() {
+        type("x")
+        // Me always opens its menu, no question there (native-chrome.md "Me always opens the menu")
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(link("Settings").waitForExistence(timeout: 10))
+        sleep(2)
+        link("Settings").tap()
+        link("Privacy").tap()
+        sleep(3)
+        swipeBack()
+        XCTAssertTrue(link("Edit profile").waitForExistence(timeout: 5), "the swipe works on the next pages")
+        sleep(2)
+        shot("6-swipe-after-me")
+    }
+
     func testAnUntouchedPageLeavesAtOnce() {
         swipeBack()
         XCTAssertTrue(link("Privacy").waitForExistence(timeout: 5), "the swipe leaves")

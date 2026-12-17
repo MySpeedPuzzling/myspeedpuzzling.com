@@ -14,6 +14,9 @@ final class LeaveGuardComponent: BridgeComponent {
 
     @MainActor private var state = LeaveGuardState()
     @MainActor private var edgeSwipe: UIScreenEdgePanGestureRecognizer?
+    /// What was changed, to give it back also once the screen is out of its stack (a second tap on Me pops it first)
+    @MainActor private weak var heldStack: UINavigationController?
+    @MainActor private weak var heldBelow: UINavigationItem?
 
     override func onReceive(message: Message) {
         let held = (message.data() as ChangeData?)?.held ?? false
@@ -38,9 +41,13 @@ final class LeaveGuardComponent: BridgeComponent {
         Task { @MainActor in self.apply() }
     }
 
-    /// Another page or tab comes: its swipe is its own
+    /// Another page or tab comes, or the screen goes another way than Back (a second tap on Me): the stack's swipe and
+    /// the Back item of the screen below are theirs again; onViewDidAppear holds them anew
     override func onViewWillDisappear() {
-        Task { @MainActor in self.holdSwipe(false) }
+        Task { @MainActor in
+            self.holdSwipe(false)
+            self.holdBelow(false)
+        }
     }
 
     @MainActor private var screen: UIViewController? { delegate?.destination as? UIViewController }
@@ -51,31 +58,42 @@ final class LeaveGuardComponent: BridgeComponent {
         if holds != (screen.navigationItem.backAction != nil) {
             screen.navigationItem.backAction = holds ? UIAction { [weak self] _ in self?.ask() } : nil
         }
-        // A long press on Back opens the menu of the screens below, and choosing one pops past backAction (walked
-        // 2026-12-17): the Back item comes from the screen below, so that one gets an item without the menu while held
-        if let index = stack.viewControllers.firstIndex(of: screen), index > 0 {
-            let below = stack.viewControllers[index - 1].navigationItem
-            if holds, !(below.backBarButtonItem is BackWithoutMenu) {
-                below.backBarButtonItem = BackWithoutMenu()
-            } else if !holds, below.backBarButtonItem is BackWithoutMenu {
-                below.backBarButtonItem = nil
-            }
-        }
+        holdBelow(holds)
         // A screen under another one, or of a hidden tab, leaves the stack's gestures to the one in front
         if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
             holdSwipe(holds)
         }
     }
 
+    /// A long press on Back opens the menu of the screens below, and choosing one pops past backAction (walked
+    /// 2026-12-17): the Back item comes from the screen below, so that one gets an item without the menu while held
+    @MainActor private func holdBelow(_ holds: Bool) {
+        if !holds {
+            if heldBelow?.backBarButtonItem is BackWithoutMenu {
+                heldBelow?.backBarButtonItem = nil
+            }
+            heldBelow = nil
+            return
+        }
+        guard let screen, let stack = screen.navigationController,
+              let index = stack.viewControllers.firstIndex(of: screen), index > 0 else { return }
+        let below = stack.viewControllers[index - 1].navigationItem
+        if !(below.backBarButtonItem is BackWithoutMenu) {
+            below.backBarButtonItem = BackWithoutMenu()
+        }
+        heldBelow = below
+    }
+
     /// The stack's own swipe would take the page along before it can ask; ours only asks
     @MainActor private func holdSwipe(_ holds: Bool) {
-        guard let screen else { return }
-        if let stack = screen.navigationController {
+        if let stack = holds ? screen?.navigationController : heldStack {
             stack.interactivePopGestureRecognizer?.isEnabled = !holds
             if #available(iOS 26.0, *) {
                 stack.interactiveContentPopGestureRecognizer?.isEnabled = !holds
             }
         }
+        heldStack = holds ? screen?.navigationController : nil
+        guard let screen else { return }
         if holds, edgeSwipe == nil {
             let swipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swiped))
             swipe.edges = .left

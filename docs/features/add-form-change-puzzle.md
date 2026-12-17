@@ -13,5 +13,4 @@ tap on the Add tab work, but nobody looks for them while the wrong puzzle is on 
   the pickers open by themselves: the form never shows one puzzle and saves another.
 - **Server:** `PuzzleAddController` drops the URL's puzzle as soon as another one is sent, so every check and a refused
   submit's page use the one sent. Form type, messages and handlers are untouched; the form still posts to its own URL.
-- **Kill switch:** `ADD_FORM_CHANGE_PUZZLE` (`feature_flags.md`).
 - **Tests:** `PuzzleAddChangePuzzleTest` (pages and saves), `AddFormListsScriptTest` (the real pickers in jsdom).

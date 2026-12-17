@@ -233,6 +233,10 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   without logic, switched by template variables the building branches pass: `timelapse_offered` (the time-lapse's own
   unticked box `#compete-timelapse-consent`, `data-compete-timelapse-consent-box` - venue-timelapse reads and records it)
   and `result_to_profile` (`consent_result_photo`, `compete.checklist.result_photo` - venue-round).
+  With `timelapse_offered` on, the consent card holds a second `data-compete-show="team"` line:
+  `CompetePageControllerTest` expects one - venue-timelapse updates it. The texts say no more than the code must do: the
+  video room is the event day's (`hall`), Cloudflare gets a name but no picture, R2's location is a hint ("normally in
+  North America" - a guarantee needs the bucket's jurisdiction `us` or `eu`, chosen when it is created).
 
 ## 8. Results and links
 

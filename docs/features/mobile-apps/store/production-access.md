@@ -1,5 +1,20 @@
 # Google Play: applying for production access
 
+**Granted 2026-12-17** (e-mail to Jan in the afternoon, less than a day after applying). **The first public release was sent to
+Google on 2026-12-17 at 18:09 Prague** with Jan's OK: **1.2.0, build 1577**, 177 countries + rest of world, full rollout, and the Play icon
+with the Santa hat. Managed publishing is off: it goes live by itself once Google approves ("usually within 7 days, may take longer").
+
+- Build 1577 = the testers' build 1539 (`5686477de`) + the Christmas icon, from the release branch `android-1-2-0-santa` (never merged).
+  Build 1496 (1.1.0 with the hat, branch `android-1-1-0-santa`) is on the internal track only and is not used.
+- The store icon: "do not label" in Google's question about AI-made pictures was Jan's decision (own logo, the hat drawn in code).
+- Not approved by about 2026-12-23: ask Jan whether the hat still makes sense ("Odstranit změny" in the overview takes the release back).
+- **Going live**: `APP_PUBLIC_SINCE_ANDROID` (the UTC day) and `STREAK_WIDGET_PUBLIC=1` on lily, then `/get-app`, `/admin/apps` and the
+  Puzzle Tracker App page. **First days of January**: a normal Android version from main (normal icon) and the normal Play icon
+  (`android/fastlane/metadata/android/en-US/images/icon.png`; the old one is still in the Console's asset library).
+- An upload through the Play API (a test build, store listings) also sends every change waiting in the Console's overview - look there first.
+
+## The application (history)
+
 **Applied 2026-12-16 at 20:38 Prague** (Jan's OK: 2026-12-15), with the answers below word for word; the Console shows "Máme vaši
 žádost o produkční přístup". Google answers the account owner by e-mail, usually within 7 days. Access is only a permission: nothing is
 published by it. The Android release follows when access is granted **and** Jan says so. Until the answer arrives keep the closed test
@@ -63,10 +78,11 @@ The tester numbers are those of 2026-12-16 (activity by day: `/admin/apps`).
   2026-12-14 (Jan's OK). The e-mail address is no longer marked as shared (P4), so the store page
   says that no data is shared with third parties.
 - The verified social sign-in callback (`NATIVE_AUTH_HTTPS_CALLBACK_ANDROID`, STATUS.md "MUST before the public launch"): walk on a
-  real Android phone, then switch on.
+  real Android phone, then switch on. Jan 2026-12-17: does **not** block the release (iOS went out the same way), still to do.
 - Build: 1495 (commit `2e53c5ecd`, closed test since 2026-12-16) or newer, never 1462 or 1473. First look in Sentry (project
   `android`) for "Page stays empty", a report new in that build: if ordinary pages raise it, fix that before the release.
 - Main moves to 1.2.0 (share studio, approved by Jan, merged after 2026-12-17): no Android 1.1.1 build is ever made, its
   Android lines (short profile link, Me menu) ride in 1.2.0. Neither the access request nor the release needs a 1.1.1.
-  The first production release is either 1.1.0 build 1495 or a 1.2.0 build that has run in the closed test for a few
-  days first - Jan picks. First 1.2.0 build: 1539 (main 5686477de), closed test since 2026-12-17 00:17 UTC.
+  First 1.2.0 build: 1539 (main 5686477de), closed test since 2026-12-17 00:17 UTC. Jan picked 1.2.0 on 2026-12-17.
+- Sentry before sending (2026-12-17): no "Page stays empty" at all; in 1495 and 1539 only Google's own review device
+  (`os.build` QKR1.191246.002) and Android ending a web view in the background (`webview.did_crash` false).

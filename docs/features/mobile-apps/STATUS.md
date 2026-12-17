@@ -4,8 +4,9 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## Road to launch (reconciled 2026-12-07 - read this first)
 
-**iOS is out: released on the App Store 2026-12-14** (1.0, build 1340, 174 countries), Android follows alone once Google
-grants production access (asked for 2026-12-16 20:38, Google answers Jan by e-mail, usually within 7 days) - Jan, the same evening: waiting for a joint launch would cost
+**iOS is out: released on the App Store 2026-12-14** (1.0, build 1340, 174 countries), Android follows alone:
+production access granted 2026-12-17, **1.2.0 (build 1577, Santa hat icon) sent to Google 2026-12-17 18:09, goes live by itself once
+approved** ([production-access.md](store/production-access.md)) - Jan, the same evening: waiting for a joint launch would cost
 players. Done with it: website links for iPhones (`APP_PUBLIC_SINCE_IOS`), Apple's Production test notification,
 Streamlined Purchasing off, `store:reconcile` for both stores, the Google Play store page uploaded and in Google's review.
 **1.1.0 is live since 2026-12-16** (build 1386, with the fixes of the evening before; 1.0.1 never went out), **1.1.1 was approved and released the same evening** (build 1425: fixes, Me always opens the menu, the Santa hat icon; with it the 8 discount products 5/10/15/20 %, approved too, sold to voucher holders in the iOS app since the same evening (`STORE_BILLING_DISCOUNTS_IOS`); Android follows once it is in Google Play) - the widgets Quick add and My puzzling, the clearer tab bar, the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
@@ -72,7 +73,7 @@ testers for **14 days** before production access). iOS: TestFlight external test
 2026-12-07; was ~Jan 4-5). App Store readiness audit 2026-12-07 (PR #642): README "Pre-submission checklist" with the
 submission-day order - its plist / privacy-manifest fixes need a new iOS build from main. Demo accounts:
 `app-review-expired@…` in Sign-In Information (the paywall and the purchase test), `app-review@…` (member) with its
-password typed at the end of the Notes. Play: production access applied for 2026-12-16 20:38, Google review up to ~7 days.
+password typed at the end of the Notes. Play: production access granted 2026-12-17, first public release in review since 18:09.
 Play account: the merchant payment method is verified (2026-12-07, see below). Launch Tue 2027-01-12 (or earlier if
 both stores are approved).
 

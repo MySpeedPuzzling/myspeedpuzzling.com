@@ -18,8 +18,9 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 
 /**
  * Somebody whose brought points the organiser removed (docs/features/leagues/ranking.md "Import"): the next list with them in
- * it leaves them out again. `nameKey` = everybody of that name; null when another person here carries the name - then only
- * the rows removed (`scopes`).
+ * it leaves them out again. `nameKey` = everybody of that name - of their country when the file says one (`country`, the one
+ * country of the lines removed); null when another person here carries the name - then only the rows removed (`scopes`).
+ * The preview names whoever is left out, with "Let them in".
  */
 #[Entity]
 class LeagueRankingTakenOut
@@ -48,11 +49,19 @@ class LeagueRankingTakenOut
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $takenOutAt,
+        #[Immutable]
+        #[Column(length: 2, nullable: true)]
+        public null|string $country = null,
     ) {
     }
 
     public function leavesOut(RankingImportedLine $line): bool
     {
-        return $this->nameKey === $line->nameKey || in_array($line->scope(), $this->scopes, true);
+        if (in_array($line->scope(), $this->scopes, true)) {
+            return true;
+        }
+
+        // Somebody of that name from another country is somebody else
+        return $this->nameKey === $line->nameKey && ($line->country === null || $this->country === null || $line->country === $this->country);
     }
 }

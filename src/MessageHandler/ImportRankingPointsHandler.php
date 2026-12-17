@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueRankingDecision;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
@@ -54,6 +55,11 @@ readonly final class ImportRankingPointsHandler
 
         // Only now, under the lock, it is certain: two people may be adding the same new list at one moment
         if ($message->seenLists !== null && $message->seenLists !== LeagueRankingImport::keyOf($this->repository->imports($league))) {
+            // "Put it in place" tapped twice: the list says it all already
+            if ($message->replaces && $this->isThereAlready($league, $message)) {
+                return;
+            }
+
             throw new RankingListsChanged();
         }
 
@@ -114,5 +120,33 @@ readonly final class ImportRankingPointsHandler
 
         $this->rankingPeople->settle($league, $lines, $diff->renamed, $diff->moved, answers: $answers);
         $league->rankingChanged($now);
+    }
+
+    private function isThereAlready(League $league, ImportRankingPoints $message): bool
+    {
+        $import = $this->repository->import($league, $message->importId);
+
+        if ($import === null || $import->fileName !== mb_substr($message->fileName, 0, LeagueRankingImport::FILE_NAME_MAX_LENGTH) || ($import->namesPublicAt !== null) !== $message->namesMayBeShown) {
+            return false;
+        }
+
+        $takenOut = $this->repository->takenOut($league);
+        $stored = array_values(array_filter($this->repository->points($league), static fn (LeagueRankingPoint $line): bool => $line->import === $import));
+        $diff = RankingListComparison::of($stored, array_filter($message->lines, static fn (RankingImportedLine $line): bool => !array_any($takenOut, static fn (LeagueRankingTakenOut $person): bool => $person->leavesOut($line))));
+        $playerIds = $this->getPlayerIdsOfCodes->of(array_values(array_unique(array_filter(array_column($message->lines, 'code')))));
+
+        if ($diff->gone !== [] || count($diff->points) !== count($diff->lines)) {
+            return false;
+        }
+
+        foreach ($diff->points as $row => $line) {
+            $imported = $diff->lines[$row];
+
+            if (!$line->says($imported, $imported->code !== null ? $playerIds[$imported->code] ?? null : null)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

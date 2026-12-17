@@ -62,6 +62,7 @@ readonly final class RankingImportPreviewer
             : new RankingImportRow($row->number, $row->line, $row->problems, [...$row->ignored, RankingImportField::Code->value => $row->line->code]), $rows);
         $lines = [];
         $takenOut = [];
+        $takenOutPeople = [];
         $people = $this->repository->takenOut($league);
 
         foreach ($rows as $row) {
@@ -69,8 +70,11 @@ readonly final class RankingImportPreviewer
                 continue;
             }
 
-            if (array_any($people, static fn (LeagueRankingTakenOut $person): bool => $person->leavesOut($row->line))) {
+            $leftOutBy = array_find($people, static fn (LeagueRankingTakenOut $person): bool => $person->leavesOut($row->line));
+
+            if ($leftOutBy !== null) {
                 $takenOut[$row->number] = $row->line->name;
+                $takenOutPeople[$leftOutBy->id->toString()] = $leftOutBy->name;
             } else {
                 $lines[$row->number] = $row->line;
             }
@@ -107,8 +111,8 @@ readonly final class RankingImportPreviewer
             $point = $diff->points[$number] ?? null;
             $pointId = $point?->id->toString() ?? '';
             $known['r' . $number] = new RankingKnownLine($line->evidence($playerId), $point?->person?->id->toString(), $point?->matchedBy, isset($diff->renamed[$pointId]), isset($diff->moved[$pointId]), $point?->person !== null ? $point->likelyPerson?->id->toString() : null);
-            // Newer than every other one
-            $from['r' . $number] = [$replaced !== null ? $replaced->import->id->toString() : 'new', '~'];
+            // A new list is newer than every other one; a list in place of an old one keeps the old one's place
+            $from['r' . $number] = $replaced !== null ? [$replaced->import->id->toString(), $replaced->import->id->toString()] : ['new', '~'];
             $corrected += $point !== null && $point->says($line, $playerId) === false ? 1 : 0;
         }
 
@@ -143,6 +147,7 @@ readonly final class RankingImportPreviewer
             array_values(array_filter($answer->doubles->pairs, static fn (RankingPairFound $pair): bool => isset($events[$pair->broughtKey]) || isset($events[$pair->otherKey]))),
             $takenOut,
             LeagueRankingImport::keyOf($imports),
+            $takenOutPeople,
         );
     }
 

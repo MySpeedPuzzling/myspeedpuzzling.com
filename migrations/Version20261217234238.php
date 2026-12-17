@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261217221638 extends AbstractMigration
+final class Version20261217234238 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -50,7 +50,7 @@ final class Version20261217221638 extends AbstractMigration
         $this->addSql('CREATE TABLE league_ranking_shared_name (id UUID NOT NULL, name_key VARCHAR(255) NOT NULL, league_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX league_ranking_shared_name_unique ON league_ranking_shared_name (league_id, name_key)');
         $this->addSql('CREATE INDEX IDX_95594C9F58AFC4DE ON league_ranking_shared_name (league_id)');
-        $this->addSql('CREATE TABLE league_ranking_taken_out (id UUID NOT NULL, name VARCHAR(200) NOT NULL, name_key VARCHAR(255) DEFAULT NULL, scopes JSONB NOT NULL, taken_out_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, league_id UUID NOT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE league_ranking_taken_out (id UUID NOT NULL, name VARCHAR(200) NOT NULL, name_key VARCHAR(255) DEFAULT NULL, scopes JSONB NOT NULL, taken_out_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, country VARCHAR(2) DEFAULT NULL, league_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX IDX_7155519258AFC4DE ON league_ranking_taken_out (league_id)');
         $this->addSql('ALTER TABLE league_ranking_decision ADD CONSTRAINT FK_4219CECE58AFC4DE FOREIGN KEY (league_id) REFERENCES league (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE league_ranking_decision ADD CONSTRAINT FK_4219CECE217BBB47 FOREIGN KEY (person_id) REFERENCES league_ranking_person (id) ON DELETE CASCADE NOT DEFERRABLE');

@@ -16,8 +16,11 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
  * points of a list and of published results - or of two lists - on one day, at an event of the same or a similar name.
  * Whichever came first. Pure.
  *
- * - Names alike, at most a day apart: it counts once - published results before a list, the newer list before an older
- *   one - and the organiser is asked.
+ * - The same name (the same words and numbers, in any order, the year left out) on the same day: it counts once -
+ *   published results before a list, the newer list before an older one - and the organiser is asked.
+ * - A similar name (one name's words inside the other's) or a day apart: both count, and the organiser is asked. A number
+ *   or a stage word ("final", "semi", "round") that only one of them has makes another event: "Spring Open" and
+ *   "Spring Open Final" are not alike.
  * - Another name, but the same day and mostly the same people: both count, and the organiser is asked.
  * - The organiser's answer is about the pair of events, so it holds for everybody in them.
  */
@@ -25,6 +28,9 @@ final class RankingDoubles
 {
     // Fewer have met by chance
     private const int SAME_PEOPLE_MIN = 2;
+
+    // A word that makes a part of an event an event of its own (folded, in the six languages)
+    private const array STAGES = ['final', 'finals', 'finale', 'semi', 'semifinal', 'semifinals', 'semifinale', 'halbfinale', 'round', 'heat', 'heats', 'kolo', 'runde', 'ronda', 'manche', 'qualification', 'quali', 'kvalifikace', '決勝', '準決勝', '予選'];
 
     /**
      * @param array<array-key, RankingSourceLine> $lines of people - a line that waits counts for nobody
@@ -67,10 +73,10 @@ final class RankingDoubles
         $once = [];
 
         foreach ($pairs as $pairKey => [$brought, $other, $people]) {
-            $alike = self::alike($brought, $other);
+            $alike = self::same($brought, $other);
             $fewest = min(count($peopleOf[$brought->eventKey]), count($peopleOf[$other->eventKey]));
 
-            if ($alike === false && !isset($answers[$pairKey]) && ($brought->day !== $other->day || count($people) < self::SAME_PEOPLE_MIN || count($people) * 2 < $fewest)) {
+            if ($alike === false && self::alike($brought, $other) === false && !isset($answers[$pairKey]) && ($brought->day !== $other->day || count($people) < self::SAME_PEOPLE_MIN || count($people) * 2 < $fewest)) {
                 continue;
             }
 
@@ -194,20 +200,33 @@ final class RankingDoubles
         return $doubles;
     }
 
-    private static function alike(RankingSourceLine $brought, RankingSourceLine $other): bool
+    /**
+     * One event without asking: the same words and numbers on the same day.
+     */
+    private static function same(RankingSourceLine $brought, RankingSourceLine $other): bool
     {
-        $name = SearchText::fold($brought->eventName);
-        $otherName = SearchText::fold($other->eventName);
-
-        if ($name === $otherName) {
-            return true;
+        if ($brought->day !== $other->day) {
+            return false;
         }
 
-        [$words, $numbers] = self::words($name);
-        [$otherWords, $otherNumbers] = self::words($otherName);
+        [$words, $numbers] = self::words(SearchText::fold($brought->eventName));
+        [$otherWords, $otherNumbers] = self::words(SearchText::fold($other->eventName));
+        sort($words);
+        sort($otherWords);
 
-        // "Monthly 3" and "Monthly 4"
-        if ($words === [] || $otherWords === [] || ($numbers !== [] && $otherNumbers !== [] && $numbers !== $otherNumbers)) {
+        return $words !== [] && $words === $otherWords && $numbers === $otherNumbers;
+    }
+
+    /**
+     * Maybe one event - asked about, both count until then.
+     */
+    private static function alike(RankingSourceLine $brought, RankingSourceLine $other): bool
+    {
+        [$words, $numbers] = self::words(SearchText::fold($brought->eventName));
+        [$otherWords, $otherNumbers] = self::words(SearchText::fold($other->eventName));
+
+        // "Monthly 3" and "Monthly 4", "Spring Open" and "Spring Open 2", "Spring Open" and "Spring Open Final"
+        if ($words === [] || $otherWords === [] || $numbers !== $otherNumbers || self::stages($words) !== self::stages($otherWords)) {
             return false;
         }
 
@@ -215,6 +234,19 @@ final class RankingDoubles
         $common = count(array_intersect($words, $otherWords));
 
         return $common === $fewest || ($fewest > 3 && $common >= $fewest - 1) || ($fewest === 1 && (str_contains($words[0], $otherWords[0]) || str_contains($otherWords[0], $words[0])));
+    }
+
+    /**
+     * @param list<string> $words
+     *
+     * @return list<string>
+     */
+    private static function stages(array $words): array
+    {
+        $stages = array_values(array_intersect($words, self::STAGES));
+        sort($stages);
+
+        return $stages;
     }
 
     /**

@@ -19957,6 +19957,8 @@ league_ranking:
         taken_out_title: "Herausgenommene Leute"
         taken_out_help: "Ihre Punkte werden in jeder Liste ausgelassen, die du hochlädst."
         bring_back: "Zurückholen"
+        let_in: "Wieder hereinlassen"
+        let_in_help: "Jemand mit demselben Namen kann jemand anderes sein. Lass die Person wieder herein, dann zählen ihre Zeilen dieser Liste wieder."
     form:
         name: "Name der Rangliste"
         description: "Worum es geht"

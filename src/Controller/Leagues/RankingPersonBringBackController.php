@@ -32,6 +32,12 @@ final class RankingPersonBringBackController extends RankingController
     {
         $this->posted($request, $leagueId);
         $this->change(new BringBackRankingPerson($leagueId, $takenOutId), $leagueId, 'league_ranking.flash.brought_back');
+        $preview = $request->request->getString('preview');
+
+        // "Let them in" on a list's preview: back to it, read again
+        if (preg_match('/^' . LeagueRosterPreviewController::TOKEN_REQUIREMENT . '$/', $preview) === 1) {
+            return $this->to('ranking_import_preview', $leagueId, ['token' => $preview]);
+        }
 
         return $this->to('ranking_import', $leagueId);
     }

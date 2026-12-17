@@ -19955,6 +19955,8 @@ league_ranking:
         taken_out_title: "Odebraní lidé"
         taken_out_help: "Jejich body vynecháme z každého seznamu, který nahraješ."
         bring_back: "Vrátit zpátky"
+        let_in: "Pustit zpátky"
+        let_in_help: "Někdo stejného jména může být někdo jiný. Pusť ho zpátky a jeho řádky z tohohle seznamu se zase započítají."
     form:
         name: "Název žebříčku"
         description: "O čem je"

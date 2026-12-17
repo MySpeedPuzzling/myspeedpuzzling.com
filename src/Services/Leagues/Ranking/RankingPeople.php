@@ -14,9 +14,11 @@ use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Entity\LeagueRankingSharedName;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPairFound;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingSettled;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingEvidence;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingMatch;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
 
 /**
  * The one write path of "whose line is it?" (a round counted again, a file imported, an answer of the organiser):
@@ -37,7 +39,7 @@ readonly final class RankingPeople
     /**
      * @param list<LeagueRankingPoint> $lines every line of the ranking as it is to be, new ones included
      * @param array<string, true> $renamed ids of lines whose name changed since their person was found
-     * @param array<string, true> $moved ids of lines whose event or day changed
+     * @param array<string, string> $moved ids of lines whose event or day changed => the event they were of
      * @param list<string> $oneAgain names (keys) that stopped being shared - two people became one
      * @param array<string, LeagueRankingPerson> $answers scope => person, the organiser's answers given just now
      *
@@ -92,7 +94,7 @@ readonly final class RankingPeople
         $this->nameByNewestLine($lines, $evidence);
         $this->forgetEmptyPeople($people, $lines, $league, $answers);
 
-        return $this->countOnce($league, $lines, $evidence) || $changed;
+        return $this->countOnce($league, $lines, $evidence, $moved) || $changed;
     }
 
     /**
@@ -156,12 +158,57 @@ readonly final class RankingPeople
     /**
      * @param list<LeagueRankingPoint> $lines
      * @param array<string, RankingEvidence> $evidence
+     * @param array<string, string> $moved line id => the event it was of
      */
-    private function countOnce(League $league, array $lines, array $evidence): bool
+    private function countOnce(League $league, array $lines, array $evidence, array $moved = []): bool
     {
         $pairs = $this->repository->eventPairs($league);
-        $found = RankingDoubles::of($this->knownLines->sources($lines, $evidence), array_filter(array_map(static fn (LeagueRankingEventPair $pair) => $pair->answer, $pairs)));
+
+        // An event whose name or day the organiser put right keeps the answers about it
+        $eventNow = [];
+
+        foreach ($lines as $line) {
+            $was = $moved[$line->id->toString()] ?? null;
+
+            if ($was !== null && $line->import !== null && $was !== $line->importedEventKey()) {
+                $eventNow[$was] = $line->importedEventKey();
+            }
+        }
+
+        $answers = array_filter(array_map(static fn (LeagueRankingEventPair $pair): null|RankingPairAnswer => $pair->answer, $pairs));
+        $carried = [];
+
+        foreach ($pairs as $key => $pair) {
+            $brought = $eventNow[$pair->broughtKey] ?? $pair->broughtKey;
+            $other = $eventNow[$pair->otherKey] ?? $pair->otherKey;
+
+            if ($pair->answer !== null && RankingPairFound::keyOf($brought, $other) !== $key) {
+                // Of two lists either may be the one brought now
+                foreach ([RankingPairFound::keyOf($brought, $other), RankingPairFound::keyOf($other, $brought)] as $now) {
+                    $answers[$now] ??= $pair->answer;
+                    $carried[$key][] = $now;
+                }
+            }
+        }
+
+        $found = RankingDoubles::of($this->knownLines->sources($lines, $evidence), $answers);
         $changed = false;
+
+        foreach ($carried as $key => $keys) {
+            foreach ($keys as $now) {
+                if (isset($found->pairs[$now]) && !isset($pairs[$now]) && $pairs[$key]->answer !== null) {
+                    $pair = LeagueRankingEventPair::found(Uuid::uuid7(), $league, $found->pairs[$now]);
+                    $pair->answered($pairs[$key]->answer);
+                    $this->repository->save($pair);
+                    $this->repository->delete($pairs[$key]);
+                    unset($pairs[$key]);
+                    $pairs[$now] = $pair;
+                    $changed = true;
+
+                    break;
+                }
+            }
+        }
 
         foreach ($lines as $line) {
             [$key, $rank] = $found->doubles[$line->id->toString()] ?? [null, 0];
@@ -209,7 +256,18 @@ readonly final class RankingPeople
     }
 
     /**
-     * The organiser's newest spelling - of an event on the site before one of a file.
+     * The names again after a list's names were shown or hidden: the public table reads the person's name.
+     */
+    public function nameAgain(League $league): void
+    {
+        $lines = $this->repository->points($league);
+        $this->nameByNewestLine($lines, $this->knownLines->evidence($lines));
+    }
+
+    /**
+     * The organiser's newest spelling - of an event on the site before one of a file. Only a spelling everybody may see
+     * names somebody who is on the public page: published results or a list whose names may be shown; a list kept to the
+     * organisers names only those who have nothing else (and are not public).
      *
      * @param list<LeagueRankingPoint> $lines
      * @param array<string, RankingEvidence> $evidence
@@ -226,7 +284,7 @@ readonly final class RankingPeople
             $key = $line->person->id->toString();
             $current = $newest[$key] ?? null;
 
-            if ($current === null || [$line->entry !== null, $line->day, $line->id->toString()] > [$current->entry !== null, $current->day, $current->id->toString()]) {
+            if ($current === null || [self::isPublic($line), $line->entry !== null, $line->day, $line->id->toString()] > [self::isPublic($current), $current->entry !== null, $current->day, $current->id->toString()]) {
                 $newest[$key] = $line;
             }
         }
@@ -234,6 +292,11 @@ readonly final class RankingPeople
         foreach ($newest as $line) {
             $line->person?->rename($line->name);
         }
+    }
+
+    private static function isPublic(LeagueRankingPoint $line): bool
+    {
+        return $line->entry !== null || $line->import?->namesPublicAt !== null;
     }
 
     /**

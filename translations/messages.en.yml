@@ -20211,6 +20211,8 @@ league_ranking:
         taken_out_title: "People you took out"
         taken_out_help: "Their points are left out of every list you bring."
         bring_back: "Bring back"
+        let_in: "Let them in"
+        let_in_help: "Somebody of the same name may be somebody else. Let them in, and their lines of this list count again."
     form:
         name: "Name of the ranking"
         description: "What it is about"

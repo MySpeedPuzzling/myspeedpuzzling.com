@@ -19921,6 +19921,8 @@ league_ranking:
         taken_out_title: "外した人"
         taken_out_help: "その人のポイントは、あなたが読み込むどのリストからも除外されます。"
         bring_back: "元に戻す"
+        let_in: "戻す"
+        let_in_help: "同じ名前でも別の人かもしれません。戻すと、このリストのその人の行がまた数えられます。"
     form:
         name: "ランキング名"
         description: "説明"

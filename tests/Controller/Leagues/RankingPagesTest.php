@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
+use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\RankingData;
@@ -296,6 +297,39 @@ final class RankingPagesTest extends WebTestCase
         $this->get($page);
         self::assertStringNotContainsString('Kim Marsh', $this->text());
         self::assertSelectorNotExists('[data-ranking-names-hidden]', 'the note is for the organisers of a preview');
+    }
+
+    public function testTheSpellingOfAHiddenListNeverNamesSomebodyOnThePublicPage(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->data->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30)]);
+        // A newer list with another spelling - the organisers' alone
+        $this->data->import($ranking, [RankingData::imported('Róbin Válé', 'Autumn Cup', '2026-09-05', 30)], namesMayBeShown: false);
+        self::assertSame(2, (int) $this->data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_person WHERE league_id = :league', ['league' => $ranking]), 'one person of both spellings');
+        $page = $this->data->published($ranking);
+        $list = (string) $this->data->database->fetchOne("SELECT i.id FROM league_ranking_import i JOIN league_ranking_point p ON p.import_id = i.id WHERE i.league_id = :league AND p.event_name = 'Autumn Cup'", ['league' => $ranking]);
+
+        // The page and every person's opened lines, as a guest gets them
+        $source = function () use ($page): string {
+            $frames = $this->get($page)->filter('[data-ranking-rows] turbo-frame')->each(static fn (Crawler $frame): string => (string) $frame->attr('src'));
+            $html = (string) $this->browser->getResponse()->getContent();
+
+            foreach ($frames as $frame) {
+                $this->get($frame);
+                $html .= (string) $this->browser->getResponse()->getContent();
+            }
+
+            return $html;
+        };
+        self::assertStringContainsString('Robin Vale', $source());
+        self::assertStringNotContainsString('Róbin Válé', $source());
+
+        // Shown: the newest spelling everybody may see; hidden again: never left behind
+        $this->data->bus->dispatch(new ShowRankingImportedNames($ranking, $list, true));
+        self::assertStringContainsString('Róbin Válé', $source());
+        $this->data->bus->dispatch(new ShowRankingImportedNames($ranking, $list, false));
+        self::assertStringNotContainsString('Róbin Válé', $source());
+        self::assertStringContainsString('Robin Vale', $source());
     }
 
     public function testAListThatIsHereAlreadyIsPutInPlaceOfTheOldOneWhateverItsFileIsCalled(): void

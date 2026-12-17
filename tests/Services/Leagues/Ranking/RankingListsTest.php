@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 /**
@@ -75,12 +76,12 @@ final class RankingListsTest extends KernelTestCase
         $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30), RankingData::imported('Sam Reed', 'Spring Cup', '2026-03-07', 20)]);
         self::assertSame(['Robin Vale 40 (1)', 'Kim Marsh 30 (1)', 'Sam Reed 20 (1)'], $this->totals($ranking));
 
-        $cup = $this->data->event('The Spring Cup 2026', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $cup = $this->data->event('Spring Cup 2026', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
         $this->countRound($ranking, $cup['round']);
 
         // The published results win for those who are in them; Sam is only in the list
         self::assertSame(['Sam Reed 20 (1)', 'Robin Vale 2 (1)', 'Kim Marsh 1 (1)'], $this->totals($ranking));
-        self::assertSame(['Spring Cup / The Spring Cup 2026 (2), open'], $this->pairs($ranking));
+        self::assertSame(['Spring Cup / Spring Cup 2026 (2), open'], $this->pairs($ranking));
 
         // "My list counts", "both", and back - and it holds over the nightly check and the same list again
         $this->answer($ranking, RankingPairAnswer::Brought);
@@ -91,7 +92,7 @@ final class RankingListsTest extends KernelTestCase
         $this->answer($ranking, RankingPairAnswer::Both);
         self::assertSame(['Robin Vale 42 (2)', 'Kim Marsh 31 (2)', 'Sam Reed 20 (1)'], $this->totals($ranking));
         $this->answer($ranking, RankingPairAnswer::Same);
-        self::assertSame(['Spring Cup / The Spring Cup 2026 (2), same'], $this->pairs($ranking));
+        self::assertSame(['Spring Cup / Spring Cup 2026 (2), same'], $this->pairs($ranking));
 
         // Taken back: the list counts by itself again
         $this->data->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => $cup['round']]);
@@ -103,7 +104,7 @@ final class RankingListsTest extends KernelTestCase
     {
         $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
         $ranking = $this->data->ranking();
-        $list = [RankingData::imported('Robin Vale', 'Spring cup', '2026-03-08', 40), RankingData::imported('Robin Vale', 'Old Cup', '2025-03-08', 10)];
+        $list = [RankingData::imported('Robin Vale', 'Spring cup', '2026-03-07', 40), RankingData::imported('Robin Vale', 'Old Cup', '2025-03-08', 10)];
 
         self::assertSame([['Spring cup', 'Spring Cup', true]], array_map(static fn (RankingPairFound $pair): array => [$pair->brought['name'], $pair->other['name'], $pair->alike], $this->previewed($ranking, $list)->twice));
         $this->import($ranking, $list);
@@ -154,6 +155,71 @@ final class RankingListsTest extends KernelTestCase
         $before = $stored();
         $this->data->bus->dispatch(new RecalculateRanking($ranking), [new TransportNamesStamp(['sync'])]);
         self::assertSame($before, $stored());
+    }
+
+    public function testAnAnswerFollowsAnEventWhoseNameIsPutRightInTheList(): void
+    {
+        $ranking = $this->data->ranking();
+        $import = $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30)]);
+        $cup = $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $this->countRound($ranking, $cup['round']);
+        $this->answer($ranking, RankingPairAnswer::Brought);
+        self::assertSame(['Robin Vale 40 (1)', 'Kim Marsh 30 (1)'], $this->totals($ranking));
+
+        // The list again with the event's full name: the answer goes with it, the old row goes
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup Riverbend', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup Riverbend', '2026-03-07', 30)], again: $import);
+        self::assertSame(['Spring Cup Riverbend / Spring Cup (2), brought'], $this->pairs($ranking));
+        self::assertSame(['Robin Vale 40 (1)', 'Kim Marsh 30 (1)'], $this->totals($ranking));
+    }
+
+    public function testAListBroughtAgainInPlaceOfItselfStaysTheOlderOne(): void
+    {
+        $ranking = $this->data->ranking();
+        $first = $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40)]);
+        $this->later();
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 45)]);
+        self::assertSame(['Robin Vale 45 (1)'], $this->totals($ranking));
+
+        $this->later();
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 41)], again: $first);
+        self::assertSame(['Robin Vale 45 (1)'], $this->totals($ranking), 'the list brought second is still the newer one');
+    }
+
+    public function testSomebodyOfTheSameNameFromAnotherCountryIsNotLeftOut(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->import($ranking, [RankingData::imported('Anna Kowal', 'Cup 1', '2026-01-10', 40, 'pl'), RankingData::imported('Kim Marsh', 'Cup 1', '2026-01-10', 30)]);
+        $this->data->bus->dispatch(new RemoveRankingImportedPoints($ranking, $this->person($ranking, 'Anna Kowal')));
+        $next = [RankingData::imported('Anna Kowal', 'Cup 2', '2026-02-10', 20, 'cz'), RankingData::imported('Anna Kowal', 'Cup 3', '2026-03-10', 25, 'pl')];
+
+        // Only the one of the country taken out is left out - and the preview names them, with a way back in
+        $preview = $this->previewed($ranking, $next);
+        self::assertSame([3 => 'Anna Kowal'], $preview->takenOut);
+        self::assertSame(['Anna Kowal'], array_values($preview->takenOutPeople));
+        $this->import($ranking, $next);
+        self::assertSame(['Kim Marsh 30 (1)', 'Anna Kowal 20 (1)'], $this->totals($ranking));
+    }
+
+    public function testPuttingAListInPlaceTwiceDoesNothingTheSecondTime(): void
+    {
+        $ranking = $this->data->ranking();
+        $list = [RankingData::imported('Robin Vale', 'Cup 1', '2026-01-10', 40)];
+        $first = $this->import($ranking, $list);
+        $longer = [...$list, RankingData::imported('Kim Marsh', 'Cup 2', '2026-02-10', 30)];
+        $preview = $this->previewed($ranking, $longer);
+        self::assertSame($first, $preview->replaces?->import->id->toString());
+        $again = new ImportRankingPoints($ranking, $first, true, 'points.csv', $longer, true, null, $preview->seenLists);
+
+        $this->later();
+        $this->data->bus->dispatch($again);
+        $lines = $this->data->lines($ranking);
+        $this->later();
+        $this->data->bus->dispatch($again);
+        self::assertSame($lines, $this->data->lines($ranking));
+
+        // A list that says something else after all is still refused: somebody changed it in between
+        $this->expectException(RankingListsChanged::class);
+        $this->data->bus->dispatch(new ImportRankingPoints($ranking, $first, true, 'points.csv', $list, true, null, $preview->seenLists));
     }
 
     public function testTheSamePeopleOnOneDayAtAnEventOfAnotherNameAreOnlyAskedAbout(): void
@@ -313,6 +379,13 @@ final class RankingListsTest extends KernelTestCase
         }
 
         return self::getContainer()->get(RankingImportPreviewer::class)->preview($this->data->league($ranking), new ParticipantSheet(['Name', 'Event', 'Date', 'Points', 'Country'], $rows), $fileName, null, new RankingReading(), $replaces);
+    }
+
+    private function later(): void
+    {
+        $clock = self::getContainer()->get('clock');
+        self::assertInstanceOf(MockClock::class, $clock);
+        $clock->modify('+1 hour');
     }
 
     private function countRound(string $ranking, string $roundId): void

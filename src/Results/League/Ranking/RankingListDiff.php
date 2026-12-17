@@ -17,7 +17,7 @@ readonly final class RankingListDiff
      * @param array<int, LeagueRankingPoint> $points row => the line it is already; the other rows are new
      * @param list<LeagueRankingPoint> $gone not in the list any more
      * @param array<string, true> $renamed line ids
-     * @param array<string, true> $moved line ids: of another event or day now
+     * @param array<string, string> $moved line id => the event it was of (`importedEventKey()`): of another event or day now
      */
     public function __construct(
         public array $lines,

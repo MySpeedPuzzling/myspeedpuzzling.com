@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingPeople;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -16,6 +17,7 @@ readonly final class ShowRankingImportedNamesHandler
     public function __construct(
         private LeagueRankingRepository $repository,
         private ClockInterface $clock,
+        private RankingPeople $people,
     ) {
     }
 
@@ -26,6 +28,7 @@ readonly final class ShowRankingImportedNamesHandler
     {
         $league = $this->repository->ranking($message->leagueId);
         $this->repository->import($league, $message->importId)?->showNames($message->shown, $this->clock->now());
+        $this->people->nameAgain($league);
         $league->rankingChanged($this->clock->now());
     }
 }

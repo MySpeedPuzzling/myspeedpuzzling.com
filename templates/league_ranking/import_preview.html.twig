@@ -100,6 +100,21 @@
             {% elseif preview.takenOut is not empty and missing is empty %}
                 <p>{{ 'league_ranking.import.sum_taken_out'|trans({'%count%': preview.takenOut|length, '%names%': preview.takenOutNames|slice(0, 5)|join(', ')}) }}</p>
             {% endif %}
+            {% if preview.takenOutPeople is not empty and missing is empty %}
+                <div class="mng-card mng-card--list mb-3" data-ranking-let-in>
+                    <p class="mng-section-help px-3 pt-3 mb-0">{{ 'league_ranking.import.let_in_help'|trans }}</p>
+                    <ul class="mng-list">
+                        {% for taken_out_id, name in preview.takenOutPeople %}
+                            <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ name }}</div></div>
+                                <div class="mng-row-aside"><form method="post" action="{{ path('ranking_person_bring_back', {leagueId: league_id, takenOutId: taken_out_id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                                    <input type="hidden" name="preview" value="{{ import_token }}">
+                                    <button type="submit" class="mng-quiet">{{ 'league_ranking.import.let_in'|trans }}</button>
+                                </form></div></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
 
             {% if preview.twice is not empty %}
                 {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_ranking.import.twice_title'|trans({'%count%': preview.twice|length}), text: 'league_ranking.import.twice_text'|trans, attr: 'data-ranking-counted-already'} %}

@@ -67,7 +67,7 @@ readonly final class RankingKnownLines
      * @param list<LeagueRankingPoint> $lines
      * @param array<string, RankingEvidence> $evidence
      * @param array<string, true> $renamed line ids
-     * @param array<string, true> $moved line ids
+     * @param array<string, string> $moved line id => the event it was of
      *
      * @return array<string, RankingKnownLine> line id => line
      */
@@ -108,11 +108,12 @@ readonly final class RankingKnownLines
     }
 
     /**
-     * The newer list is the greater one.
+     * The newer list is the greater one - by when it was first brought (its id is a UUIDv7 made then), so an old list
+     * brought again in place of itself does not become the newer one.
      */
     public static function listOrder(LeagueRankingPoint $line): string
     {
-        return $line->import !== null ? $line->import->importedAt->format('Y-m-d H:i:s') . ' ' . $line->import->id->toString() : '';
+        return $line->import !== null ? $line->import->id->toString() : '';
     }
 
     private static function ofList(LeagueRankingPoint $line): RankingEvidence

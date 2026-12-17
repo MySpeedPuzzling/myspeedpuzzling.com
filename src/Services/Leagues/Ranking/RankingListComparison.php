@@ -90,7 +90,7 @@ final class RankingListComparison
             foreach (array_intersect_key($is, $was) as $key => $row) {
                 $point = $left[$was[$key]];
                 $points[$row] = $point;
-                $moved[$point->id->toString()] = true;
+                $moved[$point->id->toString()] = $point->importedEventKey();
                 unset($left[$was[$key]], $new[$row]);
             }
         }

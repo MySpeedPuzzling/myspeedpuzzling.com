@@ -115,12 +115,27 @@ participant of an event with two rounds stay one person.
 ## One event from two sources
 
 `RankingDoubles` (pure, on every write) finds the same person with points of a list and of published results - or of two
-lists - at most a day apart: names alike (`Monthly 3` and `Monthly 4` are not) = **counts once**, published results before
-a list, the newer list before an older one; another name, but the same day and mostly the same people (≥ 2 and ≥ half) =
-both count. Either way the organiser is asked (overview notice, "Points you bring" `#twice`, the tab's count): "One event,
-the published results count", "One event, my list counts", "Two events, both count". The answer is per pair of events,
-holds for everybody in them and over every next list, and can be changed. Found in both orders: a list whose event is
-published later, and a list brought after the results. The import's preview names them before anything is added.
+lists - at most a day apart (review of #1013, 2026-12-18):
+
+- **The same name on the same day** (the same words and numbers in any order, the year left out: "Spring Cup 2026" and
+  "Spring Cup") = **counts once** before anybody answers - published results before a list, the newer list (by when it
+  was first brought, its UUIDv7 id - a list brought again in place of itself keeps its place) before an older one.
+- **A similar name** (one name's words inside the other's: "Spring Open" and "Spring Open Cup") or **a day apart** = both
+  count until the organiser answers. A number or a stage word ("final", "semi", "round", "heat", "kolo", ... in the six
+  languages) that only one name has makes another event: "Monthly 3" / "Monthly 4" and "Spring Open" / "Spring Open
+  Final" are not asked about by their names.
+- **Another name, but the same day and mostly the same people** (≥ 2 and ≥ half) = both count until answered.
+
+The organiser is asked about every pair (overview notice, "Points you bring" `#twice`, the tab's count): "One event, the
+published results count", "One event, my list counts", "Two events, both count". The answer is per pair of events, holds
+for everybody in them and over every next list, and can be changed; when a corrected list moves an event to another name
+or day (`RankingListDiff::$moved` keeps the event it was of), the answer moves with it and the old row goes. Found in both
+orders: a list whose event is published later, and a list brought after the results. The import's preview names them
+before anything is added.
+
+"An event counts once, with the best result of it" applies to the rounds of an event on this site (one `competition`)
+and, across sources, to the lines one event has in a list and in published results or another list (`double_key`).
+Within one imported list two lines of one person at one event stay two lines, by design: the organiser's list says so.
 
 ## Import
 
@@ -142,7 +157,12 @@ published later, and a list brought after the results. The import's preview name
 - **The same list again** (`RankingListComparison`, pure): rows are matched to the stored lines by name + event, then one
   thing put right (the event's name or day, a typo in the name); only what differs is written, a line that stays keeps its
   person, and lines no longer in the file go. The list keeps one id from the preview on, so a second tap adds nothing
-  twice; a new list is checked again under `LeagueLock` against the lists the preview saw (`RankingListsChanged`).
+  twice; a new list is checked again under `LeagueLock` against the lists the preview saw (`RankingListsChanged`). "Put it
+  in place" tapped twice does nothing the second time: the list says all of it already.
+- **Somebody taken out** ("Remove the points you brought for this person", `league_ranking_taken_out`) is left out of the
+  next lists by name - of their country, when the lines removed had one and the new line has one too - and by the rows
+  removed. The preview lists everybody it would leave out with "Let them in" (`ranking_person_bring_back` back to the
+  preview).
 - **Names are public list by list** (`league_ranking_import.names_public_at`, `ShowRankingImportedNames`): the checkbox on
   apply (prefilled from the list it replaces), the switch on "Points you bring" and in the settings, the overview's notice
   and the organisers' preview counting lists whose names are hidden; guests' cache key includes them.

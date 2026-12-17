@@ -29,6 +29,7 @@ readonly final class RankingImportPreview
      * @param list<RankingPairFound> $twice events of the list that are in the ranking from somewhere else too
      * @param array<int, string> $takenOut row number => somebody whose points the organiser removed for good
      * @param string $seenLists LeagueRankingImport::keyOf() of what this preview is about
+     * @param array<string, string> $takenOutPeople LeagueRankingTakenOut id => name, of those `$takenOut` leaves out
      */
     public function __construct(
         public ParticipantSheet $sheet,
@@ -45,6 +46,7 @@ readonly final class RankingImportPreview
         public array $twice,
         public array $takenOut,
         public string $seenLists,
+        public array $takenOutPeople = [],
     ) {
     }
 

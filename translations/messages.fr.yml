@@ -19953,6 +19953,8 @@ league_ranking:
         taken_out_title: "Personnes retirées"
         taken_out_help: "Leurs points sont laissés de côté dans chaque liste que vous apportez."
         bring_back: "Faire revenir"
+        let_in: "Laisser entrer"
+        let_in_help: "Quelqu’un du même nom peut être une autre personne. Laissez-la entrer et ses lignes de cette liste comptent de nouveau."
     form:
         name: "Nom du classement"
         description: "De quoi il s'agit"

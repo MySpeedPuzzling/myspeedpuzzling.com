@@ -292,9 +292,11 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('The names come from our own servers; the live video runs through Cloudflare (section 13)', $text);
         self::assertStringContainsString('We do not record the live video and do not have Cloudflare record it', $text);
         // Cloudflare gets numbers only, the names come from our own answer, so a private profile counts at once
-        // (venue.md §2.7); what the statistics of the SDK carry is said, the names of the devices too
+        // (venue.md §2.7); what the statistics of the SDK carry is said; the names of the devices are not in them
+        // (OnlineRealtimeKitSdkScriptTest)
         self::assertStringContainsString('We do not give your name to Cloudflare. It gets a random number for you', $text);
-        self::assertStringContainsString('the names of your device\'s cameras, microphones and speakers', $text);
+        self::assertStringContainsString('the quality of the connection, and information about your device and browser', $text);
+        self::assertStringContainsString('The names of your cameras, microphones and speakers stay on your device', $text);
         self::assertStringContainsString('the others see the change within about a minute, without you joining again', $text);
         self::assertStringNotContainsString('the name shown in the room', $text);
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);

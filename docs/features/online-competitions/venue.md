@@ -496,8 +496,8 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   moderation records; the log of the hosts 30 days; slides 30 days after the event; tables; a solve in advance (its
   time-lapse **is** the evidence, so the organisers watch it; pictures until 7 days after the end of the **round**);
   unofficial results and winners with the name on the results page; the check-in page and its two cookies; a random
-  number, the picture and sound, the IP address and the SDK's call statistics at Cloudflare, names of the devices included
-  (§2.7), the number's record deleted after 7 days (§2.8); a private player is seen by the name they are entered with, as in the
+  number, the picture and sound, the IP address and the SDK's call statistics at Cloudflare, without the names of the
+  devices (§2.7), the number's record deleted after 7 days (§2.8); a private player is seen by the name they are entered with, as in the
   official results, in the lounge and its chat too.
 - **What the texts promise and the branches build:** the finish photo on the profile follows the player's "Show to
   others" like every result photo, with that switch next to it in the window after Done (also for a guest who claims
@@ -513,8 +513,8 @@ switches the venue on**, with all of this true:
       follow it).
 - [ ] **Cloudflare carries the live video** in the same release: `LIVE_VIDEO_PROVIDER=realtimekit` + `REALTIMEKIT_*` on the
       web, the cron **and** the messenger containers; `myspeedpuzzling:live-video:roles` run once.
-- [ ] **The numbers are live** (`venue-names`, §2.7) and a real call was checked in the browser's network log: no name and no
-      personal link in anything sent to `*.realtime.cloudflare.com`.
+- [ ] **The numbers are live** (`venue-names`, §2.7) and a real call was checked in the browser's network log: no name, no
+      device's name and no personal link in anything sent to `*.realtime.cloudflare.com`.
 - [ ] **Recording is off**: `record_on_start: false` in `RealtimeKitApi::createMeeting()`, no recording right in
       `LiveVideoRoles`, none switched on in the app's dashboard (the same for transcripts and stored chat).
 - [ ] **Files of online rounds in the EU bucket** (R2 with the `eu` jurisdiction, §6) - photos, time-lapses, slides.

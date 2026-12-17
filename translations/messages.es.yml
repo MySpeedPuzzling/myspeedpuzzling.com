@@ -36,7 +36,8 @@
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
   "actions_menu": "Acciones"
-  "notifications_count": "Notificaciones (%count%)"
+  "notifications_about_you": "Notificaciones, nuevas para ti: %count%"
+  "notifications_finishes": "Notificaciones, puzzles recién terminados"
 "navigation":
   "home": "Inicio"
 "form":
@@ -1791,6 +1792,22 @@ competition_referees:
   "no_notifications": "No tienes notificaciones hasta ahora. Suscríbete a algunos jugadores añadiéndolos a favoritos."
   "show_all": "Ver todas"
   "show_new": "Ver nuevas"
+  "show_all_more_new": "Ver todas, %number% nueva más|Ver todas, %number% nuevas más"
+  "sections":
+    "new_for_you": "Nuevo para ti"
+    "for_you": "Para ti"
+    "new_finishes": "Puzzles recién terminados"
+    "today": "Hoy"
+    "this_week": "Esta semana"
+    "earlier": "Anteriores"
+  "filter":
+    "label": "Qué notificaciones mostrar"
+    "all": "Todas"
+    "about_you": "Sobre ti"
+    "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
+  "fold":
+    "puzzles": "%count% puzzle|%count% puzzles"
+    "show": "%player%: ver el puzzle|%player%: ver los %count% puzzles"
   "unfinished": "Sin terminar: %pieces%"
   "show_more": "Ver más"
   "mark_all_as_read": "Marcar todo como leído"
@@ -18349,7 +18366,6 @@ native_chrome:
         open_menu: "Abrir el menú de navegación"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Mensajes sin leer: %count%"
-        notifications_unread: "Notificaciones sin leer: %count%"
         share: "Compartir perfil"
     browser:
         used_title: "Este enlace ya se ha usado"

@@ -520,7 +520,7 @@ $navbar-tool-transition:              color .25s ease-in-out !default;
 $navbar-tool-icon-box-size:           2.875rem !default;
 $navbar-tool-icon-font-size:          1.25rem !default;
 $navbar-tool-label-size:              1.25rem !default;
-$navbar-tool-label-bg:                var(--#{$prefix}primary) !default;
+$navbar-tool-label-bg:                #c8383c !default; // white on it 5.2:1, on the brand coral 2.9:1
 $navbar-tool-label-color:             $white !default;
 $navbar-tool-label-font-size:         $font-size-xs !default;
 $navbar-tool-label-font-weight:       $font-weight-medium !default;

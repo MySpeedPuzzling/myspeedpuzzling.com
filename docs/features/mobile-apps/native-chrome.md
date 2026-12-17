@@ -264,9 +264,10 @@ minimum version compares `app.version` only; the minimum build compares the buil
     message + message requests waiting for the player's answer (Jan 2026-12-03; `GetConversations::countUnreadForPlayer`
     - neither from a player the viewer blocked, `BlocklistCanaryTest`; a declined request leaves at once, an accepted
     one when its conversation is opened - the redirect after accepting); **Notifications** =
-    `GetNotifications::countUnreadForPlayer` (the notifications page says 0). Guests: no badges.
-  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` / `notifications_unread` ("Messages,
-    unread: %count%", plural-free, 6 locales); VoiceOver / TalkBack read it.
+    `GetNotifications::bellForPlayer()`'s number - news about the player only since 2026-12-17, new finishes are not
+    counted (notifications.md "The bell's count"; the notifications page says 0). Guests: no badges.
+  - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` ("Messages, unread: %count%") /
+    `accessibility.notifications_about_you` ("Notifications, new for you: %count%"), plural-free, 6 locales; VoiceOver / TalkBack read it.
   - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
     the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
     also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,

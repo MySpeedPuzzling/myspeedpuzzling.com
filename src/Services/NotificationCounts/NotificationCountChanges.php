@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\NotificationCounts;
 
+use SpeedPuzzling\Web\Value\BellCount;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -15,9 +16,9 @@ use Symfony\Contracts\Service\ResetInterface;
 final class NotificationCountChanges implements ResetInterface
 {
     /**
-     * Player id => the count when it is known without asking (everything just marked read = 0), null = count it.
+     * Player id => the bell when it is known without asking (everything just marked read), null = count it.
      *
-     * @var array<string, null|int>
+     * @var array<string, null|BellCount>
      */
     private array $players = [];
 
@@ -48,12 +49,12 @@ final class NotificationCountChanges implements ResetInterface
         $playerId = strtolower($playerId);
 
         if (array_key_exists($playerId, $this->players) === false) {
-            $this->players[$playerId] = 0;
+            $this->players[$playerId] = BellCount::nothingNew();
         }
     }
 
     /**
-     * @return array<string, null|int>
+     * @return array<string, null|BellCount>
      */
     public function take(): array
     {

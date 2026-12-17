@@ -107,3 +107,34 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
+
+## An event
+
+Every page that sets up or runs one event (an edition too) extends `event_manage/_layout.html.twig`: crumbs, the event's head
+(name, state by the clock, dates, place, series, organization, "View page"/"Preview page", Publish of a draft, the ⋯ menu)
+and the tabs **Overview · Rounds · Participants · Results · Details · More**. The page gives `competition_id`, `page_title`
+and `active` and fills the block `event_content`; the frame reads the rest itself (`event_head()`, one statement).
+
+```twig
+{% extends 'event_manage/_layout.html.twig' %}
+{% set competition_id = competition.id %}
+{% set active = 'rounds' %}                          {# the tab it belongs to; null = none #}
+{% set page_title = round.name %}
+{% set crumbs = [{label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})}] %}
+{% block event_content %} … {% endblock %}
+```
+
+- `landing` = the id a refused save lands at; `publish_next` = publishing is the page's one solid button.
+- Tabs and actions show only to whoever may use them (`COMPETITION_EDIT`; series and organization their own right) - a
+  referee gets the head alone. A draft organization is named to its team only.
+- A valid `?return=` adds the "Back to …" link (`web-back`); without one the crumbs are the way back.
+- **Overview** (`manage_competition`, `/en/manage-event/<id>`): the round to work on now (`LeagueNightsNow` over `EventRound`,
+  the same rule as a league's nights - both are a `RoundToWorkOn`), the checklist "Get ready" (folded once the first round has
+  begun), then how it is set up. The wizard ends here.
+- **Rounds**: one row a round (`event_manage/_round.html.twig`) with the one thing to do there by phase; every other tool in
+  its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
+- **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
+  page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`).
+- `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
+  another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
+  deletes the thing, last, `mng-form-aside` keeps it under the cards.

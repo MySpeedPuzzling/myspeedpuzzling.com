@@ -2429,3 +2429,316 @@ html:has(.has-bar) {
 .mng-line-fold--more {
     border-top: 1px solid $mng-line;
 }
+
+// ---- The pages of an event (templates/event_manage/) -------------------------------------------------------------
+
+// A round's name in its own colour, as the event's page shows it
+.mng-round-name {
+    padding: .125rem .5rem;
+    border-radius: .375rem;
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.mng-facts .mng-fact-warn {
+    color: $mng-warn;
+    font-weight: 500;
+}
+
+.mng-facts > * > a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: $gray-400;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: $mng-ink;
+        text-decoration-color: currentcolor;
+    }
+}
+
+// A row with a ⋯ menu: in its corner on a small screen, after its buttons on a wide one
+.mng-row--menu {
+    @include media-breakpoint-down(lg) {
+        padding-right: 4rem;
+
+        > .mng-menu {
+            position: absolute;
+            top: .625rem;
+            right: .625rem;
+        }
+
+        > .mng-row-work {
+            flex-basis: calc(100% + 3rem);
+            margin-right: -3rem;
+        }
+    }
+
+    > .mng-menu {
+        flex: none;
+
+        > summary {
+            border-color: transparent;
+            background: transparent;
+
+            &:hover {
+                border-color: $gray-400;
+                background: $gray-200;
+            }
+        }
+
+        &[open] > summary {
+            border-color: $gray-400;
+            background: $white;
+        }
+    }
+}
+
+// Why something in a ⋯ menu is not offered
+.mng-menu-note {
+    max-width: 18rem;
+    margin: 0;
+    padding: .5rem .75rem;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+// A row that is a link to a page of its own: the whole row is the target
+.mng-row--link {
+    flex-wrap: nowrap;
+
+    &:hover {
+        background: $mng-sunken;
+    }
+
+    &:first-child {
+        border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
+    }
+
+    &:last-child {
+        border-bottom-right-radius: calc(#{$mng-radius} - 1px);
+        border-bottom-left-radius: calc(#{$mng-radius} - 1px);
+    }
+
+    .mng-setting-name a {
+        color: $mng-ink;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+
+        @include media-breakpoint-up(md) {
+            font-size: .9375rem;
+        }
+    }
+
+    .mng-setting-value {
+        color: $gray-700;
+        font-size: .875rem;
+        font-weight: 400;
+
+        @include media-breakpoint-up(md) {
+            font-size: .9375rem;
+        }
+    }
+}
+
+.mng-row-cover::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+}
+
+.mng-link-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .625rem;
+    background: $gray-200;
+    color: $gray-700;
+    font-size: 1.0625rem;
+}
+
+.mng-link-chevron {
+    flex: none;
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+// The checklist before an event
+.mng-ready-head {
+    flex-wrap: nowrap;
+    cursor: pointer;
+
+    > .mng-push {
+        flex: none;
+    }
+
+    > .bi {
+        color: $mng-muted;
+    }
+}
+
+.mng-ready-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: $gray-200;
+    color: $gray-700;
+
+    .mng-ready--done & {
+        background: $mng-ok-soft;
+        color: $mng-ok;
+    }
+
+    .mng-ready--todo & {
+        background: none;
+        color: $mng-muted;
+        font-size: 1.375rem;
+    }
+
+    .mng-ready--tip & {
+        background: $mng-warn-soft;
+        color: $mng-warn;
+    }
+}
+
+.mng-ready > .mng-row-aside {
+    margin-left: auto;
+}
+
+// Done needs no second look
+.mng-ready--done {
+    padding-top: .375rem;
+    padding-bottom: .375rem;
+
+    .mng-ready-icon {
+        align-self: center;
+    }
+
+    .mng-row-title {
+        color: $gray-700;
+        font-weight: 400;
+    }
+}
+
+// An address to hand out, with its Copy
+.mng-copy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    margin-top: .25rem;
+
+    code {
+        padding: .25rem .5rem;
+        border-radius: .375rem;
+        background: $gray-200;
+        color: $mng-ink;
+        font-size: .875rem;
+    }
+}
+
+// One topic of a long form: what it is about beside its card on a wide screen, above it on a narrow one
+.mng-form-section {
+    margin-bottom: 1.75rem;
+
+    > .mng-card {
+        margin-bottom: 0;
+    }
+
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        gap: 0 2rem;
+        align-items: start;
+
+        > .mng-section-head {
+            margin: 1.125rem 0 0;
+
+            > div:first-child {
+                flex-basis: 100%;
+            }
+        }
+
+        > .mng-card:only-child {
+            grid-column: 2;
+        }
+    }
+}
+
+// What belongs to the whole form stands under its cards
+.mng-form-aside,
+.mng-form-section ~ .mng-savebar {
+    @include media-breakpoint-up(lg) {
+        margin-left: 17rem;
+    }
+}
+
+// Its fields, one under another
+.mng-form-card {
+    display: grid;
+    gap: 1.125rem;
+
+    > *,
+    > .mng-fields > *,
+    .mb-3 {
+        min-width: 0;
+        margin-bottom: 0 !important;
+    }
+}
+
+// A card that is one line until it is opened
+.mng-card--fold {
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+
+    &[open] {
+        padding-bottom: 1.25rem;
+    }
+
+    > .mng-form-card {
+        margin-top: .5rem;
+    }
+}
+
+// The last thing on a page: what removes the thing itself
+.mng-danger-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2rem;
+
+    > div {
+        flex: 1 1 18rem;
+    }
+
+    form {
+        margin: 0;
+    }
+}
+
+.mng .mng-danger-outline {
+    gap: .5rem;
+    border: 1px solid $gray-400;
+    background: $white;
+    color: $mng-danger;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $mng-danger;
+        background: $white;
+        color: $mng-danger;
+    }
+}

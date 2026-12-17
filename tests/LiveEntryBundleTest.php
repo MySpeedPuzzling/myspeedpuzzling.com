@@ -66,13 +66,15 @@ use Symfony\Component\Process\Process;
  *   results, live-results.md "Replacing a saved result"): 244.8 → 260.1 KB / 67.6 → 72.5 KB gzip - old → new on the
  *   confirm step, the round-level question and its dialog (official_results_replace.js, replace_results_dialog.js,
  *   live_entry_replace.js), the round's line, "Still to enter"; budget 262 KB / 73 KB gzip. 2026-12-17 (a round's day in
- *   the event's time zone): 73.0 KB gzip; budget 262 KB / 73.5 KB gzip;
+ *   the event's time zone): 73.0 KB gzip; budget 262 KB / 73.5 KB gzip. 2026-12-17 (the event day's look): 264.2 KB /
+ *   73.7 KB gzip - pairs counted on the pill, one question per Save, the planned puzzle as one line; budget 264.5 KB /
+ *   74 KB gzip;
  * - one file of its own: `live_entry` shares no split chunk with `app`, so the site's pages keep their script tags.
  */
 final class LiveEntryBundleTest extends TestCase
 {
-    private const int MINIFIED_BUDGET_BYTES = 262_000;
-    private const int GZIP_BUDGET_BYTES = 73_500;
+    private const int MINIFIED_BUDGET_BYTES = 264_500;
+    private const int GZIP_BUDGET_BYTES = 74_000;
     private const string ENTRYPOINTS = __DIR__ . '/../public/build/entrypoints.json';
 
     /** @var null|array{modules: list<string>, packages: list<string>, dynamicImports: list<string>, minifiedBytes: int, gzipBytes: int} */

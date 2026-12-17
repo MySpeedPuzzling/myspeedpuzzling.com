@@ -26,7 +26,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * The heartbeat's view of a personal link (`POST /api/compete/{token}/heartbeat`) - what OnlineAccess knows, reduced
  * to ids and kept in the shared cache (`cache.app`), so a phone beating every 3 s before the start and every 15 s
  * after it costs no statement:
- * - per token, for TTL_SECONDS under `online_access_light.<token>`: the participant, their competition, their current
+ * - per token, for TTL_SECONDS under `online_access_light.<hash of the token>`: the participant, their competition, their current
  *   round, their entry in it and its active device. A new link deletes the old token's key once RegenerateOnlineToken
  *   is committed (forget(), from online_link_regenerate - contract §6: this class holds the one definition of the key);
  *   a `device.ready` that hands the entry to another device deletes it too (ApiEventsController) - the old device
@@ -99,7 +99,7 @@ final readonly class OnlineAccessLight
         }
 
         // Read before the database is asked - a lookup is never newer than the generation it carries
-        $generation = $this->generation(self::GENERATION_KEY_PREFIX . $token);
+        $generation = $this->generation(self::generationKey($token));
 
         try {
             $context = OnlineAccessLightContext::fromArray($this->cache->get(self::cacheKey($token), $this->compute($token, $generation)));
@@ -134,7 +134,7 @@ final readonly class OnlineAccessLight
         }
 
         // A peek: nothing is stored on a miss
-        return $this->cache->get(self::UNKNOWN_KEY_PREFIX . $token, static function (ItemInterface $item, bool &$save): bool {
+        return $this->cache->get(self::unknownKey($token), static function (ItemInterface $item, bool &$save): bool {
             $save = false;
 
             return false;
@@ -147,8 +147,8 @@ final readonly class OnlineAccessLight
             return;
         }
 
-        $this->cache->delete(self::UNKNOWN_KEY_PREFIX . $token);
-        $this->cache->get(self::UNKNOWN_KEY_PREFIX . $token, static function (ItemInterface $item): bool {
+        $this->cache->delete(self::unknownKey($token));
+        $this->cache->get(self::unknownKey($token), static function (ItemInterface $item): bool {
             $item->expiresAfter(self::UNKNOWN_TTL_SECONDS);
 
             return true;
@@ -165,7 +165,7 @@ final readonly class OnlineAccessLight
             return;
         }
 
-        $this->newGeneration(self::GENERATION_KEY_PREFIX . $token);
+        $this->newGeneration(self::generationKey($token));
         $this->cache->delete(self::cacheKey($token));
     }
 
@@ -228,9 +228,27 @@ final readonly class OnlineAccessLight
         return is_string($generation) ? $generation : null;
     }
 
+    /**
+     * The keys of a link carry a hash of its token, never the token: the cache writes its keys to the log
+     */
     public static function cacheKey(string $token): string
     {
-        return self::CACHE_KEY_PREFIX . $token;
+        return self::CACHE_KEY_PREFIX . self::hashOf($token);
+    }
+
+    public static function generationKey(string $token): string
+    {
+        return self::GENERATION_KEY_PREFIX . self::hashOf($token);
+    }
+
+    public static function unknownKey(string $token): string
+    {
+        return self::UNKNOWN_KEY_PREFIX . self::hashOf($token);
+    }
+
+    private static function hashOf(string $token): string
+    {
+        return hash('sha256', $token);
     }
 
     /**

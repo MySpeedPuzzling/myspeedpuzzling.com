@@ -16,7 +16,7 @@
         <details class="mng-add"{{ form.vars.submitted and not form.vars.valid ? ' open' }}>
             <summary class="btn {{ next|default(false) ? 'btn-primary' : 'btn-outline-primary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition_display.form.new'|trans }}</summary>
             <div class="mng-edit-panel">
-                {{ form_start(form, {attr: {'data-display-add-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+                {{ form_start(form, {attr: {'data-display-add-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': 'competition_display.form.new'|trans})}}) }}
                     {{ form_errors(form) }}
                     <fieldset class="mb-3">
                         <legend class="form-label">{{ form.kind.vars.label|trans }}</legend>

@@ -35,36 +35,37 @@
                     <div class="mng-display-ways">
                         <a href="{{ path('edit_competition_display', {displayId: display.id}) }}" class="btn btn-outline-secondary" data-display-edit-link>{{ 'competition_display.editor.edit_design'|trans }}<span class="visually-hidden">: {{ display.name }}</span></a>
                         <button type="button" class="btn btn-outline-secondary mng-needs-script" data-copy-link-target="button" data-action="copy-link#copy" data-display-copy-link><i class="bi bi-link-45deg me-1" aria-hidden="true"></i><span>{{ 'competition_display.list.copy_link'|trans }}</span></button>
-                        {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': display.name})} %}
-                            {% block items %}
-                                <li><a href="{{ display_url }}" class="mng-menu-item" target="_blank" rel="noopener noreferrer" data-turbo="false" data-display-open-link><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>{{ 'competition_display.list.open'|trans }}</a></li>
-                                <li><a href="{{ path('competition_display_settings', {displayId: display.id, return: displays_return}) }}" class="mng-menu-item" data-display-settings-link><i class="bi bi-gear" aria-hidden="true"></i>{{ 'competition_display.list.settings'|trans }}</a></li>
-                                <li>
-                                    <form method="post" action="{{ path('duplicate_competition_display', {displayId: display.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ display_token }}">
-                                        <input type="hidden" name="return" value="{{ displays_return }}">
-                                        <button type="submit" class="mng-menu-item" data-display-duplicate><i class="bi bi-copy" aria-hidden="true"></i>{{ 'competition_display.list.duplicate'|trans }}</button>
-                                    </form>
-                                </li>
-                                <li>
-                                    <form method="post" action="{{ path('regenerate_competition_display_token', {displayId: display.id}) }}"
-                                          data-mng-confirm="{{ 'competition_toolkit.tools.new_link_question'|trans({'%name%': display.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.tools.new_link_text'|trans }}" data-mng-confirm-yes="{{ 'competition_display.list.new_link'|trans }}">
-                                        <input type="hidden" name="_token" value="{{ display_token }}">
-                                        <input type="hidden" name="return" value="{{ displays_return }}">
-                                        <button type="submit" class="mng-menu-item" data-display-regenerate><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'competition_display.list.new_link'|trans }}</button>
-                                    </form>
-                                </li>
-                                <li>
-                                    <form method="post" action="{{ path('delete_competition_display', {displayId: display.id}) }}"
-                                          data-mng-confirm="{{ 'competition_toolkit.tools.delete_question'|trans({'%name%': display.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.tools.delete_display_text'|trans }}" data-mng-confirm-yes="{{ 'competition_display.list.delete'|trans }}" data-mng-confirm-danger>
-                                        <input type="hidden" name="_token" value="{{ display_token }}">
-                                        <input type="hidden" name="return" value="{{ displays_return }}">
-                                        <button type="submit" class="mng-menu-item mng-menu-item--danger" data-display-delete><i class="bi bi-trash" aria-hidden="true"></i>{{ 'competition_display.list.delete'|trans }}</button>
-                                    </form>
-                                </li>
-                            {% endblock %}
-                        {% endembed %}
                     </div>
+                    {#- On a phone beside the name, the two buttons under them -#}
+                    {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': display.name})} %}
+                        {% block items %}
+                            <li><a href="{{ display_url }}" class="mng-menu-item" target="_blank" rel="noopener noreferrer" data-turbo="false" data-display-open-link><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>{{ 'competition_display.list.open'|trans }}</a></li>
+                            <li><a href="{{ path('competition_display_settings', {displayId: display.id, return: displays_return}) }}" class="mng-menu-item" data-display-settings-link><i class="bi bi-gear" aria-hidden="true"></i>{{ 'competition_display.list.settings'|trans }}</a></li>
+                            <li>
+                                <form method="post" action="{{ path('duplicate_competition_display', {displayId: display.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ display_token }}">
+                                    <input type="hidden" name="return" value="{{ displays_return }}">
+                                    <button type="submit" class="mng-menu-item" data-display-duplicate><i class="bi bi-copy" aria-hidden="true"></i>{{ 'competition_display.list.duplicate'|trans }}</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form method="post" action="{{ path('regenerate_competition_display_token', {displayId: display.id}) }}"
+                                      data-mng-confirm="{{ 'competition_toolkit.tools.new_link_question'|trans({'%name%': display.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.tools.new_link_text'|trans }}" data-mng-confirm-yes="{{ 'competition_display.list.new_link'|trans }}">
+                                    <input type="hidden" name="_token" value="{{ display_token }}">
+                                    <input type="hidden" name="return" value="{{ displays_return }}">
+                                    <button type="submit" class="mng-menu-item" data-display-regenerate><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'competition_display.list.new_link'|trans }}</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form method="post" action="{{ path('delete_competition_display', {displayId: display.id}) }}"
+                                      data-mng-confirm="{{ 'competition_toolkit.tools.delete_question'|trans({'%name%': display.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.tools.delete_display_text'|trans }}" data-mng-confirm-yes="{{ 'competition_display.list.delete'|trans }}" data-mng-confirm-danger>
+                                    <input type="hidden" name="_token" value="{{ display_token }}">
+                                    <input type="hidden" name="return" value="{{ displays_return }}">
+                                    <button type="submit" class="mng-menu-item mng-menu-item--danger" data-display-delete><i class="bi bi-trash" aria-hidden="true"></i>{{ 'competition_display.list.delete'|trans }}</button>
+                                </form>
+                            </li>
+                        {% endblock %}
+                    {% endembed %}
                     <input class="form-control mng-display-link" type="url" value="{{ display_url }}" readonly hidden data-copy-link-target="field" aria-label="{{ 'competition_display.list.link'|trans }}">
                 </div>
             </li>

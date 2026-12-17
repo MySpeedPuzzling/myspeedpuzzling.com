@@ -48,7 +48,8 @@ final class CompetitionDisplaysPagesTest extends WebTestCase
         self::assertCount(1, $card->filter('[data-displays-empty]'));
         self::assertCount(1, $card->filter('form[data-display-add-form]'));
         self::assertSame('/en/manage-displays/' . self::EVENT . '/add?return=' . self::HUB, $card->filter('form[data-display-add-form]')->attr('action'));
-        self::assertSame(self::LIST, $card->filter('[data-displays-page-link]')->attr('href'));
+        // Nothing to list there yet: no way to the list
+        self::assertCount(0, $card->filter('[data-displays-page-link]'));
     }
 
     public function testAnAdminAddsADisplayFromTheHub(): void

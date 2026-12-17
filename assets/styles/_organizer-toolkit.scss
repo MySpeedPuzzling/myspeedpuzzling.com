@@ -302,10 +302,21 @@
 
     @include media-breakpoint-down(md) {
         flex: 1 0 100%;
+        order: 2;
+    }
+}
 
-        > .mng-menu {
-            margin-left: auto;
-        }
+// The ⋯ beside the name on a phone
+.mng-display-line > .mng-menu {
+    @include media-breakpoint-down(md) {
+        align-self: flex-start;
+        order: 1;
+    }
+}
+
+.mng-display-words {
+    @include media-breakpoint-down(md) {
+        flex-basis: 0;
     }
 }
 
@@ -605,4 +616,115 @@
 
 .mng .mng-short-number {
     max-width: 8rem;
+}
+
+// ---- The live control (display_control.html.twig, the Round Stopwatch's spotlight card) ------------------------------
+
+.display-control-round {
+    min-width: min(100%, 16rem);
+
+    > .form-label {
+        margin-bottom: .25rem;
+        color: $mng-muted;
+        font-size: .875rem;
+    }
+}
+
+// What is on the screens now: what it is small, what is shown large, "Take off" beside it
+.display-control-line {
+    display: flex;
+    gap: .5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+    padding: .625rem 1rem;
+
+    + .display-control-line {
+        border-top: 1px solid $mng-line;
+    }
+
+    > div {
+        min-width: 0;
+    }
+
+    > .btn {
+        flex: none;
+    }
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+}
+
+.display-control-line--card {
+    margin: -.25rem 0 .75rem;
+    padding: 0 0 .75rem;
+    border-bottom: 1px solid $mng-line;
+}
+
+.display-control-what {
+    display: block;
+    color: $mng-muted;
+    font-size: .8125rem;
+}
+
+.display-control-shown {
+    display: block;
+    color: $mng-ink;
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    &.text-muted {
+        font-weight: 400;
+    }
+}
+
+// A field with its button: side by side, the button under it only when there is no room
+.display-control-type {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    > .form-control,
+    > .form-select {
+        flex: 1 1 14rem;
+        min-width: 0;
+    }
+}
+
+// A chip of a person: 44 px on every screen (a hall phone and a tablet alike), the table beside the name
+.display-chip {
+    min-height: 2.75rem;
+    max-width: 100%;
+    font-size: .9375rem;
+    text-align: left;
+
+    @include media-breakpoint-up(md) {
+        min-height: 2.75rem;
+    }
+
+    > span:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.display-chip-table {
+    flex: none;
+    color: $mng-muted;
+    font-size: .8125rem;
+
+    [aria-pressed='true'] > & {
+        color: rgba($white, .8);
+    }
+}
+
+.mng-chips > .display-chip:not(:has(.display-chip-table)) {
+    // A recent message: as long as it is
+    white-space: normal;
+}
+
+.display-control {
+    max-width: 52rem;
 }

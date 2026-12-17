@@ -193,6 +193,10 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   by `store_key` - the iOS app links only Apple's, Android only Google's); the web part says its refund terms cover
   Stripe payments only; "Who We Are" adds that Apple's standard EULA applies to the iOS app together with the Terms.
   There is no EU 14-day withdrawal clause in V1 or V2 (nothing to reconcile - adding one is Jan's call).
+  **The online venue (branch `venue-privacy`, 2026-12-17, waits for Jan):** section 22 (and 13, 15, 16, 19,
+  `data_deletion.content`) says live video runs through Cloudflare RealtimeKit (not recorded), photos and time-lapses
+  of online rounds are stored at Cloudflare R2, who can see the puzzle camera, the lounge and the retention table -
+  only in the V2 keys (the texts in force have no online section).
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.

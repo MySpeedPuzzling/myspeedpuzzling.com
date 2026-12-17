@@ -226,6 +226,13 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   **before** the provider gets them.
 - Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
 - Chat and reports live in our database, not at the provider.
+- **Texts written** (branch `venue-privacy`, waits for Jan's approval and for the infrastructure): privacy policy
+  `content_v2` sections 13, 15, 16, 19 and 22 (time-lapse, result photo on the profile, live video through Cloudflare with
+  call statistics, who sees the camera, lounge, retention table, legal bases), `data_deletion.content`, the compete page's
+  consent card (`compete.page.consent_*`, Czech in "ty") and the get-ready note `compete.checklist.camera_seen`. Markup
+  without logic, switched by template variables the building branches pass: `timelapse_offered` (the time-lapse's own
+  unticked box `#compete-timelapse-consent`, `data-compete-timelapse-consent-box` - venue-timelapse reads and records it)
+  and `result_to_profile` (`consent_result_photo`, `compete.checklist.result_photo` - venue-round).
 
 ## 8. Results and links
 

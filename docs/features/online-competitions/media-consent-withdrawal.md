@@ -27,7 +27,13 @@ Jan (or Claude on his request) runs it through the internal API.
    row) gets them later.
 
 Kept: the online entry, its timing events (device, readiness, finish taps - no images), the review's decision and the
-official result. Only the photos and the finish bursts go. Live video was never stored (LiveKit relays it).
+official result. Only the photos and the finish bursts go. Live video was never stored (LiveKit relays it; RealtimeKit after the venue's
+video change, also without recording).
+
+**Time-lapses (venue, not built yet):** they rest on their own consent (privacy policy section 22), and the policy says a
+withdrawal by e-mail deletes the time-lapse pictures and video. The venue-timelapse branch must make this tool cover the
+new media kinds - and decide whether withdrawing only the time-lapse consent keeps the evidence photos (today a
+withdrawal blocks every media object of the entry).
 
 ## Scope and finding the entry
 

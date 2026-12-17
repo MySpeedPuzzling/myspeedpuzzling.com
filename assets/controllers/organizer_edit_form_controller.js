@@ -21,6 +21,8 @@ const MAX_NAMES = 4;
  *   with nothing else unsaved nobody is asked
  * - `restored` (organizer-edit-form:restored) is told after Cancel and Undo have put fields back, which fires no `change`
  * - fields inside [data-organizer-edit-form-ignore] are no change (a tick that only selects rows for a button)
+ * - a button elsewhere on the page that acts on what is saved wears `data-organizer-waits-for="<form id>"`: disabled while
+ *   something is unsaved; [data-organizer-waits-hint="<form id>"] beside it says why
  * - leaving with something unsaved asks first (LeaveGuard)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
@@ -203,6 +205,14 @@ export default class extends Controller {
         if (this.hasNamesTarget) {
             const names = [...new Set([...changes, ...this.refusedPanels.map(refused => ({ panel: refused }))].map(change => this.nameOf(change)).filter(name => name !== ''))];
             this.namesTarget.textContent = names.length > 0 ? `: ${names.slice(0, MAX_NAMES).join(', ')}${names.length > MAX_NAMES ? ` +${names.length - MAX_NAMES}` : ''}` : '';
+        }
+
+        // Never `element.id`: a field named "id" would answer for it
+        const id = this.element.getAttribute('id');
+
+        if (id) {
+            document.querySelectorAll(`[data-organizer-waits-for="${id}"]`).forEach(button => { button.disabled = this.isUnsaved(); });
+            document.querySelectorAll(`[data-organizer-waits-hint="${id}"]`).forEach(hint => { hint.hidden = !this.isUnsaved(); });
         }
 
         // The message of the last save stands above the bar, not on it (.mng-toast)

@@ -6714,7 +6714,7 @@ name_tags:
     title: "Name tags"
     back: "Back to the participants"
     round: "Round"
-    all_rounds: "Everybody - table of their first round"
+    all_rounds: "Everybody"
     sort: "Order"
     sort_name: "By name"
     sort_table: "By table"

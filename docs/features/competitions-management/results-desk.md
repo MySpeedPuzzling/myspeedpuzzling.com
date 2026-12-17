@@ -151,6 +151,11 @@ to), so a mark another organiser changed meanwhile surfaces as a conflict.
   country" is Top N, then the country helper). The dialog shows the diff: "Will mark 12, unmark 3 - 50 qualified
   afterwards", with the names behind each number.
 
+### A puzzle nobody chose
+
+Where a round leaves a choice (more puzzles than each entrant solves), a time or pieces without a puzzle says "No puzzle
+chosen" in its row, "1 without a puzzle" in the counts, and the publish question names the entries. It never blocks publishing.
+
 ### Publish / unpublish
 
 `official_results_publish` / `unpublish` behind a question that names the round and who has no result yet ("1 of 12 pairs has

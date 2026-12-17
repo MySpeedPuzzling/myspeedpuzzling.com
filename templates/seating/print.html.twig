@@ -38,6 +38,12 @@
             body { padding: 16px; }
             .names { columns: 1; }
         }
+        @media screen and (max-width: 480px) {
+            h1 { font-size: 22px; overflow-wrap: break-word; }
+            th, td { padding: 6px 4px; }
+            .table-number { width: 56px; padding-right: 10px; font-size: 22px; }
+            .country { width: 44px; white-space: normal; }
+        }
 
         @media print {
             body { padding: 0; }

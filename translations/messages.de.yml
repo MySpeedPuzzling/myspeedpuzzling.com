@@ -6161,7 +6161,7 @@ name_tags:
   title: "Namensschilder"
   back: "Zurück zu den Teilnehmern"
   round: "Runde"
-  all_rounds: "Alle – Tisch ihrer ersten Runde"
+  all_rounds: "Alle"
   sort: "Reihenfolge"
   sort_name: "Nach Name"
   sort_table: "Nach Tisch"

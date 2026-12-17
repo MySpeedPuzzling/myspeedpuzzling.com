@@ -6218,7 +6218,7 @@ name_tags:
   title: "Badges nominatifs"
   back: "Retour aux participants"
   round: "Manche"
-  all_rounds: "Tout le monde - table de sa première manche"
+  all_rounds: "Tout le monde"
   sort: "Ordre"
   sort_name: "Par nom"
   sort_table: "Par table"

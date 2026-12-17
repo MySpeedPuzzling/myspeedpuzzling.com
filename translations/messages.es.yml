@@ -6162,7 +6162,7 @@ name_tags:
   title: "Acreditaciones"
   back: "Volver a los participantes"
   round: "Ronda"
-  all_rounds: "Todos: mesa de su primera ronda"
+  all_rounds: "Todos"
   sort: "Orden"
   sort_name: "Por nombre"
   sort_table: "Por mesa"

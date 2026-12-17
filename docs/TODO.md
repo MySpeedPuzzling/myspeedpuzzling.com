@@ -22,6 +22,18 @@ that would otherwise be forgotten. Newest section on top.
   of people; a pair belongs to a round, so it needs the round of the day and what one absent partner means for the result
 - [ ] Name tags "only those without one yet": the site does not know whose tag was printed (a date on the participant)
 - [ ] "Start in 10 s" is coral on the stopwatch page and green in the online rounds' control room - one look, with the toolkit pages
+- [ ] Secret puzzles "10 minutes after the start" count from the planned start, not from the stopwatch: with a late start the names
+  come out before the pairs begin. Say so where the rule is chosen, or let a late start move it
+- [ ] Results: after publishing with one time missing, the solid button goes to the next division before that one time
+- [ ] Results before the start: "Enter times" is solid, the jobs are the tables and the stopwatch
+- [ ] Stop the stopwatch: its question could name the pairs without a time, as the publish question does
+- [ ] Import, "Full sync": "nothing - everything on the site is in the file" is said also when people stay only because they have
+  results
+- [ ] "Advance the qualified": the dialog's old look (filled badges with small text, 20 px ticks)
+- [ ] Enter times: a Save the server refused still says "Saved: ..." for its 8 seconds, beside "1 needs you"
+- [ ] Participants sheet: "1 without a partner" could lead to that pair; its search's placeholder is cut at 320 px
+- [ ] Small: check-in's "Not here yet" tick (16 px, its label 44 px) and division chips (36 px); "Table 21" beside a puzzle name of
+  three lines; "Prüfen und veröffentlichen" on two lines in the Results list at 1280
 
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it

@@ -6227,7 +6227,7 @@ name_tags:
   title: "Jmenovky"
   back: "Zpět na účastníky"
   round: "Kolo"
-  all_rounds: "Všichni - stůl jejich prvního kola"
+  all_rounds: "Všichni"
   sort: "Řazení"
   sort_name: "Podle jména"
   sort_table: "Podle stolu"

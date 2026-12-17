@@ -6151,7 +6151,7 @@ name_tags:
   title: "ネームタグ"
   back: "参加者に戻る"
   round: "ラウンド"
-  all_rounds: "全員 - 最初のラウンドのテーブル"
+  all_rounds: "全員"
   sort: "並び順"
   sort_name: "名前順"
   sort_table: "テーブル順"

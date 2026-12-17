@@ -54,4 +54,17 @@ final class SeriesManageFrameTest extends WebTestCase
         $browser->request('GET', '/en/manage-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT);
         self::assertResponseStatusCodeSame(403);
     }
+
+    public function testADraftDateIsMarkedAndPublishedFromTheList(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/manage-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '[data-edition-draft]');
+        self::assertCount(1, $crawler->filter('form[action="/en/publish-event/' . OrganizationFixture::EDITION_LANTERN_DRAFT . '"]'));
+        self::assertCount(0, $crawler->filter('form[action="/en/publish-event/' . OrganizationFixture::EDITION_LANTERN_1 . '"]'));
+    }
 }

@@ -12,10 +12,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class MoveEditionFormData
 {
     public function __construct(
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'organizer_form.series_required')]
         public null|string $seriesId = null,
         // Only needed when the edition's address is taken in the target series - normalised like the "URL" field
-        #[Assert\Length(max: 255)]
+        #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
         public null|string $slug = null,
     ) {
     }

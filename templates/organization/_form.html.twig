@@ -1,8 +1,8 @@
 {#
     The fields of the add/edit organization forms in cards by topic (docs/features/organizations/README.md "Forms").
-    The edit form has the "URL" field (form.slug) with the address it completes above it and the save bar; the add form
-    the secondary "Save as draft" submit (form.saveDraft). Full-page form: success redirects, a refused submit answers 422.
-    Variables: form, kept_photos, current_logo (null|string), slug_prefix (null|string), submit_label, landing
+    The edit form has "Address and short name" (form.slug with the address it completes above it), the people of the team
+    above their field and the save bar; the add form the secondary "Save as draft" submit (form.saveDraft) and Cancel. Full-page form: success redirects, a refused submit answers 422.
+    Variables: form, kept_photos, current_logo (null|string), slug_prefix (null|string), submit_label, landing, team (edit)
 #}
 {% set is_new = form.saveDraft is defined %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
@@ -13,7 +13,7 @@
         <div class="mng-card mng-form-card" id="org-basics">
             <div class="required">{{ form_row(form.name) }}</div>
             <div class="mng-fields">
-                {{ form_row(form.shortName) }}
+                {% if is_new %}{{ form_row(form.shortName) }}{% endif %}
                 {{ form_row(form.kind) }}
             </div>
             {{ form_row(form.about) }}
@@ -46,6 +46,14 @@
     <section class="mng-form-section">
         {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'organization_page.form.team_help'|trans}, with_context: false) }}
         <div class="mng-card mng-form-card" id="org-team">
+            {% if team|default([]) is not empty %}
+                <div data-org-team>
+                    <span class="form-label d-block">{{ 'organization_page.form.team_now'|trans }}</span>
+                    <ul class="mng-people">
+                        {% for member in team %}<li data-org-team-member="{{ member.code }}">{{ member.name }} <span class="mng-people-code">#{{ member.code|upper }}</span>{% if member.creator %} <span class="mng-pill" data-org-creator>{{ 'organization_page.form.creator'|trans }}</span>{% endif %}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
             <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                 {{ form_row(form.maintainers, {help: 'organization_page.form.team_note'}) }}
             </div>
@@ -55,18 +63,19 @@
     {% if form.slug is defined %}
         <section class="mng-form-section">
             <details class="mng-card mng-card--fold mng-more" id="org-address"{{ landing|default == 'org-address' ? ' open' }}>
-                <summary>{{ form.slug.vars.label|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
+                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
                 <div class="mng-form-card">
                     <div>
+                        {{ form_label(form.slug) }}
                         {% if slug_prefix|default(null) is not null %}
                             {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
                             <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
                         {% endif %}
-                        {{ form_label(form.slug, null, {label_attr: {class: 'visually-hidden'}}) }}
                         {{ form_widget(form.slug) }}
                         {{ form_help(form.slug) }}
                         {{ form_errors(form.slug) }}
                     </div>
+                    {{ form_row(form.shortName) }}
                 </div>
             </details>
         </section>
@@ -76,6 +85,7 @@
         <div class="mng-form-end mng-form-aside">
             <button type="submit" class="btn btn-primary">{{ submit_label|trans }}</button>
             {{ form_widget(form.saveDraft, {attr: {class: 'btn btn-outline-secondary'}}) }}
+            <a href="{{ safe_return_url(app.request.query.get('return'), path('organized_events')) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
         </div>
     {% else %}
         {{ include('organizer/_save_bar.html.twig', {label: submit_label|trans}, with_context: false) }}

@@ -1128,7 +1128,7 @@ competition_referees:
     help: "Busca por nombre o #código: necesitan una cuenta de MySpeedPuzzling."
     submit: "Añadir como árbitros"
   outcome:
-    added: "Se añadió %count% árbitro.|Se añadieron %count% árbitros."
+    added: "Se añadió %count% árbitro. Envíale el enlace de abajo.|Se añadieron %count% árbitros. Envíales el enlace de abajo."
     already_referee: "Ya es árbitro: no cambió nada.|%count% jugadores ya son árbitros: no cambió nada."
     organiser: "Organiza este evento y de todos modos puede introducir resultados: no se añadió como árbitro.|%count% jugadores organizan este evento y de todos modos pueden introducir resultados: no se añadieron como árbitros."
     unknown_player: "Este jugador ya no existe.|%count% jugadores ya no existen."
@@ -5018,12 +5018,12 @@ fair_use_policy:
   "add_event": "Añadir evento"
   "edit": "Editar"
   "draft_info": "Este evento es un borrador: solo tú y tu equipo pueden verlo."
-  "draft_publish_admin_checks": "Cuando esté listo, publícalo: un administrador lo revisará antes de que sea público, normalmente en un día."
+  "draft_publish_admin_checks": "Cuando esté listo, publícalo: quien tenga el enlace podrá abrirlo y aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día."
   "draft_publish_public_at_once": "Cuando esté listo, publícalo: será público en cuanto lo publiques."
   "draft_publish_edition": "Cuando esté listo, publícalo."
   "rejected_info": "Este evento no fue aprobado."
   "save_changes": "Guardar cambios"
-  "manage_rounds": "Gestionar rondas"
+  "manage_rounds": "Rondas"
   "manage_editions": "Gestionar ediciones"
   "manage_puzzles": "Gestionar puzzles"
   "back_to_edit": "Volver al evento"
@@ -5072,7 +5072,7 @@ fair_use_policy:
       "invalid_local_time": "Esta hora se salta o se repite cuando cambia la hora en esta zona horaria: elige otra, por favor."
       "reveal_delay_minutes": "Revelación automática de los puzzles secretos (minutos después del inicio)"
       "reveal_delay_minutes_help": "Los puzzles secretos con revelación automática se revelan estos minutos después de que empiece la ronda: 0 significa justo al empezar, %max% como máximo. Pon como inicio el inicio real de la ronda. Un puzzle también puede tener su propia hora de revelación en la página de puzzles de la ronda."
-      "stopwatch_reveal_delay_minutes": "Revelación al iniciar el cronómetro: minutos después del inicio (opcional)"
+      "stopwatch_reveal_delay_minutes": "Revelación al iniciar el cronómetro: minutos después del inicio"
       "stopwatch_reveal_delay_minutes_help": "Solo para puzzles secretos que se revelan «al iniciar el cronómetro de la ronda»: se revelan estos minutos después de que inicies el cronómetro con «Revelar los puzzles» marcado; 0 (por defecto) significa justo al inicio, %max% como máximo. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos hasta el siguiente inicio con la marca (o «Revelar ahora»). Un cambio cuenta desde el siguiente inicio."
   "puzzle":
     "name": "Nombre"
@@ -5082,17 +5082,17 @@ fair_use_policy:
     "name": "Nombre del evento"
     "shortcut": "Abreviatura"
     "shortcut_help": "Se muestra como abreviatura, p.ej. WJPC para World Jigsaw Puzzle Championship"
-    "slug": "URL"
+    "slug": "Dirección de la página"
     "slug_help": "Letras minúsculas, números y guiones; todo lo demás se convierte. Los enlaces a la dirección anterior dejarán de funcionar, así que cámbiala solo si de verdad lo necesitas."
-    "slug_taken": "Esta URL ya está en uso. Por favor, elige otra."
+    "slug_taken": "Esta dirección ya está en uso. Por favor, elige otra."
     "slug_invalid": "Usa letras minúsculas, números y guiones, p.ej. «puzzle-cup-2026»."
-    "slug_required": "La URL no puede estar vacía."
+    "slug_required": "La dirección no puede estar vacía."
     "description": "Descripción"
     "link": "URL del sitio web"
     "registration_link": "URL de registro"
     "results_link": "URL de resultados"
     "location": "Ubicación"
-    "location_series_help": "Opcional para una serie: cada edición tiene su propia ubicación. Rellénala solo si siempre se celebra en el mismo lugar."
+    "location_series_help": "Opcional para una serie: cada fecha tiene su propia ubicación. Rellénala solo si siempre se celebra en el mismo lugar."
     "country": "País"
     "country_placeholder": "Seleccionar país..."
     "date_from": "Fecha de inicio"
@@ -5106,12 +5106,12 @@ fair_use_policy:
     "event_type_offline": "Evento presencial"
     "event_type_online": "Evento en línea"
     "is_recurring": "Esta es una serie de eventos recurrente"
-    "is_recurring_help": "Marca esto si el evento se repite con regularidad: cada semana, cada mes o cada año, también si cambia de sede. Cada fecha es una edición con su propia ubicación, fechas, rondas, participantes y resultados."
+    "is_recurring_help": "Marca esto si el evento se repite con regularidad: cada semana, cada mes o cada año, también si cambia de sede. Cada fecha tiene su propia ubicación, rondas, participantes y resultados."
     "logo": "Logo"
     "logo_current": "Logo actual"
     "logo_keep_help": "Déjalo vacío para conservar el logo actual."
     "logo_replaces_current": "Tu nuevo logo sigue aquí, no hace falta elegirlo de nuevo. Sustituirá al logo actual al guardar."
-    "maintainers": "Administradores"
+    "maintainers": "Equipo"
     "maintainers_help": "Empieza a escribir un nombre de jugador para buscar. Los usuarios seleccionados podrán gestionar este evento."
   round_puzzles:
     unboxed:
@@ -5306,10 +5306,6 @@ fair_use_policy:
     "deleted": "El evento ha sido eliminado."
   "delete":
     "button": "Eliminar evento"
-    "confirm_button": "Eliminar permanentemente"
-    "modal_body": "¿Estás seguro de que quieres eliminar \"%name%\"? Esta acción no se puede deshacer."
-    "modal_cancel": "Cancelar"
-    "modal_title": "Eliminar evento"
   "convert_to_series":
   "participants":
     "import_title": "Importar participantes"
@@ -5743,7 +5739,7 @@ page_sections:
   delete: "Eliminar"
   reorder_failed: "No se pudo guardar el nuevo orden. Recarga la página e inténtalo de nuevo."
   inherited_title: "De la serie"
-  inherited_info: "Las secciones propias de la serie aparecen en la página de esta edición después de las secciones de arriba. Se modifican en la página de la serie."
+  inherited_info: "Las secciones propias de la serie aparecen en la página de esta fecha después de las secciones de arriba. Se modifican en la página de la serie."
   manage_on_series: "Contenido de la página de la serie"
   type:
     rich_text: "Texto"
@@ -6752,10 +6748,6 @@ official_results:
   "manage": "Gestionar serie"
   "delete":
     "button": "Eliminar serie"
-    "confirm_button": "Eliminar permanentemente"
-    "modal_body": "¿Estás seguro de que quieres eliminar \"%name%\" y TODAS sus ediciones? Esta acción no se puede deshacer."
-    "modal_cancel": "Cancelar"
-    "modal_title": "Eliminar serie"
   "flash":
     "deleted": "La serie ha sido eliminada."
     "has_leagues": "La serie todavía tiene una liga: muévela antes a otro lugar o elimínala."
@@ -6774,7 +6766,7 @@ official_results:
     "link_help": "Se muestra como el botón «Info» en la página de la edición."
   "delete":
   "flash":
-    "deleted": "La edición ha sido eliminada."
+    "deleted": "La fecha se ha eliminado."
 
 # Referral Program
 "referral":
@@ -10000,14 +9992,14 @@ participants_sheet_people:
     "empty": "Todavía no organizas ningún evento."
     "reason": "Motivo: %reason%"
     "next": "Próxima: %date%"
-    "editions": "%count% edición|%count% ediciones"
+    "editions": "%count% fecha|%count% fechas"
     "last": "Última: %date%"
     "no_dates": "Aún sin fechas"
     "online": "En línea"
     "actions": "Acciones para %name%"
   "type":
     "event": "Evento"
-    "edition": "Edición"
+    "edition": "Fecha de una serie"
     "series": "Serie"
   "badge":
     draft: "Borrador"
@@ -10020,22 +10012,14 @@ participants_sheet_people:
   "menu":
     "open": "Gestionar %name%"
     "waiting_suffix": "pendiente de aprobación"
-    "rounds": "Rondas y puzzles"
-    "participants": "Participantes"
-    "results": "Resultados"
     "page_content": "Contenido de la página"
-    "delete": "Eliminar"
     "manage_series": "Gestionar serie"
-    "add_edition": "Añadir edición"
-    "delete_series": "Eliminar serie"
     "approve_event": "Aprobar evento"
     "reject_event": "Rechazar evento…"
     "approve_series": "Aprobar serie"
     "reject_series": "Rechazar serie…"
     "reject_reason": "Motivo para el organizador"
     "reject_submit": "Rechazar"
-    "delete_confirm": "¿Eliminar «%name%»? Esta acción no se puede deshacer."
-    "cancel": "Cancelar"
     "close": "Cerrar"
     "loading": "Cargando…"
     "back": "Volver a %title%"
@@ -10412,13 +10396,11 @@ organizer_tools:
         series_count: "%count% serie|%count% series"
         event_count: "%count% evento único|%count% eventos únicos"
         rest: "Sin organización"
-        past: "{1}1 evento pasado|]1,Inf[%count% eventos pasados"
+        past: "{0,1}1 evento pasado|]1,Inf[%count% eventos pasados"
         nothing_under: "Todavía no hay nada aquí."
     menu:
         publish: "Publicar"
         publish_series: "Publicar serie"
-        unpublish: "Despublicar…"
-        unpublish_confirm: "¿Despublicar «%name%»? Vuelve a ser un borrador: solo tú y tu equipo podrán verlo hasta que lo publiques de nuevo."
         unpublish_submit: "Despublicar"
         cannot_unpublish: "No puede volver a ser un borrador: %reasons%."
         add_event: "Añadir evento"
@@ -10428,7 +10410,7 @@ organizer_tools:
         to_organization: "Convertir en organización"
         move_edition: "Mover a otra serie"
         move_event: "Mover a una serie"
-        move_round: "Mover a otro evento o edición"
+        move_round: "Mover a otro evento"
     form:
         organization: "Organización"
         organization_help: "Quién lo organiza. Puedes elegir las organizaciones de cuyo equipo formas parte."
@@ -10444,7 +10426,7 @@ organizer_tools:
         event_types_help: "Opcional. Marca todo lo que ocurre allí, p.ej. una competición con intercambio de puzzles."
         event_types_edition_help: "Están marcados los tipos de la serie: cámbialos solo si esta fecha es distinta."
         schedule: "Cuándo se celebra"
-        schedule_help: "Para una serie, p.ej. «El cuarto viernes del mes, 20:00»: cada fecha sigue siendo una edición propia."
+        schedule_help: "Para una serie, p.ej. «El cuarto viernes del mes, 20:00»: se lee en la página de la serie."
     flash:
         saved_as_draft: "Guardado como borrador: solo tú y tu equipo pueden verlo. Publícalo cuando esté listo."
         created_published: "Añadido: ya lo puede ver todo el mundo."
@@ -10473,10 +10455,10 @@ organizer_tools:
         dates_placeholder: "2026-10-05, 2026-10-12"
         dates_typing: "Sin el calendario, escribe las fechas así: 2026-10-05, 2026-10-12."
         name_pattern: "Nombre"
-        name_pattern_help: "{date} se convierte en la fecha, p.ej. «Puzzle Night 5 de octubre de 2026». Puedes cambiar el nombre de cada edición más tarde."
+        name_pattern_help: "{date} se convierte en la fecha, p.ej. «Puzzle Night 5 de octubre de 2026». Puedes cambiar cada nombre más tarde."
         show: "Mostrar las fechas"
         preview_title: "%count% fecha|%count% fechas"
-        taken: "ya tiene una edición"
+        taken: "ya es una fecha de esta serie"
 organization_page:
     meta:
         title: "%name%: eventos de puzzles"
@@ -10517,7 +10499,7 @@ organization_page:
     series_by: "de %name%"
     form:
         add_title: "Añadir organización"
-        add_info: "Una organización es quien organiza los eventos: una asociación, un club, una tienda o una sede. Sus series y eventos aparecen en su página. Un administrador la aprueba antes de que todo el mundo pueda verla."
+        add_info: "Una organización es quien organiza los eventos: una asociación, un club, una tienda o una sede. Sus series y eventos aparecen en su página. Quien tenga el enlace puede abrir la página enseguida; aparecerá en nuestras listas cuando un administrador la apruebe."
         edit_title: "Editar organización"
         name: "Nombre"
         short_name: "Nombre corto"
@@ -10545,8 +10527,9 @@ organization_page:
         online_title: "En la web"
         team_now: "El equipo ahora"
         delete_text: "No tiene series ni eventos, así que no se elimina nada más. No se puede deshacer."
+        delete_when_empty: "Esta organización se podrá eliminar cuando no haya nada en ella."
     flash:
-        submitted: "Organización añadida: todo el mundo podrá verla cuando un administrador la apruebe."
+        submitted: "Organización añadida: quien tenga el enlace ya puede abrirla. Aparecerá en nuestras listas cuando un administrador la apruebe."
         saved_as_draft: "Guardado como borrador: solo tú y tu equipo pueden verlo."
         saved: "Cambios guardados."
 restructure:
@@ -10557,19 +10540,19 @@ restructure:
         title: "Mover a otra serie"
         intro: "Mueve %edition% de %series% a otra serie que gestionas."
         fact_stays: "Sus rondas, participantes, resultados y tiempos de resolución se mueven con ella."
-        fact_place: "Su ubicación sigue a la de la nueva serie, salvo que la hayas cambiado para esta edición."
+        fact_place: "Su ubicación sigue a la de la nueva serie, salvo que la hayas cambiado para esta fecha."
         fact_address: "Su dirección anterior sigue funcionando: lleva a la nueva."
         series: "Serie"
         series_placeholder: "Elige una serie"
         slug: "Nueva dirección (solo si se pide)"
-        slug_help: "Solo hace falta cuando la nueva serie ya tiene una edición con la dirección de esta edición."
-        slug_taken: "La nueva serie ya tiene una edición con esta dirección: escribe otra."
-        same_series: "La edición ya está en esta serie."
+        slug_help: "Solo hace falta cuando la nueva serie ya tiene una fecha con la misma dirección."
+        slug_taken: "La nueva serie ya tiene una fecha con esta dirección: escribe otra."
+        same_series: "Ya es una fecha de esta serie."
         draft_target: "Esta serie todavía no es pública, y ya se han unido personas a este evento o hay resultados vinculados a él: perderían su página. Publica antes la serie."
-        submit: "Mover la edición"
-        no_choices: "No hay ninguna otra serie que gestiones. Crea una primero y luego mueve la edición."
+        submit: "Mover esta fecha"
+        no_choices: "No hay ninguna otra serie que gestiones. Crea una primero y luego mueve esta fecha."
         flash:
-            moved: "La edición se ha movido. Su dirección anterior lleva aquí."
+            moved: "La fecha se ha movido. Su dirección anterior lleva aquí."
     move_event:
         title: "Mover a una serie"
         intro: "Convierte %edition% en una de las fechas de una serie que gestionas."
@@ -10592,19 +10575,19 @@ restructure:
         flash:
             moved: "{1}1 evento ya es una fecha de esta serie.|[0,Inf[%count% eventos ya son fechas de esta serie."
     move_round:
-        title: "Mover a otro evento o edición"
+        title: "Mover a otro evento"
         fact_moves: "Sus puzzles, sus ajustes de revelación y su distribución de mesas se mueven con ella."
         fact_times: "Todos los tiempos de resolución de la ronda se mueven con ella y siguen en la ronda."
         fact_refused: "Una ronda con participantes inscritos todavía no se puede mover."
-        competition: "Evento o edición"
-        competition_placeholder: "Elige un evento o una edición"
+        competition: "Evento"
+        competition_placeholder: "Elige un evento"
         submit: "Mover la ronda"
-        no_choices: "No hay ningún otro evento o edición que gestiones. Crea uno primero y luego mueve la ronda."
+        no_choices: "No hay ningún otro evento que gestiones. Crea uno primero y luego mueve la ronda."
         refused:
             same_competition: "La ronda ya está en este evento."
             has_entries: "Hay participantes inscritos en esta ronda: todavía no se puede mover con ellos."
             stopwatch_running: "El cronómetro de la ronda está en marcha: deténlo primero."
-            draft_target_with_results: "Ese evento o edición es un borrador y esta ronda tiene resultados: un borrador nunca contiene resultados. Publícalo antes."
+            draft_target_with_results: "Ese evento es un borrador y esta ronda tiene resultados: un borrador nunca contiene resultados. Publícalo antes."
             category: "Un puzzle de esta ronda ya está en la ronda «%round%» de la misma categoría de allí: un puzzle solo puede estar en una ronda por categoría de un evento."
             category_generic: "Un puzzle de esta ronda ya está en una ronda de la misma categoría de allí: un puzzle solo puede estar en una ronda por categoría de un evento."
             moved_meanwhile: "La ronda se ha movido entretanto: recarga la página."
@@ -10616,7 +10599,7 @@ restructure:
         fact_copied: "Su logo, descripción, sitio web, país y equipo se copian a la organización."
         fact_followers: "Quienes siguen la serie seguirán a la organización a partir de ahora."
         fact_address: "Si la serie recibe una dirección nueva, la anterior lleva a la página de la organización."
-        fact_approval: "Un administrador aprueba la organización antes de que se muestre a todo el mundo."
+        fact_approval: "La organización aparecerá en nuestras listas cuando un administrador la apruebe. Hasta entonces ya puede abrirla quien tenga el enlace."
         fact_approved: "Eres administrador: la organización se aprueba al instante."
         organization_legend: "La organización"
         series_legend: "La serie a partir de ahora"
@@ -10643,7 +10626,7 @@ restructure:
         submit: "Crear la organización"
         flash:
             created: "La organización se ha creado. Su serie forma parte de ella."
-            created_waiting: "La organización se ha creado. Todo el mundo podrá verla cuando un administrador la apruebe."
+            created_waiting: "La organización se ha creado: quien tenga el enlace ya puede abrirla. Aparecerá en nuestras listas cuando un administrador la apruebe."
     what_happens: "Qué pasa"
     cannot_move: "Esta ronda todavía no se puede mover"
     nowhere: "Todavía no hay adónde moverlo"
@@ -10680,7 +10663,6 @@ series_pages:
 series_readers:
     used_at:
         more: "y %count% más|y %count% más"
-    series_delete_note: "Los resultados registrados en esta serie o en sus ediciones se quedan en los perfiles de los puzzleros, pero sin el evento."
 
 pieces_filter:
     label: "Piezas"
@@ -11429,9 +11411,9 @@ online_rounds:
         in_use:
             round_category: "El cronometraje en línea está activado en %rounds%: solo funciona en rondas individuales, así que la ronda sigue siendo individual."
             event_in_person: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que el evento sigue siendo en línea."
-            series_in_person: "Hay ediciones de esta serie que usan cronometraje en línea (%rounds%): solo funciona en eventos en línea, así que la serie sigue siendo en línea."
+            series_in_person: "Hay fechas de esta serie que usan cronometraje en línea (%rounds%): solo funciona en eventos en línea, así que la serie sigue siendo en línea."
             round_move: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que la ronda solo se puede mover a un evento en línea."
-            edition_move: "El cronometraje en línea está activado en %rounds% de esta edición: solo funciona en eventos en línea, así que la edición solo se puede mover a una serie en línea."
+            edition_move: "El cronometraje en línea está activado en %rounds% de esta fecha: solo funciona en eventos en línea, así que la fecha solo se puede mover a una serie en línea."
         flash:
             enabled: "{0}El cronometraje en línea está activado en %round%.|{1}El cronometraje en línea está activado en %round%. 1 participante ha recibido un enlace personal.|]1,Inf[El cronometraje en línea está activado en %round%. %count% participantes han recibido un enlace personal."
             saved: "Se han guardado los ajustes del cronometraje en línea de %round%."
@@ -12075,10 +12057,10 @@ player_timezone:
         dismiss: "Ocultar"
 event_duplicate:
     button: "Duplicar"
-    help: "Crea una copia como borrador: datos, rondas y contenido de la página, sin participantes, puzles ni resultados."
+    help: "Crea una copia como borrador: nadie más la ve hasta que la publiques."
     flash: "Se ha creado una copia como borrador: cambia sus fechas y el lugar y luego publícala."
-    flash_dated: "Se ha creado una copia para el %date% como borrador: revisa el lugar y los datos y luego publícala."
-    flash_dated_rounds: "Se ha creado una copia para el %date% como borrador: revisa abajo la hora de inicio de cada ronda y quién compite, después el lugar y los detalles (Editar evento), y publícala."
+    flash_dated: "Copia creada para el %date%, todavía en borrador. Revisa el lugar y los detalles y luego publícala."
+    flash_dated_rounds: "Copia creada para el %date%, todavía en borrador. Revisa cuándo empieza cada ronda y añade sus puzzles."
     title: "Duplicar evento"
     form:
         date: "Nueva fecha"
@@ -12089,18 +12071,23 @@ event_duplicate:
         submit: "Crear copia"
         cancel: "Cancelar"
     formats:
-        notice: "Formatos de puzzles restablecidos: las rondas de la copia empiezan sin puzzles, así que cada una es «Un resultado para la ronda». Añade los puzzles y luego vuelve a elegir el formato:"
+        notice: "Cómo se resuelve una ronda: elígelo de nuevo cuando la copia tenga sus puzzles:"
         round: "%round% era «%format%»"
-        flash: "Formatos de puzzles restablecidos: añade los puzzles a las rondas de la copia y luego vuelve a elegir el formato: %rounds%."
     # spws-wizard.md package D: what each round keeps; puzzle labels and own Unboxed marks go with the puzzles
     kept: "Cada ronda conserva sus ajustes: límite de tiempo, «Sin caja» para toda la ronda, nombres de mesas; y también se copian las clasificaciones, pantallas y divisiones."
     puzzle_marks:
-        notice: "Las etiquetas de los puzles y los puzles sin caja marcados uno a uno van con los puzles: vuelve a ponerlos en las páginas de puzles de las rondas de la copia:"
+        notice: "Las etiquetas de los puzzles y los puzzles sin caja marcados uno a uno:"
         round: "%round%: %marks%"
         labels: "{1}1 etiqueta de puzle|[0,Inf[%count% etiquetas de puzle"
         unboxed: "{1}1 puzle sin caja|[0,Inf[%count% puzles sin caja"
-        flash: "Las etiquetas de puzle y los puzles sin caja no se copian: vuelve a ponerlos cuando las rondas de la copia tengan sus puzles: %rounds%."
     comes_along: "Qué se copia"
+    comes_details: "Los detalles, el contenido de la página, el equipo y los ajustes de inscripción y de nombres."
+    check_again: "Revisa el enlace de inscripción, la cuota y el texto de pago: se copian tal como estaban."
+    add_again: "Lo añades de nuevo"
+    again_people: "Los participantes, los puzzles y los resultados."
+    again_rest: "Los árbitros, las fotos y el enlace a resultados en otra web."
+    flash_formats: "Después elige de nuevo cómo se resuelve."
+    flash_marks: "También hay que volver a poner las etiquetas de los puzzles y los puzzles sin caja."
 puzzle_tags:
     trait:
         large_uniform_areas: "Grandes zonas de un solo color"
@@ -17221,6 +17208,7 @@ event_wizard:
         state_done: "Hecho:"
         state_todo: "Pendiente:"
         state_tip: "Consejo:"
+        rounds_without_puzzle: "{0,1}1 ronda aún no tiene puzzle.|]1,Inf[%count% rondas aún no tienen puzzles."
 event_wizard_series:
     step:
         dates: "Fechas y rondas"
@@ -20170,7 +20158,7 @@ participant_names:
     shown_label: "Cómo se muestran los nombres"
     shown:
         full: "Nombres completos"
-        full_help: "«Ana García» en todas partes, como hasta ahora."
+        full_help: "«Ana García» en todas partes."
         after_event: "Acortar después del evento"
         after_event_help: "Nombres completos durante la preparación y el día del evento; después, «Ana G.» cuando el evento haya terminado."
         always: "Acortar siempre"
@@ -20187,6 +20175,7 @@ participant_names:
         in_your_list: "En tu lista"
         shown_as: "Se muestra como"
         told_apart: "Si dos personas fueran a tener el mismo nombre corto, se añaden más letras del apellido hasta que se distingan («Jessica Sm.» y «Jessica Sc.»)."
+        after_event: "Después del evento"
     save: "Guardar"
     saved: "Guardado. Las páginas públicas usarán el nuevo ajuste en menos de un minuto."
     where:
@@ -21748,7 +21737,7 @@ event_manage:
         add_to_league: "Incluir sus rondas en una liga"
     publish:
         question: "¿Publicar «%name%»?"
-        admin_checks: "Primero lo revisa un administrador, normalmente en un día. Después lo verá todo el mundo."
+        admin_checks: "Quien tenga el enlace podrá abrirlo enseguida. Aparecerá en nuestras listas cuando un administrador lo apruebe, normalmente en un día."
         at_once: "Todo el mundo lo verá en cuanto lo publiques."
         with_series: "Su serie todavía es un borrador. Todo el mundo verá esta fecha cuando publiques también la serie."
         series_question: "¿Publicar la serie «%name%»?"
@@ -21756,6 +21745,8 @@ event_manage:
         unpublish_question: "¿Volver a dejar «%name%» como borrador?"
         unpublish_text: "Solo tú y tu equipo lo veréis hasta que lo publiques de nuevo."
         no_puzzle: "Todavía sin puzzle: %rounds%."
+        organization_text: "Se harán públicos su página, su lugar en la lista de organizaciones y «Organizado por» en sus eventos."
+        organization_contents: "Sus series y eventos se quedan como están: los públicos siguen públicos y los borradores siguen siendo borradores."
     convert:
         button: "Convertir en una serie"
         question: "¿Convertir «%name%» en una serie?"
@@ -21764,12 +21755,14 @@ event_manage:
     delete:
         question: "¿Eliminar «%name%»?"
         goes: "También se elimina: %what%."
-        goes_with_results: "También se elimina: %what% y todos los resultados introducidos, incluidos los publicados."
+        goes_with_results: "También se elimina: %what% y todos los resultados introducidos."
         stays: "Los tiempos que los jugadores guardaron por su cuenta se quedan en sus perfiles."
         final: "No se puede deshacer."
+        nothing: "No hay participantes ni resultados."
+        goes_with_published: "También se elimina: %what% y todos los resultados introducidos, incluidos los publicados."
     waiting:
         title: "Pendiente de la aprobación de un administrador"
-        text: "Suele aprobarse en un día. Hasta entonces solo lo veis tú y tu equipo, y puedes seguir preparándolo."
+        text: "Suele aprobarse en un día. Hasta entonces no aparece en nuestras listas, pero quien tenga el enlace ya puede abrirlo. Puedes seguir preparándolo."
     rejected_because: "El motivo: %reason%"
     overview:
         to_do: "Qué hacer ahora"
@@ -21793,6 +21786,7 @@ event_manage:
         not_yet_open: "Aún no abierta"
         closed: "Cerrada"
         places: "1 plaza|%count% plazas"
+        on_publish: "Se abre cuando publiques"
     rounds:
         empty_title: "Aún no hay rondas"
         empty: "Una ronda es un montaje contrarreloj, con su propio inicio, límite de tiempo y puzzles."
@@ -21818,7 +21812,6 @@ event_manage:
         menu: "Más sobre %name%"
         delete: "Eliminar ronda"
         delete_question: "¿Eliminar la ronda «%name%»?"
-        delete_text: "Con ella se van sus puzzles, sus participantes y los resultados que introdujiste. Los tiempos que guardaron los propios jugadores siguen en sus perfiles. No se puede deshacer."
     details:
         basics: "Lo básico"
         when_where: "Cuándo y dónde"
@@ -21830,13 +21823,16 @@ event_manage:
         team_help: "Todas estas personas pueden cambiar el evento, sus rondas y sus resultados."
         address: "Dirección y nombre corto"
         refused: "Hay algo que corregir. Lo que escribiste sigue aquí."
-        rounds_moved: "{1}1 ronda se ha movido con el nuevo inicio, %date%.|]1,Inf[%count% rondas se han movido con el nuevo inicio, %date%."
+        rounds_moved: "{0,1}1 ronda se ha movido con el nuevo inicio, %date%.|]1,Inf[%count% rondas se han movido con el nuevo inicio, %date%."
         end_follows: "La fecha de fin se ha movido con ella."
         rounds_stay: "Las rondas conservan sus días."
         rounds_stay_results: "Algunas ya tienen resultados."
         rounds_stay_stopwatch: "El cronómetro de una de ellas ya se ha puesto en marcha o programado."
         rounds_stay_secret_puzzle: "Un puzzle secreto se revela según el inicio de su ronda, así que esa ronda la mueves tú."
         rounds_stay_link: "Cambiar sus días en Rondas"
+        rename_with_date: "Cambiar también el día en su nombre"
+        rename_effect: "Se llamará «%name%». Su dirección no cambia."
+        renamed: "Ahora se llama «%name%»."
     more:
         people: "Personas"
         page: "La página del evento"
@@ -21882,13 +21878,14 @@ event_manage:
         start_unknown: "De momento solo se sabe el día. Añade la hora cuando la tengas."
         start_unknown_noon: "De momento solo se sabe el día; las 12:00 son provisionales. Cambia la hora cuando la tengas."
         limit_unknown: "No se conoce el límite de tiempo. Puedes dejarlo vacío."
+        outside: "Este día está fuera del evento (%dates%)."
     puzzles:
         empty_title: "Todavía no hay puzzles"
         empty: "Añade los puzzles de esta ronda. Puedes mantenerlos en secreto hasta que empiece."
         all: "Todos:"
         settings: "Cómo se usan en la ronda"
-        pieces: "{1}1 pieza|]1,Inf[%count% piezas"
-        shown_already: "Todos ya pueden ver este puzzle, así que no se puede volver a ocultar."
+        pieces: "{0,1}1 pieza|]1,Inf[%count% piezas"
+        shown_already: "Otra ronda ya muestra este puzzle, así que aquí no se puede hacer secreto."
         reveal_question: "¿Revelar «%name%» ahora?"
         reveal_text: "Todos lo verán enseguida y no se podrá volver a ocultar."
         reveal_text_held: "Solo se muestra en esta ronda. En el resto del sitio, otra ronda lo mantiene oculto hasta que lo revele."
@@ -21916,12 +21913,14 @@ event_manage:
         waiting_title: "La ronda ya ha empezado, pero algunos puzzles siguen ocultos"
         add_help: "Elige la marca y luego el puzzle. Si aún no lo conocemos, se añade a nuestra base de datos."
         secret_title: "¿Es secreto?"
+        shown_already_started: "La ronda ya ha empezado, así que este puzzle ya no se puede hacer secreto."
+        add_another: "Añadir y elegir otro"
     rejected_next: "Cambia lo que falta y escríbenos: lo revisaremos de nuevo."
     change_details: "Cambiar los datos"
     write_to_us: "Escríbenos"
     registration_form:
         not_yet: "Todavía nadie puede inscribirse"
-        managed_help: "La gente se inscribe en la página del evento. Cuando está completo, pasa a una lista de espera y tú decides quién ocupa una plaza libre."
+        managed_help: "La gente se inscribe en la página del evento. Cuando está completo, pasa a la lista de espera y tú decides quién ocupa una plaza libre."
         places: "Plazas"
         dates: "Cuándo está abierta"
         payment: "Cuota de inscripción"
@@ -21931,6 +21930,10 @@ event_manage:
         help: "Introducen los tiempos desde su móvil y no pueden cambiar nada más. Cada uno necesita una cuenta de MySpeedPuzzling."
         remove_question: "¿Quitar a %name% de los árbitros?"
         remove_text: "Los resultados que introdujo se quedan."
+    outside:
+        title: "{0,1}%rounds% es un día fuera del evento|]1,Inf[En días fuera del evento: %rounds%"
+        text: "El evento es %dates%. Cambia los días del evento en Detalles, o el día de la ronda."
+        button: "Abrir Detalles"
 series_manage:
     tabs:
         dates: "Fechas"
@@ -21938,7 +21941,7 @@ series_manage:
         details: "Detalles"
     coming: "Próximamente"
     nothing_coming: "No hay ninguna fecha prevista."
-    past: "{1}1 fecha pasada|]1,Inf[%count% fechas pasadas"
+    past: "{0,1}1 fecha pasada|]1,Inf[%count% fechas pasadas"
     empty_title: "Todavía no hay fechas"
     empty: "Cada fecha de la serie es un evento propio, con sus rondas, participantes y resultados."
     more: "Más"
@@ -21950,9 +21953,9 @@ series_manage:
     team_help: "Todas las personas de aquí pueden cambiar la serie y todas sus fechas."
     delete:
         question: "¿Eliminar la serie «%name%»?"
-        goes: "{1}También se elimina su única fecha, con sus rondas, participantes y resultados introducidos.|]1,Inf[También se eliminan sus %count% fechas, con sus rondas, participantes y resultados introducidos."
+        goes: "{0,1}También se elimina su única fecha, con sus rondas, participantes y resultados introducidos.|]1,Inf[También se eliminan sus %count% fechas, con sus rondas, participantes y resultados introducidos."
         date: "Eliminar esta fecha"
-        date_text: "También se eliminan sus rondas, participantes y los resultados introducidos. Los tiempos que los jugadores guardaron por su cuenta se quedan en sus perfiles. No se puede deshacer."
+    name: "Nombre de la serie"
 
 # Settings (docs/features/settings.md)
 settings:

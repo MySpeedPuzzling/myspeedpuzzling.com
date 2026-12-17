@@ -3,7 +3,7 @@
 {#
     "Names in public results" (docs/features/competitions-management/participant-names-privacy.md): full names, or
     "Jan M." after the event or always, which word is the last name, and a preview of the event's own names in both
-    orders - the column of the order not chosen is hidden by CSS (`.participant-names-form:has(...)`, _events-organizer.scss).
+    orders, gone while "Full names" is chosen - the column of the order not chosen is hidden by CSS (`.participant-names-form:has(...)`, _events-organizer.scss).
     Variables: competition, form, dated, preview.
 #}
 
@@ -28,6 +28,8 @@
                 {% endfor %}
             </div>
             {% do form.shown.setRendered %}
+            {# What short names do not hide - beside the choice, not in a fold #}
+            <p class="form-text mb-0 participant-names-shortened" data-participant-names-linked>{{ 'participant_names.where.linked'|trans }}</p>
             {% if not dated %}
                 <p class="form-text mb-0" data-participant-names-undated>{{ 'participant_names.undated_hint'|trans }}</p>
             {% endif %}
@@ -46,15 +48,16 @@
                 </div>
                 {% do form.order.setRendered %}
             </fieldset>
-            <div>
+            <div class="participant-names-shortened">
                 <h3 class="form-label">{{ 'participant_names.preview.title'|trans }}</h3>
                 {% if preview.sample %}<p class="form-text mt-0">{{ 'participant_names.preview.sample'|trans }}</p>{% endif %}
                 <table class="mng-pairs" data-participant-names-preview>
                     <thead>
                         <tr>
                             <th scope="col">{{ 'participant_names.preview.in_your_list'|trans }}</th>
-                            <th scope="col" class="participant-names-first-last">{{ 'participant_names.preview.shown_as'|trans }}</th>
-                            <th scope="col" class="participant-names-last-first">{{ 'participant_names.preview.shown_as'|trans }}</th>
+                            {% for order in ['first-last', 'last-first'] %}
+                                <th scope="col" class="participant-names-{{ order }}"><span class="participant-names-from-now">{{ 'participant_names.preview.shown_as'|trans }}</span><span class="participant-names-later">{{ 'participant_names.preview.after_event'|trans }}</span></th>
+                            {% endfor %}
                         </tr>
                     </thead>
                     <tbody>
@@ -78,7 +81,7 @@
     <details class="mng-card mng-card--fold mng-more">
         <summary>{{ 'participant_names.where.title'|trans }}</summary>
         <ul class="mng-plain-list mt-2">
-            {% for key in ['public', 'linked', 'organisers', 'team_names'] %}<li>{{ ('participant_names.where.' ~ key)|trans }}</li>{% endfor %}
+            {% for key in ['public', 'organisers', 'team_names'] %}<li>{{ ('participant_names.where.' ~ key)|trans }}</li>{% endfor %}
         </ul>
     </details>
 {% endblock %}

@@ -64,6 +64,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |
 | `mng-share` | something to hand over: its picture (`mng-qr`), its address, the buttons (Referees) |
 | `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
+| `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |
+| `event_manage/_delete_form`, `series_manage/_delete_form`, `_delete_organization` (over `_delete.html.twig`) | deleting one of them: the same question with what goes, wherever it stands |
+| `_save_bar.html.twig` with `cancel` | a long form that adds something: the button on the left with Cancel, the bar only on a phone |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
@@ -159,6 +162,11 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 {% block event_content %} … {% endblock %}
 ```
 
+- **A day outside the event** (a round moved or added): said under the field (`round-day-outside`) and once on Rounds and Overview
+  (`event_manage/_rounds_outside.html.twig`). The event's days never move by themselves.
+- **Waiting for approval is not private**: whoever has the link can open the event; approval adds it to our lists. Only a draft is
+  hidden. The texts say exactly that.
+- What a field asks for is said in plain words (`organizer_form.*` in the validators' catalogue), never in Symfony's.
 - `landing` = the id a refused save lands at; `publish_next` = publishing is the page's one solid button.
 - Tabs and actions show only to whoever may use them (`COMPETITION_EDIT`; series and organization their own right) - a
   referee gets the head alone. A draft organization is named to its team only.
@@ -192,7 +200,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
 - **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
-  (`events/_manage_items.html.twig`).
+  (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
+  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
 ## Left for the next package

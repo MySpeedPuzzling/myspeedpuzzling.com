@@ -33,6 +33,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         color: $mng-ink;
     }
 
+    // A link in a text: the site's coral is too pale on white. No more specific than `.mng a`, so a list's dark links stay dark
+    a:where(:not([class])) {
+        color: $mng-coral-ink;
+    }
+
     a:focus-visible,
     button:focus-visible,
     summary:focus-visible {
@@ -165,6 +170,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     align-items: flex-start;
     justify-content: space-between;
     margin-bottom: .75rem;
+
+    // No tabs between it and the first card
+    &:not(:has(+ .mng-tabs)) {
+        margin-bottom: 1.5rem;
+    }
 }
 
 .mng-head-main {
@@ -514,6 +524,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     flex-wrap: wrap;
     gap: .5rem;
     align-items: center;
+}
+
+// "Edit" that opens another page stands exactly under the "Edit" that opens in place
+.mng-row-aside--edit {
+    @include media-breakpoint-up(md) {
+        margin-right: -.625rem;
+    }
 }
 
 // A row's state and its buttons. Below 992 px a line of their own: the state left, the buttons right. From 992 px two
@@ -1066,6 +1083,15 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// Its own words, as "Edit" in the rows above
+.mng-card-foot > .mng-add > summary:not(.btn):not(.mng-quiet) {
+    gap: .5rem;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
 .mng-card-foot > .mng-add[open] {
     flex: 1 0 100%;
     min-width: 0;
@@ -1569,6 +1595,41 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// A form that adds something: the button on the left with Cancel as in the short forms - the bar only on a phone
+.mng-savebar--adds {
+    .is-dirty & > .btn {
+        margin-left: auto;
+    }
+
+    > .mng-quiet {
+        order: -1;
+    }
+
+    @include media-breakpoint-up(md) {
+        .mng-form &,
+        .mng-form:not(.is-dirty) & {
+            position: static;
+            padding: 0;
+            border: 0;
+            background: none;
+            box-shadow: none;
+        }
+
+        .mng-savebar-state {
+            order: 1;
+        }
+
+        > .btn,
+        .is-dirty & > .btn {
+            margin-left: 0;
+        }
+
+        > .mng-quiet {
+            order: 0;
+        }
+    }
+}
+
 .mng-savebar-undo {
     display: none;
     flex: none;
@@ -2043,6 +2104,22 @@ html:has(.has-bar) {
         padding-left: 0;
         list-style: none;
     }
+}
+
+// The people of a team, one under another
+.mng-people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .25rem 0;
+    }
+}
+
+.mng-people-code {
+    color: $mng-muted;
+    font-size: .875rem;
 }
 
 // On a phone the button of a problem stands under its sentence, in line with it
@@ -3049,7 +3126,8 @@ html:has(.has-bar) {
 }
 
 // Under a finger a row's facts are words: their pages are in its ⋯ menu too. What is missing stays a link, on a line of its own
-.mng-row--menu .mng-facts > * > a {
+.mng-row--menu .mng-facts > * > a,
+.mng-round-head .mng-facts > * > a {
     @include media-breakpoint-down(lg) {
         text-decoration: none;
         pointer-events: none;
@@ -3730,10 +3808,17 @@ html:has(.has-bar) {
     border: 1px solid $mng-line;
     border-radius: .625rem;
     background: $gray-100;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
 
     > *:not(button) {
         width: 100%;
+    }
+
+    // A file field is as wide as its file's name
+    .form-control {
+        min-width: 0;
+        max-width: 100%;
     }
 }
 
@@ -3835,6 +3920,34 @@ html:has(.has-bar) {
     @include media-breakpoint-up(lg) {
         display: block;
     }
+}
+
+// The text editor, in the fields' own edges
+.mng .ql-toolbar.ql-snow {
+    border-color: $mng-line;
+    border-radius: .5rem .5rem 0 0;
+    background: $gray-100;
+
+    // A finger's targets
+    @media (hover: none) and (pointer: coarse) {
+        padding: .25rem;
+
+        button {
+            width: 2.5rem;
+            height: 2.5rem;
+            padding: .6875rem;
+        }
+
+        .ql-picker {
+            height: 2.5rem;
+            line-height: 2.5rem;
+        }
+    }
+}
+
+.mng .ql-container.ql-snow {
+    border-color: $mng-line;
+    border-radius: 0 0 .5rem .5rem;
 }
 
 // The editor grows with its text (Quill's own height runs out of the card)

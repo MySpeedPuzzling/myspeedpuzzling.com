@@ -8,6 +8,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
   really is 12:00 cannot be told from "not known" and stays not known
 - [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
+- [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
+- [ ] "You organize": drafts whose day is long over fold with the past ones
+- [ ] "You organize": a search field from about 30 rows
 
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it

@@ -23,7 +23,7 @@ final class DeleteSeriesWithLeagueControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/event-actions/series/' . LeagueFixture::SERIES_BROOKFIELD, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
         self::assertResponseIsSuccessful();
-        $token = (string) $crawler->filter('details[data-delete] form input[name="_token"]')->attr('value');
+        $token = (string) $crawler->filter('form[data-delete] input[name="_token"]')->attr('value');
 
         $browser->request('POST', '/en/delete-series/' . LeagueFixture::SERIES_BROOKFIELD, ['_token' => $token, 'return' => '/en/events']);
         self::assertResponseRedirects('/en/events');

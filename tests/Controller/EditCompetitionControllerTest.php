@@ -299,7 +299,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         $after = self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE);
         self::assertSame('euro-jigsaw-jam', $after['slug']);
         self::assertSame('Euro Jigsaw Jam', $after['name']);
@@ -316,7 +316,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('ejj-69-may-2026', self::competitionRow(CompetitionSeriesFixture::EDITION_EJJ_69)['slug']);
     }
 
@@ -332,7 +332,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertSame('ejj-69-may-2026', self::competitionRow(CompetitionSeriesFixture::EDITION_EJJ_69)['slug']);
     }
 
@@ -375,7 +375,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'The URL cannot be empty');
+        $this->assertSelectorTextContains('body', 'The address cannot be empty');
 
         $browser->submitForm('Save changes', [
             'competition_form[slug]' => '!!! ???',
@@ -420,7 +420,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $crawler = $browser->submit($form);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('body', 'This URL is already taken');
+        $this->assertSelectorTextContains('body', 'This address is already taken');
         self::assertLogoKept($crawler);
         $this->assertSelectorTextContains('body', 'Your logo is still here, no need to choose it again.');
         self::assertNull(self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
@@ -505,7 +505,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-edit-draft-state]', 'This event is a draft: only you and your team can see it.');
-        self::assertSelectorTextContains('[data-edit-draft-state]', 'an admin then checks it');
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'it appears in our lists once an admin approves it');
         self::assertSelectorNotExists('[data-edit-pending-approval]');
         self::assertStringContainsString('/en/publish-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, (string) $crawler->filter('form:has([data-edit-draft-publish])')->attr('action'));
 

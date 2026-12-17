@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -79,6 +80,14 @@ final class AddPuzzleToRoundController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
 
         $formData = new RoundPuzzleFormData();
+        // "Add and choose another": the next one starts as secret as the last one was
+        $hideModeOfTheLast = PuzzleHideMode::tryFrom($request->query->getString('secret'));
+
+        if ($hideModeOfTheLast !== null) {
+            $formData->hideUntilRoundStarts = true;
+            $formData->hideMode = $hideModeOfTheLast;
+        }
+
         $form = $this->createForm(RoundPuzzleFormType::class, $formData, [
             'competition_id' => $competitionId,
         ]);
@@ -191,6 +200,15 @@ final class AddPuzzleToRoundController extends AbstractController
                         '%rounds%' => implode(', ', $sharedWith),
                     ]));
                 }
+            }
+
+            if ($request->request->getString('another') !== '') {
+                return $this->redirectToRoute('add_puzzle_to_round', array_filter([
+                    'roundId' => $roundId,
+                    'secret' => $data->hideUntilRoundStarts ? $data->hideMode->value : null,
+                    'return' => ReturnUrl::tryFrom($request->query->getString('return'))?->path,
+                    'return_title' => $request->query->getString('return_title'),
+                ], static fn (null|string $value): bool => $value !== null && $value !== ''));
             }
 
             // Opened from a page that wants the organiser back (the series page's quick "Add puzzle", W3)

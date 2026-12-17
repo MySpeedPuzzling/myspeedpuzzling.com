@@ -24,7 +24,8 @@ export default class extends Controller {
             }
         };
         this.onItem = event => {
-            if (event.target.closest('.mng-menu-item')) {
+            // `data-mng-menu-stays`: it opens its own form inside the menu
+            if (event.target.closest('.mng-menu-item:not([data-mng-menu-stays])')) {
                 this.element.open = false;
             }
         };

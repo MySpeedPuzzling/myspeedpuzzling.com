@@ -27,6 +27,8 @@
         {{ include('event_manage/_state_notice.html.twig', {competition: competition, to_details: true}, with_context: false) }}
     {% endif %}
 
+    {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
+
     {# Today's or the oldest that waits, the others that wait, then the next one to come #}
     {% set waiting = rounds|filter(item => item.state and (item.state.needsWork or (item.today and item.state.value != 'published'))) %}
     {% set main = now.main ?? now.next %}
@@ -65,7 +67,7 @@
     <div class="mng-card mng-card--list">
         <ul class="mng-list">
             {% set published = rounds|filter(item => item.state and item.state.value == 'published')|length %}
-            {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
+            {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration and setup.registration.value == 'open' and head.isDraft ? 'on_publish' : setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
             {% for line in [
                 {icon: 'bi-stopwatch', label: 'event_manage.tabs.rounds', unset: rounds is empty, value: rounds is empty ? 'event_manage.overview.no_rounds'|trans : 'event_manage.overview.rounds_count'|trans({'%count%': rounds|length}) ~ (published > 0 ? ' · ' ~ 'event_manage.overview.published_count'|trans({'%count%': published}) : ''), url: path('manage_competition_rounds', {competitionId: competition.id})},
                 {icon: 'bi-people', label: 'event_manage.tabs.participants', unset: setup.participants == 0, value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : (get_ready is null and not rejected ? 'event_manage.overview.nobody_came' : 'event_manage.overview.nobody')|trans, url: path('participants_sheet', {competitionId: competition.id})},

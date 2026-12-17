@@ -82,6 +82,7 @@
 
             <div class="mng-form-end">
                 <button type="submit" class="btn btn-primary">{{ 'competition.add_puzzle'|trans }}</button>
+                <button type="submit" name="another" value="1" class="btn btn-outline-secondary">{{ 'event_manage.puzzles.add_another'|trans }}</button>
                 <a href="{{ safe_return_url(app.request.query.get('return'), path('manage_round_puzzles', {roundId: round.id})) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
             </div>
         {{ form_end(form) }}

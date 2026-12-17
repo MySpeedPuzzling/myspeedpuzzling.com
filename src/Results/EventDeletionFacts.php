@@ -10,11 +10,13 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class EventDeletionFacts
 {
     public function __construct(
-        public int $rounds,
+        public int $rounds = 0,
         // Everybody on its list, also who does not come any more
-        public int $people,
+        public int $people = 0,
         // Results its organisers recorded - times players saved themselves stay in their profiles
-        public bool $hasResults,
+        public bool $hasResults = false,
+        // Some of them are public
+        public bool $hasPublishedResults = false,
     ) {
     }
 }

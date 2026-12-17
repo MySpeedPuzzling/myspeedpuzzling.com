@@ -56,16 +56,18 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertStringNotContainsString('<html', (string) $browser->getResponse()->getContent());
         self::assertCount(1, $crawler->filter('turbo-frame#event-manage-menu'));
 
-        self::assertSame(['Manage event', 'Rounds & puzzles', 'Participants', 'Results', 'Page content', 'Photos', 'Add these nights to my league', 'Move to a series', 'Duplicate', 'Delete'], $this->itemLabels($crawler));
+        self::assertSame(['Manage event', 'Rounds', 'Participants', 'Results', 'Page content', 'Photos', 'Duplicate', 'Move to a series', 'Put its rounds into a league', 'Delete event'], $this->itemLabels($crawler));
 
         // Every link leaves the frame and comes back to the page it was opened from
-        $crawler->filter('.ev-actions a.ev-action')->each(static function (Crawler $link): void {
+        $crawler->filter('[data-manage-items] a.mng-menu-item')->each(static function (Crawler $link): void {
             self::assertSame('_top', $link->attr('data-turbo-frame'));
             parse_str((string) parse_url((string) $link->attr('href'), PHP_URL_QUERY), $query);
             self::assertSame('/en/events?country=cz', $query['return'] ?? null);
         });
 
-        $delete = $crawler->filter('details[data-delete] form');
+        // The question of the event's own pages, with what goes
+        self::assertStringContainsString('the published ones too', (string) $crawler->filter('.mng-delete > summary')->attr('data-mng-confirm-text'));
+        $delete = $crawler->filter('form[data-delete]');
         self::assertSame('/en/delete-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $delete->attr('action'));
         self::assertSame('_top', $delete->attr('data-turbo-frame'));
         self::assertNotEmpty($delete->filter('input[name="_token"]')->attr('value'));
@@ -80,7 +82,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . EventsPageFixture::COMPETITION_RIVERSIDE_OPEN, server: $this->frameHeader());
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Manage event', 'Rounds & puzzles', 'Participants', 'Page content', 'Photos', 'Add these nights to my league', 'Move to a series', 'Duplicate', 'Delete'], $this->itemLabels($crawler));
+        self::assertSame(['Manage event', 'Rounds', 'Participants', 'Page content', 'Photos', 'Duplicate', 'Move to a series', 'Delete event'], $this->itemLabels($crawler));
     }
 
     public function testAMaintainerOfASingleEditionCannotDeleteItNorManageItsSeries(): void
@@ -94,8 +96,8 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Back to draft is for whoever edits it; moving it to another series only for its series' team; online timing
         // for every organiser of an online event (join-link.md D1, no flag)
-        self::assertSame(['Manage event', 'Rounds & puzzles', 'Participants', 'Results', 'Online timing', 'Page content', 'Photos', 'Add these nights to my league', 'Duplicate', 'Unpublish…'], $this->itemLabels($crawler));
-        self::assertCount(0, $crawler->filter('details[data-delete]'));
+        self::assertSame(['Manage event', 'Rounds', 'Participants', 'Results', 'Online timing', 'Page content', 'Photos', 'Duplicate', 'Put its rounds into a league', 'Unpublish'], $this->itemLabels($crawler));
+        self::assertCount(0, $crawler->filter('form[data-delete]'));
 
         $browser->request('GET', '/en/event-actions/series/' . EventsPageFixture::SERIES_HARBOR_NIGHTS, server: $this->frameHeader());
         self::assertResponseStatusCodeSame(403);
@@ -109,12 +111,12 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/series/' . EventsPageFixture::SERIES_HARBOR_NIGHTS, server: $this->frameHeader());
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Manage series', 'Add the next dates', 'Page content', 'Leagues', 'Turn into an organization', 'Unpublish…', 'Delete series'], $this->itemLabels($crawler));
-        self::assertSame('/en/delete-series/' . EventsPageFixture::SERIES_HARBOR_NIGHTS, $crawler->filter('details[data-delete] form')->attr('action'));
+        self::assertSame(['Manage series', 'Add the next dates', 'Page content', 'Leagues', 'Turn into an organization', 'Unpublish', 'Delete series'], $this->itemLabels($crawler));
+        self::assertSame('/en/delete-series/' . EventsPageFixture::SERIES_HARBOR_NIGHTS, $crawler->filter('form[data-delete]')->attr('action'));
 
         // An edition is deleted through its own route
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . EventsPageFixture::EDITION_HARBOR_2, server: $this->frameHeader());
-        self::assertSame('/en/delete-edition/' . EventsPageFixture::EDITION_HARBOR_2, $crawler->filter('details[data-delete] form')->attr('action'));
+        self::assertSame('/en/delete-edition/' . EventsPageFixture::EDITION_HARBOR_2, $crawler->filter('form[data-delete]')->attr('action'));
     }
 
     public function testAdminsApproveOrRejectWhatWaitsForApproval(): void
@@ -125,7 +127,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_UNAPPROVED, server: $this->frameHeader());
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Approve event', 'Reject event…', 'Manage event', 'Rounds & puzzles', 'Participants', 'Page content', 'Photos', 'Add these nights to my league', 'Move to a series', 'Duplicate', 'Unpublish…', 'Delete'], $this->itemLabels($crawler));
+        self::assertSame(['Approve event', 'Reject event…', 'Manage event', 'Rounds', 'Participants', 'Page content', 'Photos', 'Duplicate', 'Move to a series', 'Unpublish', 'Delete event'], $this->itemLabels($crawler));
         self::assertStringContainsString('waiting for approval', $crawler->filter('.ev-menu-kind')->text());
         self::assertCount(1, $crawler->filter('form[action="/admin/competitions/' . CompetitionFixture::COMPETITION_UNAPPROVED . '/approve"]'));
         self::assertCount(1, $crawler->filter('form[action="/admin/competitions/' . CompetitionFixture::COMPETITION_UNAPPROVED . '/reject"] textarea[name="reason"][required]'));
@@ -201,7 +203,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Draft', $crawler->filter('.ev-menu-kind')->text());
         // A draft the wizard can resume offers "Continue setting up" (creation wizard, no flag since WF)
-        self::assertSame(['Publish', 'Continue setting up', 'Manage event', 'Rounds & puzzles', 'Participants', 'Results', 'Page content', 'Photos', 'Add these nights to my league', 'Move to a series', 'Duplicate', 'Delete'], $this->itemLabels($crawler));
+        self::assertSame(['Publish', 'Continue setting up', 'Manage event', 'Rounds', 'Participants', 'Results', 'Page content', 'Photos', 'Duplicate', 'Move to a series', 'Put its rounds into a league', 'Delete event'], $this->itemLabels($crawler));
 
         $publish = $crawler->filter('button[data-publish]')->closest('form');
         self::assertNotNull($publish);
@@ -220,7 +222,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . OrganizationFixture::EDITION_QUIET_PINES_1, server: $this->frameHeader());
         self::assertSame('Publish series', $this->itemLabels($crawler)[0]);
         self::assertCount(0, $crawler->filter('button[data-publish]'));
-        self::assertCount(0, $crawler->filter('details[data-unpublish]'));
+        self::assertCount(0, $crawler->filter('form[data-unpublish]'));
         self::assertSame('/en/publish-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $crawler->filter('button[data-publish-series]')->closest('form')?->attr('action'));
 
         // A draft edition of a published series: its own Publish, and its series' team may move it
@@ -229,7 +231,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertSame('Publish', $labels[0]);
         self::assertNotContains('Publish series', $labels);
         self::assertContains('Move to another series', $labels);
-        self::assertSame('/en/move-edition/' . OrganizationFixture::EDITION_LANTERN_DRAFT, parse_url((string) $crawler->filter('a.ev-action:contains("Move to another series")')->attr('href'), PHP_URL_PATH));
+        self::assertSame('/en/move-edition/' . OrganizationFixture::EDITION_LANTERN_DRAFT, parse_url((string) $crawler->filter('a.mng-menu-item:contains("Move to another series")')->attr('href'), PHP_URL_PATH));
     }
 
     public function testUnpublishIsOfferedOnlyWhenNothingKeepsItPublic(): void
@@ -239,15 +241,15 @@ final class EventManageMenuControllerTest extends WebTestCase
 
         // People joined the Results Cup and it has official results: the menu says why instead
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, server: $this->frameHeader());
-        self::assertCount(0, $crawler->filter('details[data-unpublish]'));
+        self::assertCount(0, $crawler->filter('form[data-unpublish]'));
         self::assertSame("Can't go back to draft: people have joined it, it has official results.", trim($crawler->filter('[data-cannot-unpublish]')->text()));
 
         // The Spring Open: nobody joined yet - back to draft, confirmed in place
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN, server: $this->frameHeader());
-        $unpublish = $crawler->filter('details[data-unpublish] form');
+        $unpublish = $crawler->filter('form[data-unpublish]');
         self::assertSame('/en/unpublish-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN, $unpublish->attr('action'));
         self::assertNotEmpty($unpublish->filter('input[name="_token"]')->attr('value'));
-        self::assertStringContainsString('only you and your team can see it', $unpublish->text());
+        self::assertStringContainsString('Only you and your team', (string) $unpublish->attr('data-mng-confirm-text'));
     }
 
     public function testTheOrganizationMenu(): void
@@ -259,8 +261,8 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, server: $this->frameHeader());
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('Organization', trim($crawler->filter('.ev-menu-kind')->text()));
-        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish…'], $this->itemLabels($crawler));
-        self::assertSame('/en/unpublish-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('details[data-unpublish] form')->attr('action'));
+        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish'], $this->itemLabels($crawler));
+        self::assertSame('/en/unpublish-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('form[data-unpublish]')->attr('action'));
 
         // Somebody not on its team
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -281,7 +283,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, server: $this->frameHeader());
         self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues', 'Delete organization'], $this->itemLabels($crawler));
-        self::assertSame('/en/delete-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $crawler->filter('details[data-delete] form')->attr('action'));
+        self::assertSame('/en/delete-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $crawler->filter('form[data-delete]')->attr('action'));
 
         // A maintainer of it
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -327,13 +329,13 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertNotContains('Add several dates', $labels);
         self::assertNotContains('Add edition', $labels);
         self::assertNotContains('Turn into an organization', $labels);
-        self::assertSame('/en/new-event/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '/next-dates', $crawler->filter('a.ev-action:contains("Add the next dates")')->attr('href'));
+        self::assertSame('/en/new-event/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS . '/next-dates', $crawler->filter('a.mng-menu-item:contains("Add the next dates")')->attr('href'));
 
         // A draft series without an organization
         $crawler = $browser->request('GET', '/en/event-actions/series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, server: $this->frameHeader());
         self::assertSame('Publish', $this->itemLabels($crawler)[0]);
         self::assertSame('/en/publish-series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, $crawler->filter('button[data-publish]')->closest('form')?->attr('action'));
-        self::assertSame('/en/series-to-organization/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, parse_url((string) $crawler->filter('a.ev-action:contains("Turn into an organization")')->attr('href'), PHP_URL_PATH));
+        self::assertSame('/en/series-to-organization/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT, parse_url((string) $crawler->filter('a.mng-menu-item:contains("Turn into an organization")')->attr('href'), PHP_URL_PATH));
     }
 
     public function testTheRoundsPageLinksMovingARound(): void
@@ -347,7 +349,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $move = $crawler->filter('a[data-move-round-link]');
         self::assertCount(1, $move);
         self::assertSame('/en/move-round/' . OrganizationFixture::ROUND_DRAFT_NIGHT, parse_url((string) $move->attr('href'), PHP_URL_PATH));
-        self::assertStringContainsString('Move to another event or edition', $move->text());
+        self::assertStringContainsString('Move to another event', $move->text());
     }
 
     /**
@@ -355,7 +357,7 @@ final class EventManageMenuControllerTest extends WebTestCase
      */
     private function itemLabels(Crawler $crawler): array
     {
-        return $crawler->filter('.ev-actions > li > a.ev-action, .ev-actions > li > form > button.ev-action, .ev-actions > li > details > summary')->each(
+        return $crawler->filter('[data-manage-items] > li > a.mng-menu-item, [data-manage-items] > li > form > button.mng-menu-item, [data-manage-items] > li > details > summary')->each(
             static fn (Crawler $item): string => trim($item->text()),
         );
     }

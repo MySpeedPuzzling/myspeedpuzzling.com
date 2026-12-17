@@ -270,7 +270,7 @@ final class RestructurePagesTest extends WebTestCase
         $form['create_organization_from_series_form[slug]'] = OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;
         $crawler = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString($this->trans('restructure.to_organization.slug_taken'), $crawler->filter('.ev-restructure form')->text());
+        self::assertStringContainsString($this->trans('restructure.to_organization.slug_taken'), $crawler->filter('[data-to-organization] form')->text());
 
         $form = $crawler->selectButton($this->trans('restructure.to_organization.submit'))->form();
         $form['create_organization_from_series_form[slug]'] = 'puzzle-meetup-prague';
@@ -328,12 +328,12 @@ final class RestructurePagesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', $path);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $crawler->filter('.ev-restructure')->text());
-        self::assertCount(0, $crawler->filter('.ev-restructure ' . $organizationLink));
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT_NAME, $crawler->filter('[data-to-organization]')->text());
+        self::assertCount(0, $crawler->filter('[data-to-organization] ' . $organizationLink));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', $path);
-        self::assertCount(1, $crawler->filter('.ev-restructure ' . $organizationLink));
+        self::assertCount(1, $crawler->filter('[data-to-organization] ' . $organizationLink));
     }
 
     public function testASeriesOfAnOrganizationShowsWhereItBelongsAndRefusesThePost(): void
@@ -344,7 +344,7 @@ final class RestructurePagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', $path);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('.ev-restructure')->text());
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $crawler->filter('[data-to-organization]')->text());
         self::assertCount(0, $crawler->filter('form[name="create_organization_from_series_form"]'));
 
         $browser->request('POST', $path, ['create_organization_from_series_form' => ['name' => 'Another']]);

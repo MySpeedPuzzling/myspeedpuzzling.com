@@ -73,10 +73,12 @@ export default class extends Controller {
 
         this.changed();
 
-        // The focus stays with the moved section - on the other button once this one is disabled at the end of the list
+        // The focus stays with the moved section - on the other button once this one is disabled at the end of the list, on
+        // the ⋯ button when it was moved from the menu (a phone)
+        const menu = button.closest('.mng-menu')?.querySelector('summary');
         const same = item.querySelector(`[data-move="${direction}"]`);
         const other = item.querySelector(`[data-move="${direction === 'up' ? 'down' : 'up'}"]`);
-        (same && !same.disabled ? same : other)?.focus();
+        (menu ?? (same && !same.disabled ? same : other))?.focus();
     }
 
     changed() {
@@ -92,16 +94,12 @@ export default class extends Controller {
         const items = this.items();
 
         items.forEach((item, index) => {
-            const up = item.querySelector('[data-move="up"]');
-            const down = item.querySelector('[data-move="down"]');
-
-            if (up) {
+            item.querySelectorAll('[data-move="up"]').forEach((up) => {
                 up.disabled = index === 0;
-            }
-
-            if (down) {
+            });
+            item.querySelectorAll('[data-move="down"]').forEach((down) => {
                 down.disabled = index === items.length - 1;
-            }
+            });
         });
     }
 

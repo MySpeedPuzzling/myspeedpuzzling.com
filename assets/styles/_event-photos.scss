@@ -170,6 +170,12 @@
     background: $gray-100;
 }
 
+// The organisers' own box: a card as on their other pages
+.ep-upload--team {
+    background: $white;
+    box-shadow: 0 .0625rem .25rem rgba($gray-900, .06);
+}
+
 .ep-upload-title {
     margin-bottom: .75rem;
     font-size: 1rem;

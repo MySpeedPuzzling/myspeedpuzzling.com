@@ -21,6 +21,7 @@ final class GetEventDeletionFactsTest extends KernelTestCase
         self::assertGreaterThan(0, $played->rounds);
         self::assertGreaterThan(0, $played->people);
         self::assertTrue($played->hasResults);
+        self::assertTrue($played->hasPublishedResults);
 
         // People and rounds, nothing entered
         $empty = $facts->of(CompetitionFixture::COMPETITION_WJPC_2024);
@@ -30,5 +31,10 @@ final class GetEventDeletionFactsTest extends KernelTestCase
 
         $none = $facts->of(Uuid::uuid7()->toString());
         self::assertSame([0, 0, false], [$none->rounds, $none->people, $none->hasResults]);
+
+        // A list in one statement
+        $all = $facts->ofEvents([OfficialResultsFixture::COMPETITION_RESULTS_CUP, CompetitionFixture::COMPETITION_WJPC_2024]);
+        self::assertEquals([$played, $empty], [$all[OfficialResultsFixture::COMPETITION_RESULTS_CUP], $all[CompetitionFixture::COMPETITION_WJPC_2024]]);
+        self::assertSame([], $facts->ofEvents([]));
     }
 }

@@ -353,7 +353,7 @@ final class OnlineTimingMenusTest extends WebTestCase
 
     private function menuLink(Crawler $crawler, string $label): null|string
     {
-        foreach ($crawler->filter('.ev-actions > li > a.ev-action') as $link) {
+        foreach ($crawler->filter('[data-manage-items] > li > a.mng-menu-item') as $link) {
             \assert($link instanceof \DOMElement);
 
             if (trim($link->textContent) === $label) {

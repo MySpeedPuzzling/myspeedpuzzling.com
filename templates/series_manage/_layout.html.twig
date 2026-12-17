@@ -3,7 +3,8 @@
 {#
     The frame of every page that sets up one series (docs/features/organizer-pages.md "A series"): crumbs, its head with
     publishing and the ⋯ menu, the tabs Dates · Page content · Details. Never indexed; the viewer has COMPETITION_SERIES_EDIT.
-    Variables: series_id, page_title, active (dates|page|details|null), crumbs (list of {label, url}), landing (the id a
+    Variables: series_id, page_title, active (dates|page|details|null), sub_page (true = a page opened from that tab, with its own last
+    crumb), crumbs (list of {label, url}), landing (the id a
     refused save lands at). Block: event_content (the same as an event's frame, so one page serves both).
 #}
 
@@ -19,7 +20,7 @@
 {% block content %}
     {% set may_delete = is_granted('COMPETITION_SERIES_DELETE', series_id) %}
     {{ include('_breadcrumb.html.twig', {items: [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}]
-        |merge(active == 'dates' ? [{label: series_name}] : [{label: series_name, url: series_home}]|merge(crumbs|default([]))|merge([{label: page_title}]))
+        |merge(active == 'dates' and not sub_page|default(false) ? [{label: series_name}] : [{label: series_name, url: series_home}]|merge(crumbs|default([]))|merge([{label: page_title}]))
     }) }}
     {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
 
@@ -47,27 +48,13 @@
                     <a href="{{ path(reference.routeName, reference.routeParameters) }}" class="btn btn-outline-secondary" data-series-public-link><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ (is_public ? 'event_manage.head.view' : 'event_manage.head.preview')|trans }}</a>
                 {% endif %}
                 {% if head.ownDraft and not head.isRejected %}
-                    <form method="post" action="{{ path('publish_competition_series', {seriesId: series_id}) }}" data-mng-confirm="{{ 'event_manage.publish.series_question'|trans({'%name%': series_name}) }}" data-mng-confirm-text="{{ 'event_manage.publish.series_text'|trans }}{% if not head.isApproved %} {{ 'event_manage.publish.admin_checks'|trans }}{% endif %}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_series_' ~ series_id) }}">
-                        <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                        <button type="submit" class="btn btn-outline-primary" data-publish-series>{{ 'organizer_tools.menu.publish'|trans }}</button>
-                    </form>
+                    {{ include('organizer/_publish.html.twig', {head: head, return: app.request.requestUri, button_class: 'btn btn-outline-primary', button_attr: 'data-publish-series'}, with_context: false) }}
                 {% endif %}
                 {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': series_name})} %}
                     {% block items %}
                         <li><a href="{{ path('event_wizard_series_next_dates', {seriesId: series_id}) }}" class="mng-menu-item"><i class="bi bi-calendar-plus" aria-hidden="true"></i>{{ 'event_wizard_series.next_dates.button'|trans }}</a></li>
                         {% if not head.isDraft and not head.isRejected %}
-                            <li>
-                                {% if head.unpublishBlockers is not empty %}
-                                    <p class="mng-menu-note" data-cannot-unpublish>{{ 'organizer_tools.menu.cannot_unpublish'|trans({'%reasons%': head.unpublishBlockers|map(blocker => blocker.translationKey|trans)|join('drafts_core.blocker_separator'|trans)}) }}</p>
-                                {% else %}
-                                    <form method="post" action="{{ path('unpublish_competition_series', {seriesId: series_id}) }}" data-mng-confirm="{{ 'event_manage.publish.unpublish_question'|trans({'%name%': series_name}) }}" data-mng-confirm-text="{{ 'event_manage.publish.unpublish_text'|trans }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('unpublish_competition_series_' ~ series_id) }}">
-                                        <input type="hidden" name="return" value="{{ series_home }}">
-                                        <button type="submit" class="mng-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
-                                    </form>
-                                {% endif %}
-                            </li>
+                            <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: series_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                         {% endif %}
                         {% if may_delete %}<li>{{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
                     {% endblock %}

@@ -1,7 +1,7 @@
 {#
     One event, edition or series of "You organize": its next day, name (the way to its organiser page), kind, dates and
     place, its state, the rejection reason, "Manage" and the ⋯ menu.
-    Variables: item (OrganizedEvent), today, return_title
+    Variables: item (OrganizedEvent), today, return_title, deletions
 #}
 {%- set badge = item.badge(today) -%}
 {%- set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} -%}
@@ -37,5 +37,5 @@
         {% if item.isRejected and item.rejectionReason %}<p class="mng-row-sub mng-row-sub--warn" data-organized-reason>{{ 'events_organizer.organize.reason'|trans({'%reason%': item.rejectionReason}) }}</p>{% endif %}
     </div>
     <div class="mng-row-work mng-row-work--open"><div></div><div class="mng-row-actions"><a href="{{ home }}" class="btn mng-row-open {{ badge.value == 'live' ? 'btn-outline-primary' : 'btn-outline-secondary' }}" data-organized-manage>{{ 'series_manage.manage_date'|trans }}<span class="visually-hidden">: {{ name }}</span></a></div></div>
-    {{ include('events/_organized_menu.html.twig', {item: item, return_title: return_title}, with_context = false) }}
+    {{ include('events/_organized_menu.html.twig', {item: item, return_title: return_title, deletions: deletions}, with_context = false) }}
 </li>

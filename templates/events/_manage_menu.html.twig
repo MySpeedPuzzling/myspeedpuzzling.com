@@ -1,9 +1,9 @@
 {#
     The ⋯ menu's content (owner: workstream C): the item's name and kind (with its state: draft, waiting for approval,
     rejected), then its actions.
-    Variables: item (OrganizedEvent), return_url, return_title, delete_return (optional), unpublish_blockers (optional)
+    Variables: item (OrganizedEvent), return_url, return_title, delete_return, unpublish_blockers, deletion (EventDeletionFacts|null)
 #}
-<div class="ev-menu">
+<div class="ev-menu mng" data-controller="organizer-confirm">
     <div class="ev-menu-head">
         <span class="ev-menu-name">{{ item.reference.displayName }}</span>
         <span class="ev-menu-kind">
@@ -13,5 +13,6 @@
             {%- elseif not item.isApproved %} · {{ 'events_organizer.menu.waiting_suffix'|trans }}{% endif -%}
         </span>
     </div>
-    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return|default(null), unpublish_blockers: unpublish_blockers|default(null)}) }}
+    {{ include('events/_manage_items.html.twig', {item: item, return_url: return_url, return_title: return_title, delete_return: delete_return, unpublish_blockers: unpublish_blockers, deletion: deletion, list_class: 'ev-menu-list'}, with_context: false) }}
+    {{ include('organizer/_confirm_dialog.html.twig') }}
 </div>

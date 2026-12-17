@@ -42,7 +42,7 @@
                         </div>
                         <div class="mng-row-aside">
                             <form method="post" action="{{ path('competition_referee_remove', {competitionId: competition.id, playerId: referee.playerId}) }}"
-                                  data-mng-confirm="{{ 'event_manage.referees.remove_question'|trans({'%name%': referee_name}) }}" data-mng-confirm-text="{{ 'event_manage.referees.remove_text'|trans }}" data-mng-confirm-danger>
+                                  data-mng-confirm="{{ 'event_manage.referees.remove_question'|trans({'%name%': referee_name}) }}" data-mng-confirm-text="{{ 'event_manage.referees.remove_text'|trans }}" data-mng-confirm-yes="{{ 'competition_referees.remove.button'|trans }}" data-mng-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\CompetitionRefereesPage::CSRF_TOKEN_ID')) }}">
                                 <button type="submit" class="mng-quiet">{{ 'competition_referees.remove.button'|trans }}<span class="visually-hidden">: {{ referee_name }}</span></button>
                             </form>

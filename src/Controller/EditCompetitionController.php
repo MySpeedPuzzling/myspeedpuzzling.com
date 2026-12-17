@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SeriesEditions\DayInName;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -59,6 +60,7 @@ final class EditCompetitionController extends AbstractController
         private readonly EventDateShift $eventDateShift,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly EventsPageDates $eventsPageDates,
+        private readonly DayInName $dayInName,
     ) {
     }
 
@@ -113,6 +115,9 @@ final class EditCompetitionController extends AbstractController
         $originalDateFrom = $competition->dateFrom;
         // The end date follows a new start in the form while it is untouched (date_move_rounds_controller.js)
         $originalDateTo = $competition->dateTo;
+        // "Change the day in its name too" - only a date of a series whose name ends with exactly the day we wrote there
+        $originalName = $competition->name;
+        $dayLocale = $seriesId !== null && $originalDateFrom !== null ? $this->dayInName->localeOf($originalName, $originalDateFrom) : null;
         $roundIds = array_map(
             static fn (CompetitionRound $round): string => $round->id->toString(),
             $moveRoundsOffered ? $this->competitionRoundRepository->ofCompetition($competition) : [],
@@ -120,6 +125,7 @@ final class EditCompetitionController extends AbstractController
 
         $form = $this->createForm(CompetitionFormType::class, $formData, [
             'move_rounds_field' => $moveRoundsOffered,
+            'rename_with_date_field' => $dayLocale !== null,
             'url_field' => true,
             'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
         ]);
@@ -130,6 +136,14 @@ final class EditCompetitionController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
+
+            // A name the organiser typed wins; the address stays as it is either way
+            $renamed = $dayLocale !== null && $data->dateFrom !== null
+                && $data->name === $originalName
+                && $form->get('renameWithDate')->getData() === true
+                && $data->dateFrom->format('Y-m-d') !== $originalDateFrom->format('Y-m-d')
+                ? $this->dayInName->moved($originalName, $originalDateFrom, $data->dateFrom)
+                : null;
             $slug = $this->urlField->competitionSlug($form->get('slug'), $competition->slug, $seriesId, $competitionId);
 
             // Into an organization the player is no longer on the team of (left it since the form was opened): refused
@@ -148,7 +162,7 @@ final class EditCompetitionController extends AbstractController
                 try {
                     $this->messageBus->dispatch(new EditCompetition(
                         competitionId: $competitionId,
-                        name: $data->name ?? '',
+                        name: $renamed ?? $data->name ?? '',
                         shortcut: $data->shortcut,
                         description: $data->description,
                         link: $data->link,
@@ -195,7 +209,7 @@ final class EditCompetitionController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('competition.flash.updated') . ($roundsMoved ? ' ' . $this->translator->trans('event_manage.details.rounds_moved', [
                         '%count%' => count($roundIds),
                         '%date%' => $this->eventsPageDates->format($data->dateFrom, 'MMMMd'),
-                    ]) : ''));
+                    ]) : '') . ($renamed !== null ? ' ' . $this->translator->trans('event_manage.details.renamed', ['%name%' => $renamed]) : ''));
 
                     // A date of a series: back to where it was opened, else it stays on its form as any event
                     if ($seriesId !== null) {
@@ -239,6 +253,11 @@ final class EditCompetitionController extends AbstractController
             'original_date_from' => $originalDateFrom,
             'original_date_to' => $originalDateTo,
             'rounds_stay' => $roundsStay,
+            'day_in_name' => $dayLocale !== null ? [
+                'name' => $originalName,
+                'base' => $this->dayInName->base($originalName, $originalDateFrom, $dayLocale),
+                'locale' => str_replace('_', '-', EventsPageDates::dateLocale($dayLocale)),
+            ] : null,
         ]);
     }
 }

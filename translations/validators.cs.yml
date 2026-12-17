@@ -53,3 +53,25 @@ competition:
         import:
             upload:
                 choose_file: "Nejdřív vyber soubor."
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "Zadej název."
+    too_long: "Použij nejvýš {{ limit }} znaků."
+    link_invalid: "Zadej celou webovou adresu, např. https://example.com."
+    positive: "Zadej číslo větší než 0."
+    number_range: "Zadej číslo od {{ min }} do {{ max }}."
+    minutes_required: "Zadej, kolik minut lidé mají."
+    reveal_minutes_required: "Zadej počet minut, nebo 0."
+    puzzles_to_solve_required: "Zadej, kolik puzzle každý soutěžící složí."
+    start_required: "Zvol, kdy kolo začíná."
+    start_time_required: "Zadej, kdy kolo začíná, např. 14:30."
+    start_time_invalid: "Zadej čas, např. 14:30."
+    timezone_required: "Zvol časové pásmo."
+    online_required: "Zvol, jestli je osobně, nebo online."
+    place_required: "Zadej, kde se koná."
+    first_day_required: "Zvol první den."
+    last_day_required: "Zvol poslední den."
+    series_required: "Vyber sérii."
+    round_target_required: "Vyber, kam se má kolo přesunout."
+    brand_required: "Vyber značku."
+    puzzle_required: "Vyber puzzle."

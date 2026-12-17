@@ -1,0 +1,14 @@
+{#
+    Back to draft, in a ⋯ menu - asked first, or why it cannot go back. Variables: head (OrganizedEvent, published), return,
+    blockers (list<UnpublishBlocker>), attr (optional, on the form).
+#}
+{% set routes = head.isOrganization ? ['unpublish_organization', 'organizationId'] : (head.isSeries ? ['unpublish_competition_series', 'seriesId'] : ['unpublish_competition', 'competitionId']) %}
+{% if blockers is not empty %}
+    <p class="mng-menu-note" data-cannot-unpublish>{{ 'organizer_tools.menu.cannot_unpublish'|trans({'%reasons%': blockers|map(blocker => blocker.translationKey|trans)|join('drafts_core.blocker_separator'|trans)}) }}</p>
+{% else %}
+    <form method="post" action="{{ path(routes[0], {(routes[1]): head.id}) }}" data-unpublish{% if attr|default %} {{ attr|raw }}{% endif %} data-mng-confirm="{{ 'event_manage.publish.unpublish_question'|trans({'%name%': head.name}) }}" data-mng-confirm-text="{{ 'event_manage.publish.unpublish_text'|trans }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(routes[0] ~ '_' ~ head.id) }}">
+        <input type="hidden" name="return" value="{{ return }}">
+        <button type="submit" class="mng-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
+    </form>
+{% endif %}

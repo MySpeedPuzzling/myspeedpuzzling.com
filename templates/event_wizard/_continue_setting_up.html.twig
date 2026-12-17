@@ -3,11 +3,11 @@
     draft's first step not done). The caller decides it is offered (event_wizard_resumable*, EventWizardResume).
 
     Variables: competition_id - or series_id for a draft series (W3's path, event_wizard_series_continue); layout: 'edit' (a notice on the event's Overview) | 'banner' (the draft banner) | 'action' (an
-    ev-action of "You organize" / the ⋯ menu)
+    item of a ⋯ menu)
 #}
 {%- set url = series_id|default(null) is not null ? path('event_wizard_series_continue', {seriesId: series_id}) : path('event_wizard_continue', {competitionId: competition_id}) -%}
 {%- if layout == 'action' -%}
-    <a class="ev-action" href="{{ url }}" data-turbo-frame="_top" data-event-wizard-continue>{{ 'event_wizard.get_ready.continue'|trans }}</a>
+    <a class="mng-menu-item" href="{{ url }}" data-turbo-frame="_top" data-event-wizard-continue><i class="bi bi-magic" aria-hidden="true"></i>{{ 'event_wizard.get_ready.continue'|trans }}</a>
 {%- elseif layout == 'banner' -%}
     <a class="btn btn-outline-primary ev-draft-banner-button" href="{{ url }}" data-event-wizard-continue>{{ 'event_wizard.get_ready.continue'|trans }}</a>
 {%- else -%}

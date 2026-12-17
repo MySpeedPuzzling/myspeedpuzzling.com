@@ -67,18 +67,19 @@ final class OrganizedEventsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
         $item = $this->item($crawler, CompetitionFixture::COMPETITION_RECURRING_ONLINE);
 
-        $edit = $item->filter('a.ev-action')->first();
-        self::assertSame('Manage event', $edit->text());
-        self::assertStringContainsString('/en/manage-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, (string) $edit->attr('href'));
+        $edit = $item->filter('a.mng-menu-item')->first();
+        // "Manage" is the row's own button
+        self::assertSame('Rounds', $edit->text());
+        self::assertStringContainsString('/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, (string) $edit->attr('href'));
         parse_str((string) parse_url((string) $edit->attr('href'), PHP_URL_QUERY), $query);
         self::assertSame('/en/you-organize', $query['return'] ?? null);
         self::assertSame('You organize', $query['return_title'] ?? null);
 
         // The creator deletes it, confirmed in place, back to this page
-        $delete = $item->filter('details[data-delete] form');
+        $delete = $item->filter('form[data-delete]');
         self::assertSame('/en/delete-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, $delete->attr('action'));
         self::assertSame('/en/you-organize', $delete->filter('input[name="return"]')->attr('value'));
-        self::assertStringContainsString('cannot be undone', $delete->text());
+        self::assertStringContainsString("can't be undone", $delete->text());
 
         // No approval for organisers
         self::assertCount(0, $crawler->filter('form[action*="/admin/"]'));
@@ -104,11 +105,11 @@ final class OrganizedEventsPageTest extends WebTestCase
 
         $item = $this->item($crawler, EventsPageFixture::EDITION_HARBOR_1);
         self::assertStringContainsString(EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME, $item->filter('[data-organized-name]')->text());
-        self::assertStringStartsWith('Edition', $item->filter('[data-organized-facts]')->text());
+        self::assertStringStartsWith('Date of a series', $item->filter('[data-organized-facts]')->text());
         self::assertSame('Upcoming', $item->filter('[data-organized-state]')->text());
         // A maintainer, not the owner: no Delete
-        self::assertCount(0, $item->filter('details[data-delete]'));
-        self::assertGreaterThan(0, $item->filter('a.ev-action')->count());
+        self::assertCount(0, $item->filter('form[data-delete]'));
+        self::assertGreaterThan(0, $item->filter('a.mng-menu-item')->count());
     }
 
     public function testAdminsSeeTheirOwnItemsWithApproval(): void
@@ -121,8 +122,8 @@ final class OrganizedEventsPageTest extends WebTestCase
 
         $harbor = $this->item($crawler, EventsPageFixture::SERIES_HARBOR_NIGHTS);
         self::assertStringStartsWith('Series', $harbor->filter('[data-organized-facts]')->text());
-        self::assertStringContainsString('6 editions', $harbor->filter('[data-organized-facts]')->text());
-        self::assertSame('Manage series', $harbor->filter('a.ev-action')->first()->text());
+        self::assertStringContainsString('6 dates', $harbor->filter('[data-organized-facts]')->text());
+        self::assertSame('Add the next dates', $harbor->filter('a.mng-menu-item')->first()->text());
 
         $pending = $this->item($crawler, CompetitionSeriesFixture::SERIES_UNAPPROVED);
         self::assertSame('Waiting for approval', $pending->filter('[data-organized-state]')->text());

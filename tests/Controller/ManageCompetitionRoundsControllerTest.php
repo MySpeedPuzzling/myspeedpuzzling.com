@@ -111,6 +111,23 @@ final class ManageCompetitionRoundsControllerTest extends WebTestCase
         self::assertSame('/en/manage-round-results/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, explode('?', (string) $card->filter('[data-round-tool="desk"]')->attr('href'))[0]);
     }
 
+    public function testARoundOnADayOutsideTheEventIsSaidOnceAndNothingMoves(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $path = '/en/manage-event-rounds/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+
+        $browser->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-rounds-outside]');
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition_round SET starts_at = starts_at + INTERVAL '40 days' WHERE id = :id", ['id' => OfficialResultsFixture::ROUND_GROUP_A]);
+        $browser->request('GET', $path);
+        self::assertSelectorCount(1, '[data-rounds-outside]');
+        self::assertSelectorTextContains('[data-rounds-outside]', 'is on a day outside the event');
+        self::assertSelectorExists('[data-rounds-outside] a[href="/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '#event-when"]');
+    }
+
     private static function startsIn(string $roundId, string $modifier): void
     {
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET starts_at = :startsAt WHERE id = :id', [

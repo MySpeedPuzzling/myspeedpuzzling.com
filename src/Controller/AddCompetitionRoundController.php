@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\FormType\CompetitionRoundFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetEventWizardSeries;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
@@ -35,6 +36,7 @@ final class AddCompetitionRoundController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
+        private readonly GetEventWizardSeries $getEventWizardSeries,
         private readonly CompetitionRepository $competitionRepository,
         private readonly TranslatorInterface $translator,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
@@ -58,17 +60,18 @@ final class AddCompetitionRoundController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-
         $singleDay = $competition->singleDay();
 
-        // An organiser picks the zone once: a new round starts in the zone of the event's other rounds
+        // An organiser picks the zone once: a new round starts in the zone of the event's other rounds, the first round of a
+        // series' date in the zone of the series' latest one
         $otherRounds = $this->getCompetitionRoundsForManagement->ofCompetition($competitionId);
+        $series = $this->competitionRepository->get($competitionId)->series;
         $timezone = $otherRounds !== []
             ? $otherRounds[array_key_last($otherRounds)]->timezone
             : RoundTimezone::resolve(
-                null,
+                $series !== null ? $this->getEventWizardSeries->latestRoundTimezone($series->id->toString()) : null,
                 $competition->locationCountryCode?->name,
-                $this->competitionRepository->get($competitionId)->series?->locationCountryCode,
+                $series?->locationCountryCode,
             );
 
         $formData = CompetitionRoundFormData::forNewRound($timezone);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\EventWizard\GetReady;
 
 use SpeedPuzzling\Web\Results\GetReadyFacts;
+use SpeedPuzzling\Web\Results\GetReadyRoundFacts;
 use SpeedPuzzling\Web\Results\GetReadyRow;
 
 /**
@@ -40,20 +41,24 @@ readonly final class RoundsAndPuzzlesItem implements GetReadyItem
             );
         }
 
-        foreach ($facts->rounds as $round) {
-            if ($round->puzzlesCount === 0) {
-                return new GetReadyRow(
-                    key: 'rounds',
-                    labelKey: 'event_wizard.get_ready.rounds',
-                    done: false,
-                    labelParameters: ['%count%' => $count],
-                    route: 'manage_round_puzzles',
-                    routeParameters: ['roundId' => $round->roundId],
-                    linkKey: 'event_wizard.get_ready.link.add_puzzle',
-                    noteKey: $count === 1 ? 'event_wizard.get_ready.round_without_puzzle' : 'event_wizard.get_ready.named_round_without_puzzle',
-                    noteParameters: ['%round%' => $round->name],
-                );
-            }
+        $without = array_values(array_filter($facts->rounds, static fn (GetReadyRoundFacts $round): bool => $round->puzzlesCount === 0));
+
+        if ($without !== []) {
+            return new GetReadyRow(
+                key: 'rounds',
+                labelKey: 'event_wizard.get_ready.rounds',
+                done: false,
+                labelParameters: ['%count%' => $count],
+                route: 'manage_round_puzzles',
+                routeParameters: ['roundId' => $without[0]->roundId],
+                linkKey: 'event_wizard.get_ready.link.add_puzzle',
+                noteKey: match (true) {
+                    $count === 1 => 'event_wizard.get_ready.round_without_puzzle',
+                    count($without) === 1 => 'event_wizard.get_ready.named_round_without_puzzle',
+                    default => 'event_wizard.get_ready.rounds_without_puzzle',
+                },
+                noteParameters: ['%round%' => $without[0]->name, '%count%' => count($without)],
+            );
         }
 
         return new GetReadyRow(

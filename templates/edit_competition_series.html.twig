@@ -24,7 +24,7 @@
         <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="series-basics">
-                <div class="required">{{ form_row(form.name) }}</div>
+                <div class="required">{{ form_row(form.name, {label: 'series_manage.name'}) }}</div>
                 {{ form_row(form.description) }}
                 <div class="mng-kinds">{{ form_row(form.eventTypes) }}</div>
                 {{ form_row(form.eligibility) }}

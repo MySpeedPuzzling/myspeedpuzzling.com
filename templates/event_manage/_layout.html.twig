@@ -23,6 +23,7 @@
 {% block content %}
     {% set deletion = is_granted('COMPETITION_DELETE', competition_id) ? event_deletion(competition_id) : null %}
     {% set edits_series = head.seriesId is not null and is_granted('COMPETITION_SERIES_EDIT', head.seriesId) %}
+    {% set after_delete = edits_series ? path('manage_competition_series', {seriesId: head.seriesId}) : path('organized_events') %}
     {{ include('_breadcrumb.html.twig', {items: [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}]
         |merge(edits_series ? [{label: head.seriesName, url: path('manage_competition_series', {seriesId: head.seriesId})}] : [])
         |merge(active == 'overview' or not may_edit ? [{label: event_name}] : [{label: event_name, url: event_home}]|merge(crumbs|default([]))|merge([{label: page_title}]))
@@ -59,13 +60,7 @@
                 {% if may_edit %}
                     {% set here = {return: event_home, return_title: event_name} %}
                     {% if head.ownDraft and not head.isRejected %}
-                        {# An event without its own approval goes to the admins first; a date of a series shows with its series #}
-                        {% set explainer = head.seriesId ? (head.seriesIsDraft ? 'event_manage.publish.with_series' : 'event_manage.publish.at_once') : (head.isApproved ? 'event_manage.publish.at_once' : 'event_manage.publish.admin_checks') %}
-                        <form method="post" action="{{ path('publish_competition', {competitionId: competition_id}) }}" data-mng-confirm="{{ 'event_manage.publish.question'|trans({'%name%': event_name}) }}" data-mng-confirm-text="{{ publish_missing|default([]) is empty ? '' : 'event_manage.publish.no_puzzle'|trans({'%count%': publish_missing|length, '%rounds%': publish_missing|join(', ')}) ~ ' ' }}{{ explainer|trans }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_' ~ competition_id) }}">
-                            <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                            <button type="submit" class="btn {{ publish_next|default(false) ? 'btn-primary' : 'btn-outline-primary' }}" data-edit-draft-publish>{{ 'organizer_tools.menu.publish'|trans }}</button>
-                        </form>
+                        {{ include('organizer/_publish.html.twig', {head: head, missing: publish_missing|default([]), return: app.request.requestUri, button_class: publish_next|default(false) ? 'btn btn-primary' : 'btn btn-outline-primary', button_attr: 'data-edit-draft-publish'}, with_context: false) }}
                     {% elseif head.seriesIsDraft and edits_series %}
                         <form method="post" action="{{ path('publish_competition_series', {seriesId: head.seriesId}) }}" data-mng-confirm="{{ 'event_manage.publish.series_question'|trans({'%name%': head.seriesName}) }}" data-mng-confirm-text="{{ 'event_manage.publish.series_text'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_series_' ~ head.seriesId) }}">
@@ -92,19 +87,9 @@
                             {% endif %}
                             {% if head.roundCount > 0 %}<li><a href="{{ path('league_add_event', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item"><i class="bi bi-trophy" aria-hidden="true"></i>{{ 'event_manage.head.add_to_league'|trans }}</a></li>{% endif %}
                             {% if not head.isDraft and not head.isRejected %}
-                                <li>
-                                    {% if head.unpublishBlockers is not empty %}
-                                        <p class="mng-menu-note" data-cannot-unpublish>{{ 'organizer_tools.menu.cannot_unpublish'|trans({'%reasons%': head.unpublishBlockers|map(blocker => blocker.translationKey|trans)|join('drafts_core.blocker_separator'|trans)}) }}</p>
-                                    {% else %}
-                                        <form method="post" action="{{ path('unpublish_competition', {competitionId: competition_id}) }}" data-mng-confirm="{{ 'event_manage.publish.unpublish_question'|trans({'%name%': event_name}) }}" data-mng-confirm-text="{{ 'event_manage.publish.unpublish_text'|trans }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('unpublish_competition_' ~ competition_id) }}">
-                                            <input type="hidden" name="return" value="{{ event_home }}">
-                                            <button type="submit" class="mng-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
-                                        </form>
-                                    {% endif %}
-                                </li>
+                                <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: event_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                             {% endif %}
-                            {% if deletion %}<li>{{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, edits_series: edits_series, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
+                            {% if deletion %}<li>{{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, return: after_delete, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

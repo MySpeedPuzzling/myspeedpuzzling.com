@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Events;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
@@ -40,6 +41,7 @@ final class EventManageMenuController extends AbstractController
         readonly private GetOrganizedEvents $getOrganizedEvents,
         readonly private TranslatorInterface $translator,
         readonly private UnpublishBlockers $unpublishBlockers,
+        readonly private GetEventDeletionFacts $getEventDeletionFacts,
     ) {
     }
 
@@ -88,6 +90,7 @@ final class EventManageMenuController extends AbstractController
             'return_title' => $returnTitle,
             'delete_return' => $deleteReturn,
             'unpublish_blockers' => $this->unpublishBlockers($item),
+            'deletion' => $item->isOrganization() || $item->isSeries() ? null : $this->getEventDeletionFacts->of($item->id),
         ]);
 
         // Carries session CSRF tokens of the delete forms: never cached, never shared

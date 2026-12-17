@@ -6,7 +6,8 @@
     series the viewer created or maintains. Within a card what needs attention and what comes next stand first, what is over
     is folded. Every row: one way in (its organiser page) and everything else in its ⋯ menu.
     Variables: groups (list<{organization: OrganizedEvent, items: list<OrganizedEvent>}>), items (list<OrganizedEvent>,
-    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today, has_leagues (the viewer manages a league - "Your leagues")
+    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today, has_leagues (the viewer manages a league - "Your leagues"),
+    deletions (array<string, EventDeletionFacts> by event)
 #}
 
 {% block title %}{{ 'events_organizer.organize.title'|trans }}{% endblock %}
@@ -16,13 +17,13 @@
 {% block content %}
     {%- set title = 'events_organizer.organize.title'|trans -%}
     {%- set back = {return: path('organized_events'), return_title: title} -%}
-    {%- set row = {today: today, return_title: title} -%}
+    {%- set row = {today: today, return_title: title, deletions: deletions} -%}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events_page.title'|trans, url: path('events')},
         {label: title},
     ]}) }}
 
-    <div class="mng pb-4" data-organized-page>
+    <div class="mng pb-4" data-organized-page data-controller="organizer-confirm">
         {% embed 'organizer/_header.html.twig' with {title: title} %}
             {% block actions %}
                 {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_manage.list.title'|trans }}</a>{% endif %}
@@ -47,5 +48,6 @@
             <a class="mng-quiet" href="{{ path('add_organization', back) }}" data-add-organization><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'organizer_tools.organize.add_organization'|trans }}</a>
             <a class="mng-quiet" href="{{ path('organizations') }}" data-organizations-directory>{{ 'organizer_tools.organize.directory'|trans }}</a>
         </p>
+        {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>
 {% endblock %}

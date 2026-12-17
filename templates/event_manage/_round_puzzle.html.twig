@@ -181,7 +181,7 @@
                     </div>
                 </form>
             {% else %}
-                <p class="mng-row-sub mb-0">{{ 'event_manage.puzzles.shown_already'|trans }}</p>
+                <p class="mng-row-sub mb-0">{{ ('event_manage.puzzles.shown_already' ~ (started ? '_started' : ''))|trans }}</p>
             {% endif %}
             <div class="mng-edit-rare mng-edit-rare--own">
                 {% if not started %}{{ reveal_now }}{% endif %}

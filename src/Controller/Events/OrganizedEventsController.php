@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Events;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
+use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
 use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
@@ -32,6 +33,7 @@ final class OrganizedEventsController extends AbstractController
         readonly private GetEventsViewerData $getEventsViewerData,
         readonly private ViewerOrganizing $viewerOrganizing,
         readonly private GetOrganizedEvents $getOrganizedEvents,
+        readonly private GetEventDeletionFacts $getEventDeletionFacts,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -94,6 +96,8 @@ final class OrganizedEventsController extends AbstractController
             'total' => count($groups) + count($rest),
             'has_leagues' => $viewer->organizesLeagues,
             'today' => $today,
+            // What Delete in an event's ⋯ menu names
+            'deletions' => $this->getEventDeletionFacts->ofEvents($viewer->organizedCompetitionIds()),
         ]);
     }
 

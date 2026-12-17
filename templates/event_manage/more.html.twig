@@ -11,7 +11,7 @@
 {% block event_content %}
     {% set id = {competitionId: competition_id} %}
     {% set back = id|merge({return: path('manage_competition_more', id), return_title: page_title}) %}
-    {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
+    {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration and setup.registration.value == 'open' and head.isDraft ? 'on_publish' : setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
     {% set groups = [
         {title: 'event_manage.more.people', lines: [
             {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.button', unset: setup.registration is null, value: registration, url: path('manage_competition_registration', back)},

@@ -253,7 +253,7 @@ final class OrganizationFormsTest extends WebTestCase
         ]));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('This URL is already taken.', $crawler->filter('form')->text());
+        self::assertStringContainsString('This address is already taken.', $crawler->filter('form')->text());
         self::assertNotNull(self::organizationRowOrNull(OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG), 'nothing changed');
     }
 

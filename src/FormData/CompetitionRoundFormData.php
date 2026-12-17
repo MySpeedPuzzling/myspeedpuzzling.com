@@ -21,11 +21,11 @@ final class CompetitionRoundFormData
     public const string FORMAT_CHOICE_PICK = 'pick';
 
     public function __construct(
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 250)]
+        #[Assert\NotBlank(message: 'organizer_form.name_required')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $name = null,
-        #[Assert\When(expression: 'this.minutesLimitUnknown === false', constraints: [new Assert\NotNull()])]
-        #[Assert\Positive]
+        #[Assert\When(expression: 'this.minutesLimitUnknown === false', constraints: [new Assert\NotNull(message: 'organizer_form.minutes_required')])]
+        #[Assert\Positive(message: 'organizer_form.positive')]
         public null|int $minutesLimit = null,
         // Multi-day event: the local date and time in $timezone, carried as a wall clock (see fromCompetitionRound)
         public null|DateTimeImmutable $startsAt = null,
@@ -33,23 +33,23 @@ final class CompetitionRoundFormData
         public null|string $startsAtTime = null,
         public null|string $timezone = null,
         // Null = picked automatically (RoundBadgeColor) - anything else must be a colour, not silently "automatic"
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         #[Assert\Regex(pattern: '/^\s*#?([0-9a-f]{3}|[0-9a-f]{6})\s*$/i', message: 'competition_round_badge_color_invalid')]
         public null|string $badgeBackgroundColor = null,
         // Not on the web form (the text colour is picked for contrast) - only the internal API sets it
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $badgeTextColor = null,
         public RoundCategory $category = RoundCategory::Solo,
-        #[Assert\Url]
-        #[Assert\Length(max: 2000)]
+        #[Assert\Url(message: 'organizer_form.link_invalid')]
+        #[Assert\Length(max: 2000, maxMessage: 'organizer_form.too_long')]
         public null|string $resultsLink = null,
         // Minutes after the start when the round's secret puzzles with an automatic reveal come out (RoundPuzzleReveal)
-        #[Assert\NotNull]
+        #[Assert\NotNull(message: 'organizer_form.reveal_minutes_required')]
         #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
         public null|int $revealDelayMinutes = RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
         // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a
         // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()) - 0 = at the start
-        #[Assert\NotNull]
+        #[Assert\NotNull(message: 'organizer_form.reveal_minutes_required')]
         #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
         public null|int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
         // How many people a team of a team round is expected to have (CompetitionRound::$teamSize) - a hint for the
@@ -58,7 +58,7 @@ final class CompetitionRoundFormData
         // category must not keep the form from saving
         #[Assert\When(
             expression: 'this.category.value === "team"',
-            constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
+            constraints: [new Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
         )]
         public null|int $teamSize = null,
         // How the round's puzzles are solved (competition toolkit A2) - on the form only for whom COMPETITION_TOOLKIT_MANAGE
@@ -67,7 +67,7 @@ final class CompetitionRoundFormData
         public RoundPuzzleFormat $puzzleFormat = RoundPuzzleFormat::Total,
         #[Assert\When(
             expression: 'this.puzzleFormat.value === "pick"',
-            constraints: [new Assert\NotNull(), new Assert\Positive()],
+            constraints: [new Assert\NotNull(message: 'organizer_form.puzzles_to_solve_required'), new Assert\Positive(message: 'organizer_form.positive')],
         )]
         public null|int $puzzlesToSolve = null,
         // What the form offers (reliability hardening T1): "total", "all" (= `pick` with K = the round's puzzles, read

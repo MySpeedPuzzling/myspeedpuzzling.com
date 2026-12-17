@@ -5,6 +5,7 @@
 
 {% set series_id = series.id ~ '' %}
 {% set active = 'dates' %}
+{% set sub_page = true %}
 {% set page_title = 'restructure.to_organization.title'|trans %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
 {% set landing = refused ? form_landing(form, {
@@ -13,7 +14,7 @@
 }) : null %}
 
 {% block event_content %}
-    <div class="ev-restructure">
+    <div data-to-organization>
         {% if organization is not null %}
             {% embed 'organizer/_notice.html.twig' with {title: 'restructure.to_organization.already_in'|trans({'%organization%': organization.name})} %}
                 {% block actions %}

@@ -1,7 +1,9 @@
-{# What goes with a deleted event and what stays, in a sentence: `deletion` (EventDeletionFacts) #}
+{# What goes with a deleted event or date and what stays, in a sentence: `deletion` (EventDeletionFacts) #}
 {%- set parts = [] -%}
 {%- if deletion.rounds > 0 %}{% set parts = parts|merge(['event_manage.overview.rounds_count'|trans({'%count%': deletion.rounds})]) %}{% endif -%}
 {%- if deletion.people > 0 %}{% set parts = parts|merge(['event_manage.overview.people'|trans({'%count%': deletion.people})]) %}{% endif -%}
-{%- if parts is not empty %}{{ ('event_manage.delete.' ~ (deletion.hasResults ? 'goes_with_results' : 'goes'))|trans({'%what%': parts|join(', ')}) }} {% endif -%}
+{%- if parts is empty -%}
+    {{ 'event_manage.delete.nothing'|trans }} {% else -%}
+    {{ ('event_manage.delete.' ~ (deletion.hasPublishedResults ? 'goes_with_published' : (deletion.hasResults ? 'goes_with_results' : 'goes')))|trans({'%what%': parts|join(', ')}) }} {% endif -%}
 {%- if deletion.rounds > 0 %}{{ 'event_manage.delete.stays'|trans }} {% endif -%}
 {{- 'event_manage.delete.final'|trans -}}

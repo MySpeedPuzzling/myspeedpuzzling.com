@@ -1,30 +1,26 @@
 {#
-    The actions of one organiser item (owner: workstream C, docs/features/events-page/README.md "The ⋯ menu",
-    docs/features/organizations/README.md "The ⋯ menu"): the ⋯ menu of the events page and the one of each row of "You
-    organize" list the same ones, each only when its voter allows it (GetCompetitionPermissions is read once per
-    request). Links and forms leave any Turbo Frame (_top) and carry return/return_title back to the page they were
-    opened from. Delete, Reject and Unpublish are confirmed in place (<details> + inline_confirm_controller.js - also
-    works without JavaScript); every POST carries its per-id session token.
+    The actions of one organiser item (docs/features/events-page/README.md "The ⋯ menu", docs/features/organizations/README.md
+    "The ⋯ menu"): the ⋯ menu of the events page and of its own page, and the one of each row of "You organize" - the same look, words
+    and questions as the ⋯ menu of its organiser pages (docs/features/organizer-pages.md), each only when its voter allows it
+    (GetCompetitionPermissions is read once per request). The caller has `organizer-confirm` with its dialog around it. Links
+    and forms leave any Turbo Frame (_top) and carry return/return_title back to the page they were opened from; every
+    POST carries its per-id session token.
 
-    Publish (a draft) comes first, Unpublish (back to draft) before Delete. The ⋯ menu knows whether Unpublish would be
-    refused (unpublish_blockers, UnpublishBlockers) and says why instead; so does "You organize" (the counts ride on its
-    one statement, OrganizedEvent::$unpublishBlockers) - a refusal in between comes back as a flash naming the item. Admins approve or reject only what waits for
-    approval - never a draft (it is submitted by publishing it).
+    Publish (a draft) comes first, Unpublish (back to draft) before Delete. The menu knows whether Unpublish would be
+    refused (unpublish_blockers) and says why instead - a refusal in between comes back as a flash naming the item. Admins
+    approve or reject only what waits for approval - never a draft (it is submitted by publishing it).
 
-    Variables: item (OrganizedEvent), return_url, return_title, delete_return (optional: where
-    Delete returns - the parent of a detail page, which answers 404 once deleted; else return_url), unpublish_blockers
-    (optional: list<UnpublishBlocker> - empty when Unpublish is allowed)
+    Variables: item (OrganizedEvent), return_url, return_title, delete_return (optional: where Delete returns - the
+    parent of a detail page, which answers 404 once deleted; else return_url), unpublish_blockers (list<UnpublishBlocker>),
+    deletion (EventDeletionFacts of an event or a date), beside_manage (its row has the "Manage" button - not offered twice),
+    list_class.
 #}
 {%- set back = {return: return_url, return_title: return_title} -%}
 {%- set is_admin = is_granted('ADMIN_ACCESS') -%}
 {%- set approval = null -%}
 {%- set links = [] -%}
-{%- set delete = null -%}
-{#- The routes of the item's own draft flag: {publish, unpublish, param} -#}
-{%- set draft_routes = null -%}
-{%- set publish_series = false -%}
-{#- "Duplicate" of a one-time event or an edition: a new draft (DuplicateCompetitionController) -#}
-{%- set duplicate = false -%}
+{%- set own = {competitionId: item.id}|merge(back) -%}
+{%- set may_edit = is_granted(item.isOrganization ? 'ORGANIZATION_EDIT' : (item.isSeries ? 'COMPETITION_SERIES_EDIT' : 'COMPETITION_EDIT'), item.id) -%}
 {%- if item.isOrganization -%}
     {%- if is_admin and item.awaitsApproval -%}
         {%- set approval = {
@@ -36,25 +32,16 @@
             reject_label: 'organizer_tools.menu.reject_organization',
         } -%}
     {%- endif -%}
-    {%- if is_granted('ORGANIZATION_EDIT', item.id) -%}
+    {%- if may_edit -%}
         {%- set links = [
-            {label: 'organization.menu.edit', url: path('edit_organization', {organizationId: item.id}|merge(back))},
-            {label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
-            {label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
+            {icon: 'bi-pencil', label: 'organization.menu.edit', url: path('edit_organization', {organizationId: item.id}|merge(back))},
+            {icon: 'bi-plus-lg', label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
+            {icon: 'bi-trophy', label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
         ] -%}
         {#- Its results import page - only where an admin set up a results source (docs/features/event-results-import/results-import-page.md) -#}
         {%- if item.resultsSourceCount > 0 and item.slug -%}
-            {%- set links = links|merge([{label: 'results_import.title', url: path('results_import_sources', {slug: item.slug})}]) -%}
+            {%- set links = links|merge([{icon: 'bi-download', label: 'results_import.title', url: path('results_import_sources', {slug: item.slug})}]) -%}
         {%- endif -%}
-        {%- set draft_routes = {publish: 'publish_organization', unpublish: 'unpublish_organization', param: 'organizationId'} -%}
-    {%- endif -%}
-    {#- Only an empty organization can be deleted (OrganizationNotEmpty) -#}
-    {%- if item.isEmptyOrganization and is_granted('ORGANIZATION_DELETE', item.id) -%}
-        {%- set delete = {
-            url: path('delete_organization', {organizationId: item.id}),
-            token: csrf_token('delete_organization_' ~ item.id),
-            label: 'organizer_tools.menu.delete_organization',
-        } -%}
     {%- endif -%}
 {%- elseif item.isSeries -%}
     {%- if is_admin and item.awaitsApproval -%}
@@ -65,28 +52,19 @@
             reject_label: 'events_organizer.menu.reject_series',
         } -%}
     {%- endif -%}
-    {%- if is_granted('COMPETITION_SERIES_EDIT', item.id) -%}
-        {%- set links = [
-            {label: 'events_organizer.menu.manage_series', url: path('manage_competition_series', {seriesId: item.id}|merge(back))},
-            {label: 'event_wizard_series.next_dates.button', url: path('event_wizard_series_next_dates', {seriesId: item.id})},
-            {label: 'events_organizer.menu.page_content', url: path('manage_series_page', {seriesId: item.id}|merge(back))},
-            {label: 'league_manage.menu.leagues', url: path('league_list', {series: item.id}|merge(back))},
-        ] -%}
+    {%- if may_edit -%}
+        {%- set links = (beside_manage|default(false) ? [] : [{icon: 'bi-calendar-week', label: 'events_organizer.menu.manage_series', url: path('manage_competition_series', {seriesId: item.id}|merge(back))}])|merge([
+            {icon: 'bi-calendar-plus', label: 'event_wizard_series.next_dates.button', url: path('event_wizard_series_next_dates', {seriesId: item.id})},
+            {icon: 'bi-layout-text-window-reverse', label: 'events_organizer.menu.page_content', url: path('manage_series_page', {seriesId: item.id}|merge(back))},
+            {icon: 'bi-trophy', label: 'league_manage.menu.leagues', url: path('league_list', {series: item.id}|merge(back))},
+        ]) -%}
         {%- if item.organizationId is null -%}
-            {%- set links = links|merge([{label: 'organizer_tools.menu.to_organization', url: path('create_organization_from_series', {seriesId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'bi-diagram-3', label: 'organizer_tools.menu.to_organization', url: path('create_organization_from_series', {seriesId: item.id}|merge(back))}]) -%}
         {%- endif -%}
-        {%- set draft_routes = {publish: 'publish_competition_series', unpublish: 'unpublish_competition_series', param: 'seriesId'} -%}
-    {%- endif -%}
-    {%- if is_granted('COMPETITION_SERIES_DELETE', item.id) -%}
-        {%- set delete = {
-            url: path('delete_competition_series', {seriesId: item.id}),
-            token: csrf_token('delete_competition_series_' ~ item.id),
-            label: 'events_organizer.menu.delete_series',
-        } -%}
     {%- endif -%}
 {%- else -%}
     {%- if is_admin and item.awaitsApproval -%}
-        {#- An edition waits for its series' approval: editions are never approved on their own (IsCompetitionPubliclyVisible) -#}
+        {#- A date waits for its series' approval: dates are never approved on their own (IsCompetitionPubliclyVisible) -#}
         {%- if item.seriesId -%}
             {%- set approval = {
                 approve_url: path('admin_approve_competition_series', {seriesId: item.seriesId}),
@@ -103,59 +81,52 @@
             } -%}
         {%- endif -%}
     {%- endif -%}
-    {%- if is_granted('COMPETITION_EDIT', item.id) -%}
-        {%- set links = [
-            {label: 'events_organizer.menu.manage_event', url: path('manage_competition', {competitionId: item.id}|merge(back))},
-            {label: 'events_organizer.menu.rounds', url: path('manage_competition_rounds', {competitionId: item.id}|merge(back))},
-            {label: 'events_organizer.menu.participants', url: path('participants_sheet', {competitionId: item.id}|merge(back))},
-        ] -%}
+    {%- if may_edit -%}
+        {%- set links = (beside_manage|default(false) ? [] : [{icon: 'bi-sliders', label: 'events_organizer.menu.manage_event', url: path('manage_competition', own)}])|merge([
+            {icon: 'bi-list-ol', label: 'event_manage.tabs.rounds', url: path('manage_competition_rounds', own)},
+            {icon: 'bi-people', label: 'event_manage.tabs.participants', url: path('participants_sheet', own)},
+        ]) -%}
         {%- if item.roundCount > 0 -%}
-            {%- set links = links|merge([{label: 'events_organizer.menu.results', url: path('competition_results_overview', {competitionId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'bi-clipboard-data', label: 'event_manage.tabs.results', url: path('competition_results_overview', own)}]) -%}
         {%- endif -%}
         {#- Online timing of an online event (docs/features/online-competitions/): its rounds and personal links - for whom
             the feature is on (ONLINE_ROUNDS_MANAGE; no statement - the permissions above answer it) -#}
         {%- if item.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', item.id) -%}
-            {%- set links = links|merge([{label: 'online_rounds.links.title', url: path('online_links', {competitionId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'bi-broadcast', label: 'online_rounds.links.title', url: path('online_links', own)}]) -%}
         {%- endif -%}
-        {%- set links = links|merge([{label: 'events_organizer.menu.page_content', url: path('manage_competition_page', {competitionId: item.id}|merge(back))}]) -%}
         {#- Its Photos page (docs/features/galleries.md §6.3) - the Official tab, where the team adds its photos (E2) -#}
-        {%- set links = links|merge([{label: 'event_photos.menu.photos', url: path('event_photos_by_id', {competitionId: item.id, view: 'official'}|merge(back))}]) -%}
-        {#- Leagues (plan v2 ORG): put the event's nights into a league - the target page lists the leagues -#}
-        {%- set links = links|merge([{label: 'league_manage.menu.add_to_league', url: path('league_add_event', {competitionId: item.id}|merge(back))}]) -%}
-        {#- Moving an edition is for its series' team: the target is another series they manage -#}
+        {%- set links = links|merge([
+            {icon: 'bi-layout-text-window-reverse', label: 'events_organizer.menu.page_content', url: path('manage_competition_page', own)},
+            {icon: 'bi-images', label: 'event_photos.menu.photos', url: path('event_photos_by_id', own|merge({view: 'official'}))},
+            {icon: 'bi-copy', label: 'event_duplicate.button', url: path('duplicate_competition', own), attr: 'data-duplicate'},
+        ]) -%}
+        {#- Moving a date is for its series' team: the target is another series they manage -#}
         {%- if item.isEdition and item.seriesId and is_granted('COMPETITION_SERIES_EDIT', item.seriesId) -%}
-            {%- set links = links|merge([{label: 'organizer_tools.menu.move_edition', url: path('move_edition', {competitionId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'bi-folder-symlink', label: 'organizer_tools.menu.move_edition', url: path('move_edition', own)}]) -%}
         {#- A one-time event into one of their series - only for whom manages a series (no statement of its own) -#}
         {%- elseif not item.isEdition and not item.isRejected and manages_series() -%}
-            {%- set links = links|merge([{label: 'organizer_tools.menu.move_event', url: path('move_edition', {competitionId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'bi-folder-symlink', label: 'organizer_tools.menu.move_event', url: path('move_edition', own)}]) -%}
         {%- endif -%}
-        {%- set draft_routes = {publish: 'publish_competition', unpublish: 'unpublish_competition', param: 'competitionId'} -%}
-        {%- set duplicate = true -%}
-        {#- An edition of a draft series is published through its series -#}
-        {%- set publish_series = item.seriesIsDraft and item.seriesId and is_granted('COMPETITION_SERIES_EDIT', item.seriesId) -%}
-    {%- endif -%}
-    {%- if is_granted('COMPETITION_DELETE', item.id) -%}
-        {%- set delete = {
-            url: path(item.kind == 'edition' ? 'delete_competition_edition' : 'delete_competition', {competitionId: item.id}),
-            token: csrf_token('delete_competition_' ~ item.id),
-            label: 'events_organizer.menu.delete',
-        } -%}
+        {#- Leagues (plan v2 ORG): the target page lists the leagues -#}
+        {%- if item.roundCount > 0 -%}
+            {%- set links = links|merge([{icon: 'bi-trophy', label: 'event_manage.head.add_to_league', url: path('league_add_event', own)}]) -%}
+        {%- endif -%}
     {%- endif -%}
 {%- endif -%}
-{%- set name = item.reference.displayName -%}
-{%- set blockers = unpublish_blockers|default(null) -%}
-<ul class="ev-actions ev-actions-menu" aria-label="{{ 'events_organizer.organize.actions'|trans({'%name%': name}) }}">
+{%- set to_top = 'data-turbo-frame="_top"' -%}
+{%- set deleting = {head: item, return: delete_return|default(null) ?: return_url, button_class: 'mng-menu-item mng-menu-item--danger', attr: 'data-delete ' ~ to_top} -%}
+<ul class="{{ list_class }}" data-manage-items aria-label="{{ 'events_organizer.organize.actions'|trans({'%name%': item.reference.displayName}) }}">
     {% if approval %}
         <li>
             <form method="post" action="{{ approval.approve_url }}" data-turbo-frame="_top">
                 <input type="hidden" name="return" value="{{ return_url }}">
                 {% if approval.approve_token is defined %}<input type="hidden" name="_token" value="{{ approval.approve_token }}">{% endif %}
-                <button type="submit" class="ev-action ev-action-approve">{{ approval.approve_label|trans }}</button>
+                <button type="submit" class="mng-menu-item"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ approval.approve_label|trans }}</button>
             </form>
         </li>
         <li>
             <details class="ev-confirm" data-reject data-controller="inline-confirm" data-action="toggle->inline-confirm#toggled keydown.esc->inline-confirm#cancel">
-                <summary class="ev-action" data-inline-confirm-target="summary">{{ approval.reject_label|trans }}</summary>
+                <summary class="mng-menu-item" data-mng-menu-stays data-inline-confirm-target="summary"><i class="bi bi-x-lg" aria-hidden="true"></i>{{ approval.reject_label|trans }}</summary>
                 <form class="ev-confirm-body" method="post" action="{{ approval.reject_url }}" data-turbo-frame="_top">
                     <input type="hidden" name="return" value="{{ return_url }}">
                     {% if approval.reject_token is defined %}<input type="hidden" name="_token" value="{{ approval.reject_token }}">{% endif %}
@@ -164,75 +135,41 @@
                         <textarea class="form-control" name="reason" rows="3" required data-inline-confirm-target="focus"></textarea>
                     </label>
                     <div class="ev-confirm-buttons">
-                        <button type="button" class="ev-action" data-action="inline-confirm#cancel" data-inline-confirm-target="cancel" hidden>{{ 'events_organizer.menu.cancel'|trans }}</button>
-                        <button type="submit" class="ev-action ev-action-danger-solid">{{ 'events_organizer.menu.reject_submit'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" data-action="inline-confirm#cancel" data-inline-confirm-target="cancel" hidden>{{ 'organizer.cancel'|trans }}</button>
+                        <button type="submit" class="btn mng-danger-button">{{ 'events_organizer.menu.reject_submit'|trans }}</button>
                     </div>
                 </form>
             </details>
         </li>
     {% endif %}
-    {% if draft_routes and item.ownDraft %}
-        <li>
-            <form method="post" action="{{ path(draft_routes.publish, {(draft_routes.param): item.id}) }}" data-turbo-frame="_top">
-                <input type="hidden" name="_token" value="{{ csrf_token(draft_routes.publish ~ '_' ~ item.id) }}">
-                <input type="hidden" name="return" value="{{ return_url }}">
-                <button type="submit" class="ev-action ev-action-publish" data-publish>{{ 'organizer_tools.menu.publish'|trans }}</button>
-            </form>
-        </li>
+    {% if may_edit and item.ownDraft %}
+        <li>{{ include('organizer/_publish.html.twig', {head: item, return: return_url, button_class: 'mng-menu-item', in_menu: true, attr: to_top}, with_context: false) }}</li>
+        {# "Continue setting up" a draft in the event creation wizard (W2) - from the item's own data, no statement -#}
+        {% if not item.isOrganization and not item.isSeries and event_wizard_resumable(true, item.isEdition, item.roundCount) %}<li>{{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: item.id, layout: 'action'}) }}</li>{% endif %}
+        {% if item.isSeries and event_wizard_resumable_series(true) %}<li>{{ include('event_wizard/_continue_setting_up.html.twig', {series_id: item.id, layout: 'action'}) }}</li>{% endif %}
     {% endif %}
-    {# "Continue setting up" a draft in the event creation wizard (W2) - from the item's own data, no statement -#}
-    {% if draft_routes and item.ownDraft and not item.isOrganization and not item.isSeries and event_wizard_resumable(true, item.isEdition, item.roundCount) %}<li>{{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: item.id, layout: 'action'}) }}</li>{% endif %}{% if draft_routes and item.ownDraft and item.isSeries and event_wizard_resumable_series(true) %}<li>{{ include('event_wizard/_continue_setting_up.html.twig', {series_id: item.id, layout: 'action'}) }}</li>{% endif %}{% if publish_series %}
+    {# A date of a draft series is published through its series -#}
+    {% if may_edit and item.seriesIsDraft and item.seriesId and is_granted('COMPETITION_SERIES_EDIT', item.seriesId) %}
         <li>
-            <form method="post" action="{{ path('publish_competition_series', {seriesId: item.seriesId}) }}" data-turbo-frame="_top">
+            <form method="post" action="{{ path('publish_competition_series', {seriesId: item.seriesId}) }}" data-turbo-frame="_top" data-mng-confirm="{{ 'event_manage.publish.series_question'|trans({'%name%': item.seriesName}) }}" data-mng-confirm-text="{{ 'event_manage.publish.series_text'|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_series_' ~ item.seriesId) }}">
                 <input type="hidden" name="return" value="{{ return_url }}">
-                <button type="submit" class="ev-action ev-action-publish" data-publish-series>{{ 'organizer_tools.menu.publish_series'|trans }}</button>
+                <button type="submit" class="mng-menu-item" data-publish-series><i class="bi bi-send" aria-hidden="true"></i>{{ 'organizer_tools.menu.publish_series'|trans }}</button>
             </form>
         </li>
     {% endif %}
     {% for link in links %}
-        <li><a class="ev-action" href="{{ link.url }}" data-turbo-frame="_top">{{ link.label|trans }}</a></li>
+        <li><a class="mng-menu-item" href="{{ link.url }}" data-turbo-frame="_top"{% if link.attr is defined %} {{ link.attr|raw }}{% endif %}><i class="bi {{ link.icon }}" aria-hidden="true"></i>{{ link.label|trans }}</a></li>
     {% endfor %}
-    {% if duplicate %}
-        <li>
-            {#- Asks for the copy's new date first (DuplicateCompetitionController GET) - a page of its own, out of the frame -#}
-            <a class="ev-action" href="{{ path('duplicate_competition', {competitionId: item.id}|merge(back)) }}" data-turbo-frame="_top" data-duplicate>{{ 'event_duplicate.button'|trans }}</a>
-        </li>
+    {% if may_edit and not item.isDraft and not item.isRejected %}
+        <li>{{ include('organizer/_unpublish.html.twig', {head: item, return: return_url, blockers: unpublish_blockers, attr: to_top}, with_context: false) }}</li>
     {% endif %}
-    {% if draft_routes and not item.isDraft %}
-        <li>
-            {% if blockers is not null and blockers is not empty %}
-                <p class="ev-action-note" data-cannot-unpublish>{{ 'organizer_tools.menu.cannot_unpublish'|trans({'%reasons%': blockers|map(blocker => blocker.translationKey|trans)|join('drafts_core.blocker_separator'|trans)}) }}</p>
-            {% else %}
-                <details class="ev-confirm" data-unpublish data-controller="inline-confirm" data-action="toggle->inline-confirm#toggled keydown.esc->inline-confirm#cancel">
-                    <summary class="ev-action" data-inline-confirm-target="summary">{{ 'organizer_tools.menu.unpublish'|trans }}</summary>
-                    <form class="ev-confirm-body" method="post" action="{{ path(draft_routes.unpublish, {(draft_routes.param): item.id}) }}" data-turbo-frame="_top">
-                        <input type="hidden" name="_token" value="{{ csrf_token(draft_routes.unpublish ~ '_' ~ item.id) }}">
-                        <input type="hidden" name="return" value="{{ return_url }}">
-                        <p class="ev-confirm-text">{{ 'organizer_tools.menu.unpublish_confirm'|trans({'%name%': name}) }}</p>
-                        <div class="ev-confirm-buttons">
-                            <button type="button" class="ev-action" data-action="inline-confirm#cancel" data-inline-confirm-target="cancel" hidden>{{ 'events_organizer.menu.cancel'|trans }}</button>
-                            <button type="submit" class="ev-action ev-action-solid" data-inline-confirm-target="focus">{{ 'organizer_tools.menu.unpublish_submit'|trans }}</button>
-                        </div>
-                    </form>
-                </details>
-            {% endif %}
-        </li>
-    {% endif %}
-    {% if delete %}
-        <li>
-            <details class="ev-confirm" data-delete data-controller="inline-confirm" data-action="toggle->inline-confirm#toggled keydown.esc->inline-confirm#cancel">
-                <summary class="ev-action ev-action-danger" data-inline-confirm-target="summary">{{ delete.label|trans }}</summary>
-                <form class="ev-confirm-body" method="post" action="{{ delete.url }}" data-turbo-frame="_top">
-                    <input type="hidden" name="_token" value="{{ delete.token }}">
-                    <input type="hidden" name="return" value="{{ delete_return|default(null) ?: return_url }}">
-                    <p class="ev-confirm-text">{{ 'events_organizer.menu.delete_confirm'|trans({'%name%': name}) }}</p>
-                    <div class="ev-confirm-buttons">
-                        <button type="button" class="ev-action" data-action="inline-confirm#cancel" data-inline-confirm-target="cancel" hidden>{{ 'events_organizer.menu.cancel'|trans }}</button>
-                        <button type="submit" class="ev-action ev-action-danger-solid" data-inline-confirm-target="focus">{{ 'events_organizer.menu.delete'|trans }}</button>
-                    </div>
-                </form>
-            </details>
-        </li>
+    {% if item.isOrganization %}
+        {# Only an empty organization can be deleted (OrganizationNotEmpty) #}
+        {% if item.isEmptyOrganization and is_granted('ORGANIZATION_DELETE', item.id) %}<li>{{ include('organizer/_delete_organization.html.twig', deleting, with_context: false) }}</li>{% endif %}
+    {% elseif item.isSeries %}
+        {% if is_granted('COMPETITION_SERIES_DELETE', item.id) %}<li>{{ include('series_manage/_delete_form.html.twig', deleting, with_context: false) }}</li>{% endif %}
+    {% elseif is_granted('COMPETITION_DELETE', item.id) %}
+        <li>{{ include('event_manage/_delete_form.html.twig', deleting|merge({deletion: deletion}), with_context: false) }}</li>
     {% endif %}
 </ul>

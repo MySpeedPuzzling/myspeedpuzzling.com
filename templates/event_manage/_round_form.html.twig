@@ -94,7 +94,8 @@
             {% endif %}
             <div {{ start_time_hint.controller(start_hint) }}>
                 <div class="mng-fields">
-                    <div>
+                    {% set outside = single_day is null and competition.dateFrom %}
+                    <div{% if outside %} data-controller="round-day-outside" data-round-day-outside-from-value="{{ competition.dateFrom|date('Y-m-d', false) }}" data-round-day-outside-to-value="{{ (competition.dateTo ?? competition.dateFrom)|date('Y-m-d', false) }}" data-action="input->round-day-outside#update change->round-day-outside#update"{% endif %}>
                         {% if single_day is not null %}
                             {% set start = form.startsAtTime %}
                             {% set picker = '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}' %}
@@ -103,9 +104,10 @@
                             {% set picker = '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}' %}
                         {% endif %}
                         {{ form_label(start) }}
-                        {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}}) }}
+                        {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}|merge(outside ? {'data-round-day-outside-target': 'field'} : {})}) }}
                         {{ form_errors(start) }}
                         {{ start_time_hint.help(start_zone_label) }}
+                        {% if outside %}<p class="mng-form-said" data-round-day-outside-target="said" role="status" hidden>{{ 'event_manage.round_form.outside'|trans({'%dates%': events_date_range(competition.dateFrom, competition.dateTo, 'yMMMMd')}) }}</p>{% endif %}
                         {# Only the round's day is known (CompetitionRound::$startTimeKnown) #}
                         {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
                     </div>
@@ -166,5 +168,5 @@
     </section>
 
     {{ form_rest(form) }}
-    {{ include('organizer/_save_bar.html.twig', {label: save_label|trans}, with_context: false) }}
+    {{ include('organizer/_save_bar.html.twig', {label: save_label|trans, cancel: round ? null : safe_return_url(app.request.query.get('return'), path('manage_competition_rounds', {competitionId: competition.id}))}, with_context: false) }}
 {{ form_end(form) }}

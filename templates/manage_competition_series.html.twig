@@ -2,7 +2,8 @@
 
 {#
     The "Dates" tab of a series (ManageCompetitionSeriesController): what comes next first, the past ones folded, then what
-    is rare. Variables: series, upcoming_editions, past_editions (list<SeriesEdition>), edition_rounds, has_events_to_add.
+    is rare. Variables: series, upcoming_editions, past_editions (list<SeriesEdition>), edition_rounds, has_events_to_add,
+    deletions (array<string, EventDeletionFacts> by date).
 #}
 
 {% set series_id = series.id %}

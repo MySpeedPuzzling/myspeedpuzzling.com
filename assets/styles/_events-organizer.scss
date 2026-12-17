@@ -8,13 +8,6 @@ $evo-line: $gray-300;
 $evo-sunken: $gray-200;
 $evo-coral-ink: #c9393f;
 $evo-coral-soft: #fff0f0;
-$evo-star: #a86a00;
-$evo-go: #0f7445;
-$evo-go-soft: #e6f8ef;
-$evo-sky-ink: #2463a6;
-$evo-sky-soft: #eaf3ff;
-$evo-amber-ink: #8a5a00;
-$evo-amber-soft: #fff6e0;
 $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 // --- "Going" / "Following" on Your events cards -------------------------------------------------------------------
@@ -96,90 +89,25 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 // --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
 
-.ev-actions {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.ev-actions form {
-    margin: 0;
-}
-
-.ev-action {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: $evo-ink;
-    font: inherit;
-    font-size: .9375rem;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-        background: $evo-sunken;
-        color: $evo-ink;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $evo-coral-ink;
-        outline-offset: -2px;
-    }
-}
-
-summary.ev-action {
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.ev-action-approve {
-    color: $evo-go;
-    font-weight: 500;
-}
-
-.ev-action-danger {
-    color: $evo-coral-ink;
-}
-
-.ev-action-danger-solid,
-.ev-action-danger-solid:hover,
-.ev-action-danger-solid:focus-visible {
-    justify-content: center;
-    background: $evo-coral-ink;
-    color: $white;
-    font-weight: 500;
-}
-
-.ev-action-danger-solid:focus-visible {
-    outline-color: $evo-ink;
-    outline-offset: 2px;
-}
-
 // A summary of an opened confirmation reads as pressed
-.ev-confirm[open] > summary.ev-action {
-    background: $evo-sunken;
+.ev-confirm {
+    > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] > summary {
+        background: $evo-sunken;
+    }
 }
 
 .ev-confirm-body {
     display: grid;
     gap: 8px;
     padding: 6px 10px 8px;
-}
-
-.ev-confirm-text {
-    margin: 0;
-    font-size: .875rem;
-    color: $evo-ink;
 }
 
 .ev-confirm-label {
@@ -199,22 +127,23 @@ summary.ev-action {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
 
-    .ev-action {
-        justify-content: center;
-        min-height: 44px;
-        box-shadow: inset 0 0 0 1px $evo-line;
-    }
-
-    // Without JavaScript there is no Cancel: Delete / Reject takes the row
-    .ev-action[hidden] + .ev-action {
+    // Without JavaScript there is no Cancel: Reject takes the row
+    .btn[hidden] + .btn {
         grid-column: 1 / -1;
     }
 }
 
-.ev-actions-menu {
+// Its items are the organiser pages' own (.mng-menu-item, _organizer.scss)
+.ev-menu-list {
     display: grid;
     gap: 2px;
+    margin: 0;
     padding: 6px;
+    list-style: none;
+
+    form {
+        margin: 0;
+    }
 }
 
 // --- The ⋯ menu's layer: a popover from 992 px up, a bottom sheet below (event_manage_menu_controller.js) ----------
@@ -281,7 +210,7 @@ summary.ev-action {
             background: $evo-line;
         }
 
-        .ev-action {
+        .mng-menu-item {
             min-height: 48px;
         }
     }
@@ -379,32 +308,6 @@ summary.ev-action {
 .ev-menu-back {
     margin-top: 1rem;
     font-size: .875rem;
-}
-
-// --- Organizations and drafts (docs/features/organizations/README.md - workstream C) ------------------------------
-
-// Publish: the one action a draft is waiting for
-.ev-action-publish {
-    color: $evo-go;
-    font-weight: 500;
-}
-
-// Unpublish's confirmation button (not destructive: the item can be published again)
-.ev-action-solid,
-.ev-action-solid:hover,
-.ev-action-solid:focus-visible {
-    justify-content: center;
-    background: $evo-ink;
-    color: $white;
-    font-weight: 500;
-}
-
-// "Can't go back to draft: …" - in the ⋯ menu instead of Unpublish
-.ev-action-note {
-    margin: 0;
-    padding: 8px 10px;
-    font-size: .8125rem;
-    color: $evo-muted;
 }
 
 // The byline of the series, edition and event pages (Organized by · Who can enter · When it happens) is styled in

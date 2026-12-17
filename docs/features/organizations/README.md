@@ -313,12 +313,12 @@ organization" and the directory ("All organizations") stand at the end. An item 
 
 | Item | Items it appears on | Route |
 |---|---|---|
-| Publish (first item) / Unpublish… (before Delete, confirmed in place) | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "You organize" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
+| Publish (first item) / Unpublish (before Delete), each asked first | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "You organize" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
 | Publish series | an edition of a draft series, for the series' team | `publish_competition_series` |
 | Edit organization, Add event, Delete organization (creator, empty only), Approve / Reject… (admins, pending, never a draft) | organizations | `edit_organization`, `event_wizard?organization=` (was `add_competition?organization=` until 2026-11-18), `delete_organization`, `admin_approve_organization`, `admin_reject_organization` |
 | Add the next dates (was "Add edition" + "Add several dates" until 2026-11-18), Turn into an organization (no organization yet) | series | `event_wizard_series_next_dates`, `create_organization_from_series` |
 | Move to another series | editions, for the people who can edit the edition's series (the target is another series they manage) | `move_edition` |
-| Move to another event or edition | each round on the rounds page | `move_competition_round` |
+| Move to another event | each round on the rounds page | `move_competition_round` |
 
 Every POST carries a session CSRF token per item; a wrong token answers 403. Admins approve or reject only items that
 wait for approval and are not drafts (a draft is submitted by publishing it).

@@ -3,7 +3,8 @@
 {#
     The "Details" tab of an event or an edition: its form (EditCompetitionController), in cards by topic. Variables: form,
     kept_photos, competition (CompetitionEvent), slug_prefix, series_organization, original_date_from, original_date_to,
-    rounds_stay (RoundsStayReason, why a new date leaves the rounds where they are).
+    rounds_stay (RoundsStayReason, why a new date leaves the rounds where they are), day_in_name (name, base, locale - a date of
+    a series whose name ends with its day, null otherwise).
 #}
 
 {% set competition_id = competition.id %}
@@ -13,7 +14,7 @@
 {# A refused save lands at the first card with an error in it #}
 {% set cards = {
     'event-basics': ['name', 'description', 'eventTypes', 'eligibility', 'logo'],
-    'event-when': ['isOnline', 'location', 'locationCountryCode', 'dateFrom', 'dateTo', 'moveRoundsWithDate'],
+    'event-when': ['isOnline', 'location', 'locationCountryCode', 'dateFrom', 'dateTo', 'moveRoundsWithDate', 'renameWithDate'],
     'event-links': ['link', 'registrationLink', 'resultsLink'],
     'event-team': ['organizationId', 'maintainers'],
     'event-address': ['slug', 'shortcut'],
@@ -73,7 +74,7 @@
 
                 {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun), else why they stay: shown once
                     the start date changed - date_move_rounds_controller.js; without JavaScript simply visible -#}
-                <div data-competition-form-target="dateFields" data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-date-move-rounds-moves-value="{{ form.moveRoundsWithDate is defined ? 'true' : 'false' }}" data-action="change->date-move-rounds#update input->date-move-rounds#update">
+                <div data-competition-form-target="dateFields" data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-date-move-rounds-moves-value="{{ form.moveRoundsWithDate is defined ? 'true' : 'false' }}" {% if day_in_name %} data-date-move-rounds-name-value="{{ day_in_name.name }}" data-date-move-rounds-name-base-value="{{ day_in_name.base }}" data-date-move-rounds-name-locale-value="{{ day_in_name.locale }}" data-date-move-rounds-name-field-value="#{{ form.name.vars.id }}" data-date-move-rounds-name-effect-value="{{ 'event_manage.details.rename_effect'|trans }}"{% endif %} data-action="change->date-move-rounds#update input@window->date-move-rounds#update">
                     <div class="mng-fields">
                         {% for field, target in {dateFrom: 'date', dateTo: 'end'} %}
                             <div>
@@ -98,6 +99,13 @@
                         <div class="mng-together mng-together--inset mt-3" data-date-move-rounds-target="option" data-rounds-stay="{{ rounds_stay.value }}" hidden>
                             <strong>{{ 'event_manage.details.rounds_stay'|trans }}</strong> {{ ('event_manage.details.rounds_stay_' ~ rounds_stay.value)|trans }}
                             <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}">{{ 'event_manage.details.rounds_stay_link'|trans }}</a>
+                        </div>
+                    {% endif %}
+                    {#- Its name ends with its day: offered together with the new date, the address stays -#}
+                    {% if form.renameWithDate is defined %}
+                        <div class="mt-3" data-date-move-rounds-target="rename" data-rename-with-date>
+                            {{ form_row(form.renameWithDate) }}
+                            <div class="form-text" data-date-move-rounds-target="renameEffect" hidden></div>
                         </div>
                     {% endif %}
                 </div>
@@ -163,10 +171,10 @@
     {% if deletion %}
         <div class="mng-card mng-danger-card mng-form-aside">
             <div>
-                <h2 class="mng-card-title">{{ 'competition.delete.button'|trans }}</h2>
+                <h2 class="mng-card-title">{{ (head.isEdition ? 'series_manage.delete.date' : 'competition.delete.button')|trans }}</h2>
                 <p class="mng-section-help">{{ include('event_manage/_delete_text.html.twig', {deletion: deletion}, with_context: false)|trim }}</p>
             </div>
-            {{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, edits_series: edits_series, button_class: 'btn mng-danger-outline'}, with_context: false) }}
+            {{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, return: after_delete, button_class: 'btn mng-danger-outline'}, with_context: false) }}
         </div>
     {% endif %}
 {% endblock %}

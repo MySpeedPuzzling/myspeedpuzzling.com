@@ -14,15 +14,23 @@ import { Controller } from '@hotwired/stimulus';
  * The end date follows, while it still shows the saved end (or the one this controller put there), by the same number of
  * days: always where the rounds move along (`moves`), else only an event of one day or an end that would lie before the new
  * start. The line `followed` says it, the organiser can change it; the server saves what was submitted.
+ *
+ * A date of a series whose name ends with its day ("Puzzle Night 4 February 2027"): `rename` offers the name with the new day
+ * once the date changes and while the name field is untouched - the server applies it under the same two conditions.
  */
 export default class extends Controller {
-    static targets = ['date', 'end', 'option', 'effect', 'followed'];
+    static targets = ['date', 'end', 'option', 'effect', 'followed', 'rename', 'renameEffect'];
 
     static values = {
         original: String,
         originalEnd: String,
         effect: String,
         moves: Boolean,
+        name: String,
+        nameBase: String,
+        nameLocale: String,
+        nameField: String,
+        nameEffect: String,
     };
 
     connect() {
@@ -49,6 +57,7 @@ export default class extends Controller {
         }
 
         this.showEffect(start);
+        this.offerName(start);
         this.followEnd(start);
 
         if (this.hasFollowedTarget) {
@@ -71,6 +80,24 @@ export default class extends Controller {
 
         this.effectTarget.textContent = this.effectValue.replace('%from%', inWords(this.originalValue)).replace('%to%', inWords(start));
         this.effectTarget.hidden = false;
+    }
+
+    offerName(start) {
+        if (!this.hasRenameTarget) {
+            return;
+        }
+
+        const days = daysBetween(this.originalValue, start);
+        const typed = document.querySelector(this.nameFieldValue)?.value.trim();
+
+        this.renameTarget.hidden = days === null || days === 0 || typed !== this.nameValue;
+
+        if (this.renameTarget.hidden) {
+            return;
+        }
+
+        this.renameEffectTarget.textContent = this.nameEffectValue.replace('%name%', () => this.nameBaseValue + inWords(start, this.nameLocaleValue));
+        this.renameEffectTarget.hidden = false;
     }
 
     followEnd(start) {
@@ -110,10 +137,10 @@ function parseDay(value) {
 }
 
 // "28 March 2027" in the page's language
-function inWords(value) {
+function inWords(value, locale = document.documentElement.lang || undefined) {
     const day = parseDay(value);
 
-    return day === null ? value : new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'long', timeZone: 'UTC' }).format(day);
+    return day === null ? value : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(day);
 }
 
 function daysBetween(from, to) {

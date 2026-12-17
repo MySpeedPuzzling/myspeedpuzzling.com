@@ -53,6 +53,7 @@
                 {% for section in own_sections %}
                     {% set kind = ('page_sections.type.' ~ section.type.value)|trans %}
                     {% set section_name = section.title ?: kind %}
+                    {% set position = {first: loop.first, last: loop.last} %}
                     <li class="mng-row mng-row--tool mng-section-row" id="page-section-{{ section.id }}" data-section-id="{{ section.id }}">
                         <span class="mng-grip" data-drag-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'page_sections.drag'|trans }}" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
                         <span class="mng-link-icon mng-from-md" aria-hidden="true"><i class="bi {{ section.type.icon }}"></i></span>
@@ -65,13 +66,17 @@
                         </div>
                         <div class="mng-row-aside">
                             <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-quiet mng-from-md" data-section-edit>{{ 'page_sections.edit'|trans }}<span class="visually-hidden">: {{ section_name }}</span></a>
-                            <span class="mng-arrows">
+                            {# On a phone in the ⋯ menu, the name needs the room #}
+                            <span class="mng-arrows mng-from-md">
                                 <button type="button" class="mng-arrow" data-action="page-sections-list#moveUp" data-move="up" title="{{ 'page_sections.move_up'|trans }}" aria-label="{{ 'page_sections.move_up'|trans }}: {{ section_name }}"{{ loop.first ? ' disabled' }}><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
                                 <button type="button" class="mng-arrow" data-action="page-sections-list#moveDown" data-move="down" title="{{ 'page_sections.move_down'|trans }}" aria-label="{{ 'page_sections.move_down'|trans }}: {{ section_name }}"{{ loop.last ? ' disabled' }}><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
                             </span>
                             {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': section_name})} %}
                                 {% block items %}
                                     <li class="mng-below-md"><a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'page_sections.edit'|trans }}</a></li>
+                                    {% for move in ['up', 'down'] %}
+                                        <li class="mng-below-md"><button type="button" class="mng-menu-item" data-action="page-sections-list#move{{ move|capitalize }}" data-move="{{ move }}"{{ (move == 'up' ? position.first : position.last) ? ' disabled' }}><i class="bi bi-arrow-{{ move }}" aria-hidden="true"></i>{{ ('page_sections.move_' ~ move)|trans }}</button></li>
+                                    {% endfor %}
                                     <li>
                                         <form method="post" action="{{ path('change_page_section_visibility', {sectionId: section.id}) }}">
                                             <input type="hidden" name="_token" value="{{ token }}">

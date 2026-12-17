@@ -995,7 +995,7 @@ competition_referees:
     help: "Hledej podle jména nebo #kódu - potřebují účet na MySpeedPuzzling."
     submit: "Přidat jako rozhodčí"
   outcome:
-    added: "Přidán %count% rozhodčí.|Přidáni %count% rozhodčí.|Přidáno %count% rozhodčích."
+    added: "Přidán %count% rozhodčí. Pošli mu odkaz níže.|Přidáni %count% rozhodčí. Pošli jim odkaz níže.|Přidáno %count% rozhodčích. Pošli jim odkaz níže."
     already_referee: "Už je rozhodčí - nic se nezměnilo.|%count% hráči už jsou rozhodčí - nic se nezměnilo.|%count% hráčů už je rozhodčích - nic se nezměnilo."
     organiser: "Organizuje tuto událost a výsledky může zadávat i tak - nepřidán jako rozhodčí.|%count% hráči organizují tuto událost a výsledky mohou zadávat i tak - nepřidáni jako rozhodčí.|%count% hráčů organizuje tuto událost a výsledky mohou zadávat i tak - nepřidáni jako rozhodčí."
     unknown_player: "Tento hráč už neexistuje.|%count% hráči už neexistují.|%count% hráčů už neexistuje."
@@ -5083,12 +5083,12 @@ qr_code:
   "add_event": "Přidat událost"
   "edit": "Upravit"
   "draft_info": "Tato událost je koncept: vidíte ji jen vy a váš tým."
-  "draft_publish_admin_checks": "Až bude hotová, zveřejněte ji – pak ji před zveřejněním zkontroluje administrátor, obvykle do jednoho dne."
+  "draft_publish_admin_checks": "Až bude hotová, zveřejni ji: kdo má odkaz, ji pak otevře, a v našich seznamech se objeví, až ji schválí administrátor, většinou do jednoho dne."
   "draft_publish_public_at_once": "Až bude hotová, zveřejněte ji – veřejná bude hned po zveřejnění."
   "draft_publish_edition": "Až bude hotová, zveřejněte ji."
   "rejected_info": "Tato událost nebyla schválena."
   "save_changes": "Uložit změny"
-  "manage_rounds": "Spravovat kola"
+  "manage_rounds": "Kola"
   "manage_editions": "Spravovat edice"
   "manage_puzzles": "Spravovat puzzle"
   "back_to_edit": "Zpět na událost"
@@ -5137,7 +5137,7 @@ qr_code:
       "invalid_local_time": "Tento čas se v tomto časovém pásmu při změně času přeskočí nebo zopakuje – zvolte prosím jiný."
       "reveal_delay_minutes": "Automatické odhalení tajných puzzlí (minuty po začátku)"
       "reveal_delay_minutes_help": "Tajná puzzle s automatickým odhalením se odhalí tolik minut po začátku kola – 0 znamená hned na začátku, nejvýše %max%. Jako začátek zadejte skutečný začátek kola. Puzzle může mít i vlastní čas odhalení na stránce puzzlí kola."
-      "stopwatch_reveal_delay_minutes": "Odhalení při spuštění stopek: minuty po startu (nepovinné)"
+      "stopwatch_reveal_delay_minutes": "Odhalení při spuštění stopek: minuty po startu"
       "stopwatch_reveal_delay_minutes_help": "Jen pro tajná puzzle s odhalením „při spuštění stopek kola“: odhalí se tolik minut poté, co spustíte stopky se zaškrtnutým „Odhalit puzzle“ – 0 (výchozí) znamená hned při startu, nejvýše %max%. Když stopky do té doby zastavíte, pozastavíte nebo vynulujete, zůstanou skrytá až do dalšího startu se zaškrtnutím (nebo „Odhalit teď“). Změna platí od dalšího startu."
   "puzzle":
     "name": "Název"
@@ -5147,17 +5147,17 @@ qr_code:
     "name": "Název události"
     "shortcut": "Zkratka"
     "shortcut_help": "Zobrazí se jako zkratka, např. WJPC pro World Jigsaw Puzzle Championship"
-    "slug": "URL adresa"
+    "slug": "Adresa stránky"
     "slug_help": "Malá písmena, číslice a pomlčky – cokoli jiného se převede. Odkazy na původní adresu přestanou fungovat, proto ji měň jen v nutném případě."
-    "slug_taken": "Tato URL adresa je už obsazená. Zvol prosím jinou."
+    "slug_taken": "Tato adresa je už obsazená. Zvol prosím jinou."
     "slug_invalid": "Použij malá písmena, číslice a pomlčky, např. „puzzle-cup-2026“."
-    "slug_required": "URL adresa nemůže být prázdná."
+    "slug_required": "Adresa nemůže být prázdná."
     "description": "Popis"
     "link": "URL webu"
     "registration_link": "URL registrace"
     "results_link": "URL výsledků"
     "location": "Místo"
-    "location_series_help": "U série nepovinné – každá edice má své vlastní místo. Vyplň jen tehdy, když se koná vždy na stejném místě."
+    "location_series_help": "U série nepovinné – každý termín má své vlastní místo. Vyplň jen tehdy, když se koná vždy na stejném místě."
     "country": "Země"
     "country_placeholder": "Vyber zemi..."
     "date_from": "Datum začátku"
@@ -5171,12 +5171,12 @@ qr_code:
     "event_type_offline": "Offline událost"
     "event_type_online": "Online událost"
     "is_recurring": "Toto je pravidelná série událostí"
-    "is_recurring_help": "Zaškrtni, pokud se událost pravidelně opakuje – každý týden, každý měsíc nebo každý rok, i když se pokaždé koná jinde. Každý termín je edice s vlastním místem, daty, koly, účastníky a výsledky."
+    "is_recurring_help": "Zaškrtni, pokud se událost pravidelně opakuje – každý týden, každý měsíc nebo každý rok, i když se pokaždé koná jinde. Každý termín má vlastní místo, kola, účastníky a výsledky."
     "logo": "Logo"
     "logo_current": "Současné logo"
     "logo_keep_help": "Ponech prázdné, pokud chceš zachovat současné logo."
     "logo_replaces_current": "Tvoje nové logo tu zůstalo, nemusíš ho vybírat znovu. Po uložení nahradí současné logo."
-    "maintainers": "Správci"
+    "maintainers": "Tým"
     "maintainers_help": "Začni psát jméno hráče pro vyhledávání. Vybraní uživatelé budou moci spravovat tuto událost."
   round_puzzles:
     unboxed:
@@ -5371,10 +5371,6 @@ qr_code:
     "deleted": "Událost byla smazána."
   "delete":
     "button": "Smazat událost"
-    "confirm_button": "Smazat nenávratně"
-    "modal_title": "Smazat událost"
-    "modal_body": "Opravdu chcete smazat „%name%“? Tuto akci nelze vrátit zpět."
-    "modal_cancel": "Zrušit"
   "convert_to_series":
   "participants":
     "import_title": "Importovat účastníky"
@@ -5808,7 +5804,7 @@ page_sections:
   delete: "Smazat"
   reorder_failed: "Nové pořadí se nepodařilo uložit. Načti stránku znovu a zkus to znovu."
   inherited_title: "Ze série"
-  inherited_info: "Vlastní sekce série se na stránce této edice zobrazí za sekcemi výše. Mění se na stránce série."
+  inherited_info: "Vlastní sekce série se na stránce tohoto termínu zobrazí za sekcemi výše. Mění se na stránce série."
   manage_on_series: "Obsah stránky série"
   type:
     rich_text: "Text"
@@ -6817,10 +6813,6 @@ official_results:
   "manage": "Spravovat sérii"
   "delete":
     "button": "Smazat sérii"
-    "confirm_button": "Smazat nenávratně"
-    "modal_title": "Smazat sérii"
-    "modal_body": "Opravdu chceš smazat „%name%“ a VŠECHNY její edice? Tuto akci nelze vrátit zpět."
-    "modal_cancel": "Zrušit"
   "flash":
     "deleted": "Série byla smazána."
     "has_leagues": "Série má stále ligu – nejprve ligu přesuň jinam nebo ji smaž."
@@ -6839,7 +6831,7 @@ official_results:
     "link_help": "Zobrazí se jako tlačítko „Info“ na stránce edice."
   "delete":
   "flash":
-    "deleted": "Edice byla smazána."
+    "deleted": "Termín byl smazán."
 
 # Referral Program
 "referral":
@@ -10078,14 +10070,14 @@ participants_sheet_people:
     "empty": "Zatím nepořádáš žádnou událost."
     "reason": "Důvod: %reason%"
     "next": "Další: %date%"
-    "editions": "%count% edice|%count% edice|%count% edic"
+    "editions": "%count% termín|%count% termíny|%count% termínů"
     "last": "Poslední: %date%"
     "no_dates": "Zatím bez termínů"
     "online": "Online"
     "actions": "Akce pro %name%"
   "type":
     "event": "Událost"
-    "edition": "Edice"
+    "edition": "Termín série"
     "series": "Série"
   "badge":
     draft: "Koncept"
@@ -10098,22 +10090,14 @@ participants_sheet_people:
   "menu":
     "open": "Spravovat: %name%"
     "waiting_suffix": "čeká na schválení"
-    "rounds": "Kola a puzzle"
-    "participants": "Účastníci"
-    "results": "Výsledky"
     "page_content": "Obsah stránky"
-    "delete": "Smazat"
     "manage_series": "Spravovat sérii"
-    "add_edition": "Přidat edici"
-    "delete_series": "Smazat sérii"
     "approve_event": "Schválit událost"
     "reject_event": "Zamítnout událost…"
     "approve_series": "Schválit sérii"
     "reject_series": "Zamítnout sérii…"
     "reject_reason": "Důvod pro organizátora"
     "reject_submit": "Zamítnout"
-    "delete_confirm": "Smazat „%name%“? Tuto akci nelze vrátit zpět."
-    "cancel": "Zrušit"
     "close": "Zavřít"
     "loading": "Načítám…"
     "back": "Zpět na %title%"
@@ -10488,13 +10472,11 @@ organizer_tools:
         series_count: "1 série|%count% série|%count% sérií"
         event_count: "1 jednorázová událost|%count% jednorázové události|%count% jednorázových událostí"
         rest: "Bez organizace"
-        past: "{1}1 minulá událost|[2,4]%count% minulé události|[5,Inf[%count% minulých událostí"
+        past: "{0,1}1 minulá událost|[2,4]%count% minulé události|[5,Inf[%count% minulých událostí"
         nothing_under: "Zatím tu nic není."
     menu:
         publish: "Zveřejnit"
         publish_series: "Zveřejnit sérii"
-        unpublish: "Zrušit zveřejnění…"
-        unpublish_confirm: "Zrušit zveřejnění „%name%“? Vrátí se do konceptu: dokud ji znovu nezveřejníš, uvidíš ji jen ty a tvůj tým."
         unpublish_submit: "Zrušit zveřejnění"
         cannot_unpublish: "Do konceptu to vrátit nelze: %reasons%."
         add_event: "Přidat událost"
@@ -10504,7 +10486,7 @@ organizer_tools:
         to_organization: "Přeměnit na organizaci"
         move_edition: "Přesunout do jiné série"
         move_event: "Přesunout do série"
-        move_round: "Přesunout do jiné události nebo edice"
+        move_round: "Přesunout do jiné události"
     form:
         organization: "Organizace"
         organization_help: "Kdo to pořádá. Můžeš zvolit organizace, ve kterých jsi v týmu."
@@ -10520,7 +10502,7 @@ organizer_tools:
         event_types_help: "Nepovinné. Zaškrtni vše, co se na akci koná, např. soutěž s výměnou puzzlí."
         event_types_edition_help: "Zaškrtnuté jsou typy série – změň je, jen když je tento termín jiný."
         schedule: "Kdy se koná"
-        schedule_help: "U série např. „Čtvrtý pátek v měsíci, 20:00“ – každý termín je přesto samostatná edice."
+        schedule_help: "U série např. „Čtvrtý pátek v měsíci, 20:00“ – lidé to uvidí na stránce série."
     flash:
         saved_as_draft: "Uloženo jako koncept – vidíš ho jen ty a tvůj tým. Zveřejni ho, až bude hotový."
         created_published: "Přidáno – nyní to vidí každý."
@@ -10549,10 +10531,10 @@ organizer_tools:
         dates_placeholder: "2026-10-05, 2026-10-12"
         dates_typing: "Bez kalendáře napiš termíny ve tvaru 2026-10-05, 2026-10-12."
         name_pattern: "Název"
-        name_pattern_help: "{date} se nahradí datem, např. „Puzzle večer 5. října 2026“. Každou edici můžeš později přejmenovat."
+        name_pattern_help: "{date} se nahradí datem, např. „Puzzle večer 5. října 2026“. Každý termín můžeš později přejmenovat."
         show: "Zobrazit termíny"
         preview_title: "1 termín|%count% termíny|%count% termínů"
-        taken: "už má edici"
+        taken: "už je termínem této série"
 organization_page:
     meta:
         title: "%name% – puzzle události"
@@ -10593,7 +10575,7 @@ organization_page:
     series_by: "pořádá %name%"
     form:
         add_title: "Přidat organizaci"
-        add_info: "Organizace je ten, kdo události pořádá – asociace, klub, obchod nebo místo konání. Její série a události se zobrazí na její stránce. Než ji uvidí všichni, schválí ji administrátor."
+        add_info: "Organizace je ten, kdo události pořádá – asociace, klub, obchod nebo místo konání. Její série a události se zobrazí na její stránce. Kdo má odkaz, stránku otevře hned; v našich seznamech se objeví, až ji schválí administrátor."
         edit_title: "Upravit organizaci"
         name: "Název"
         short_name: "Krátký název"
@@ -10621,8 +10603,9 @@ organization_page:
         online_title: "Na webu"
         team_now: "Tým teď"
         delete_text: "Nemá žádné série ani události, takže s ní nic dalšího nezmizí. Nejde to vrátit zpět."
+        delete_when_empty: "Organizaci půjde smazat, až v ní nic nebude."
     flash:
-        submitted: "Organizace přidána – uvidí ji každý, jakmile ji schválí administrátor."
+        submitted: "Organizace přidána – kdo má odkaz, už ji otevře. V našich seznamech se objeví, až ji schválí administrátor."
         saved_as_draft: "Uloženo jako koncept – vidíte ho jen vy a váš tým."
         saved: "Změny uloženy."
 restructure:
@@ -10631,21 +10614,21 @@ restructure:
     slug_invalid: "Tuto adresu nelze použít – použij písmena, číslice a pomlčky."
     move_edition:
         title: "Přesunout do jiné série"
-        intro: "Přesuň edici %edition% ze série %series% do jiné série, kterou spravuješ."
+        intro: "Přesuň %edition% ze série %series% do jiné série, kterou spravuješ."
         fact_stays: "Kola, účastníci, výsledky i časy skládání se přesunou spolu s ní."
-        fact_place: "Místo konání se řídí novou sérií, pokud jsi ho u této edice neupravil/a."
+        fact_place: "Místo konání se řídí novou sérií, pokud jsi ho u tohoto termínu neupravil/a."
         fact_address: "Stará adresa dál funguje – vede na novou."
         series: "Série"
         series_placeholder: "Vyber sérii"
         slug: "Nová adresa (jen když je potřeba)"
-        slug_help: "Potřeba jen tehdy, když nová série už má edici s adresou této edice."
-        slug_taken: "Nová série už má edici s touto adresou – zadej jinou."
-        same_series: "Edice už v této sérii je."
+        slug_help: "Potřeba jen tehdy, když nová série už má termín se stejnou adresou."
+        slug_taken: "Nová série už má termín s touto adresou – zadej jinou."
+        same_series: "Termínem této série už je."
         draft_target: "Tato série ještě není veřejná a k této události se přidali lidé nebo jsou k ní připojeny výsledky – přišli by o její stránku. Nejprve sérii zveřejni."
-        submit: "Přesunout edici"
-        no_choices: "Nespravuješ žádnou jinou sérii. Nejprve nějakou vytvoř, potom edici přesuň."
+        submit: "Přesunout termín"
+        no_choices: "Nespravuješ žádnou jinou sérii. Nejprve nějakou vytvoř, potom termín přesuň."
         flash:
-            moved: "Edice byla přesunuta. Její stará adresa vede sem."
+            moved: "Termín byl přesunut. Jeho stará adresa vede sem."
     move_event:
         title: "Přesunout do série"
         intro: "Udělej z události %edition% jeden z termínů série, kterou spravuješ."
@@ -10668,19 +10651,19 @@ restructure:
         flash:
             moved: "{1}1 událost je teď termínem této série.|[2,4]%count% události jsou teď termíny této série.|[0,Inf[%count% událostí je teď termíny této série."
     move_round:
-        title: "Přesunout do jiné události nebo edice"
+        title: "Přesunout do jiné události"
         fact_moves: "Puzzle kola, jejich nastavení odhalení a rozložení stolů se přesunou spolu s ním."
         fact_times: "Každý čas skládání z tohoto kola se přesune spolu s ním a zůstane v kole."
         fact_refused: "Kolo, do kterého jsou zapsaní účastníci, zatím přesunout nelze."
-        competition: "Událost nebo edice"
-        competition_placeholder: "Vyber událost nebo edici"
+        competition: "Událost"
+        competition_placeholder: "Vyber událost"
         submit: "Přesunout kolo"
-        no_choices: "Nespravuješ žádnou jinou událost ani edici. Nejprve nějakou vytvoř, potom kolo přesuň."
+        no_choices: "Nespravuješ žádnou jinou událost. Nejprve nějakou vytvoř, potom kolo přesuň."
         refused:
             same_competition: "Kolo už v této události je."
             has_entries: "V tomto kole jsou zapsaní účastníci – zatím ho s nimi nelze přesunout."
             stopwatch_running: "Stopky kola běží – nejprve je zastav."
-            draft_target_with_results: "Ta událost nebo edice je koncept a toto kolo má výsledky – koncept výsledky nikdy neobsahuje. Nejprve ji zveřejni."
+            draft_target_with_results: "Ta událost je koncept a toto kolo má výsledky – koncept výsledky nikdy neobsahuje. Nejprve ji zveřejni."
             category: "Puzzle z tohoto kola už je tam v kole „%round%“ stejného druhu – jedno puzzle může být v události jen v jednom takovém kole."
             category_generic: "Puzzle z tohoto kola už je tam v kole stejného druhu – jedno puzzle může být v události jen v jednom takovém kole."
             moved_meanwhile: "Kolo bylo mezitím přesunuto – načti stránku znovu."
@@ -10692,7 +10675,7 @@ restructure:
         fact_copied: "Logo, popis, web, země a tým se zkopírují do organizace."
         fact_followers: "Kdo sérii sleduje, sleduje od teď organizaci."
         fact_address: "Pokud sérii dáš novou adresu, stará povede na stránku organizace."
-        fact_approval: "Než organizaci uvidí všichni, schválí ji administrátor."
+        fact_approval: "V našich seznamech se organizace objeví, až ji schválí administrátor. Do té doby ji otevře, kdo má odkaz."
         fact_approved: "Jste administrátor – organizace se schválí hned."
         organization_legend: "Organizace"
         series_legend: "Série od teď"
@@ -10719,7 +10702,7 @@ restructure:
         submit: "Vytvořit organizaci"
         flash:
             created: "Organizace byla vytvořena. Její součástí je tato série."
-            created_waiting: "Organizace byla vytvořena. Všichni ji uvidí, jakmile ji schválí administrátor."
+            created_waiting: "Organizace byla vytvořena – kdo má odkaz, už ji otevře. V našich seznamech se objeví, až ji schválí administrátor."
     what_happens: "Co se stane"
     cannot_move: "Tohle kolo zatím nejde přesunout"
     nowhere: "Zatím není kam přesunout"
@@ -10756,7 +10739,6 @@ series_pages:
 series_readers:
     used_at:
         more: "a %count% další|a %count% další|a %count% dalších"
-    series_delete_note: "Výsledky přidané k této sérii nebo jejím edicím zůstanou na profilech puzzlerů, jen už bez události."
 
 progression_hub:
     meta_title: "Jak funguje pokrok: XP, úspěchy, MSP Rating, úroveň dovedností a karma"
@@ -11427,9 +11409,9 @@ online_rounds:
         in_use:
             round_category: "Online časomíra je zapnutá (%rounds%) - funguje jen pro sólová kola, proto kolo zůstává sólové."
             event_in_person: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto událost zůstává online."
-            series_in_person: "Edice této série používají online časomíru (%rounds%) - funguje jen na online událostech, proto série zůstává online."
+            series_in_person: "Termíny této série používají online časomíru (%rounds%) - funguje jen na online událostech, proto série zůstává online."
             round_move: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto lze kolo přesunout jen do online události."
-            edition_move: "Online časomíra je v této edici zapnutá (%rounds%) - funguje jen na online událostech, proto lze edici přesunout jen do online série."
+            edition_move: "Online časomíra je v tomto termínu zapnutá (%rounds%) - funguje jen na online událostech, proto lze termín přesunout jen do online série."
         flash:
             enabled: "{0}Online časomíra je pro kolo %round% zapnutá.|{1}Online časomíra je pro kolo %round% zapnutá. 1 účastník dostal osobní odkaz.|[2,4]Online časomíra je pro kolo %round% zapnutá. %count% účastníci dostali osobní odkaz.|[5,Inf[Online časomíra je pro kolo %round% zapnutá. %count% účastníků dostalo osobní odkaz."
             saved: "Nastavení online časomíry kola %round% je uloženo."
@@ -12073,10 +12055,10 @@ player_timezone:
         dismiss: "Skrýt"
 event_duplicate:
     button: "Duplikovat"
-    help: "Vytvoří kopii jako koncept - údaje, kola a obsah stránky, bez účastníků, puzzlí a výsledků."
+    help: "Vytvoří kopii jako koncept – nikdo další ji neuvidí, dokud ji nezveřejníš."
     flash: "Kopie byla vytvořena jako koncept - změň její termín a místo konání a pak ji zveřejni."
-    flash_dated: "Kopie na %date% byla vytvořena jako koncept – zkontroluj místo konání a údaje a pak ji zveřejni."
-    flash_dated_rounds: "Kopie na %date% byla vytvořena jako koncept – níže zkontroluj čas začátku každého kola a kdo soutěží, pak místo a podrobnosti (Upravit událost) a zveřejni ji."
+    flash_dated: "Kopie na %date% je hotová, zatím jako koncept. Zkontroluj místo a podrobnosti a pak ji zveřejni."
+    flash_dated_rounds: "Kopie na %date% je hotová, zatím jako koncept. Zkontroluj, kdy které kolo začíná, a přidej mu puzzle."
     title: "Duplikovat událost"
     form:
         date: "Nové datum"
@@ -12087,18 +12069,23 @@ event_duplicate:
         submit: "Vytvořit kopii"
         cancel: "Zrušit"
     formats:
-        notice: "Formáty puzzlí se resetují: kola kopie začínají bez puzzlí, takže každé je „Jeden výsledek za kolo“. Přidej puzzle a pak formát nastav znovu:"
+        notice: "Jak se kolo skládá – zvol to znovu, až bude mít kopie svá puzzle:"
         round: "%round% mělo formát „%format%“"
-        flash: "Formáty puzzlí se resetovaly - přidej do kol kopie puzzle a pak formát nastav znovu: %rounds%."
     # spws-wizard.md package D: what each round keeps; puzzle labels and own Unboxed marks go with the puzzles
     kept: "Každé kolo si ponechá svá nastavení: časový limit, „Bez krabice“ pro celé kolo, názvy stolů - a zkopírují se i pořadí, obrazovky a divize."
     puzzle_marks:
-        notice: "Popisky puzzle a puzzle bez krabice nastavené po jednom patří k puzzle - nastav je znovu na stránkách puzzle kol kopie:"
+        notice: "Popisky puzzle a puzzle bez krabice nastavené po jednom:"
         round: "%round%: %marks%"
         labels: "{1}1 popisek puzzle|[2,4]%count% popisky puzzle|[0,Inf[%count% popisků puzzle"
         unboxed: "{1}1 puzzle bez krabice|[2,4]%count% puzzle bez krabice|[0,Inf[%count% puzzlí bez krabice"
-        flash: "Popisky puzzle a puzzle bez krabice se nekopírují - nastav je znovu, až budou mít kola kopie své puzzle: %rounds%."
     comes_along: "Co se zkopíruje"
+    comes_details: "Podrobnosti, obsah stránky, tým a nastavení registrace i jmen."
+    check_again: "Zkontroluj odkaz na registraci, startovné a text k platbě – zkopírují se tak, jak byly."
+    add_again: "Přidáš znovu"
+    again_people: "Lidi, puzzle a výsledky."
+    again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
+    flash_formats: "Pak znovu zvol, jak se skládá."
+    flash_marks: "Znovu nastav i popisky puzzle a puzzle bez krabice."
 puzzle_tags:
     trait:
         large_uniform_areas: "Velké jednobarevné plochy"
@@ -17216,6 +17203,7 @@ event_wizard:
         state_done: "Hotovo:"
         state_todo: "Zbývá:"
         state_tip: "Tip:"
+        rounds_without_puzzle: "{0,1}1 kolo zatím nemá puzzle.|[2,4]%count% kola zatím nemají puzzle.|[5,Inf[%count% kol zatím nemá puzzle."
 event_wizard_series:
     step:
         dates: "Termíny a kola"
@@ -20165,7 +20153,7 @@ participant_names:
     shown_label: "Jak se jména zobrazí"
     shown:
         full: "Celá jména"
-        full_help: "„Anna Nováková“ všude, jako dosud."
+        full_help: "„Anna Nováková“ všude."
         after_event: "Zkrátit po skončení události"
         after_event_help: "Během přípravy a v den konání celá jména, po skončení události „Anna N.“"
         always: "Vždy zkracovat"
@@ -20182,6 +20170,7 @@ participant_names:
         in_your_list: "Ve tvém seznamu"
         shown_as: "Zobrazí se jako"
         told_apart: "Když by dva lidé dostali stejné zkrácené jméno, přidá se další písmeno příjmení, dokud se neliší („Jana Kr.“ a „Jana Ko.“)."
+        after_event: "Po události"
     save: "Uložit"
     saved: "Uloženo. Veřejné stránky použijí nové nastavení do minuty."
     where:
@@ -21744,7 +21733,7 @@ event_manage:
         add_to_league: "Zařadit kola do ligy"
     publish:
         question: "Zveřejnit „%name%“?"
-        admin_checks: "Nejdřív ji zkontroluje administrátor, většinou do jednoho dne. Potom ji uvidí všichni."
+        admin_checks: "Kdo má odkaz, otevře ji hned. V našich seznamech se objeví, až ji schválí administrátor, většinou do jednoho dne."
         at_once: "Jakmile ji zveřejníš, uvidí ji všichni."
         with_series: "Její série je zatím koncept. Všichni tento termín uvidí, až zveřejníš i sérii."
         series_question: "Zveřejnit sérii „%name%“?"
@@ -21752,6 +21741,8 @@ event_manage:
         unpublish_question: "Vrátit „%name%“ do konceptu?"
         unpublish_text: "Dokud ji znovu nezveřejníš, uvidíš ji jen ty a tvůj tým."
         no_puzzle: "Ještě bez puzzle: %rounds%."
+        organization_text: "Veřejná bude její stránka, místo v seznamu organizací i „Pořádá“ u jejích událostí."
+        organization_contents: "Její série a události zůstanou, jak jsou: veřejné veřejné, koncepty koncepty."
     convert:
         button: "Změnit na sérii"
         question: "Změnit „%name%“ na sérii?"
@@ -21759,13 +21750,15 @@ event_manage:
         expired: "Stránka byla otevřená příliš dlouho, nic se nezměnilo. Zkus to prosím znovu."
     delete:
         question: "Smazat „%name%“?"
-        goes: "Zmizí s ní: %what%."
-        goes_with_results: "Zmizí s ní: %what% a všechny zadané výsledky, i ty zveřejněné."
+        goes: "Zmizí s tím: %what%."
+        goes_with_results: "Zmizí s tím: %what% a všechny zadané výsledky."
         stays: "Časy, které si hráči uložili sami, jim v profilech zůstanou."
         final: "Tohle nejde vrátit zpět."
+        nothing: "Nejsou v tom žádní lidé ani výsledky."
+        goes_with_published: "Zmizí s tím: %what% a všechny zadané výsledky, i ty zveřejněné."
     waiting:
         title: "Čeká na schválení administrátorem"
-        text: "Schválení většinou trvá do jednoho dne. Do té doby ji vidíš jen ty a tvůj tým a můžeš ji dál připravovat."
+        text: "Schválení většinou trvá do jednoho dne. Do té doby není v našich seznamech, ale kdo má odkaz, už ji otevře. Můžeš ji dál připravovat."
     rejected_because: "Důvod: %reason%"
     overview:
         to_do: "Co teď udělat"
@@ -21789,6 +21782,7 @@ event_manage:
         not_yet_open: "Ještě neotevřená"
         closed: "Uzavřená"
         places: "1 místo|%count% místa|%count% míst"
+        on_publish: "Otevře se, až událost zveřejníš"
     rounds:
         empty_title: "Zatím žádná kola"
         empty: "Kolo je jedno skládání na čas. Má svůj začátek, časový limit a puzzle."
@@ -21814,7 +21808,6 @@ event_manage:
         menu: "Další možnosti pro %name%"
         delete: "Smazat kolo"
         delete_question: "Smazat kolo „%name%“?"
-        delete_text: "Zmizí s ním jeho puzzle, lidé i výsledky, které jsi zadal/a. Časy, které si hráči uložili sami, jim v profilu zůstanou. Vrátit to nejde."
     details:
         basics: "Základní údaje"
         when_where: "Kdy a kde"
@@ -21826,13 +21819,16 @@ event_manage:
         team_help: "Všichni tady můžou měnit událost, její kola i výsledky."
         address: "Adresa a zkratka"
         refused: "Něco je potřeba opravit. Všechno, co jsi napsal/a, tu zůstalo."
-        rounds_moved: "{1}S novým začátkem %date% se posunulo 1 kolo.|[2,4]S novým začátkem %date% se posunula %count% kola.|[5,Inf[S novým začátkem %date% se posunulo %count% kol."
+        rounds_moved: "{0,1}S novým začátkem %date% se posunulo 1 kolo.|[2,4]S novým začátkem %date% se posunula %count% kola.|[5,Inf[S novým začátkem %date% se posunulo %count% kol."
         end_follows: "Datum konce se posunulo s ním."
         rounds_stay: "Kola zůstanou ve svých dnech."
         rounds_stay_results: "Některá už mají výsledky."
         rounds_stay_stopwatch: "U některého už byly spuštěné nebo naplánované stopky."
         rounds_stay_secret_puzzle: "Tajné puzzle se odhalí podle začátku svého kola, proto takové kolo posuň ručně."
         rounds_stay_link: "Změnit jejich dny v Kolech"
+        rename_with_date: "Změnit den i v názvu"
+        rename_effect: "Bude se jmenovat „%name%“. Její adresa zůstane stejná."
+        renamed: "Teď se jmenuje „%name%“."
     more:
         people: "Lidé"
         page: "Stránka události"
@@ -21878,13 +21874,14 @@ event_manage:
         start_unknown: "Zatím je známý jen den. Čas doplň, až ho budeš znát."
         start_unknown_noon: "Zatím je známý jen den, 12:00 jen drží místo. Čas změň, až ho budeš znát."
         limit_unknown: "Časový limit není známý. Pole můžeš nechat prázdné."
+        outside: "Tento den je mimo událost (%dates%)."
     puzzles:
         empty_title: "Zatím žádná puzzle"
         empty: "Přidej puzzle tohoto kola. Do začátku kola je můžeš nechat tajná."
         all: "Všechna:"
         settings: "Jak s nimi kolo zachází"
-        pieces: "{1}1 dílek|[2,4]%count% dílky|[5,Inf[%count% dílků"
-        shown_already: "Toto puzzle už všichni vidí, takže ho nejde znovu utajit."
+        pieces: "{0,1}1 dílek|[2,4]%count% dílky|[5,Inf[%count% dílků"
+        shown_already: "Jiné kolo už toto puzzle ukazuje, takže ho tady nejde utajit."
         reveal_question: "Odhalit „%name%“ teď?"
         reveal_text: "Všichni ho hned uvidí a znovu skrýt už nepůjde."
         reveal_text_held: "Ukáže se jen v tomto kole. Všude jinde ho drží skryté jiné kolo, dokud ho samo neodhalí."
@@ -21912,6 +21909,8 @@ event_manage:
         waiting_title: "Kolo už začalo, ale některá puzzle jsou pořád skrytá"
         add_help: "Vyber značku a pak puzzle. Které ještě neznáme, to přidáme do databáze."
         secret_title: "Je tajné?"
+        shown_already_started: "Kolo už začalo, takže toto puzzle už nejde utajit."
+        add_another: "Přidat a vybrat další"
     rejected_next: "Doplň, co chybí, pak nám napiš a podíváme se na ni znovu."
     change_details: "Upravit údaje"
     write_to_us: "Napiš nám"
@@ -21927,6 +21926,10 @@ event_manage:
         help: "Zadávají časy ze svých telefonů a nic jiného měnit nemohou. Každý potřebuje účet na MySpeedPuzzling."
         remove_question: "Odebrat %name% z rozhodčích?"
         remove_text: "Výsledky, které zadal/a, zůstanou."
+    outside:
+        title: "{0,1}%rounds% je v den mimo událost|]1,Inf[Ve dnech mimo událost: %rounds%"
+        text: "Událost je %dates%. Změň dny události v Podrobnostech, nebo den kola."
+        button: "Otevřít Podrobnosti"
 series_manage:
     tabs:
         dates: "Termíny"
@@ -21934,7 +21937,7 @@ series_manage:
         details: "Podrobnosti"
     coming: "Co se chystá"
     nothing_coming: "Žádný termín není naplánovaný."
-    past: "{1}1 minulý termín|[2,4]%count% minulé termíny|[5,Inf[%count% minulých termínů"
+    past: "{0,1}1 minulý termín|[2,4]%count% minulé termíny|[5,Inf[%count% minulých termínů"
     empty_title: "Zatím žádné termíny"
     empty: "Každý termín série je samostatná událost se svými koly, lidmi a výsledky."
     more: "Další"
@@ -21946,9 +21949,9 @@ series_manage:
     team_help: "Všichni tady mohou měnit sérii i všechny její termíny."
     delete:
         question: "Smazat sérii „%name%“?"
-        goes: "{1}Zmizí s ní: 1 termín s koly, lidmi a zadanými výsledky.|[2,4]Zmizí s ní: všechny %count% termíny s koly, lidmi a zadanými výsledky.|[5,Inf[Zmizí s ní: všech %count% termínů s koly, lidmi a zadanými výsledky."
+        goes: "{0,1}Zmizí s ní: 1 termín s koly, lidmi a zadanými výsledky.|[2,4]Zmizí s ní: všechny %count% termíny s koly, lidmi a zadanými výsledky.|[5,Inf[Zmizí s ní: všech %count% termínů s koly, lidmi a zadanými výsledky."
         date: "Smazat tento termín"
-        date_text: "Zmizí i jeho kola, lidé a zadané výsledky. Časy, které si hráči uložili sami, jim v profilech zůstanou. Nejde to vrátit zpět."
+    name: "Název série"
 
 # Settings (docs/features/settings.md)
 settings:

@@ -65,8 +65,8 @@ final class CompetitionRoundFormType extends AbstractType
                 'label' => 'competition.round.form.starts_at_time',
                 'required' => $options['start_time_known'] === true,
                 'constraints' => [
-                    ...($options['start_time_known'] === true ? [new Assert\NotBlank()] : []),
-                    new Assert\Regex(pattern: '/^([01]?\d|2[0-3]):[0-5]\d$/'),
+                    ...($options['start_time_known'] === true ? [new Assert\NotBlank(message: 'organizer_form.start_time_required')] : []),
+                    new Assert\Regex(pattern: '/^([01]?\d|2[0-3]):[0-5]\d$/', message: 'organizer_form.start_time_invalid'),
                 ],
             ]);
         } else {
@@ -77,7 +77,7 @@ final class CompetitionRoundFormType extends AbstractType
                 'format' => 'dd.MM.yyyy HH:mm',
                 'input' => 'datetime_immutable',
                 'input_format' => 'd.m.Y H:i',
-                'constraints' => [new Assert\NotNull()],
+                'constraints' => [new Assert\NotNull(message: 'organizer_form.start_required')],
             ]);
         }
 
@@ -91,8 +91,8 @@ final class CompetitionRoundFormType extends AbstractType
             // override it), on add the zone of the event's other rounds or its country's
             'autocomplete' => true,
             'constraints' => [
-                new Assert\NotBlank(),
-                new Assert\Timezone(),
+                new Assert\NotBlank(message: 'organizer_form.timezone_required'),
+                new Assert\Timezone(message: 'organizer_form.timezone_required'),
             ],
             // The offset on the round's own date - in October, Chicago is UTC-5, not the UTC-6 of a January form
             'choice_label' => static function (string $timezone) use ($offsetAt): string {

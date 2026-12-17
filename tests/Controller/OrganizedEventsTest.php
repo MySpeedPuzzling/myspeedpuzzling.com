@@ -107,11 +107,11 @@ final class OrganizedEventsTest extends WebTestCase
         // Riverbend's maintainer: edit, add an event under it, back to draft - deleting is for its creator (and it is
         // not empty)
         $riverbend = $this->ownActions($this->item($crawler, OrganizationFixture::ORGANIZATION_RIVERBEND));
-        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish…'], $this->labels($riverbend));
-        $addEvent = (string) $riverbend->filter('a.ev-action')->eq(1)->attr('href');
+        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish'], $this->labels($riverbend));
+        $addEvent = (string) $riverbend->filter('a.mng-menu-item')->eq(1)->attr('href');
         // Straight to the event creation wizard with the organization chosen
         self::assertSame('/en/new-event?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND, $addEvent);
-        self::assertSame('/en/unpublish-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, $riverbend->filter('details[data-unpublish] form')->attr('action'));
+        self::assertSame('/en/unpublish-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, $riverbend->filter('form[data-unpublish]')->attr('action'));
 
         // Cedar: its creator's empty draft - Publish first, Delete last
         $cedar = $this->ownActions($this->item($crawler, OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT));
@@ -121,7 +121,7 @@ final class OrganizedEventsTest extends WebTestCase
         self::assertSame('/en/publish-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $publish->attr('action'));
         self::assertNotEmpty($publish->filter('input[name="_token"]')->attr('value'));
         self::assertSame('/en/you-organize', $publish->filter('input[name="return"]')->attr('value'));
-        self::assertSame('/en/delete-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $cedar->filter('details[data-delete] form')->attr('action'));
+        self::assertSame('/en/delete-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $cedar->filter('form[data-delete]')->attr('action'));
     }
 
     public function testPublishingFromThePageComesBackWithTheFlash(): void
@@ -140,7 +140,7 @@ final class OrganizedEventsTest extends WebTestCase
         // Published: offered back to draft now
         $actions = $this->ownActions($this->item($crawler, OrganizationFixture::COMPETITION_DRAFT_NIGHT));
         self::assertCount(0, $actions->filter('button[data-publish]'));
-        self::assertCount(1, $actions->filter('details[data-unpublish]'));
+        self::assertCount(1, $actions->filter('form[data-unpublish]'));
     }
 
     public function testAnItemThatCannotGoBackToDraftSaysWhyInsteadOfOfferingIt(): void
@@ -151,12 +151,12 @@ final class OrganizedEventsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
         // The Results Cup has official results - the same rule as the ⋯ menu, read in the page's one statement
         $cup = $this->ownActions($this->item($crawler, OfficialResultsFixture::COMPETITION_RESULTS_CUP));
-        self::assertCount(0, $cup->filter('details[data-unpublish]'));
+        self::assertCount(0, $cup->filter('form[data-unpublish]'));
         self::assertStringContainsString('it has official results', $cup->filter('[data-cannot-unpublish]')->text());
 
         // An event nothing holds is still offered
         $riverbendOpen = $this->ownActions($this->item($crawler, OrganizationFixture::COMPETITION_RIVERBEND_OPEN));
-        self::assertCount(1, $riverbendOpen->filter('details[data-unpublish]'));
+        self::assertCount(1, $riverbendOpen->filter('form[data-unpublish]'));
     }
 
     public function testThePageLinksTheOrganizationsAndTheAddForms(): void
@@ -204,7 +204,7 @@ final class OrganizedEventsTest extends WebTestCase
      */
     private function ownActions(Crawler $item): Crawler
     {
-        return $item->filter('ul.ev-actions')->first();
+        return $item->filter('ul[data-manage-items]')->first();
     }
 
     /**
@@ -212,7 +212,7 @@ final class OrganizedEventsTest extends WebTestCase
      */
     private function labels(Crawler $actions): array
     {
-        return $actions->filter('li > a.ev-action, li > form > button.ev-action, li > details > summary')->each(
+        return $actions->filter('li > a.mng-menu-item, li > form > button.mng-menu-item, li > details > summary')->each(
             static fn (Crawler $item): string => trim($item->text()),
         );
     }

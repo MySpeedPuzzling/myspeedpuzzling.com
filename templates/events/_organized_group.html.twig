@@ -1,11 +1,11 @@
 {#
     One card of "You organize": an organization with its series and one-time events, or the events and series without one
     of the viewer's. Variables: organization (OrganizedEvent|null), items (list<OrganizedEvent>), with_title (the card
-    without an organization says what it is), today, return_title
+    without an organization says what it is), today, return_title, deletions
 #}
 {% set over = items|filter(item => item.badge(today).value == 'past') %}
 {% set current = items|filter(item => item.badge(today).value != 'past') %}
-{% set row = {today: today, return_title: return_title} %}
+{% set row = {today: today, return_title: return_title, deletions: deletions} %}
 <section class="mng-card mng-card--list"{% if organization %} data-organized-id="{{ organization.id }}" data-organized-kind="organization"{% else %} data-organized-rest{% endif %}>
     {% if organization %}
         {% set badge = organization.badge(today) %}
@@ -23,7 +23,7 @@
                 <ul class="mng-facts mng-facts--small" data-organized-facts>{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>
                 {% if organization.isRejected and organization.rejectionReason %}<p class="mng-row-sub mng-row-sub--warn" data-organized-reason>{{ 'events_organizer.organize.reason'|trans({'%reason%': organization.rejectionReason}) }}</p>{% endif %}
             </div>
-            {{ include('events/_organized_menu.html.twig', {item: organization, return_title: return_title}, with_context = false) }}
+            {{ include('events/_organized_menu.html.twig', {item: organization, return_title: return_title, deletions: deletions}, with_context = false) }}
         </header>
     {% elseif with_title|default(false) %}
         <header class="mng-card-head"><h2 class="mng-card-title">{{ 'organizer_tools.organize.rest'|trans }}</h2></header>
@@ -33,7 +33,7 @@
             {% for item in current %}{{ include('events/_organized_item.html.twig', {item: item}|merge(row), with_context = false) }}{% endfor %}
         </ul>
     {% elseif items is empty %}
-        <p class="mng-list-empty">{{ 'organizer_tools.organize.nothing_under'|trans }} <a href="{{ path('event_wizard', {organization: organization.id}) }}">{{ 'events_page.add_event'|trans }}</a></p>
+        <p class="mng-list-empty">{{ 'organizer_tools.organize.nothing_under'|trans }} <a href="{{ path('event_wizard', {organization: organization.id}) }}" class="btn btn-sm btn-outline-primary ms-1">{{ 'events_page.add_event'|trans }}</a></p>
     {% endif %}
     {% if over is not empty %}
         <details class="mng-list-more" data-organized-past{{ current is empty ? ' open' }}>

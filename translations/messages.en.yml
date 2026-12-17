@@ -18819,8 +18819,6 @@ league_manage:
         divisions: "Divisions and sides"
         weeks: "Weeks"
         teams: "Teams"
-    badge:
-        not_published: "Not published"
     list:
         title: "Your leagues"
         intro: "A league collects the nights of your events into weeks - the same teams come back every week and their results add up to one table."
@@ -18839,6 +18837,8 @@ league_manage:
         save: "Create the league"
         event_without_home: "“%event%” is not part of a series or an organization yet. A league belongs to one of them, so put the event into your organization first, then come back."
         event_choose_organization: "Choose the event's organization"
+        no_home_title: "First, an organization"
+        event_without_home_title: "The event needs an organization first"
     form:
         name: "League name"
         slug: "Address of the public page"
@@ -18895,7 +18895,6 @@ league_manage:
         played_twice: "Played more than once this week - the best result counts."
         with_substitute: "With a substitute"
         sides: "Sides"
-        edit_teams: "Teams"
         waiting: "waiting"
         waiting_help: "This team's night is not recorded yet - it is not counted as missed."
         published_empty: "%round% (%week%) is published but has no results - the week waits for it. Switch off “Counts” for this week if nobody played that night."
@@ -19120,6 +19119,7 @@ league_manage:
         none: "Every night of this event of the league's kind is in the league already."
         nothing_ticked: "Tick at least one night."
         added: "1 night added.|%count% nights added."
+        none_title: "Nothing left to add"
     add_event:
         title: "Add to a league"
         intro: "Which league should the nights of “%event%” count for?"
@@ -19188,6 +19188,9 @@ league_manage:
             nights: "The nights of the league, put into weeks"
             puzzles: "The puzzles - add them to one of the nights, the plan can put them on the others"
             teams: "The teams of the league"
+            title: "Three things the plan needs"
+            done: "Ready"
+            to_teams: "Go to Teams"
         status:
             fine: "Every place has a puzzle and everything fits"
             not_made: "There is no plan yet"
@@ -19196,7 +19199,7 @@ league_manage:
             conflicts_note: "The plan is saved as it is. Tap a marked place to pick another puzzle."
         sets:
             title: "Puzzles and copies"
-            first: "How many copies of each puzzle do you have on a night? The same copies are used again on the next evening."
+            first: "Counted for one night. The same copies are used again on the next evening."
             per_night: "Copies count per night - the same boxes are used again on the next evening."
             copies_title: "Copies on a night"
             copies: "1 copy|%count% copies"
@@ -19212,6 +19215,8 @@ league_manage:
             mode:
                 league: "One set for the whole league"
                 divisions: "Each division has its own"
+            first_title: "First: how many copies do you have?"
+            not_used: "1 puzzle not used|%count% puzzles not used"
         nights:
             title: "1 night does not have its planned puzzles yet|%count% nights do not have their planned puzzles yet"
             help: "Add them, and on the night each team picks one of the puzzles - the planned one is already chosen."
@@ -19551,7 +19556,6 @@ league_roster:
         refused: "[0,1]1 team can't be added - see the reason on its row.|]1,Inf[%count% teams can't be added - see the reason on their rows."
         order_right: "These teams are right"
         ticket_types: "Ticket types"
-        ticket_type: "Ticket type"
         from_title: "From the title"
         division: "Division"
         venue: "Venue"
@@ -19562,9 +19566,6 @@ league_roster:
         teams: "Teams"
         select: "Select"
         ticket: "Ticket"
-        team: "Team"
-        players: "Players"
-        nights: "Nights"
         renamed: "Now called %name% in the league"
         joins_from: "Joins from Week %week%"
         joins_no_night: "Joins no night yet - add nights on the weeks page"
@@ -19578,8 +19579,19 @@ league_roster:
         no_venue_yet: "No team has a venue yet."
         not_editable: "You can't edit the participants of: %events%. Ask the event's organiser for access."
         confirm: "{0}Add the teams|{1}Add 1 team|]1,Inf[Add %count% teams"
+        help: "Nothing is saved yet. Check the teams, change what is not right, then add them."
+        not_editable_title: "You can't add these teams yet"
+        orders_title: "Orders to check"
+        ticket_types_help: "One choice here counts for every team with that ticket."
+        teams_help: "“Edit” changes one team. To change several at once, tick them and use the choices under the list."
+        unchanged: "Leave as it is"
+        to_choose: "Still to choose: %what%"
+        order_above: "Confirm its order above first."
     done: "Done. New teams: %created%, teams updated: %updated%, people added to the venues: %people%."
     skipped_removed: "[0,1]1 ticket of a removed team was skipped: %tickets%|]1,Inf[%count% tickets of removed teams were skipped: %tickets%"
+    what_we_read: "What we read from your files"
+    not_read: "These files can't be used yet"
+    no_venues_title: "Add the nights first"
 
 league_wizard:
     title: "A league"

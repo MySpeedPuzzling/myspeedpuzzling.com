@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueSettingsController;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
@@ -287,6 +288,23 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertSame(7, $rules['penaltySecondsPerPiece'] ?? null);
     }
 
+    public function testTheRulesAreToldInWordsBeforeTheyAreSaved(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $before = $this->database->fetchOne('SELECT rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $form[$name . '[rules][penaltySecondsPerPiece]'] = '7';
+
+        $this->browser->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_' . strtoupper(str_replace('-', '_', ManageLeagueSettingsController::RULES_IN_WORDS_HEADER)) => '1']);
+
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($answer);
+        self::assertNotEmpty($answer['lines'] ?? null);
+        self::assertSame($before, $this->database->fetchOne('SELECT rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+    }
+
     public function testAParamOutOfBoundsIsMarkedOnItsField(): void
     {
         $families = self::getContainer()->get(LeagueRuleFamilies::class);
@@ -380,6 +398,18 @@ SQL,
         // Sam plays for Sky Pieces (Competitive, substitute) and Tea and Tiles (Relaxed) - one link goes
         self::assertSelectorTextContains('.alert-warning', 'Sam Stand-in');
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]));
+    }
+
+    public function testTheWayBackFromCreatingANightKeepsWhatWasChosen(): void
+    {
+        $week = $this->database->fetchOne('SELECT id FROM league_week WHERE league_id = :id ORDER BY position LIMIT 1', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsString($week);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks?add=' . $week . '&add_place=Back+room&add_divisions[]=not-one');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter('[data-league-week-add][open]'));
+        self::assertSame('Back room', $page->filter(sprintf('#add-%s [data-league-week-add-place]', $week))->attr('value'));
     }
 
     public function testTheWeeksPageSavesWhatItShowsUnchanged(): void

@@ -18565,8 +18565,6 @@ league_manage:
         divisions: "Divisionen und Seiten"
         weeks: "Wochen"
         teams: "Teams"
-    badge:
-        not_published: "Nicht veröffentlicht"
     list:
         title: "Deine Ligen"
         intro: "Eine Liga fasst die Abende deiner Events zu Wochen zusammen - dieselben Teams kommen jede Woche wieder, und ihre Ergebnisse ergeben zusammen eine Tabelle."
@@ -18585,6 +18583,8 @@ league_manage:
         save: "Liga anlegen"
         event_without_home: "„%event%“ gehört noch zu keiner Serie und keiner Organisation. Eine Liga gehört zu einer davon - ordne das Event also zuerst deiner Organisation zu und komm dann zurück."
         event_choose_organization: "Organisation des Events wählen"
+        no_home_title: "Zuerst eine Organisation"
+        event_without_home_title: "Das Event braucht zuerst eine Organisation"
     form:
         name: "Name der Liga"
         slug: "Adresse der öffentlichen Seite"
@@ -18641,7 +18641,6 @@ league_manage:
         played_twice: "Diese Woche mehrmals gespielt - das beste Ergebnis zählt."
         with_substitute: "Mit Ersatz"
         sides: "Seiten"
-        edit_teams: "Teams"
         waiting: "wartet"
         waiting_help: "Der Abend dieses Teams ist noch nicht erfasst - er zählt nicht als verpasst."
         published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse - die Woche wartet darauf. Schalte „Zählt“ für diese Woche aus, wenn an dem Abend niemand gespielt hat."
@@ -18866,6 +18865,7 @@ league_manage:
         none: "Alle passenden Abende dieses Events sind schon in der Liga."
         nothing_ticked: "Hake mindestens einen Abend an."
         added: "1 Abend hinzugefügt.|%count% Abende hinzugefügt."
+        none_title: "Nichts mehr hinzuzufügen"
     add_event:
         title: "Zu einer Liga hinzufügen"
         intro: "Für welche Liga sollen die Abende von „%event%“ zählen?"
@@ -18934,6 +18934,9 @@ league_manage:
             nights: "Die Abende der Liga, den Wochen zugeordnet"
             puzzles: "Die Puzzles - füge sie einem der Abende hinzu, der Plan kann sie zu den anderen bringen"
             teams: "Die Teams der Liga"
+            title: "Drei Dinge, die der Plan braucht"
+            done: "Bereit"
+            to_teams: "Zu den Teams"
         status:
             fine: "Jeder Platz hat ein Puzzle und alles passt"
             not_made: "Es gibt noch keinen Plan"
@@ -18942,7 +18945,7 @@ league_manage:
             conflicts_note: "Der Plan ist so gespeichert, wie er ist. Tippe auf einen markierten Platz, um ein anderes Puzzle zu wählen."
         sets:
             title: "Puzzles und Exemplare"
-            first: "Wie viele Exemplare jedes Puzzles hast du an einem Abend? Dieselben Exemplare werden am nächsten Abend wieder benutzt."
+            first: "Gezählt für einen Abend. Dieselben Exemplare werden am nächsten Abend wieder benutzt."
             per_night: "Exemplare zählen pro Abend - dieselben Schachteln werden am nächsten Abend wieder benutzt."
             copies_title: "Exemplare pro Abend"
             copies: "1 Exemplar|%count% Exemplare"
@@ -18958,6 +18961,8 @@ league_manage:
             mode:
                 league: "Ein Satz für die ganze Liga"
                 divisions: "Jede Division hat ihren eigenen"
+            first_title: "Zuerst: Wie viele Exemplare hast du?"
+            not_used: "1 Puzzle nicht verwendet|%count% Puzzles nicht verwendet"
         nights:
             title: "1 Abend hat seine geplanten Puzzles noch nicht|%count% Abende haben ihre geplanten Puzzles noch nicht"
             help: "Füge sie hinzu, dann wählt jedes Team am Abend eines der Puzzles - das geplante ist schon ausgewählt."
@@ -19297,7 +19302,6 @@ league_roster:
         refused: "[0,1]1 Team kann nicht hinzugefügt werden - der Grund steht in seiner Zeile.|]1,Inf[%count% Teams können nicht hinzugefügt werden - der Grund steht in ihren Zeilen."
         order_right: "Diese Teams stimmen"
         ticket_types: "Ticketarten"
-        ticket_type: "Ticketart"
         from_title: "Aus dem Titel"
         division: "Division"
         venue: "Spielort"
@@ -19308,9 +19312,6 @@ league_roster:
         teams: "Teams"
         select: "Auswählen"
         ticket: "Ticket"
-        team: "Team"
-        players: "Spieler"
-        nights: "Abende"
         renamed: "Heißt in der Liga jetzt %name%"
         joins_from: "Ab Woche %week% dabei"
         joins_no_night: "Spielt noch an keinem Abend - füge Abende auf der Seite der Wochen hinzu"
@@ -19324,8 +19325,19 @@ league_roster:
         no_venue_yet: "Noch kein Team hat einen Spielort."
         not_editable: "Du kannst die Teilnehmer folgender Events nicht bearbeiten: %events%. Bitte deren Veranstalter um Zugriff."
         confirm: "{0}Teams hinzufügen|{1}1 Team hinzufügen|]1,Inf[%count% Teams hinzufügen"
+        help: "Noch ist nichts gespeichert. Prüfe die Teams, ändere, was nicht stimmt, und füge sie dann hinzu."
+        not_editable_title: "Du kannst diese Teams noch nicht hinzufügen"
+        orders_title: "Bestellungen zum Prüfen"
+        ticket_types_help: "Eine Auswahl hier gilt für alle Teams mit diesem Ticket."
+        teams_help: "„Bearbeiten“ ändert ein Team. Um mehrere auf einmal zu ändern, hake sie an und nutze die Auswahl unter der Liste."
+        unchanged: "So lassen"
+        to_choose: "Noch zu wählen: %what%"
+        order_above: "Bestätige zuerst oben die Bestellung."
     done: "Fertig. Neue Teams: %created%, aktualisierte Teams: %updated%, an den Spielorten hinzugefügte Personen: %people%."
     skipped_removed: "[0,1]1 Ticket eines entfernten Teams wurde übersprungen: %tickets%|]1,Inf[%count% Tickets entfernter Teams wurden übersprungen: %tickets%"
+    what_we_read: "Was wir aus deinen Dateien lesen"
+    not_read: "Diese Dateien können noch nicht verwendet werden"
+    no_venues_title: "Füge zuerst die Abende hinzu"
 
 league_wizard:
     title: "Eine Liga"

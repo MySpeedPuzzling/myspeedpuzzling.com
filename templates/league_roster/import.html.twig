@@ -1,36 +1,37 @@
-{% extends 'base.html.twig' %}
+{% extends 'league_manage/_layout.html.twig' %}
 
-{% block title %}{{ 'league_roster.title'|trans }} - {{ league.name }}{% endblock %}
+{# Upload ticket exports (LeagueRosterImportController). Variables: league (the roster's league: leagueId, name, events),
+   form, errors (list of texts) #}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set league_id = league.leagueId %}
+{% set league_name = league.name %}
+{% set page_title = 'league_roster.title'|trans %}
+{% set active = 'teams' %}
 
-{% block content %}
-    <div class="pb-4" style="max-width: 46rem;">
-        <h1 class="h2">{{ league.name }}</h1>
-        <h2 class="h4 mt-3">{{ 'league_roster.title'|trans }}</h2>
-        <p class="text-muted">{{ 'league_roster.intro'|trans }}</p>
+{% block league_content %}
+    <div class="mng-narrow">
+        {{ include('organizer/_section_head.html.twig', {title: 'league_roster.title'|trans, help: 'league_roster.intro'|trans}, with_context: false) }}
 
         {% if errors is not empty %}
-            <div class="alert alert-danger" role="alert" data-roster-errors>
-                {% for error in errors %}
-                    <p class="mb-1">{{ error|trans }}</p>
-                {% endfor %}
-            </div>
+            {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'league_roster.not_read'|trans, attr: 'data-roster-errors'} %}
+                {% block body %}{% for error in errors %}<p>{{ error|trans }}</p>{% endfor %}{% endblock %}
+            {% endembed %}
         {% endif %}
 
         {% if league.events is empty %}
-            <div class="alert alert-info">{{ 'league_roster.no_venues'|trans }}</div>
+            {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_roster.no_venues_title'|trans, text: 'league_roster.no_venues'|trans} %}
+                {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_manage.puzzles.to_weeks'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% endif %}
 
-        {{ form_start(form, {attr: {class: 'card shadow-sm', 'data-turbo': 'false'}}) }}
-            <div class="card-body">
-                {{ form_label(form.file, 'league_roster.upload_label'|trans, {label_attr: {class: 'form-label'}}) }}
-                {{ form_widget(form.file, {attr: {class: 'form-control', accept: '.csv,.tsv,.txt,.xlsx'}}) }}
-                {{ form_errors(form.file) }}
-                <p class="form-text mb-0">{{ 'league_roster.whitelist'|trans }}</p>
-            </div>
-            <div class="card-footer bg-transparent">
+        {{ form_start(form, {attr: {class: 'mng-card', 'data-turbo': 'false'}}) }}
+            {{ form_label(form.file, 'league_roster.upload_label'|trans, {label_attr: {class: 'form-label'}}) }}
+            {{ form_widget(form.file, {attr: {class: 'form-control', accept: '.csv,.tsv,.txt,.xlsx'}}) }}
+            {{ form_errors(form.file) }}
+            <p class="form-text">{{ 'league_roster.whitelist'|trans }}</p>
+            <div class="mng-edit-actions">
                 <button type="submit" class="btn btn-primary">{{ 'league_roster.upload'|trans }}</button>
+                <a href="{{ path('league_teams', {leagueId: league_id}) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
             </div>
         {{ form_end(form) }}
     </div>

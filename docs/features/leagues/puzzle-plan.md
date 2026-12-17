@@ -63,7 +63,7 @@ everything, 60 teams × 12 weeks.
 `LeaguePuzzlePlanPages` (access, token, 303 / 422), `templates/league_manage/puzzle_plan/`, `league_puzzle_plan_controller.js`,
 `_league-puzzle-plan.scss`. Everything that changes is inside one Turbo frame. Top card: what does not fit
 (`LeaguePuzzlePlanProblemKind`; the same gap on several nights is one line) or "everything fits". Then the nights that lack
-puzzles, the set, the plan: a block per division and evening, weeks as columns, a chip with picture and letter, "3/3" per
+puzzles, the set (puzzles it does not use folded under "N puzzles not used"; on a phone the number alone, without − and +), the plan: a block per division and evening, weeks as columns, a chip with picture and letter, "3/3" per
 puzzle and night below. Phones: one week at a time with the puzzles' names. A tap opens the picker (a bottom sheet on
 phones) which says where the team has a puzzle already and how many copies are in use.
 

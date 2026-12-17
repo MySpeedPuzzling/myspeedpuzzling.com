@@ -193,6 +193,12 @@ function sdkTrackOf(peer, kind) {
     return track && track.readyState !== 'ended' ? track : null;
 }
 
+// The SDK's log sender posts every 7 s to Cloudflare, with the address of the page in each post - on the compete page
+// that is the participant's personal link. Only the log level 'off' stops it (`tracing: false` alone does not, 2.2.0);
+// the options are merged one level deep, so `devTools` is given whole. Check it again with every version of the SDK
+// (venue.md §2.7).
+export const QUIET_MODULES = Object.freeze({ tracing: false, devTools: Object.freeze({ logs: false, logLevel: 'off' }) });
+
 /**
  * @param {object} options
  * @param {string} options.token                    the key's `token`
@@ -226,6 +232,7 @@ export async function joinRoom({
         authToken: token,
         defaults: { audio: false, video: false, viewMode: 'MANUAL' },
         overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
+        modules: QUIET_MODULES,
     });
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;

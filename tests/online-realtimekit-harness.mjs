@@ -481,6 +481,9 @@ const scenarios = {
 
         assert.deepEqual(meeting.options.defaults, { audio: false, video: false, viewMode: 'MANUAL' });
         assert.equal(meeting.options.authToken, 'key');
+        // The SDK's logs carry the address of the page (the personal link): they stay off
+        assert.equal(meeting.options.modules.devTools.logLevel, 'off');
+        assert.equal(meeting.options.modules.tracing, false);
         assert.deepEqual(meeting.options.overrides.simulcastConfig.encodings.map((layer) => [layer.rid, layer.scaleResolutionDownBy]), [['q', 4], ['h', 1]]);
         assert.equal(CAMERA_LAYERS.length, 2);
         assert.equal(meeting.joinedRoom, true);

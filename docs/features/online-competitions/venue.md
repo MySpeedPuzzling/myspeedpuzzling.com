@@ -309,6 +309,18 @@ LiveKit (the token names them); a private host has the name null.
 - A host can let a participant be heard only once that participant has a number: before their first key
   `online_live_video_voice` answers 409 `participant_not_in_room` with RealtimeKit.
 
+**What the browser itself sends to Cloudflare** (SDK 2.2.0, run in Chromium against mocked answers, 2026-12-17). Two channels
+besides the picture and the sound; repeat the check with every version of the SDK:
+
+- `POST /logs` every 7 s: by default with the **address of the page** - on the compete page that is the personal link - plus
+  battery level, time zone offset and device data. Switched off in `realtimekit_session.js` (`QUIET_MODULES`, log level `off`;
+  `tracing: false` alone does not stop it), pinned by the harness. With it no request carries the link.
+- `POST /telemetry`, the call statistics: no switch in the SDK. The number of the participant in the call, user agent,
+  processor cores, memory, kind of connection, quality of the call, when the page goes to the background, and the **names of
+  the cameras, microphones and speakers** of the device. People name those ("Anna's AirPods"), so a first name can reach
+  Cloudflare this way; the privacy policy says so.
+- The SDK can ask for the location, but nothing in it calls that function.
+
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
 RealtimeKit has no names of ours (§2.7), but a number is still a record of somebody's calls.

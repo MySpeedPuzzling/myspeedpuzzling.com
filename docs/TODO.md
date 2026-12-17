@@ -144,7 +144,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.
-- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
+- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
+      same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
+- [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
+      (venue.md §2.7).
 - [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).

@@ -19,7 +19,8 @@ readonly final class LeaguePublicHead
     /**
      * @param list<string> $memberCompetitionIds every event holding a round of the league, lower case, sorted
      * @param list<string> $publicMemberCompetitionIds of them the publicly visible ones, lower case, sorted
-     * @param list<string> $draftMemberNames names of the draft ones - they stay hidden until they are published themselves; for the league's organiser only - never on a public page
+     * @param array<string, string> $draftMemberNames id => name of the draft ones, which stay hidden until they are published
+     *        themselves - shown only to who may COMPETITION_EDIT that event, never on a public page
      */
     public function __construct(
         public string $id,

@@ -229,6 +229,28 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertStringContainsString('“' . LeagueFixture::VENUE_B_NAME . '” stays hidden until you publish it.', $question);
     }
 
+    public function testPublishingNeverNamesADraftOfSomebodyElse(): void
+    {
+        // A Brookfield draft night in the Riverbend league: its organiser edits both, the Riverbend maintainer only the league
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => $weekId, 'round_id' => LeagueFixture::round('b', 'relaxed', 1)]);
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertStringContainsString(LeagueFixture::VENUE_B_NAME . '” stays hidden', (string) $this->browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        foreach (['', '/settings', '/teams', '/divisions'] as $page) {
+            $this->browser->request('GET', self::RIVERBEND . $page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-league-publish-button]');
+            self::assertStringNotContainsString(LeagueFixture::VENUE_B_NAME, (string) $this->browser->getResponse()->getContent(), $page);
+        }
+    }
+
     public function testTheDeleteQuestionCountsWhatGoes(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

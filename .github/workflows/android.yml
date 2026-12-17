@@ -143,9 +143,9 @@ jobs:
                     # reports from it are readable (docs/features/mobile-apps/crash-reporting.md "Symbols"). Only this
                     # step has the token: without it (PR builds, the build job, local) the plugin uploads nothing
                     SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-                    # versionCode must grow with every upload: the run number does
-                    RUN_NUMBER: ${{ github.run_number }}
-                run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + RUN_NUMBER))
+                # This branch only: build 1495 with the Christmas icon. Below 1539 (1.2.0 in the closed test), so Play never
+                # offers the testers this older version
+                run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=1496
             # The mapping retraces Play's crash and ANR stack traces (R8 renames classes); keep it next to the bundle -
             # the bundle also carries it in BUNDLE-METADATA, and the upload below sends it explicitly for this versionCode
             -   uses: actions/upload-artifact@v7

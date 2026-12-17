@@ -23,6 +23,13 @@ Per candidate:
                                       single-colour version is unavoidable)
   *.svg                 sources (they reference logo.svg / logo-outline.svg copied next to them)
 
+The Santa hat (Jan, iOS 1.1.1 on 2026-12-16, Android on 2026-12-17): the same icon, the logo untouched but a little
+smaller, a hat drawn over it.
+
+    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only --santa   # the hat on
+    $PY -B tools/store-assets/icon/build_icons.py --install prism --ios-only           # the normal icon back
+    (--android-only instead of --ios-only: the Android launcher icon and the Play icon)
+
 --install writes the iOS asset catalog (Any + Tinted, + Dark with --dark), the Android adaptive icon per density
 (+ legacy ic_launcher/_round PNGs, mipmap-anydpi-v26 XML, roundIcon in the manifest) and the Play listing icon
 android/fastlane/metadata/android/en-US/images/icon.png.
@@ -246,6 +253,80 @@ CANDIDATES = {
 }
 
 
+# --------------------------------------------------------------------------------------------- Santa hat
+
+HAT_STROKE = 22  # the logo's own outline width at frac 0.84 on a 1024 tile
+HAT_DEFS = ('<linearGradient id="red" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#FF4B55"/>'
+            '<stop offset="1" stop-color="#CF1533"/></linearGradient>')
+# The logo and the hat together on the tile: smaller and lower, so the hat has room above the watch.
+SANTA_PLACE = "translate(512 570) scale(0.9) translate(-512 -512)"
+
+
+def santa_hat():
+    """The hat in the 1024 space of the normal icon (frac 0.84). The fur follows the round watch case (centre 519, 518),
+    and the bottom of the red part follows the fur: a straight one shows below it."""
+    body = ("M 372 284 C 378 160 455 52 585 46 C 690 42 770 92 806 168 C 740 150 684 200 668 285 "
+            "A 290 290 0 0 0 372 284 Z")
+    fur, w = "M 383 278 A 290 290 0 0 1 655 278", 64
+    px, py, pr = 812, 180, 40
+    line = 'fill="none" stroke-linejoin="round" stroke-linecap="round"'
+    return (f'<g transform="rotate(-4 519 518) translate(0 -16)">'
+            f'<path d="{body}" {line} stroke="{NAVY}" stroke-width="{2 * HAT_STROKE}"/><path d="{body}" fill="url(#red)"/>'
+            f'<path d="M 418 206 C 438 146 486 100 552 86" {line} stroke="#fff" stroke-opacity=".5" stroke-width="15"/>'
+            f'<path d="M 707 197 C 694 162 664 138 626 126" {line} stroke="{NAVY}" stroke-width="{HAT_STROKE}"/>'
+            f'<path d="{fur}" {line} stroke="{NAVY}" stroke-width="{w + 2 * HAT_STROKE}"/>'
+            f'<path d="{fur}" {line} stroke="#BFC3E3" stroke-width="{w}"/>'
+            f'<path d="{fur}" {line} stroke="#fff" stroke-width="{w * .68}" transform="translate(0 {-w * .16})"/>'
+            f'<circle cx="{px}" cy="{py}" r="{pr + HAT_STROKE}" fill="{NAVY}"/>'
+            f'<circle cx="{px}" cy="{py}" r="{pr}" fill="#BFC3E3"/>'
+            f'<circle cx="{px - pr * .14}" cy="{py - pr * .14}" r="{pr * .8}" fill="#fff"/></g>')
+
+
+def santa_tile(spec, tinted=False):
+    """The 1024 iOS tile with the hat. tinted: logo and hat in grayscale on transparency, as the normal tinted icon."""
+    P = Place(1024, 0.84)
+    art = f'<g transform="{SANTA_PLACE}">{P.image()}{santa_hat()}</g>'
+    if tinted:
+        return svg_doc(1024, HAT_DEFS + '<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>',
+                       f'<g filter="url(#gray)">{art}</g>')
+    gd, gb = spec["ground"]()
+    shadow = art.replace("<g ", '<g filter="url(#shadow)" ', 1)
+    return svg_doc(1024, gd + logo_shadow(P, 0.18)[0] + HAT_DEFS,
+                   f'{gb}<g transform="translate(0 14)">{shadow}</g>{art}')
+
+
+def santa_android(spec, out: Path):
+    """The Android layers with the hat. Logo and hat together are fitted by their real silhouette into the same 34 dp
+    circle as the normal icon (AND_R_DP), so no launcher mask cuts the bobble."""
+    A, P = 432, Place(1024, 0.84)
+    hat = santa_hat()
+    # silhouette on a canvas with room around: the art in 1024 space, moved by 256
+    raster(svg_doc(1536, HAT_DEFS, f'<g transform="translate(256 256)">{P.image()}{hat}</g>'), 1536, out / "santa-fit.png")
+    ys, xs = np.nonzero(np.array(Image.open(out / "santa-fit.png").convert("RGBA"))[..., 3] > 20)
+    pts = np.stack([xs, ys], 1).astype(float) - 256
+    c = (pts.min(0) + pts.max(0)) / 2
+    for i in range(1, 20001):  # smallest enclosing circle (Badoiu-Clarkson)
+        c += (pts[np.argmax(((pts - c) ** 2).sum(1))] - c) / (i + 1)
+    r = float(np.sqrt(((pts - c) ** 2).sum(1).max()))
+    k = AND_R_DP / 108 * A / r
+    fit = f'translate({A / 2} {A / 2}) scale({k:.5f}) translate({-c[0]:.2f} {-c[1]:.2f})'
+    shadow = logo_shadow(P, 0.18)[0]
+    art = f"{P.image()}{hat}"
+    raster(svg_doc(A, shadow + HAT_DEFS, f'<g transform="{fit}"><g transform="translate(0 14)"><g filter="url(#shadow)">'
+                   f'{art}</g></g>{art}</g>'), A, out / "ic_launcher_foreground.png")
+    # themed icon: the line art of the logo, the hat's navy lines over it, nothing of the logo showing through the hat
+    raster(svg_doc(A, "", f'<g transform="{fit}">{P.image(href="logo-outline.svg")}</g>'), A, out / "santa-logo-line.png")
+    raster(svg_doc(A, HAT_DEFS, f'<g transform="{fit}">{hat}</g>'), A, out / "santa-hat.png")
+    line = np.array(Image.open(out / "santa-logo-line.png").convert("RGBA"))[..., 3] / 255
+    px = np.array(Image.open(out / "santa-hat.png").convert("RGBA")).astype(float) / 255
+    navy = np.array([int(NAVY[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    ink = np.clip(1 - np.abs(px[..., :3] - navy).max(-1) / 0.45, 0, 1) * px[..., 3]
+    mono = np.zeros((A, A, 4), np.uint8)
+    mono[..., 3] = np.round(np.clip(line * (1 - px[..., 3]) + ink, 0, 1) * 255)
+    Image.fromarray(mono).save(out / "ic_launcher_monochrome.png", optimize=True)
+    return k * 0.84 * 1024 / A * 108
+
+
 # --------------------------------------------------------------------------------------------- rendering
 
 def svg_doc(size, defs, body):
@@ -359,12 +440,31 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 PLAY_ICON = ROOT / "android/fastlane/metadata/android/en-US/images/icon.png"
 
 
-def install(cid: str, dark: str | None = None):
-    """dark: None = no dark appearance in the asset catalog (iOS then shows the light icon in dark mode),
+def install(cid: str, dark: str | None = None, ios_only=False, santa=False, android_only=False):
+    """ios_only: leave the Android app and the Play icon alone. android_only: leave the iPhone app alone. santa: with the
+    hat.
+    dark: None = no dark appearance in the asset catalog (iOS then shows the light icon in dark mode),
     "default" = the generic dark ground, or a key of the candidate's dark_options."""
     tmp = ROOT / "tools/store-assets/out/icon" / cid
     build(cid, tmp)
     check(tmp)
+    if santa:
+        raster(santa_tile(CANDIDATES[cid]), 1024, tmp / "ios-1024.png", flatten=CANDIDATES[cid]["bg_hex"])
+        raster(santa_tile(CANDIDATES[cid], tinted=True), 1024, tmp / "ios-tinted-1024.png")
+        raster(santa_tile(CANDIDATES[cid]), 512, tmp / "play-512.png", flatten=CANDIDATES[cid]["bg_hex"], rgba_opaque=True)
+        print(f"Android: logo under the hat {santa_android(CANDIDATES[cid], tmp / 'android'):.1f} dp wide")
+        check(tmp)
+    if not android_only:
+        install_ios(tmp, dark)
+    if ios_only:
+        print(f"installed {cid}{' with the Santa hat' if santa else ''}: iOS asset catalog only")
+        return
+    install_android(cid, tmp)
+    print(f"installed {cid}{' with the Santa hat' if santa else ''} (dark: {dark or 'none'}): "
+          f"{'' if android_only else 'iOS asset catalog, '}Android mipmaps, Play icon -> {PLAY_ICON}")
+
+
+def install_ios(tmp: Path, dark: str | None):
     cat = ROOT / "ios/MySpeedPuzzling/Assets.xcassets/AppIcon.appiconset"
     cat.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "ios-1024.png", cat / "AppIcon.png")
@@ -381,6 +481,9 @@ def install(cid: str, dark: str | None = None):
     images.append(img("AppIcon-tinted.png", "tinted"))
     (cat / "Contents.json").write_text(json.dumps({"images": images, "info": {"author": "xcode", "version": 1}},
                                                   indent=2) + "\n")
+
+
+def install_android(cid: str, tmp: Path):
     res = ROOT / "android/app/src/main/res"
     for d, f in DENSITIES.items():
         px = round(108 * f)
@@ -410,7 +513,6 @@ def install(cid: str, dark: str | None = None):
                                                          'android:roundIcon="@mipmap/ic_launcher_round"'))
     PLAY_ICON.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(tmp / "play-512.png", PLAY_ICON)
-    print(f"installed {cid} (dark: {dark or 'none'}): iOS asset catalog, Android mipmaps, Play icon -> {PLAY_ICON}")
 
 
 def main():
@@ -419,9 +521,17 @@ def main():
     ap.add_argument("--out", type=Path, help="lab folder for candidates")
     ap.add_argument("--install", metavar="ID", help="write this candidate into the iOS/Android projects")
     ap.add_argument("--dark", help="with --install: dark appearance (default | a dark_options key); none if omitted")
+    ap.add_argument("--ios-only", action="store_true", help="with --install: only the iOS asset catalog")
+    ap.add_argument("--android-only", action="store_true", help="with --install: only the Android icon and the Play icon")
+    ap.add_argument("--santa", action="store_true",
+                    help="with --install and --ios-only or --android-only: the Christmas icon with the hat")
     a = ap.parse_args()
+    if a.ios_only and a.android_only:
+        ap.error("--ios-only and --android-only exclude each other")
+    if a.santa and not (a.install and (a.ios_only or a.android_only) and not a.dark):
+        ap.error("--santa needs --install and --ios-only or --android-only, and has no dark appearance")
     if a.install:
-        install(a.install, a.dark)
+        install(a.install, a.dark, a.ios_only, a.santa, a.android_only)
         return
     out = a.out or ROOT / "tools/store-assets/out/icon"
     for cid in a.ids or CANDIDATES:

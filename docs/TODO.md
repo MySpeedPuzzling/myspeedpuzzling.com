@@ -3353,3 +3353,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
   anybody from the list. Let them open it to remove people only.
 - [ ] The apps' native Back leaves Edit profile without asking about unsaved text (needs the shells' help).
+
+## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
+- [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.
+- [ ] League pages opened from the wizard's "Teams" step (roster import, teams): "Back to setting up: Check and publish",
+      also after the upload (the links already carry `return` / `return_title`).

@@ -657,6 +657,11 @@ a.wz-step-line {
     line-height: 1.3;
 }
 
+// What a refused answer stands in takes the focus when its picker must stay shut (wizard_step_controller.js)
+[data-controller~="wizard-step"] [tabindex="-1"]:focus {
+    outline: 0;
+}
+
 // What the buttons do, in one line over them
 .wz-bar-line {
     flex: 1 0 100%;
@@ -739,10 +744,26 @@ html:has(.wz-bar) {
         }
 
         > [data-wizard-back] {
-            grid-row: 2 / 4;
+            grid-row: 1 / 3;
             height: 100%;
             display: inline-flex;
             align-items: center;
+        }
+
+        > .wz-bar-line + [data-wizard-back] {
+            grid-row: 2 / 4;
+        }
+    }
+}
+
+// A line that comes and goes over Back and the button: they stay side by side, the button's words wrap inside it
+.wz-bar--noted {
+    flex-wrap: wrap;
+
+    > .btn-primary {
+        @include media-breakpoint-down(md) {
+            flex: 1 1 9.5rem;
+            max-width: max-content;
         }
     }
 }

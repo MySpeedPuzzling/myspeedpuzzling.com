@@ -42,9 +42,12 @@ function put(id, value, event) {
 // As templates/event_wizard/series_dates.html.twig renders it with a preview
 async function dates() {
     document.body.innerHTML = `
-        <div data-controller="stale-preview" data-action="input->stale-preview#check change->stale-preview#check click->stale-preview#checkSoon">
-            <form data-stale-preview-target="answers"><input id="count" name="count" value="6"><div id="rows"></div><button type="button" id="add">Add</button></form>
-            <form><input id="name" name="names[2027-01-16]" value="January">
+        <div data-controller="stale-preview" data-action="input->stale-preview#check change->stale-preview#check click->stale-preview#checkSoon formdata->stale-preview#keep">
+            <form id="answers" data-stale-preview-target="answers"><input id="count" name="count" value="6"><div id="rows"></div><button type="button" id="add">Add</button></form>
+            <form><div data-stale-preview-target="item" data-dates-item="2027-01-16"><input id="name" name="names[2027-01-16]" data-pattern-name="January" value="January"><input type="checkbox" id="tick" data-proposed="1" checked>
+                    <div data-date-rounds><div data-round-rows-target="list"><div data-round-row><input id="start" data-field="startTime" value="19:00"></div></div></div></div>
+                <div data-stale-preview-target="item" data-dates-item="2027-01-23" data-own-rounds><input data-pattern-name="23 January" value="23 January"><input type="checkbox" data-proposed="0">
+                    <div data-date-rounds><div data-round-rows-target="list"></div></div></div>
                 <div id="note" data-stale-preview-target="stale" hidden></div>
                 <button id="again" data-stale-preview-target="stale" hidden></button><button id="create" data-stale-preview-target="fresh"></button></form>
         </div>`;
@@ -85,6 +88,24 @@ const scenarios = {
         document.getElementById('add').click();
         await settle();
         assert.equal(hidden('create'), true);
+    },
+    async 'the list made again takes along only what was changed by hand'() {
+        // jsdom raises no "formdata" of its own
+        const sent = () => {
+            const event = Object.assign(new Event('formdata', { bubbles: true }), { formData: new FormData() });
+            document.getElementById('answers').dispatchEvent(event);
+
+            return [...event.formData].map((entry) => entry.join('='));
+        };
+        await dates();
+        assert.deepEqual(sent(), ['kept[rounds][2027-01-23]=']);
+        put('name', 'Christmas Eve Special', 'input');
+        document.getElementById('tick').checked = false;
+        put('start', '20:30', 'input');
+        assert.equal(hidden('create'), false);
+        assert.deepEqual(sent(), ['kept[names][2027-01-16]=Christmas Eve Special', 'kept[ticks][2027-01-16]=0', 'kept[rounds][2027-01-16][0][startTime]=20:30', 'kept[rounds][2027-01-23]=']);
+        put('name', ' ', 'input');
+        assert.equal(sent().length, 3);
     },
     async 'a restored page still knows the previewed answers'() {
         await dates();

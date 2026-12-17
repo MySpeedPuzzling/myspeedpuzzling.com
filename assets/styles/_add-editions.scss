@@ -26,59 +26,6 @@
     }
 }
 
-.ev-add-editions-dates-list {
-    margin: .75rem 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid $ev-line;
-}
-
-.ev-add-editions-item {
-    border-bottom: 1px solid $ev-line;
-}
-
-.ev-add-editions-date {
-    display: flex;
-    align-items: flex-start;
-    gap: .75rem;
-    min-height: 48px;
-    padding: .625rem .25rem;
-    cursor: pointer;
-
-    .form-check-input {
-        flex: none;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin: .125rem 0 0;
-    }
-
-    &.is-taken {
-        color: $ev-muted;
-    }
-}
-
-.ev-add-editions-date-text {
-    display: grid;
-    gap: .125rem;
-    min-width: 0;
-}
-
-.ev-add-editions-day {
-    color: $ev-ink;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-
-    .is-taken & {
-        color: $ev-ink-2;
-    }
-}
-
-.ev-add-editions-name {
-    font-size: .875rem;
-    color: $ev-ink-2;
-    overflow-wrap: anywhere;
-}
-
 // One round as a row: who competes | start | limit | (team size) | ×. On a phone: who competes + × on the first line,
 // start + limit on the second; 44 px targets, 16 px inputs (no iOS zoom)
 .ev-round-row {

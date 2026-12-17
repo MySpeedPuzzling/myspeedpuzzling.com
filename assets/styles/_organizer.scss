@@ -1689,7 +1689,8 @@ html:has(.has-bar) {
 }
 
 // A whole section: its card, not the title above it
-.mng-section.is-landed {
+.mng-section.is-landed,
+.wz-dates.is-landed {
     animation: none;
     box-shadow: none;
 

@@ -230,6 +230,48 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         self::assertSame('Lantern Brewing Puzzle Night {date}', AddEditionsFormData::defaultNamePattern('Lantern Brewing Puzzle Night'));
     }
 
+    /**
+     * "Update the list of dates" (stale_preview_controller.js sends `kept`): a typed name, a tick set by hand and a date's
+     * own rounds stay for every day of both lists; the rest follows the new answers
+     */
+    public function testAListMadeAgainKeepsWhatWasChangedByHand(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $query = [
+            'how' => 'pick', 'dates' => '05.03.2028; 12.03.2028; 19.03.2028', 'namePattern' => 'Late Lantern {date}',
+            'withRounds' => '1', 'category' => 'solo', 'startTime' => '18:00', 'minutesLimit' => '60',
+            'kept' => [
+                'names' => ['2028-03-12' => 'Christmas Eve Special', '2028-04-30' => 'Not on the list any more', '2028-03-19' => ['x']],
+                'ticks' => ['2028-03-05' => '0', '2028-03-12' => '1'],
+                'rounds' => ['2028-03-19' => [['category' => 'duo', 'startTime' => '20:00', 'minutesLimit' => '90', 'teamSize' => '']], '2028-03-05' => ''],
+            ],
+        ];
+        $crawler = $browser->request('GET', self::URL . '?' . http_build_query($query));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['2028-03-12', '2028-03-19'], $this->checkedDays($crawler));
+        $names = $crawler->filter('#event-wizard-dates-preview input[data-pattern-name]')->each(static fn (Crawler $input): array => [$input->attr('value'), $input->attr('data-pattern-name')]);
+        self::assertSame([
+            ['Late Lantern 5 March 2028', 'Late Lantern 5 March 2028'],
+            ['Christmas Eve Special', 'Late Lantern 12 March 2028'],
+            ['Late Lantern 19 March 2028', 'Late Lantern 19 March 2028'],
+        ], $names);
+        self::assertSame(['2028-03-05', '2028-03-19'], $crawler->filter('[data-own-rounds]')->each(static fn (Crawler $item): string => (string) $item->attr('data-dates-item')));
+        self::assertCount(0, $crawler->filter('[data-dates-item="2028-03-05"] [data-round-rows-target="list"] [data-round-row]'));
+        self::assertSame('18:00', $crawler->filter('[data-dates-item="2028-03-12"] [data-round-rows-target="list"] [data-field="startTime"]')->attr('value'));
+        self::assertSame('20:00', $crawler->filter('[data-dates-item="2028-03-19"] [data-round-rows-target="list"] [data-field="startTime"]')->attr('value'));
+
+        // Created as the list says
+        $browser->submit($crawler->filter('#event-wizard-dates-preview form')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(['Christmas Eve Special'], array_column($this->editionsNamed('Christmas%'), 'name'));
+        self::assertSame(['Late Lantern 19 March 2028'], array_column($this->editionsNamed('Late Lantern%'), 'name'));
+
+        // Nothing readable in it: the list as proposed
+        $browser->request('GET', self::URL . '?' . http_build_query([...$query, 'kept' => 'x']));
+        self::assertResponseIsSuccessful();
+    }
+
     public function testATokenIsRequired(): void
     {
         $browser = self::createClient();

@@ -30,11 +30,11 @@
     {%- set back = progress is not null ? path(progress.previous(step).route, progress.routeParameters) : null -%}
     {%- set repeat = form.how.vars.value == 'repeat' -%}
 
-    {% if preview is not null %}<div data-controller="stale-preview" data-action="input->stale-preview#check change->stale-preview#check click->stale-preview#checkSoon">{% endif %}
+    {% if preview is not null %}{% set refused = form.vars.submitted and (selection_error is not null) %}<div data-controller="stale-preview{{ refused ? '' : ' organizer-landing' }}" data-organizer-landing-target-value="event-wizard-dates-preview" data-action="input->stale-preview#check change->stale-preview#check click->stale-preview#checkSoon formdata->stale-preview#keep">{% endif %}
     {{ form_start(form, {
         action: app.request.pathInfo,
         method: 'GET',
-        attr: {id: 'event-wizard-dates-form', 'data-stale-preview-target': 'answers', 'data-controller': 'organizer-form', 'data-action': 'change->organizer-form#update', novalidate: 'novalidate', 'data-event-wizard-dates-form': ''},
+        attr: {id: 'event-wizard-dates-form', 'data-stale-preview-target': 'answers', 'data-controller': 'organizer-form wizard-step', 'data-action': 'change->organizer-form#update', novalidate: 'novalidate', 'data-event-wizard-dates-form': ''},
     }) }}
         <section class="mng-card wz-q">
             <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-when">{{ 'event_wizard_series.dates.when'|trans }}</h2></div>
@@ -136,10 +136,11 @@
         {% if preview is not null %}
             <button type="submit" class="btn btn-outline-secondary" data-show-dates>{{ 'event_wizard_series.dates.show_again'|trans }}</button>
         {% else %}
-            <div class="wz-bar">
-                {% if back is not null %}<a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'event_wizard.back'|trans }}</a>{% endif %}
-                {% if progress is not null and existing_count > 0 %}<a href="{{ path('event_wizard_series_review', {seriesId: series.id}) }}" class="btn btn-outline-secondary" data-event-wizard-dates-skip>{{ 'event_wizard_series.dates.to_review'|trans }}</a>{% endif %}
+            {%- set to_review = progress is not null and existing_count > 0 -%}
+            <div class="wz-bar{{ to_review ? ' wz-bar--three' }}">
+                {% if back is not null %}<a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left{{ to_review ? '' : ' me-1' }}" aria-hidden="true"></i><span{{ to_review ? ' class="wz-bar-word"' }}>{{ 'event_wizard.back'|trans }}</span></a>{% endif %}
                 <button type="submit" class="btn btn-primary" data-show-dates>{{ 'organizer_tools.add_editions.show'|trans }}</button>
+                {% if to_review %}<a href="{{ path('event_wizard_series_review', {seriesId: series.id}) }}" class="btn btn-outline-secondary" data-event-wizard-dates-skip>{{ 'event_wizard_series.dates.to_review'|trans }}</a>{% endif %}
             </div>
         {% endif %}
     {{ form_end(form, {render_rest: false}) }}
@@ -150,10 +151,10 @@
             {%- set create_key = progress is not null ? 'event_wizard_series.dates.create' : 'event_wizard_series.dates.create_next' -%}
             {%- set checked_count = preview|filter(item => selected is null ? not item.taken : item.value in selected)|length -%}
             <form method="post" action="{{ app.request.requestUri }}"
-                  data-controller="checked-count" data-action="change->checked-count#update"
+                  data-controller="checked-count{{ refused ? ' wizard-step' }}" data-action="change->checked-count#update"
                   data-checked-count-message-value="{{ browser_translation(create_key)|json_encode }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                {% if selection_error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: selection_error}, with_context = false) }}{% endif %}
+                {% if selection_error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: selection_error, attr: row_errors is empty ? 'data-wizard-step-problem'}, with_context = false) }}{% endif %}
                 {%- set with_rounds = form.vars.value.hasRounds -%}
                 {%- set template_rows = form.vars.value.templateRows -%}
                 {% if with_rounds %}
@@ -166,10 +167,10 @@
                 <ul class="mng-card mng-card--list wz-date-list">
                     {% for item in preview %}
                         {%- set checked = selected is null ? not item.taken : item.value in selected -%}
-                        <li class="wz-date" data-dates-item="{{ item.value }}">
+                        <li class="wz-date" data-dates-item="{{ item.value }}" data-stale-preview-target="item"{% if item.value in own_rounds %} data-own-rounds{% endif %}>
                             <input type="hidden" name="ids[{{ item.value }}]" value="{{ item.id }}">
                             <label class="wz-date-day{% if item.taken %} is-taken{% endif %}" data-date="{{ item.value }}">
-                                <input type="checkbox" class="form-check-input" name="selected[]" value="{{ item.value }}"{% if checked %} checked{% endif %}>
+                                <input type="checkbox" class="form-check-input" name="selected[]" value="{{ item.value }}" data-proposed="{{ item.taken ? '0' : '1' }}"{% if checked %} checked{% endif %}>
                                 <span>
                                     <span class="mng-row-title d-block">{{ item.date|events_date('yMMMEd') }}</span>
                                     {% if item.taken %}<span class="mng-pill" data-dates-taken>{{ 'organizer_tools.add_editions.taken'|trans }}</span>{% endif %}
@@ -178,7 +179,7 @@
                             {#- The pattern's name, changed for a date that has its own ("Solo 500 - Unboxed") -#}
                             <div class="wz-date-name">
                                 <label class="visually-hidden" for="date-name-{{ item.value }}">{{ 'event_wizard_series.dates.date_name'|trans({'%date%': item.date|events_date('yMMMEd')}) }}</label>
-                                <input type="text" class="form-control" id="date-name-{{ item.value }}" name="names[{{ item.value }}]" value="{{ item.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Services\\SeriesEditions\\EditionsPreview::NAME_MAX_LENGTH') }}" autocomplete="off">
+                                <input type="text" class="form-control" id="date-name-{{ item.value }}" name="names[{{ item.value }}]" value="{{ item.name }}" data-pattern-name="{{ item.patternName }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Services\\SeriesEditions\\EditionsPreview::NAME_MAX_LENGTH') }}" autocomplete="off">
                             </div>
                             {% if with_rounds %}
                                 {#- This date's rounds - the template's at first, each changed, removed or added here -#}
@@ -205,10 +206,10 @@
                         </li>
                     {% endfor %}
                 </ul>
-                <div class="wz-bar">
-                    {% if back is not null %}<a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'event_wizard.back'|trans }}</a>{% endif %}
+                <div class="wz-bar wz-bar--noted">
                     {#- An answer above changed since: the list is not what it says any more (stale_preview_controller.js) -#}
-                    <div class="wz-bar-note" role="status" data-stale-preview-target="stale" hidden>{{ 'event_wizard_series.dates.changed'|trans }}</div>
+                    <p class="wz-bar-line" role="status" data-stale-preview-target="stale" hidden>{{ 'event_wizard_series.dates.changed'|trans }}</p>
+                    {% if back is not null %}<a href="{{ back }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'event_wizard.back'|trans }}</a>{% endif %}
                     <button type="submit" form="event-wizard-dates-form" class="btn btn-primary" data-stale-preview-target="stale" data-event-wizard-dates-stale hidden>{{ 'event_wizard_series.dates.show_again'|trans }}</button>
                     <button type="submit" class="btn btn-primary" data-checked-count-target="label" data-stale-preview-target="fresh" data-event-wizard-dates-save>{{ create_key|trans({'%count%': checked_count}) }}</button>
                 </div>

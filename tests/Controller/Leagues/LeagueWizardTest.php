@@ -645,6 +645,12 @@ final class LeagueWizardTest extends WebTestCase
             ['id' => $leagueId],
         ));
 
+        // The league's draft event is set up in the league wizard too
+        $eventId = $this->database->fetchOne("SELECT id::text FROM competition WHERE name = 'Riverbend Thursday Solo' AND is_draft");
+        self::assertIsString($eventId);
+        $this->browser->request('GET', '/en/new-event/' . $eventId);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId);
+
         // Going back to the first step keeps the league - the name changes, the category is fixed now
         $crawler = $this->browser->request('GET', '/en/league-wizard?league=' . $leagueId);
         self::assertResponseIsSuccessful();
@@ -777,6 +783,22 @@ SQL, ['player' => self::ORGANISER]);
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/league-wizard/' . $leagueId, $crawler->filter('[data-league-wizard-continue]')->attr('href'));
+
+        // "Continue setting up" of the league's draft series ("You organize", its own page) goes on with the league - never
+        // with the series' dates, whose nights would not be the league's
+        $series = $this->database->fetchAssociative('SELECT cs.id::text AS id, cs.slug FROM competition_series cs JOIN league l ON l.series_id = cs.id WHERE l.id = :id', ['id' => $leagueId]);
+        self::assertIsArray($series);
+        self::assertIsString($series['id']);
+        self::assertIsString($series['slug']);
+
+        foreach (['/en/you-organize' => '[data-organized-id="' . $series['id'] . '"] [data-event-wizard-continue]', '/en/series/' . $series['slug'] => '[data-draft-banner-own] [data-event-wizard-continue]'] as $page => $link) {
+            $href = (string) $this->browser->request('GET', $page)->filter($link)->attr('href');
+            $this->browser->request('GET', $href);
+            self::assertResponseRedirects('/en/league-wizard/' . $leagueId, message: $page);
+        }
+
+        $this->browser->request('GET', '/en/new-event/series/' . $series['id'] . '/dates');
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId);
     }
 
     public function testAnonymousVisitorsAreSentToSignIn(): void

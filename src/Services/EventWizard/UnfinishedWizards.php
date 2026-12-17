@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetManagedLeagues;
 use SpeedPuzzling\Web\Query\GetUnfinishedEvents;
 use SpeedPuzzling\Web\Results\LeagueManage\ManagedLeague;
 use SpeedPuzzling\Web\Results\ManagedSeries;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\UnfinishedWizard;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
@@ -64,6 +65,36 @@ readonly final class UnfinishedWizards
         usort($unfinished, static fn (UnfinishedWizard $one, UnfinishedWizard $other): int => $other->id <=> $one->id);
 
         return [$unfinished, $forNewDates];
+    }
+
+    /**
+     * The league not published yet whose home this series is - what is set up is the league, never the series' own dates.
+     * Null = none; the one started last when there are several.
+     */
+    public function leagueOfSeries(PlayerProfile $player, string $seriesId): null|string
+    {
+        return self::startedLast($this->getManagedLeagues->forPlayer($player->playerId, $player->isAdmin, seriesId: $seriesId));
+    }
+
+    /**
+     * The league not published yet that holds nights of this event (an organization's league has no series)
+     */
+    public function leagueOfEvent(PlayerProfile $player, string $competitionId): null|string
+    {
+        return self::startedLast(array_filter(
+            $this->getManagedLeagues->forPlayer($player->playerId, $player->isAdmin, competitionId: $competitionId),
+            static fn (ManagedLeague $league): bool => $league->holdsEvent,
+        ));
+    }
+
+    /**
+     * @param array<ManagedLeague> $leagues
+     */
+    private static function startedLast(array $leagues): null|string
+    {
+        $ids = array_map(static fn (ManagedLeague $league): string => $league->id, array_filter($leagues, static fn (ManagedLeague $league): bool => $league->published === false));
+
+        return $ids === [] ? null : max($ids);
     }
 
     /**

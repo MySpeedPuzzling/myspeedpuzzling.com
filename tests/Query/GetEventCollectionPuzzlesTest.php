@@ -103,13 +103,13 @@ final class GetEventCollectionPuzzlesTest extends KernelTestCase
 
         $own = EventCollectionSeeding::ofEvent($connection, $edition);
         $access->reset();
-        self::assertSame($own, $access->onEvent($edition, null)->collectionId);
-        self::assertSame($series, $access->onSeries(CompetitionSeriesFixture::SERIES_OFFLINE, null)->collectionId);
+        self::assertSame($own, $access->onEvent($edition, null)?->collectionId);
+        self::assertSame($series, $access->onSeries(CompetitionSeriesFixture::SERIES_OFFLINE, null)?->collectionId);
         self::assertTrue($this->view($own, self::SELLER)->canAdd(), 'Going to the date');
 
         $connection->executeStatement('UPDATE event_collection SET enabled = false WHERE id = :id', ['id' => $own]);
         $access->reset();
-        self::assertSame($series, $access->onEvent($edition, null)->collectionId);
+        self::assertSame($series, $access->onEvent($edition, null)?->collectionId);
     }
 
     public function testOneCardPerPuzzleWithEverybodyWhoBringsItAndTheLastAddedFirst(): void

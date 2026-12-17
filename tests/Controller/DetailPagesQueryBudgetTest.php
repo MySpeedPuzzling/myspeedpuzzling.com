@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -239,10 +240,8 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         $next = $browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => 'event-collection-from-60']);
         self::assertSelectorNotExists('h1');
         self::assertGreaterThan(0, $next->filter('turbo-frame#event-collection-from-60 [data-event-puzzle]')->count());
-        self::assertSame([], array_intersect(
-            $crawler->filter('[data-event-puzzle]')->extract(['data-event-puzzle']),
-            $next->filter('[data-event-puzzle]')->extract(['data-event-puzzle']),
-        ));
+        $ids = static fn (Crawler $page): array => $page->filter('[data-event-puzzle]')->each(static fn (Crawler $card): string => (string) $card->attr('data-event-puzzle'));
+        self::assertSame([], array_intersect($ids($crawler), $ids($next)));
         $browser->request('GET', $list . '?from=60000');
         self::assertResponseRedirects($list);
     }

@@ -14,7 +14,7 @@ import { disposeBootstrapInstance } from '../left_page_release.js';
  */
 export default class extends Controller {
     static targets = [
-        'form', 'bar', 'state', 'discard', 'dialog', 'photo', 'avatar',
+        'form', 'bar', 'state', 'discard', 'dialog',
         'name', 'city', 'bio', 'social', 'previewName', 'previewPlace', 'previewBio', 'previewSocial',
     ];
     // refused: the server sent the form back with errors - nothing of it is saved. code: "#EMMA", shown without a name
@@ -24,9 +24,6 @@ export default class extends Controller {
         this.saving = false;
         this.leaving = null;
         this.before = this.state();
-        this.avatars = this.avatarTargets.map((avatar) => avatar.innerHTML);
-        this.photoUrl = null;
-        this.photoFile = null;
         this.dirty = false;
 
         this.onInput = () => this.refresh();
@@ -80,7 +77,6 @@ export default class extends Controller {
         if (this.hasDialogTarget) {
             disposeBootstrapInstance(Modal.getInstance(this.dialogTarget));
         }
-        this.forgetPhoto();
     }
 
     // The form's own fields; TomSelect's search box has no name
@@ -103,7 +99,6 @@ export default class extends Controller {
             this.stateTarget.textContent = said;
         }
 
-        this.previewPhoto();
         this.preview();
     }
 
@@ -222,38 +217,5 @@ export default class extends Controller {
 
             return icon;
         }));
-    }
-
-    previewPhoto() {
-        const file = this.hasPhotoTarget ? this.photoTarget.files?.[0] ?? null : null;
-
-        if (file === this.photoFile) {
-            return;
-        }
-
-        this.forgetPhoto();
-        this.photoFile = file;
-        this.avatarTargets.forEach((avatar, index) => { avatar.innerHTML = this.avatars[index]; });
-
-        if (file === null) {
-            return;
-        }
-
-        this.photoUrl = URL.createObjectURL(file);
-        this.avatarTargets.forEach((avatar) => {
-            const picture = document.createElement('img');
-            picture.className = 'lb-avatar-img';
-            picture.alt = '';
-            // Not readable by this browser (a HEIC photo): the old picture stays, the server can read it
-            picture.onload = () => avatar.querySelector('.lb-avatar')?.replaceChildren(picture);
-            picture.src = this.photoUrl;
-        });
-    }
-
-    forgetPhoto() {
-        if (this.photoUrl) {
-            URL.revokeObjectURL(this.photoUrl);
-            this.photoUrl = null;
-        }
     }
 }

@@ -43,7 +43,8 @@
 {% block settings_content %}
     {% set display_name = player_display_name(player.playerName, player.code) %}
     {% set refused = form.vars.submitted and not form.vars.valid %}
-    <div class="set-profile" data-controller="profile-form" data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}">
+    <div class="set-profile" data-controller="profile-form profile-photo" data-profile-photo-url-value="{{ path('change_player_avatar') }}" data-profile-photo-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Settings\\ChangePlayerAvatarController::CSRF_TOKEN_ID')) }}" data-profile-photo-failed-value="{{ 'settings.photo.error_failed'|trans }}"
+         data-profile-form-refused-value="{{ refused ? 'true' : 'false' }}" data-profile-form-code-value="#{{ player.code|upper }}">
         <div class="set-profile-form">
             {# The apps: saving replaces this form by its result instead of stacking profile → form → profile
                (native-chrome.md "You page") #}
@@ -51,13 +52,14 @@
                 {{ form_errors(form) }}
 
                 <div class="set-photo">
-                    <span class="set-photo-now" data-profile-form-target="avatar">
+                    <span class="set-photo-now" data-profile-photo-target="avatar">
                         {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
                     </span>
                     <div>
-                        <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}"><i class="bi bi-camera me-2" aria-hidden="true"></i>{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</label>
-                        {{ form_widget(form.avatar, {attr: {class: 'visually-hidden', accept: 'image/*', 'data-profile-form-target': 'photo'}}) }}
+                        <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}"><i class="bi bi-camera me-2" aria-hidden="true"></i><span data-profile-photo-target="label" data-change="{{ 'settings.profile.change_photo'|trans }}">{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</span></label>
+                        {{ form_widget(form.avatar, {attr: {class: 'visually-hidden', accept: 'image/*', 'data-profile-photo-target': 'input'}}) }}
                         {{ form_errors(form.avatar) }}
+                        <p class="set-photo-said" role="status"><span data-profile-photo-target="said" hidden><i class="bi bi-check2" aria-hidden="true"></i> {{ 'settings.photo.saved'|trans }}</span></p>
                     </div>
                 </div>
                 {% do form.avatar.setRendered %}
@@ -104,7 +106,7 @@
             <aside class="set-preview" aria-labelledby="profile-preview">
                 <h2 class="set-preview-title" id="profile-preview">{{ 'settings.profile.preview'|trans }}</h2>
                 <div class="ns-group set-preview-card" data-testid="profile-preview">
-                    <span data-profile-form-target="avatar">
+                    <span data-profile-photo-target="avatar">
                         {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
                     </span>
                     <strong data-profile-form-target="previewName">{{ display_name }}</strong>
@@ -116,6 +118,7 @@
             </aside>
         {% endif %}
 
+        {{ include('settings/_photo_position.html.twig', with_context = false) }}
         {{ include('settings/_ask.html.twig', {
             controller: 'profile-form',
             title: 'settings.profile.leave_title'|trans,

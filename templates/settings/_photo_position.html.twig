@@ -1,0 +1,31 @@
+{#
+    "Position your photo" (profile_photo_controller.js, docs/features/settings.md "The photo"): the chosen photo behind a
+    round frame, saved by its own button. Only a script opens it.
+#}
+<div class="modal fade settings-ask set-position" tabindex="-1" role="dialog" aria-labelledby="set-position-title" data-bs-backdrop="static" data-profile-photo-target="dialog" data-testid="photo-position">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <h2 class="settings-ask-title" id="set-position-title">{{ 'settings.photo.title'|trans }}</h2>
+                <p class="set-position-hint" id="set-position-hint" data-profile-photo-target="hint">{{ 'settings.photo.hint'|trans }}</p>
+                <div class="set-position-stage" tabindex="0" role="group" aria-label="{{ 'settings.photo.stage'|trans }}" data-profile-photo-target="stage"
+                     data-action="pointerdown->profile-photo#grab pointermove->profile-photo#drag pointerup->profile-photo#drop pointercancel->profile-photo#drop lostpointercapture->profile-photo#drop keydown->profile-photo#key">
+                    <img class="set-position-picture" alt="" draggable="false" data-profile-photo-target="picture">
+                    <span class="set-position-ring" aria-hidden="true"></span>
+                </div>
+                <div class="set-position-tools" data-profile-photo-target="tools">
+                    <button type="button" class="set-position-tool" aria-label="{{ 'settings.photo.zoom_out'|trans }}" data-action="profile-photo#zoomOut"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                    <input type="range" class="form-range" min="1" max="4" step="0.01" value="1" autocomplete="off" aria-label="{{ 'settings.photo.zoom'|trans }}" data-profile-photo-target="zoom" data-action="input->profile-photo#slide">
+                    <button type="button" class="set-position-tool" aria-label="{{ 'settings.photo.zoom_in'|trans }}" data-action="profile-photo#zoomIn"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                    <button type="button" class="set-position-tool" aria-label="{{ 'settings.photo.turn'|trans }}" data-action="profile-photo#turn"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                </div>
+                <p class="set-position-whole" data-profile-photo-target="unreadable" hidden>{{ 'settings.photo.whole'|trans }}</p>
+                <p class="set-position-error" role="alert" data-profile-photo-target="error" hidden></p>
+                <div class="settings-ask-buttons">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-profile-photo-target="cancel">{{ 'forms.cancel'|trans }}</button>
+                    <button type="button" class="btn btn-primary" data-profile-photo-target="save" data-action="profile-photo#save" data-testid="photo-save">{{ 'settings.photo.save'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

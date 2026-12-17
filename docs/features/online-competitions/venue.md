@@ -27,7 +27,10 @@ venue's files:
 - **The finish photo becomes the result's photo** when the result goes to the profile and the camera was on. The
   window after Done shows it with "Remove" and "Choose another"; it is the sharpest full-size still 1-4 s after the tap
   (hands off the puzzle), taken by the camera device when it learns of the Done, so also for a Done on the other device.
-  The get-ready switch covers result and photo; a guest's photo goes along when they claim the result later.
+  The get-ready switch covers result and photo; a guest's photo goes along when they claim the result later. **Who sees
+  it follows the player's own "Show to others" setting**, like every result photo: others see it only if that is on for
+  new photos, or is switched on in the window after Done, where the switch sits next to the photo.
+- The venue's files are stored in the **EU** (R2's `eu` jurisdiction, §6).
 - **A Done made offline keeps its original moment** (saved on the device first, the same event sent until acknowledged -
   built). No client clock can be proven, so the gain is limited instead: the most anybody can win by claiming an earlier
   moment is *arrival minus claimed moment*. Up to **15 s** the result becomes official by itself; more = "waiting,
@@ -344,8 +347,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 `OnlineMediaStores` takes its primary store from `ONLINE_MEDIA_PRIMARY_*` (endpoint, region, bucket, keys, path style),
 and from `S3_*` while those are empty. Rows know their store as "primary", so a change of bucket must not orphan old
 rows: **production has no online media yet; check that again right before the switch.** The bucket needs CORS for `PUT`
-from our two hosts; presigned addresses work only on the account's `r2.cloudflarestorage.com` host. A bucket per
-environment, in eastern North America. **To test with a real key:** a `PUT` signed for type and length.
+from our two hosts; presigned addresses work only on the account's R2 host. A bucket per environment, created with the
+**`eu` jurisdiction** (Jan, 2026-12-17): Cloudflare guarantees the files are stored and processed in the EU, and it can
+not be changed after the bucket is created. Its endpoint is `https://<account>.eu.r2.cloudflarestorage.com` (also in the
+CSP). Upload times from Canada are not measured yet - part of the test in §2.5. **To test with a real key:** a `PUT` signed for type and length.
 
 ## 7. Privacy
 

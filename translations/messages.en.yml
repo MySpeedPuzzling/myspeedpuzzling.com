@@ -18891,7 +18891,7 @@ league_manage:
         not_played: "Not played yet"
         team: "Team"
         total: "Total"
-        played_of: "%played% of %required%"
+        played_of: "%played% of %required% weeks"
         played_twice: "Played more than once this week - the best result counts."
         with_substitute: "With a substitute"
         sides: "Sides"
@@ -18911,6 +18911,7 @@ league_manage:
         published_of: "%done% of %total% published"
         open_event: "Open the event"
         table: "Table"
+        show_all_teams: "Show all %count% teams"
     publish:
         title: "Public page"
         publish: "Publish the league"

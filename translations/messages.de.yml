@@ -18637,7 +18637,7 @@ league_manage:
         not_played: "Noch nicht gespielt"
         team: "Team"
         total: "Gesamt"
-        played_of: "%played% von %required%"
+        played_of: "%played% von %required% Wochen"
         played_twice: "Diese Woche mehrmals gespielt - das beste Ergebnis zählt."
         with_substitute: "Mit Ersatz"
         sides: "Seiten"
@@ -18657,6 +18657,7 @@ league_manage:
         published_of: "%done% von %total% veröffentlicht"
         open_event: "Event öffnen"
         table: "Tabelle"
+        show_all_teams: "Alle %count% Teams zeigen"
     publish:
         title: "Öffentliche Seite"
         publish: "Liga veröffentlichen"

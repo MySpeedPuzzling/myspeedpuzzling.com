@@ -586,6 +586,12 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+.mng-from-lg {
+    @include media-breakpoint-down(lg) {
+        display: none !important;
+    }
+}
+
 // The day a row is about, as the events page's leaf (.ev-leaf) with a quiet strip
 .mng-day {
     flex: none;
@@ -656,6 +662,12 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-weight: 500;
     line-height: 1.5;
     overflow-wrap: anywhere;
+}
+
+// On a card's grey head
+.mng-card-head .mng-pill--plain {
+    background: $white;
+    box-shadow: inset 0 0 0 1px $gray-400;
 }
 
 .mng-pill--ok {
@@ -1983,6 +1995,13 @@ html:has(.has-bar) {
     margin-left: auto;
 }
 
+// The same place in every line, as .mng-row-work's state
+.mng-line-state--column {
+    @include media-breakpoint-up(md) {
+        flex: 0 0 9.25rem;
+    }
+}
+
 .mng-line-count {
     color: $mng-muted;
     font-size: .875rem;
@@ -2089,12 +2108,22 @@ html:has(.has-bar) {
             display: block;
         }
 
+        // Its weeks in an even grid, each time under its week
         tr {
             position: relative;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0 .75rem;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: .125rem .5rem;
             padding: .625rem 1rem .625rem 2.75rem;
+
+            @include media-breakpoint-up(md) {
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+            }
+        }
+
+        // The first ten until asked for
+        &:not(.is-all) tr.is-more {
+            display: none;
         }
 
         tr + tr {
@@ -2115,26 +2144,27 @@ html:has(.has-bar) {
         }
 
         .is-name {
-            flex: 1 1 60%;
+            grid-column: 1 / -2;
             min-width: 0;
         }
 
         td.is-total {
             position: static;
-            flex: 0 0 auto;
         }
 
         .is-week {
-            display: inline-flex;
             order: 1;
-            gap: .25rem;
-            padding: .125rem 0;
             color: $gray-700;
-            font-size: .8125rem;
+            font-size: .875rem;
+            text-align: left;
 
             &::before {
+                display: block;
+                overflow: hidden;
                 color: $mng-muted;
-                text-decoration: none;
+                font-size: .75rem;
+                line-height: 1.2;
+                text-overflow: ellipsis;
                 content: attr(data-label);
             }
         }
@@ -2182,7 +2212,6 @@ html:has(.has-bar) {
     display: grid;
     grid-template-columns: 1.5rem minmax(0, 1fr) auto;
     gap: .5rem;
-    max-width: 36rem;
     padding: .375rem 0;
     font-size: .9375rem;
     font-variant-numeric: tabular-nums;

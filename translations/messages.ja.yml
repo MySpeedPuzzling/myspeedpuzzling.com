@@ -18601,7 +18601,7 @@ league_manage:
         not_played: "まだ未参加"
         team: "チーム"
         total: "合計"
-        played_of: "%required%中%played%"
+        played_of: "%required%週中%played%週"
         played_twice: "この週に複数回参加しました。最良の結果が採用されます。"
         with_substitute: "補欠あり"
         sides: "陣営"
@@ -18621,6 +18621,7 @@ league_manage:
         published_of: "%total%件中%done%件公開済み"
         open_event: "イベントを開く"
         table: "順位表"
+        show_all_teams: "全%count%チームを表示"
     publish:
         title: "公開ページ"
         publish: "リーグを公開"

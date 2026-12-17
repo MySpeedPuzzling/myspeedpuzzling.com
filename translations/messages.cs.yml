@@ -18635,7 +18635,7 @@ league_manage:
         not_played: "Zatím nehráli"
         team: "Tým"
         total: "Celkem"
-        played_of: "%played% z %required%"
+        played_of: "%played% z %required% týdnů"
         played_twice: "V tomto týdnu hráli víckrát - počítá se nejlepší výsledek."
         with_substitute: "S náhradníkem"
         sides: "Strany"
@@ -18655,6 +18655,7 @@ league_manage:
         published_of: "Zveřejněno %done% z %total%"
         open_event: "Otevřít akci"
         table: "Tabulka"
+        show_all_teams: "Zobrazit všech %count% týmů"
     publish:
         title: "Veřejná stránka"
         publish: "Zveřejnit ligu"

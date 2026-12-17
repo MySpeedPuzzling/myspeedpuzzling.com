@@ -11,9 +11,11 @@
 
 <div class="mng-row-main">
     <div class="mng-row-title">{{ title }}
-        {% if division_names is not empty or make_up or not_saved|default(false) %}
+        {% set today = works and fact.today and fact.state.value != 'published' %}
+        {% if division_names is not empty or make_up or not_saved|default(false) or today %}
             <span class="mng-pills">
                 {% if not_saved|default(false) %}<span class="mng-pill mng-pill--draft" data-league-night-not-saved>{{ 'organizer.not_saved_pill'|trans }}</span>{% endif %}
+                {% if today %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
                 {% for division_name in division_names %}<span class="mng-pill">{{ division_name }}</span>{% endfor %}
                 {% if make_up %}<span class="mng-pill mng-pill--info">{{ 'league_manage.weeks.make_up'|trans }}</span>{% endif %}
             </span>

@@ -210,7 +210,7 @@
                                     <span class="mng-row-title">{{ week_labels[week.id] }}</span>
                                     {% if week.startsOn %}<span class="mng-card-sub">{{ 'league_manage.weeks.from'|trans({'%date%': week.startsOn|events_date('MMMEd')}) }}</span>{% endif %}
                                     {% if not week.counts %}<span class="mng-pill mng-pill--warn">{{ 'league_manage.weeks.does_not_count'|trans }}</span>{% endif %}
-                                    <span class="mng-line-state">
+                                    <span class="mng-line-state mng-line-state--column">
                                         {% if done == total %}<span class="mng-pill mng-pill--ok"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'league_manage.night.state.published'|trans }}</span>
                                         {% elseif not begun %}<span class="mng-pill">{{ 'league_manage.night.state.upcoming'|trans }}</span>
                                         {% else %}{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'league_manage.overview.published_of'|trans({'%done%': done, '%total%': total})}, with_context: false) }}{% endif %}
@@ -250,7 +250,8 @@
     {# ---- The table as it stands ---- #}
     {% if league.weeks is not empty and league.result.tables is not empty %}
     {% set switched = league.result.tables|length > 1 %}
-    <section class="mng-section"{% if switched %} data-controller="organizer-switch"{% endif %}>
+    <section class="mng-section" data-controller="organizer-switch">
+        <noscript><style>.mng-table tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
         {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
         {% if switched %}
             {# Without JavaScript every table stands here under its name #}
@@ -262,9 +263,11 @@
         {% for table in league.result.tables %}
             <div class="mng-card mng-card--list" data-league-table="{{ table.divisionId ?? 'all' }}"{% if switched %} data-organizer-switch-target="panel"{% if not loop.first %} style="display: none;"{% endif %}{% endif %}>
                 <div class="mng-card-head">
-                    <h3 class="mng-card-title">{{ table.divisionId ? (division_names[table.divisionId] ?? '') : 'league_manage.overview.table'|trans }}</h3>
+                    {# The division is what the switch above says #}
+                    {% set division_name = table.divisionId ? (division_names[table.divisionId] ?? '') : '' %}
+                    <h3 class="mng-card-title">{{ switched or not division_name ? 'league_manage.overview.table'|trans : division_name }}{% if switched %}<span class="visually-hidden">: {{ division_name }}</span><noscript>: {{ division_name }}</noscript>{% endif %}</h3>
                     <span class="mng-card-sub" data-league-table-progress>{{ 'league_manage.overview.weeks_counted'|trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}</span>
-                    {% if table.provisional %}<span class="mng-pill">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}
+                    {% if table.provisional %}<span class="mng-pill mng-pill--plain">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}
                 </div>
                 {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
                 {% set played_rows = table.rows|filter(r => r.played > 0) %}
@@ -284,7 +287,7 @@
                             </thead>
                             <tbody>
                                 {% for row in played_rows %}
-                                    <tr data-league-row="{{ row.entrantId }}">
+                                    <tr{{ loop.index > 10 ? ' class="is-more"' : '' }} data-league-row="{{ row.entrantId }}">
                                         <td class="is-rank">{{ row.rank ?? '' }}</td>
                                         <td class="is-name">
                                             {{ league.teams[row.entrantId].name ?? '' }}
@@ -307,6 +310,7 @@
                             </tbody>
                         </table>
                     </div>
+                    {% if played_rows|length > 10 %}<p class="mng-table-note mng-below-lg mng-all"><button type="button" class="mng-quiet" data-action="organizer-switch#all">{{ 'league_manage.overview.show_all_teams'|trans({'%count%': played_rows|length}) }}</button></p>{% endif %}
                 {% endif %}
 
                 {% if not_played is not empty %}

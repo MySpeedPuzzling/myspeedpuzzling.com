@@ -10,7 +10,7 @@
     - `?owner_solved=1|0` (the owner's "Share the solved ones" link) checks the chip group marked with
       data-url-param="owner_solved": the owner's solves - "Solved by Rodica" for a visitor, the owner's own "Solved"
       on their page; never a visitor's "Solved by me". Nobody else has such a group, so the link opens unfiltered.
-    - "At home / Lent out": the owner's page only.
+    - "At home / Lent out": the owner's page of a collection of their own puzzles only (CollectionType).
     - The sort, for everybody (Easiest / Hardest only where the cards carry a difficulty - members), remembered per
       collection in this browser.
     - "Filter by my fields": the owner's own fields live in My data, never on this page.
@@ -55,7 +55,7 @@
             </div>
         {% endif %}
 
-        {% if own_page %}
+        {% if own_page and collection.countsAsOwned %}
             <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.lent_label'|trans }}">
                 {% for value, label in {'': 'collection_tools.filter.all', '0': 'collection_tools.filter.at_home', '1': 'collection_tools.filter.lent_out'} %}
                     <div class="form-check form-option form-check-inline mb-0">

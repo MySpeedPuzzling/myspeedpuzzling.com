@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
@@ -34,6 +35,7 @@ readonly final class CopyPuzzlesToCollectionHandler
         private PlayerRepository $playerRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private CollectionItemRows $collectionItemRows,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -55,12 +57,19 @@ readonly final class CopyPuzzlesToCollectionHandler
         $sourceItems = $this->collectionItemRepository->findByCollectionPlayerAndPuzzles($source, $player, $puzzleIds);
         $targetItems = $this->collectionItemRepository->findByCollectionPlayerAndPuzzles($target, $player, array_keys($sourceItems));
         $copied = 0;
+        // Finished in the target and wanted there once more: the puzzle is on the list again, like a new copy
+        $reopened = 0;
         $secret = 0;
         /** @var list<array{CollectionItem, CollectionItem}> $copies */
         $copies = [];
 
         foreach ($sourceItems as $puzzleId => $item) {
             if (isset($targetItems[$puzzleId])) {
+                if ($targetItems[$puzzleId]->isOpen() === false) {
+                    $targetItems[$puzzleId]->openAgain($this->clock->now());
+                    $reopened++;
+                }
+
                 continue;
             }
 
@@ -80,6 +89,8 @@ readonly final class CopyPuzzlesToCollectionHandler
                 addedAt: $item->addedAt,
             );
 
+            // It keeps the source's added date, but waits on this list from now on
+            $copy->startsWaiting($this->clock->now());
             $this->collectionItemRepository->save($copy);
             $copies[] = [$item, $copy];
             $copied++;
@@ -89,8 +100,8 @@ readonly final class CopyPuzzlesToCollectionHandler
         $this->collectionItemRows->copy($copies);
 
         return new SelectedPuzzlesOutcome(
-            changed: $copied,
-            alreadyThere: count($targetItems),
+            changed: $copied + $reopened,
+            alreadyThere: count($targetItems) - $reopened,
             skipped: count($puzzleIds) - count($sourceItems) + $secret,
         );
     }

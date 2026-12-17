@@ -66,12 +66,17 @@ readonly final class MovePuzzleToCollectionHandler
                 $existingTargetItem->changeComment($message->comment);
             }
 
+            // Finished in the target and wanted there once more
+            if ($existingTargetItem->isOpen() === false) {
+                $existingTargetItem->openAgain($this->clock->now());
+            }
+
             return;
         }
 
         if ($sourceItem !== null) {
             // Moving is not re-adding: the item keeps its id and added date
-            $sourceItem->moveTo($targetCollection);
+            $sourceItem->moveTo($targetCollection, $this->clock->now());
             $sourceItem->changeComment($message->comment);
 
             return;

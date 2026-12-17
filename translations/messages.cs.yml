@@ -3544,6 +3544,41 @@ recap_progress:
 "navigation":
   "home": "Domů"
 "collections":
+  done:
+    mark: "Označit jako hotové"
+    marked: "Přesunuto mezi hotové."
+    open_again: "Vrátit na seznam"
+    opened: "Zpátky na seznamu."
+    title:
+      solved: "Hotovo"
+      arrived: "Dorazilo"
+      gotten: "Už mám"
+    progress:
+      solved: "%done% z %all% hotovo"
+      arrived: "%done% z %all% dorazilo"
+      gotten: "Mám %done% z %all%"
+    on:
+      solved: "Hotovo %date%"
+      arrived: "Dorazilo %date%"
+      gotten: "Mám od %date%"
+    all:
+      solved: "Všechno hotovo!"
+      arrived: "Všechno dorazilo!"
+      gotten: "Máš je všechny!"
+  arrived:
+    button: "Dorazilo"
+    title: "Dorazilo!"
+    intro: "Do které sbírky patří %puzzle%?"
+    help: "V seznamu „%list%“ se přesune do části „Dorazilo“, kterou vidíš jen ty."
+    not_owned: "Tenhle seznam není pro puzzle, která máš doma. Vyber jinou sbírku."
+  practice:
+    none: "Zatím žádný pokus"
+    best: "Nejlepší čas %time%"
+    attempts: "%count% pokus|%count% pokusy|%count% pokusů"
+  sold:
+    add_to: "Přidat také do sbírky %collection%"
+    add_to_list: "Přidat také do seznamu"
+    no_list: "Nepřidávat"
   "default":
     "badge": "Výchozí"
     "make": "Nastavit jako výchozí"
@@ -8528,6 +8563,7 @@ copy_photos:
         question: "Smazat tuhle fotku? Nejde to vrátit."
     empty: "Krabice, její stav, chybějící dílek. Vidíš je jen ty."
     error:
+        list: "U tohohle seznamu se fotky kusu neukládají."
         caption: "Popisek je obyčejný text o nejvýš 80 znacích."
         expired: "Stránka byla otevřená moc dlouho. Zkus to prosím znovu."
         limit: "Tohle puzzle už má 6 fotek. Jednu smaž, abys mohl(a) přidat další."
@@ -15420,6 +15456,8 @@ unlisted_puzzles:
         error: "U tohoto se na naší straně něco pokazilo. Víme o tom - zůstává mimo databázi a můžete to zkusit znovu."
 
 your_copy:
+    list_menu: "Podrobnosti"
+    list_title: "Podrobnosti"
     add_details: "Přidat podrobnosti"
     also_in: "Také ve sbírkách"
     comment_hint:

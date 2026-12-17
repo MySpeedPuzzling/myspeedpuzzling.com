@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 /**
@@ -30,6 +32,7 @@ readonly final class YourCopy
         // Null = the main collection
         public null|string $collectionId,
         public null|string $collectionName,
+        public null|CollectionType $collectionType,
         // Who can see the collection - and so the comment and the number of copies
         public CollectionVisibility $collectionVisibility,
         public array $alsoIn,
@@ -37,6 +40,14 @@ readonly final class YourCopy
         // Who holds it now: a player's name (or #CODE), or the name typed for somebody without an account
         public null|string $lentTo,
     ) {
+    }
+
+    /**
+     * Copies and their photos are of puzzles the player has (OwnedCollectionItem).
+     */
+    public function countsAsOwned(): bool
+    {
+        return OwnedCollectionItem::in($this->collectionType);
     }
 
     /**

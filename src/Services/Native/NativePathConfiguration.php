@@ -223,6 +223,7 @@ final readonly class NativePathConfiguration
         'edit_collection_item_comment',
         'collection_add',
         'collection_move',
+        'collection_item_arrived',
         'edit_solved_puzzles',
         'edit_unsolved_puzzles',
         'edit_wish_list',

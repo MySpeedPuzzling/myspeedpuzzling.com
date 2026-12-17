@@ -63,20 +63,75 @@ Not owned means:
 The Insights fingerprint contains the type, so a changed type refreshes the cache. Moving an item from a list to an owned
 collection = getting the puzzle (same effects as adding it, e.g. it leaves the wishlist).
 
-## Done (To do, Ordered)
+**Switching a whole list to "My puzzles" takes nothing off the wishlist by itself** and finishes nothing on an Ordered
+list: a switch can be a mistake, and switching back could not put the wishes back.
+
+## Done (To do, Ordered, Wishlist)
 
 - `collection_item.done_at` (null = open) and the id of the result that finished it (no FK).
 - **To do:** finished by a result or a relax solve of the owner or of a team they are in, when the result's day is on or
   after the day the puzzle was added (so an import of old results, or a puzzle listed for a rematch, finishes nothing).
-  Unfinished results do not count. It hangs on the domain events (`PuzzleSolved`, `PuzzleTracked`); **the add-result
-  handlers and the add form stay untouched.** A hidden result ("Don't show this result yet") is released through the
-  normal add, so nothing happens before its release. Deleting the result or moving it to another puzzle opens the item
+  Unfinished results do not count. It hangs on the domain events (`PuzzleSolved`, `PuzzleSolvingTimeModified`,
+  `PuzzleSolvingTimeDeleted` - a relax solve records `PuzzleSolved` too); **the add-result handlers and the add form stay
+  untouched.** A hidden result ("Don't show this result yet") is released through the normal add, so nothing happens
+  before its release. Deleting the result or moving it to another puzzle opens the item
   again. The owner can also mark an item done or open by hand.
 - **Ordered:** "It arrived" asks for the collection (the default preselected), adds the puzzle there like any add, and
   finishes the item. Adding the puzzle to an owned collection any other way finishes it too.
 - **The Done section, its counts and the Practice facts are for the owner only** - the owner's solves may be private or
   hidden, and a shared list must not open them. Others see the open items.
 - Adding a done puzzle again opens it.
+
+As built (1b part A):
+
+- **The results decide, not the event.** The event only queues `SettleToDoItems` (async), so nothing about a list can slow
+  or break saving a result. `Services\ToDoItems` then looks at the solves there are now (`Query\GetSolvesOfPuzzles`) and
+  decides every item of these puzzles anew: added, edited, moved, deleted, merged, reverted, twice or late - the same
+  answer. An import queues one message for its batch (`ImportedResultsFollowUp`); "Mark as solved" on the list's own page
+  settles at once (`SettleToDoPuzzles`), a failure there is logged and the results stay.
+- **Which solve counts** is `Value\ToDoRule`: a day after the one the puzzle came onto the list; on that very day only a
+  result written down after it did ("solved this morning, listed for a rematch" finishes nothing). No date = when it was
+  written down. A month or a year known only = the same month or year. Days are the player's own (`player.timezone`); for an
+  unknown zone a day of tolerance. A time waiting for verification is a solved puzzle all the same.
+- `collection_item.open_since`: the moment the owner opened a finished item, or added it once more. Results count from
+  there on, else the old result would finish it again at once. `added_at` stays what it was.
+- `done_at` is when the item was finished on the list, not the day of the result. Finished by hand
+  (`done_by_result_id` null) it stays so whatever the results say.
+- **Open is one rule too**, `Value\OpenCollectionItem`: every listing and every count of a collection asks it, or the count
+  would give the finished ones away. Only a list that keeps Done hides them - switched to another type, everything is
+  simply in the list again.
+- A list of awaited puzzles (`CollectionType::finishesWhenGotten()`: Ordered, Wishlist) finishes an item with
+  `PuzzleAddedToCollection` of any own collection (`FinishAwaitedWhenAddedToCollection`), an imported "owned" row too -
+  undone with the import (`Services\AwaitedPuzzles`). "It arrived" for a puzzle that is at home already (a second copy)
+  finishes the item and adds nothing. Without a membership it arrives in the main collection.
+- Merged puzzles: finished on either = finished.
+- Moved or copied into another To do list it starts open there.
+- `Component\Collections\DoneSection` checks the signed-in owner itself and is refreshed by every stream that changes the
+  list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button; a Wishlist has no button of its
+  own, its section is called "Got it" (`CollectionType::doneTexts()`).
+
+### What it costs
+
+Pinned by `CollectionOfATypeTest::testATypeCostsOneStatementWhateverTheSize` and the budgets of `NotifyWhenPuzzleSolvedTest`
+and `CreateSolvingTimePredictionEndpointTest`:
+
+- A page without a typed list runs no statement more than before. The page of a To do, Ordered, Wishlist or Practice list
+  runs one more for its owner, however many puzzles are on it.
+- Saving a result looks nothing up, it queues one async message. The worker then asks by index whether the players have
+  the puzzle on a To do list.
+- Only `done_by_result_id` got an index (the worker finds what a changed or deleted result had finished). The others are
+  not needed: every list is read through `collection_item.player_id`.
+
+## What a list does not offer (as built, 1b part A)
+
+- Copies, photos of a copy, lend, sell and shelf labels are not shown on the page of a list that does not count as owned -
+  in the card's menu and in the selection bar - and refused: copies and photos in their handlers, lending and selling when
+  asked from that page (`Services\OwnedListGuard`, 422), labels 404. From elsewhere (the puzzle's page) the owner can still
+  lend or sell a puzzle that is on a list as before: the list says nothing about it.
+- "Your copy" is called "Details" there. What an item holds is kept, "Your copy" says nothing about it.
+- The sold / swapped dialog offers the member's "Sold or given away" list, never ticked by itself; a list that is gone by
+  then changes nothing about the sale.
+- Practice: the owner's best time and number of attempts on each card, one statement for the whole list.
 
 ## The Wishlist type
 
@@ -143,7 +198,8 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | Step | State |
 |---|---|
 | 1a type column, one "owned" rule, no visible change | built 2026-12-17 (#993): `collection.type`, `Value\OwnedCollectionItem`, every reader and writer of `collection_item` classified. Left for 1b: no page offers a type yet, and a list's own page still shows the tools of owned puzzles (copies, copy photos, lend, sell) |
-| 1b form, types, icon, colour, player search, Done | |
+| 1b part A: what each type does | built 2026-12-17 (#993): Done, "It arrived", Practice, the Sold list, no tools of own puzzles on other lists - no form offers a type yet |
+| 1b part B: form, icon, colour, player search | |
 | 2 library page, order | |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |

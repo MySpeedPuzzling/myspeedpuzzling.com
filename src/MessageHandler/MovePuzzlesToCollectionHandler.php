@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -30,6 +31,7 @@ readonly final class MovePuzzlesToCollectionHandler
         private CollectionRepository $collectionRepository,
         private PlayerRepository $playerRepository,
         private CollectionItemRows $collectionItemRows,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -53,14 +55,22 @@ readonly final class MovePuzzlesToCollectionHandler
 
         /** @var list<array{CollectionItem, CollectionItem}> $becomingOne */
         $becomingOne = [];
+        $reopened = 0;
 
         foreach ($sourceItems as $puzzleId => $item) {
             if (isset($targetItems[$puzzleId])) {
                 $becomingOne[] = [$targetItems[$puzzleId], $item];
+
+                // Finished in the target and wanted there once more
+                if ($targetItems[$puzzleId]->isOpen() === false) {
+                    $targetItems[$puzzleId]->openAgain($this->clock->now());
+                    $reopened++;
+                }
+
                 continue;
             }
 
-            $item->moveTo($target);
+            $item->moveTo($target, $this->clock->now());
         }
 
         // The two items become one: the owner's own values fill the staying item's gaps, it keeps the larger number of
@@ -72,8 +82,8 @@ readonly final class MovePuzzlesToCollectionHandler
         }
 
         return new SelectedPuzzlesOutcome(
-            changed: count($sourceItems) - count($targetItems),
-            alreadyThere: count($targetItems),
+            changed: count($sourceItems) - count($targetItems) + $reopened,
+            alreadyThere: count($targetItems) - $reopened,
             skipped: count($puzzleIds) - count($sourceItems),
         );
     }

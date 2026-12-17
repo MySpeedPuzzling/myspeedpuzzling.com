@@ -21,7 +21,7 @@
        collection page offers "Make default" only while another one is (its badge alone would be noise for players without own collections) #}
     {% set own_collection_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
     {% set is_default_collection = own_collection_page and logged_user.profile.activeMembership and collection.collectionId is not null and logged_user.profile.defaultCollectionId == collection.collectionId %}
-    {% set offer_make_default = own_collection_page and logged_user.profile.activeMembership and not is_default_collection and (collection.collectionId is not null or logged_user.profile.defaultCollectionId is not null) %}
+    {% set offer_make_default = own_collection_page and logged_user.profile.activeMembership and not is_default_collection and collection.countsAsOwned and (collection.collectionId is not null or logged_user.profile.defaultCollectionId is not null) %}
 
     <div class="d-flex flex-column flex-sm-row align-items-start justify-content-between gap-2 mb-4">
         <div>
@@ -86,7 +86,7 @@
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
                 {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
-                {% if not is_native_app() %}
+                {% if not is_native_app() and collection.countsAsOwned %}
                     <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
                         <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
                     </a>
@@ -167,7 +167,7 @@
 
     <div id="collection-list-container">
     {% if items is empty %}
-        {{ include('collections/_empty_state.html.twig', {own_collection: logged_user.profile is not null and logged_user.profile.playerId == collection.playerId}) }}
+        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
         <div class="row g-3 mb-3">
             {% for item in items %}
@@ -181,6 +181,7 @@
                     isOwnProfile: logged_user.profile is not null and logged_user.profile.playerId == collection.playerId,
                     viewer_puzzle_statuses: viewer_puzzle_statuses,
                     owner_solved: owner_solved|default(null),
+                    practice_times: practice_times|default(null),
                     owner_name: player_display_name(player.playerName, player.code),
                     source_collection_id: collection.collectionId ?? '__system_collection__',
                     currentCollectionId: collection.collectionId ?? '__system_collection__',
@@ -199,5 +200,10 @@
         </div>
     {% endif %}
     </div>
+
+    {# To do and Ordered: what is finished, for the owner alone - the component asks who is looking #}
+    {% if own_collection_page %}
+        <twig:Collections:DoneSection :collectionId="collection.collectionId" :openCount="items|length" />
+    {% endif %}
 </div>
 {% endblock %}

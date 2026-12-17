@@ -3479,6 +3479,41 @@ badges:
       \ fail2ban no estaba configurado apropiadamente (se dejó en su configuración predeterminada), y combinado con UFW, de alguna manera misteriosamente bloqueó todo el tráfico en los puertos 22, 80 y 443—aunque todavía no entendemos completamente por qué pasó de esa manera.</p>\n<p>Una vez que supe la causa, la solución final no tomó mucho tiempo—rápidamente desinstalar el servidor de correo (incluyendo UFW), limpiar iptables, re-añadir las reglas de red de Docker, \"rebotar\" todo unas pocas veces, desconectar el sistema de rescate, reiniciar todo, y… finalmente, después de cinco horas agonizantes maldiciendo al monitor, MSP estaba de vuelta a la normalidad…</p>\n<p>Salté algunos detalles innecesarios—como cómo cambié DNS a un proxy de CloudFlare en cinco minutos mientras tanto y configuré un worker de Node.js para mostrar un mensaje sobre la interrupción—solo para que no hubiera una página en blanco…</p>\n<p>Por ahora, estoy dejando el trabajo del servidor de correo a un lado, y sé que\
       \ estará \"a un lado,\" en un servidor separado, lejos de MSP. Por un lado, fue interesante probar nuestro proceso de \"recuperación de desastres\"—en un punto estaba tan desesperado que estaba listo para dejar que este servidor se quemara en el infierno, girar todo en uno nuevo, y solo actualizar los registros DNS… Afortunadamente, eso resultó innecesario al final.</p>\n<p>PS. Realmente se rompió \"por sí solo\", gracias al servidor de correo, después de una semana sin ninguna intervención humana… Eso es bastante algo…</p>\n<p>PS2. Eres valiente si has leído hasta el final :-).</p>\n"
 "collections":
+  done:
+    mark: "Marcar como hecho"
+    marked: "Movido a «Hecho»."
+    open_again: "Volver a poner en la lista"
+    opened: "De vuelta en la lista."
+    title:
+      solved: "Hecho"
+      arrived: "Recibidos"
+      gotten: "Ya los tengo"
+    progress:
+      solved: "%done% de %all% hechos"
+      arrived: "%done% de %all% recibidos"
+      gotten: "Ya tengo %done% de %all%"
+    on:
+      solved: "Hecho el %date%"
+      arrived: "Recibido el %date%"
+      gotten: "Lo tengo desde el %date%"
+    all:
+      solved: "¡Todo hecho!"
+      arrived: "¡Ya llegó todo!"
+      gotten: "¡Ya los tienes todos!"
+  arrived:
+    button: "Ya llegó"
+    title: "¡Ya llegó!"
+    intro: "¿En qué colección guardas %puzzle%?"
+    help: "En «%list%» pasa a «Recibidos», que solo ves tú."
+    not_owned: "Esa lista no es para puzzles que tienes. Elige otra colección."
+  practice:
+    none: "Aún sin intentos"
+    best: "Mejor tiempo %time%"
+    attempts: "%count% intento|%count% intentos"
+  sold:
+    add_to: "Añadirlo también a %collection%"
+    add_to_list: "Añadirlo también a tu lista"
+    no_list: "No añadir"
   "default":
     "badge": "Predeterminada"
     "make": "Hacer predeterminada"
@@ -8492,6 +8527,7 @@ copy_photos:
         too_many: "Caben %count% más: se añaden las primeras que elegiste."
         unreadable: "No se pudo leer esta foto de tu dispositivo. Vuelve a elegirla desde tu galería."
     error:
+        list: "Esta lista no guarda fotos de ejemplares."
         no_photo: "Primero elige una foto."
         limit: "Este puzzle ya tiene 6 fotos. Elimina una para añadir otra."
         caption: "El pie de foto es texto sin formato de 80 caracteres como máximo."
@@ -15422,6 +15458,8 @@ unlisted_puzzles:
         error: "Algo ha fallado por nuestra parte con este. Lo sabemos: sigue fuera del catálogo y puedes intentarlo de nuevo."
 
 your_copy:
+    list_menu: "Detalles"
+    list_title: "Detalles"
     title: "Tu ejemplar"
     menu: "Tu ejemplar"
     add_details: "Añadir detalles"

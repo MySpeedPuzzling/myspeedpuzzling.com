@@ -8,7 +8,9 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\YourCopy;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
@@ -34,11 +36,15 @@ readonly final class GetYourCopy
             return null;
         }
 
+        // Finished on another list = not on it any more
+        $otherIsOpen = OpenCollectionItem::joinedCondition('other', 'other_collection');
+
         $query = <<<SQL
 SELECT
     ci.id AS item_id,
     ci.collection_id,
     c.name AS collection_name,
+    c.type AS collection_type,
     COALESCE(c.visibility, owner.puzzle_collection_visibility) AS visibility,
     p.id AS puzzle_id,
     p.name AS puzzle_name,
@@ -54,6 +60,7 @@ SELECT
         WHERE other.player_id = ci.player_id
             AND other.puzzle_id = ci.puzzle_id
             AND other.id <> ci.id
+            AND {$otherIsOpen}
     ) AS also_in,
     lp.id IS NOT NULL AS lent_out,
     holder.name AS holder_name,
@@ -75,6 +82,7 @@ SQL;
          *     item_id: string,
          *     collection_id: null|string,
          *     collection_name: null|string,
+         *     collection_type: null|string,
          *     visibility: string,
          *     puzzle_id: string,
          *     puzzle_name: string,
@@ -115,6 +123,7 @@ SQL;
             imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
             collectionId: $row['collection_id'],
             collectionName: $row['collection_name'],
+            collectionType: $row['collection_type'] !== null ? CollectionType::from($row['collection_type']) : null,
             collectionVisibility: CollectionVisibility::tryFrom($row['visibility']) ?? CollectionVisibility::Private,
             alsoIn: $alsoIn,
             lentOut: $row['lent_out'],

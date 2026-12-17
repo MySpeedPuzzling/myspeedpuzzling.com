@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 readonly final class GetPlayerCollections
@@ -65,7 +66,7 @@ readonly final class GetPlayerCollections
     private function fetch(string $playerId, string $visibilityCondition, array $parameters): array
     {
         $query = <<<SQL
-SELECT id, name, description, visibility, created_at, player_id
+SELECT id, name, description, visibility, type, created_at, player_id
 FROM collection
 WHERE player_id = :playerId {$visibilityCondition}
 ORDER BY created_at DESC
@@ -84,6 +85,7 @@ SQL;
              *     name: string,
              *     description: string|null,
              *     visibility: string,
+             *     type: string,
              *     created_at: string,
              *     player_id: string,
              * } $row
@@ -95,6 +97,7 @@ SQL;
                 name: $row['name'],
                 description: $row['description'],
                 visibility: CollectionVisibility::from($row['visibility']),
+                type: CollectionType::from($row['type']),
             );
         }, $data);
     }

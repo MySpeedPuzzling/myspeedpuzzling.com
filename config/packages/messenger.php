@@ -55,6 +55,7 @@ use SpeedPuzzling\Web\Message\SendPartnerRequestEmail;
 use SpeedPuzzling\Web\Message\SendPartnerTeamedUpEmail;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendPlayerContentDigest;
+use SpeedPuzzling\Web\Message\SettleToDoItems;
 use SpeedPuzzling\Web\Message\SettleXpBonuses;
 use SpeedPuzzling\Web\Message\StartImportFromGoogleSheet;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
@@ -225,6 +226,9 @@ return App::config([
                 // "Someone was faster than you", an hour after the finish (DelayStamp) - docs/features/home-feed/phase-3-reactions-share.md
                 NotifyFasterThanYou::class => 'async',
                 BackfillFeedEvents::class => 'imports',
+                // The To do lists a result finishes or opens again (docs/features/collections/types-and-look.md) - queued
+                // by the sync result events like the feed, never worked out in the request that saves the result
+                SettleToDoItems::class => 'async',
                 // Reading an uploaded spreadsheet into the import's tables: downloads and parses the file outside a
                 // transaction (HandledOutsideTransaction), writes through small messages of its own - not routed:
                 // handled at once, each in its transaction (docs/features/data-import/reading.md)

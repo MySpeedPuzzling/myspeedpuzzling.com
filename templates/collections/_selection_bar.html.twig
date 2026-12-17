@@ -5,8 +5,9 @@
     `event_collection_id` (the event the player came from, picked for them).
 #}
 {% set route_collection_id = collection.collectionId ?? '__system_collection__' %}
-{# Printing inside the native apps is unverified - the apps get no "Print labels" (web only) #}
-{% set print_labels = is_native_app() ? [] : [
+{# Lending and labels are for puzzles the player has - not on another kind of list (CollectionType). Printing inside the
+   native apps is unverified - the apps get no "Print labels" (web only) #}
+{% set print_labels = is_native_app() or not collection.countsAsOwned ? [] : [
     {label: 'collection_tools.labels.print_selected'|trans, icon: 'bi bi-printer', url: path('collection_labels', {collectionId: route_collection_id}), menu: true, new_tab: true},
 ] %}
 {% set to_event = offers_events|default(false) ? [
@@ -15,10 +16,10 @@
 {% set member_actions = not can_select ? [] : [
     {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},
     {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'})},
-    {label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('collection_selected_lend', {collectionId: route_collection_id})},
+]|merge(collection.countsAsOwned ? [{label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('collection_selected_lend', {collectionId: route_collection_id})}] : [])|merge([
     {label: 'mark_solved.action'|trans, icon: 'bi bi-check2-circle', url: path('collection_selected_mark_solved', {collectionId: route_collection_id}), menu: true},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
-]|merge(print_labels)|merge([
+])|merge(print_labels)|merge([
     {label: 'collection_selection.remove'|trans, icon: 'ci-trash', url: path('collection_selected_remove', {collectionId: route_collection_id}), danger: true},
 ]) %}
 {# Coming from an event, its action is the one a phone shows first #}

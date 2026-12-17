@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Collections;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
 use SpeedPuzzling\Web\FormType\CollectionPuzzleActionFormType;
@@ -93,7 +94,8 @@ final class MovePuzzleToCollectionController extends AbstractController
         $collections = $this->getPlayerCollections->byPlayerId($loggedPlayer->playerId, true);
         $existingCollectionIds = array_map(
             fn($item) => $item->collection?->id->toString(),
-            $collectionItems,
+            // A list that has it only as finished is offered: there it is open again (MovePuzzleToCollectionHandler)
+            array_filter($collectionItems, static fn (CollectionItem $item): bool => $item->isOpen()),
         );
 
         $collectionChoices = $this->buildAvailableTargetCollectionChoices(

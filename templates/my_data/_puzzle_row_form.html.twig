@@ -56,9 +56,13 @@
         <li><span class="text-muted">{{ 'my_data.column.added'|trans }}:</span> {{ result_date(item.addedAt) }}</li>
     </ul>
 
-    {{ include('my_data/_copy_extras.html.twig', {form_id: form_id, copies: copies, copies_error: copies_error, seen_by_everybody: copy.isSeenByEverybody}, with_context = false) }}
+    {# Copies and their photos are of puzzles the player has - on another kind of list (CollectionType) the item keeps
+       what it holds, not shown #}
+    {% if copy.countsAsOwned %}
+        {{ include('my_data/_copy_extras.html.twig', {form_id: form_id, copies: copies, copies_error: copies_error, seen_by_everybody: copy.isSeenByEverybody}, with_context = false) }}
 
-    {{ include('copy_photos/_section.html.twig', {item_id: item.id.toString, player_id: item.player.id.toString, is_modal: in_modal}, with_context = false) }}
+        {{ include('copy_photos/_section.html.twig', {item_id: item.id.toString, player_id: item.player.id.toString, is_modal: in_modal}, with_context = false) }}
+    {% endif %}
 
     <form id="{{ form_id }}" action="{{ path('my_data_puzzle_row', {itemId: item.id}) }}" method="post" data-testid="my-data-row-form">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataResultRowController::CSRF_TOKEN_ID')) }}">

@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Value\CollectionType;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -43,31 +45,33 @@ final class GetUserPuzzleStatuses implements ResetInterface
         // A puzzle on a list of the player's that does not count as owned is in no collection of their own puzzles (and
         // so never "unsolved"), but puzzleCollections names the list
         $owned = OwnedCollectionItem::joinedCondition('c');
+        // ...and one finished on such a list is not on it any more
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
         $query = <<<SQL
-SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
+SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, 'solved' as status FROM puzzle_solving_time WHERE (player_id = :playerId OR (team IS NOT NULL AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))) AND {$countsAsSolve}
 UNION ALL
-SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'wishlist' as status FROM wish_list_item WHERE player_id = :playerId
+SELECT puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, 'wishlist' as status FROM wish_list_item WHERE player_id = :playerId
 UNION ALL
-SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, CASE WHEN {$owned} THEN 'collection' ELSE 'list' END as status
+SELECT ci.puzzle_id, NULL::text as lent_puzzle_id, COALESCE(c.id::text, '__system_collection__') as collection_id, c.name as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, c.type as collection_type, CASE WHEN {$owned} THEN 'collection' ELSE 'list' END as status
 FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
-WHERE ci.player_id = :playerId
+WHERE ci.player_id = :playerId AND {$open}
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(owner.name, lp.owner_name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'borrowed' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(owner.name, lp.owner_name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, 'borrowed' as status
 FROM lent_puzzle lp
 LEFT JOIN player owner ON lp.owner_player_id = owner.id
 WHERE lp.current_holder_player_id = :playerId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :playerId)
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(holder.name, lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, 'lent' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(holder.name, lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, 'lent' as status
 FROM lent_puzzle lp
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
 WHERE lp.owner_player_id = :playerId
 UNION ALL
-SELECT ssli.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, 'sell_swap' as status FROM sell_swap_list_item ssli LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
+SELECT ssli.puzzle_id, NULL::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, ssli.id::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(rp.name, '#' || UPPER(rp.code), '') as owner_name, ssli.listing_type, ssli.reserved, NULL::text as collection_type, 'sell_swap' as status FROM sell_swap_list_item ssli LEFT JOIN player rp ON ssli.reserved_for_player_id = rp.id WHERE ssli.player_id = :playerId
 SQL;
 
-        /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, status: string}> $rows */
+        /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, collection_type: string|null, status: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['playerId' => $playerId])
             ->fetchAllAssociative();
@@ -84,6 +88,8 @@ SQL;
         $sellSwapItemIds = [];
         /** @var array<string, array<string, string>> $puzzleCollections */
         $puzzleCollections = [];
+        /** @var array<string, CollectionType> $collectionTypes */
+        $collectionTypes = [];
         /** @var array<string, string> $lentToNames */
         $lentToNames = [];
         /** @var array<string, string> $borrowedFromNames */
@@ -116,6 +122,10 @@ SQL;
                         }
                         // Use collection name or '__system_collection__' marker for system collection
                         $puzzleCollections[$puzzleId][$row['collection_id']] = $row['collection_name'] ?? '__system_collection__';
+
+                        if ($row['collection_type'] !== null) {
+                            $collectionTypes[$row['collection_id']] ??= CollectionType::from($row['collection_type']);
+                        }
                     }
                     break;
                 case 'borrowed':
@@ -184,6 +194,7 @@ SQL;
             sellSwapTypes: $sellSwapTypes,
             sellSwapReserved: array_keys($sellSwapReserved),
             sellSwapReservedNames: $sellSwapReservedNames,
+            collectionTypes: $collectionTypes,
         );
 
         $this->cache[$playerId] = $result;

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
@@ -20,6 +21,9 @@ readonly final class GetCollectionItems
     }
 
     /**
+     * What is on the list now (OpenCollectionItem) - the page for everybody, the API, the labels. The finished ones are
+     * the owner's alone: GetDoneCollectionItems.
+     *
      * @return array<CollectionItemOverview>
      */
     public function byCollectionAndPlayer(null|string $collectionId, string $playerId): array
@@ -32,6 +36,8 @@ readonly final class GetCollectionItems
         if ($collectionId !== null) {
             $params['collectionId'] = $collectionId;
         }
+
+        $open = OpenCollectionItem::condition('ci');
 
         $query = <<<SQL
 SELECT
@@ -52,7 +58,7 @@ SELECT
 FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE ci.player_id = :playerId AND {$collectionCondition}
+WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}
 ORDER BY ci.added_at DESC
 SQL;
 
@@ -115,21 +121,26 @@ SQL;
         return is_numeric($result) ? (int) $result : 0;
     }
 
+    /**
+     * The number of byCollectionAndPlayer() - a count with the finished items would tell visitors about them.
+     */
     public function countByCollectionAndPlayer(null|string $collectionId, string $playerId): int
     {
         $collectionCondition = $collectionId === null
-            ? 'collection_id IS NULL'
-            : 'collection_id = :collectionId';
+            ? 'ci.collection_id IS NULL'
+            : 'ci.collection_id = :collectionId';
 
         $params = ['playerId' => $playerId];
         if ($collectionId !== null) {
             $params['collectionId'] = $collectionId;
         }
 
+        $open = OpenCollectionItem::condition('ci');
+
         $query = <<<SQL
 SELECT COUNT(*) as item_count
-FROM collection_item
-WHERE player_id = :playerId AND {$collectionCondition}
+FROM collection_item ci
+WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}
 SQL;
 
         $result = $this->database
@@ -139,6 +150,9 @@ SQL;
         return is_numeric($result) ? (int) $result : 0;
     }
 
+    /**
+     * The puzzle's card on the page of one collection - null when it is not on it (any more).
+     */
     public function getByPuzzleIdAndPlayerId(string $puzzleId, string $playerId, null|string $collectionId = null): null|CollectionItemOverview
     {
         $collectionCondition = $collectionId === null
@@ -149,6 +163,8 @@ SQL;
         if ($collectionId !== null) {
             $params['collectionId'] = $collectionId;
         }
+
+        $open = OpenCollectionItem::condition('ci');
 
         $query = <<<SQL
 SELECT
@@ -169,7 +185,7 @@ SELECT
 FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
-WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND {$collectionCondition}
+WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND {$collectionCondition} AND {$open}
 SQL;
 
         /** @var array{

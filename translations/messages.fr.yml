@@ -18808,6 +18808,7 @@ league_manage:
         nothing_ticked: "Cochez au moins une soirée."
         division_missing: "Choisissez une division pour : %nights%."
         added: "1 soirée ajoutée.|%count% soirées ajoutées."
+        added_make_ups: "1 d'entre elles comme rattrapage de %weeks%.|%count% d'entre elles comme rattrapage de : %weeks%."
         none_title: "Plus rien à ajouter"
     add_event:
         title: "Ajouter à une ligue"

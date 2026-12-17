@@ -19066,6 +19066,7 @@ league_manage:
         nothing_ticked: "Tick at least one night."
         division_missing: "Choose a division for: %nights%."
         added: "1 night added.|%count% nights added."
+        added_make_ups: "1 of them as a make-up of %weeks%.|%count% of them as make-ups of: %weeks%."
         none_title: "Nothing left to add"
     add_event:
         title: "Add to a league"

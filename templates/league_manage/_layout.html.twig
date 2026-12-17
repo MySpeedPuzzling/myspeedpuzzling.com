@@ -86,6 +86,13 @@
         {% endfor %}
         {{ include('organizer/_tabs.html.twig', {tabs: tabs, label: league_name}, with_context: false) }}
 
+        {# What the last save did, with the way to what comes next #}
+        {% for told in app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::NOTICE_FLASH')) %}
+            {% embed 'organizer/_notice.html.twig' with {tone: told.tone|default('success'), title: told.title, text: told.text|default, attr: 'data-league-told'} %}
+                {% block actions %}<a href="{{ told.url }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ told.link }}</a>{% endblock %}
+            {% endembed %}
+        {% endfor %}
+
         {% block league_content %}{% endblock %}
 
         {{ include('organizer/_confirm_dialog.html.twig') }}

@@ -18812,6 +18812,7 @@ league_manage:
         nothing_ticked: "Hake mindestens einen Abend an."
         division_missing: "Wähle eine Division für: %nights%."
         added: "1 Abend hinzugefügt.|%count% Abende hinzugefügt."
+        added_make_ups: "1 davon als Nachholabend für %weeks%.|%count% davon als Nachholabende für: %weeks%."
         none_title: "Nichts mehr hinzuzufügen"
     add_event:
         title: "Zu einer Liga hinzufügen"

@@ -18810,6 +18810,7 @@ league_manage:
         nothing_ticked: "Zaškrtni aspoň jeden večer."
         division_missing: "Vyber divizi pro: %nights%."
         added: "Přidán %count% večer.|Přidány %count% večery.|Přidáno %count% večerů."
+        added_make_ups: "%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%)."
         none_title: "Není co přidat"
     add_event:
         title: "Přidat do ligy"

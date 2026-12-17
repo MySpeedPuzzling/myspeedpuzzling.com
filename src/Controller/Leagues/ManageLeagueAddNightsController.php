@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionOfNight;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
@@ -33,6 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -135,9 +137,10 @@ final class ManageLeagueAddNightsController extends AbstractController
                 ]);
             } else {
                 try {
-                    $this->messageBus->dispatch(new AddRoundsToLeague($leagueId, $toAdd, $playerId));
+                    /** @var list<array{roundId: string, weekId: string}> $makeUps */
+                    $makeUps = $this->messageBus->dispatch(new AddRoundsToLeague($leagueId, $toAdd, $playerId))->last(HandledStamp::class)?->getResult() ?? [];
                     $this->leagueLiveUpdates->changed($leagueId);
-                    $this->addFlash('success', $this->translator->trans('league_manage.add_nights.added', ['%count%' => count($toAdd)]));
+                    $this->tell($league, $toAdd, $makeUps);
 
                     return $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
                 } catch (LeagueRoundRefused $refused) {
@@ -163,6 +166,40 @@ final class ManageLeagueAddNightsController extends AbstractController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * "16 nights added." - and those that became make-ups, with the way to the first of them
+     *
+     * @param list<LeagueRoundToAdd> $added
+     * @param list<array{roundId: string, weekId: string}> $makeUps
+     */
+    private function tell(League $league, array $added, array $makeUps): void
+    {
+        // A night of all divisions is one night
+        $nights = count(array_unique(array_map(static fn (LeagueRoundToAdd $one): string => $one->round->roundId, $added)));
+        $weekOfNight = array_column($makeUps, 'weekId', 'roundId');
+
+        if ($weekOfNight === []) {
+            $this->addFlash('success', $this->translator->trans('league_manage.add_nights.added', ['%count%' => $nights]));
+
+            return;
+        }
+
+        $weeks = [];
+
+        foreach ($this->leagueWeekRepository->ofLeague($league) as $week) {
+            if (in_array($week->id->toString(), $weekOfNight, true)) {
+                $weeks[] = $week->name ?? $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]);
+            }
+        }
+
+        $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
+            'title' => $this->translator->trans('league_manage.add_nights.added', ['%count%' => $nights]),
+            'text' => $this->translator->trans('league_manage.add_nights.added_make_ups', ['%count%' => count($weekOfNight), '%weeks%' => implode(', ', $weeks)]),
+            'url' => $this->generateUrl('league_weeks', ['leagueId' => $league->id->toString()]) . '#' . LeagueWeekRows::anchor($makeUps[0]['roundId']),
+            'link' => $this->translator->trans('organizer.show'),
+        ]);
     }
 
     /**

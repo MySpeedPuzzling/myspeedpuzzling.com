@@ -651,7 +651,7 @@ update, like the pages.
 | `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name}] - the whole list, an `id` keeps one; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
 | `PUT` | `…/groups` | the sides page (`SetLeagueGroups`) | `groups` [{id?, name}] - the whole list |
 | `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?, place?, sideId?}]}], `expectedVersion` (`weeksVersion` of the last read); a night leaving out `place` / `sideId` keeps them (matched by round + division - a night moved to another division without them loses them), `null` clears; a place never holds `|` or a line break (`invalid_characters`) |
-| `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?, place?, sideId?}] - no week = by puzzle, then by date → the weeks |
+| `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?, place?, sideId?}] - no week = by puzzle (an earlier week's = its make-up; the same puzzles in three or more weeks = no make-ups), then by date → the weeks |
 | `PUT` | `…/entrants` | teams by ticket (`UpsertLeagueEntrants`, source `api`) | `entrants` [{tickets: [...], name, divisionId?, groupId?}] → `{created, updated, skippedRemoved, skippedConflicting, entrants}` - idempotent |
 | `POST` | `…/entrants` | "Add a team" (`AddLeagueEntrant`) | `name`, `divisionId`, `groupId`, `tickets` → `201` the team |
 | `PATCH` / `DELETE` | `…/entrants/{entrantId}` | "Edit" / "Remove" | `name`, `divisionId`, `groupId`, `tickets` (the whole list) / - (with a ticket: kept `removed`, else `deleted`) |

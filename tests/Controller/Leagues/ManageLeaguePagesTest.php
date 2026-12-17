@@ -665,6 +665,12 @@ SQL,
         self::assertCount(1, $added);
         self::assertSame(LeagueFixture::week(2), $added[0]['week_id']);
         self::assertTrue($added[0]['make_up']);
+
+        // Said in the message, with the way to it
+        $told = $this->browser->followRedirect()->filter('[data-league-told]');
+        self::assertStringContainsString('1 of them as a make-up of Week 2.', $told->text());
+        self::assertStringEndsWith('/weeks#night-' . $roundId->toString(), (string) $told->filter('a')->attr('href'));
+        self::assertCount(1, $this->browser->getCrawler()->filter('#night-' . $roundId->toString()));
     }
 
     public function testAnEventOutsideTheHomeIsAddedByWhoEditsBoth(): void

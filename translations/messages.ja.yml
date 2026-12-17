@@ -18776,6 +18776,7 @@ league_manage:
         nothing_ticked: "少なくとも1つの夜にチェックしてください。"
         division_missing: "ディビジョンを選んでください: %nights%"
         added: "%count%夜を追加しました。"
+        added_make_ups: "そのうち%count%夜は%weeks%の振替です。"
         none_title: "追加するものはありません"
     add_event:
         title: "リーグに追加"

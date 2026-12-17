@@ -18815,6 +18815,7 @@ league_manage:
         nothing_ticked: "Marca al menos una noche."
         division_missing: "Elige una división para: %nights%."
         added: "1 noche añadida.|%count% noches añadidas."
+        added_make_ups: "1 de ellas como recuperación de %weeks%.|%count% de ellas como recuperación de: %weeks%."
         none_title: "No queda nada por añadir"
     add_event:
         title: "Añadir a una liga"

@@ -4923,7 +4923,7 @@ paths:
     post:
       summary: Add rounds to a league
       operationId: addLeagueRounds
-      description: '"Add rounds" (`AddRoundsToLeague`): no `weekId` = by puzzle, then by date.'
+      description: '"Add rounds" (`AddRoundsToLeague`): no `weekId` = by puzzle (a make-up of the earlier week that had it, unless the same puzzles are played in three or more weeks), then by date.'
       parameters:
       - $ref: '#/components/parameters/LeagueId'
       requestBody:

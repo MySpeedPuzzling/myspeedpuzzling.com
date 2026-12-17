@@ -18433,6 +18433,14 @@ league:
                 explain: "Una semana perdida cuenta como %minutes% min %seconds% s"
                 params:
                     seconds: "Tiempo por una semana perdida (segundos)"
+        together:
+            set_aside: "Una semana perdida es la primera que se descarta"
+            no_place: "Quien se pierde una semana se queda sin puesto"
+            zero: "Una semana perdida vale 0"
+            zero_missing: "Con menos de %count% semanas jugadas, cada una que falta vale 0"
+            weeks_needed: "{1}Basta con una semana para tener puesto|[0,Inf[Al final de la temporada hacen falta %count% semanas para tener puesto"
+            weeks_needed_until_end: "{1}Hasta la última semana, quien se perdió alguna no tiene puesto; después basta con una semana|[0,Inf[Hasta la última semana, quien se perdió alguna no tiene puesto; después hacen falta %count% semanas para tenerlo"
+            min_weeks: "Hay puesto a partir de %count% semanas jugadas"
         sides:
             sum_top_equal:
                 name: "Mejores equipos de cada lado"

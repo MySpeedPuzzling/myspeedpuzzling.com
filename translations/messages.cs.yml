@@ -18428,6 +18428,14 @@ league:
                 explain: "Vynechaný týden se počítá jako %minutes% min %seconds% s"
                 params:
                     seconds: "Čas za vynechaný týden (sekundy)"
+        together:
+            set_aside: "Vynechaný týden se škrtá jako první"
+            no_place: "Kdo vynechá týden, nedostane umístění"
+            zero: "Vynechaný týden má 0"
+            zero_missing: "Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdnů, má za každý chybějící 0"
+            weeks_needed: "{1}Na umístění stačí jeden týden|[2,4]Na konci sezóny jsou na umístění potřeba %count% týdny|[0,Inf[Na konci sezóny je na umístění potřeba %count% týdnů"
+            weeks_needed_until_end: "{1}Do posledního týdne nemá umístění, kdo některý vynechal; po něm stačí jeden týden|[2,4]Do posledního týdne nemá umístění, kdo některý vynechal; po něm jsou na umístění potřeba %count% týdny|[0,Inf[Do posledního týdne nemá umístění, kdo některý vynechal; po něm je na umístění potřeba %count% týdnů"
+            min_weeks: "Umístění je až po %count% odehraných týdnech"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"

@@ -18426,6 +18426,14 @@ league:
                 explain: "Une semaine manquée compte comme %minutes% min %seconds% s"
                 params:
                     seconds: "Temps pour une semaine manquée (secondes)"
+        together:
+            set_aside: "Une semaine manquée est la première retirée"
+            no_place: "Qui manque une semaine n'a pas de place"
+            zero: "Une semaine manquée vaut 0"
+            zero_missing: "Avec moins de %count% semaines jouées, chaque semaine qui manque vaut 0"
+            weeks_needed: "{1}Une semaine suffit pour avoir une place|[0,Inf[En fin de saison, il faut %count% semaines pour avoir une place"
+            weeks_needed_until_end: "{1}Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, une semaine suffit|[0,Inf[Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, il faut %count% semaines pour en avoir une"
+            min_weeks: "Il faut avoir joué %count% semaines pour avoir une place"
         sides:
             sum_top_equal:
                 name: "Meilleures équipes de chaque camp"

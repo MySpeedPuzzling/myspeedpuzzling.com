@@ -18684,6 +18684,14 @@ league:
                 explain: "A missed week counts as %minutes% min %seconds% s"
                 params:
                     seconds: "Time for a missed week (seconds)"
+        together:
+            set_aside: "A missed week is the first one set aside"
+            no_place: "Whoever misses a week gets no place"
+            zero: "A missed week gets 0"
+            zero_missing: "With fewer than %count% weeks played, each missing one gets 0"
+            weeks_needed: "{1}One week is enough for a place|[0,Inf[At the end of the season it takes %count% weeks to have a place"
+            weeks_needed_until_end: "{1}Until the last week, whoever missed one has no place; after it, one week is enough|[0,Inf[Until the last week, whoever missed one has no place; after it, it takes %count% weeks to have a place"
+            min_weeks: "It takes %count% weeks played to have a place"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"

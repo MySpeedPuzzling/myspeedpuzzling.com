@@ -18430,6 +18430,14 @@ league:
                 explain: "Eine verpasste Woche zählt als %minutes% min %seconds% s"
                 params:
                     seconds: "Zeit für eine verpasste Woche (Sekunden)"
+        together:
+            set_aside: "Eine verpasste Woche wird zuerst gestrichen"
+            no_place: "Wer eine Woche verpasst, bekommt keinen Platz"
+            zero: "Eine verpasste Woche bekommt 0"
+            zero_missing: "Wer weniger als %count% Wochen spielt, bekommt für jede fehlende 0"
+            weeks_needed: "{1}Für einen Platz reicht eine Woche|[0,Inf[Am Ende der Saison braucht man %count% Wochen für einen Platz"
+            weeks_needed_until_end: "{1}Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach reicht eine Woche|[0,Inf[Bis zur letzten Woche hat keinen Platz, wer eine verpasst hat; danach braucht man %count% Wochen für einen Platz"
+            min_weeks: "Einen Platz gibt es ab %count% gespielten Wochen"
         sides:
             sum_top_equal:
                 name: "Beste Teams jeder Seite"

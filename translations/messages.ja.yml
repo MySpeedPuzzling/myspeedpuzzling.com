@@ -18394,6 +18394,14 @@ league:
                 explain: "欠場した週は%minutes%分%seconds%秒になります"
                 params:
                     seconds: "欠場した週のタイム（秒）"
+        together:
+            set_aside: "欠席した週が最初に外されます"
+            no_place: "1週でも欠席すると順位がつきません"
+            zero: "欠席した週は0になります"
+            zero_missing: "プレイした週が%count%週より少ないと、足りない週はそれぞれ0になります"
+            weeks_needed: "{1}1週プレイすれば順位がつきます|[0,Inf[シーズン終了時に順位がつくには%count%週のプレイが必要です"
+            weeks_needed_until_end: "{1}最終週までは、欠席した週があると順位はつきません。その後は1週で順位がつきます|[0,Inf[最終週までは、欠席した週があると順位はつきません。その後は%count%週のプレイで順位がつきます"
+            min_weeks: "%count%週プレイすると順位がつきます"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"

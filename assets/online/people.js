@@ -6,15 +6,19 @@
  * so no page cares who carries the video.
  *
  * Read when somebody needs it (the first onChange()), then again
- * - when somebody appears whom it does not know (missed()) - who it still does not know after UNKNOWN_TRIES reads is
- *   somebody the viewer blocked, or nobody of this event;
+ * - when somebody appears whom it does not know (missed()): soon when this page would show or play them now, else within
+ *   10-15 s, one read for everybody who came meanwhile - 150 people arriving must not make 150 pages read 150 times. Who it
+ *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event;
  * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile;
  * - every NET_MS, for a signal that got lost.
  * Never more often than once per MIN_BETWEEN_READS_MS, spread over SPREAD_MS so that a hall does not ask at one moment. A
- * read that fails keeps the last answer and is tried again.
+ * read that fails (a struggling server, a 429, an expired login) keeps the last answer and is tried again after 3 s,
+ * doubling to a minute, never before the server's Retry-After - whoever asks for it meanwhile. An answer ends it.
  *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
+
+import { retryAfterMs } from '../official_results_api.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
 
@@ -23,8 +27,23 @@ export const SPREAD_MS = 2000;
 export const UNKNOWN_SPREAD_MS = 700;
 export const NET_MS = 60_000;
 export const UNKNOWN_TRIES = 3;
+// Somebody the page would not show or play yet
+export const UNSEEN_DELAY_MS = 10_000;
+export const UNSEEN_SPREAD_MS = 5000;
+export const RETRY_MAX_MS = 60_000;
+// Up to this share of a retry's wait on top, so that the pages a server refused together do not come back together
+export const RETRY_SPREAD = 0.5;
+// A longer Retry-After is a mistake, not a wish
+const RETRY_AFTER_MAX_MS = 10 * 60_000;
 
 const REQUEST_TIMEOUT_MS = 10_000;
+
+/**
+ * What a directory's load() answers instead of the people
+ *
+ * @param {number|null} retryAfterMs  the server's Retry-After
+ */
+export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
 
 // A participant's second LiveKit connection is the same person
 const withoutDevice = (identity) => String(identity).toLowerCase().replace(/:screen$/, '');
@@ -42,13 +61,13 @@ export async function readPeople(url, { fetch: request = (...args) => globalThis
         signal: globalThis.AbortSignal?.timeout?.(timeoutMs),
     });
 
-    return response.ok ? response.json() : null;
+    return response.ok ? response.json() : noAnswer(retryAfterMs(response.headers?.get?.('Retry-After') ?? null));
 }
 
 export class PeopleDirectory {
     /**
      * @param {object} options
-     * @param {function(): Promise<object|null>} options.load  the answer, null (or a rejection) when there is none
+     * @param {function(): Promise<object|null>} options.load  the answer; noAnswer(), null or a rejection when there is none
      */
     constructor({
         load,
@@ -65,12 +84,15 @@ export class PeopleDirectory {
         this.byId = new Map();
         this.hosts = new Map();
         this.listeners = new Set();
-        // Who was looked for and not found: identity → reads since
+        // Who was looked for and not found: identity → {reads since, soon}
         this.unknown = new Map();
         this.answer = null;
         this.timer = null;
         this.dueAt = null;
         this.startedAt = null;
+        // Reads that failed in a row, and when the next one may start
+        this.failures = 0;
+        this.notBefore = 0;
         this.reading = false;
         this.askedWhileReading = false;
     }
@@ -115,14 +137,24 @@ export class PeopleDirectory {
 
     /**
      * Somebody appeared whom the directory does not know
+     *
+     * @param {{soon?: boolean}} [options]  soon: the page would show or play them now
      */
-    missed(identity) {
+    missed(identity, { soon = true } = {}) {
         const key = withoutDevice(identity);
-        const reads = this.unknown.get(key) ?? 0;
-        this.unknown.set(key, reads);
+        const reads = this.unknown.get(key)?.reads ?? 0;
+        this.unknown.set(key, { reads, soon });
 
         if (reads < UNKNOWN_TRIES) {
-            this.ask(this.answer === null ? 0 : this.random() * UNKNOWN_SPREAD_MS);
+            this.askForUnknown(soon);
+        }
+    }
+
+    askForUnknown(soon) {
+        if (this.answer === null) {
+            this.ask(0);
+        } else {
+            this.ask(soon ? this.random() * UNKNOWN_SPREAD_MS : UNSEEN_DELAY_MS + this.random() * UNSEEN_SPREAD_MS);
         }
     }
 
@@ -143,7 +175,7 @@ export class PeopleDirectory {
             return;
         }
 
-        const earliest = this.startedAt === null ? 0 : this.startedAt + MIN_BETWEEN_READS_MS;
+        const earliest = Math.max(this.notBefore, this.startedAt === null ? 0 : this.startedAt + MIN_BETWEEN_READS_MS);
         const dueAt = Math.max(this.now() + delayMs, earliest);
 
         if (this.dueAt !== null && this.dueAt <= dueAt) {
@@ -181,15 +213,33 @@ export class PeopleDirectory {
         const usable = answer !== null && typeof answer === 'object' && Array.isArray(answer.people);
 
         if (usable) {
+            this.failures = 0;
+            this.notBefore = 0;
             this.take(answer);
+        } else {
+            this.backOff(answer?.retryAfterMs);
         }
 
         // Somebody asked for meanwhile may be in this answer - what is still open is asked for below
         this.timers.clear(this.timer);
         this.timer = null;
         this.dueAt = null;
-        const open = [...this.unknown.values()].some((reads) => reads < UNKNOWN_TRIES);
-        this.ask(!usable || this.askedWhileReading || open ? 0 : NET_MS);
+        const open = [...this.unknown.values()].filter(({ reads }) => reads < UNKNOWN_TRIES);
+
+        if (!usable || this.askedWhileReading || open.some(({ soon }) => soon)) {
+            this.ask(0);
+        } else if (open.length > 0) {
+            this.askForUnknown(false);
+        } else {
+            this.ask(NET_MS);
+        }
+    }
+
+    backOff(retryAfter) {
+        this.failures += 1;
+        const wait = Math.min(RETRY_MAX_MS, MIN_BETWEEN_READS_MS * 2 ** (this.failures - 1)) * (1 + this.random() * RETRY_SPREAD);
+        const asked = Number.isFinite(retryAfter) ? Math.min(RETRY_AFTER_MAX_MS, retryAfter) + this.random() * SPREAD_MS : 0;
+        this.notBefore = this.now() + Math.max(wait, asked);
     }
 
     take({ people, hosts }) {
@@ -206,11 +256,11 @@ export class PeopleDirectory {
                 .map((host) => [host.video.toLowerCase(), host]));
         }
 
-        for (const [key, reads] of this.unknown) {
+        for (const [key, { reads, soon }] of this.unknown) {
             if (this.people.has(key) || this.hosts.has(key)) {
                 this.unknown.delete(key);
             } else {
-                this.unknown.set(key, reads + 1);
+                this.unknown.set(key, { reads: reads + 1, soon });
             }
         }
 

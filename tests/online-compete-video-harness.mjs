@@ -28,6 +28,7 @@ import {
     saveStripHidden,
     secondScreenOffered,
     STRIP_LAYER,
+    STRIP_MAX,
     stripPlan,
     studioHoldsPhone,
     studioReducer,
@@ -243,6 +244,9 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             list: [],
             setSubscribers(allow) {
                 this.calls.push(['setSubscribers', allow]);
+            },
+            lookAgain() {
+                this.calls.push(['lookAgain']);
             },
             onParticipants(fn) {
                 listeners.participants.push(fn);
@@ -945,9 +949,17 @@ const scenarios = {
         const zoe = participantCamera(OTHER, 'Zoe');
         session.setList([zoe, moderator()]);
         assert.equal(zoe.camera.isDesired, false, 'not while the strip is hidden');
+        // Whom the page would show is looked up at once, everybody else later (live_session.js)
+        const { showsCameras } = session.options;
+        const looked = () => session.calls.filter(([name]) => name === 'lookAgain').length;
+        assert.deepEqual([showsCameras(), looked()], [false, 0]);
 
         video.apply({ ...HALL_CAMERA, camera, subscribers: 'all', strip: true });
         await settle();
+        assert.deepEqual([showsCameras(), looked()], [true, 1]);
+        session.setList(Array.from({ length: STRIP_MAX }, (_, i) => participantCamera(`many-${i}`, `No ${i}`)));
+        assert.equal(showsCameras(), false, 'the strip is full');
+        session.setList([zoe, moderator()]);
         assert.equal(zoe.camera.isDesired, true);
         assert.deepEqual(zoe.camera.dimensions, STRIP_LAYER);
         assert.equal(containers.strip.children.length, 1);

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * What every request of the participant API shares (contract §6, implementation-plan.md WP 1.5): no session cookie is
@@ -130,6 +131,46 @@ final class CompeteApiGuardsTest extends WebTestCase
         // Another link is not held up
         $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'state'));
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * Who is who (the live video's names) is read by every page when people arrive - a heartbeat must never pay for it
+     */
+    public function testThePeopleReadsAndTheHeartbeatsNeverUseUpEachOthersLimit(): void
+    {
+        $token = $this->freshLink();
+        $ip = '198.51.100.' . random_int(1, 254);
+        $container = $this->browser->getContainer();
+        $used = [];
+        $useUp = static function (string $name, string $key) use ($container, &$used): void {
+            $factory = $container->get('online_rate_limiter.' . $name);
+            self::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
+            $limiter = $factory->create($key);
+            $used[] = $limiter;
+            $limiter->consume($limiter->consume(0)->getRemainingTokens());
+        };
+        $people = fn () => $this->browser->request('GET', self::api($token, 'people'), server: ['REMOTE_ADDR' => $ip]);
+
+        try {
+            foreach (['online_people' => $token, 'online_people_ip' => $ip] as $name => $key) {
+                $useUp($name, $key);
+                $people();
+                self::assertRefused($this->browser, 429, 'rate_limited');
+                self::assertGreaterThanOrEqual(1, (int) $this->browser->getResponse()->headers->get('Retry-After'));
+                $this->browser->request('GET', self::api($token, 'state'), server: ['REMOTE_ADDR' => $ip]);
+                self::assertResponseIsSuccessful();
+                array_pop($used)->reset();
+            }
+
+            $useUp('online_participant', $token);
+            $useUp('online_participant_ip', $ip);
+            $people();
+            self::assertResponseIsSuccessful();
+        } finally {
+            foreach ($used as $limiter) {
+                $limiter->reset();
+            }
+        }
     }
 
     /**

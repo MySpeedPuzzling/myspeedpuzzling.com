@@ -35,6 +35,7 @@ import {
     retryDelayMs,
     STABLE_MS,
     STRIP_LAYER,
+    STRIP_MAX,
 } from './compete_video.js';
 
 export const MICROPHONE_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
@@ -434,6 +435,7 @@ export class ParticipantVideo {
             dirty: false,
             publishFailedAt: null,
             subscribers: null,
+            strip: false,
             volume: null,
             people: { moderators: [], cameras: [], speaking: [] },
             tiles: new Map(),
@@ -525,6 +527,7 @@ export class ParticipantVideo {
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
+                showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 roomOptions: this.roomOptions(),
@@ -659,6 +662,15 @@ export class ParticipantVideo {
         if (hall.subscribers !== this.plan.subscribers) {
             hall.subscribers = this.plan.subscribers;
             session.setSubscribers(this.plan.subscribers);
+        }
+
+        // The strip opened: cameras nobody could see until now
+        if (hall.strip !== this.plan.strip) {
+            hall.strip = this.plan.strip;
+
+            if (hall.strip) {
+                session.lookAgain?.();
+            }
         }
 
         const camera = hall.role === 'camera' && this.plan.publish && isLive(this.plan.camera) ? this.plan.camera : null;

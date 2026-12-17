@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * participant's own and never stored by anybody (`private, no-store`).
  *
  * The page reads it when it joins a video room, when somebody it does not know appears there (at most once per 3 s), on
- * the `online.people` signal and once a minute (assets/online/people.js).
+ * the `online.people` signal and once a minute (assets/online/people.js). Limited on its own (admitPeople()).
  */
 final class ApiPeopleController extends AbstractController
 {
@@ -31,7 +31,7 @@ final class ApiPeopleController extends AbstractController
     #[Route(path: '/api/compete/{token}/people', name: 'compete_api_people', methods: ['GET'])]
     public function __invoke(Request $request, string $token): JsonResponse
     {
-        $refusal = $this->api->admit($request, $token);
+        $refusal = $this->api->admitPeople($request, $token);
 
         if ($refusal !== null) {
             return $refusal;

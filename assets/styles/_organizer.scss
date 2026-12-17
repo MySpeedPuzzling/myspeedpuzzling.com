@@ -1142,6 +1142,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+// Cards of a word or two: side by side from sm
+.mng-options--short {
+    @include media-breakpoint-up(sm) {
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    }
+}
+
 .mng-option {
     position: relative;
     display: block;
@@ -1574,6 +1581,8 @@ html:has(.has-bar) {
 
 .mng-dialog {
     width: min(28rem, calc(100vw - 2rem));
+    // In the middle also as the last child of a card, which has no margin below
+    margin: auto !important;
     padding: 1.25rem;
     border: 0;
     border-radius: 1rem;
@@ -2211,7 +2220,8 @@ html:has(.has-bar) {
     }
 }
 
-.mng-card-head + .mng-table-note {
+.mng-card-head + .mng-table-note,
+.mng-card--list > .mng-table-note:first-child {
     border-top: 0;
 }
 
@@ -2872,6 +2882,24 @@ html:has(.has-bar) {
     flex-wrap: wrap;
     gap: .5rem 1rem;
     align-items: flex-end;
+}
+
+// At hand while something is ticked, however long the list is - above the save bar when that stands there too
+.mng-card--list:has(.mng-row-check:checked) > .mng-bulk {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
+    background: $white;
+    box-shadow: 0 -.25rem .75rem rgba($gray-900, .08);
+
+    .has-bar & {
+        bottom: calc(var(--mng-bar-height, 0px) + 1.25rem);
+    }
+}
+
+.mng-bulk .btn {
+    min-height: $input-height;
 }
 
 .mng-bulk-title {

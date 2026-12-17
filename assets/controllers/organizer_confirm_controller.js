@@ -3,7 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * One question before something goes (templates/organizer/_confirm_dialog.html.twig, once per page). A form or the
  * submit button pressed carries `data-mng-confirm` (the question), `-text` (what goes and what stays), `-yes` (the
- * button) and `data-mng-confirm-danger`; the submit waits for the answer. Without JavaScript it submits at once.
+ * button) and `data-mng-confirm-danger`; the submit waits for the answer. Without JavaScript it submits at once - what must
+ * never go at one press is a <details> with its form in it, whose <summary> carries the same attributes and the action
+ * `click->organizer-confirm#instead`: the question instead of the opened form.
  */
 export default class extends Controller {
     static targets = ['dialog', 'title', 'text', 'yes'];
@@ -34,7 +36,18 @@ export default class extends Controller {
 
         event.preventDefault();
         event.stopImmediatePropagation();
-        this.form = event.target;
+        this.open(source, event.target, submitter);
+    }
+
+    instead(event) {
+        const form = event.currentTarget.parentElement.querySelector('form');
+
+        event.preventDefault();
+        this.open(event.currentTarget, form, form.querySelector('[type="submit"]'));
+    }
+
+    open(source, form, submitter) {
+        this.form = form;
         this.submitter = submitter;
         this.source = source;
         this.titleTarget.textContent = source.dataset.mngConfirm;

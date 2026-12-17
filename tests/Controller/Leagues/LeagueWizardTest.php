@@ -637,7 +637,46 @@ final class LeagueWizardTest extends WebTestCase
 
         // Back on the step: the chosen way to score is shown as chosen
         $crawler = $this->browser->request('GET', $scoring);
-        self::assertSame('checked', $crawler->filter('[data-league-wizard-strategy="' . PointsTableScoring::KEY . '"] input')->attr('checked'));
+        self::assertSame(PointsTableScoring::KEY, $crawler->filter('[data-league-wizard-strategy="' . PointsTableScoring::KEY . '"] input[checked]')->attr('value'));
+    }
+
+    /**
+     * "Where does it belong?" of an organiser with many pages: a page of its own first, a few as cards, the rest in a
+     * list - all one question, and two pages of one name are two answers.
+     */
+    public function testManyPagesStayOneQuestionAndTwoOfOneNameAreTwoAnswers(): void
+    {
+        $this->database->executeStatement(<<<SQL
+INSERT INTO competition_series (id, name, slug, added_by_player_id, approved_at, created_at)
+SELECT gen_uuid_v7(), CASE WHEN n <= 2 THEN 'Twin Mill Nights' ELSE 'Mill Nights ' || n END, 'mill-nights-' || n, :player, '2026-01-01', '2026-01-01'
+FROM generate_series(1, 9) n
+SQL, ['player' => self::ORGANISER]);
+        $twins = $this->database->fetchFirstColumn("SELECT 'series:' || id::text FROM competition_series WHERE name = 'Twin Mill Nights' ORDER BY slug");
+        self::assertCount(2, $twins);
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        self::assertResponseIsSuccessful();
+        $homes = $crawler->filter('[data-league-wizard-home] input[name$="[home]"]')->extract(['value']);
+        self::assertSame('new', $homes[0]);
+        self::assertSame($homes, array_unique($homes));
+        self::assertSame([], array_diff($twins, $homes));
+        self::assertLessThanOrEqual(6, $crawler->filter('[data-league-wizard-home] .wz-choices input')->count());
+        self::assertNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
+
+        // Refused for another reason: what was chosen in the list is seen
+        $last = (string) end($homes);
+        self::assertCount(1, $crawler->filter('[data-league-wizard-more-homes] input[value="' . $last . '"]'));
+        $form = $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => '', 'category' => RoundCategory::Duo->value, 'home' => $last]);
+        $this->post('/en/league-wizard', $form);
+        self::assertResponseStatusCodeSame(422);
+        $crawler = $this->browser->getCrawler();
+        self::assertNotNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
+        self::assertSame($last, $crawler->filter('[data-league-wizard-home] input[checked]')->attr('value'));
+
+        $this->post('/en/league-wizard', $this->fill($form, ['name' => 'Twin Mill League', 'home' => $twins[1]]));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($twins[1], $this->database->fetchOne("SELECT 'series:' || series_id::text FROM league WHERE name = 'Twin Mill League'"));
     }
 
     public function testContinueSettingUpFromTheEntry(): void

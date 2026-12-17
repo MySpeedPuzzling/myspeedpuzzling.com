@@ -107,3 +107,26 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
+
+## Wizards
+
+The event wizard and the league wizard are one wizard to the organiser: one frame, `event_wizard/_page.html.twig` (both
+`_layout.html.twig`s extend it), styles `assets/styles/_organizer-wizard.scss` (`wz-`) on top of the parts above.
+
+| Part | Use it for |
+|---|---|
+| `_steps.html.twig` | the steps: a column from 992 px, "Step 2 of 6" with a bar below it; a done step is a link |
+| `wz-q` (`wz-q-head` > `wz-q-title`, `wz-q-help`; `wz-q-body`) | one question group per card; `wz-q--wide` = its choices need the whole width |
+| `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
+| `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
+| `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
+| `_when.html.twig` | a round's start: "Sat, 20 Mar 2027, 10:30 New York Time" |
+| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge on a phone (above the apps' tab bar) |
+| `_finish_later.html.twig` | what is kept and the way out |
+| `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit", then "Publish now or later?" with one line per button |
+
+- `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
+  with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
+- Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.
+- Fields stand in the order of the guides the organisers get by e-mail: league, "Where and when": sides, places, country,
+  first week, weeks, weeks without puzzling, awards night and its date, time limit, groups. Never move or rename one.

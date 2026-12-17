@@ -509,7 +509,7 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertCount(7, $crawler->filter('[data-event-wizard-review-round]'));
         self::assertStringContainsString('revealed 4 min after you start the stopwatch', $crawler->filter('[data-event-wizard-review-rounds]')->text());
         self::assertCount(5, $crawler->filter('[data-event-wizard-review-puzzle-later]'));
-        self::assertCount(2, $crawler->filter('[data-event-wizard-review-toolkit] .ci-arrow-right'));
+        self::assertCount(2, $crawler->filter('[data-event-wizard-review-advance]'));
 
         $this->browser->submit($crawler->filter('[data-event-wizard-publish]')->form(), ['action' => 'publish']);
         self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);

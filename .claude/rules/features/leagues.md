@@ -226,6 +226,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   zone of another country (the country's one zone, else empty). The overview says "not public yet" once per event
   with its count of nights (grouped in `league_manage/manage.html.twig`; the reader still emits one per night).
 
+- Look (2026-12-17): the event wizard's frame and parts (`docs/features/organizer-pages.md` "Wizards"); the order and the
+  words of the places step's fields are in a guide organisers have - never move or rename one.
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.

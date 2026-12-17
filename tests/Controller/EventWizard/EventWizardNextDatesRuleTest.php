@@ -50,8 +50,8 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
         self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS_NAME . ' {date}', $crawler->filter('input[name="namePattern"]')->attr('value'));
-        self::assertSame('get', strtolower((string) $crawler->filter('form.ev-add-editions-rule')->attr('method')));
-        self::assertCount(0, $crawler->filter('.ev-add-editions-preview'));
+        self::assertSame('get', strtolower((string) $crawler->filter('form[data-event-wizard-dates-form]')->attr('method')));
+        self::assertCount(0, $crawler->filter('#event-wizard-dates-preview'));
     }
 
     public function testARulePreviewsItsDatesWithTheirNames(): void
@@ -78,7 +78,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
             $this->checkedDays($crawler),
         );
         self::assertSame('Lantern Night 26 October 2027', $crawler->filter('input[name="names[2027-10-26]"]')->attr('value'));
-        self::assertStringContainsString('2027', $crawler->filter('[data-date="2027-10-26"] .ev-add-editions-day')->text());
+        self::assertStringContainsString('2027', $crawler->filter('[data-date="2027-10-26"]')->text());
     }
 
     public function testCreatingTheCheckedDates(): void
@@ -135,7 +135,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         self::assertSame([$freeDay->format('Y-m-d')], $this->checkedDays($crawler));
         $taken = $crawler->filter('[data-date="' . $takenDay->format('Y-m-d') . '"]');
         self::assertStringContainsString('is-taken', (string) $taken->attr('class'));
-        self::assertSame('already has an edition', $taken->filter('.ev-add-editions-taken')->text());
+        self::assertSame('already has an edition', $taken->filter('[data-dates-taken]')->text());
     }
 
     public function testNothingCheckedIsRefusedAndKeepsThePreview(): void
@@ -147,7 +147,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         $this->post($browser, $crawler, []);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.ev-add-editions-preview .alert-danger', 'Check at least one date.');
+        self::assertSelectorTextContains('#event-wizard-dates-preview [role="alert"]', 'Check at least one date.');
         self::assertSelectorExists('[data-date="2028-03-05"] input:not([checked])');
         self::assertSame([], $this->editionsNamed('Lantern 5 March 2028'));
     }
@@ -182,8 +182,8 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
 
         // A fresh preview of the same days (new ids): the days hold editions now - still nothing twice
         $crawler = $browser->request('GET', self::URL . '?' . http_build_query(['how' => 'pick', 'dates' => '05.03.2028', 'namePattern' => 'Again {date}', ...self::NO_ROUNDS]));
-        $browser->request('POST', (string) $crawler->filter('.ev-add-editions-preview form')->attr('action'), [
-            '_token' => (string) $crawler->filter('.ev-add-editions-preview input[name="_token"]')->attr('value'),
+        $browser->request('POST', (string) $crawler->filter('#event-wizard-dates-preview form')->attr('action'), [
+            '_token' => (string) $crawler->filter('#event-wizard-dates-preview input[name="_token"]')->attr('value'),
             'selected' => ['2028-03-05'],
             'ids' => ['2028-03-05' => (string) Uuid::uuid7()],
         ]);
@@ -218,7 +218,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         // A hand-made URL without `how` repeats
         $browser->request('GET', self::URL . '?' . http_build_query(['rule' => 'weekly', 'weekday' => '1', 'starting' => '01.01.2028', 'count' => '2', 'namePattern' => 'X {date}', ...self::NO_ROUNDS]));
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount(2, '.ev-add-editions-preview input[name="selected[]"]');
+        self::assertSelectorCount(2, '#event-wizard-dates-preview input[name="selected[]"]');
     }
 
     public function testTheDefaultNameFitsALongSeriesName(): void
@@ -263,8 +263,8 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL . '?' . http_build_query($query));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(0, $crawler->filter('.ev-add-editions-preview'));
-        self::assertStringContainsString($error, $crawler->filter('form.ev-add-editions-rule')->text());
+        self::assertCount(0, $crawler->filter('#event-wizard-dates-preview'));
+        self::assertStringContainsString($error, $crawler->filter('form[data-event-wizard-dates-form]')->text());
     }
 
     public function testTwentyFivePickedDaysAreTooMany(): void
@@ -278,8 +278,8 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         }
 
         $crawler = $browser->request('GET', self::URL . '?' . http_build_query(['how' => 'pick', 'dates' => implode(', ', $days), 'namePattern' => 'X {date}', ...self::NO_ROUNDS]));
-        self::assertCount(0, $crawler->filter('.ev-add-editions-preview'));
-        self::assertStringContainsString('At most 24 dates at once.', $crawler->filter('form.ev-add-editions-rule')->text());
+        self::assertCount(0, $crawler->filter('#event-wizard-dates-preview'));
+        self::assertStringContainsString('At most 24 dates at once.', $crawler->filter('form[data-event-wizard-dates-form]')->text());
     }
 
     /**
@@ -287,7 +287,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
      */
     private function post(KernelBrowser $browser, Crawler $crawler, array $days): void
     {
-        $form = $crawler->filter('.ev-add-editions-preview form');
+        $form = $crawler->filter('#event-wizard-dates-preview form');
         self::assertCount(1, $form);
 
         $ids = [];
@@ -307,7 +307,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
      */
     private function checkedDays(Crawler $crawler): array
     {
-        return $crawler->filter('.ev-add-editions-preview input[name="selected[]"][checked]')->each(
+        return $crawler->filter('#event-wizard-dates-preview input[name="selected[]"][checked]')->each(
             static fn (Crawler $input): string => (string) $input->attr('value'),
         );
     }

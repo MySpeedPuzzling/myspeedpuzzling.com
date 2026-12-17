@@ -83,23 +83,283 @@ export function emptyProgress() {
 }
 
 /**
- * The tap the page stands on: the latest one neither undone nor continued from - null when there is none.
+ * The tap the page stands on: the latest one neither undone nor continued from - null when there is none. This
+ * device's own taps only (finishOf() for one device); the page with a state merges the other devices' (pageFinish()).
  *
  * @param {Progress} progress
  * @returns {Finish|null}
  */
 export function currentFinish(progress) {
-    const finishes = Array.isArray(progress?.finishes) ? progress.finishes : [];
+    const finishes = Array.isArray(progress?.finishes) ? progress.finishes.filter((finish) => finish && typeof finish.eventId === 'string') : [];
+    const { finish } = finishOf(finishes.map((own) => ({ ...own, deviceId: 'this', arrivalMs: null })));
 
-    for (let index = finishes.length - 1; index >= 0; index--) {
-        const finish = finishes[index];
+    return finish === null ? null : finishes.find((own) => own.eventId === finish.eventId) ?? null;
+}
 
-        if (finish && !finish.undone && !finish.continued) {
-            return finish;
+/**
+ * The taps the page judges by (venue.md §4): the state's taps of the run (`entry.runTaps` - every device of the entry,
+ * in the order the server got them), then this device's own taps the server does not have yet (they come last); an
+ * undo or "Keep puzzling" known on either side counts - this device's own taps carry theirs, a take-back of another
+ * device's tap made here is kept in `progress.takenBack` until the state knows it. Null without `runTaps` (an older
+ * server): the page then judges by its own taps alone.
+ *
+ * @param {object|null} state
+ * @param {Progress} progress
+ * @param {string} deviceId
+ * @returns {FinishTap[]|null}
+ */
+export function mergeFinishTaps(state, progress, deviceId) {
+    const runTaps = state?.entry?.runTaps;
+
+    if (!Array.isArray(runTaps)) {
+        return null;
+    }
+
+    const key = (id) => String(id).toLowerCase();
+    const byId = new Map();
+
+    for (const tap of runTaps) {
+        if (tap && typeof tap.eventId === 'string' && Number.isFinite(tap.momentMs)) {
+            byId.set(key(tap.eventId), {
+                eventId: tap.eventId,
+                deviceId: String(tap.deviceId ?? ''),
+                momentMs: tap.momentMs,
+                arrivalMs: Number.isFinite(tap.receivedAtMs) ? tap.receivedAtMs : null,
+                undone: tap.undone === true,
+                continued: tap.continued === true,
+            });
         }
     }
 
-    return null;
+    for (const own of Array.isArray(progress?.finishes) ? progress.finishes : []) {
+        if (!own || typeof own.eventId !== 'string' || !Number.isFinite(own.momentMs)) {
+            continue;
+        }
+
+        const known = byId.get(key(own.eventId));
+
+        if (known) {
+            known.undone = known.undone || own.undone === true;
+            known.continued = known.continued || own.continued === true;
+        } else {
+            byId.set(key(own.eventId), {
+                eventId: own.eventId,
+                deviceId,
+                momentMs: own.momentMs,
+                arrivalMs: null,
+                undone: own.undone === true,
+                continued: own.continued === true,
+            });
+        }
+    }
+
+    for (const [id, how] of Object.entries(progress?.takenBack ?? {})) {
+        const tap = byId.get(key(id));
+
+        if (tap && how === 'undone') {
+            tap.undone = true;
+        } else if (tap && how === 'continued') {
+            tap.continued = true;
+        }
+    }
+
+    return [...byId.values()];
+}
+
+/**
+ * The finish this page stands on - of any device of the entry (finishOf() over mergeFinishTaps(), Keep puzzling taking
+ * a finish back, a confirmed result's moment frozen): `{eventId, deviceId, momentMs, lastMomentMs, own}` (`own`: this
+ * device's tap), null when there is none. Without the state's taps: this device's own (currentFinish()).
+ */
+export function pageFinish(state, progress, deviceId) {
+    const taps = mergeFinishTaps(state, progress, deviceId);
+
+    if (taps === null) {
+        const own = currentFinish(progress);
+
+        return own === null ? null : { eventId: own.eventId, deviceId, momentMs: own.momentMs, lastMomentMs: own.momentMs, own: true };
+    }
+
+    const entry = state?.entry ?? {};
+    const confirmedMomentMs = entry.review === 'confirmed' && Number.isFinite(entry.confirmedMomentMs) ? entry.confirmedMomentMs : null;
+    const { finish } = finishOf(taps, { keepPuzzlingTakesBack: true, confirmedMomentMs });
+
+    if (finish === null) {
+        return null;
+    }
+
+    const ownIds = new Set((progress?.finishes ?? []).map((own) => String(own?.eventId).toLowerCase()));
+
+    return {
+        eventId: finish.eventId,
+        deviceId: finish.deviceId,
+        momentMs: finish.momentMs,
+        lastMomentMs: finish.lastMomentMs,
+        own: finish.deviceId === deviceId || ownIds.has(finish.eventId.toLowerCase()),
+    };
+}
+
+/**
+ * @typedef {object} FinishTap   one Finished tap as the finish rule reads it - of any device of the entry
+ * @property {string} eventId
+ * @property {string} deviceId
+ * @property {number} momentMs        on the synced clock
+ * @property {number|null} arrivalMs  when the server got it - null: not there yet (this device's outbox)
+ * @property {boolean} undone
+ * @property {boolean} continued
+ */
+
+/**
+ * Which tap is the finish (docs/features/online-competitions/venue.md §4) - the twin of the server's
+ * src/Value/OnlineFinishRule.php, pinned against the same cases (tests/fixtures/online-finish-cases.json):
+ * taps of different devices within UNDO_WINDOW_MS of a finish's first tap are one finish, at its earliest moment; an
+ * undo (and "Keep puzzling" with `keepPuzzlingTakesBack`, the page's way) of any of its taps takes back all of them;
+ * without it a continued finish stays and gives way to any later one; which finish stands goes by arrival - a later one
+ * replaces it only when a device has taps in both and it is later (one device alone: its last tap not taken back), so a
+ * finish of another device never replaces one that stands and an earlier one that arrives late is only listed
+ * (`earlierElsewhere`); a result confirmed from one of a finish's taps freezes that finish at that moment.
+ *
+ * @param {FinishTap[]} taps
+ * @param {{keepPuzzlingTakesBack?: boolean, confirmedMomentMs?: number|null, fromMs?: number|null, toMs?: number|null}} [options]
+ * @returns {{finish: {eventId: string, deviceId: string, momentMs: number, lastMomentMs: number, tapIds: string[], continued: boolean}|null, earlierElsewhere: string[], continuedMomentsMs: number[], countingFinishes: number}}
+ */
+export function finishOf(taps, { keepPuzzlingTakesBack = true, confirmedMomentMs = null, fromMs = null, toMs = null } = {}) {
+    const compare = (a, b) => {
+        for (let index = 0; index < a.length; index++) {
+            if (a[index] < b[index]) {
+                return -1;
+            }
+
+            if (a[index] > b[index]) {
+                return 1;
+            }
+        }
+
+        return 0;
+    };
+    const sorted = (Array.isArray(taps) ? taps : [])
+        .filter((tap) => tap && typeof tap.eventId === 'string' && Number.isFinite(tap.momentMs)
+            && (!Number.isFinite(fromMs) || tap.momentMs >= fromMs) && (!Number.isFinite(toMs) || tap.momentMs <= toMs))
+        .map((tap) => ({
+            eventId: tap.eventId,
+            deviceId: String(tap.deviceId ?? ''),
+            momentMs: tap.momentMs,
+            arrivalMs: Number.isFinite(tap.arrivalMs) ? tap.arrivalMs : null,
+            undone: tap.undone === true,
+            continued: tap.continued === true,
+        }))
+        .sort((a, b) => compare([a.momentMs, a.eventId], [b.momentMs, b.eventId]));
+
+    const groups = [];
+
+    for (const tap of sorted) {
+        const last = groups[groups.length - 1];
+
+        if (last && tap.momentMs - last[0].momentMs <= UNDO_WINDOW_MS && !last.some((member) => member.deviceId === tap.deviceId)) {
+            last.push(tap);
+        } else {
+            groups.push([tap]);
+        }
+    }
+
+    let countingFinishes = 0;
+    const continuedMomentsMs = [];
+    const live = [];
+
+    for (const group of groups) {
+        const continued = group.some((tap) => tap.continued);
+
+        if (group.some((tap) => !tap.undone)) {
+            countingFinishes += 1;
+        }
+
+        if (group.some((tap) => tap.undone)) {
+            continue;
+        }
+
+        if (continued) {
+            continuedMomentsMs.push(...group.map((tap) => tap.momentMs));
+
+            if (keepPuzzlingTakesBack) {
+                continue;
+            }
+        }
+
+        const arrivals = group.map((tap) => tap.arrivalMs).filter((arrival) => arrival !== null);
+        live.push({ taps: group, continued, arrival: arrivals.length > 0 ? Math.min(...arrivals) : null });
+    }
+
+    live.sort((a, b) => compare(
+        [a.arrival ?? Infinity, a.taps[0].momentMs, a.taps[0].eventId],
+        [b.arrival ?? Infinity, b.taps[0].momentMs, b.taps[0].eventId],
+    ));
+
+    const shareDevice = (a, b) => a.some((tap) => b.some((other) => other.deviceId === tap.deviceId));
+    let standing = null;
+    let others = [];
+
+    for (const group of live) {
+        if (standing === null) {
+            standing = group;
+            continue;
+        }
+
+        const later = group.taps[0].momentMs > standing.taps[0].momentMs;
+
+        if (later && (shareDevice(group.taps, standing.taps) || standing.continued)) {
+            standing = group;
+        } else {
+            others.push(group);
+        }
+    }
+
+    let frozenTap = null;
+
+    if (Number.isFinite(confirmedMomentMs)) {
+        for (const group of live) {
+            const tap = group.continued ? undefined : group.taps.find((member) => member.momentMs === confirmedMomentMs);
+
+            if (tap !== undefined) {
+                frozenTap = tap;
+
+                if (standing !== group) {
+                    others = [...others, ...(standing === null ? [] : [standing])].filter((other) => other !== group);
+                    standing = group;
+                }
+
+                break;
+            }
+        }
+    }
+
+    if (standing === null) {
+        return { finish: null, earlierElsewhere: [], continuedMomentsMs, countingFinishes };
+    }
+
+    const first = frozenTap ?? standing.taps[0];
+    const earlier = others
+        .filter((other) => other.taps[0].momentMs < first.momentMs && !shareDevice(other.taps, standing.taps))
+        .map((other) => other.taps[0]);
+
+    if (frozenTap !== null) {
+        earlier.push(...standing.taps.filter((tap) => tap.momentMs < frozenTap.momentMs && tap.deviceId !== frozenTap.deviceId));
+    }
+
+    earlier.sort((a, b) => compare([a.momentMs, a.eventId], [b.momentMs, b.eventId]));
+
+    return {
+        finish: {
+            eventId: first.eventId,
+            deviceId: first.deviceId,
+            momentMs: first.momentMs,
+            lastMomentMs: Math.max(...standing.taps.map((tap) => tap.momentMs)),
+            tapIds: standing.taps.map((tap) => tap.eventId),
+            continued: standing.continued,
+        },
+        earlierElsewhere: earlier.map((tap) => tap.eventId),
+        continuedMomentsMs,
+        countingFinishes,
+    };
 }
 
 /**

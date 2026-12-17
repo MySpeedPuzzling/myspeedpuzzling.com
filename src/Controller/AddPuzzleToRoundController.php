@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\AutomaticRevealChangedMeanwhile;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Ramsey\Uuid\Uuid;
@@ -53,7 +53,7 @@ final class AddPuzzleToRoundController extends AbstractController
         private readonly SecretPuzzleAccess $secretPuzzleAccess,
         private readonly FormPhotoStash $formPhotoStash,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly GetCompetitionRounds $getCompetitionRounds,
     ) {
@@ -105,7 +105,7 @@ final class AddPuzzleToRoundController extends AbstractController
             && $shownAutomaticRevealAt?->getTimestamp() !== $round->automaticRevealAt()->getTimestamp()
         ) {
             $form->get('hideUntilRoundStarts')->addError(new FormError($this->translator->trans('competition.reveal.flash.automatic_changed', [
-                '%time%' => $this->zonedDateTimeFormatter->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
             ])));
         }
 
@@ -140,7 +140,7 @@ final class AddPuzzleToRoundController extends AbstractController
                 // sends along), everything typed and the photo kept
                 $round = $this->competitionRoundRepository->get($roundId);
                 $form->get('hideUntilRoundStarts')->addError(new FormError($this->translator->trans('competition.reveal.flash.automatic_changed', [
-                    '%time%' => $this->zonedDateTimeFormatter->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
+                    '%time%' => $this->organizerMoment->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
                 ])));
 
                 return $this->page($form, $competition, $round, $restoredPhotos, $playerId);

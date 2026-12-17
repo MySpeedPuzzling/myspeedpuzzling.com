@@ -7,15 +7,15 @@
 {%- if status.kind == 'not_secret' -%}
 {{ 'competition.reveal.status.not_secret'|trans }}
 {%- elseif status.kind == 'revealed' -%}
-{{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.status_revealed' : 'competition_toolkit.reveal_stopwatch.status.revealed') : 'competition.reveal.status.revealed')|trans({'%time%': zoned_datetime(status.until, timezone, timezone_assumed)}) }}
+{{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.status_revealed' : 'competition_toolkit.reveal_stopwatch.status.revealed') : 'competition.reveal.status.revealed')|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed)}) }}
 {%- else -%}
 {%- set image_prefix = status.kind == 'image_hidden' ? 'image_' : '' -%}
 {%- if status.elsewhereUntil is not null and status.until is not null -%}
-{{ ('competition.reveal.status.' ~ image_prefix ~ 'hidden_split')|trans({'%time%': zoned_datetime(status.until, timezone, timezone_assumed), '%elsewhere%': zoned_datetime(status.elsewhereUntil, timezone, timezone_assumed)}) }}
+{{ ('competition.reveal.status.' ~ image_prefix ~ 'hidden_split')|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed), '%elsewhere%': organizer_moment(status.elsewhereUntil, timezone, timezone_assumed)}) }}
 {%- elseif status.elsewhereUntil is not null -%}
-{{ ('competition.reveal.status.manual_' ~ image_prefix ~ 'hidden_split')|trans({'%elsewhere%': zoned_datetime(status.elsewhereUntil, timezone, timezone_assumed)}) }}
+{{ ('competition.reveal.status.manual_' ~ image_prefix ~ 'hidden_split')|trans({'%elsewhere%': organizer_moment(status.elsewhereUntil, timezone, timezone_assumed)}) }}
 {%- elseif status.until is not null -%}
-{{ ('competition.reveal.status.' ~ image_prefix ~ 'hidden_' ~ status_scope)|trans({'%time%': zoned_datetime(status.until, timezone, timezone_assumed)}) }}
+{{ ('competition.reveal.status.' ~ image_prefix ~ 'hidden_' ~ status_scope)|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed)}) }}
 {%- elseif status.waitsForThisRound -%}
 {{ ((puzzle.revealMode.value == 'stopwatch' ? 'competition_toolkit.reveal_stopwatch.status.' : 'competition.reveal.status.manual_') ~ image_prefix ~ 'hidden_' ~ status_scope)|trans }}
 {%- elseif status.heldByAnotherRound -%}

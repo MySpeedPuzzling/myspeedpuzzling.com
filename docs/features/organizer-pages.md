@@ -131,6 +131,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   the focus. What must never go at one press without JavaScript (deleting a league) is a `<details>` with its form in it: its
   `<summary>` carries the attributes and `click->organizer-confirm#instead` - the question instead of the opened form.
   Events, editions, series and organizations: `organizer/_delete.html.twig`.
+- A moment in a sentence (a puzzle's reveal) is `organizer_moment(moment, timezone, assumed)`: day, 24-hour time and zone as the
+  round's head writes them. `zoned_datetime()` is for players' pages and e-mails.
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.

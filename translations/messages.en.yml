@@ -5755,7 +5755,7 @@ competition:
             invalid: "That did not work – please choose the options again."
             removed_stays_hidden: "Puzzle removed from the round. “%puzzle%” stays hidden on MySpeedPuzzling until %time%."
             removed_stays_hidden_manual: "Puzzle removed from the round. “%puzzle%” stays hidden on MySpeedPuzzling – to publish it, add it to a round again and use “Reveal now”, or write to us through the Feedback page."
-            round_updated_reveal_moved: "Round updated. Its secret puzzles with automatic reveal will now be revealed at %time%."
+            round_updated_reveal_moved: "Round updated. Its secret puzzles with automatic reveal will now be revealed on %time%."
             round_updated_own_reveals_kept: "Some secret puzzles of this round have their own reveal time or are revealed manually – they did not move. Check them on the round's puzzles page."
             invalid_time: "This time is skipped or repeated when the clocks change in this time zone – please pick another."
             time_passed: "That time has already passed – use “Reveal now” to reveal the puzzle right away."

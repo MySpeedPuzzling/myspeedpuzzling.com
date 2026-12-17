@@ -14,7 +14,7 @@
     {% set short = ('event_manage.puzzles.' ~ (status.kind == 'revealed' ? 'revealed' : 'not_secret'))|trans %}
 {% elseif status.elsewhereUntil is null and not status.heldLonger %}
     {% if status.until is not null %}
-        {% set short = puzzle.revealMode.value == 'automatic' ? secret_key|trans : (secret_key ~ '_until')|trans({'%time%': zoned_datetime(status.until, timezone, timezone_assumed)}) %}
+        {% set short = puzzle.revealMode.value == 'automatic' ? secret_key|trans : (secret_key ~ '_until')|trans({'%time%': organizer_moment(status.until, timezone, timezone_assumed)}) %}
     {% elseif status.waitsForThisRound %}
         {% set short = (secret_key ~ (puzzle.revealMode.value == 'stopwatch' ? '_stopwatch' : '_manual'))|trans %}
     {% endif %}
@@ -49,7 +49,7 @@
                 <p class="mng-row-sub mb-0">
                     {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}
                     {% if puzzle.revealsAt is not null and puzzle.revealsAt < round.startsAt %}
-                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': zoned_datetime(round.startsAt, timezone, timezone_assumed)}) }}</span>
+                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': organizer_moment(round.startsAt, timezone, timezone_assumed)}) }}</span>
                     {% endif %}
                 </p>
             {% endif %}
@@ -80,7 +80,7 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('keep_round_puzzle_hidden_' ~ puzzle.roundPuzzleId) }}">
                     <button type="submit" class="btn btn-outline-secondary">
                         <i class="bi bi-eye-slash me-1"></i>{{ puzzle.revealsAt is not null
-                            ? 'competition.reveal.keep_everywhere'|trans({'%time%': zoned_datetime(puzzle.revealsAt, timezone, timezone_assumed)})
+                            ? 'competition.reveal.keep_everywhere'|trans({'%time%': organizer_moment(puzzle.revealsAt, timezone, timezone_assumed)})
                             : 'competition.reveal.keep_everywhere_manual'|trans }}
                     </button>
                 </form>
@@ -134,7 +134,7 @@
                         <div class="mng-options">
                             {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'automatic', checked: current_mode == 'automatic', attr: 'id="reveal-automatic-' ~ puzzle.roundPuzzleId ~ '"' ~ (automatic_over ? ' disabled'), text: null, title: automatic_over
                                 ? 'competition.reveal.form.automatic_over'|trans
-                                : 'competition.reveal.form.automatic'|trans({'%after_start%': after_start, '%time%': zoned_datetime(round.automaticRevealAt, timezone, timezone_assumed)})} %}
+                                : 'competition.reveal.form.automatic'|trans({'%after_start%': after_start, '%time%': organizer_moment(round.automaticRevealAt, timezone, timezone_assumed)})} %}
                                 {% block more %}
                                     {# The minutes belong to the round, not to this puzzle #}
                                     {% if not automatic_over %}

@@ -95,7 +95,7 @@ final class ManageRoundPuzzleRevealTest extends WebTestCase
         self::assertSame('2030-10-26T13:15:00+00:00', $roundPuzzle->puzzle->hideUntil?->format('c'));
 
         $crawler = $browser->request('GET', $page);
-        self::assertStringContainsString('October 26, 2030 at 8:15', $crawler->filter($card . ' [data-reveal-status]')->text());
+        self::assertStringContainsString('26 Oct 2030, 08:15', $crawler->filter($card . ' [data-reveal-status]')->text());
 
         // A time already over is no reveal time - that is "Reveal now"
         $form = $crawler->filter($card . ' form[action*="round-puzzle-reveal"]')->form([

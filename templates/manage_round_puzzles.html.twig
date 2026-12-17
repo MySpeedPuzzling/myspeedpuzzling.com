@@ -73,7 +73,7 @@
                         {% if same %}{{ 'event_manage.puzzles.all'|trans }} {{ sentences[arranged[0].roundPuzzleId] }}.{% endif %}
                         {% if automatic %}
                             {# The round's automatic reveal: its reveal minutes after the start (RoundPuzzleReveal) - the same for all its puzzles #}
-                            <span data-automatic-reveal>{{ 'competition.reveal.automatic_line'|trans({'%after_start%': after_start, '%time%': zoned_datetime(round.automaticRevealAt, timezone, timezone_assumed)}) }}
+                            <span data-automatic-reveal>{{ 'competition.reveal.automatic_line'|trans({'%after_start%': after_start, '%time%': organizer_moment(round.automaticRevealAt, timezone, timezone_assumed)}) }}
                             <a href="{{ change_delay_url }}" aria-label="{{ 'competition.reveal.change_delay_label'|trans }}" data-change-reveal-delay>{{ 'competition.reveal.change_delay'|trans }}</a></span>
                         {% endif %}
                     </p>

@@ -19,7 +19,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionToolkitVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -44,7 +44,7 @@ final class ChangeRoundPuzzleRevealController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly CompetitionRoundPuzzleRepository $competitionRoundPuzzleRepository,
         private readonly TranslatorInterface $translator,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly OfficialResultsLiveUpdates $officialResultsLiveUpdates,
     ) {
     }
@@ -134,7 +134,7 @@ final class ChangeRoundPuzzleRevealController extends AbstractController
             $round = $this->competitionRoundPuzzleRepository->get($roundPuzzleId)->round;
 
             return $this->refused($request, $roundPuzzleId, $round->id->toString(), 'competition.reveal.flash.automatic_changed', [
-                '%time%' => $this->zonedDateTimeFormatter->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($round->automaticRevealAt(), $round->displayTimezone(), $round->isTimezoneAssumed()),
             ]);
         } catch (NamePublicationNotConfirmed) {
             return $this->refused($request, $roundPuzzleId, $round->id->toString(), 'competition.reveal.flash.name_public_needs_yes');

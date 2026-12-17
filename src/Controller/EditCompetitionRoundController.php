@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Security\CompetitionToolkitVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
-use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -57,7 +57,7 @@ final class EditCompetitionRoundController extends AbstractController
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
-        private readonly ZonedDateTimeFormatter $zonedDateTimeFormatter,
+        private readonly OrganizerMoment $organizerMoment,
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private readonly GetRoundTeamSizes $getRoundTeamSizes,
@@ -376,7 +376,7 @@ final class EditCompetitionRoundController extends AbstractController
 
         if ($automaticRevealsAt !== null) {
             $this->addFlash('success', $this->translator->trans('competition.reveal.flash.round_updated_reveal_moved', [
-                '%time%' => $this->zonedDateTimeFormatter->format($automaticRevealsAt, $timezone, $round->isTimezoneAssumed()),
+                '%time%' => $this->organizerMoment->format($automaticRevealsAt, $timezone, $round->isTimezoneAssumed()),
             ]));
         } else {
             $this->addFlash('success', $this->translator->trans('competition.flash.round_updated'));

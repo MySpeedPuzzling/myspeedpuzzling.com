@@ -164,9 +164,9 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $list = $crawler->filter('[data-confirm-reveal]');
         self::assertStringContainsString('Shortened Secret', $list->text());
         $when = $list->filter('[data-revealed-when]')->text();
-        self::assertStringContainsString('– on Thursday, October 24, 2030 at 10:10', $when);
+        self::assertStringContainsString('– on Thu, 24 Oct 2030, 10:10', $when);
         self::assertStringContainsString('instead of', $when);
-        self::assertStringContainsString('October 24, 2030 at 10:15', $when);
+        self::assertStringContainsString('24 Oct 2030, 10:15', $when);
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
 
         // A yes for another list does not count - and is not shown ticked
@@ -190,7 +190,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         self::assertSame($this->startPlus(5), $after['hideImageUntil']);
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('will now be revealed at Thursday, October 24, 2030 at 10:10', $crawler->text());
+        self::assertStringContainsString('will now be revealed on Thu, 24 Oct 2030, 10:10', $crawler->text());
     }
 
     public function testAStaleTickNeverConfirmsANewList(): void
@@ -210,7 +210,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         self::assertNull($crawler->filter('input[name="' . self::CONFIRM_FIELD . '"]')->attr('checked'));
         self::assertStringContainsString('not the list you confirmed any more', $crawler->filter('[data-confirm-reveal]')->text());
-        self::assertStringContainsString('October 24, 2030 at 10:08', $crawler->filter('[data-revealed-when]')->text());
+        self::assertStringContainsString('24 Oct 2030, 10:08', $crawler->filter('[data-revealed-when]')->text());
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
 
         // Saving the page as it is (the box cleared) still asks
@@ -241,8 +241,8 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $crawler = $browser->submitForm('Save changes', [self::DELAY_FIELD => '5']);
         $this->assertResponseStatusCodeSame(422);
         $when = $crawler->filter('[data-revealed-when]')->text();
-        self::assertStringContainsString('October 24, 2030 at 10:10', $when);
-        self::assertStringContainsString('instead of Thursday, October 24, 2030 at 10:30', $when);
+        self::assertStringContainsString('24 Oct 2030, 10:10', $when);
+        self::assertStringContainsString('instead of Thu, 24 Oct 2030, 10:30', $when);
 
         // Meanwhile another path lengthens the delay to 60 minutes
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditCompetitionRound(
@@ -267,7 +267,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         self::assertNull($crawler->filter('input[name="' . self::CONFIRM_FIELD . '"]')->attr('checked'));
         self::assertStringContainsString('not the list you confirmed any more', $crawler->filter('[data-confirm-reveal]')->text());
         // Now from where it is: 11:05
-        self::assertStringContainsString('instead of Thursday, October 24, 2030 at 11:05', $crawler->filter('[data-revealed-when]')->text());
+        self::assertStringContainsString('instead of Thu, 24 Oct 2030, 11:05', $crawler->filter('[data-revealed-when]')->text());
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
 
         // A yes for the move now shown goes ahead
@@ -300,7 +300,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $confirm = $crawler->filter('[data-confirm-reveal]');
         self::assertStringContainsString('This change reveals secret puzzles earlier than planned (Raced Secret)', $confirm->text());
         self::assertStringNotContainsString('not the list you confirmed', $confirm->text());
-        self::assertStringContainsString('instead of Thursday, October 24, 2030 at 10:30', $confirm->filter('[data-revealed-when]')->text());
+        self::assertStringContainsString('instead of Thu, 24 Oct 2030, 10:30', $confirm->filter('[data-revealed-when]')->text());
         self::assertSame(['delay' => 25] + $before, $this->snapshot($roundId, $roundPuzzleId));
         self::assertSame('Raced', $this->round($roundId)->name);
 
@@ -311,7 +311,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $confirm = $crawler->filter('[data-confirm-reveal]');
         self::assertStringContainsString('not the list you confirmed any more (Raced Secret)', $confirm->text());
-        self::assertStringContainsString('instead of Thursday, October 24, 2030 at 10:45', $confirm->filter('[data-revealed-when]')->text());
+        self::assertStringContainsString('instead of Thu, 24 Oct 2030, 10:45', $confirm->filter('[data-revealed-when]')->text());
         self::assertNull($crawler->filter('input[name="' . self::CONFIRM_FIELD . '"]')->attr('checked'));
         self::assertSame(['delay' => 40] + $before, $this->snapshot($roundId, $roundPuzzleId));
         self::assertSame('Raced', $this->round($roundId)->name);
@@ -328,7 +328,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $crawler = $browser->submitForm('Save changes', ['competition_round_form[startsAt]' => '23.10.2030 10:05']);
         $this->assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Earlier Start Secret', $crawler->filter('[data-confirm-reveal]')->text());
-        self::assertStringContainsString('October 23, 2030 at 10:15', $crawler->filter('[data-revealed-when]')->text());
+        self::assertStringContainsString('23 Oct 2030, 10:15', $crawler->filter('[data-revealed-when]')->text());
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));
 
         $browser->submitForm('Save changes', ['competition_round_form[startsAt]' => '23.10.2030 10:05', self::CONFIRM_FIELD => '1']);
@@ -398,7 +398,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         self::assertSame($this->startPlus(45), $after['hideImageUntil']);
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('will now be revealed at Thursday, October 24, 2030 at 10:50', $crawler->text());
+        self::assertStringContainsString('will now be revealed on Thu, 24 Oct 2030, 10:50', $crawler->text());
     }
 
     /**
@@ -439,13 +439,13 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $crawler = $browser->request('GET', $this->puzzlesUrl($roundId));
         $this->assertResponseIsSuccessful();
         $line = $crawler->filter('[data-automatic-reveal]');
-        self::assertStringContainsString('Automatic reveal: 25 minutes after the round starts – Thursday, October 24, 2030 at 10:30', $line->text());
+        self::assertStringContainsString('Automatic reveal: 25 minutes after the round starts – Thu, 24 Oct 2030, 10:30', $line->text());
         self::assertStringContainsString(
-            'Automatically, 25 minutes after the round starts – Thursday, October 24, 2030 at 10:30',
+            'Automatically, 25 minutes after the round starts – Thu, 24 Oct 2030, 10:30',
             $crawler->filter($card)->text(),
         );
         // The exact reveal time per puzzle stays
-        self::assertStringContainsString('October 24, 2030 at 10:30', $crawler->filter($card . ' [data-reveal-status]')->text());
+        self::assertStringContainsString('24 Oct 2030, 10:30', $crawler->filter($card . ' [data-reveal-status]')->text());
 
         $href = $line->filter('[data-change-reveal-delay]')->attr('href');
         self::assertIsString($href);
@@ -463,7 +463,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
             self::assertSame('Change the round\'s reveal minutes', $link->getAttribute('aria-label'));
         }
 
-        foreach ([1 => '1 minute after the round starts – Thursday, October 24, 2030 at 10:06', 0 => 'when the round starts – Thursday, October 24, 2030 at 10:05'] as $minutes => $expected) {
+        foreach ([1 => '1 minute after the round starts – Thu, 24 Oct 2030, 10:06', 0 => 'when the round starts – Thu, 24 Oct 2030, 10:05'] as $minutes => $expected) {
             $this->setDelayInDatabase($roundId, $minutes);
             $crawler = $browser->request('GET', $this->puzzlesUrl($roundId));
             self::assertStringContainsString('Automatic reveal: ' . $expected, $crawler->filter('[data-automatic-reveal]')->text());
@@ -489,7 +489,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/add-puzzle-to-round/' . $roundId);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString(
-            'On your event page it is revealed automatically on Thursday, October 24, 2030 at 10:30',
+            'On your event page it is revealed automatically on Thu, 24 Oct 2030, 10:30',
             $crawler->text(),
         );
         self::assertStringContainsString('– 25 minutes after the round starts.', $crawler->text());
@@ -667,7 +667,7 @@ final class RoundRevealDelayFormTest extends WebTestCase
         $refused = $browser->submit($stalePage);
         $this->assertResponseStatusCodeSame(422);
         self::assertSame(
-            'The round\'s automatic reveal has changed meanwhile – it is now on Thursday, October 24, 2030 at 10:10 AM (Austria Time). Check it and save again.',
+            'The round\'s automatic reveal has changed meanwhile – it is now on Thu, 24 Oct 2030, 10:10 (Austria Time). Check it and save again.',
             str_replace("\u{202F}", ' ', $refused->filter($card . ' [data-reveal-error]')->text()),
         );
         self::assertSame($before, $this->snapshot($roundId, $roundPuzzleId));

@@ -805,6 +805,8 @@ td.rank {
         max-height: min(28rem, 65vh);
         overflow-y: auto;
         overscroll-behavior: contain;
+        // Focused by "Show new" only (its button goes) - never a frame around the whole list
+        outline: 0;
 
         // A phone's `vh` is the viewport without the browser's toolbars, so 65vh under the header pushed "Show all"
         // below iOS Safari's bottom bar: the list gets what the visible screen (dvh) leaves after the header, the
@@ -823,6 +825,12 @@ td.rank {
         tr:last-child td {
             border-bottom: 0;
         }
+    }
+
+    // "Show new" fits the title line: nothing moves when it appears
+    .notifications-dropdown-fresh {
+        padding: .125rem .75rem;
+        margin-block: -.25rem;
     }
 
     .notifications-dropdown-footer:hover {

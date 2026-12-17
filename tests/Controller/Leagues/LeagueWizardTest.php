@@ -456,6 +456,9 @@ final class LeagueWizardTest extends WebTestCase
             self::assertStringContainsString($error, $page->filter('form[data-league-wizard-places]')->text());
         }
         self::assertSame(1, substr_count($page->filter('form[data-league-wizard-places]')->text(), 'Fill in the place.'));
+        // The two rows of "separate groups" are there again, empty ones are not sent back by the form
+        self::assertSame(['', ''], $page->filter('[data-optional-rows-target="rows"] .wz-division input')->extract(['value']));
+        self::assertSame(['places[divisions][0]', 'places[divisions][1]'], $page->filter('[data-optional-rows-target="rows"] .wz-division input')->extract(['name']));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
     }
 

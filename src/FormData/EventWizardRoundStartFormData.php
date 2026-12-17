@@ -45,7 +45,7 @@ final class EventWizardRoundStartFormData
         $name = trim((string) $this->name);
 
         if ($name === '') {
-            $context->buildViolation('This value should not be blank.')->atPath('name')->addViolation();
+            $context->buildViolation('competition_name_required')->atPath('name')->addViolation();
         } elseif (mb_strlen($name) > 255) {
             $context->buildViolation('This value is too long. It should have {{ limit }} characters or less.')
                 ->setParameter('{{ limit }}', '255')->atPath('name')->addViolation();

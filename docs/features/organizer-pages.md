@@ -137,10 +137,16 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
 | `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
 | `_when.html.twig` | a round's start: "Sat, 20 Mar 2027, 10:30 New York Time" |
-| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge on a phone (above the apps' tab bar) |
-| `_finish_later.html.twig` | what is kept and the way out |
-| `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit", then "Publish now or later?" with one line per button |
+| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
+| `_finish_later.html.twig` | what is kept and the way out; not before there is a draft |
+| `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit" |
+| `_publish.html.twig` | the bar of the last step: what publishing does in one line above Publish and Keep as draft |
+| `done.html.twig` | "All set": who sees it now, then at most two things that are missing (`WizardNextThing`) |
 
+- **No cards inside cards:** choices inside a question card are flat (a border only). Only where the choices are the page
+  itself ("What do you want to add?", the ways to bring teams) does each carry the card's shadow.
+- A required answer is marked "* Required" at its label and refused in our words at the field (`novalidate` on the form),
+  all missing ones at once. A step left out on the way says "later" and leaves a gap in the phone's bar.
 - `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
   with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
 - Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.

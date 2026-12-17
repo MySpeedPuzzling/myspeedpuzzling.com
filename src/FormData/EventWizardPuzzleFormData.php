@@ -106,15 +106,19 @@ final class EventWizardPuzzleFormData
     public function validatePuzzle(ExecutionContextInterface $context): void
     {
         if ($this->hasPuzzle() && $this->hasBrand() === false) {
-            $context->buildViolation('This value should not be blank.')->atPath('brand')->addViolation();
+            $context->buildViolation('event_wizard_puzzle.brand_required')->atPath('brand')->addViolation();
         }
 
         if ($this->hasBrand() && $this->hasPuzzle() === false) {
-            $context->buildViolation('This value should not be blank.')->atPath('puzzle')->addViolation();
+            $context->buildViolation('event_wizard_puzzle.puzzle_required')->atPath('puzzle')->addViolation();
         }
 
         if ($this->hasPuzzle() === false || Uuid::isValid((string) $this->puzzle)) {
             return;
+        }
+
+        if ($this->piecesCount === null) {
+            $context->buildViolation('event_wizard_puzzle.pieces_required')->atPath('piecesCount')->addViolation();
         }
 
         EanList::addInputViolations($context, 'puzzleEans', $this->puzzleEans, null);

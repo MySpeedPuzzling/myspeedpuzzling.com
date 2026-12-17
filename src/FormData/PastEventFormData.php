@@ -17,11 +17,11 @@ final class PastEventFormData
 {
     public const string NEW = 'new';
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'competition_name_required')]
     #[Assert\Length(max: 255)]
     public null|string $name = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'competition_date_required')]
     public null|DateTimeImmutable $date = null;
 
     public bool $isOnline = false;
@@ -49,7 +49,7 @@ final class PastEventFormData
     public function validate(ExecutionContextInterface $context): void
     {
         if ($this->isOnline === false && self::blank($this->location)) {
-            $context->buildViolation('This value should not be blank.')->atPath('location')->addViolation();
+            $context->buildViolation('competition_location_required')->atPath('location')->addViolation();
         }
 
         if ($this->partOf && $this->series === self::NEW && self::blank($this->newSeriesName)) {

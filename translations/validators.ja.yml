@@ -59,3 +59,7 @@ league_wizard:
     first_night_required: "最初の週を選んでください。"
     weeks_required: "週の数を入力してください。"
     minutes_required: "制限時間を分で入力してください。"
+event_wizard_puzzle:
+    brand_required: "ブランドを選ぶか入力してください。"
+    puzzle_required: "パズルを選ぶか、名前を入力してください。"
+    pieces_required: "ピース数を入力してください。"

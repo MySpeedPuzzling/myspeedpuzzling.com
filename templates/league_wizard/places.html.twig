@@ -191,19 +191,28 @@
                             <button type="submit" name="{{ form.vars.full_name }}[{{ constant('SpeedPuzzling\\Web\\Controller\\LeagueWizard\\LeagueWizardPlacesController::REMOVE_GROUPS') }}]" value="1" class="btn btn-outline-secondary mt-2 mb-3" data-league-wizard-remove-groups>{{ 'league_wizard.places.remove_groups'|trans }}</button>
                         {% endif %}
                     </div>
+                    {#- An empty row (a form field is rendered once only) -#}
+                    {% set group_input = form_widget(form.divisions.vars.prototype, {attr: {placeholder: '__example__'}}) %}
                     <div class="mng-field-narrow" data-controller="optional-rows"
-                         data-optional-rows-index-value="{{ form.divisions|length > 0 ? max(form.divisions|keys) + 1 : 0 }}"
+                         data-optional-rows-index-value="{{ form.divisions|length > 0 ? max(form.divisions|keys) + 1 : 2 }}"
                          data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\FormData\\LeagueWizardPlacesFormData::MAX_DIVISIONS') }}">
                         <div data-optional-rows-target="rows">
                             {% for division in form.divisions %}
                                 <div class="wz-division" data-optional-rows-target="row">
                                     {{ form_widget(division, {attr: {placeholder: (loop.index == 1 ? 'league_wizard.places.division_placeholder_1' : 'league_wizard.places.division_placeholder_2')|trans}}) }}
                                 </div>
+                            {% else %}
+                                {#- A refused answer comes back without its empty rows (delete_empty) -#}
+                                {% for index in 0..1 %}
+                                    <div class="wz-division" data-optional-rows-target="row">
+                                        {{ group_input|replace({'__name__': index, '__example__': (index == 0 ? 'league_wizard.places.division_placeholder_1' : 'league_wizard.places.division_placeholder_2')|trans|e('html_attr')})|raw }}
+                                    </div>
+                                {% endfor %}
                             {% endfor %}
                         </div>
                         <template data-optional-rows-target="template">
                             <div class="wz-division" data-optional-rows-target="row">
-                                {{ form_widget(form.divisions.vars.prototype) }}
+                                {{ group_input|replace({'__example__': ''})|raw }}
                                 <button type="button" class="mng-quiet mng-quiet--danger" data-action="optional-rows#remove" aria-label="{{ 'league_wizard.places.remove_division'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </div>
                         </template>

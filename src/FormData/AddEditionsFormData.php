@@ -42,7 +42,7 @@ class AddEditionsFormData
         // Picked days, as the multi-date picker writes them ("05.10.2026; 12.10.2026"); commas, "5.10.2026",
         // "5. 10. 2026" and ISO days are read too
         public null|string $dates = null,
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'competition_name_required')]
         #[Assert\Length(max: self::NAME_PATTERN_MAX_LENGTH)]
         public null|string $namePattern = null,
         #[Assert\Length(max: 120)]

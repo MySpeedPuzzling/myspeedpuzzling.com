@@ -169,7 +169,7 @@ final class EventWizardTest extends WebTestCase
 
         // A page opened before the name was asked here keeps it, whoever competes
         $form = $this->browser->request('GET', $page)->selectButton('Finish later')->form();
-        self::assertSame('Morning Cup', $form['event_wizard_puzzle_form[roundName]']->getValue());
+        self::assertSame('Morning Cup', $form->getValues()['event_wizard_puzzle_form[roundName]'] ?? null);
         $values = $form->getPhpValues();
         self::assertIsArray($values['event_wizard_puzzle_form']);
         unset($values['event_wizard_puzzle_form']['roundName']);
@@ -613,6 +613,21 @@ final class EventWizardTest extends WebTestCase
 
         self::assertSame(1, $this->roundPuzzlesCount($competitionId));
         self::assertSame(90, $this->dbInt('SELECT minutes_limit FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+    }
+
+    public function testANewPuzzleIsAskedForItsPieces(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+
+        // Never a puzzle with 0 pieces in the catalogue - the grid of several rounds asks the same
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/puzzle');
+        $this->submitPuzzle($crawler, ['brand' => 'Cedar Hill Puzzles', 'puzzle' => 'A Quiet Harbour']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-time-form-autocomplete-target="newPuzzle"]', 'Fill in how many pieces it has.');
+        self::assertSame(0, $this->roundPuzzlesCount($competitionId));
     }
 
     public function testPickKOfNWritesThePuzzlesFirstAndRefusesAWrongKAtomically(): void

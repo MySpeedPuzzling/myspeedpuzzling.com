@@ -15920,7 +15920,7 @@ competition_toolkit:
             saved: "Reihenfolge und Bezeichnungen gespeichert."
             label_too_long: "Eine Bezeichnung darf höchstens %max% Zeichen haben – nichts wurde gespeichert."
         refused:
-            to_solve_range: "Die Zahl der Puzzles, die jeder Teilnehmer löst, muss mindestens 1 und höchstens die Zahl der Puzzles der Runde sein (derzeit %puzzles%). Fügen Sie die Puzzles zuerst auf der Puzzleseite der Runde hinzu."
+            to_solve_range: "Die Zahl der Puzzles, die jeder Teilnehmer löst, muss mindestens 1 und höchstens die Zahl der Puzzles der Runde sein (derzeit %puzzles%). Füge die Puzzles zuerst auf der Puzzleseite der Runde hinzu."
             too_few_puzzles: "{0}In dieser Runde wählt jeder Teilnehmer seine Puzzles – ändern Sie das zuerst.|{1}Jeder Teilnehmer dieser Runde löst 1 Puzzle, daher behält die Runde mindestens 1. Ändern Sie zuerst, wie ihre Puzzles gelöst werden.|]1,Inf[Jeder Teilnehmer dieser Runde löst %count% Puzzles, daher behält die Runde mindestens %count%. Senken Sie diese Zahl zuerst in den Einstellungen der Runde."
             online_timing: "Diese Runde nutzt Online-Zeitmessung, die nur mit einem Ergebnis für die Runde funktioniert."
             puzzle_in_results: "Erfasste Ergebnisse dieser Runde nennen dieses Puzzle (Teilnehmer: %entries%). Ändern Sie diese Ergebnisse zuerst im Ergebnisbüro."

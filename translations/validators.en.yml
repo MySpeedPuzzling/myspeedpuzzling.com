@@ -59,3 +59,7 @@ league_wizard:
     first_night_required: "Choose the first week."
     weeks_required: "Fill in how many weeks you puzzle."
     minutes_required: "Fill in the time limit in minutes."
+event_wizard_puzzle:
+    brand_required: "Choose or type the brand."
+    puzzle_required: "Choose the puzzle or type its name."
+    pieces_required: "Fill in how many pieces it has."

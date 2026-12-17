@@ -78,7 +78,7 @@
                     </div>
 
                     <div data-time-form-autocomplete-target="newPuzzle" class="wz-part d-none">
-                        {{ form_row(form.piecesCount) }}
+                        {{ form_row(form.piecesCount, {label_attr: {class: 'required'}}) }}
                         <div class="mb-3">
                             {{ form_label(form.puzzlePhoto) }}
                             {{ include('photo_stash/_photo_drop_area.html.twig', {

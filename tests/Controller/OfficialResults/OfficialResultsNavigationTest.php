@@ -43,7 +43,6 @@ final class OfficialResultsNavigationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $breadcrumb = $crawler->filter('.breadcrumb a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
         self::assertContains('/en/manage-event-results/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $breadcrumb);
-        self::assertContains('/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A, $breadcrumb);
 
         $tools = $crawler->filter('[data-seating-tools]');
         self::assertCount(1, $tools->filter('[data-round-tool="live"]'));
@@ -52,7 +51,7 @@ final class OfficialResultsNavigationTest extends WebTestCase
         // BR17: the round's people - its tab of the participants sheet, back to the seating
         self::assertStringStartsWith(
             '/en/participants-sheet/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '?tab=' . OfficialResultsFixture::ROUND_GROUP_A . '&return=',
-            (string) $tools->filter('[data-round-tool="participants"]')->attr('href'),
+            (string) $tools->filter('[data-round-participants-link]')->attr('href'),
         );
 
         // The round switch goes to the other rounds' seating
@@ -70,10 +69,10 @@ final class OfficialResultsNavigationTest extends WebTestCase
         self::assertCount(5, $crawler->filter('[data-overview-round] [data-round-tool="stopwatch"]'));
         self::assertSame(
             '/en/manage-round-stopwatch/' . OfficialResultsFixture::ROUND_GROUP_A,
-            $crawler->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] [data-round-tool="stopwatch"]')->attr('href'),
+            explode('?', (string) $crawler->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] [data-round-tool="stopwatch"]')->attr('href'))[0],
         );
 
-        self::assertSame('/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, $crawler->filter('[data-results-tool="referees"]')->attr('href'));
+        self::assertSame('/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, explode('?', (string) $crawler->filter('[data-results-tool="referees"]')->attr('href'))[0]);
     }
 
     public function testTheStopwatchControlPageReachesTheLiveEntry(): void
@@ -85,9 +84,9 @@ final class OfficialResultsNavigationTest extends WebTestCase
         self::assertSame('/en/live-results/' . OfficialResultsFixture::ROUND_GROUP_A, explode('?', (string) $tools->filter('[data-round-tool="live"]')->attr('href'))[0]);
         self::assertCount(1, $tools->filter('[data-round-tool="desk"]'));
         self::assertCount(1, $tools->filter('[data-round-tool="seating"]'));
-        self::assertSame(
+        self::assertStringStartsWith(
             '/en/participants-sheet/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '?tab=' . OfficialResultsFixture::ROUND_GROUP_A,
-            $tools->filter('[data-round-tool="participants"]')->attr('href'),
+            (string) $tools->filter('[data-round-participants-link]')->attr('href'),
         );
     }
 

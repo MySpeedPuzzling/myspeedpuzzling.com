@@ -1,0 +1,73 @@
+{#
+    One round on the event's Results page: its day, how far its results are, whether they are public, the one thing to do
+    there now - every other tool in its ⋯ menu. `feeders` (ids of the rounds its entrants come from) makes "Advance the
+    qualified" that one thing while nobody is in it. results_overview_controller.js keeps numbers, clock and phase current:
+    `data-overview-when` lists the phases (empty|open|partly|entered|incomplete|published) a part shows in. Variables: item (EventRound),
+    competition (CompetitionEvent), is_main (the page's solid button), feeders, feeders_qualified (somebody there is marked), back ({return, return_title}), show_zone.
+#}
+{% set round = item.round %}
+{% set results = item.results %}
+{% set own = {roundId: round.id}|merge(back) %}
+{% set state = item.state.value|default('none') %}
+{% set phase = {published: 'published', incomplete: 'incomplete', entered: 'entered', partly: 'partly'}[state] ?? (item.entries == 0 ? 'empty' : 'open') %}
+{% set online_tools = competition.isOnline ? online_round_tools(round.id) : null %}
+{% set enter = online_tools ? path('online_control_room', own) : path('live_results', own) %}
+{% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
+{% set weight = is_main ? 'btn btn-primary' : 'btn btn-outline-primary' %}
+{% set advances = phase == 'empty' and feeders_qualified %}
+{% set named %}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
+<li class="mng-row mng-row--menu" data-overview-round="{{ round.id }}" data-overview-phase="{{ phase }}" data-overview-qualified="{{ results.entriesQualified }}"{% if state == 'published' %} data-overview-closed{% endif %}{% if feeders is not empty %} data-overview-feeders="{{ feeders|join(' ') }}"{% endif %}>
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
+    <div class="mng-row-main">
+        <div class="mng-row-title">
+            <span class="mng-round-name" style="--round-color: {{ round.color }}" data-overview-name>{{ round.name }}</span>
+            {# The stopwatch as read now - a scheduled start turns into running by itself #}
+            <span class="mng-pill mng-pill--info" data-overview-stopwatch="scheduled"{{ results.stopwatchStatus != 'scheduled' ? ' hidden' }}>{{ 'competition.stopwatch.scheduled'|trans }}</span>
+            <span class="mng-pill mng-pill--live" data-overview-stopwatch="running"{{ results.stopwatchStatus != 'running' or phase == 'published' ? ' hidden' }}>{{ 'competition.stopwatch.running'|trans }} <span class="mng-clock" data-overview-clock{% if results.stopwatchStartedAt %} data-started-at="{{ results.stopwatchStartedAt|date('U') }}"{% endif %}></span></span>
+        </div>
+        <ul class="mng-facts mng-facts--small">
+            {% if item.time %}<li>{{ event_time_parts(item.time).time }}{% if show_zone %} ({{ timezone_name(round.timezone, round.timezoneAssumed) }}){% endif %}</li>{% endif %}
+            <li>{% if item.entries > 0 %}<a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a>{% else %}{{ ('competition.round.category.' ~ round.category.value)|trans }}{% endif %}</li>
+            <li data-overview-when="empty"{{ phase == 'empty' ? '' : ' hidden' }}>{{ 'results_desk.overview.nobody'|trans }}</li>
+            {# Published long ago with somebody still without a result: said, not asked for (LeagueNightState::Incomplete) #}
+            {% if state == 'published' and item.withResult < item.entries %}<li>{{ 'league_manage.night.entered'|trans({'%done%': item.withResult, '%total%': item.entries}) }}</li>{% endif %}
+            <li data-overview-field="qualified"{{ results.entriesQualified == 0 ? ' hidden' }}>{{ 'results_desk.counts.qualified'|trans({'%count%': results.entriesQualified}) }}</li>
+            {% if not competition.isOnline %}
+                {# Only while the seating step is recommended (SeatingReadiness) - a past round never nags #}
+                <li class="mng-fact-warn mng-fact-line" data-overview-field="tables"{{ results.showsTablesReadiness and results.entriesWithTableNumber < results.entriesTotal ? '' : ' hidden' }}><a href="{{ path('round_seating', own) }}">{{ 'event_manage.round.tables'|trans({'%assigned%': results.entriesWithTableNumber, '%total%': results.entriesTotal}) }}</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    <div class="mng-row-work{{ item.toCome and phase in ['empty', 'open'] and not advances ? ' mng-row-work--quiet' }}">
+        <div>
+            {% if not item.state %}<span class="mng-pill" data-overview-when="empty">{{ 'event_manage.round.state.none'|trans }}</span>{% endif %}
+            {% set percent = item.entries > 0 ? min(100, (item.withResult / item.entries * 100)|round) : 0 %}
+            {% set in_progress = item.toCome ? 'partly' : 'open partly' %}
+            <span class="mng-progress" data-overview-when="{{ in_progress }}"{{ phase in in_progress|split(' ') ? '' : ' hidden' }}>
+                <span data-overview-field="results">{{ 'league_manage.night.entered'|trans({'%done%': item.withResult, '%total%': item.entries}) }}</span>
+                <span class="mng-progress-bar" aria-hidden="true"><span style="width: {{ percent }}%" data-overview-progress></span></span>
+            </span>
+            <span class="mng-pill mng-pill--warn" data-overview-when="entered" data-overview-published="false"{{ phase != 'entered' ? ' hidden' }}>{{ 'event_manage.round.state.entered'|trans }}</span>
+            <span class="mng-pill mng-pill--warn" data-overview-when="incomplete" data-overview-field="missing" data-overview-published="true"{{ phase != 'incomplete' ? ' hidden' }}>{{ 'league_manage.night.published_missing'|trans({'%count%': max(1, item.entries - item.withResult)}) }}</span>
+            <span class="mng-pill mng-pill--ok" data-overview-when="published" data-overview-published="true"{{ phase != 'published' ? ' hidden' }}><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'results_desk.publication.published'|trans }}</span>
+        </div>
+        <div class="mng-row-actions">
+            {% if item.toCome and phase in ['empty', 'open'] and feeders is empty %}
+                {% if not competition.isOnline and not results.tableNumbersOff and item.entries > 0 %}<a href="{{ path('round_seating', own) }}" class="mng-quiet">{{ 'results_desk.tools.seating'|trans }}{{ named }}</a>{% endif %}
+            {% else %}
+                <a href="{{ enter }}" class="{{ is_main or (item.entries > 0 and state != 'none') ? weight : 'mng-quiet' }}" data-turbo="false" data-overview-main="live" data-overview-when="empty open partly incomplete"{{ phase in ['empty', 'open', 'partly', 'incomplete'] and not advances ? '' : ' hidden' }}>{{ enter_label }}{{ named }}</a>
+                {% if feeders is not empty %}<button type="button" class="{{ weight }}" data-action="results-overview#openAdvance" data-results-overview-to-param="{{ round.id }}" data-overview-main="advance"{{ advances ? '' : ' hidden' }}>{{ 'results_desk.advance.button'|trans }}{{ named }}</button>{% endif %}
+                {# On a phone it is in the ⋯ menu: the row stays as high as it was when the last time comes in #}
+                <a href="{{ enter }}" class="mng-quiet mng-from-md" data-turbo="false" data-overview-when="entered"{{ phase == 'entered' ? '' : ' hidden' }}>{{ enter_label }}{{ named }}</a>
+                <a href="{{ path('results_desk', own) }}" class="{{ weight }}" data-overview-main="desk" data-overview-when="entered"{{ phase == 'entered' ? '' : ' hidden' }}>{{ 'league_manage.night.publish_in_desk'|trans }}{{ named }}</a>
+                {% if item.official.publicUrl %}<a href="{{ item.official.publicUrl }}" class="mng-quiet" target="_blank" rel="noopener" data-overview-public data-overview-when="published"{{ phase == 'published' ? '' : ' hidden' }}>{{ 'results_desk.publication.public_page'|trans }}{{ named }}</a>{% endif %}
+                <a href="{{ path('results_desk', own) }}" class="mng-quiet" data-overview-when="incomplete published"{{ phase in ['incomplete', 'published'] ? '' : ' hidden' }}>{{ 'results_desk.tools.results'|trans }}{{ named }}</a>
+            {% endif %}
+        </div>
+    </div>
+    {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': round.name})} %}
+        {% block items %}
+            {{ include('official_results/_round_tool_links.html.twig', {round_id: round.id, is_online: competition.isOnline, table_numbers_off: results.tableNumbersOff, with_stopwatch: true, competition_id: competition.id, layout: 'menu', return_url: back.return, return_title: back.return_title}, with_context: false) }}
+        {% endblock %}
+    {% endembed %}
+</li>

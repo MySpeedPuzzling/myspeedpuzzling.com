@@ -12,7 +12,7 @@
 
 <div class="mng-row-main">
     <div class="mng-row-title">{{ title }}
-        {% set today = works and fact.today and fact.state.value != 'published' %}
+        {% set today = works and fact.today and fact.state.value not in ['published', 'incomplete'] %}
         {% if division_names is not empty or make_up or not_saved|default(false) or today %}
             <span class="mng-pills">
                 {% if not_saved|default(false) %}<span class="mng-pill mng-pill--draft" data-league-night-not-saved>{{ 'organizer.not_saved_pill'|trans }}</span>{% endif %}

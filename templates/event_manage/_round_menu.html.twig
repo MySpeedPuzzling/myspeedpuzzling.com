@@ -1,6 +1,6 @@
 {#
     Everything that can be done with one round, in its ⋯ menu (a row of the rounds, the head of a round's page). Variables:
-    item (EventRound), competition (CompetitionEvent), back ({return, return_title}).
+    item (EventRound), competition (CompetitionEvent), back ({return, return_title}), current (the page it stands on, left out).
 #}
 {% set round = item.round %}
 {% set results = item.results %}
@@ -11,7 +11,7 @@
         <li><a href="{{ path('manage_round_puzzles', own) }}" class="mng-menu-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'competition.puzzles'|trans }}</a></li>
         {# The round's tab of the participants sheet - its pairs/teams, or its people #}
         <li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}" class="mng-menu-item" data-round-participants-link><i class="bi bi-people" aria-hidden="true"></i>{{ (round.category.value != 'solo' ? 'participants_sheet.links.pairs_and_teams' : 'participants_sheet.title')|trans }}</a></li>
-        {{ include('official_results/_round_tool_links.html.twig', {round_id: round.id, is_online: competition.isOnline, table_numbers_off: results.tableNumbersOff, with_stopwatch: true, layout: 'menu', return_url: back.return, return_title: back.return_title}, with_context: false) }}
+        {{ include('official_results/_round_tool_links.html.twig', {round_id: round.id, is_online: competition.isOnline, table_numbers_off: results.tableNumbersOff, with_stopwatch: true, current: current|default(null), layout: 'menu', return_url: back.return, return_title: back.return_title}, with_context: false) }}
         {% if is_granted('ADMIN_ACCESS') and not competition.isOnline %}
             <li><a href="{{ path('manage_round_tables', own) }}" class="mng-menu-item"><i class="bi bi-grid-3x3" aria-hidden="true"></i>{{ 'competition.tables.tables'|trans }}</a></li>
         {% endif %}

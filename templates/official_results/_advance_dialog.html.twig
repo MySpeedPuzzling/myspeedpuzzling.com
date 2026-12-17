@@ -1,10 +1,12 @@
 {# "Advance the qualified" - trigger button + dialog (controllers/advance_qualified_controller.js), on the results desk
    (source_round_id preselected) and on the results overview. Expects: competition (CompetitionEvent), rounds
    (list of OfficialResultsRound); optional: source_round_id, button_class, with_steps (the desk shows advancement
-   steps - their "Advance" buttons open this dialog prefilled through a window event, competition toolkit A8) #}
+   steps - their "Advance" buttons open this dialog prefilled through a window event, competition toolkit A8), trigger
+   (true; false = no button here: an item of the page's ⋯ menu sends the window event `advance-qualified:open`) #}
 {%- set placeholder = '00000000-0000-0000-0000-000000000000' -%}
-<div class="d-inline-block"
-     data-controller="advance-qualified"{% if with_steps|default(false) %} data-action="advance-qualified:open-step@window->advance-qualified#openStep"{% endif %}{# Twig eats the newline after a tag - the blank line keeps the markup as it was #}
+{%- set window_events = ((trigger ?? true) ? [] : ['advance-qualified:open@window->advance-qualified#open'])|merge(with_steps|default(false) ? ['advance-qualified:open-step@window->advance-qualified#openStep'] : []) -%}
+<div class="{{ (trigger ?? true) ? 'd-inline-block' : 'd-block' }}"
+     data-controller="advance-qualified"{% if window_events is not empty %} data-action="{{ window_events|join(' ') }}"{% endif %}{# Twig eats the newline after a tag - the blank line keeps the markup as it was #}
 
      data-advance-qualified-rounds-value="{{ rounds|json_encode|e('html_attr') }}"
      data-advance-qualified-source-value="{{ source_round_id|default('') }}"
@@ -70,9 +72,11 @@
          country_rule_without: browser_translation('results_desk.advance.country_rule.without_country'),
          unsaved_marks: browser_translation('results_desk.advance.unsaved_marks'),
      }|json_encode|e('html_attr') }}">
+    {% if (trigger ?? true) %}
     <button type="button" class="btn {{ button_class|default('btn-outline-primary') }}" data-action="advance-qualified#open">
         <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}
     </button>
+    {% endif %}
 
     <div class="modal fade" tabindex="-1" aria-labelledby="advance-qualified-title" aria-hidden="true" data-advance-qualified-target="modal">
         <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
@@ -87,7 +91,7 @@
                     <div class="alert alert-warning" role="alert" hidden data-advance-qualified-target="unsaved"></div>
 
                     <div data-advance-qualified-target="choose" data-action="change->advance-qualified#choiceChanged">
-                        <p class="text-body-secondary small">{{ 'results_desk.advance.intro'|trans }}</p>
+                        <p class="mng-card-sub mb-3">{{ 'results_desk.advance.intro'|trans }}</p>
                         <div class="row g-4">
                             <div class="col-md-6">
                                 <h3 class="h6">{{ 'results_desk.advance.from'|trans }}</h3>

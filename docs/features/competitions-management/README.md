@@ -347,7 +347,7 @@ CompetitionTeam
 
 **Management UI**: the round's tab of the participants spreadsheet ([participants-spreadsheet.md](participants-spreadsheet.md);
 the old `/en/manage-round-teams/{roundId}` redirects there) - one row per pair/team with its members, typed or pasted;
-a "Without a pair/team" tray for people in the round without one; create, name/rename (empty = unnamed, max 255
+a "Not in any pair/team" tray for people in the round without one; create, name/rename (empty = unnamed, max 255
 characters; two teams of one round may share a name - the sheet says so and tells them apart by their members and table
 number), move members, delete a pair/team (its members, removed people too, stay in the round without one - WEB-D5).
 Every change goes through `ApplyParticipantSheetChanges` under the event's lock: a pair/team with an official result is

@@ -1,16 +1,21 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{#
+    Who is here (docs/features/competitions-management/registration.md): at the door, on a phone - the search and the
+    count stay at the top, one tap on the ring ticks a person off.
+#}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'participants' %}
+{% set crumbs = [{label: 'event_manage.tabs.participants'|trans, url: path('participants_sheet', {competitionId: competition_id})}] %}
+{% set page_title = 'competition_registration.check_in.title'|trans %}
+{% set compact = true %}
 
-{% block title %}{{ 'competition_registration.check_in.title'|trans }} - {{ competition.name }}{% endblock %}
-
-{% block content %}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('participants_sheet', {competitionId: competition.id}), fallbackTitle: 'participants_sheet.title'|trans}) }}
-
-    <h1 class="h3 mb-1">{{ 'competition_registration.check_in.title'|trans }}</h1>
-    <p class="text-muted mb-4">{{ competition.name }}</p>
+{% block event_content %}
+    <div class="checkin-head">
+        <h2 class="mng-section-title">{{ page_title }}</h2>
+        <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: 'people', return: path('competition_check_in', {competitionId: competition_id}), return_title: page_title}) }}" class="btn btn-outline-secondary" data-check-in-add><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.add'|trans }}</a>
+    </div>
 
     <div data-controller="claim-qr"
          data-claim-qr-url-value="{{ path('participants_sheet_claim_link', {competitionId: competition.id}) }}"
@@ -23,6 +28,6 @@
              close: 'participant_claim_link.check_in.close'|trans,
              failed: 'participant_claim_link.sheet.failed'|trans,
          }|json_encode|e('html_attr') }}">
-        <twig:CompetitionCheckIn competitionId="{{ competition.id }}" :claimLinks="claim_links" />
+        <twig:CompetitionCheckIn competitionId="{{ competition.id }}" :claimLinks="claim_links" :feeDue="competition.entryFeeText is not empty" />
     </div>
 {% endblock %}

@@ -45,13 +45,13 @@ const RESYNC_EVERY_MS = 60000;
  */
 export default class extends Controller {
     static targets = [
-        'readiness', 'readinessBox', 'readinessProgress', 'readinessNote', 'onPanel', 'offPanel',
-        'autoButton', 'renumberButton', 'renumberLabel', 'clearButton', 'status',
+        'readinessProgress', 'intro', 'onPanel', 'offPanel',
+        'autoButton', 'printButton', 'renumberButton', 'renumberLabel', 'clearButton', 'status',
         'autoPanel', 'sourceInput', 'orderInput', 'orderFieldset', 'orderLegend', 'firstInput', 'mspHelp', 'proposal',
         'applyButton', 'drawAgainButton', 'sameTablesOption', 'fromRound',
         'copyButton', 'copyPanel', 'copyList', 'copyApply',
         'filter', 'filterNote', 'orderBar', 'orderBarRenumber', 'swapBar', 'swapText', 'empty', 'nothingFound',
-        'lists', 'unseatedSection', 'unseatedHeading', 'seatRestButton', 'unseatedList', 'seatedHeading', 'seatedList',
+        'lists', 'unseatedSection', 'unseatedHeading', 'seatRestButton', 'unseatedList', 'seatedSection', 'seatedHeading', 'seatedList',
         'toast', 'gone',
     ];
 
@@ -440,12 +440,7 @@ export default class extends Controller {
         this.onPanelTarget.hidden = off;
 
         this.readinessProgressTarget.textContent = this.t('readinessProgress', { '%assigned%': assigned, '%total%': total });
-        this.readinessNoteTarget.textContent = total > 0 && assigned >= total ? `- ${this.t('readinessDone')}` : `- ${this.t('readinessRecommended')}`;
-        this.readinessBoxTarget.classList.toggle('alert-info', !(total > 0 && assigned >= total));
-        this.readinessBoxTarget.classList.toggle('alert-light', total > 0 && assigned >= total);
-        this.readinessBoxTarget.classList.toggle('border', total > 0 && assigned >= total);
-        // The one rule (SeatingReadiness, `tablesReadiness`): a round under way or over does not nag
-        this.readinessTarget.hidden = off || this.round?.tablesReadiness !== true;
+        this.introTarget.hidden = assigned > 0;
 
         const start = renumberStart(this.seated, this.byRef);
         const renumberText = this.t('renumber', { '%first%': this.tableName(start), '%last%': this.tableName(start + Math.max(this.seated.length, 1) - 1) });
@@ -469,7 +464,10 @@ export default class extends Controller {
         this.seatedHeadingTarget.textContent = this.t('seatedHeading', { '%count%': this.seated.length });
         this.unseatedSectionTarget.hidden = this.unseated.length === 0 && !this.orderDirty && !this.dragging;
 
-        const showSeatRest = this.unseated.length > 0 && !this.orderDirty;
+        this.seatedSectionTarget.hidden = this.seated.length === 0;
+
+        // "The other 4": only once somebody sits - nobody who has a table is moved
+        const showSeatRest = this.unseated.length > 0 && this.seated.length > 0 && !this.orderDirty;
         this.seatRestButtonTarget.hidden = !showSeatRest;
         this.seatRestButtonTarget.disabled = this.busy;
 
@@ -480,7 +478,14 @@ export default class extends Controller {
 
         this.emptyTarget.hidden = total > 0;
 
+        // One solid button: the open panel's or the changed order's own, else what comes next
+        const panel = !this.autoPanelTarget.hidden || (this.hasCopyPanelTarget && !this.copyPanelTarget.hidden) || this.orderDirty;
+        this.solid(this.autoButtonTarget, !panel && total > 0 && assigned === 0, 'btn-outline-primary');
+        this.solid(this.seatRestButtonTarget, !panel, 'btn-outline-primary');
+        this.solid(this.printButtonTarget, !panel && total > 0 && assigned >= total, 'btn-outline-secondary');
+
         const swapEntry = this.swapRef !== null ? this.byRef.get(this.swapRef) : null;
+        this.listsTarget.classList.toggle('is-swapping', Boolean(swapEntry));
         this.swapBarTarget.hidden = !swapEntry;
 
         if (swapEntry) {
@@ -510,6 +515,11 @@ export default class extends Controller {
         this.updateSortable();
     }
 
+    solid(button, on, otherwise) {
+        button.classList.toggle('btn-primary', on);
+        button.classList.toggle(otherwise, !on);
+    }
+
     renderRows(list, refs) {
         refs.forEach((ref, index) => {
             const entry = this.byRef.get(ref);
@@ -537,7 +547,7 @@ export default class extends Controller {
 
     createRow(ref) {
         const row = document.createElement('li');
-        row.className = 'list-group-item seating-row';
+        row.className = 'seating-row';
         row.dataset.ref = ref;
 
         const handle = document.createElement('span');
@@ -555,8 +565,8 @@ export default class extends Controller {
 
         const entrant = document.createElement('div');
         entrant.className = 'seating-entrant';
-        entrant.innerHTML = '<div class="seating-name"><span class="seating-flag"></span><span class="seating-display-name"></span> <small class="text-muted seating-code"></small></div>'
-            + '<div class="seating-members small text-muted"></div>'
+        entrant.innerHTML = '<div class="seating-name"><span class="seating-flag"></span><span class="seating-display-name"></span> <small class="seating-code"></small></div>'
+            + '<div class="seating-members"></div>'
             + '<div class="seating-problem small text-danger" role="alert"></div>';
 
         const actions = document.createElement('div');
@@ -564,12 +574,27 @@ export default class extends Controller {
         actions.append(
             this.iconButton('up', 'bi-arrow-up', 'round-seating#moveUp'),
             this.iconButton('down', 'bi-arrow-down', 'round-seating#moveDown'),
-            this.iconButton('swap', 'bi-arrow-left-right', 'round-seating#swap'),
         );
+        // Swap stays beside the name also on a phone
+        const swap = this.iconButton('swap', 'bi-arrow-left-right', 'round-seating#swap');
+        swap.classList.add('seating-swap');
 
-        row.append(handle, input, entrant, actions);
+        // A phone has no room for up and down beside a name: behind ⋯ they come under it, in words (_seating.scss)
+        const more = this.iconButton('more', 'bi-three-dots', 'round-seating#toggleRow');
+        more.classList.add('seating-more');
+
+        row.append(handle, input, entrant, actions, swap, more);
 
         return row;
+    }
+
+    toggleRow(event) {
+        const row = event.currentTarget.closest('[data-ref]');
+
+        for (const other of this.rows.values()) {
+            other.classList.toggle('is-open', other === row && !row.classList.contains('is-open'));
+            other.querySelector('.seating-more').setAttribute('aria-expanded', String(other.classList.contains('is-open')));
+        }
     }
 
     problemButton(text, action) {
@@ -673,6 +698,7 @@ export default class extends Controller {
 
         up.disabled = this.busy || isFirst || this.query !== '';
         down.disabled = this.busy || isLast || this.query !== '';
+        this.label(row.querySelector('.seating-more'), this.t('more', { '%name%': name }));
         this.label(up, this.t('moveUp', { '%name%': name }));
         this.label(down, this.t('moveDown', { '%name%': name }));
 
@@ -1239,6 +1265,7 @@ export default class extends Controller {
             });
         }
 
+        this.draw();
         this.requestProposal({ keepSeed: false });
         this.autoPanelTarget.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     }

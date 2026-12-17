@@ -107,7 +107,14 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertIsArray($topics);
         self::assertNotContains('/round-results/' . OfficialResultsFixture::ROUND_GROUP_A, $topics);
 
-        // Published: the unpublish button shows, the public page is linked
+        // Published while somebody has no result: it says so, and entering the rest stays the one solid button
+        self::assertSame('Published, 1 time missing', $crawler->filter('[data-published-missing="true"]')->text());
+        self::assertNull($crawler->filter('[data-published-missing="true"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-published-missing="false"]')->attr('hidden'));
+        self::assertNull($crawler->filter('[data-results-desk-target="enterLink"]')->attr('hidden'));
+        self::assertStringContainsString('btn-primary', (string) $crawler->filter('[data-results-desk-target="enterLink"]')->attr('class'));
+
+        // The unpublish button shows, the public page is linked
         self::assertNull($crawler->filter('[data-publish-action="unpublish"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-publish-action="publish"]')->attr('hidden'));
         self::assertSame('/en/events/results-cup/results/group-a', $crawler->filter('[data-public-link]')->attr('href'));
@@ -163,6 +170,11 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertNull($crawler->filter('[data-publish-action="publish"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-publish-action="unpublish"]')->attr('hidden'));
         self::assertSame('Pair / team', $crawler->filter('thead th')->eq(2)->text());
+        // In the event's frame, under the round's head - one solid button: times are missing, so it is "Enter times"
+        self::assertSame('page', $crawler->filter('[data-event-tab="results"]')->attr('aria-current'));
+        self::assertCount(1, $crawler->filter('[data-round-head="' . OfficialResultsFixture::ROUND_PAIRS . '"]'));
+        self::assertStringContainsString('btn-outline-primary', (string) $crawler->filter('[data-publish-action="publish"]')->attr('class'));
+        self::assertStringContainsString('btn-primary', (string) $crawler->filter('[data-results-desk-target="enterLink"]')->attr('class'));
 
         $state = self::decode($crawler->filter('[data-controller="results-desk"]'), 'data-results-desk-state-value');
         self::assertIsArray($state['entries']);

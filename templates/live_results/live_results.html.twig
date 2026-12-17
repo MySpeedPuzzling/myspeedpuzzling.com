@@ -58,6 +58,8 @@
     table: 'live_results.table'|trans,
     noTable: 'live_results.no_table'|trans,
     toastSaved: 'live_results.toast.saved'|trans,
+    toastKept: 'live_results.toast.kept'|trans,
+    partnerMissing: 'participants_sheet_round.size_incomplete_pair'|trans,
     toastUndone: 'live_results.toast.undone'|trans,
     toastNothing: 'live_results.toast.nothing'|trans,
     scanForeign: 'live_results.scan.foreign'|trans,
@@ -162,7 +164,8 @@
     tagForeign: 'live_results.tags.foreign'|trans,
     lineupNotInRound: 'live_results.tags.lineup_not_in_round'|trans({'%round%': '%round%'}),
     puzzlesPickOne: 'live_results.puzzles.pick_one'|trans,
-    puzzlePlanned: 'league_manage.puzzle_plan.planned_puzzle'|trans,
+    puzzlePlanned: 'league_manage.puzzle_plan.planned_is'|trans,
+    puzzleChange: 'live_results.confirm.change'|trans,
     puzzlesPickK: 'live_results.puzzles.pick_k'|trans({'%count%': '%count%'}),
     puzzlesMissingNote: 'live_results.puzzles.missing_note'|trans,
     puzzlesSave: 'live_results.puzzles.save'|trans,
@@ -260,16 +263,21 @@
 
 {% block body %}
     <style>
-        .lr { --lr-row: 3.5rem; max-width: 40rem; margin: 0 auto; padding-bottom: 6rem; }
+        .lr { --lr-row: 3.75rem; max-width: 40rem; margin: 0 auto; padding-bottom: 2rem; }
         .lr-bar { position: sticky; top: 0; z-index: 1030; background: var(--cz-body-bg, #fff); border-bottom: 1px solid var(--cz-border-color, #e3e9ef); padding: .5rem .75rem .375rem; }
         .lr-bar-row { display: flex; align-items: center; gap: .5rem; }
         .lr-icon-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: .5rem; font-size: 1.25rem; color: inherit; }
         {# The round being edited, unmistakable: its name as the page's heading, the picker lying transparent over it #}
         .lr-round { position: relative; flex: 1 1 auto; min-width: 0; min-height: 2.75rem; display: flex; align-items: center; gap: .375rem; border-radius: .5rem; }
         .lr-round:has(select:focus-visible) { box-shadow: 0 0 0 3px rgba(13,110,253,.35); }
-        .lr-round-name { min-width: 0; margin: 0; font-size: 1.1875rem; font-weight: 700; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+        .lr-round-name { min-width: 0; margin: 0; font-size: 1.1875rem; font-weight: 700; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
         .lr-round-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+        {# Disabled while the round loads - the site's stylesheet would show it then #}
+        .lr-round-select:disabled { opacity: 0; }
         .lr-round-line { display: flex; flex-wrap: wrap; gap: 0 .75rem; margin-top: .125rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+        {# Its line is kept while the round loads: the search field below does not move when it comes #}
+        .lr-round-line[hidden] { display: flex !important; visibility: hidden; }
+        .lr-round-line[hidden]::before { content: "\00a0"; }
         .lr-round-line [data-published="1"] { color: #146c43; font-weight: 600; }
         .lr-replaced { color: #8a5300; font-weight: 600; }
         .lr-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; max-width: 11rem; padding: 0 .75rem; border: 1px solid transparent; border-radius: 1.375rem; font-size: .875rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #e9f7ef; color: #146c43; }
@@ -279,7 +287,7 @@
         .lr-pill[data-sending="1"] .lr-pill-dot { animation: lr-pulse 1s ease-in-out infinite; }
         @keyframes lr-pulse { 50% { opacity: .25; } }
         @media (prefers-reduced-motion: reduce) { .lr-pill[data-sending="1"] .lr-pill-dot { animation: none; } }
-        .lr-status { display: flex; justify-content: space-between; gap: .5rem; min-height: 1.5rem; margin-top: .25rem; font-size: .875rem; color: var(--cz-gray-600, #6c757d); font-variant-numeric: tabular-nums; }
+        .lr-status { display: flex; justify-content: space-between; gap: .5rem; min-height: 1.5rem; margin-top: .25rem; font-size: .875rem; color: var(--cz-gray-700, #4b566b); font-variant-numeric: tabular-nums; }
         .lr-status [data-state="running"] { color: #146c43; font-weight: 500; }
         .lr-status [data-state="scheduled"] { color: #0a58ca; font-weight: 500; }
         .lr-section { padding: .75rem; }
@@ -288,8 +296,8 @@
         .lr-find-input::placeholder { font-size: 1rem; }
         .lr-find .btn { flex: 0 0 auto; min-width: 3.5rem; height: 3.5rem; font-size: 1.25rem; }
         .lr-find .lr-keyboard { min-width: 3rem; padding: 0 .5rem; font-size: .875rem; font-weight: 600; }
-        .lr-list { display: flex; flex-direction: column; gap: .375rem; margin-top: .75rem; }
-        .lr-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: var(--lr-row); padding: .5rem .75rem; border: 1px solid var(--cz-border-color, #e3e9ef); border-radius: .5rem; background: var(--cz-body-bg, #fff); text-align: left; color: inherit; }
+        .lr-list { display: flex; flex-direction: column; gap: .5rem; margin-top: .625rem; }
+        .lr-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: var(--lr-row); padding: .5rem .75rem; border: 1px solid #dae1e7; border-radius: .75rem; background: var(--cz-body-bg, #fff); box-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 .25rem .75rem -.25rem rgba(43, 52, 69, .12); text-align: left; color: inherit; }
         .lr-row:hover { background: var(--cz-gray-100, #f8f9fa); }
         .lr-row.lr-row-exact { border-color: var(--cz-primary, #fe696a); box-shadow: 0 0 0 1px var(--cz-primary, #fe696a); }
         .lr-table { flex: 0 0 auto; min-width: 2.75rem; padding: .25rem .375rem; border-radius: .375rem; background: var(--cz-gray-100, #f3f5f9); font-size: 1.125rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
@@ -297,21 +305,32 @@
         /* A table name (table-labels-and-plates.md): "A1 L" stays on one line */
         .lr-table-label { white-space: nowrap; }
         .lr-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-        .lr-row-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .lr-row-sub { font-size: .8125rem; color: var(--cz-gray-600, #6c757d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        {# Names are never cut - they wrap #}
+        .lr-row-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+        .lr-row-sub { font-size: .8125rem; line-height: 1.35; color: var(--cz-gray-700, #4b566b); overflow-wrap: anywhere; }
         .lr-row-result { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 500; text-align: right; }
+        .lr-row-choice { margin-right: .5rem; padding: .0625rem .4375rem; border-radius: .375rem; background: #e9edf3; font-size: .875rem; }
         .lr-row-sync { flex: 0 0 1.25rem; text-align: center; }
-        .lr-recent-title { margin: 1.25rem 0 0; font-size: .875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--cz-gray-600, #6c757d); }
+        .lr-recent-title { margin: 1.25rem 0 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
         .lr-entry-head { display: flex; align-items: center; gap: .5rem; }
         .lr-entry-head .lr-table { font-size: 1.5rem; min-width: 3.5rem; }
         .lr-entry-name { font-size: 1.25rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
         .lr-entry-now { margin: .5rem 0 .75rem; font-size: .9375rem; }
         .lr-time-input { height: 4rem; font-size: 2rem; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .05em; }
-        .lr-parsed { min-height: 1.75rem; padding-top: .25rem; font-size: 1rem; text-align: center; font-variant-numeric: tabular-nums; }
+        {# What stands under the number field changes with every digit; its place does not: as high as the hint, in any language
+           and width (`data-keep` = the hint, laid out but not shown), at least two lines - Review never moves under a finger #}
+        .lr-parsed { display: grid; min-height: 2.875rem; margin-bottom: .25rem; padding-top: .375rem; font-size: 1rem; line-height: 1.25; text-align: center; font-variant-numeric: tabular-nums; }
+        .lr-parsed::before, .lr-parsed::after, .lr-pparsed::before { content: attr(data-keep); grid-area: 1 / 1; visibility: hidden; font-size: .8125rem; }
+        .lr-parsed[data-keep-too]::after { content: attr(data-keep-too); }
+        .lr-parsed > *, .lr-pparsed > * { grid-area: 1 / 1; min-width: 0; }
+        .lr-parsed .small, .lr-parsed .text-danger, .lr-pparsed .text-danger { display: block; font-size: .8125rem; }
         .lr-big-btn { min-height: 3.5rem; font-size: 1.125rem; font-weight: 600; }
         .lr-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; margin-top: .75rem; }
         .lr-actions .btn { min-height: 3.25rem; padding: .375rem .5rem; font-weight: 500; white-space: normal; line-height: 1.2; }
         .lr-finished-now { font-variant-numeric: tabular-nums; }
+        {# One solid button: "Finished now" while nothing is typed, "Review" from the first digit on - only colours, nothing moves #}
+        .lr-finished-now:not([hidden]) ~ form:has(.lr-time-input:placeholder-shown) .btn-primary { background: #fff; border-color: currentcolor; color: #c4373c; }
+        .lr-finished-now:has(~ form:not(.lr-hidden) .lr-time-input:not(:placeholder-shown)) { background: #fff; border-color: currentcolor; color: #1d6b45; }
         .lr-confirm { text-align: center; }
         .lr-confirming .lr-entry-step { display: none !important; }
         .lr-confirm-result { margin: .75rem 0; font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -321,8 +340,11 @@
         .lr-replace-value { display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
         .lr-replace-by { grid-column: 1 / -1; font-size: .875rem; color: var(--cz-gray-700, #495057); }
         .lr-problem { margin: .5rem 0; }
-        .lr-toast { position: fixed; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 1095; display: flex; align-items: center; gap: .75rem; max-width: 38.5rem; margin: 0 auto; padding: .5rem .5rem .5rem 1rem; border-radius: .75rem; background: #212529; color: #fff; box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.25); }
-        .lr-toast-text { flex: 1 1 auto; min-width: 0; }
+        {# "Saved … Undo" lies over the bar's two lines of facts: always in sight, above the keyboard, and never over a name, a
+           field or a button #}
+        .lr-facts { position: relative; }
+        .lr-toast { position: absolute; top: 0; left: -.375rem; right: -.375rem; z-index: 1; display: flex; align-items: center; gap: .5rem; min-height: max(100%, 2.875rem); padding: .375rem .25rem .375rem .75rem; border-radius: .625rem; background: #212529; color: #fff; font-size: .9375rem; line-height: 1.25; box-shadow: 0 .25rem .75rem rgba(0,0,0,.2); }
+        .lr-toast-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
         .lr-toast .btn { min-height: 2.75rem; color: #ffc9c9; font-weight: 600; }
         .lr-overlay { position: fixed; inset: 0; z-index: 1090; display: flex; flex-direction: column; background: var(--cz-body-bg, #fff); overflow-y: auto; }
         .lr-overlay-head { position: sticky; top: 0; display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; background: inherit; border-bottom: 1px solid var(--cz-border-color, #e3e9ef); }
@@ -335,16 +357,24 @@
         .lr-scanner-hint { margin-bottom: .75rem; }
         {# Continuous scanning (judge-speed J4): the camera is warm - the next scan starts at once #}
         .lr-camera-ready { position: relative; }
-        .lr-scanning .lr-toast { top: calc(3.75rem + env(safe-area-inset-top, 0px)); bottom: auto; }
+        {# Over the camera: out of the sticky bar, which lies under it #}
+        .lr-scanning .lr-bar, .lr-scanning .lr-facts { position: static; }
+        .lr-scanning .lr-toast { position: fixed; top: calc(3.75rem + env(safe-area-inset-top, 0px)); left: .375rem; right: .375rem; z-index: 1095; max-width: 39.25rem; min-height: 2.875rem; margin: 0 auto; }
         .lr-camera-ready::after { content: ""; position: absolute; top: .25rem; right: .25rem; width: .5rem; height: .5rem; border-radius: 50%; background: #198754; box-shadow: 0 0 0 2px var(--cz-body-bg, #fff); }
         .lr-seg { display: flex; border: 1px solid var(--cz-border-color, #e3e9ef); border-radius: .5rem; overflow: hidden; }
         .lr-seg button { flex: 1 1 0; min-height: 2.75rem; border: 0; background: var(--cz-body-bg, #fff); color: inherit; font-weight: 500; }
         .lr-seg button[aria-pressed="true"] { background: var(--cz-dark, #222934); color: #fff; }
         .lr-prow { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: .25rem .5rem; align-items: center; margin-bottom: .5rem; }
         .lr-prow .lr-chip { min-height: 2.75rem; }
-        .lr-prow .lr-time-input { height: 3rem; font-size: 1.5rem; padding: .25rem .5rem; }
-        .lr-prow .lr-pparsed { grid-column: 1 / -1; font-size: .875rem; text-align: right; font-variant-numeric: tabular-nums; }
-        .lr-chips { display: flex; flex-wrap: wrap; gap: .375rem; }
+        .lr-prow .lr-time-input { height: 3rem; font-size: 1.5rem; padding: .25rem .5rem; background-image: none; }
+        .lr-prow .lr-pparsed { display: grid; grid-column: 1 / -1; min-height: 1.25rem; font-size: .875rem; line-height: 1.25; text-align: right; font-variant-numeric: tabular-nums; }
+        .lr-planned { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding: .25rem .375rem .25rem .75rem; border: 1px solid #dae1e7; border-radius: .5rem; }
+        .lr-planned-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+        .lr-planned-name strong { margin-right: .25rem; font-size: 1.25rem; }
+        .lr-planned img { flex: none; border-radius: .25rem; object-fit: cover; }
+        .lr-planned .btn { flex: none; min-height: 2.75rem; }
+        .lr-problem .btn { min-height: 2.75rem; }
+        .lr-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 47%), 1fr)); gap: .375rem; }
         .lr-srow { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .375rem 0; border-top: 1px solid var(--cz-border-color, #e3e9ef); }
         {# Real events L6: the puzzle label keeps its width - the time moves to the next line at phone width instead #}
         .lr-srow-label { flex: 1 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -353,7 +383,7 @@
         .lr-split-now { min-height: 3rem; }
         .lr-split-form { flex: 1 1 100%; display: flex; gap: .5rem; }
         .lr-split-form .form-control { height: 3rem; font-size: 1.25rem; }
-        .lr-chip { flex: 1 1 6rem; display: flex; align-items: center; gap: .375rem; min-height: 3rem; min-width: 0; padding: .25rem .5rem; border: 1px solid var(--cz-border-color, #e3e9ef); border-radius: .5rem; background: var(--cz-body-bg, #fff); color: inherit; text-align: left; }
+        .lr-chip { flex: 1 1 6rem; display: flex; align-items: center; gap: .375rem; min-height: 3rem; min-width: 0; padding: .25rem .5rem; border: 1px solid #dae1e7; border-radius: .5rem; background: var(--cz-body-bg, #fff); color: inherit; text-align: left; }
         .lr-chip-on { border-color: #198754; box-shadow: 0 0 0 1px #198754; background: #e9f7ef; }
         .lr-chip img { flex: 0 0 auto; border-radius: .25rem; object-fit: cover; }
         .lr-chip-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
@@ -368,6 +398,20 @@
         .lr-proposal[data-state="decided"], .lr-proposal[data-state="matches"], .lr-proposal[data-state="sending"] { border-width: 1px; border-color: var(--cz-border-color, #e3e9ef); background: var(--cz-gray-100, #f8f9fa); }
         .lr-proposal-time { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
         .lr-hidden { display: none !important; }
+        {# The site's pale text colours, readable in a hall (at least 4.5:1) #}
+        .lr .text-muted, .lr .form-text { color: #4b566b !important; }
+        .lr .text-warning, .lr .text-warning-emphasis { color: #8a5300 !important; }
+        .lr .text-info-emphasis, .lr .alert-info { color: #1f5f9f !important; }
+        .lr .text-success { color: #146c43 !important; }
+        .lr .text-danger, .lr .lr-actions .btn-outline-danger:not(:hover) { color: #b02a37 !important; }
+        .lr .btn-warning { color: #212529; }
+        .lr .btn-outline-primary:not(:hover):not(.active) { color: #c4373c; }
+        .lr .alert-danger { color: #842029; }
+        .lr .btn-danger { background: #b02a37; border-color: #b02a37; }
+        .lr .alert-danger .btn-outline-danger:not(:hover) { border-color: #b02a37; background: #fff; color: #b02a37; }
+        {# Nothing to clear yet: grey, but readable #}
+        .lr .lr-actions .btn-outline-danger:disabled { border-color: #dae1e7; color: #5b616d !important; opacity: 1; }
+        .lr-desk-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: #4b566b; text-decoration: underline; }
     </style>
 
     <div class="lr"
@@ -422,18 +466,25 @@
                 </div>
                 <button type="button" class="lr-pill" data-live-results-target="pill" data-action="live-results#openSheet" data-state="waiting" aria-haspopup="dialog">
                     <span class="lr-pill-dot" aria-hidden="true"></span>
-                    <span data-live-results-target="pillText">{{ 'live_results.page.loading'|trans }}</span>
+                    <span data-live-results-target="pillText"><span class="visually-hidden">{{ 'live_results.page.loading'|trans }}</span></span>
                 </button>
             </div>
-            {# Its day, how many results it has and whether they are public; saved results replaced since the question #}
-            <div class="lr-round-line" hidden data-live-results-target="roundLine">
-                <span data-live-results-target="roundFacts"></span>
-                <span data-live-results-target="roundPublished"></span>
-                <span class="lr-replaced" role="status" data-live-results-target="replacedCount"></span>
-            </div>
-            <div class="lr-status" aria-live="off">
-                <span data-live-results-target="stopwatch">&nbsp;</span>
-                <span data-live-results-target="tables" hidden>&nbsp;</span>
+            <div class="lr-facts">
+                {# Its day, how many results it has and whether they are public; saved results replaced since the question #}
+                <div class="lr-round-line" hidden data-live-results-target="roundLine">
+                    <span data-live-results-target="roundFacts"></span>
+                    <span data-live-results-target="roundPublished"></span>
+                    <span class="lr-replaced" role="status" data-live-results-target="replacedCount"></span>
+                </div>
+                <div class="lr-status" aria-live="off">
+                    <span data-live-results-target="stopwatch">&nbsp;</span>
+                    <span data-live-results-target="tables" hidden>&nbsp;</span>
+                </div>
+                {# Saved - with Undo #}
+                <div class="lr-toast" data-live-results-target="toast" role="status" aria-live="polite" hidden>
+                    <span class="lr-toast-text" data-live-results-target="toastText"></span>
+                    <button type="button" class="btn btn-link text-decoration-none" data-live-results-target="toastUndo" data-action="live-results#undo">{{ 'live_results.toast.undo'|trans }}</button>
+                </div>
             </div>
         </div>
 
@@ -507,7 +558,7 @@
 
             {# Organisers only (referees get no organiser tools): shown by the controller #}
             <p class="text-center mt-4 mb-0" hidden data-live-results-target="organiserLink">
-                <a href="#" data-href="{{ path('results_desk', {roundId: uuid_placeholder}) }}" class="small">{{ 'live_results.results_desk'|trans }}</a>
+                <a href="#" data-href="{{ path('results_desk', {roundId: uuid_placeholder}) }}" class="small lr-desk-link">{{ 'live_results.results_desk'|trans }}</a>
             </p>
         </section>
 
@@ -582,7 +633,7 @@
                        spellcheck="false"
                        placeholder="{{ 'live_results.entry.time_placeholder'|trans }}"
                        aria-describedby="lr-time-parsed">
-                <div class="lr-parsed" id="lr-time-parsed" data-live-results-target="timeParsed" aria-live="polite"></div>
+                <div class="lr-parsed" data-keep="{{ 'live_results.entry.time_hint'|trans }}"><div id="lr-time-parsed" data-live-results-target="timeParsed" aria-live="polite"></div></div>
                 <button type="submit" class="btn btn-primary w-100 lr-big-btn">{{ 'live_results.entry.review'|trans }}</button>
             </form>
 
@@ -606,7 +657,7 @@
                        enterkeyhint="done"
                        autocomplete="off"
                        aria-describedby="lr-pieces-parsed">
-                <div class="lr-parsed" id="lr-pieces-parsed" data-live-results-target="piecesParsed" aria-live="polite"></div>
+                <div class="lr-parsed" data-keep="{{ 'competition_toolkit.round_format.missing.invalid'|trans({'%max%': 1000}) }}" data-keep-too="{{ 'official_results.reason.invalid_pieces_placed'|trans }}"><div id="lr-pieces-parsed" data-live-results-target="piecesParsed" aria-live="polite"></div></div>
                 <button type="submit" class="btn btn-primary w-100 lr-big-btn">{{ 'live_results.entry.review'|trans }}</button>
                 <button type="button" class="btn btn-link w-100 mt-1" data-action="live-results#showTimeForm">{{ 'live_results.entry.back_to_time'|trans }}</button>
             </form>
@@ -667,12 +718,6 @@
 
         {# The same banner while a card or the quick add is open: below it, so it never moves Save under a finger (D6) #}
         <div class="lr-section pt-0" data-live-results-target="bannerBelow" hidden></div>
-
-        {# Saved - with Undo #}
-        <div class="lr-toast" data-live-results-target="toast" role="status" aria-live="polite" hidden>
-            <span class="lr-toast-text" data-live-results-target="toastText"></span>
-            <button type="button" class="btn btn-link text-decoration-none" data-live-results-target="toastUndo" data-action="live-results#undo">{{ 'live_results.toast.undo'|trans }}</button>
-        </div>
 
         {# What is not saved yet, and what needs the referee #}
         <div class="lr-overlay" data-live-results-target="sheet" role="dialog" aria-modal="true" aria-labelledby="lr-sheet-title" hidden>

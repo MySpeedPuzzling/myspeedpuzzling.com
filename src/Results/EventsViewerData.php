@@ -23,6 +23,7 @@ readonly final class EventsViewerData
      * @param list<string> $organizedOrganizationIds the organizations the viewer is on the team of
      * @param array<string, string> $organizationOfItem organized competition or series id => the organization it is under
      * @param array<string, array{name: string, slug: string}> $organizationLinks organization id => its name and slug, for the viewer's organizations
+     * @param list<string> $refereedCompetitionIds the published events the viewer is a referee of
      */
     public function __construct(
         public array $goingCompetitionIds = [],
@@ -35,6 +36,7 @@ readonly final class EventsViewerData
         public array $organizationOfItem = [],
         public array $organizationLinks = [],
         public bool $organizesLeagues = false,
+        public array $refereedCompetitionIds = [],
     ) {
     }
 
@@ -91,7 +93,7 @@ readonly final class EventsViewerData
      */
     public function organizing(): PlayerOrganizing
     {
-        return new PlayerOrganizing($this->myOrganizations(), $this->organizesLeagues);
+        return new PlayerOrganizing($this->myOrganizations(), $this->organizesLeagues, $this->refereedCompetitionIds !== []);
     }
 
     /**

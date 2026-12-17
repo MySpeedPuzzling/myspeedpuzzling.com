@@ -1,0 +1,45 @@
+{#
+    "You referee", first on "You organize": the published events somebody else runs and the viewer enters the times of. One way
+    in - the live entry of each round of today, never an organiser's page; before its day an event only says when it is.
+    Variables: items (list<{event: OrganizedEvent, rounds: list<EventRound>, main: the round to enter now}>), today
+#}
+{% set main_taken = false %}
+<section class="mng-card mng-card--list" data-refereed>
+    <header class="mng-card-head"><h2 class="mng-card-title">{{ 'organizer_tools.organize.referee'|trans }}</h2></header>
+    <ul class="mng-list">
+        {% for entry in items %}
+            {% set item = entry.event %}
+            {% set badge = item.badge(today) %}
+            {% set country = item.countryCode ? item.countryCode.localizedName(app.request.locale) : null %}
+            {% set city = item.location is not empty and (country is null or (country|lower) not in (item.location|lower)) ? item.location : null %}
+            <li class="mng-row" data-refereed-id="{{ item.id }}">
+                {% if item.startDate %}
+                    {{ include('organizer/_day.html.twig', {day: entry.rounds is empty ? item.startDate : (entry.rounds|first).day, today: badge.value == 'live', year: item.startDate|date('Y', false) != today|date('Y')}, with_context: false) }}
+                {% else %}
+                    <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+                {% endif %}
+                <div class="mng-row-main">
+                    <div class="mng-row-title">{{ item.reference.displayName }} {{ include('events/_state_pill.html.twig', {item: item, today: today}, with_context = false) }}</div>
+                    <ul class="mng-facts mng-facts--small">
+                        {# One day: the leaf says it #}{% if item.startDate and item.endDate %}<li>{{ events_date_range(item.startDate, item.endDate, 'yMMMd') }}</li>{% endif %}
+                        {% if item.isOnline %}<li>{{ 'events_organizer.organize.online'|trans }}</li>{% elseif city or country %}<li>{{ [city, country]|filter(part => part is not null)|join(', ') }}</li>{% endif %}
+                    </ul>
+                </div>
+                {% if badge.value == 'live' and entry.rounds is empty and item.roundCount > 0 %}<div class="mng-row-work"><div></div><div class="mng-row-actions"><a href="{{ path('live_results_event', {competitionId: item.id}) }}" class="btn btn-outline-primary" data-turbo="false" data-refereed-enter>{{ 'league_manage.enter_times'|trans }}<span class="visually-hidden">: {{ item.reference.displayName }}</span></a></div></div>{% endif %}
+            </li>
+            {% for round in entry.rounds %}
+                <li class="mng-row mng-row--sub" data-refereed-round="{{ round.round.id }}">
+                    <div class="mng-row-main">
+                        <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.round.color }}">{{ round.round.name }}</span></div>
+                        <ul class="mng-facts mng-facts--small">
+                            {% if round.time %}<li>{{ event_time_parts(round.time).time }}</li>{% endif %}
+                            <li>{{ round.entries > 0 ? 'league_manage.night.entered'|trans({'%done%': round.withResult, '%total%': round.entries}) : 'results_desk.overview.nobody'|trans }}</li>
+                        </ul>
+                    </div>
+                    <div class="mng-row-actions"><a href="{{ path('live_results', {roundId: round.round.id}) }}" class="btn {{ entry.main == round.round.id and not main_taken ? 'btn-primary' : 'btn-outline-primary' }}" data-turbo="false" data-refereed-enter>{{ 'league_manage.enter_times'|trans }}<span class="visually-hidden">: {{ round.round.name }}</span></a></div>
+                </li>
+                {% if entry.main == round.round.id %}{% set main_taken = true %}{% endif %}
+            {% endfor %}
+        {% endfor %}
+    </ul>
+</section>

@@ -63,6 +63,17 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertArrayNotHasKey('type', $payload, 'the live entry tells stopwatch updates by the missing type');
     }
 
+    public function testAStartFromTheControlPageStaysThere(): void
+    {
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
+        self::assertSame('1', $page->filter('form[action="/en/start-round-stopwatch/' . self::ROUND . '"] input[name="stay"]')->attr('value'));
+
+        $this->browser->request('POST', '/en/start-round-stopwatch/' . self::ROUND, ['_token' => 'csrf-token', 'stay' => '1'], [], ['HTTP_ORIGIN' => 'http://localhost']);
+
+        self::assertResponseRedirects('/en/manage-round-stopwatch/' . self::ROUND);
+        self::assertSame('running', $this->column('stopwatch_status'));
+    }
+
     public function testStopAndResetTellThePagesToo(): void
     {
         $this->post('/en/start-round-stopwatch/' . self::ROUND);

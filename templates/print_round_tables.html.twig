@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>{{ competition.name }} - {{ round.name }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -19,27 +20,41 @@
         .spot-number { width: 24px; color: #999; }
         .spot-name { flex: 1; }
         .spot-empty { color: #ccc; }
-        .actions { margin-bottom: 20px; }
-        .actions a { color: #666; text-decoration: none; margin-right: 16px; }
+        .no-plan { font: 16px/1.4 Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #4b566b; }
+        .no-plan p { margin-bottom: 12px; }
+        .no-plan a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 6px; background: #fe696a; color: #fff; font-weight: 600; text-decoration: none; }
+        {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
+
+        {# A table is never cut by a page break, and a row's heading stays with its first line of tables #}
+        .table-card { break-inside: avoid; page-break-inside: avoid; }
+        .row-label { break-after: avoid; page-break-after: avoid; }
 
         @media print {
-            .actions { display: none; }
             body { padding: 10px; }
+            .tables-grid { display: block; }
+            .table-card { display: inline-block; vertical-align: top; margin: 0 12px 12px 0; }
         }
     </style>
 </head>
 <body>
-    <div class="actions">
-        <a href="{{ path('manage_round_tables', {'roundId': round.id}) }}">&larr; {{ 'competition.tables.back_to_tables'|trans }}</a>
-        <a href="#" onclick="window.print(); return false;">{{ 'competition.tables.print'|trans }}</a>
-    </div>
+    <nav class="print-bar">
+        {% if not is_native_app() %}<a class="web-back" href="{{ path('manage_round_tables', {'roundId': round.id}) }}">&larr; {{ 'competition.tables.back_to_tables'|trans }}</a>{% endif %}
+        {% if rows is not empty %}<button type="button" class="print" onclick="window.print()">{{ 'competition.tables.print'|trans }}</button>{% endif %}
+
+    </nav>
 
     <h1>{{ competition.name }}</h1>
     <h2>{{ round.name }}</h2>
 
+    {% if rows is empty %}
+        <div class="no-plan">
+            <p>{{ 'competition.tables.no_layout'|trans }}</p>
+            <a href="{{ path('generate_table_layout', {roundId: round.id}) }}">{{ 'competition.tables.generate_layout'|trans }}</a>
+        </div>
+    {% endif %}
     {% for row in rows %}
         <div class="row-section">
-            <div class="row-label">{{ row.label ?? 'Row ' ~ row.position }}</div>
+            <div class="row-label">{{ row.label ?? ('competition.tables.row'|trans ~ ' ' ~ row.position) }}</div>
             <div class="tables-grid">
                 {% for table in row.tables %}
                     <div class="table-card">

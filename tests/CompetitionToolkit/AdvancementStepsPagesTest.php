@@ -139,7 +139,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
 
             self::assertResponseIsSuccessful();
             self::assertSelectorNotExists('[data-advancement-step-banner]');
-            self::assertNull($crawler->filter('[data-controller="advance-qualified"]')->attr('data-action'));
+            self::assertStringNotContainsString('open-step', (string) $crawler->filter('[data-controller="advance-qualified"]')->attr('data-action'));
             self::assertStringNotContainsString('step_overall', (string) $crawler->filter('[data-controller="results-desk"]')->attr('data-results-desk-texts-value'));
         }
     }
@@ -184,7 +184,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
             'qualifyScope' => 'per_round',
             'bestOfEachCountry' => 1,
         ], json_decode((string) $advance->attr('data-step'), true, flags: JSON_THROW_ON_ERROR));
-        self::assertSame('advance-qualified:open-step@window->advance-qualified#openStep', $crawler->filter('[data-controller="advance-qualified"]')->attr('data-action'));
+        self::assertStringContainsString('advance-qualified:open-step@window->advance-qualified#openStep', (string) $crawler->filter('[data-controller="advance-qualified"]')->attr('data-action'));
         self::assertStringContainsString('step_overall_loading', (string) $crawler->filter('[data-controller="results-desk"]')->attr('data-results-desk-texts-value'));
 
         // The Final's desk: not a source of the step

@@ -81,6 +81,8 @@ readonly final class OrganizedEvent
         public null|DateTimeImmutable $dateTo = null,
         // Series or organization: the leagues it is the home of - it can't be deleted before them
         public int $leagueCount = 0,
+        // An event or an edition played on separate days: one of them is over already ($startDate is the next one's)
+        public bool $hasBegun = false,
     ) {
     }
 
@@ -152,7 +154,7 @@ readonly final class OrganizedEvent
             EventOccurrenceStatus::Live => OrganizerBadge::Live,
             // A long span without rounds that is running - for its organiser it is live
             EventOccurrenceStatus::Ongoing => $this->startDate !== null ? OrganizerBadge::Live : OrganizerBadge::DateNotSet,
-            EventOccurrenceStatus::Upcoming => OrganizerBadge::Upcoming,
+            EventOccurrenceStatus::Upcoming => $this->hasBegun ? OrganizerBadge::UnderWay : OrganizerBadge::Upcoming,
             EventOccurrenceStatus::Past => OrganizerBadge::Past,
             default => OrganizerBadge::DateNotSet,
         };

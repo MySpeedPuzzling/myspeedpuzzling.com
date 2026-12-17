@@ -146,7 +146,8 @@ SQL;
         foreach ($this->database->executeQuery($query, ['ids' => $ids], ['ids' => ArrayParameterType::STRING])->fetchAllAssociative() as $row) {
             $isEdition = $row['series_id'] !== null;
             // Rounds on separate days: the session that is next (or the last one) stands for the competition
-            $dates = OccurrenceDates::current($this->sessions($row), $today, $isEdition, (bool) $row['is_online']);
+            $sessions = $this->sessions($row);
+            $dates = OccurrenceDates::current($sessions, $today, $isEdition, (bool) $row['is_online']);
 
             $items[] = new OrganizedEvent(
                 kind: $isEdition ? OrganizedEvent::KIND_EDITION : OrganizedEvent::KIND_EVENT,
@@ -176,6 +177,8 @@ SQL;
                 organizationIsPublic: (bool) $row['organization_is_public'],
                 dateFrom: self::instant($row['date_from']),
                 dateTo: self::instant($row['date_to']),
+                // The days before the current one are over
+                hasBegun: $dates !== $sessions[0],
             );
         }
 

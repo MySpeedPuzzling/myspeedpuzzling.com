@@ -117,7 +117,7 @@ export function openReplaceDialog(question, { host = document.body } = {}) {
     }
 
     const back = button('btn-outline-secondary', question.back, null);
-    button('btn-warning', question.confirm, 'replace');
+    button(question.other ? 'btn-outline-danger' : 'btn-primary', question.confirm, 'replace');
     dialog.append(title, body, actions);
     dialog.addEventListener('cancel', (event) => {
         event.preventDefault();

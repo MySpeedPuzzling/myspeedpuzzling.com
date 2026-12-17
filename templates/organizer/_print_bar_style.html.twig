@@ -1,0 +1,28 @@
+{#
+    The bar above a page made for paper (name tags, tents, seating lists, the table plan) - those pages carry no
+    stylesheet of the site. Included inside their <style>: `.print-bar` with the way back, what to print, the button, and
+    `.print-help`, the folded advice. Nothing of it prints.
+#}
+@font-face { font-family: Rubik; font-weight: 300 700; font-display: swap; src: url({{ asset('fonts/rubik/rubik-latin-ext.woff2') }}) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0; }
+        @font-face { font-family: Rubik; font-weight: 300 700; font-display: swap; src: url({{ asset('fonts/rubik/rubik-latin.woff2') }}) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+20AC, U+2122, U+2190-2193; }
+        .print-bar, .print-help { font: 16px/1.4 Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #4b566b; }
+        .print-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 12px; padding: 12px 16px; border: 1px solid #e3e9ef; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(43, 52, 69, .08); }
+        .print-bar a { color: #4b566b; }
+        .print-bar > a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 8px; }
+        .print-bar > a[aria-current="page"] { color: #373f50; font-weight: 600; text-decoration: none; }
+        .print-bar label { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+        .print-bar label.inline { flex-direction: row; align-items: center; min-height: 44px; font-size: 16px; }
+        .print-bar select, .print-bar input:not([type="checkbox"]) { max-width: 260px; min-height: 44px; padding: 4px 10px; border: 1px solid #dae1e7; border-radius: 6px; background: #fff; color: #373f50; font: inherit; font-size: 16px; }
+        .print-bar input[type="number"], .print-bar input[type="text"] { width: 6em; }
+        .print-bar input[type="checkbox"] { width: 20px; height: 20px; margin-right: 4px; vertical-align: -4px; accent-color: #fe696a; }
+        .print-bar button { min-height: 44px; padding: 8px 20px; border: 1px solid #dae1e7; border-radius: 6px; background: #fff; color: #373f50; font: inherit; font-weight: 600; cursor: pointer; }
+        .print-bar .print { margin-left: auto; border-color: #fe696a; background: #fe696a; color: #fff; }
+        .print-help { max-width: 760px; margin-bottom: 16px; padding: 0 16px; font-size: 14px; }
+        .print-help summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+        .print-help p { margin-bottom: 8px; }
+        @media (max-width: 640px) {
+            .print-bar > label:not(.inline) { flex: 1 1 130px; }
+            .print-bar select { width: 100%; }
+            .print-bar .print { flex: 1 0 100%; }
+        }
+        @media print { .print-bar, .print-help { display: none !important; } }

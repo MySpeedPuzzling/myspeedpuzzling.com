@@ -1,0 +1,60 @@
+{#
+    The organiser's drawing of who advances (competition toolkit A9, docs/features/organizer-pages.md "The toolkit"): the
+    stages one after another, between two stages once how many go on, each round a box - its name with its state, when,
+    how many come there - that leads to its Results desk. Side by side from 992 px for up to three stages, else one
+    column from top to bottom with a round a line. The public bracket (bracket/_bracket.html.twig) stays as it is.
+    Variables: bracket (Bracket).
+#}
+{%- set stage_count = bracket.stages|length -%}
+{%- set tones = {upcoming: '', live: 'live', finished: 'warn', published: 'ok'} -%}
+<div class="adv-drawing{{ stage_count <= 3 ? ' adv-drawing--sides' }}" data-bracket data-bracket-stages-count="{{ stage_count }}">
+    {% for stage in bracket.stages %}
+        {% if not loop.first %}
+            {#- The step between: the steps feeding this stage, each once -#}
+            {% set steps = {} %}
+            {% for round in stage %}{% set feed = bracket.feedOf(round.id) %}{% if feed is not null %}{% set steps = steps|merge({(feed.step.id): feed.step.settings}) %}{% endif %}{% endfor %}
+            {% set marked = steps|filter(s => s.qualifyCount is null) is not empty %}
+            {% set going = steps|reduce((sum, s) => sum + (s.qualifyCount ?? 0) * (s.qualifyScope.value == 'overall' ? 1 : s.sourceRoundIds|length), 0) %}
+            <div class="adv-between" data-advancement-goes-on="{{ marked ? 'marked' : going }}">
+                <i class="bi bi-arrow-down adv-arrow" aria-hidden="true"></i>
+                <span>{{ marked ? 'advancement_step.drawing.marked_go_on'|trans : 'advancement_step.drawing.go_on'|trans({'%count%': going}) }}</span>
+            </div>
+        {% endif %}
+        <section class="adv-stage" data-bracket-stage="{{ loop.index }}" aria-labelledby="adv-stage-{{ bracket.category.value }}-{{ loop.index }}">
+            <h3 class="adv-stage-title" id="adv-stage-{{ bracket.category.value }}-{{ loop.index }}">{{ 'bracket.stage'|trans({'%stage%': loop.index}) }}</h3>
+            <ul class="adv-boxes">
+                {% for round in stage %}
+                    {% set feed = bracket.feedOf(round.id) %}
+                    {% set local = date(round.startsAt, round.timezone) %}
+                    {% set today = local|date('Y-m-d', false) == 'now'|date('Y-m-d', round.timezone) %}
+                    {% set come = null %}
+                    {% if feed is not null %}
+                        {% set s = feed.step.settings %}
+                        {% if s.qualifyCount is null %}
+                            {% set come = 'advancement_step.drawing.marked_come'|trans %}
+                        {% elseif s.targetBySource is not empty %}
+                            {% set mine = s.targetBySource|filter(target => target|lower == round.id|lower)|length %}
+                            {% set come = 'advancement_step.drawing.come'|trans({'%count%': s.qualifyCount * mine}) %}
+                        {% else %}
+                            {% set total = s.qualifyCount * (s.qualifyScope.value == 'overall' ? 1 : s.sourceRoundIds|length) %}
+                            {% set targets = max(1, s.targetRoundIds|length) %}
+                            {% set low = (total / targets)|round(0, 'floor') %}
+                            {% set high = (total / targets)|round(0, 'ceil') %}
+                            {% set come = low == high ? 'advancement_step.drawing.come'|trans({'%count%': low}) : 'advancement_step.drawing.come_between'|trans({'%low%': low, '%high%': high}) %}
+                        {% endif %}
+                    {% endif %}
+                    <li data-bracket-round="{{ round.id }}" data-bracket-round-status="{{ round.status.value }}">
+                        <a href="{{ path('results_desk', {roundId: round.id, return: app.request.requestUri, return_title: 'advancement_step.list.title'|trans}) }}" class="adv-box" data-bracket-desk-link>
+                            <span class="adv-box-head">
+                                <span class="adv-box-name bracket-round-name">{{ round.name }}</span>
+                                <span class="mng-pill{{ tones[round.status.value] ? ' mng-pill--' ~ tones[round.status.value] }}">{{ ('bracket.status.' ~ round.status.value)|trans }}</span>
+                            </span>
+                            <span class="adv-box-when{{ today ? ' is-today' }}">{{ today ? 'organizer.today'|trans : local|events_date('EMMMd') }}{% if round.startTimeKnown %} · {{ local|events_date('Hm') }}{% endif %}</span>
+                            {% if come is not null %}<span class="adv-box-come" data-bracket-feed>{{ come }}</span>{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+</div>

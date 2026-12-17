@@ -1,88 +1,112 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    A new advancement step or a step's settings (competition toolkit A8). Variables: competition, form, step (edit only).
+    A new advancement step or a step's settings (competition toolkit A8), read as one sentence: from which rounds → how
+    many → where to; how they are spread only when there is more than one place to go, the country rule and the name
+    folded with what is chosen in the fold's line. Variables: competition, form, step (edit only).
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set steps_url = path('competition_advancement_steps_manage', {competitionId: competition.id}) %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+    {label: 'advancement_step.list.title'|trans, url: steps_url},
+] %}
 {% set page_title = step is defined ? (step.name ?? 'advancement_step.list.edit_title'|trans) : 'advancement_step.list.add'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? 'step-refused' : '' %}
 
-{% block title %}{{ page_title }} - {{ competition.name }}{% endblock %}
+{% block event_content %}
+    <div class="mng-narrow" data-advancement-step-form>
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'advancement_step.form.intro'|trans}, with_context: false) }}
+        {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+            {% if refused %}
+                <div id="step-refused">{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}</div>
+            {% endif %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+            <section class="mng-card mng-form-card" aria-label="{{ page_title }}">
+                {#- From which rounds -#}
+                <fieldset class="mng-step-part">
+                    <legend class="form-label"><span class="mng-step-no" aria-hidden="true">1</span>{{ form_label(form.sourceRoundIds)|striptags }}</legend>
+                    {{ form_errors(form.sourceRoundIds) }}
+                    <div class="mng-ticks">
+                        {% for choice in form.sourceRoundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label }}</span></label>{% do choice.setRendered %}{% endfor %}
+                    </div>
+                    {% do form.sourceRoundIds.setRendered %}
+                </fieldset>
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
-        {label: 'advancement_step.list.title'|trans, url: path('competition_advancement_steps_manage', {competitionId: competition.id})},
-        {label: page_title},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('competition_advancement_steps_manage', {competitionId: competition.id}), fallbackTitle: 'advancement_step.list.title'|trans}) }}
-
-    <div class="pb-4" data-advancement-step-form>
-        <h1 class="h2">{{ page_title }}</h1>
-        <p class="text-muted" style="max-width: 40rem;">{{ 'advancement_step.form.intro'|trans }}</p>
-
-        <div style="max-width: 40rem;">
-            {{ form_start(form) }}
-                {{ form_errors(form) }}
-
-                <div class="row g-3 mb-3">
-                    {% for field in [form.sourceRoundIds, form.targetRoundIds] %}
-                        <fieldset class="col-sm-6">
-                            <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(field)|striptags }}</legend>
-                            {{ form_errors(field) }}
-                            {% for choice in field %}
-                                <div class="form-check">{{ form_widget(choice) }}{{ form_label(choice) }}</div>
-                            {% endfor %}
-                        </fieldset>
-                    {% endfor %}
-                </div>
-                <div class="form-text mt-n2 mb-3">{{ 'advancement_step.form.rounds_help'|trans }}</div>
-
-                {{ form_row(form.qualifyCount, {row_attr: {class: 'mb-2'}, attr: {style: 'max-width: 8rem;'}}) }}
-
-                <fieldset class="mb-3">
-                    <legend class="visually-hidden">{{ form_label(form.qualifyScope)|striptags }}</legend>
+                {#- How many -#}
+                <fieldset class="mng-step-part">
+                    <legend class="form-label"><span class="mng-step-no" aria-hidden="true">2</span>{{ form_label(form.qualifyCount)|striptags }}</legend>
+                    {{ form_widget(form.qualifyCount, {attr: {class: 'form-control mng-short-number', 'aria-describedby': form.qualifyCount.vars.id ~ '_help'}}) }}
+                    <span class="form-text d-block" id="{{ form.qualifyCount.vars.id }}_help">{{ 'advancement_step.form.qualify_count_help'|trans }}</span>
+                    {{ form_errors(form.qualifyCount) }}
+                    {% do form.qualifyCount.setRendered %}
+                    <div class="mng-options mng-options--two mt-2" role="group" aria-label="{{ form_label(form.qualifyScope)|striptags }}">
+                        {% for choice in form.qualifyScope %}
+                            {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('advancement_step.scope.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
                     {{ form_errors(form.qualifyScope) }}
-                    {% for choice in form.qualifyScope %}
-                        <div class="form-check">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('advancement_step.scope.' ~ choice.vars.value ~ '_help')|trans }}</div>
-                        </div>
-                    {% endfor %}
+                    {% do form.qualifyScope.setRendered %}
                 </fieldset>
 
-                {{ form_row(form.bestOfEachCountry, {row_attr: {class: 'mb-3'}, attr: {style: 'max-width: 8rem;'}}) }}
+                {#- Where to -#}
+                <fieldset class="mng-step-part">
+                    <legend class="form-label"><span class="mng-step-no" aria-hidden="true">3</span>{{ form_label(form.targetRoundIds)|striptags }}</legend>
+                    {{ form_errors(form.targetRoundIds) }}
+                    <div class="mng-ticks">
+                        {% for choice in form.targetRoundIds %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}><span>{{ choice.vars.label }}</span></label>{% do choice.setRendered %}{% endfor %}
+                    </div>
+                    {% do form.targetRoundIds.setRendered %}
+                    <p class="form-text mb-0">{{ 'advancement_step.form.rounds_help'|trans }}</p>
+                </fieldset>
 
-                <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.distribution)|striptags }}</legend>
+                {#- Spread over the places to go: matters with more than one -#}
+                <fieldset class="mng-step-part">
+                    <legend class="form-label">{{ form_label(form.distribution)|striptags }}</legend>
                     {{ form_errors(form.distribution) }}
-                    {% for choice in form.distribution %}
-                        <div class="form-check mb-1">
-                            {{ form_widget(choice) }}{{ form_label(choice) }}
-                            <div class="form-text mt-0">{{ ('results_desk.advance.distribution.' ~ choice.vars.value ~ '_help')|trans }}</div>
-                        </div>
-                    {% endfor %}
+                    <div class="mng-options">
+                        {% for choice in form.distribution %}
+                            {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('results_desk.advance.distribution.' ~ choice.vars.value ~ '_help')|trans} %}
+                                {% block more %}
+                                    {% if value == 'by_source' %}
+                                        <div data-advancement-step-map>
+                                            <p class="form-text mt-0 mb-2">{{ 'advancement_step.form.map_help'|trans }}</p>
+                                            {{ form_errors(form.targetBySource) }}
+                                            {% for row in form.targetBySource %}
+                                                <div class="mng-step-map">
+                                                    <label for="{{ row.vars.id }}">{{ row.vars.label }} →</label>
+                                                    {{ form_widget(row) }}
+                                                </div>
+                                            {% endfor %}
+                                            {% do form.targetBySource.setRendered %}
+                                        </div>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {% do form.distribution.setRendered %}
                 </fieldset>
 
-                <details class="mb-3" {{ form.distribution.vars.value == 'by_source' or form.targetBySource.vars.errors|length > 0 ? 'open' }} data-advancement-step-map>
-                    <summary class="fw-semibold">{{ form_label(form.targetBySource)|striptags }}</summary>
-                    <div class="form-text mt-0 mb-2">{{ 'advancement_step.form.map_help'|trans }}</div>
-                    {% for row in form.targetBySource %}
-                        <div class="row g-2 align-items-center mb-1">
-                            <label class="col-sm-5 col-form-label col-form-label-sm" for="{{ row.vars.id }}">{{ row.vars.label }}</label>
-                            <div class="col-sm-7">{{ form_widget(row, {attr: {class: 'form-select-sm'}}) }}</div>
-                        </div>
-                    {% endfor %}
+                {#- The rare ones, folded with what is chosen in the line -#}
+                {% set country = form.bestOfEachCountry.vars.value %}
+                <details class="mng-more"{{ form.bestOfEachCountry.vars.errors|length > 0 or form.name.vars.errors|length > 0 ? ' open' }}>
+                    <summary>{{ 'advancement_step.form.more'|trans }} <span class="mng-more-now">{{ country is not empty ? 'advancement_step.summary.country'|trans({'%count%': country}) : 'advancement_step.form.no_country'|trans }}{{ form.name.vars.value is not empty ? ' · ' ~ form.name.vars.value }}</span></summary>
+                    <div class="mng-form-card mt-2">
+                        {{ form_row(form.bestOfEachCountry, {row_attr: {class: 'mb-3'}, attr: {class: 'mng-short-number'}}) }}
+                        {{ form_row(form.name, {row_attr: {class: 'mng-field-narrow mb-0'}}) }}
+                    </div>
                 </details>
+            </section>
 
-                {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
-
-                <button type="submit" class="btn btn-primary" data-advancement-step-save>{{ 'advancement_step.form.save'|trans }}</button>
-            {{ form_end(form) }}
-        </div>
+            {{ include('organizer/_save_bar.html.twig', {label: 'advancement_step.form.save'|trans, attr: 'data-advancement-step-save', cancel: steps_url}, with_context: false) }}
+        {{ form_end(form) }}
     </div>
 {% endblock %}

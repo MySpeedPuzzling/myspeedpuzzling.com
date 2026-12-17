@@ -728,3 +728,172 @@
 .display-control {
     max-width: 52rem;
 }
+
+// ---- Who advances: the drawing (competition_toolkit/_advancement_drawing.html.twig) -----------------------------------
+
+// One column from top to bottom: a stage, how many go on, the next stage - a round a line
+.adv-drawing {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.adv-stage-title {
+    margin: 0 0 .375rem;
+    color: $mng-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.adv-boxes {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A round: its name with its state, when, how many come - the whole box leads to its Results desk
+.adv-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .125rem 1rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .625rem .875rem;
+    border: 1px solid $mng-edge;
+    border-radius: .5rem;
+    background: $white;
+    color: $mng-ink;
+    text-decoration: none;
+
+    &:hover {
+        border-color: $gray-500;
+        color: $mng-ink;
+    }
+}
+
+.adv-box-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.adv-box-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.adv-box-when,
+.adv-box-come {
+    color: $mng-muted;
+    font-size: .875rem;
+}
+
+.adv-box-when {
+    text-align: right;
+    white-space: nowrap;
+
+    &.is-today {
+        color: $mng-danger;
+        font-weight: 600;
+    }
+}
+
+.adv-box-come {
+    grid-column: 1 / -1;
+}
+
+.adv-between {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    padding: .125rem 0 .125rem .875rem;
+    color: $mng-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+.adv-arrow {
+    color: $mng-muted;
+}
+
+// Up to three stages side by side from 992 px: the boxes stacked in their column, the step between with an arrow
+@include media-breakpoint-up(lg) {
+    .adv-drawing--sides {
+        flex-direction: row;
+        align-items: stretch;
+        gap: .75rem;
+
+        > .adv-stage {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .adv-boxes {
+            flex: 1;
+            align-content: center;
+        }
+
+        .adv-box {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .adv-box-when {
+            text-align: left;
+        }
+
+        > .adv-between {
+            flex: 0 0 7rem;
+            flex-direction: column;
+            justify-content: center;
+            padding: 1.5rem 0 0;
+            text-align: center;
+
+            > .adv-arrow {
+                transform: rotate(-90deg);
+            }
+        }
+    }
+}
+
+// ---- A step, new or changed (advancement_step_form.html.twig): one sentence in three parts ---------------------------
+
+.mng-step-part + .mng-step-part {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-step-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: .5rem;
+    border-radius: 50%;
+    background: $mng-sunken;
+    color: $mng-ink;
+    font-size: .8125rem;
+    font-weight: 600;
+}
+
+.mng-step-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .375rem;
+
+    @include media-breakpoint-down(sm) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .125rem;
+    }
+}

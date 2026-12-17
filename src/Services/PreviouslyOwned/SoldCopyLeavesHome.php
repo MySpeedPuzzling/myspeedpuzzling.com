@@ -23,7 +23,8 @@ use SpeedPuzzling\Web\Value\HowPuzzleLeft;
  * README.md "Selling and swapping", D4 + D5). Called by MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere() - for one
  * listing from the sold dialog and for each listing of the bulk action - AFTER the sale is recorded.
  *
- * How many copies the player owns = the largest `copies` over their items of the puzzle:
+ * Only the items that count as owned (OwnedCollectionItem): the puzzle stays on the player's other lists, untouched.
+ * How many copies the player owns = the largest `copies` over those items of the puzzle:
  *
  * - more than one: every item holding that largest number keeps the puzzle with one copy less (items below it are not
  *   touched); a "Previously owned" entry records the copy that left - a copy of the comment and the values of the item
@@ -56,7 +57,7 @@ readonly final class SoldCopyLeavesHome
             return new SaleAtHome(SaleAtHome::NOT_OWNED);
         }
 
-        $items = self::inOrder($this->collectionItemRepository->findByPlayerAndPuzzle(
+        $items = self::inOrder($this->collectionItemRepository->findOwnedByPlayerAndPuzzle(
             $player->id->toString(),
             $sale->puzzle->id->toString(),
         ));

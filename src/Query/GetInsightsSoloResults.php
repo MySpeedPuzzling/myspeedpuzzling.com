@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\InsightsSoloResult;
 use SpeedPuzzling\Web\Value\InsightsImageTrait;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * Every solo result of one player for the Insights page, in one statement (docs/features/insights/computation.md
@@ -47,9 +48,11 @@ readonly final class GetInsightsSoloResults
             throw new PlayerNotFound();
         }
 
+        $owned = OwnedCollectionItem::condition('ci');
+
         $query = <<<SQL
 WITH owned AS MATERIALIZED (
-    SELECT DISTINCT puzzle_id FROM collection_item WHERE player_id = :playerId
+    SELECT DISTINCT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :playerId AND {$owned}
 )
 SELECT
     pst.id AS time_id,

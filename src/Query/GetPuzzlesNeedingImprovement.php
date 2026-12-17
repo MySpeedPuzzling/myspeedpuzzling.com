@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ImageAnalyzer;
 use SpeedPuzzling\Web\Value\ImprovementFilter;
 use SpeedPuzzling\Web\Value\ImprovementNeed;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 
 /**
@@ -337,8 +338,8 @@ SQL;
         }
 
         if ($filter->collectionPlayerId !== null) {
-            // Any of the player's collections - the system one (collection_id NULL) and their own
-            $conditions[] = 'EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :collectionPlayerId AND collection_item.puzzle_id = puzzle.id)';
+            // The puzzles the player has at hand: the system collection and their own ones that count as owned
+            $conditions[] = 'EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :collectionPlayerId AND collection_item.puzzle_id = puzzle.id AND ' . OwnedCollectionItem::condition('collection_item') . ')';
             $parameters['collectionPlayerId'] = $filter->collectionPlayerId;
         }
 

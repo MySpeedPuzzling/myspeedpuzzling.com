@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 /**
  * The catalogue puzzles an import's distinct puzzles could be (docs/features/data-import/pairing.md "The statements")
@@ -69,6 +70,9 @@ readonly final class GetImportPuzzleCandidates
         $nameLines = PuzzleTextSearch::sqlNameLines();
         $codeLines = PuzzleTextSearch::sqlCodeLines();
         $limit = self::MAX_PER_TEXT;
+
+        // "The player's" = solved or owned
+        $owned = OwnedCollectionItem::condition('collection_item');
 
         $query = <<<SQL
 WITH wanted AS MATERIALIZED (
@@ -160,7 +164,7 @@ SELECT
     puzzle.manufacturer_id,
     (
         EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.player_id = :playerId AND puzzle_solving_time.puzzle_id = puzzle.id)
-        OR EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :playerId AND collection_item.puzzle_id = puzzle.id)
+        OR EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :playerId AND collection_item.puzzle_id = puzzle.id AND {$owned})
     ) AS is_players
 FROM hits
 INNER JOIN puzzle ON puzzle.id = hits.puzzle_id

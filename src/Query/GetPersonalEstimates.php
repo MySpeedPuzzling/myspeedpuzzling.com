@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Value\EstimateBasis;
 use SpeedPuzzling\Web\Value\ImageKind;
 use SpeedPuzzling\Web\Value\ImagePriorInput;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
@@ -236,13 +237,16 @@ readonly final class GetPersonalEstimates
 
     /**
      * Where the puzzle stands among the player's own collection puzzles of the same piece count with a measured
-     * difficulty (any of their collections, the system one included; never secret ones) - "the 2nd-hardest 1000 in
+     * difficulty (any of their collections of own puzzles, the system one included - OwnedCollectionItem; never secret
+     * ones) - "the 2nd-hardest 1000 in
      * your collection". One short statement, the puzzle page only.
      */
     public function collectionRank(string $playerId, string $puzzleId, int $piecesCount, float $difficulty): CollectionDifficultyRank
     {
         $notSecret = StatisticalInputsSql::NOT_SECRET;
         $rated = TimePredictionCalculator::RATED_INDICES;
+        $ownOwned = OwnedCollectionItem::condition('own');
+        $ciOwned = OwnedCollectionItem::condition('ci');
 
         /** @var array{harder: int|string, easier: int|string, rated: int|string, in_collection: bool} $row */
         $row = $this->database->fetchAssociative("
@@ -250,8 +254,8 @@ readonly final class GetPersonalEstimates
                 count(*) FILTER (WHERE pd.difficulty_score > :difficulty) AS harder,
                 count(*) FILTER (WHERE pd.difficulty_score < :difficulty) AS easier,
                 count(*) AS rated,
-                EXISTS (SELECT 1 FROM collection_item own WHERE own.player_id = :playerId AND own.puzzle_id = :puzzleId) AS in_collection
-            FROM (SELECT DISTINCT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :playerId) mine
+                EXISTS (SELECT 1 FROM collection_item own WHERE own.player_id = :playerId AND own.puzzle_id = :puzzleId AND {$ownOwned}) AS in_collection
+            FROM (SELECT DISTINCT ci.puzzle_id FROM collection_item ci WHERE ci.player_id = :playerId AND {$ciOwned}) mine
             JOIN puzzle p ON p.id = mine.puzzle_id
             JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id
             WHERE p.pieces_count = :piecesCount

@@ -19,6 +19,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
 use SpeedPuzzling\Web\Exceptions\InvalidCopies;
 use SpeedPuzzling\Web\Value\CustomValues;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 #[Entity]
 #[UniqueConstraint(columns: ['collection_id', 'player_id', 'puzzle_id'])]
@@ -76,7 +77,17 @@ class CollectionItem implements EntityWithEvents
             $this->id,
             $this->player->id->toString(),
             $this->puzzle->id->toString(),
+            $this->countsAsOwned(),
         ));
+    }
+
+    /**
+     * Does this item say the player has the puzzle at home? The one rule: OwnedCollectionItem. Reads the collection's
+     * type - load many items with their collection (CollectionItemRepository::findOwned…()).
+     */
+    public function countsAsOwned(): bool
+    {
+        return OwnedCollectionItem::in($this->collection?->type);
     }
 
     public function changeComment(null|string $comment): void
@@ -144,9 +155,22 @@ class CollectionItem implements EntityWithEvents
     /**
      * Moving is not re-adding: the item keeps its id, added date, comment and the owner's own values (null = the
      * system collection). The caller makes sure the target does not hold the puzzle yet (unique per collection, player and puzzle).
+     *
+     * From a list of puzzles the player does not (necessarily) have into a collection of their own ones = they got the
+     * puzzle: the same event as adding it, with the same effects.
      */
     public function moveTo(null|Collection $collection): void
     {
+        $wasOwned = $this->countsAsOwned();
         $this->collection = $collection;
+
+        if ($wasOwned === false && $this->countsAsOwned()) {
+            $this->recordThat(new PuzzleAddedToCollection(
+                $this->id,
+                $this->player->id->toString(),
+                $this->puzzle->id->toString(),
+                countsAsOwned: true,
+            ));
+        }
     }
 }

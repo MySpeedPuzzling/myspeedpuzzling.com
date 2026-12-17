@@ -224,8 +224,10 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   old name until that person joins again, then everybody sees the new one.
 - **Blocked people:** a participant's key lists `hidden` (only when there is somebody, both providers;
   `GetLiveVideoHiddenIdentities`): the people their player blocked, with the rest of their pair or team (one camera
-  shows both), never the viewer's own line-up. The page neither lists nor loads them; a blocked host keeps their voice
-  (the round's instructions) without a name or a camera. One direction, hosts see everybody, the blocked one is told
+  shows both; pairs and teams of the round the key is for), never the viewer's own line-up. The page neither lists nor
+  loads them. With RealtimeKit a blocked host keeps their voice (the round's instructions) without a name or a camera;
+  with LiveKit a host stays as they are - their identity there is the player's id, and a block an admin made must not
+  hand it out. One direction, hosts see everybody, the blocked one is told
   nothing. Like the camera switch it is a matter of our page: the provider would hand out any camera.
 - Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
   failure's message is cleaned of them and never chains the HTTP client's exception.

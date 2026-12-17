@@ -251,6 +251,33 @@ As built (1b part B):
   (`photo_gallery_order_controller.js` is the precedent). Reordering is free: free players have one row, lapsed members
   keep theirs.
 - Visitors and "Shared with you" get the same compact rows.
+- One exception to "the same order in every picker" (Jan 2026-11-24, kept 2026-12-17): the pickers that **add** a puzzle
+  list the member's default collection first, with its badge (`default-collection.md`); all others follow in the player's
+  own order. Pickers that don't do that (Move, It arrived, filters) are in the plain library order.
+
+As built (2026-12-17):
+
+- **The rule is `Value\CollectionOrder`, nowhere else** (`CollectionOrderIsSaidOnceTest`): `sql()` is the ORDER BY of the
+  three queries that list collections (library, pickers, export), `withMain()` puts the main collection - which has no
+  row - at its place. `collection.position` and `player.main_collection_position`, both null until the first save. A
+  collection without a position stands right under the main one, the newest first, so creating one writes nothing.
+- **Saving**: `ReorderCollections` (the whole list, `main` for the main collection) from `ReorderCollectionsController`
+  (`POST /{locale}/collections-order`, JSON). One set-based UPDATE for all collections, so 2 and 60 cost the same; only
+  the player's own rows can match. An id deleted in another tab or of somebody else means nothing, a collection the page
+  did not know goes where new ones go. Two tabs at once wait for each other (`IdLock`).
+- **The page** (`puzzle_library.html.twig`, `templates/puzzle_library/`): tiles in two columns on phones (the first one
+  takes the whole row when their number is odd), five in a row from 992 px; rows in one white card on phones, in two
+  (992 px) and three (1200 px) columns of small cards that read **from the top down**, so "Move up" is up. The name is one
+  line, cut with "…"; the default collection shows "Default" instead of its type (it always holds own puzzles), a visitor
+  sees the type only when it is not "My puzzles". On phones the web has the apps' toolbar (Add puzzle, Scan, ⋯). Create
+  collection stands at "My collections" (and in ⋯ on phones).
+- **`library_order_controller.js`**: SortableJS is loaded by the first mouse over the rows or the first "Reorder", never
+  with the page. Only the handle starts a drag and only it has `touch-action: none` (and
+  `data-native-prevent-pull-to-refresh` in the apps), so a finger anywhere else scrolls and pulls to refresh. One save at
+  a time, always the newest order; a failed one puts the rows back - never under a finger that holds one - and says so in
+  the site's toast, which moves nothing.
+- The API's collection lists and the library export are in the same order. `/me/collections` still leaves out an empty
+  main collection.
 
 ## Adding together
 
@@ -282,7 +309,7 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 1a type column, one "owned" rule, no visible change | built 2026-12-17 (#993): `collection.type`, `Value\OwnedCollectionItem`, every reader and writer of `collection_item` classified. Left for 1b: no page offers a type yet, and a list's own page still shows the tools of owned puzzles (copies, copy photos, lend, sell) |
 | 1b part A: what each type does | built 2026-12-17 (#993): Done, "It arrived", Practice, the Sold list, no tools of own puzzles on other lists - no form offers a type yet |
 | 1b part B: form, icon, colour, player search | built 2026-12-17 (#993): the type, icon and colour in the form and API, the people in the same submit, the look on cards, header, pickers, badges, "Shared with you"; a list switched to To do checks old results; "Add to event…" off on Wishlist / Ordered / Sold lists |
-| 2 library page, order | |
+| 2 library page, order | built 2026-12-17 (#993): five tiles, one-line rows, the player's own order by drag, "Reorder" and "Move up" / "Move down", the same order for visitors, in every picker, the API and the export |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |
 | 1c Wishlist type | built 2026-12-17 (#993): the rule "the player wishes for this puzzle", offers, lenders and "Ask to borrow" on the owner's page, marketplace and Home, the type in the form, the API and "Add to collection…" from the wishlist |

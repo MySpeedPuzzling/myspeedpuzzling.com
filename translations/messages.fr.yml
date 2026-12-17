@@ -3647,11 +3647,6 @@ competition_referees:
       "title": "Modifier la collection de puzzles"
     "submit": "Enregistrer les modifications"
     "title": "Modifier la collection de puzzles"
-  "empty":
-    "message": "Créez votre première collection et commencez à organiser vos puzzles préférés."
-    "message_other": "%name% n'a pas de collections publiques."
-    "title": "Vous n'avez pas de collections"
-    "title_other": "Pas de collections publiques"
   "flash":
     "default_changed": "Collection par défaut modifiée."
     "puzzle_added_to": "Puzzle ajouté à %collection%."
@@ -3861,7 +3856,6 @@ competition_referees:
     "title": "Liste Vente/Échange"
   "title": "Liste Vente/Échange"
   "title_other": "Liste Vente/Échange de %name%"
-  "description": "Puzzles à vendre ou échanger"
   "description_other": "Puzzles que %name% vend ou échange"
   "items_count": "%count% puzzles"
   "not_in_collection": "Ajouter d'abord à la collection"

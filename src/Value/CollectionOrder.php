@@ -6,10 +6,11 @@ namespace SpeedPuzzling\Web\Value;
 
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Results\Export\ExportableCollection;
 
 /**
  * The one place that decides the order of a player's collections - the library, what visitors see there, every picker,
- * the API (docs/features/collections/types-and-look.md "Library page"). CollectionOrderIsSaidOnceTest keeps it the only one.
+ * the API, the export (docs/features/collections/types-and-look.md "Library page"). CollectionOrderIsSaidOnceTest keeps it the only one.
  *
  * The player's own order is `collection.position`, for the main collection (which has no row)
  * `player.main_collection_position`; ReorderCollections writes them all at once. A collection without a position -
@@ -41,14 +42,14 @@ final class CollectionOrder
     /**
      * The collections in their order with the main one at its place: `null` stands for it.
      *
-     * @template T of CollectionOverview|CollectionOverviewWithCount
+     * @template T of CollectionOverview|CollectionOverviewWithCount|ExportableCollection
      * @param array<T> $collections as the queries returned them (sql())
      * @return list<null|T>
      */
     public static function withMain(array $collections): array
     {
-        $above = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount $collection): bool => $collection->beforeMain);
-        $below = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount $collection): bool => $collection->beforeMain === false);
+        $above = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection $collection): bool => $collection->beforeMain);
+        $below = array_filter($collections, static fn (CollectionOverview|CollectionOverviewWithCount|ExportableCollection $collection): bool => $collection->beforeMain === false);
 
         return [...array_values($above), null, ...array_values($below)];
     }

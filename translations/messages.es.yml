@@ -3591,11 +3591,6 @@ badges:
       "title": "Editar colección de puzzles"
     "submit": "Guardar cambios"
     "title": "Editar colección de puzzles"
-  "empty":
-    "message": "Crea tu primera colección y comienza a organizar tus puzzles favoritos."
-    "message_other": "%name% no tiene colecciones públicas."
-    "title": "No tienes colecciones"
-    "title_other": "Sin colecciones públicas"
   "flash":
     "default_changed": "Colección predeterminada cambiada."
     "puzzle_added_to": "Puzzle añadido a %collection%."
@@ -3805,7 +3800,6 @@ badges:
     "title": "Lista de Venta/Intercambio"
   "title": "Lista de Venta/Intercambio"
   "title_other": "Lista de Venta/Intercambio de %name%"
-  "description": "Puzzles en venta o para intercambio"
   "description_other": "Puzzles que %name% está vendiendo o intercambiando"
   "not_in_collection": "Añadir a la colección primero"
   "items_count": "%count% puzzles"

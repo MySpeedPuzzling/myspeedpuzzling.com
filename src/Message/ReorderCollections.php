@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
-use SpeedPuzzling\Web\Value\CollectionOrder;
-
 /**
  * The order the owner gave their collections on the library page (CollectionOrder).
  */

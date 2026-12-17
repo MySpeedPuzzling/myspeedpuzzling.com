@@ -3577,11 +3577,6 @@ badges:
       "title": "パズルコレクションを編集"
     "submit": "変更を保存"
     "title": "パズルコレクションを編集"
-  "empty":
-    "message": "最初のコレクションを作成して、お気に入りのパズルを整理しましょう。"
-    "message_other": "%name%には公開コレクションがありません。"
-    "title": "コレクションがありません"
-    "title_other": "公開コレクションはありません"
   "flash":
     "default_changed": "デフォルトのコレクションを変更しました。"
     "puzzle_added_to": "パズルを%collection%に追加しました。"
@@ -3801,7 +3796,6 @@ badges:
     "missing_pieces": "ピース欠け"
     "normal": "普通"
     "not_so_good": "やや難あり"
-  "description": "販売または交換用のパズル"
   "description_other": "%name%が販売または交換しているパズル"
   "not_in_collection": "まずコレクションに追加してください"
   "edit_item":

@@ -34,8 +34,9 @@ readonly final class ReorderCollectionsHandler
      */
     public function __invoke(ReorderCollections $message): void
     {
+        // Two tabs at once: the second one waits and then reads the place the first one gave the main collection
+        $this->idLock->lockUntilCommit(Uuid::fromString($message->playerId));
         $player = $this->playerRepository->get($message->playerId);
-        $this->idLock->lockUntilCommit($player->id);
 
         $named = array_map(strtolower(...), $message->order);
 

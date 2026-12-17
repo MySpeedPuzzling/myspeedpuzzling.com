@@ -182,10 +182,11 @@ final class ManageLeaguePagesTest extends WebTestCase
         $form = $page->filter('[data-league-new-save]')->form();
         $name = $form->getFormNode()->getAttribute('name');
         $form[$name . '[name]'] = '   ';
-        $form[$name . '[home]'] = 'series:' . LeagueFixture::SERIES_BROOKFIELD;
+        $form[$name . '[home]'] = '';
         $this->browser->submit($form);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-league-new]', 'Choose where the league belongs.');
     }
 
     public function testAPlayerWithoutAHomeIsToldToCreateAnOrganization(): void

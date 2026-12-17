@@ -64,6 +64,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-sum` > `mng-sum-lines` | what will happen, line by line (`is-ok`, `is-warn`), beside the button that does it (a preview before an import) |
 | `mng-form-end` | the end of a page's one form: its button and a line about what comes next |
 | `mng-choices` > `mng-choice` with `mng-toggle` | a choice switched in its row: the switch over its `<select>`, which stays the field (without JavaScript it is what one sees). `league_manage/puzzles.html.twig`, `league_puzzles_controller.js` |
+| `mng-option--only` | an option that is the only one of its kind: its fields without a card and a radio |
 | `mng-together` | the choices of a card in sentences, told new while they are changed (`league_manage/settings.html.twig`) |
 | `mng-now` | one line on top: the next thing and how much waits, each a jump to its row |
 
@@ -97,7 +98,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **Leaving** with something unsaved asks (`organizer_leave_guard.js`: links, Back, another form of the page, closing the
   tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
-  holds its id): opened, lit up for a moment, focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
+  holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
   `LeagueWeeksChange`), also as a toast when it is off the screen. Its `show` action does the same for a link to "#id".
 - **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link

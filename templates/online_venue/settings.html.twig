@@ -1,0 +1,176 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The organisation's online venue for its team (OnlineVenueSettingsController, docs/features/online-competitions/
+    venue.md §3): turned off = one card to turn it on; on = open/closed, the address to share (copy, share, QR -
+    for a label also as files and as text with the passcode), the passcode, the address and passcode form, the results link, the events it checks people in to now and next.
+    Variables: organization, venue (null|OnlineVenue), address, address_short, qr, results_url, events ({open, next}),
+    next_round (null|CompetitionRound), values ({slug, passcode}), errors, slug_min, slug_max, passcode_max, csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.settings.title'|trans }} - {{ organization.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
+        {label: organization.name, url: path('edit_organization', {organizationId: organization.id})},
+        {label: 'online_venue.settings.title'|trans},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_organization', {organizationId: organization.id}), fallbackTitle: organization.name}) }}
+
+    <div class="mng pb-4" data-venue-settings data-controller="organizer-confirm">
+        {% embed 'organizer/_header.html.twig' with {
+            title: 'online_venue.settings.title'|trans,
+            pill: venue is null ? null : (venue.isOpen ? {label: 'online_venue.settings.open'|trans, tone: 'live', attr: 'data-venue-open'} : {label: 'online_venue.settings.closed'|trans, tone: 'plain', attr: 'data-venue-closed'}),
+            facts: [organization.name],
+        } %}{% endembed %}
+
+        {% if venue is null %}
+            <div class="mng-card" data-venue-off>
+                <p class="mng-section-help">{{ 'online_venue.settings.intro'|trans }}</p>
+                <ul class="small text-muted">
+                    <li>{{ 'online_venue.settings.intro_address'|trans }}</li>
+                    <li>{{ 'online_venue.settings.intro_check_in'|trans }}</li>
+                    <li>{{ 'online_venue.settings.intro_hosts'|trans }}</li>
+                </ul>
+                <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <input type="hidden" name="action" value="setup">
+                    <button type="submit" class="btn btn-primary" data-venue-setup>{{ 'online_venue.settings.turn_on'|trans }}</button>
+                </form>
+                <p class="small text-muted mt-2 mb-0">{{ 'online_venue.settings.turn_on_note'|trans }}</p>
+            </div>
+        {% else %}
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.door_title'|trans, help: (venue.isOpen ? 'online_venue.settings.door_open_help' : 'online_venue.settings.door_closed_help')|trans}, with_context: false) }}
+                <div class="mng-card">
+                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="d-flex flex-wrap align-items-center gap-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="action" value="{{ venue.isOpen ? 'close' : 'open' }}">
+                        <button type="submit" class="btn {{ venue.isOpen ? 'btn-outline-secondary' : 'btn-success' }}" data-venue-toggle>
+                            {{ (venue.isOpen ? 'online_venue.settings.close' : 'online_venue.settings.open_now')|trans }}
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.address_title'|trans, help: 'online_venue.settings.address_help'|trans}, with_context: false) }}
+                <div class="mng-card">
+                    <div class="d-flex flex-wrap gap-3 align-items-start">
+                        <div class="online-venue-qr" aria-hidden="true">{{ qr|raw }}</div>
+                        <div class="flex-grow-1" style="min-width: 0">
+                            <p class="h5 text-break mb-1" data-venue-address>{{ address_short }}</p>
+                            <p class="mb-2">{{ 'online_venue.settings.passcode_now'|trans }} <strong class="font-monospace" data-venue-passcode>{{ venue.passcode }}</strong></p>
+                            <div class="d-flex flex-wrap gap-2" data-controller="online-join-copy" data-online-join-copy-url-value="{{ address }}" data-online-join-copy-title-value="{{ organization.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-action="online-join-copy#copy" data-online-join-copy-target="label">
+                                    <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-md-none" data-action="online-join-copy#share">
+                                    <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {# For a printed label: the address with the passcode as text, the QR as a picture and as a drawing that prints sharp at any size #}
+                    <div class="border-top pt-3 mt-3" data-venue-label>
+                        <p class="mng-section-help mt-0 mb-2">{{ 'online_venue.settings.label_help'|trans }}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span data-controller="online-join-copy" data-online-join-copy-url-value="{{ address_short ~ "\n" ~ 'online_venue.settings.passcode_now'|trans ~ ' ' ~ venue.passcode }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="online-join-copy#copy" data-online-join-copy-target="label" data-venue-copy-label>
+                                    <i class="bi bi-tag me-1" aria-hidden="true"></i>{{ 'online_venue.settings.copy_label'|trans }}
+                                </button>
+                            </span>
+                            {% for format in ['png', 'svg'] %}
+                                <a href="{{ path('online_venue_qr', {organizationId: organization.id, format: format}) }}" class="btn btn-sm btn-outline-secondary" download data-turbo="false" data-venue-qr-download="{{ format }}">
+                                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_venue.settings.download_qr'|trans({'%format%': format|upper}) }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.change_title'|trans, help: 'online_venue.settings.change_help'|trans}, with_context: false) }}
+                <div class="mng-card">
+                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" novalidate data-venue-change>
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="action" value="save">
+                        <div class="mb-3">
+                            <label class="form-label" for="venue-slug">{{ 'online_venue.settings.slug'|trans }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text">/play/</span>
+                                <input type="text" class="form-control{% if errors.slug is defined %} is-invalid{% endif %}" id="venue-slug" name="slug" value="{{ values.slug }}" maxlength="{{ slug_max }}" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                                {% if errors.slug is defined %}<div class="invalid-feedback">{{ errors.slug|trans }}</div>{% endif %}
+                            </div>
+                            <p class="small text-muted mt-1 mb-0">{{ 'online_venue.settings.slug_help'|trans({'%min%': slug_min, '%max%': slug_max}) }}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="venue-passcode">{{ 'online_venue.settings.passcode'|trans }}</label>
+                            <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="{{ values.passcode }}" maxlength="{{ passcode_max }}" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                            {% if errors.passcode is defined %}<div class="invalid-feedback">{{ errors.passcode|trans }}</div>{% endif %}
+                            <p class="small text-muted mt-1 mb-0">{{ 'online_venue.settings.passcode_help'|trans }}</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary" data-venue-save>{{ 'online_venue.settings.save'|trans }}</button>
+                    </form>
+                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="border-top pt-3 mt-3" data-mng-confirm="{{ 'online_venue.settings.new_passcode_question'|trans }}" data-mng-confirm-text="{{ 'online_venue.settings.new_passcode_text'|trans }}" data-mng-confirm-yes="{{ 'online_venue.settings.new_passcode'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="action" value="new_passcode">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-new-passcode>
+                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_venue.settings.new_passcode'|trans }}
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.events_title'|trans, help: 'online_venue.settings.events_help'|trans({'%before%': constant('SpeedPuzzling\\Web\\Query\\GetVenueEvents::OPENS_BEFORE_HOURS'), '%after%': constant('SpeedPuzzling\\Web\\Query\\GetVenueEvents::CLOSES_AFTER_HOURS')})}, with_context: false) }}
+                <div class="mng-card mng-card--list">
+                    {% if events.open is empty and events.next is null %}
+                        <div class="mng-row"><p class="mng-section-help m-0" data-venue-no-events>{{ 'online_venue.settings.no_events'|trans }}</p></div>
+                    {% else %}
+                        <ul class="mng-list">
+                            {% for event in events.open %}
+                                <li class="mng-row" data-venue-event-now="{{ event.competitionId }}">
+                                    <div class="mng-row-main">
+                                        <div class="mng-row-title">{{ event.name }} <span class="mng-pill mng-pill--live">{{ 'online_venue.settings.now'|trans }}</span></div>
+                                    </div>
+                                    <div class="mng-row-aside"><a href="{{ path('online_venue_attendance', {competitionId: event.competitionId}) }}" class="btn btn-sm btn-primary">{{ 'online_venue.attendance.title'|trans }}</a></div>
+                                </li>
+                            {% endfor %}
+                            {% if events.next is not null %}
+                                <li class="mng-row" data-venue-event-next="{{ events.next.competitionId }}">
+                                    <div class="mng-row-main">
+                                        <div class="mng-row-title">{{ events.next.name }} <span class="mng-pill mng-pill--plain">{{ 'online_venue.settings.next'|trans }}</span></div>
+                                        {% if next_round %}<div class="small text-muted">{{ zoned_datetime(next_round.startsAt, next_round.displayTimezone, next_round.timezoneAssumed) }}</div>{% endif %}
+                                    </div>
+                                    <div class="mng-row-aside"><a href="{{ path('online_venue_attendance', {competitionId: events.next.competitionId}) }}" class="btn btn-sm btn-outline-primary">{{ 'online_venue.attendance.title'|trans }}</a></div>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.results_title'|trans, help: 'online_venue.settings.results_help'|trans}, with_context: false) }}
+                <div class="mng-card">
+                    <p class="text-break mb-2 font-monospace small" data-venue-results-link>{{ results_url }}</p>
+                    <span data-controller="online-join-copy" data-online-join-copy-url-value="{{ results_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="online-join-copy#copy" data-online-join-copy-target="label" data-venue-copy-results>
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                        </button>
+                    </span>
+                </div>
+            </section>
+        {% endif %}
+        {{ include('organizer/_confirm_dialog.html.twig') }}
+    </div>
+{% endblock %}

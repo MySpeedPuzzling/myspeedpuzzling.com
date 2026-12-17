@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Only finished events are left in the venue's window (OnlineVenueController): nobody arrives any more - the way to
+    the results instead of a form, and the next date. Who was there comes back to their own page (welcome_back).
+    Variables: venue, finished (list<{name, url: null|string}>, the last one first), next (null|VenueEvent), next_round
+    (null|CompetitionRound).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.event_over.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="event_over">
+        {{ include('online_venue/_head.html.twig') }}
+        <section class="online-join-card text-center">
+            <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-flag fs-1"></i></span>
+            <h2 class="h4">{{ 'online_venue.event_over.title'|trans }}</h2>
+            {% for event in finished %}
+                <div class="mb-3" data-venue-finished>
+                    <p class="fw-semibold mb-2">{{ event.name }}</p>
+                    {% if event.url %}<a href="{{ event.url }}" class="btn {{ loop.first ? 'btn-primary' : 'btn-outline-primary' }} online-join-submit" data-venue-event-page>{{ 'online_venue.event_over.results'|trans }}</a>{% endif %}
+                </div>
+            {% endfor %}
+            {% if next is not null and next_round is not null %}
+                <p class="small text-muted mb-0" data-venue-next>
+                    {{ 'online_venue.nothing_now.next_title'|trans }}: {{ next.name }}<br>
+                    {{ zoned_datetime(next_round.startsAt, next_round.displayTimezone, next_round.timezoneAssumed) }}
+                </p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

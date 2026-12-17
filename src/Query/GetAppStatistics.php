@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\AppMembershipStarts;
 use SpeedPuzzling\Web\Results\AppRetention;
 use SpeedPuzzling\Web\Results\AppSwitchComparison;
 use SpeedPuzzling\Web\Value\AppMetric;
+use SpeedPuzzling\Web\Value\Platform;
 
 /**
  * The numbers of /admin/apps (docs/features/activity-analytics.md "The page"): who uses the apps and the web, where
@@ -133,6 +135,31 @@ SQL,
             'web_computer' => (int) $row['web_computer'],
             'web' => (int) $row['web'],
         ], $rows);
+    }
+
+    /**
+     * Distinct players seen signed in to the app on at least one day of the period.
+     */
+    public function appUsers(Platform $app, DateTimeImmutable $from, DateTimeImmutable $to): int
+    {
+        $real = self::REAL_PLAYER;
+        $seen = match ($app) {
+            Platform::Ios => 'activity.seen_ios',
+            Platform::Android => 'activity.seen_android',
+            Platform::Web => 'activity.seen_web',
+        };
+
+        $players = $this->database->fetchOne(
+            <<<SQL
+SELECT COUNT(DISTINCT activity.player_id)
+FROM player_activity_day activity
+JOIN player ON player.id = activity.player_id
+WHERE activity.day BETWEEN :from AND :to AND {$seen} AND {$real}
+SQL,
+            self::period($from, $to),
+        );
+
+        return self::int($players);
     }
 
     /**
@@ -475,6 +502,32 @@ SQL,
         );
 
         return array_map(static fn (array $row): array => [...$row, 'players' => (int) $row['players']], $rows);
+    }
+
+    /**
+     * The last day each store has reported so far (the stores are a few days late), whatever the period.
+     *
+     * @return array<string, DateTimeImmutable> device (ClientDevice of the app) => UTC day
+     */
+    public function lastStoreDays(): array
+    {
+        /** @var array<string, string> $rows */
+        $rows = $this->database->fetchAllKeyValue(
+            'SELECT device, MAX(day)::text FROM app_metric_day WHERE metric = :metric GROUP BY device',
+            ['metric' => AppMetric::StoreInstalls->value],
+        );
+
+        $days = [];
+
+        foreach ($rows as $device => $day) {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day, new DateTimeZone('UTC'));
+
+            if ($date !== false) {
+                $days[$device] = $date;
+            }
+        }
+
+        return $days;
     }
 
     /**

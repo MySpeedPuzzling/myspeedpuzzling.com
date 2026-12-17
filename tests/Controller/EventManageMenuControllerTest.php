@@ -296,7 +296,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, server: $this->frameHeader());
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('Organization', trim($crawler->filter('.ev-menu-kind')->text()));
-        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Unpublish'], $this->itemLabels($crawler));
+        self::assertSame(['Edit organization', 'Add event', 'Leagues', 'Online venue', 'Unpublish'], $this->itemLabels($crawler));
         self::assertSame('/en/unpublish-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND, $crawler->filter('form[data-unpublish]')->attr('action'));
 
         // Somebody not on its team
@@ -317,14 +317,14 @@ final class EventManageMenuControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, server: $this->frameHeader());
-        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues', 'Delete organization'], $this->itemLabels($crawler));
+        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues', 'Online venue', 'Delete organization'], $this->itemLabels($crawler));
         self::assertSame('/en/delete-organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, $crawler->filter('form[data-delete]')->attr('action'));
 
         // A maintainer of it
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, server: $this->frameHeader());
         self::assertResponseIsSuccessful();
-        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues'], $this->itemLabels($crawler));
+        self::assertSame(['Publish', 'Edit organization', 'Add event', 'Leagues', 'Online venue'], $this->itemLabels($crawler));
     }
 
     public function testAdminsApproveWhatWaitsButNeverADraft(): void

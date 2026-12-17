@@ -191,7 +191,7 @@
                 {{ include('result_photos/_strip.html.twig', {
                     strip: result_photos,
                     title: 'result_photos.strip.player_title'|trans,
-                    see_all_url: path('player_photos', {playerId: player.playerId}), share_url: is_own_profile ? path('photo_wall') : null,
+                    see_all_url: path('player_photos', {playerId: player.playerId}), share_url: is_own_profile ? path('photo_wall') : null, profile_owner_id: player.playerId,
                 }, with_context = false) }}
             </div>
         {% endif %}{% if is_own_profile or profile_galleries is not empty %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: is_own_profile}, with_context = false) }}{% endif %}

@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A check-in waiting for a host (OnlineVenueController): the same words whatever the reason - a guest never learns why
+    a name needs the organiser. Live: the check-in's data-free Mercure signal, the status every few seconds behind it
+    (online_venue_wait_controller.js); an answer reloads the page, which sends a yes to the personal link. Signing in is
+    offered (a player on the list is in with one tap). The name as they typed it, with "Fix my name" (takes the check-in
+    back, the form again), and a line when the connection is gone. Variables: venue, page_url, status_url, topic,
+    signed_in, typed_name, instead_of (null), is_guest (they typed the name - a player's comes from their profile).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.waiting.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="waiting"
+         data-controller="online-venue-wait"
+         data-online-venue-wait-status-url-value="{{ status_url }}"
+         data-online-venue-wait-topic-value="{{ topic }}"
+         data-online-venue-wait-hub-value="{{ mercure_public_url }}">
+        {{ include('online_venue/_head.html.twig') }}
+        <section class="online-join-card text-center" aria-live="polite">
+            <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-hourglass-split fs-1"></i></span>
+            <h2 class="h4">{{ 'online_venue.waiting.title'|trans }}</h2>
+            <p>{{ 'online_venue.waiting.line'|trans }}</p>
+            <p class="online-join-why">{{ 'online_venue.waiting.keep_open'|trans }}</p>
+            <p class="mb-1 text-break">{{ (is_guest ? 'online_venue.waiting.you_typed' : 'online_venue.waiting.you_are')|trans }} <strong data-venue-typed-name>{{ typed_name }}</strong></p>
+            {% if instead_of %}<p class="small text-break mb-1" data-venue-typed-instead>{{ 'online_venue.attendance.instead_of'|trans({'%name%': instead_of}) }}</p>{% endif %}
+            <form method="post" action="{{ page_url }}" data-turbo="false">
+                <input type="hidden" name="action" value="forget">
+                <button type="submit" class="btn btn-link btn-sm" data-venue-forget>{{ (is_guest ? 'online_venue.waiting.fix_name' : 'online_venue.waiting.start_over')|trans }}</button>
+            </form>
+        </section>
+        <p class="alert alert-warning text-center" role="status" data-online-venue-wait-target="offline" data-venue-offline hidden>{{ 'online_venue.waiting.offline'|trans }}</p>
+        {% if not signed_in %}
+            <p class="text-center small">
+                {{ 'online_venue.waiting.have_account'|trans }}
+                <a href="{{ path('login', {return: page_url}) }}">{{ 'online_venue.sign_in'|trans }}</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -26,6 +26,8 @@
     ] %}
     {% set tools = [] %}
     {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-broadcast', label: 'online_rounds.links.title', value: 'event_manage.more.online'|trans, url: path('online_links', back)}]) %}{% endif %}
+    {# Only where the organisation has an online venue (docs/features/online-competitions/venue.md §3) #}
+    {% if setup.hasOnlineVenue and head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-person-check', label: 'online_venue.attendance.title', value: 'online_venue.attendance.what'|trans, url: path('online_venue_attendance', id), attr: 'data-venue-attendance-link'}]) %}{% endif %}
     {# Displays, stream overlays, standings, name tags… - for whom it is on (docs/features/feature_flags.md) #}
     {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-tools', label: 'competition_toolkit.button', unset: setup.displays == 0, value: setup.displays > 0 ? 'event_manage.more.displays'|trans({'%count%': setup.displays}) : 'event_manage.more.toolkit'|trans, url: path('competition_toolkit', back), attr: 'data-competition-toolkit-link'}]) %}{% endif %}
     {# Printed for the tables and the hands - an online event has neither #}

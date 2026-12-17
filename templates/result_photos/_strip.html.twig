@@ -10,6 +10,8 @@
       - title: the heading
       - see_all_url: the grid page
       - share_url (optional): "Share my photos" on the owner's own row (docs/features/galleries.md §6.3)
+      - profile_owner_id (optional): whose profile it is - the owner's own row offers "Hide from my profile" on a partner's
+        result and says what it does (docs/features/result-photos.md "Hide from my profile")
 #}
 <section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
     <div class="rp-strip-head">
@@ -23,6 +25,7 @@
             show_player: false,
             total: strip.count,
             see_all_url: see_all_url,
+            profile_owner_id: profile_owner_id|default(null),
         }) -}}
         {#- A phone scrolls the row: at its end the way to every photo -#}
         {%- if strip.count > strip.photos|length -%}
@@ -32,4 +35,5 @@
             </a>
         {%- endif -%}
     </div>
+    {{- include('result_photos/_profile_hide_note.html.twig', {photos: strip.photos, profile_owner_id: profile_owner_id|default(null)}) -}}
 </section>

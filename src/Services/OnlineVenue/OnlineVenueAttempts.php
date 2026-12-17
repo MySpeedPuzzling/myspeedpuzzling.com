@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineVenue;
+
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Value\VenueAttempt;
+use Symfony\Component\HttpFoundation\IpUtils;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+
+/**
+ * The online venue's door and its limits (docs/features/online-competitions/venue.md §3), one answer per attempt:
+ * - **Wrong passcodes per address** (`online_venue_wrong`, strict): once spent, that address waits - also with the right
+ *   passcode, otherwise the next answer would tell a guesser they found it.
+ * - **Everything else per address** (`online_venue_ip`, wide): a hall of people behind one connection checks in within
+ *   minutes before the start.
+ * - **Wrong passcodes per venue** (`online_venue_venue`): never refuses anybody - guessing from many addresses must not
+ *   lock a hall out - but it is worth a person's look, so running out is logged as a warning, once per
+ *   window (a fixed one - see config/packages/rate_limiter.php).
+ * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
+ *
+ * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
+ * right passcode a few minutes early are not guessing, and counting only the wrong ones would tell the two apart.
+ */
+readonly final class OnlineVenueAttempts
+{
+    public function __construct(
+        private RateLimiterFactoryInterface $onlineVenueWrongLimiter,
+        private RateLimiterFactoryInterface $onlineVenueIpLimiter,
+        private RateLimiterFactoryInterface $onlineVenueVenueLimiter,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function attempt(OnlineVenue $venue, string $passcode, null|string $clientIp): VenueAttempt
+    {
+        $address = self::addressOf($clientIp);
+        $wrong = $this->onlineVenueWrongLimiter->create($address);
+
+        if ($wrong->consume(0)->getRemainingTokens() < 1) {
+            return VenueAttempt::TooMany;
+        }
+
+        if ($venue->isOpen && $venue->passcodeMatches($passcode) === false) {
+            $wrong->consume();
+            $ofVenue = $this->onlineVenueVenueLimiter->create($venue->id->toString())->consume();
+
+            // Exactly the attempt that used up the last one - not every one after it
+            if ($ofVenue->isAccepted() && $ofVenue->getRemainingTokens() === 0) {
+                $this->logger->warning('Online venue: many wrong passcodes from many addresses - somebody may be guessing', [
+                    'venueId' => $venue->id->toString(),
+                    'limit' => $ofVenue->getLimit(),
+                ]);
+            }
+
+            return VenueAttempt::Door;
+        }
+
+        if ($this->onlineVenueIpLimiter->create($address)->consume()->isAccepted() === false) {
+            return VenueAttempt::TooMany;
+        }
+
+        return $venue->isOpen ? VenueAttempt::Passed : VenueAttempt::Door;
+    }
+
+    public static function addressOf(null|string $clientIp): string
+    {
+        if ($clientIp === null || filter_var($clientIp, FILTER_VALIDATE_IP) === false) {
+            return 'unknown';
+        }
+
+        return IpUtils::anonymize($clientIp, 0, 8);
+    }
+}

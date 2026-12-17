@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Query\GetAppStatistics;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -97,6 +98,38 @@ final class GetAppStatisticsTest extends KernelTestCase
             'app' => ['players' => 1, 'paid' => 0],
             'both' => ['players' => 1, 'paid' => 1],
         ], $this->query->activeByUse($this->from, $this->to));
+    }
+
+    public function testAppUsersAreDistinctPlayersOfTheAppInThePeriod(): void
+    {
+        $this->activity(PlayerFixture::PLAYER_REGULAR, '2020-01-12', ['seen_ios', 'seen_web']);
+        $this->activity(PlayerFixture::PLAYER_REGULAR, '2020-01-13', ['seen_ios']);
+        $this->activity(PlayerFixture::PLAYER_PRIVATE, '2020-01-13', ['seen_ios', 'seen_android']);
+        // The day before the period
+        $this->activity(PlayerFixture::PLAYER_ADMIN, '2020-01-09', ['seen_ios']);
+
+        self::assertSame(2, $this->query->appUsers(Platform::Ios, $this->from, $this->to));
+        self::assertSame(1, $this->query->appUsers(Platform::Android, $this->from, $this->to));
+        // A player of many days is one player; a period of one day
+        self::assertSame(1, $this->query->appUsers(Platform::Ios, new DateTimeImmutable('2020-01-12'), new DateTimeImmutable('2020-01-12')));
+        self::assertSame(0, $this->query->appUsers(Platform::Android, new DateTimeImmutable('2020-01-12'), new DateTimeImmutable('2020-01-12')));
+    }
+
+    public function testTheLastDayEachStoreHasReported(): void
+    {
+        $this->database->executeStatement("DELETE FROM app_metric_day WHERE metric = 'store_installs'");
+        $this->database->executeStatement(
+            "INSERT INTO app_metric_day (id, day, metric, device, segment, value) VALUES
+                ('018d0000-0000-0000-0000-0000000000d1', '2020-01-12', 'store_installs', 'ios_app', '', 3),
+                ('018d0000-0000-0000-0000-0000000000d2', '2020-01-14', 'store_installs', 'ios_app', '', 0),
+                ('018d0000-0000-0000-0000-0000000000d3', '2020-01-20', 'store_page_views', 'android_app', '', 9),
+                ('018d0000-0000-0000-0000-0000000000d4', '2020-01-11', 'store_installs', 'android_app', '', 1)",
+        );
+
+        $days = array_map(static fn (DateTimeImmutable $day): string => $day->format('Y-m-d'), $this->query->lastStoreDays());
+        ksort($days);
+
+        self::assertSame(['android_app' => '2020-01-11', 'ios_app' => '2020-01-14'], $days);
     }
 
     public function testRetentionCountsOnlyPlayersWhoHaveHadTheAppLongEnough(): void

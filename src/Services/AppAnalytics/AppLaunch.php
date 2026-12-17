@@ -38,7 +38,10 @@ readonly class AppLaunch
         return $this->publicSince($app) !== null;
     }
 
-    private function publicSince(Platform $app): null|DateTimeImmutable
+    /**
+     * The UTC day the app became public in its store, null while it is not.
+     */
+    public function publicSince(Platform $app): null|DateTimeImmutable
     {
         $value = match ($app) {
             Platform::Ios => $this->iosPublicSince,

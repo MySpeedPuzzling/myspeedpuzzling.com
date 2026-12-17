@@ -7,12 +7,17 @@ const FOLDED = 'details:not([open])';
  * Where an organiser page takes its reader (docs/features/organizer-pages.md "After a save"): `target` is the id of what a
  * save has just changed, or of the panel a refused save came back with. It is scrolled to, opened, lit up for a moment and
  * takes the focus; the saved message, then above the screen, is repeated as a toast.
+ * Without a target the "#id" of the address is one: a link from another page to a row that may stand in a fold.
  * `show` (a link to "#id") does the same on a click.
  */
 export default class extends Controller {
     static values = { target: String };
 
     connect() {
+        if (this.targetValue === '' && !this.element.hasAttribute('data-organizer-landed')) {
+            this.targetValue = window.location.hash.slice(1);
+        }
+
         if (this.targetValue === '') {
             return;
         }
@@ -22,7 +27,10 @@ export default class extends Controller {
         // and this controller may come after it
         document.addEventListener('turbo:load', this.onLoad, { once: true });
         // Back brings the page as it was left - no second landing
-        this.onCache = () => { this.targetValue = ''; };
+        this.onCache = () => {
+            this.targetValue = '';
+            this.element.setAttribute('data-organizer-landed', '');
+        };
         document.addEventListener('turbo:before-cache', this.onCache);
         this.frame = requestAnimationFrame(() => { this.frame = requestAnimationFrame(this.onLoad); });
     }

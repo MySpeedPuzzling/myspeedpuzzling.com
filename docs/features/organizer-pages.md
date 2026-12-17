@@ -3,7 +3,7 @@
 Every page that sets up or runs an event or a league looks and works the same. The organiser is not technical and often
 holds a phone: within three seconds they know what the page is for, what state it is in and what to do next.
 
-Markup `templates/organizer/`, styles `assets/styles/_organizer.scss` (every class is `mng-`), four small controllers.
+Markup `templates/organizer/`, styles `assets/styles/_organizer.scss` (every class is `mng-`), a few small controllers.
 The page is wrapped in `<div class="mng" data-controller="organizer-confirm organizer-landing">` with one
 `organizer/_confirm_dialog.html.twig` at its end (leagues: `league_manage/_layout.html.twig`). The page to copy from:
 `league_manage/weeks.html.twig`.
@@ -39,7 +39,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-card-head`, `-title`, `-sub`, `-foot` | a card that has its own name, and "+ Add …" under its rows |
 | `mng-list` > `mng-row` | a row: `mng-day` (`_day.html.twig`), `mng-row-main` (title, pills, `mng-facts`), `mng-row-work` (state, then `mng-row-actions`; `--quiet` = nothing to do there now) |
 | `mng-edit` + `_edit_summary.html.twig` | "Edit" of a row or card head (add `mng-row--editable` / `mng-card-head--editable`) |
+| `_edit_row.html.twig` (embed, block `panel`) | one setting of a card: its name, the choice in words (`value`, `text`), "Edit"; `open` after a refusal, `locked` = no Edit and `text` says why. Page: `league_manage/settings.html.twig` |
 | `mng-add` | "+ Add …" that opens its form where it stands |
+| `mng-adds` | several ways to add, side by side above a list (add one, upload a list); an opened one takes the whole width |
+| `mng-line-fold` in a `mng-list` | a row that is one line and opens whole: title, `mng-line-state` (`--column` = the state at the same place in every line), `mng-line-count`. For lists to look things up in (teams, the season's weeks) |
 | `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`) | a state or a kind, one or two words |
 | `_progress.html.twig` | "6 of 11 entered" with its bar |
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
@@ -51,6 +54,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
 | `_save_bar.html.twig` | the bar of a long form; `on_change` = it comes when a panel's own Save is not enough |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
+| `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
+| `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
+| `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-now` | one line on top: the next thing and how much waits, each a jump to its row |
 
 ```twig
@@ -85,6 +91,16 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment, focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
   `LeagueWeeksChange`), also as a toast when it is off the screen. Its `show` action does the same for a link to "#id".
+- **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
+- **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
+  takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the
+  page fills them in from the query. With nothing else unsaved nobody is asked.
+- `data-organizer-edit-form-order-value` names a new order in the bar once ("New order of the weeks") - one move shifts the
+  neighbours too.
+- **`organizer-filter`** on a list of more than eight: a search field (target `input`, action `filter`) and chips (target `chip`,
+  action `choose`, `data-organizer-filter-tag`) over its items (target `item`, `data-organizer-filter-text` and `-tags`); `league_manage/teams.html.twig` uses it.
+- **`organizer-switch`**: one of several panels at a time (the table of a division); without JavaScript all stand below
+  each other.
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)
 - **`organizer-confirm`**: `data-mng-confirm` (the question), `-text` (what goes, what stays), `-yes` (the button's word,
   else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something.

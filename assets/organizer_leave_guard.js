@@ -14,6 +14,8 @@ export class LeaveGuard {
         this.win = win;
         // This form is on its way, or the reader said yes: asked once only
         this.leaving = false;
+        // The address that takes along everything typed (carries())
+        this.carrying = null;
 
         this.onBeforeUnload = event => {
             if (this.unsaved()) {
@@ -22,6 +24,12 @@ export class LeaveGuard {
             }
         };
         this.onBeforeVisit = event => {
+            if (this.carrying !== null && event.detail?.url === this.carrying) {
+                this.leaving = true;
+
+                return;
+            }
+
             if (!this.samePage(event.detail?.url) && !this.mayLeave()) {
                 event.preventDefault();
             }
@@ -57,6 +65,11 @@ export class LeaveGuard {
     /** Where this page stands in the history - called while it is the page in front */
     remember() {
         this.index = this.win.history.state?.turbo?.restorationIndex ?? null;
+    }
+
+    /** A link whose address brings back all that was typed is not asked about */
+    carries(url) {
+        this.carrying = url;
     }
 
     unsaved() {

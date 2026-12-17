@@ -1526,7 +1526,8 @@ html:has(.has-bar) {
 .mng-toast {
     position: fixed;
     z-index: 1080;
-    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    // Above the save bar while there is one (organizer_edit_form_controller.js)
+    bottom: calc(1.25rem + var(--mng-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
     left: 50%;
     display: flex;
     gap: .625rem;
@@ -2366,4 +2367,65 @@ html:has(.has-bar) {
 // A page of one thing
 .mng-narrow {
     max-width: 44rem;
+}
+
+// One setting of a card: its name left, what is chosen now beside it (_edit_row.html.twig)
+.mng-setting {
+    @include media-breakpoint-up(md) {
+        display: grid;
+        grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+        gap: .25rem 1.5rem;
+        align-items: baseline;
+    }
+}
+
+.mng-setting-name {
+    color: $gray-700;
+    font-size: .875rem;
+
+    @include media-breakpoint-up(md) {
+        font-size: .9375rem;
+    }
+}
+
+.mng-setting-value {
+    min-width: 0;
+    color: $mng-ink;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.mng-panel-help {
+    margin-bottom: .75rem;
+    color: $gray-700;
+}
+
+.mng-option-more .form-control {
+    background: $white;
+}
+
+// What several settings mean together
+.mng-together {
+    padding: .875rem 1rem;
+    border-bottom: 1px solid $mng-line;
+    border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
+    background: $mng-sunken;
+
+    @include media-breakpoint-up(md) {
+        padding: 1rem 1.25rem;
+    }
+
+    strong {
+        font-weight: 500;
+    }
+
+    ul {
+        margin: .25rem 0 0;
+        padding-left: 1.25rem;
+    }
+}
+
+.mng-line-fold--more {
+    border-top: 1px solid $mng-line;
 }

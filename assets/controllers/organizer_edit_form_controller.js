@@ -13,13 +13,16 @@ import { LeaveGuard } from '../organizer_leave_guard.js';
  *   ([data-organizer-edit-form-position]), numbers ([data-organizer-edit-form-number]) and the placeholders that hold one
  *   ([data-organizer-edit-form-numbered])
  * - `undo` puts everything back; after a refused save (`refused`: the typed values came with the page) it loads what is saved
+ * - `carry` on a link of a panel whose `return` address leads back to it: what was typed in the panel's fields with
+ *   `data-organizer-edit-form-carry="name"` goes along as that query parameter of the way back (the page fills them in), and
+ *   with nothing else unsaved nobody is asked
  * - leaving with something unsaved asks first (LeaveGuard)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
  */
 export default class extends Controller {
     static targets = ['names'];
-    static values = { refused: Boolean, leave: String, moved: String };
+    static values = { refused: Boolean, leave: String, moved: String, order: String };
 
     connect() {
         // A date picker turns its input into a hidden one, whose value IS its default - remembered here
@@ -46,6 +49,7 @@ export default class extends Controller {
         this.element.removeEventListener('toggle', this.onToggle, true);
         this.element.removeEventListener('keydown', this.onKeydown);
         this.guard.stop();
+        document.documentElement.style.removeProperty('--mng-bar-height');
     }
 
     // Only a panel the reader has just opened - not one the page came with
@@ -74,7 +78,7 @@ export default class extends Controller {
 
         // What was typed came with the page: only the server knows the saved values
         if (this.refusedPanels.includes(panel)) {
-            this.reload();
+            this.reload(panel);
 
             return;
         }
@@ -91,7 +95,7 @@ export default class extends Controller {
 
     undo() {
         if (this.refusedValue) {
-            this.reload();
+            this.reload(this.refusedPanels[0]);
 
             return;
         }
@@ -106,9 +110,26 @@ export default class extends Controller {
         this.focusItem(first);
     }
 
-    reload() {
+    // Back to the row the refused panel belongs to (organizer_landing_controller.js takes an address's "#id")
+    reload(panel) {
+        const url = new URL(this.element.action, window.location.href);
+        url.hash = panel?.parentElement.closest('li[id], section[id], [data-organizer-edit-form-item][id]')?.id ?? '';
         this.guard.leaving = true;
-        visit(this.element.action, { action: 'replace' });
+        visit(url, { action: 'replace' });
+    }
+
+    carry({ currentTarget: link }) {
+        const panel = link.closest('details[data-organizer-edit-form-panel]');
+        const carried = [...panel.querySelectorAll('[data-organizer-edit-form-carry]')];
+        const url = new URL(link.href);
+        const back = new URL(url.searchParams.get('return'), window.location.origin);
+
+        carried.forEach(field => back.searchParams.delete(field.dataset.organizerEditFormCarry));
+        carried.filter(field => field.value !== '' && (field.type !== 'checkbox' || field.checked))
+            .forEach(field => back.searchParams.append(field.dataset.organizerEditFormCarry, field.value));
+        url.searchParams.set('return', back.pathname + back.search);
+        link.href = url.href;
+        this.guard.carries(!this.refusedValue && this.changes().every(({ field }) => carried.includes(field)) ? link.href : null);
     }
 
     move({ currentTarget, params }) {
@@ -177,6 +198,10 @@ export default class extends Controller {
             this.namesTarget.textContent = names.length > 0 ? `: ${names.join(', ')}` : '';
         }
 
+        // The message of the last save stands above the bar, not on it (.mng-toast)
+        const bar = this.element.querySelector('.mng-savebar');
+        document.documentElement.style.setProperty('--mng-bar-height', `${this.element.classList.contains('has-bar') ? bar?.offsetHeight ?? 0 : 0}px`);
+
         this.guard.remember();
     }
 
@@ -197,6 +222,11 @@ export default class extends Controller {
     }
 
     nameOf({ field, panel }) {
+        // One move shifts its neighbours too: "New order of the weeks"
+        if (this.orderValue !== '' && field?.matches('[data-organizer-edit-form-position]')) {
+            return this.orderValue;
+        }
+
         const item = (panel ?? field).closest('[data-organizer-edit-form-item]');
 
         return (item?.querySelector('[data-organizer-edit-form-title]')?.textContent ?? panel?.dataset.organizerEditFormName ?? '').trim();

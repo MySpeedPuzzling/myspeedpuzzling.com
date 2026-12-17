@@ -1,0 +1,58 @@
+{#
+    What every list of a league's nights says of one: the day, the place, for whom, when, its puzzles, its state and the
+    way to enter its times or publish them. Variables: fact (LeagueNight|null), title, full_name (with the day - read
+    aloud with the buttons), division_names, side_names, make_up, many_events (the event is named), works (the viewer may
+    enter its times), quiet (nothing to do there now), back (return, return_title), is_main (the ONE solid button of the
+    page), not_saved, waiting_in_table (its teams show as waiting), plain (a list to look things up: quiet buttons, no
+    puzzles).
+#}
+{% set plain = plain|default(false) %}
+{% if fact %}{{ include('organizer/_day.html.twig', {day: fact.day, today: fact.today}, with_context: false) }}{% endif %}
+
+<div class="mng-row-main">
+    <div class="mng-row-title">{{ title }}
+        {% if division_names is not empty or make_up or not_saved|default(false) %}
+            <span class="mng-pills">
+                {% if not_saved|default(false) %}<span class="mng-pill mng-pill--draft" data-league-night-not-saved>{{ 'organizer.not_saved_pill'|trans }}</span>{% endif %}
+                {% for division_name in division_names %}<span class="mng-pill">{{ division_name }}</span>{% endfor %}
+                {% if make_up %}<span class="mng-pill mng-pill--info">{{ 'league_manage.weeks.make_up'|trans }}</span>{% endif %}
+            </span>
+        {% endif %}
+    </div>
+    <ul class="mng-facts mng-facts--small">
+        {% if fact and fact.time %}<li>{{ event_time_parts(fact.time).time }}</li>{% endif %}
+        {% if fact and fact.ownName is not empty and fact.ownName != title %}<li>{{ fact.ownName }}</li>{% endif %}
+        {% if fact and many_events and fact.competitionName != title %}<li>{{ fact.competitionName }}</li>{% endif %}
+        {% for side in side_names %}<li>{{ side }}</li>{% endfor %}
+        {% if fact and fact.puzzlesCount > 0 and not plain %}
+            <li>
+                {%- set puzzles_text %}{{ 'league_manage.weeks.puzzles'|trans({'%count%': fact.puzzlesCount}) }}{% if fact.secretPuzzlesCount > 0 %} ({{ 'league_manage.weeks.puzzles_secret'|trans({'%count%': fact.secretPuzzlesCount}) }}){% endif %}{% endset -%}
+                {% if fact.puzzles.puzzles is empty %}{{ puzzles_text }}{% else %}
+                    <details class="mng-pop" data-controller="organizer-menu">
+                        <summary>{{ puzzles_text }}</summary>
+                        <ul class="mng-menu-list mng-pictures" data-league-round-puzzles>
+                            {% for puzzle in fact.puzzles.puzzles %}
+                                <li>{{ include('organizer/_puzzle_thumb.html.twig', {image: puzzle.puzzleImage}, with_context: false) }}<span>{{ puzzle.puzzleName }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% endif -%}
+            </li>
+        {% endif %}
+        {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
+        {% if quiet %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
+    </ul>
+</div>
+
+{% if works %}
+    <div class="mng-row-work{{ quiet ? ' mng-row-work--quiet' }}">
+        <div>{{ include('league_manage/_night_state.html.twig', {night: fact}, with_context: false) }}</div>
+        <div class="mng-row-actions">
+            {# Every time is in: what is left is publishing them, and that is done on the Results desk #}
+            {% set to_publish = fact.state.value == 'entered' %}
+            {% set weight = plain ? 'mng-quiet' : is_main ? 'btn btn-primary' : 'btn btn-outline-primary' %}
+            <a href="{{ path('live_results', {roundId: fact.roundId}|merge(back)) }}" class="{{ quiet or to_publish ? 'mng-quiet' : weight }}" data-turbo="false" data-league-enter-times="{{ fact.roundId }}">{{ 'league_manage.enter_times'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>
+            {% if to_publish %}<a href="{{ path('results_desk', {roundId: fact.roundId}|merge(back)) }}" class="{{ weight }}" data-league-results-desk="{{ fact.roundId }}">{{ 'league_manage.night.publish_in_desk'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a>{% endif %}
+        </div>
+    </div>
+{% endif %}

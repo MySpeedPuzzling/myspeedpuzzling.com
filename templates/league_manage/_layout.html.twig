@@ -4,7 +4,8 @@
     The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md) in the organiser pages' shared look
     (docs/features/organizer-pages.md): crumbs, the league's head - its state, publishing, the public page - and the tabs.
     Organiser-only - never indexed. Variables: league_id, league_name, page_title, active (overview|settings|divisions|
-    weeks|puzzles|puzzle_plan|teams|null), landing (the id a refused save lands at; after a saved one the flash says it).
+    weeks|puzzles|puzzle_plan|teams|null), landing (the id a refused save lands at; after a saved one the flash says it),
+    publish_next (publishing is the page's one solid button).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -48,7 +49,7 @@
                         data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
                         <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
-                        <button type="submit" class="{{ head.published ? 'mng-menu-item' : 'btn btn-outline-secondary' }}" data-league-publish-button>
+                        <button type="submit" class="{{ head.published ? 'mng-menu-item' : (publish_next|default(false) ? 'btn btn-primary' : 'btn btn-outline-secondary') }}" data-league-publish-button>
                             {%- if head.published %}<i class="bi bi-eye-slash" aria-hidden="true"></i>{% endif -%}
                             {{ (head.published ? 'league_manage.publish.unpublish' : 'league_manage.publish.publish')|trans }}
                         </button>

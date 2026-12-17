@@ -509,30 +509,39 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 // columns at the same place in every row, the main button last - a second action is quiet text before it.
 .mng-row-work {
     display: flex;
-    flex: 1 0 calc(100% + 2.5rem);
+    flex: 1 0 100%;
     flex-wrap: wrap;
     gap: .25rem .75rem;
     align-items: center;
     justify-content: space-between;
-    margin-right: -2.5rem;
 
-    @include media-breakpoint-up(md) {
-        flex-basis: calc(100% + 5.75rem);
-        margin-right: -5.75rem;
+    // Under the row's "Edit", up to the edge of the card
+    .mng-row--editable > & {
+        flex-basis: calc(100% + 2.5rem);
+        margin-right: -2.5rem;
+
+        @include media-breakpoint-up(md) {
+            flex-basis: calc(100% + 5.75rem);
+            margin-right: -5.75rem;
+        }
+
+        @include media-breakpoint-up(lg) {
+            flex: none;
+            margin-right: 0;
+        }
     }
 
     @include media-breakpoint-up(lg) {
         display: grid;
         flex: none;
         grid-template-columns: 9.25rem 19.5rem;
-        margin-right: 0;
     }
 }
 
 // Nothing to do there now: below 992 px the state stands in the line of facts and the button in the row's "Edit"
 .mng-row-work--quiet {
     @include media-breakpoint-down(lg) {
-        display: none;
+        display: none !important;
     }
 }
 
@@ -1358,6 +1367,26 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// The form is open: nothing above it but itself
+.mng-empty:has(.mng-add[open]) {
+    padding: 0;
+
+    > .mng-empty-icon,
+    > .mng-empty-title,
+    > .mng-empty-text {
+        display: none;
+    }
+
+    > .mng-empty-actions > :not([open]) {
+        display: none;
+    }
+
+    > .mng-empty-actions > .mng-add > .mng-card {
+        margin: 0;
+        border: 0;
+    }
+}
+
 .mng-empty-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1831,4 +1860,331 @@ html:has(.has-bar) {
     padding: 0 .5rem;
     color: $gray-700;
     font-size: .875rem;
+}
+
+.mng-switch {
+    margin-bottom: .75rem;
+}
+
+// A problem in a row: its icon, its sentence, the way to its fix
+.mng-row-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: $mng-warn-soft;
+    color: $mng-warn;
+}
+
+.mng-row-text {
+    margin: 0;
+    font-size: .9375rem;
+    overflow-wrap: anywhere;
+}
+
+.mng-plain-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+// On a phone the button of a problem stands under its sentence, in line with it
+.mng-row-icon ~ .mng-row-aside {
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        padding-left: 2.875rem;
+    }
+}
+
+// A line that opens: a week of the season with its nights
+.mng-list > * + * > .mng-line-fold {
+    border-top: 1px solid $mng-line;
+}
+
+.mng-line-fold {
+    > summary {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: .125rem .75rem;
+        align-items: center;
+        min-height: 3.25rem;
+        padding: .5rem 2.75rem .5rem 1rem;
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:hover {
+            background: $mng-sunken;
+        }
+
+        &::after {
+            position: absolute;
+            top: 50%;
+            right: 1.25rem;
+            width: .5625rem;
+            height: .5625rem;
+            margin-top: -.4375rem;
+            border-right: 2px solid $mng-muted;
+            border-bottom: 2px solid $mng-muted;
+            transform: rotate(45deg);
+            content: '';
+        }
+
+        @include media-breakpoint-up(md) {
+            padding: .5rem 3.25rem .5rem 1.25rem;
+        }
+    }
+
+    &[open] > summary {
+        border-bottom: 1px solid $mng-line;
+        background: $mng-sunken;
+
+        &::after {
+            margin-top: -.1875rem;
+            transform: rotate(-135deg);
+        }
+    }
+}
+
+.mng-list > :first-child > .mng-line-fold > summary {
+    border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
+}
+
+.mng-list > :last-child > .mng-line-fold:not([open]) > summary {
+    border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
+}
+
+.mng-line-state {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.mng-line-count {
+    color: $mng-muted;
+    font-size: .875rem;
+
+    @include media-breakpoint-up(md) {
+        min-width: 5rem;
+        text-align: right;
+    }
+
+    @include media-breakpoint-down(md) {
+        display: none;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .mng-line-state {
+        flex: 1 0 100%;
+        margin-left: 0;
+    }
+}
+
+// ---- A table of numbers: columns from 992 px, below it a team with its weeks on the line under it ----------------
+
+.mng-table-scroll {
+    overflow-x: auto;
+}
+
+.mng-table {
+    width: 100%;
+    font-size: .9375rem;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+        padding: .5625rem .625rem;
+        border-top: 1px solid $mng-line;
+        vertical-align: middle;
+
+        &:first-child {
+            padding-left: 1.25rem;
+        }
+
+        &:last-child {
+            padding-right: 1.25rem;
+        }
+    }
+
+    thead th {
+        border-top: 0;
+        color: $mng-muted;
+        font-size: .8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .is-number {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .is-rank {
+        color: $mng-muted;
+    }
+
+    .is-name {
+        min-width: 10rem;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    // A long season scrolls sideways inside its card; the total stays in view
+    .is-total {
+        position: sticky;
+        right: 0;
+        background: $white;
+    }
+
+    td.is-total {
+        font-weight: 600;
+    }
+
+    .is-dropped {
+        color: $mng-muted;
+        text-decoration: line-through;
+    }
+
+    .is-waiting {
+        color: $mng-muted;
+    }
+
+    @include media-breakpoint-down(lg) {
+        display: block;
+
+        thead {
+            display: none;
+        }
+
+        tbody {
+            display: block;
+        }
+
+        tr {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 .75rem;
+            padding: .625rem 1rem .625rem 2.75rem;
+        }
+
+        tr + tr {
+            border-top: 1px solid $mng-line;
+        }
+
+        td,
+        td:first-child,
+        td:last-child {
+            padding: 0;
+            border: 0;
+        }
+
+        .is-rank {
+            position: absolute;
+            top: .625rem;
+            left: 1rem;
+        }
+
+        .is-name {
+            flex: 1 1 60%;
+            min-width: 0;
+        }
+
+        td.is-total {
+            position: static;
+            flex: 0 0 auto;
+        }
+
+        .is-week {
+            display: inline-flex;
+            order: 1;
+            gap: .25rem;
+            padding: .125rem 0;
+            color: $gray-700;
+            font-size: .8125rem;
+
+            &::before {
+                color: $mng-muted;
+                text-decoration: none;
+                content: attr(data-label);
+            }
+        }
+
+        .is-week.is-none {
+            display: none;
+        }
+    }
+}
+
+.mng-table-small {
+    display: block;
+    color: $mng-muted;
+    font-size: .8125rem;
+    font-weight: 400;
+}
+
+.mng-table-note {
+    margin: 0;
+    padding: .75rem 1rem;
+    border-top: 1px solid $mng-line;
+    color: $gray-700;
+    font-size: .875rem;
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+}
+
+.mng-card-head + .mng-table-note {
+    border-top: 0;
+}
+
+.mng-table-part {
+    margin: 0;
+    padding: .75rem 1rem;
+    border-top: 1px solid $mng-line;
+
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
+    }
+}
+
+.mng-side-row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    gap: .5rem;
+    max-width: 36rem;
+    padding: .375rem 0;
+    font-size: .9375rem;
+    font-variant-numeric: tabular-nums;
+
+    > :first-child {
+        color: $mng-muted;
+    }
+}
+
+.mng-awards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .5rem 1.5rem;
+
+    dt {
+        color: $mng-muted;
+        font-size: .8125rem;
+        font-weight: 400;
+    }
+
+    dd {
+        margin: 0;
+        font-size: .9375rem;
+    }
 }

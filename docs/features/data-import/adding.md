@@ -298,7 +298,7 @@ class only.
 ## Telling the player
 
 One `ImportRowsAdded` notification per batch (`notification.target_data_import_batch_id`, its own branch of
-`GetNotifications`, the row in `notifications/_rows.html.twig`) and one e-mail `emails/import_added.html.twig`
+`GetNotifications`, the row in `notifications/_event.html.twig`) and one e-mail `emails/import_added.html.twig`
 ("N added, M already yours, K could not be added" + the link to the import) on the `notifications` stream, with a
 signed one-click unsubscribe (`ImportEmailsUnsubscribeUrl`, `/{_locale}/import-emails/unsubscribe/{playerId}`) of
 `player.import_emails` (default on; the switch is in "Messaging & Notifications" of the profile settings). All 6

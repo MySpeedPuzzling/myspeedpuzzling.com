@@ -40,14 +40,26 @@ final class NativeUnreadCountsController extends AbstractController
 
         $response = $player === null
             ? new Response(status: Response::HTTP_NO_CONTENT)
-            : new JsonResponse([
-                'messages' => $this->getConversations->countUnreadForPlayer($player->playerId),
-                'notifications' => $this->getNotifications->countUnreadForPlayer($player->playerId),
-            ]);
+            : $this->counts($player->playerId);
 
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * `notifications` = news about the reader, the number the bell shows; `newFinishes` = its small dot - the web's only,
+     * the apps' top bar can draw numbers alone
+     */
+    private function counts(string $playerId): JsonResponse
+    {
+        $bell = $this->getNotifications->bellForPlayer($playerId);
+
+        return new JsonResponse([
+            'messages' => $this->getConversations->countUnreadForPlayer($playerId),
+            'notifications' => $bell->aboutYou,
+            'newFinishes' => $bell->finishes,
+        ]);
     }
 }

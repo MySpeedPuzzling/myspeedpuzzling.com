@@ -1,0 +1,50 @@
+{#
+    One puzzler's finishes of one day folded into one row (docs/features/notifications.md "Folding"): how many, the names,
+    two pictures. Opened (notification_fold_controller.js) each has its own line with time, applause and comments.
+      - group (NotificationGroup: all of one puzzler the reader may see, no secret puzzle), position, is_new, social
+#}
+{%- set first = group.first -%}
+{%- set name = player_display_name(first.targetPlayerName, null) -%}
+{%- set count = group.notifications|length -%}
+{%- set pictures = group.notifications|filter(n => n.puzzleImage is not null)|slice(0, 2) -%}
+{%- set list_id = 'ntf-fold-' ~ first.resultTimeId -%}
+<li class="ntf-row ntf-fold{{ is_new ? ' is-new' }}" data-notification-kind="fold"{% if is_new %} data-new{% endif %} data-controller="notification-fold" data-action="click->notification-fold#tapped">
+    <div class="ntf-who">
+        {{ include('notifications/_who.html.twig', {player_id: first.targetPlayerId, name: name, avatar: first.targetPlayerAvatar, country: first.targetPlayerCountry}) }}
+    </div>
+
+    <div class="ntf-main">
+        <div class="ntf-line">
+            <span>
+                {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
+                <span class="ntf-names"><a href="{{ path('player_profile', {playerId: first.targetPlayerId}) }}">{{ name }}</a></span> <span class="ntf-pieces">{{ 'notifications.fold.puzzles'|trans({'%count%': count}) }}</span>
+            </span>
+            {{ include('home_feed/_when.html.twig', {at: first.notifiedAt}) }}
+        </div>
+        <p class="ntf-fold-names">{{ group.notifications|map(n => n.puzzleName)|reduce((seen, n) => n in seen ? seen : seen|merge([n]), [])|join(', ') }}</p>
+    </div>
+
+    <div class="ntf-side ntf-stack{{ pictures|length < 2 ? ' ntf-stack-one' }}">
+        {%- for finish in pictures -%}
+            <img class="ntf-stack-picture" src="{{ finish.puzzleImage|thumbnail('puzzle_small') }}" alt=""{{ position > 6 ? ' loading="lazy"' }} decoding="async">
+        {%- else -%}
+            <span class="ntf-no-picture" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
+        {%- endfor -%}
+        <button type="button" class="ntf-fold-toggle" aria-expanded="false" aria-controls="{{ list_id }}" aria-label="{{ 'notifications.fold.show'|trans({'%player%': name, '%count%': count}) }}" data-notification-fold-target="toggle" data-action="notification-fold#toggle"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+    </div>
+
+    <ul class="ntf-fold-list" id="{{ list_id }}" data-notification-fold-target="list" hidden>
+        {%- for finish in group.notifications -%}
+            <li class="ntf-fold-row" data-controller="row-link" data-action="click->row-link#open">
+                <span class="ntf-fold-picture">{% if finish.puzzleImage is not null %}{{ include('notifications/_picture.html.twig', {image: finish.puzzleImage, ratio: finish.puzzleImageRatio, position: 99, size: 40}) }}{% endif %}</span>
+                <div class="ntf-main">
+                    {{ include('notifications/_finish_lines.html.twig', {
+                        notification: finish,
+                        people: [{playerId: finish.targetPlayerId, playerName: finish.targetPlayerName, playerCode: null, playerCountry: finish.targetPlayerCountry, playerAvatar: finish.targetPlayerAvatar, isPrivate: false}],
+                        result_url: finish.resultTimeId is not null ? path('puzzle_result_detail', {timeId: finish.resultTimeId}) : null,
+                    }) }}
+                </div>
+            </li>
+        {%- endfor -%}
+    </ul>
+</li>

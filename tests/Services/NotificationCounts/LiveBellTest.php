@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -48,16 +49,15 @@ final class LiveBellTest extends WebTestCase
 
     private KernelBrowser $browser;
 
-    // The owner's badge before the test acts
-    private int $before;
+    // The owner's bell before the test acts: the fixtures' finishes of puzzlers they follow - a dot
+    private BellCount $before;
 
     protected function setUp(): void
     {
         $this->browser = self::createClient();
         self::getContainer()->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_REGULAR) . '|' . self::TIME)->reset();
         $this->before = $this->badgeAs(self::OWNER);
-        self::assertGreaterThan(0, $this->before);
-        self::assertLessThan(GetNotifications::BADGE_CAP - 1, $this->before);
+        self::assertEquals(new BellCount(0, finishes: true), $this->before);
     }
 
     protected function tearDown(): void
@@ -74,8 +74,8 @@ final class LiveBellTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame([self::OWNER], $this->publishedReaders());
-        self::assertSame($this->before + 1, $this->publishedCount(self::OWNER));
-        self::assertSame($this->before + 1, $this->badgeAs(self::OWNER));
+        self::assertEquals($this->oneMore(), $this->publishedCount(self::OWNER));
+        self::assertEquals($this->oneMore(), $this->badgeAs(self::OWNER));
     }
 
     public function testApplausePublishesTheOwnersCountOnce(): void
@@ -89,8 +89,8 @@ final class LiveBellTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame([self::OWNER], $this->publishedReaders());
-        self::assertSame($this->before + 1, $this->publishedCount(self::OWNER));
-        self::assertSame($this->before + 1, $this->badgeAs(self::OWNER));
+        self::assertEquals($this->oneMore(), $this->publishedCount(self::OWNER));
+        self::assertEquals($this->oneMore(), $this->badgeAs(self::OWNER));
     }
 
     public function testOpeningTheDropdownPublishesZeroToTheReader(): void
@@ -100,8 +100,8 @@ final class LiveBellTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame([self::OWNER], $this->publishedReaders());
-        self::assertSame(0, $this->publishedCount(self::OWNER));
-        self::assertSame(0, $this->badgeAs(self::OWNER));
+        self::assertEquals(BellCount::nothingNew(), $this->publishedCount(self::OWNER));
+        self::assertEquals(BellCount::nothingNew(), $this->badgeAs(self::OWNER));
 
         // Nothing unread any more: opening it again marks nothing and publishes nothing
         $this->browser->request('GET', '/en/notifications-dropdown', server: ['HTTP_TURBO_FRAME' => 'notifications-dropdown']);
@@ -118,44 +118,57 @@ final class LiveBellTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         self::assertSame([self::OWNER], $this->publishedReaders());
-        self::assertSame($this->before, $this->publishedCount(self::OWNER), 'the comment row is read, the fixture rows stay');
+        self::assertEquals($this->before, $this->publishedCount(self::OWNER), 'the comment row is read, the fixture rows stay');
     }
 
-    public function testTheCountIsTheReadersOwnNeverTheRequesters(): void
+    public function testTheBellIsTheReadersOwnNeverTheRequesters(): void
     {
         $container = self::getContainer();
         $getNotifications = $container->get(GetNotifications::class);
+        $database = $container->get(Connection::class);
+        // One finish and one piece of news about the owner, both of PLAYER_REGULAR
+        $database->executeStatement('DELETE FROM notification WHERE player_id = :owner', ['owner' => self::OWNER]);
+        foreach ([NotificationType::SubscribedPlayerAddedTime, NotificationType::GroupSolvingTimeEdited] as $type) {
+            $database->executeStatement(
+                'INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id, actor_player_id) VALUES (:id, :owner, :type, ' . TestClock::SQL_NOW . ', :time, :actor)',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'type' => $type->value, 'time' => PuzzleSolvingTimeFixture::TIME_01, 'actor' => PlayerFixture::PLAYER_REGULAR],
+            );
+        }
+        $all = new BellCount(1, finishes: true);
 
-        // The reader blocks the player of some of their unread rows: their own badge leaves them out
-        $this->block(self::OWNER, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertSame($this->before, $getNotifications->countUnreadForPlayer(self::OWNER), 'no viewer hides nobody');
-        $ownPage = $this->badgeAs(self::OWNER);
-        self::assertLessThan($this->before, $ownPage, 'the reader\'s own page leaves the blocked player out');
-        self::assertSame($ownPage, $getNotifications->countUnreadForReader(self::OWNER), 'a worker has no viewer - the same');
-
-        // The requester (somebody commenting) blocks the player of the reader's other rows: the reader's count keeps them
+        // The requester (somebody commenting) blocks the player of the reader's rows: the reader's bell keeps them
         $this->block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR);
         TestingViewer::signIn($container, PlayerFixture::PLAYER_ADMIN);
-        self::assertLessThan($ownPage, $getNotifications->countUnreadForPlayer(self::OWNER), 'the viewer\'s blocks - the wrong count');
-        self::assertSame($ownPage, $getNotifications->countUnreadForReader(self::OWNER), 'the reader\'s own blocks only');
+        self::assertEquals(BellCount::nothingNew(), $getNotifications->bellForPlayer(self::OWNER), 'the viewer\'s blocks - the wrong bell');
+        self::assertEquals($all, $getNotifications->bellForReader(self::OWNER), 'the reader\'s own blocks only');
         TestingViewer::signOut($container);
+
+        // The reader blocks them: neither the number nor the dot counts them
+        $this->block(self::OWNER, PlayerFixture::PLAYER_REGULAR);
+        self::assertEquals($all, $getNotifications->bellForPlayer(self::OWNER), 'no viewer hides nobody');
+        self::assertEquals(BellCount::nothingNew(), $this->badgeAs(self::OWNER), 'the reader\'s own page leaves the blocked player out');
+        self::assertEquals(BellCount::nothingNew(), $getNotifications->bellForReader(self::OWNER), 'a worker has no viewer - the same');
     }
 
-    public function testAPairTimeOfABlockedMemberStaysCountedOnlyWhenTheReaderTookPart(): void
+    public function testAPairTimeOfABlockedMemberLightsTheBellOnlyWhenTheReaderTookPart(): void
     {
-        $getNotifications = self::getContainer()->get(GetNotifications::class);
+        $container = self::getContainer();
+        $getNotifications = $container->get(GetNotifications::class);
         $this->block(self::OWNER, PlayerFixture::PLAYER_WITH_STRIPE);
+        $container->get(Connection::class)->executeStatement(
+            'UPDATE notification SET read_at = notified_at WHERE player_id = :owner AND target_solving_time_id <> :time',
+            ['owner' => self::OWNER, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
 
         // TIME_01 (a row of the owner's) as a pair of the owner and the blocked player: it stays
         $this->pair(PuzzleSolvingTimeFixture::TIME_01, self::OWNER, PlayerFixture::PLAYER_WITH_STRIPE);
-        $tookPart = $this->badgeAs(self::OWNER);
-        self::assertSame($tookPart, $getNotifications->countUnreadForReader(self::OWNER));
+        self::assertTrue($this->badgeAs(self::OWNER)->finishes);
+        self::assertTrue($getNotifications->bellForReader(self::OWNER)->finishes);
 
         // The same pair without the owner: it goes
         $this->pair(PuzzleSolvingTimeFixture::TIME_01, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE);
-        $notPart = $this->badgeAs(self::OWNER);
-        self::assertLessThan($tookPart, $notPart);
-        self::assertSame($notPart, $getNotifications->countUnreadForReader(self::OWNER));
+        self::assertFalse($this->badgeAs(self::OWNER)->finishes);
+        self::assertFalse($getNotifications->bellForReader(self::OWNER)->finishes);
     }
 
     private function pair(string $timeId, string $first, string $second): void
@@ -182,12 +195,12 @@ final class LiveBellTest extends WebTestCase
         }
 
         self::assertSame([], $this->publishedReaders());
-        self::assertSame($this->before, self::getContainer()->get(GetNotifications::class)->countUnreadForReader(self::OWNER), 'rolled back');
+        self::assertEquals($this->before, self::getContainer()->get(GetNotifications::class)->bellForReader(self::OWNER), 'rolled back');
 
         // The same write committed: one update
         $this->handleThroughTheBusMiddleware($this->writer(fail: false));
         self::assertSame([self::OWNER], $this->publishedReaders());
-        self::assertSame($this->before + 1, $this->publishedCount(self::OWNER));
+        self::assertEquals($this->oneMore(), $this->publishedCount(self::OWNER));
     }
 
     public function testManyReadersAtOnceGoToTheWorker(): void
@@ -224,13 +237,14 @@ final class LiveBellTest extends WebTestCase
 
         $container->get(PublishNotificationCountsHandler::class)($queued[0]);
         self::assertCount(count($followers), self::hub()->getPublishedUpdates());
-        self::assertSame($this->before, $this->publishedCount(self::OWNER));
+        self::assertEquals($this->before, $this->publishedCount(self::OWNER));
     }
 
     public function testEvenOneFollowerOfATimeGoesToTheWorker(): void
     {
         $container = self::getContainer();
         $repository = $container->get(NotificationRepository::class);
+        $container->get(Connection::class)->executeStatement('UPDATE notification SET read_at = notified_at WHERE player_id = :owner', ['owner' => self::OWNER]);
 
         // What NotifyWhenPuzzleSolved does in the add-result request
         $this->handleThroughTheBusMiddleware(new class ($repository) implements MiddlewareInterface {
@@ -257,7 +271,7 @@ final class LiveBellTest extends WebTestCase
         self::assertSame([self::OWNER], $queued[0]->playerIds);
 
         $container->get(PublishNotificationCountsHandler::class)($queued[0]);
-        self::assertSame($this->before + 1, $this->publishedCount(self::OWNER));
+        self::assertEquals(new BellCount(0, finishes: true), $this->publishedCount(self::OWNER), 'a followed puzzler\'s finish is the dot, never the number');
     }
 
     public function testAHubThatIsDownBreaksNothing(): void
@@ -267,7 +281,7 @@ final class LiveBellTest extends WebTestCase
 
         $this->comment('Still saved');
         self::assertResponseIsSuccessful();
-        self::assertSame($this->before + 1, $this->badgeAs(self::OWNER), 'the row is written');
+        self::assertEquals($this->oneMore(), $this->badgeAs(self::OWNER), 'the row is written');
     }
 
     public function testOnlyTheSignedInViewersOwnTopicIsSubscribed(): void
@@ -288,8 +302,12 @@ final class LiveBellTest extends WebTestCase
 
         $count = $crawler->filter('[data-controller="notifications-dropdown"] data#notifications-unread-count');
         self::assertCount(1, $count);
-        self::assertSame((string) $this->before, $count->attr('value'));
-        self::assertSame('Notifications (__COUNT__)', $crawler->filter('[data-controller="notifications-dropdown"]')->attr('data-notifications-dropdown-label-value'));
+        self::assertSame((string) $this->before->aboutYou, $count->attr('value'));
+        self::assertNotNull($count->attr('data-finishes'));
+        self::assertSame(
+            ['none' => 'Notifications', 'finishes' => 'Notifications, new finishes', 'about_you' => 'Notifications, new for you: __COUNT__'],
+            json_decode((string) $crawler->filter('[data-controller="notifications-dropdown"]')->attr('data-notifications-dropdown-labels-value'), true),
+        );
     }
 
     private function comment(string $text): void
@@ -321,7 +339,12 @@ final class LiveBellTest extends WebTestCase
         return $readers;
     }
 
-    private function publishedCount(string $playerId): int
+    private function oneMore(): BellCount
+    {
+        return new BellCount($this->before->aboutYou + 1, $this->before->finishes);
+    }
+
+    private function publishedCount(string $playerId): BellCount
     {
         $updates = array_values(array_filter(
             self::hub()->getPublishedUpdates(),
@@ -331,11 +354,11 @@ final class LiveBellTest extends WebTestCase
         self::assertTrue($updates[0]->isPrivate());
 
         $data = $updates[0]->getData();
-        self::assertSame(1, preg_match('/id="notifications-unread-count" value="(\d+)"/', $data, $web));
+        self::assertSame(1, preg_match('/id="notifications-unread-count" value="(\d+)"( data-finishes)?/', $data, $web));
         self::assertSame(1, preg_match('/id="native-nav-badge-notifications" value="(\d+)"/', $data, $native));
         self::assertSame($web[1], $native[1], 'the apps\' top bar gets the same count');
 
-        return (int) $web[1];
+        return new BellCount((int) $web[1], isset($web[2]));
     }
 
     /**
@@ -357,11 +380,11 @@ final class LiveBellTest extends WebTestCase
         return $queued;
     }
 
-    private function badgeAs(string $playerId): int
+    private function badgeAs(string $playerId): BellCount
     {
         $container = self::getContainer();
         TestingViewer::signIn($container, $playerId);
-        $count = $container->get(GetNotifications::class)->countUnreadForPlayer($playerId);
+        $count = $container->get(GetNotifications::class)->bellForPlayer($playerId);
         TestingViewer::signOut($container);
 
         return $count;

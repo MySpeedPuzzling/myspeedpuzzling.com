@@ -7,7 +7,10 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\MarkNotificationsAsRead;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
+use SpeedPuzzling\Web\Services\NotificationListBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationsSeen;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,7 +28,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class NotificationsDropdownController extends AbstractController
 {
+    /** Rows shown - one puzzler's folded finishes are one row */
     public const int SIZE = 8;
+
+    /** Notifications read for them: folding never leaves the list half empty */
+    public const int READ = 20;
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -45,19 +52,35 @@ final class NotificationsDropdownController extends AbstractController
             return $this->redirectToRoute('notifications');
         }
 
+        $now = $this->clock->now();
+        $since = NotificationsSeen::since($request, $now);
+        $look = new NotificationLook($since, $now, HomeFeedReader::zoneOf($player));
+        $isLook = PrefetchRequest::is($request) === false;
+
         // A prefetch is not the bell opening: nothing is read yet. Marked first, listed after: a row that arrives in
         // between is in the list and still unread - never read without having been in a list
-        $newSince = null;
-        if (!PrefetchRequest::is($request)) {
-            $newSince = NotificationsSeen::since($request, $this->clock->now());
-            if ($this->getNotifications->countUnreadForPlayer($player->playerId) > 0) {
-                $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
-            }
+        $new = $this->getNotifications->countUnreadForPlayer($player->playerId);
+        if ($isLook && $new > 0) {
+            $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
         }
 
+        // "Show new" goes on with the same look: what it has shown as new before is read already
+        if ($request->query->getInt('since') === $since->getTimestamp()) {
+            $new = $this->getNotifications->countNewSince($player->playerId, $since);
+        }
+
+        $sections = NotificationListBuilder::build(
+            $this->getNotifications->forPlayer($player->playerId, self::READ, look: $look),
+            $look,
+            rows: self::SIZE,
+        );
+
         $response = $this->render('notifications/_dropdown.html.twig', [
-            'notifications' => $this->getNotifications->forPlayer($player->playerId, self::SIZE),
-            'new_since' => $newSince,
+            'sections' => $sections,
+            'look' => $look,
+            'new_since' => $isLook ? $since : null,
+            'more_new' => max(0, $new - NotificationListBuilder::countNew($sections, $look)),
+            'more_new_capped' => $new >= GetNotifications::BADGE_CAP,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->setVary('Turbo-Frame');

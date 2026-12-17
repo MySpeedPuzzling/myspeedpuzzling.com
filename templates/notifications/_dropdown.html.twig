@@ -1,16 +1,19 @@
 {#
-    The bell's dropdown: the newest notifications, loaded at every opening (notifications_dropdown_controller.js).
-      - notifications (the newest ones)
+    The bell's dropdown, loaded at every opening (notifications_dropdown_controller.js): news about the reader first, then
+    as many finishes as fit.
+      - sections (list<NotificationListSection>), look (NotificationLook)
       - new_since (null|DateTimeImmutable): when this opening began - `data-looked-at`, sent back as `?since=` by "Show new"
+      - more_new (int), more_new_capped (bool): how much more is new than the list shows - "Show all, 14 more new"
 #}
 <turbo-frame id="notifications-dropdown" target="_top">
-    {% if new_since is not null %}<data hidden data-looked-at="{{ new_since.timestamp }}"></data>{% endif %}
+    {% if new_since is not null %}
+        {% set more = more_new > 0 ? 'notifications.show_all_more_new'|trans({'%count%': more_new, '%number%': more_new_capped ? more_new ~ '+' : more_new}) : 'notifications.show_all'|trans %}
+        <data hidden data-looked-at="{{ new_since.timestamp }}" data-all="{{ more }}" data-all-url="{{ path('notifications', {since: new_since.timestamp}) }}"></data>
+    {% endif %}
 
-    {% if notifications is empty %}
+    {% if sections is empty %}
         <p class="text-muted fs-sm text-center px-3 py-4 mb-0">{{ 'notifications.no_notifications'|trans }}</p>
     {% else %}
-        <ul class="ntf-list{{ is_android() ? ' is-android' }}">
-            {{ include('notifications/_rows.html.twig', {position_offset: 0}) }}
-        </ul>
+        {{ include('notifications/_sections.html.twig', {position_offset: 0, only_about_you: false}) }}
     {% endif %}
 </turbo-frame>

@@ -4,18 +4,22 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
 
 ## What the reader sees
 
-- **Bell**: the unread count (`GetNotifications::countUnreadForPlayer()`, an index-only scan of
-  `custom_notification_unread` on every page), live over Mercure ("Live badge" below). Nothing unread = no badge
-  (the count element stays, `hidden`, so the stream can fill it). Guests get no bell at all (2026-12-12 - a bell with a
-  grey "0" for somebody who cannot have notifications).
-- **Dropdown**: a click on the bell opens the newest 8 (`NotificationsDropdownController::SIZE`) with **Show all** under
-  them, see "The dropdown" below. A middle click on the bell still opens the page.
+- **Bell**: a number = news about the reader, a small dot = only new finishes of puzzlers they follow, nothing =
+  nothing new ("The bell's count"), live over Mercure ("Live badge" below). The count element stays `hidden` when there
+  is nothing, so the stream can fill it. Guests get no bell at all (2026-12-12 - a bell with a grey "0" for somebody who
+  cannot have notifications).
+- **Dropdown**: a click on the bell opens 8 rows (`NotificationsDropdownController::SIZE`, of the 20 notifications it
+  reads - a folded row is one) with **Show all** under them, see "The dropdown" below. A middle click on the bell still
+  opens the page.
 - **Page**: 30 at a time (`NotificationsController::PAGE_SIZE`). **Show more** loads the next 30 into
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
-- Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing
-  ("The rows").
+- **All / About you** over the page's list (`_filter.html.twig`, the feed's chips; Android with the check): the second
+  leaves the finishes out (`?filter=you`). Links that replace the page (no history entry - Back from a result in the
+  apps returns to the same filter) and carry the look, so new rows stay marked. The chip counts what is new in it. Not
+  in the dropdown, and not over an empty page.
+- The page and the dropdown show the same list, `notifications/_sections.html.twig` ("The headings", "The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
   own pair result). A partner who follows them is still told: nothing else says that a result was added for them.
@@ -53,6 +57,31 @@ nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 
 - A type this release does not know (a newer release writing during a deploy) is left out.
 - **Cost** (production, 2026-12-17): the list's query as before (heaviest reader 17-21 ms, a typical one 2 ms).
 
+## The headings (2026-12-17)
+
+What is new is said by its place, never by coloured rows. `Value\NotificationLook::sectionOf()` puts every row under one
+of `Value\NotificationSection`, in this order:
+
+1. **New for you** - news about the reader (every type but a followed puzzler's finish) that is new **or of today**: it
+   does not sink under finishes once it was seen. Nothing new in it = **For you**; on "About you" = **Today**.
+2. **New finishes**.
+3. **Today**, **This week** (the last 7 days), **Earlier** - the rest. The reader's own days (`HomeFeedReader::zoneOf()`).
+
+- **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules), so news is on the first page
+  however many finishes came after it. The union gives the rows back by time; `forPlayer()` sorts them again.
+- "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`).
+- Sticky while its rows scroll: in the dropdown and on the page from `lg` up - not on phones (iOS Safari moves a sticky
+  line every frame). The list closed = "New for you" turns into "For you", "New finishes" goes (`data-new-heading`).
+
+## Folding (2026-12-17)
+
+One puzzler's finishes of one day in one section are **one row from three on** (`NotificationListBuilder::FOLD_FROM`; on
+production 39 % fewer rows, and two finishes keep their own applause in sight): how many, the puzzles' names, two
+pictures. A click on the row or its round button opens the list under it (`_fold.html.twig`,
+`notification_fold_controller.js`), each finish with its time, pills, applause and comments. **Never folded**: pairs and
+teams, a Hidden Puzzler's (a folded row would say that the three are one person), a secret puzzle. Everything is in the
+answer already - opening asks for nothing.
+
 ## New and seen (2026-12-17)
 
 Jan, 2026-12-17: "reopening on the same page does not clear the bell and notifications stay unread". Opening the list
@@ -81,6 +110,9 @@ looks at it:
   request, which left the spinner for good - but asks once more afterwards.
 - **A missed push** (a sleeping laptop, a cut stream): a page hidden for 30 s or longer asks `native_unread_counts` for
   the count when it is shown again - on the web only, the apps' top bar asks for its own.
+- **Show all** says how much more is new while the list is open ("Show all, 14 more new") and takes the look to the page
+  (`?since=`), where the same rows are still new. Closed = the plain link again. The number comes from the same capped
+  COUNT that decides whether there is anything to mark; only "Show new" asks `countNewSince()` (the look's read rows too).
 - `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private, no-store`.
 
 ## Settings (Notification settings, 2026-12-12)
@@ -196,17 +228,25 @@ badge and oldest-unread alike. Push category `questions` (tab `home`); limiters 
 
 ## The bell's count
 
-`countUnreadForPlayer()` runs on every page a signed-in player opens (~720k times a day). It counts up to
-`GetNotifications::BADGE_CAP` (100) only, and the bell shows "99+" from there. 1,028 players hold more than 100 unread
-notifications, 273 more than 1,000, and one 18,201. Counting all of them took that player 31 ms on every page; the
-first 100 take 0.08 ms (production, 2026-10-26). An index-only scan of `custom_notification_unread` answers it, as long
-as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of changed rows
-(`Version20261026235000`) instead of the server's 20 % / 10 %: at the defaults it went unvacuumed from 2026-09-11 and
-the count read every row from the table anyway (Heap Fetches = rows).
+Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new
+finishes (99.7 % of the table) are `EXISTS` - a small dot without a number, "Notifications, new finishes" for a screen
+reader. It runs on every page a signed-in player opens. The number is counted up to `GetNotifications::BADGE_CAP` (100)
+only, "99+" from there. The apps' top bar draws numbers alone: it gets the news; new finishes only change nothing there
+(docs/TODO.md "Notifications").
+
+`countUnreadForPlayer()` still counts every kind, up to the cap: whether an opening has anything to mark read, and how
+much more is new than the dropdown shows. Never use the bell for that - with a dot alone its number is 0.
+
+- **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
+  (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of
+  changed rows (`Version20261026235000`) instead of the server's 20 % / 10 %.
+- **The new number must look at the type**, which that index does not hold: a reader's unread rows are all visited.
+  Production, 2026-12-17: a typical player 0.11 ms; of 2,430 active players 54 hold more than 1,000 unread (p50 1 ms, the
+  heaviest 16 ms).
 
 ## Live badge (2026-12-11)
 
-The bell's count follows without a reload, like the Messages count (Jan 2026-12-11: a reply to a comment reached the
+The bell follows without a reload, like the Messages count (Jan 2026-12-11: a reply to a comment reached the
 other player only after a refresh).
 
 - **Topic** `/notifications-count/<playerId>` (`MercureNotifier::notificationsCountTopic()`), private. It is one of
@@ -214,11 +254,11 @@ other player only after a refresh).
   cookie (`MercureSubscribeCookieListener`, JWT with the signed-in player's topics only) and the layout's
   `mercure-hub` controller (`match=` per topic). Guests have neither - no subscription. Costs no statement on a page.
 - **Update** = `notifications/_unread_count_stream.html.twig`: a Turbo Stream replacing the hidden
-  `<data id="notifications-unread-count" value="N">` beside the bell (`notifications/_unread_count.html.twig`) and the
+  `<data id="notifications-unread-count" value="N" data-finishes>` beside the bell (`notifications/_unread_count.html.twig`) and the
   apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
-  `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge (hidden at 0), its colours and the bell's label
-  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). Over an
-  open list a count above 0 offers "Show new" ("The dropdown").
+  `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge - a number, a dot, hidden - and the bell's label
+  (`data-notifications-dropdown-labels-value` = the three translated labels, rendered with the page). Over an
+  open list anything new offers "Show new" ("The dropdown").
 - **The apps**: the same stream replaces their top bar's hidden notifications badge; `native_nav_buttons_controller.js`
   sends a replaced badge to the shell (`badgeTargetConnected`), exactly as for Messages. The `native_unread_counts`
   poll stays for a WebView that comes back from the background.
@@ -228,10 +268,10 @@ other player only after a refresh).
   reopen - or removed) and `NotificationRepository`'s bulk statements (`addForSolvingTime()`, the mark-read UPDATEs -
   only when they changed a row). When the outermost message has committed (depth 0, no transaction open) each reader is
   published once, however many rows and nested messages changed; a message that throws publishes nothing.
-- **The count** is `GetNotifications::countUnreadForReader()` - the badge's statement with the hidden-player rule taken
+- **The count** is `GetNotifications::bellForReader()` - the bell's statement with the hidden-player rule taken
   from the reader's own `user_block` rows in SQL (`HiddenPlayers::sqlExcludeBlockedBy()` / `sqlExcludeTeamBlockedBy()`),
-  never from the request's viewer (the commenter) and also right on a worker (no viewer). One COUNT per reader per
-  commit; "everything read" publishes 0 without one.
+  never from the request's viewer (the commenter) and also right on a worker (no viewer). One statement per reader per
+  commit; "everything read" publishes "nothing new" without one.
 - **On the worker**: a time's followers (`addForSolvingTime()`, written in the add-result request by the sync
   `NotifyWhenPuzzleSolved` - `NotificationCountChanges::changedOnWorker()`), however few, and any batch of more than
   `PublishNotificationCountsMiddleware::INLINE_LIMIT` (10) readers go out as `PublishNotificationCounts` (async, chunks
@@ -246,7 +286,8 @@ other player only after a refresh).
   reader's count; the reader's blocks, never the requester's; rolled back = nothing; the followers' fan-out queued; hub
   down; guest / own-topic subscription), `NotificationsLiveBadgeScriptTest` (the controller in jsdom: no redraw on
   connect, a pushed count redraws badge + label; every opening loads, marks of one look, "Show new", a push while
-  loading, a failed load, signed out, a missed push), `LiveUpdatesSubscriptionTest` (the base topics).
+  loading, a failed load, signed out, a missed push, headings and "Show all"), `LiveUpdatesSubscriptionTest` (the base
+  topics), `NotificationSectionsTest` (headings, folding, the filter, "more new").
 
 ## Retention (`myspeedpuzzling:prune-read-notifications`)
 

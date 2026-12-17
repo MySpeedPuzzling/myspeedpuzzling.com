@@ -718,6 +718,14 @@ td.rank {
     &.bg-secondary {
         background: #e2e6ea !important;
     }
+
+    // Only new finishes of puzzlers the reader follows: a dot, no number (docs/features/notifications.md "The bell's count")
+    &.navbar-tool-label-dot {
+        top: 1.85rem;
+        right: .2rem;
+        width: .6875rem;
+        height: .6875rem;
+    }
 }
 
 // Narrow phones (iPhone SE/mini, 360 px Androids, any phone with a larger text size): the signed-in toolbar - search,

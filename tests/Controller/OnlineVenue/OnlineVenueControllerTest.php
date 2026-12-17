@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\BusyOnceLockStore;
@@ -462,6 +463,12 @@ final class OnlineVenueControllerTest extends WebTestCase
         $masked = $this->browser->request('GET', self::PAGE)->filter('[data-venue-replaced]')->text();
         self::assertStringContainsString('Somebody else is playing instead of you at', $masked);
         self::assertStringNotContainsString('Sam', $masked);
+
+        // ... nor one the player blocked
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE name = :name', ['blocked' => PlayerFixture::PLAYER_WITH_FAVORITES, 'name' => 'Sam Stand-in']);
+        self::assertStringContainsString(': Sam Stand-in', $this->browser->request('GET', self::PAGE)->filter('[data-venue-replaced]')->text());
+        EventPhotoSeeding::block($this->database, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertStringNotContainsString('Sam', $this->browser->request('GET', self::PAGE)->filter('[data-venue-replaced]')->text());
 
         // Their tap asks the host, it no longer leads to a page without a round; the yes gives them one
         $this->browser->request('POST', self::PAGE, $this->fields([]));

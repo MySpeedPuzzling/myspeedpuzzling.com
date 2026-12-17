@@ -667,8 +667,8 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
   participant's own most recent round - its end, its result -, also while a round of others runs, counts down or is next
   (`OnlineAccess::mostRecentOfTheirs()`). Who was only in the morning round is never told "You are not entered" in the
   evening one. Entered in a later round meanwhile: the next heartbeat names it and the page moves on. Only who is entered in no online round of the
-  event sees the rounds of others, as before. The page has never said where to watch a round of others, so nothing is
-  lost there. The held "time's up" question works as before (`heldForEnd`, at most 15 min).
+  event sees the rounds of others, as before. "Watch the studio" is on the second screen only, which nobody saw
+  while not entered (`compete_flow.js`), so nothing is lost there. The held "time's up" question works as before (`heldForEnd`, at most 15 min).
 - **Not changed.** Without a live stream a page without an entry still asks once a minute.
 - Tests: `OnlineAccessTest` and `OnlineRoundEndHoldTest` (which round), `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
   ("a push of another round…", "a fetch under way…", "the shown round ends…", "catching up…", "one stream while…").

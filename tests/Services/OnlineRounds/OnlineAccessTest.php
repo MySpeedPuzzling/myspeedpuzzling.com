@@ -178,10 +178,10 @@ final class OnlineAccessTest extends KernelTestCase
         $evening->startStopwatch($startsAt->modify('+5 hours'));
         $this->entityManager->flush();
 
-        foreach (['+5 hours +10 minutes', '+8 hours'] as $later) {
-            $context = $this->access($startsAt->modify($later))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
-            self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $context->round?->id->toString(), $later);
-            self::assertNotNull($context->entry, $later);
+        foreach (['runs' => $startsAt->modify('+5 hours +10 minutes'), 'is over' => $startsAt->modify('+8 hours')] as $evenings => $now) {
+            $context = $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $context->round?->id->toString(), 'the evening one ' . $evenings);
+            self::assertNotNull($context->entry, 'the evening one ' . $evenings);
         }
 
         // In both: the later one of theirs

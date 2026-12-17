@@ -1,9 +1,16 @@
 {% extends 'league_wizard/_layout.html.twig' %}
 
-{% macro slot(slot, label = null) %}
+{% macro now(lines) %}
+    {% for line in lines %}
+        <p class="form-text mt-0" data-league-wizard-current-puzzles>{% if line.place is not null %}{{ line.place }}: {% else %}{{ 'league_wizard.puzzles.current'|trans }} {% endif %}{{ line.puzzles }}</p>
+    {% endfor %}
+{% endmacro %}
+
+{% macro slot(slot, label = null, now = []) %}
     {#- The event wizard's picker (time_form_autocomplete + "Find the puzzle"): brand, puzzle, a new puzzle's pieces -#}
     <div class="wz-slot">
         {% if label is not null %}<div class="wz-slot-label">{{ label }}</div>{% endif %}
+        {{ _self.now(now) }}
         {{ include('event_wizard/_puzzle_picker.html.twig', {slot: slot, attr: 'data-league-wizard-puzzle-slot'}, with_context = false) }}
     </div>
 {% endmacro %}
@@ -31,23 +38,43 @@
 
             {% for index, group_form in form.groups %}
                 {%- set group = groups[index] -%}
-                {%- set current = group.nights|filter(n => n.puzzleNames is not empty)|map(n => n.puzzleNames|join(', '))|reduce((carry, names) => names in carry ? carry : carry|merge([names]), []) -%}
                 {%- set mode_id = 'league-wizard-mode-' ~ index -%}
                 <section class="mng-card wz-q wz-q--wide" data-controller="organizer-form" data-action="change->organizer-form#update" data-league-wizard-puzzle-group="{{ index }}">
                     <div class="wz-q-head">
                         <h2 class="wz-q-title" id="{{ mode_id }}">{{ group.name ?? group_form.mode.vars.label|trans }}</h2>
-                        {% if current is not empty %}
-                            <p class="wz-q-help" data-league-wizard-current-puzzles>{{ 'league_wizard.puzzles.current'|trans }} {{ current|join(' · ') }}</p>
-                        {% endif %}
+                        {% if group.differs %}<p class="wz-q-help" data-league-wizard-nights-differ>{{ 'league_wizard.puzzles.differs'|trans }}</p>{% endif %}
                     </div>
                     <div class="wz-q-body">
-                        {{ include('event_wizard/_choices.html.twig', {field: group_form.mode, labelledby: mode_id}, with_context = false) }}
+                        {{ include('event_wizard/_choices.html.twig', {field: group_form.mode, labelledby: mode_id, without: group.differs ? [] : ['keep']}, with_context = false) }}
+
+                        {% if group.differs %}
+                            <div class="wz-part" data-organizer-form-target="part" data-show-field="mode" data-show-values="keep"{{ group_form.mode.vars.value == 'keep' ? '' : ' hidden' }}>
+                                {% for week in group.weeks %}
+                                    {%- set lines = group.weekNow(week) -%}
+                                    <div class="wz-slot-label">{{ 'league_wizard.puzzles.week'|trans({'%week%': week}) }}</div>
+                                    {{ _self.now(lines) }}
+                                    {% if lines is empty %}<p class="form-text mt-0">{{ 'league_wizard.puzzles.none_yet'|trans }}</p>{% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
 
                         <div class="wz-part" data-organizer-form-target="part" data-show-field="mode" data-show-values="pool"{{ group_form.mode.vars.value == 'pool' ? '' : ' hidden' }}>
                             <p class="form-text mt-0">{{ 'league_wizard.puzzles.pool_help'|trans }}</p>
-                            {% if group_form.mode.vars.data == 'pool' and current is not empty %}
-                                <p class="form-text" data-league-wizard-pool-adds>{{ 'league_wizard.puzzles.pool_adds'|trans }}</p>
+                            {%- set kept = group_form.poolKept.vars.data ?? [] -%}
+                            {% if group.openPuzzles is not empty %}
+                                <fieldset data-league-wizard-pool-now>
+                                    <legend class="wz-slot-label">{{ 'league_wizard.puzzles.pool_now'|trans }}</legend>
+                                    {% for puzzle_id, puzzle_name in group.openPuzzles %}
+                                        <div class="form-check wz-check">
+                                            <input type="checkbox" class="form-check-input" id="{{ group_form.poolKept.vars.id }}_{{ loop.index0 }}" name="{{ group_form.poolKept.vars.full_name }}[{{ loop.index0 }}]" value="{{ puzzle_id }}"{{ puzzle_id in kept ? ' checked' }}>
+                                            <label class="form-check-label" for="{{ group_form.poolKept.vars.id }}_{{ loop.index0 }}">{{ puzzle_name }}</label>
+                                        </div>
+                                    {% endfor %}
+                                    <p class="form-text" data-league-wizard-pool-adds>{{ 'league_wizard.puzzles.pool_adds'|trans }}</p>
+                                </fieldset>
                             {% endif %}
+                            {% if group.hasSecretPuzzles %}<p class="form-text" data-league-wizard-pool-secret>{{ 'league_wizard.puzzles.pool_secret'|trans }}</p>{% endif %}
+                            {% do group_form.poolKept.setRendered %}
                             <div data-event-wizard-puzzles-row>
                                 {% for slot_index, slot in group_form.pool %}
                                     {%- set filled = slot.vars.value.puzzle is not empty or slot.vars.value.brand is not empty or not slot.vars.valid -%}
@@ -65,11 +92,11 @@
 
                         <div class="wz-part" data-organizer-form-target="part" data-show-field="mode" data-show-values="weekly"{{ group_form.mode.vars.value == 'weekly' ? '' : ' hidden' }}>
                             <p class="form-text mt-0">{{ 'league_wizard.puzzles.weekly_help'|trans }}</p>
-                            {% if current is not empty %}
+                            {% if group.hasPuzzles %}
                                 <p class="form-text">{{ 'league_wizard.puzzles.weekly_replaces'|trans }}</p>
                             {% endif %}
                             {% for slot_index, slot in group_form.weekly %}
-                                {{ _self.slot(slot, 'league_wizard.puzzles.week'|trans({'%week%': group.weeks[slot_index]})) }}
+                                {{ _self.slot(slot, 'league_wizard.puzzles.week'|trans({'%week%': group.weeks[slot_index]}), group.weekNow(group.weeks[slot_index])) }}
                             {% endfor %}
                         </div>
                     </div>

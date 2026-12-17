@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardNightState;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardPuzzleGroup;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
@@ -53,8 +54,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The league wizard's "Which puzzle each night?" (creation-wizard.md "A league", J15) - per division: later, a puzzle
  * for each week (every place plays it that week) or a pool the teams rotate through (every night of the division holds
  * the pool as a "pick 1" round - each team's chosen puzzle is recorded with its result). Only what is filled is set, as
- * whole lists (SetUpLeagueWizardPuzzles), so sending the page again changes nothing. Regular nights only - a make-up
- * night gets its puzzle on its own page.
+ * whole lists (SetUpLeagueWizardPuzzles), so sending the page again changes nothing. A pool is joined, never replaced:
+ * every puzzle its nights hold stays unless the page listed it and it was unticked, and a puzzle secret on its night
+ * stays there. Nights that differ (one changed on its own page) are said to and stay as they are unless chosen again.
+ * Regular nights only - a make-up night gets its puzzle on its own page.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class LeagueWizardPuzzlesController extends AbstractController
@@ -65,7 +68,6 @@ final class LeagueWizardPuzzlesController extends AbstractController
      */
     private const array REFUSALS = [
         PuzzleAlreadyInCompetitionRound::class,
-        SecretPuzzlesWouldBeRevealed::class,
         PuzzleNotFound::class,
         PuzzleHiddenByHand::class,
         PuzzleIsStillSecret::class,
@@ -121,15 +123,11 @@ final class LeagueWizardPuzzlesController extends AbstractController
 
         foreach ($groups as $group) {
             $groupData = new LeagueWizardPuzzleGroupFormData();
-            $groupData->mode = self::currentMode($group['nights']);
-
-            // "A pool to pick from" chosen without a puzzle yet: nothing of it can be stored, the answer stays chosen
-            if ($groupData->mode === LeagueWizardPuzzleGroupFormData::LATER && $this->wizardAnswers->of($state->leagueId, self::poolQuestion($group['divisionId'])) === LeagueWizardPuzzleGroupFormData::POOL) {
-                $groupData->mode = LeagueWizardPuzzleGroupFormData::POOL;
-            }
-
+            $groupData->mode = $this->currentMode($state, $group);
+            $groupData->poolShown = array_keys($group->openPuzzles());
+            $groupData->poolKept = $groupData->poolShown;
             $groupData->pool = array_map(static fn (): EventWizardPuzzleSlotFormData => new EventWizardPuzzleSlotFormData(), range(1, LeagueWizardPuzzleGroupFormData::POOL_SLOTS));
-            $groupData->weekly = array_map(static fn (): EventWizardPuzzleSlotFormData => new EventWizardPuzzleSlotFormData(), $group['weeks']);
+            $groupData->weekly = array_map(static fn (): EventWizardPuzzleSlotFormData => new EventWizardPuzzleSlotFormData(), $group->weeks);
             // An id per slot, carried by the page: a new puzzle typed here is created once however often it is sent
             $groupData->poolIds = array_map(static fn (): string => Uuid::uuid7()->toString(), $groupData->pool);
             $groupData->weeklyIds = array_map(static fn (): string => Uuid::uuid7()->toString(), $groupData->weekly);
@@ -147,7 +145,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
             ]));
         }
 
-        $competitionId = $groups[0]['nights'][0]->competitionId;
+        $competitionId = $groups[0]->nights[0]->competitionId;
         $form = $this->createForm(LeagueWizardPuzzlesFormType::class, $data, [
             'competition_id' => $competitionId,
             'action' => $this->generateUrl('league_wizard_puzzles', ['leagueId' => $state->leagueId, ...ReviewReturn::parameters($request)]),
@@ -172,6 +170,8 @@ final class LeagueWizardPuzzlesController extends AbstractController
 
                     if ($format !== null) {
                         $form->addError(new FormError($this->translator->trans($format->translationKey(), $format->translationParameters())));
+                    } elseif (EventWizardRefusal::find($failure, SecretPuzzlesWouldBeRevealed::class) !== null) {
+                        $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused_secret')));
                     } elseif (self::isRefusal($failure)) {
                         $form->addError(new FormError($this->translator->trans('league_wizard.puzzles.refused')));
                     } else {
@@ -184,7 +184,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
 
             foreach ($data->groups as $index => $groupData) {
                 if (isset($groups[$index])) {
-                    $this->wizardAnswers->remember($state->leagueId, self::poolQuestion($groups[$index]['divisionId']), (string) $groupData->mode);
+                    $this->wizardAnswers->remember($state->leagueId, self::poolQuestion($groups[$index]->divisionId), (string) $groupData->mode);
                 }
             }
 
@@ -237,7 +237,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
     }
 
     /**
-     * @param list<array{divisionId: null|string, name: null|string, nights: list<LeagueWizardNightState>, weeks: list<int>}> $groups
+     * @param list<LeagueWizardPuzzleGroup> $groups
      */
     private function message(LeagueWizardState $state, array $groups, LeagueWizardPuzzlesFormData $data, string $userId): SetUpLeagueWizardPuzzles
     {
@@ -247,7 +247,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
         foreach ($data->groups as $groupIndex => $groupData) {
             $group = $groups[$groupIndex] ?? null;
 
-            if ($group === null || $groupData->mode === LeagueWizardPuzzleGroupFormData::LATER) {
+            if ($group === null || in_array($groupData->mode, [LeagueWizardPuzzleGroupFormData::LATER, LeagueWizardPuzzleGroupFormData::KEEP], true)) {
                 continue;
             }
 
@@ -260,33 +260,34 @@ final class LeagueWizardPuzzlesController extends AbstractController
                     }
                 }
 
-                if ($slots === []) {
+                $inPool = array_keys($group->openPuzzles());
+                $takenOut = array_intersect($groupData->poolTakenOut(), $inPool);
+
+                // Nothing picked, nothing unticked: the pool stays exactly as it is
+                if ($slots === [] && $takenOut === [] && ($group->hasPuzzles() === false || $group->isPool($this->poolChosen($state, $group)))) {
                     continue;
                 }
 
-                [$catalogueIds, $newKeys] = $this->slots($slots, 'g' . $groupIndex . '-pool', $group['nights'][0]->roundId, $userId, $newPuzzles);
+                [$pickedIds, $newKeys] = $this->slots($slots, 'g' . $groupIndex . '-pool', $group, $group->nights[0]->roundId, $userId, $newPuzzles);
 
-                // A pool saved before keeps its puzzles - the ones picked here join it (one is removed on its night's page)
-                if (self::currentMode($group['nights']) === LeagueWizardPuzzleGroupFormData::POOL) {
-                    $catalogueIds = array_values(array_unique([...$group['nights'][0]->puzzleIds, ...$catalogueIds]));
-                }
-
-                foreach ($group['nights'] as $night) {
-                    $rounds[] = self::roundPuzzles($state, $night, $catalogueIds, $newKeys, count($catalogueIds) + count($newKeys) > 1);
+                foreach ($group->nights as $night) {
+                    // What any night holds is in the pool and the ones picked join it; a night keeps its own secret ones
+                    $puzzleIds = array_values(array_unique([...array_diff([...$inPool, ...$night->puzzleIds], $takenOut), ...$pickedIds]));
+                    $rounds[] = self::roundPuzzles($state, $night, $puzzleIds, $newKeys, count($puzzleIds) + count($newKeys) > 1);
                 }
 
                 continue;
             }
 
-            foreach ($group['weeks'] as $weekIndex => $week) {
+            foreach ($group->weeks as $weekIndex => $week) {
                 $slot = $groupData->weekly[$weekIndex] ?? null;
 
                 if ($slot === null || $slot->hasPuzzle() === false) {
                     continue;
                 }
 
-                $nights = array_values(array_filter($group['nights'], static fn (LeagueWizardNightState $night): bool => $night->week === $week));
-                [$catalogueIds, $newKeys] = $this->slots([[$slot, $groupData->weeklyIds[$weekIndex] ?? null]], 'g' . $groupIndex . '-w' . $week, $nights[0]->roundId, $userId, $newPuzzles);
+                $nights = $group->ofWeek($week);
+                [$catalogueIds, $newKeys] = $this->slots([[$slot, $groupData->weeklyIds[$weekIndex] ?? null]], 'g' . $groupIndex . '-w' . $week, $group, $nights[0]->roundId, $userId, $newPuzzles);
 
                 foreach ($nights as $night) {
                     $rounds[] = self::roundPuzzles($state, $night, $catalogueIds, $newKeys, false);
@@ -306,13 +307,14 @@ final class LeagueWizardPuzzlesController extends AbstractController
      *
      * @return array{list<string>, list<string>}
      */
-    private function slots(array $slots, string $prefix, string $firstRoundId, string $userId, array &$newPuzzles): array
+    private function slots(array $slots, string $prefix, LeagueWizardPuzzleGroup $group, string $firstRoundId, string $userId, array &$newPuzzles): array
     {
         $catalogueIds = [];
         $newKeys = [];
 
         foreach ($slots as $index => [$slot, $slotId]) {
-            $catalogueId = $slot->catalogueId();
+            // Typed as new and made by an earlier send of this page: the puzzle it became
+            $catalogueId = $slot->catalogueId() ?? ($slotId !== null ? $group->puzzleOfRow($slotId) : null);
 
             if ($catalogueId !== null) {
                 $catalogueIds[] = $catalogueId;
@@ -373,7 +375,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
     /**
      * A group per division (one without divisions): its regular nights and its weeks in order
      *
-     * @return list<array{divisionId: null|string, name: null|string, nights: list<LeagueWizardNightState>, weeks: list<int>}>
+     * @return list<LeagueWizardPuzzleGroup>
      */
     private static function groups(LeagueWizardState $state): array
     {
@@ -390,30 +392,32 @@ final class LeagueWizardPuzzlesController extends AbstractController
             $weeks = array_values(array_unique(array_map(static fn (LeagueWizardNightState $night): int => $night->week, $nights)));
             sort($weeks);
 
-            $groups[] = ['divisionId' => $division['id'], 'name' => $division['name'], 'nights' => $nights, 'weeks' => $weeks];
+            $groups[] = new LeagueWizardPuzzleGroup($division['id'], $division['name'], $nights, $weeks);
         }
 
         return $groups;
     }
 
     /**
-     * What the division's nights hold now: one pool everywhere, a puzzle each, or nothing yet
-     *
-     * @param list<LeagueWizardNightState> $nights
+     * What the division's nights hold now: nothing yet, one pool everywhere, a puzzle for each week - or different things,
+     * which only their own pages can show
      */
-    private static function currentMode(array $nights): string
+    private function currentMode(LeagueWizardState $state, LeagueWizardPuzzleGroup $group): string
     {
-        $lists = array_map(static fn (LeagueWizardNightState $night): array => $night->puzzleIds, $nights);
+        $poolChosen = $this->poolChosen($state, $group);
 
-        if (array_filter($lists) === []) {
-            return LeagueWizardPuzzleGroupFormData::LATER;
-        }
+        return match (true) {
+            // "A pool to pick from" chosen without a puzzle yet: nothing of it can be stored, the answer stays chosen
+            $group->hasPuzzles() === false => $poolChosen ? LeagueWizardPuzzleGroupFormData::POOL : LeagueWizardPuzzleGroupFormData::LATER,
+            $group->isPool($poolChosen) => LeagueWizardPuzzleGroupFormData::POOL,
+            $group->isWeekly() => LeagueWizardPuzzleGroupFormData::WEEKLY,
+            default => LeagueWizardPuzzleGroupFormData::KEEP,
+        };
+    }
 
-        if (count($lists[0]) > 1 && count(array_unique(array_map(static fn (array $list): string => implode(',', $list), $lists))) === 1) {
-            return LeagueWizardPuzzleGroupFormData::POOL;
-        }
-
-        return LeagueWizardPuzzleGroupFormData::WEEKLY;
+    private function poolChosen(LeagueWizardState $state, LeagueWizardPuzzleGroup $group): bool
+    {
+        return $this->wizardAnswers->of($state->leagueId, self::poolQuestion($group->divisionId)) === LeagueWizardPuzzleGroupFormData::POOL;
     }
 
     private static function isRefusal(\Throwable $failure): bool
@@ -429,7 +433,7 @@ final class LeagueWizardPuzzlesController extends AbstractController
 
     /**
      * @param FormInterface<LeagueWizardPuzzlesFormData> $form
-     * @param list<array{divisionId: null|string, name: null|string, nights: list<LeagueWizardNightState>, weeks: list<int>}> $groups
+     * @param list<LeagueWizardPuzzleGroup> $groups
      */
     private function page(FormInterface $form, LeagueWizardState $state, array $groups, string $competitionId): Response
     {

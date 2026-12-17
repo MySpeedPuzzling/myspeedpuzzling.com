@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\ParticipantNameOrder;
@@ -66,6 +67,44 @@ final class GetPublicParticipantNames implements ResetInterface
         return $this->byEvent[$key] ??= $this->load($key);
     }
 
+    /**
+     * For a list that brings people of several events together (a ranking over time): which of the events shorten names
+     * now, and in which order their names are typed. One statement; the caller tells the names apart over its own list.
+     *
+     * @param list<string> $competitionIds
+     *
+     * @return array<string, ParticipantNameOrder> event id (lower case) => order; an event showing full names is left out
+     */
+    public function eventsShorteningNow(array $competitionIds): array
+    {
+        if ($competitionIds === []) {
+            return [];
+        }
+
+        $orders = [];
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT c.id, c.participant_names, c.participant_name_order, c.date_from, c.date_to, c.registration_timezone, c.location_country_code, cs.location_country_code AS series_country_code
+FROM competition c
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE c.id IN (:ids) AND c.participant_names IS NOT NULL
+SQL,
+            ['ids' => $competitionIds],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        foreach ($rows as $row) {
+            /** @var array{id: string, participant_names: null|string, participant_name_order: null|string, date_from: null|string, date_to: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string} $row */
+            $setting = self::setting($row);
+
+            if ($setting->shortensAt($this->clock->now())) {
+                $orders[strtolower($row['id'])] = $setting->order;
+            }
+        }
+
+        return $orders;
+    }
+
     public function reset(): void
     {
         $this->byEvent = [];
@@ -100,17 +139,7 @@ SQL,
         }
 
         /** @var array{participant_names: null|string, participant_name_order: null|string, date_from: null|string, date_to: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, names: string} $row */
-        $zone = RoundTimezone::resolve($row['registration_timezone'], $row['location_country_code'], $row['series_country_code']);
-        $order = ParticipantNameOrder::tryFrom($row['participant_name_order'] ?? '') ?? ParticipantNameOrder::FirstLast;
-        $setting = new ParticipantNamesSetting(
-            ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
-            $order,
-            RegistrationAvailability::eventEndsAt(
-                $row['date_from'] !== null ? new \DateTimeImmutable($row['date_from']) : null,
-                $row['date_to'] !== null ? new \DateTimeImmutable($row['date_to']) : null,
-                $zone,
-            ),
-        );
+        $setting = self::setting($row);
 
         if ($setting->shortensAt($this->clock->now()) === false) {
             return PublicNames::full();
@@ -119,6 +148,25 @@ SQL,
         /** @var list<string> $names */
         $names = json_decode($row['names'], true, flags: JSON_THROW_ON_ERROR);
 
-        return PublicNames::shortened(new ShortenedNames($names, $order));
+        return PublicNames::shortened(new ShortenedNames($names, $setting->order));
+    }
+
+    /**
+     * @param array{participant_names: null|string, participant_name_order: null|string, date_from: null|string, date_to: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, ...} $row
+     */
+    private static function setting(array $row): ParticipantNamesSetting
+    {
+        $zone = RoundTimezone::resolve($row['registration_timezone'], $row['location_country_code'], $row['series_country_code']);
+        $order = ParticipantNameOrder::tryFrom($row['participant_name_order'] ?? '') ?? ParticipantNameOrder::FirstLast;
+
+        return new ParticipantNamesSetting(
+            ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
+            $order,
+            RegistrationAvailability::eventEndsAt(
+                $row['date_from'] !== null ? new \DateTimeImmutable($row['date_from']) : null,
+                $row['date_to'] !== null ? new \DateTimeImmutable($row['date_to']) : null,
+                $zone,
+            ),
+        );
     }
 }

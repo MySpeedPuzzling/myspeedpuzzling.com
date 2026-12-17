@@ -27,6 +27,7 @@
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
 @import 'league';
+@import 'league-ranking';
 
 $embed-muted: #5b616d;
 $embed-dark-text: #e9ecf2;

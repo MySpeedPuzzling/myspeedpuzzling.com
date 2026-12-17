@@ -1,0 +1,95 @@
+{#
+    The table part of a ranking over time: rows at every width, never a wide table. A row opens the person's lines (a
+    frame of `ranking_person_points`, read only when opened; without a script its link leads to the same page). Rendered once
+    for all guests - whatever is the viewer's own stands under `view.viewer`, which a guest never has.
+
+    Variables: head, view (RankingView), limit (rows shown, null = all), embed (rows only, nothing opens); the page's also:
+    short and how (list of texts), changed_at.
+#}
+{% from _self import row %}
+{% macro row(person, head, embed, has_place) %}
+    {% set line = person.row %}
+    {% set words %}
+        {%- if has_place -%}
+            {{ 'league_ranking.row.events'|trans({'%count%': line.played}) }}
+        {%- else -%}
+            {{ 'league_ranking.row.has'|trans({'%count%': line.played}) }}, {{ 'league_ranking.row.to_go'|trans({'%count%': line.toGo}) }}
+        {%- endif -%}
+    {% endset %}
+    {% set content %}
+        <span class="rk-place">
+            {%- if line.place is not null -%}<span class="lb-rank{{ line.place <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ line.place }}">{{ line.place }}</span>{%- else -%}<span aria-hidden="true">–</span>{%- endif -%}
+        </span>
+        <span class="rk-who">
+            <span class="rk-name">{{ person.name }}{% if person.country %} <span class="fi fi-{{ person.country }} ms-1" role="img" aria-label="{{ person.country|upper|country_name }}"></span>{% endif %}{% if person.isViewer %} <span class="rk-you">{{ 'league_ranking.you'|trans }}</span>{% endif %}</span>
+            <span class="rk-sub">{{ words|trim }}</span>
+        </span>
+        <span class="rk-points"><strong>{{ include('league/ranking/_points.html.twig', {points: line.total}, with_context: false) }}</strong> <span class="rk-sub">{{ 'league_ranking.row.points'|trans({'%count%': (line.total / 100)|round}) }}</span></span>
+    {% endset %}
+    <li class="rk-row{{ person.isViewer ? ' rk-row--you' }}" id="{{ embed ? 'embed-' }}person-{{ person.personId }}" data-ranking-person>
+        {% if embed %}
+            <div class="rk-line">{{ content }}</div>
+        {% else %}
+            {% set url = path('ranking_person_points', {slug: head.slug, personId: person.personId}) %}
+            <details>
+                <summary class="rk-line">{{ content }}<i class="bi bi-chevron-down rk-chevron" aria-hidden="true"></i></summary>
+                <turbo-frame id="ranking-person-{{ person.personId }}" src="{{ url }}" loading="lazy" target="_top"><p class="rk-loading"><a href="{{ url }}" rel="nofollow">{{ 'league_ranking.row.open'|trans({'%name%': person.name}) }}</a></p></turbo-frame>
+            </details>
+        {% endif %}
+    </li>
+{% endmacro %}
+
+{% if not embed %}
+    {% if view.viewer %}
+        {% set own = view.viewer.row %}
+        <p class="rk-own" data-ranking-own>
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>
+                {%- if own.place is not null -%}
+                    {{ 'league_ranking.own.place'|trans({'%place%': own.place, '%of%': view.ranked|length}) }}
+                {%- else -%}
+                    {{ 'league_ranking.own.not_yet'|trans({'%count%': own.toGo, '%have%': own.played, '%needed%': own.played + own.toGo}) }}
+                {%- endif %} <a href="{{ path('ranking_person_points', {slug: head.slug, personId: view.viewer.personId}) }}" rel="nofollow">{{ 'league_ranking.own.link'|trans }}</a></span>
+        </p>
+    {% endif %}
+
+    <div class="rk-rules">
+        <ul class="lg-chips list-unstyled" data-ranking-short>{% for text in short %}<li class="lg-chip">{{ text|trans }}</li>{% endfor %}</ul>
+        <details class="rk-how" data-ranking-how>
+            <summary>{{ 'league_ranking.how.title'|trans }}</summary>
+            <ul>{% for sentence in how %}<li>{{ sentence|trans }}</li>{% endfor %}</ul>
+        </details>
+        {% if changed_at %}<p class="rk-sub mb-0" data-ranking-changed>{{ 'league_ranking.changed_at'|trans({'%date%': changed_at|format_date('long', timezone: 'UTC')}) }}</p>{% endif %}
+    </div>
+{% endif %}
+
+{% if view.ranked is empty and view.notRanked is empty %}
+    <div class="rk-empty" data-ranking-empty>
+        <p class="mb-1"><strong>{{ 'league_ranking.empty.title'|trans }}</strong></p>
+        <p class="mb-0">{{ 'league_ranking.empty.text'|trans }}</p>
+    </div>
+{% endif %}
+
+{% if view.ranked is not empty %}
+    {% if not embed %}<h2 class="rk-title">{{ 'league_ranking.ranked'|trans({'%count%': view.ranked|length}) }}</h2>{% endif %}
+    <ol class="rk-rows list-unstyled" data-ranking-rows>
+        {% for person in limit ? view.ranked|slice(0, limit) : view.ranked %}{{ row(person, head, embed, true) }}{% endfor %}
+    </ol>
+{% endif %}
+
+{% set not_ranked = embed ? [] : view.notRanked %}
+{% if not_ranked is not empty %}
+    <h2 class="rk-title">{{ 'league_ranking.not_ranked'|trans }} <span class="rk-sub">{{ not_ranked|length }}</span></h2>
+    <p class="rk-sub">{{ 'league_ranking.not_ranked_help'|trans({'%count%': not_ranked[0].row.played + not_ranked[0].row.toGo}) }}</p>
+    <ul class="rk-rows list-unstyled" data-ranking-not-ranked>
+        {% for person in limit ? not_ranked|slice(0, limit) : not_ranked %}{{ row(person, head, embed, false) }}{% endfor %}
+    </ul>
+{% endif %}
+
+{% if limit and (view.ranked|length > limit or not_ranked|length > limit) %}
+    {% if embed %}
+        <p class="rk-all"><a href="{{ url('league_detail', {slug: head.slug, _locale: app.request.locale}) }}" rel="noopener">{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
+    {% else %}
+        <p class="rk-all"><a href="{{ path('league_detail', {slug: head.slug, all: 1}) }}" rel="nofollow" data-ranking-show-all>{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
+    {% endif %}
+{% endif %}

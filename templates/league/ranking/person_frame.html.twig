@@ -1,0 +1,4 @@
+{# What a row of the ranking opens (RankingPersonPointsController, asked by the row's frame). Variables: person, lines, best_n #}
+<turbo-frame id="ranking-person-{{ person.personId }}" target="_top">
+    {{- include('league/ranking/_lines.html.twig', {lines: lines, best_n: best_n, profile_id: person.playerId}, with_context: false) -}}
+</turbo-frame>

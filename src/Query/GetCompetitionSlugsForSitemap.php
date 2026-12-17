@@ -207,8 +207,8 @@ SQL;
     }
 
     /**
-     * Public league pages (leagues PUB, `league_detail`): published, the home publicly visible, and a week counts publicly
-     * - the same predicate as the page's robots rule (GetLeaguePublicHead::sqlHasCountedWeek()), so no noindex page is
+     * Public league pages (leagues PUB, `league_detail`): published, the home publicly visible, and something counts
+     * publicly - the same predicate as the page's robots rule (GetLeaguePublicHead::sqlHasAnythingToShow()), so no noindex page is
      * listed.
      *
      * @return list<string>
@@ -216,12 +216,12 @@ SQL;
     public function leagueSlugs(): array
     {
         $homePublic = GetLeaguePublicHead::sqlHomePublic();
-        $hasCountedWeek = GetLeaguePublicHead::sqlHasCountedWeek();
+        $hasAnythingToShow = GetLeaguePublicHead::sqlHasAnythingToShow();
 
         $query = <<<SQL
 SELECT l.slug
 FROM league l
-WHERE l.published_at IS NOT NULL AND {$homePublic} AND {$hasCountedWeek}
+WHERE l.published_at IS NOT NULL AND {$homePublic} AND {$hasAnythingToShow}
 ORDER BY l.slug
 SQL;
 

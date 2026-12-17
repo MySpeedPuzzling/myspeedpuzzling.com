@@ -3767,6 +3767,13 @@ html:has(.has-bar) {
     }
 }
 
+// Only its button there: the words take the room
+.mng-row--open > .mng-row-work--open {
+    @include media-breakpoint-up(lg) {
+        display: block;
+    }
+}
+
 // The editor grows with its text (Quill's own height runs out of the card)
 .mng-form-card .ql-container {
     height: auto;

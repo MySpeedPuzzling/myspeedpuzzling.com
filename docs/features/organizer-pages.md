@@ -56,6 +56,13 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
+| `mng-row--open` with `mng-row-link` and `mng-row-open` | a row that opens what it names and has a ⋯ menu: the whole row is the target, its "Manage" button stands only from 992 px (`mng-row-work--open` = nothing but that button there) |
+| `mng-list-more`, `mng-fold-card` (`<details>`) | what is over: the last line of a list, or a card of its own, opened on demand |
+| `mng-switch` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
+| `mng-kind-cards` > `mng-kind-card` | kinds of something to add, each a link to its form (Page content) |
+| `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |
+| `mng-share` | something to hand over: its picture (`mng-qr`), its address, the buttons (Referees) |
+| `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
 | `mng-narrow` | a page of one form or one thing: no wider than 44 rem |
 | `mng-row--link` with `mng-row-link` on its title's `<a>` | a row that is a link to a page of its own (Your leagues); the whole row is the target |
@@ -161,3 +168,16 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
   another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.
+
+## A series, an organization, You organize
+
+- **A series** extends `series_manage/_layout.html.twig` (`series_id`, `active`: dates|page|details|null, `page_title`, the block
+  `event_content`): head, Publish, ⋯ menu and the tabs **Dates · Page content · Details** (`series_head()`). One of its dates is an
+  event and has the event's frame. A page that serves both (page content) picks the layout by its owner.
+- **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
+  than five; a round in a row leads to its form and back.
+- **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
+- **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
+  was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
+  (`events/_manage_items.html.twig`).
+- **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.

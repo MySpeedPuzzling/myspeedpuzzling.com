@@ -18437,6 +18437,7 @@ native_app:
         puzzle_library: "Bibliothèque"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Gérer les événements"
     gate:
         add:
             title: "Ajoutez vos temps"

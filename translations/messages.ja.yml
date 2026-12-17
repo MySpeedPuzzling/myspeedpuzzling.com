@@ -18405,6 +18405,7 @@ native_app:
         puzzle_library: "パズルライブラリ"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "イベント管理"
     gate:
         add:
             title: "パズルのタイムを記録しよう"

@@ -96,12 +96,13 @@ final class LeagueUnfinishedTimesTest extends WebTestCase
         $unfinished = null;
 
         foreach ($pick as $team) {
-            $puzzles = json_decode((string) $team['result_puzzles'], true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsString($team['result_puzzles']);
+            $puzzles = json_decode($team['result_puzzles'], true, flags: JSON_THROW_ON_ERROR);
             self::assertIsArray($puzzles);
             self::assertIsArray($puzzles[0] ?? null);
             $pieces = $database->fetchOne('SELECT p.pieces_count FROM competition_round_puzzle crp JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.id = :id', ['id' => $puzzles[0]['roundPuzzleId']]);
 
-            if ((int) $pieces === 1000) {
+            if ($pieces === 1000) {
                 $database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_pieces_placed = 900, result_puzzles = :puzzles WHERE id = :id', [
                     'puzzles' => json_encode([['roundPuzzleId' => $puzzles[0]['roundPuzzleId'], 'done' => false, 'piecesPlaced' => 900]], JSON_THROW_ON_ERROR),
                     'id' => $team['id'],

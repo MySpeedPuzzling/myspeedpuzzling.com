@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {
     finishMoments,
+    openingMoment,
     formatAdjustment,
     formatElapsed,
     frameSlices,
@@ -407,6 +408,24 @@ const scenarios = {
         assert.equal(detectorStatus(withDetector({ state: 'ready' }), 'off'), null, 'the round does not detect');
         assert.equal(participantView(withDetector({ state: 'ready' }), { serverNowMs: START, detection: 'on' }).detector, 'ready');
         assert.equal(participantView(withDetector({ state: 'ready' }), { serverNowMs: START }).detector, null);
+    },
+
+    async 'review: opens on the suggested finish, never on a tap the participant went on from'() {
+        const first = { eventId: 't-1', momentMs: TAP, continued: true };
+        const second = { eventId: 't-2', momentMs: TAP + 60_000, continued: false };
+        const open = (entry, taps, keep = null) => openingMoment({ entry, moments: finishMoments(taps, []), keep });
+
+        assert.deepEqual(open({ confirmed: { momentMs: TAP + 59_000 } }, [first, second]), { id: 't-2', momentMs: TAP + 59_000 });
+        assert.deepEqual(open({ confirmed: null, suggestion: { tapEventId: 't-2' } }, [first, second]), { id: 't-2', momentMs: null });
+        assert.deepEqual(open({ suggestion: { tapEventId: null } }, [first]), { id: null, momentMs: null }, 'they puzzle still');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-1' } }, [first]), { id: 't-1', momentMs: null }, 'after the end it is better than nothing');
+        assert.deepEqual(open({}, []), { id: null, momentMs: null });
+
+        // Open in front of the reviewer while the participant goes on and finishes again
+        const stood = { tapId: 't-1', momentMs: TAP, continued: false };
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], stood).id, 't-2');
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], { ...stood, continued: true }).id, 't-1', 'the reviewer chose it');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-2' } }, [{ ...first, continued: false }, second], { ...stood, momentMs: TAP + 500 }), { id: 't-1', momentMs: TAP + 500 });
     },
 
     async 'review: taps and raised hands in time, G steps to the next, a candidate confirms as detection'() {

@@ -69,8 +69,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   moment; Done and time-up pieces, simple timer too; review box, control room chip, state `entry.waitsForHost` -
   venue.md §4 "A late Done").
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
-  automatic result of it gives way to the next tap or to the time-up pieces. This happens only while the official
-  result is still exactly what the automatic confirmation wrote (join-link.md "As built: round ends…").
+  automatic result of it is **withdrawn** at once - official result cleared, entry pending again, so every page is right
+  without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
+  still exactly what the automatic confirmation wrote and nobody touched it (venue.md §4). Never add "confirmed, but…"
+  conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
   pieces question, get a result, a Reset happens, 15 min pass, or a round they are entered in goes live.
@@ -124,7 +126,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
   full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
   `silentSinceMs`, `gone` = the one warning that fits); warning, panel line and Finished's size read it, never their own rule. "Use only this device" = event `device.unpaired` (codes
-  deleted). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
+  deleted); a let-go device's late `device.ready` as the Done button of two never takes the entry back (only "Use this
+  device instead"). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
 - **Automatic confirmation in a camera round needs pictures around the finish** (`OnlineFinishPictures`, one device too):
   a verified photo/burst of its tap or a periodic one ≤ 90 s before it; else flag `no_finish_pictures` + `waitsForPictures`,
   re-asked when a picture is verified (`OnlineFinishPictureArrived`) and at the round's end. A test that expects an

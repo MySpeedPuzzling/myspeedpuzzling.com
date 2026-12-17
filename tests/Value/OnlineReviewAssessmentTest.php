@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * What the review reads from one participant's events (OnlineReviewAssessment, docs/features/online-competitions/
@@ -692,6 +693,39 @@ final class OnlineReviewAssessmentTest extends TestCase
     private static function candidate(int $clientMs, null|string $id = null, array $payload = []): array
     {
         return self::event('finish.candidate', $clientMs, $payload, id: $id);
+    }
+
+    public function testWhoPuzzlesOnHasNothingToConfirmUntilTheRoundIsOver(): void
+    {
+        $first = self::event('finish.button', self::START + 20 * self::MINUTE, id: 'first');
+        $on = self::event('finish.button.continued', self::START + 21 * self::MINUTE, ['eventId' => 'first']);
+
+        $running = self::assess([$first, $on], nowMs: self::START + 30 * self::MINUTE);
+        self::assertSame(OnlineReviewAssessment::STATUS_NO_FINISH, $running->status);
+        self::assertNull($running->suggestion->tapEventId);
+
+        $ended = self::assess([$first, $on], RoundClock::fromStopwatch('running', self::moment(self::START), null, 60, self::moment(self::START + 61 * self::MINUTE)), self::START + 61 * self::MINUTE);
+        self::assertSame(OnlineReviewAssessment::STATUS_NEEDS_LOOK, $ended->status);
+        self::assertSame('first', $ended->suggestion->tapEventId);
+
+        $second = self::event('finish.button', self::START + 25 * self::MINUTE, id: 'second');
+        self::assertSame('second', self::assess([$first, $on, $second], nowMs: self::START + 30 * self::MINUTE)->suggestion->tapEventId);
+    }
+
+    public function testAnAutomaticResultGoesOnlyWithTheTapItStandsOn(): void
+    {
+        $tapMs = self::START + 20 * self::MINUTE + 400;
+        $wrote = RoundEntryResult::finished(20 * 60);
+        $goes = static fn (RoundEntryResult $official, null|int $automaticMs, int ...$takenBack): bool
+            => OnlineReviewAssessment::automaticResultTakenBack($official, $automaticMs, array_values($takenBack), self::START);
+
+        self::assertTrue($goes($wrote, $tapMs, $tapMs));
+        self::assertTrue($goes($wrote, $tapMs, $tapMs - 5_000, $tapMs), 'both devices tapped');
+        self::assertFalse($goes($wrote, $tapMs), 'they took nothing back');
+        self::assertFalse($goes($wrote, $tapMs, $tapMs - 5_000), 'another tap');
+        self::assertFalse($goes(RoundEntryResult::finished(1234), $tapMs, $tapMs), 'typed by a person');
+        self::assertFalse($goes(RoundEntryResult::unfinished(990), $tapMs, $tapMs));
+        self::assertFalse($goes($wrote, null, $tapMs), 'confirmed by a person');
     }
 
     /**

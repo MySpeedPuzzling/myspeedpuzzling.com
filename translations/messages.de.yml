@@ -22739,6 +22739,11 @@ online_devices:
     unpaired:
         title: "Nicht mehr verbunden"
         text: "Sie nutzen jetzt nur noch Ihr anderes Gerät. Dieses hier erfasst nichts mehr."
+        tapped: "Sie nutzen jetzt nur noch Ihr anderes Gerät. Ihr hier getipptes Ziel ist gespeichert: %time%."
+    saved:
+        pictures: "Ihre Zeit ist gespeichert, die Fotos werden geprüft."
+        time: "Ihre Zeit ist gespeichert."
+        pieces: "Ihr Ergebnis ist gespeichert."
     pictures:
         waiting: "Ihr Ergebnis ist gespeichert und wartet auf den Veranstalter: Aus der Zeit um Ihr Ziel sind keine Fotos Ihres Puzzles bei uns angekommen. Sobald sie da sind, wird es von selbst erfasst. Ihre Zeit ändert sich nicht."
         control: "Wartet in der Prüfung auf Sie: keine Fotos um das Ziel"

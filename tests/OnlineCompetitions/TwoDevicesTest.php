@@ -196,6 +196,54 @@ final class TwoDevicesTest extends KernelTestCase
         self::assertSame($nowMs - 22_000, $this->connection->fetchOne('SELECT confirmed_moment_ms FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]));
     }
 
+    public function testAPhonePairedAfterUseOnlyThisDeviceFindsADeviceThatFilms(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+
+        // "Use only this device" on the notebook: the pairing ends first, then it says it films
+        $this->record(self::NOTEBOOK, [
+            self::event('device.unpaired', $startMs + 60_000),
+            self::ready($startMs + 60_500, camera: true, controls: true, sound: true, paired: false),
+        ]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+
+        // Another phone typed its code: a Done button needs a device that films (compete_flow.js readyBlocker())
+        $this->pair(self::NOTEBOOK, 'device-second-phone');
+        $films = array_column($this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['devices'] ?? [], 'camera', 'deviceId');
+        self::assertSame([true, false], [$films[self::NOTEBOOK] ?? null, $films[self::CAMERA] ?? null]);
+
+        $this->record('device-second-phone', [self::ready($startMs + 90_000, camera: false, controls: true, sound: false)]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice(), 'it films on');
+        $films = array_column($this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['devices'] ?? [], 'camera', 'deviceId');
+        self::assertFalse($films['device-second-phone'] ?? null, 'ready as the Done button');
+        self::assertTrue($films[self::NOTEBOOK] ?? null);
+    }
+
+    public function testAPhoneLetGoWhileOfflineDoesNotTakeTheEntryBackByItself(): void
+    {
+        $startMs = $this->startOnlineRound();
+        $this->pair(self::CAMERA, self::NOTEBOOK);
+        $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: false)]);
+        $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        $this->record(self::NOTEBOOK, [
+            self::event('device.unpaired', $startMs + 60_000),
+            self::ready($startMs + 60_500, camera: true, controls: true, sound: true, paired: false),
+        ]);
+
+        // Back online, its page knows only that the other device holds the link and calls itself the Done button of the two
+        $tap = self::event('finish.button', $startMs + 70_000);
+        $this->record(self::CAMERA, [$tap, self::ready($startMs + 80_000, camera: false, controls: true, sound: false)]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice(), 'the device the person kept keeps the entry');
+        self::assertSame($tap['id'], $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['finish']['eventId'] ?? null, 'a real Done is never lost');
+
+        // "Use this device instead" is a choice
+        $this->record(self::CAMERA, [self::ready($startMs + 90_000, camera: true, controls: true, sound: true)]);
+        self::assertSame(self::CAMERA, $this->activeDevice());
+    }
+
     public function testKeepPuzzlingOnOneDeviceTakesBackTheTapsOfBothAfterTheEnd(): void
     {
         $this->pair(self::CAMERA, self::NOTEBOOK);

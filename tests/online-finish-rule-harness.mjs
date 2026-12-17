@@ -9,7 +9,12 @@ import {
     cameraMissing,
     codePartners,
     CONFIRM_POLL_MS,
-    confirmationDue,
+    CONFIRM_FIRST_MS,
+    CONFIRM_LONG_MS,
+    confirmationPollMs,
+    HOST_POLL_MS,
+    ownTapMoment,
+    resultSettled,
     controlsOffer,
     currentFinish,
     effectiveMode,
@@ -609,16 +614,51 @@ scenario('the device that was let go says so and has no Finished any more', () =
     assert.equal(screen({ takenOver: false }), 'welcome');
 });
 
+scenario('a result is settled only by the server - and never by a tap its puzzler took back', () => {
+    const tap = (more) => ({ eventId: 'a1', deviceId: 'A', momentMs: 920_000, undone: false, continued: false, ...more });
+    const second = tap({ eventId: 'a2', momentMs: 990_000 });
+    const entry = (more) => ({ entry: { review: 'pending', confirmedMomentMs: null, ...more } });
+
+    assert.equal(resultSettled(entry(), [tap()]), false);
+    assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap()]), true);
+    assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 921_500 }), [tap()]), true, 'the organiser moved it');
+    assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: null }), []), true, 'the pieces');
+    assert.equal(resultSettled(entry({ decided: true }), [tap()]), true, 'typed at the results desk');
+    assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap({ continued: true }), second]), false, 'the old result goes');
+    assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap({ undone: true })]), false);
+    assert.equal(resultSettled(null, null), false);
+});
+
+scenario('a device let go says which of its own taps is saved', () => {
+    const tap = (more) => ({ eventId: 'a1', deviceId: 'A', momentMs: 920_000, undone: false, continued: false, ...more });
+
+    assert.equal(ownTapMoment([tap(), tap({ deviceId: 'B', momentMs: 950_000 })], 'A'), 920_000);
+    assert.equal(ownTapMoment([tap({ deviceId: 'B' })], 'A'), null);
+    assert.equal(ownTapMoment([tap({ undone: true }), tap({ continued: true })], 'A'), null);
+    assert.equal(ownTapMoment([tap({ continued: true }), tap({ momentMs: 990_000 })], 'A'), 990_000);
+    assert.equal(ownTapMoment(null, 'A'), null);
+});
+
 scenario('an automatic camera round: the page asks whether its finish was confirmed, and says why it waits', () => {
     const finish = { eventId: 'b1', momentMs: 950_000 };
     const state = heardOf();
 
-    assert.equal(confirmationDue(state, finish), true);
-    assert.equal(confirmationDue({ ...state, entry: { ...state.entry, confirmedMomentMs: 950_000 } }, finish), false);
-    assert.equal(confirmationDue(state, null), false);
-    assert.equal(confirmationDue(heardOf({ camera: 'none' }), finish), false, 'the simple timer needs no pictures');
-    assert.equal(confirmationDue({ ...state, round: { settings: { camera: 'required' } } }, finish), false, 'a person confirms');
-    assert.equal(pairingPollMs({ pairing: null, serverNowMs: 0, paired: false, running: true, waitsForCamera: false, unconfirmed: true }), CONFIRM_POLL_MS);
+    const ask = (more) => confirmationPollMs({ state, report: finish, settled: false, serverNowMs: 950_000, ...more });
+
+    assert.equal(ask(), CONFIRM_FIRST_MS, 'asked right after its turn');
+    assert.equal(ask({ serverNowMs: 970_000 }), CONFIRM_FIRST_MS - 20_000);
+    assert.equal(ask({ serverNowMs: 950_000 + CONFIRM_FIRST_MS }), CONFIRM_POLL_MS);
+    assert.equal(ask({ serverNowMs: 950_000 + CONFIRM_LONG_MS }), HOST_POLL_MS);
+    assert.equal(ask({ settled: true }), null);
+    assert.equal(ask({ report: null }), null);
+    assert.equal(ask({ state: heardOf({ camera: 'none' }) }), CONFIRM_FIRST_MS, 'the simple timer too');
+    assert.equal(ask({ state: { ...state, round: { settings: { camera: 'required' } } } }), null, 'a person confirms');
+
+    const poll = (more) => pairingPollMs({ pairing: null, serverNowMs: 0, paired: false, running: true, waitsForCamera: false, ...more });
+    assert.equal(poll({ confirmIn: CONFIRM_POLL_MS }), CONFIRM_POLL_MS);
+    assert.equal(poll({ paired: true, confirmIn: CONFIRM_POLL_MS }), CONFIRM_POLL_MS, 'the sooner of the two');
+    assert.equal(poll({ paired: true, confirmIn: CONFIRM_FIRST_MS }), PAIRED_POLL_MS);
+    assert.equal(poll(), null);
 
     const waiting = { ...state, entry: { ...state.entry, waitsForHost: true, waitsForPictures: true, finish } };
     assert.equal(waitsForHost({ state: waiting, finish, progress: emptyProgress(), isPending: () => false, serverNowMs: 1_000_000 }), true);

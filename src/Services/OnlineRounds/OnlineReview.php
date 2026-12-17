@@ -17,7 +17,6 @@ use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
-use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEarlierRuns;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -396,13 +395,9 @@ readonly final class OnlineReview
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
             notes: $assessment->notes,
             late: $assessment->late,
-            waitsForHost: ($assessment->late !== null || $assessment->picturesMissing) && $clock->startedAtMs !== null && OnlineReviewAssessment::isOpen(
-                $official,
-                $assessment->status === OnlineReviewAssessment::STATUS_CONFIRMED,
-                $row['auto_confirmed_at_ms'] !== null && $row['confirmed_source'] === OnlineConfirmedSource::Button->value ? $row['confirmed_moment_ms'] : null,
-                $assessment->finishRule->continuedMomentsMs ?? [],
-                $clock->startedAtMs,
-            ),
+            waitsForHost: ($assessment->late !== null || $assessment->picturesMissing)
+                && $assessment->status !== OnlineReviewAssessment::STATUS_CONFIRMED
+                && $official->isNone(),
         ), $assessment];
     }
 

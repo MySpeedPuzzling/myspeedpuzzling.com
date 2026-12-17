@@ -18,7 +18,7 @@
     <h1 class="compete-title" id="compete-taken-over-title"><i class="bi bi-phone me-2" aria-hidden="true"></i><span data-compete-show="takenOverElsewhere">{{ 'compete.page.taken_over_title'|trans }}</span><span data-compete-show="takenOverUnpaired" hidden>{{ 'online_devices.unpaired.title'|trans }}</span></h1>
     <p data-compete-show="takenOverElsewhere">{{ 'compete.page.taken_over_text'|trans }}</p>
     {# "Use only this device" on the other one (venue.md §4) #}
-    <p data-compete-show="takenOverUnpaired" hidden>{{ 'online_devices.unpaired.text'|trans }}</p>
+    <p data-compete-show="takenOverUnpaired" hidden><span data-compete-show="unpairedNothing">{{ 'online_devices.unpaired.text'|trans }}</span><span data-compete-show="unpairedTapped" data-compete-field="unpairedTapped" hidden></span></p>
     <div class="compete-clock compete-clock--small" role="timer" data-compete-field="elapsed">00:00:00</div>
     <button type="button" class="btn btn-outline-primary btn-lg" data-action="compete#claimHere">{{ 'compete.page.taken_over_button'|trans }}</button>
     {# Two devices (venue.md §4): paired with a code, both may be used #}

@@ -11,6 +11,7 @@ import {
     nearestFrame,
     nextMoment,
     nextToReview,
+    openingMoment,
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
@@ -478,7 +479,7 @@ export default class extends Controller {
 
     async loadDetail(participantId, { keepMoment = false } = {}) {
         const request = ++this.detailRequest;
-        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs } : null;
+        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs, continued: this.currentMoment()?.item.continued === true } : null;
 
         if (!keep) {
             this.detailPlaceholderTarget.hidden = true;
@@ -517,8 +518,9 @@ export default class extends Controller {
         this.gapMarks.load(participantId, answer.data.gaps ?? []);
 
         // What the reviewer sees now - the `from` of their confirmation. A refresh in the background (keep) leaves it:
-        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw
-        if (!keep) {
+        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw. No
+        // result any more (the participant puzzled on, the one recorded by itself went) hides nothing from them
+        if (!keep || (answer.data.entry.official ?? null) === null) {
             this.seenResult = answer.data.entry.official ?? null;
         }
 
@@ -526,30 +528,11 @@ export default class extends Controller {
         this.detailErrorTarget.hidden = true;
         this.renderDetailHeader();
 
-        const moments = this.moments();
-        const entry = this.detail.entry;
-        let tapId = null;
-        let momentMs = null;
-
-        if (keep && moments.some((moment) => moment.id === keep.tapId)) {
-            tapId = keep.tapId;
-            momentMs = keep.momentMs;
-        } else if (entry.confirmed && Number.isFinite(entry.confirmed.momentMs) && moments.length > 0) {
-            // What was confirmed - its tap or candidate (a candidate's own moment wins a tie), its moment
-            momentMs = entry.confirmed.momentMs;
-            tapId = moments.reduce((best, moment) => (Math.abs(moment.momentMs - momentMs) < Math.abs(best.momentMs - momentMs) ? moment : best)).id;
-        } else if (entry.suggestion?.candidateEventId && moments.some((moment) => moment.id === entry.suggestion.candidateEventId)) {
-            // Detection on: the first candidate - its photo decides (G moves on)
-            tapId = entry.suggestion.candidateEventId;
-        } else if (entry.suggestion?.tapEventId) {
-            tapId = entry.suggestion.tapEventId;
-        } else if (moments.length > 0) {
-            tapId = moments[moments.length - 1].id;
-        }
+        const { id, momentMs } = openingMoment({ entry: this.detail.entry, moments: this.moments(), keep });
 
         this.renderUnfinished();
         this.renderTimeline();
-        this.chooseTap(tapId, { momentMs });
+        this.chooseTap(id, { momentMs });
     }
 
     /**
@@ -862,6 +845,10 @@ export default class extends Controller {
 
             if (tap.undone) {
                 notes.push(this.t('tap_undone'));
+            }
+
+            if (tap.continued) {
+                notes.push(this.t('event_finish_button_continued'));
             }
 
             if (tap.position === 'before_start') {

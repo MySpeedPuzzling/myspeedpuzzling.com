@@ -22742,6 +22742,11 @@ online_devices:
     unpaired:
         title: "Ya no está conectado"
         text: "Elegiste usar solo tu otro dispositivo. Este ya no registra nada."
+        tapped: "Elegiste usar solo tu otro dispositivo. El final que marcaste aquí está guardado: %time%."
+    saved:
+        pictures: "Tu tiempo está guardado, estamos comprobando las fotos."
+        time: "Tu tiempo está guardado."
+        pieces: "Tu resultado está guardado."
     pictures:
         waiting: "Tu resultado está guardado y espera al organizador: no nos ha llegado ninguna foto de tu puzzle de alrededor de tu final. Cuando lleguen, se registrará solo. Tu tiempo no cambia."
         control: "Te espera en la revisión: no hay fotos de alrededor del final"

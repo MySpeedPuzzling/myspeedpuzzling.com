@@ -19,7 +19,6 @@ use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * The automatic confirmation of an online round (docs/features/online-competitions/join-link.md D4, §3.2) - called by
@@ -27,7 +26,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * the event's participants lock, inside their transaction. Everything is read again here, nothing trusts the moment the
  * message was queued:
  *
- * - the round still confirms automatically (an organiser may have switched it to the review meanwhile);
+ * - the round still confirms automatically (an organiser may have switched it to the review meanwhile; a result its puzzler
+ *   took back is withdrawn all the same);
  * - the round entry holds no result at all - an organiser's result always wins, whatever it is (did not start too) -
  *   and the online entry is not confirmed (idempotent: a second delivery finds the first one's confirmation);
  * - what is confirmed is what the review would suggest (OnlineReviewAssessment - the round's gap marks and detection
@@ -41,11 +41,15 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   an undo or "Keep puzzling" on any device takes back all of its taps. Only for devices paired with a code; a device
  *   alone is exactly as before: the tap the review suggests, unless the participant continued from it.
  * - "Not complete? Keep puzzling" (`finish.button.continued` naming a tap - the participant's own word that the tap was
- *   not a complete puzzle; the page offers Finished again only after it): such a tap is never confirmed, and an automatic
- *   confirmation of it gives way to the participant's next counting tap (always a later, slower time - nothing to gain)
- *   or, without one, to the pieces they reported at time-up. Only while the official result is still exactly what the
- *   automatic confirmation wrote (`from` = that result: an organiser's edit meanwhile is a conflict, left alone) and no
- *   person confirmed anything (organiser guide feedback 2026-12-12: the second tap used to be ignored).
+ *   not a complete puzzle; the page offers Finished again only after it): such a tap is never confirmed. Came it after the
+ *   automatic confirmation of that tap - or an undo that arrived late -, the recorded result is **withdrawn**
+ *   (OnlineReviewAssessment::automaticResultTakenBack(), the one rule): the official result is cleared and the online
+ *   entry is pending again, so the review, the control room, the puzzler's page and the public results all show an entry
+ *   without a decision while they puzzle on, and a next finish that has to wait for a host waits like any first one. A
+ *   next finish (or the pieces at time-up) that may be recorded by itself takes its place in one step. Queued at once by
+ *   RecordOnlineEntryEventsHandler, also when the round was switched to the review meanwhile. Only while the official
+ *   result is still exactly what the automatic confirmation wrote (`from` = that result: an organiser's edit meanwhile is
+ *   a conflict, left alone) and no person confirmed, typed or added anything.
  * - A Done or the pieces that reached the server more than MAX_LATE_MS (15 s) after the moment they claim are never
  *   confirmed by themselves, in every round that confirms automatically (OnlineLateReport, venue.md §4): a device that was
  *   offline and one that only says so look the same - a host decides. Judged by the tap whose moment counts and by the
@@ -78,10 +82,7 @@ readonly final class OnlineAutoConfirmation
      */
     public function confirmSettled(OnlineRound $onlineRound, null|string $participantId = null): array
     {
-        if ($onlineRound->confirmsAutomatically() === false) {
-            return [];
-        }
-
+        $confirms = $onlineRound->confirmsAutomatically();
         $round = $onlineRound->round;
 
         if ($participantId === null) {
@@ -106,9 +107,16 @@ readonly final class OnlineAutoConfirmation
                 continue;
             }
 
-            $ask = $this->settled($entry, $assessment, $onlineRound, $startedAtMs, $nowMs);
+            $takenBack = $this->isTakenBack($entry, $assessment, $startedAtMs);
 
-            if ($ask === null) {
+            // Decided - by itself or by a person: a person's result always wins
+            if ($takenBack === false && ($entry->status === OnlineReviewAssessment::STATUS_CONFIRMED || $entry->official->isNone() === false)) {
+                continue;
+            }
+
+            $ask = $confirms ? $this->settled($entry, $assessment, $onlineRound, $nowMs) : null;
+
+            if ($ask === null && $takenBack === false) {
                 continue;
             }
 
@@ -122,23 +130,24 @@ readonly final class OnlineAutoConfirmation
                 return $changed;
             }
 
-            [$momentMs, $source, $pieces, $seenResult] = $ask;
             $roundEntry = $this->participantRoundRepository->get($entry->entryId);
             $onlineEntry = $this->onlineEntryRepository->get($entry->onlineEntryId);
 
             try {
-                $decision = $this->onlineResultConfirmation->decide($onlineRound, $onlineEntry, $momentMs, $source, $pieces, $now);
-                $confirmed = $this->onlineResultConfirmation->record(
-                    onlineRound: $onlineRound,
-                    entry: $roundEntry,
-                    onlineEntry: $onlineEntry,
-                    decision: $decision,
-                    // None while nothing was confirmed; the automatic result it replaces otherwise
-                    seenResult: $seenResult ?? RoundEntryResult::none(),
-                    actor: $actor,
-                    reviewer: null,
-                    now: $now,
-                );
+                // Their next finish replaces it at once - without one that may be recorded by itself, nothing is official
+                $changedRefs = $ask === null
+                    ? $this->onlineResultConfirmation->withdraw($onlineRound, $roundEntry, $onlineEntry, $entry->official, $actor)
+                    : $this->onlineResultConfirmation->record(
+                        onlineRound: $onlineRound,
+                        entry: $roundEntry,
+                        onlineEntry: $onlineEntry,
+                        decision: $this->onlineResultConfirmation->decide($onlineRound, $onlineEntry, $ask[0], $ask[1], $ask[2], $now),
+                        // None while nothing was confirmed; the automatic result it replaces otherwise
+                        seenResult: $entry->official,
+                        actor: $actor,
+                        reviewer: null,
+                        now: $now,
+                    )->changedEntryRefs;
             } catch (OnlineResultRefused $refused) {
                 $this->logger->info('An automatic confirmation was refused - left for the review.', [
                     'roundId' => $round->id->toString(),
@@ -162,7 +171,7 @@ readonly final class OnlineAutoConfirmation
                 continue;
             }
 
-            foreach ($confirmed->changedEntryRefs as $ref) {
+            foreach ($changedRefs as $ref) {
                 $changed[] = $ref;
             }
         }
@@ -171,25 +180,36 @@ readonly final class OnlineAutoConfirmation
     }
 
     /**
-     * What may be confirmed for the entry now - null: nothing (a person's result there, confirmed by a person, nothing
-     * settled)
-     *
-     * @return null|array{null|int, OnlineConfirmedSource, null|int, null|RoundEntryResult} the moment, its source, the pieces
-     *                                                                                  placed, the result it replaces
+     * The automatic result stands on a finish its puzzler took back (OnlineReviewAssessment::automaticResultTakenBack()) and
+     * nobody touched it since: an organiser who typed a result - the same one too - or recorded pieces missing or the
+     * puzzles solved has made it theirs.
      */
-    private function settled(OnlineReviewEntry $entry, OnlineReviewAssessment $assessment, OnlineRound $onlineRound, int $startedAtMs, int $nowMs): null|array
+    private function isTakenBack(OnlineReviewEntry $entry, OnlineReviewAssessment $assessment, int $startedAtMs): bool
+    {
+        if (
+            $entry->status !== OnlineReviewAssessment::STATUS_CONFIRMED
+            || $entry->autoConfirmedAtMs === null
+            || $entry->confirmedSource !== OnlineConfirmedSource::Button->value
+            || OnlineReviewAssessment::automaticResultTakenBack($entry->official, $entry->confirmedMomentMs, $assessment->finishRule->takenBackMomentsMs ?? [], $startedAtMs) === false
+        ) {
+            return false;
+        }
+
+        $officialEntry = OnlineResultConfirmation::entryOf($this->participantRoundRepository->get($entry->entryId));
+
+        return $officialEntry->resultEnteredBy === null && $officialEntry->resultMissingPieces === null && $officialEntry->resultPuzzles === null;
+    }
+
+    /**
+     * What may be confirmed for an entry nothing is decided for (or whose automatic result was taken back) - null: nothing
+     * settled
+     *
+     * @return null|array{null|int, OnlineConfirmedSource, null|int} the moment, its source, the pieces placed
+     */
+    private function settled(OnlineReviewEntry $entry, OnlineReviewAssessment $assessment, OnlineRound $onlineRound, int $nowMs): null|array
     {
         assert($entry->onlineEntryId !== null);
         $suggestion = $entry->suggestion;
-        $confirmedMomentMs = $entry->confirmedMomentMs;
-        $confirmed = $entry->status === OnlineReviewAssessment::STATUS_CONFIRMED;
-        $automaticTap = $confirmed && $entry->autoConfirmedAtMs !== null && $entry->confirmedSource === OnlineConfirmedSource::Button->value && $confirmedMomentMs !== null;
-
-        // What the automatic confirmation wrote stands unless the participant said its finish was not complete - anything
-        // else there is a person's, and a person's result always wins
-        if (OnlineReviewAssessment::isOpen($entry->official, $confirmed, $automaticTap ? $confirmedMomentMs : null, $assessment->finishRule->continuedMomentsMs ?? [], $startedAtMs) === false) {
-            return null;
-        }
 
         // Claims a moment more than 15 s before it got here (venue.md §4): a host looks at the moment, the arrival and the
         // photos - whatever it is, a Done or the pieces
@@ -197,11 +217,10 @@ readonly final class OnlineAutoConfirmation
             return null;
         }
 
-        $seenResult = $automaticTap ? $entry->official : null;
         $tapSuggested = $suggestion->kind === OnlineReviewSuggestion::FINISHED
             && $suggestion->source === OnlineReviewSuggestion::SOURCE_BUTTON
             && $suggestion->momentMs !== null;
-        $tap = $tapSuggested || $automaticTap ? $assessment->automaticTap : null;
+        $tap = $tapSuggested ? $assessment->automaticTap : null;
 
         if ($tap !== null) {
             $momentMs = $tap['momentMs'];
@@ -222,26 +241,21 @@ readonly final class OnlineAutoConfirmation
                 return null;
             }
 
-            // Their next tap - for an automatic result to replace, a later one (a tap is never confirmed twice)
-            if ($automaticTap && $momentMs <= $confirmedMomentMs) {
-                return null;
-            }
-
-            return [$momentMs, OnlineConfirmedSource::Button, null, $seenResult];
+            return [$momentMs, OnlineConfirmedSource::Button, null];
         }
 
-        if ($tapSuggested || $automaticTap) {
+        if ($tapSuggested) {
             // The last tap was followed by "Keep puzzling" and the time ran out: the pieces they reported, when known
             $onlineEntry = $this->onlineEntryRepository->get($entry->onlineEntryId);
             $piecesPlaced = $onlineEntry->reportedPieces === null
                 ? null
                 : OnlineReviewAssessment::piecesPlaced($onlineEntry->reportedMeasure?->value, $onlineEntry->reportedPieces, $onlineRound->round->singlePuzzlePiecesCount());
 
-            return $piecesPlaced === null ? null : [null, OnlineConfirmedSource::Reviewer, $piecesPlaced, $seenResult];
+            return $piecesPlaced === null ? null : [null, OnlineConfirmedSource::Reviewer, $piecesPlaced];
         }
 
         if ($suggestion->kind === OnlineReviewSuggestion::UNFINISHED && $suggestion->piecesPlaced !== null) {
-            return [null, OnlineConfirmedSource::Reviewer, $suggestion->piecesPlaced, $seenResult];
+            return [null, OnlineConfirmedSource::Reviewer, $suggestion->piecesPlaced];
         }
 
         return null;

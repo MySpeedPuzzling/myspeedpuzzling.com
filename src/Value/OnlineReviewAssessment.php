@@ -208,7 +208,16 @@ final readonly class OnlineReviewAssessment
         // A candidate after the participant's own tap never comes before the tap
         $tapFirst = $firstCounting !== null && $firstCandidate !== null && $firstCounting->momentMs < $firstCandidate->momentMs;
 
-        if ($detection === OnlineDetectionMode::On && $firstCandidate !== null && $firstCandidate->seconds !== null && $tapFirst === false) {
+        // They said "not complete" and puzzle on: nothing to confirm yet - once the round is over, the tap they went on from
+        // is better than nothing
+        $stillPuzzling = $clock->status === RoundClock::RUNNING
+            && $reviewRule->finish?->continued === true
+            && $pageRule->finish === null
+            && ($detection !== OnlineDetectionMode::On || $firstCandidate === null);
+
+        if ($stillPuzzling) {
+            $suggestion = OnlineReviewSuggestion::none();
+        } elseif ($detection === OnlineDetectionMode::On && $firstCandidate !== null && $firstCandidate->seconds !== null && $tapFirst === false) {
             $suggestion = OnlineReviewSuggestion::detected($firstCandidate, $firstCandidate->seconds);
         } elseif ($detection === OnlineDetectionMode::On && $tapFirst && $firstCounting->seconds !== null) {
             $suggestion = OnlineReviewSuggestion::finished($firstCounting, $firstCounting->seconds);
@@ -774,20 +783,17 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
-     * May the automatic confirmation still write a result - nobody decided anything yet, or its own result stands and the
-     * participant said the finish it took was not complete ("Keep puzzling")? A person's result always wins.
+     * The one rule of "Keep puzzling" after a result was recorded by itself (venue.md §4): the official result is still
+     * exactly what the automatic confirmation wrote, and its puzzler took back the finish it stands on. Such a result is
+     * withdrawn (OnlineAutoConfirmation) - from then on the entry is one without a decision on every page.
      *
-     * @param null|int $automaticMomentMs the Done confirmed by itself - null: not confirmed, or by a person
-     * @param list<int> $continuedMomentsMs OnlineFinishRule::$continuedMomentsMs
+     * @param null|int $automaticMomentMs the Done confirmed by itself - null: not confirmed, by a person, or pieces
+     * @param list<int> $takenBackMomentsMs OnlineFinishRule::$takenBackMomentsMs
      */
-    public static function isOpen(RoundEntryResult $official, bool $confirmed, null|int $automaticMomentMs, array $continuedMomentsMs, int $startedAtMs): bool
+    public static function automaticResultTakenBack(RoundEntryResult $official, null|int $automaticMomentMs, array $takenBackMomentsMs, int $startedAtMs): bool
     {
-        if ($confirmed === false) {
-            return $official->isNone();
-        }
-
         return $automaticMomentMs !== null
-            && in_array($automaticMomentMs, $continuedMomentsMs, true)
+            && in_array($automaticMomentMs, $takenBackMomentsMs, true)
             && $official->equals(RoundEntryResult::finished(intdiv($automaticMomentMs - $startedAtMs, 1000)));
     }
 
@@ -799,7 +805,8 @@ final readonly class OnlineReviewAssessment
         $finish = $pageRule->finish;
 
         if ($paired) {
-            return $finish === null ? null : ['eventId' => $finish->eventId, 'momentMs' => $finish->momentMs, 'lastMomentMs' => $finish->lastMomentMs];
+            // Not complete at a later moment than this finish of the other device: a person decides
+            return $finish === null || array_any($pageRule->continuedMomentsMs, static fn (int $momentMs): bool => $momentMs > $finish->momentMs) ? null : ['eventId' => $finish->eventId, 'momentMs' => $finish->momentMs, 'lastMomentMs' => $finish->lastMomentMs];
         }
 
         if (

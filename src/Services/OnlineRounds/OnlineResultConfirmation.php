@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Exception as DbalException;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsHandler;
 use SpeedPuzzling\Web\Query\GetOnlineEntryRecordedMoments;
 use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
+use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
@@ -40,6 +42,8 @@ use SpeedPuzzling\Web\Value\RoundResultField;
  *   transaction, same lock) with one change (`from` = the result the caller saw: a result entered meanwhile is a
  *   conflict, never overwritten); only then the online entry takes the decision - a reviewer's (OnlineEntry::confirm())
  *   or the automatic one (OnlineEntry::confirmAutomatically(), no reviewer). The same decision again writes nothing.
+ * - withdraw(): the automatic result whose tap the puzzler took back is cleared through the same write path, and the
+ *   online entry is pending again (OnlineAutoConfirmation).
  * - entryOf() / entryRef(): which round entry an online result goes to - the ONE place of that choice: a solo round's
  *   entry is the person's own row (`participant_round:<id>`), a pair/team round's is the team (`team:<id>`, join-link.md
  *   §3.3) - whichever member's row the caller holds. A member row of a pair/team round in no team (taken out of it) has
@@ -152,9 +156,65 @@ readonly final class OnlineResultConfirmation
         DateTimeImmutable $now,
     ): ConfirmedOnlineResult {
         [$result, $momentMs, $source] = $decision;
-        $round = $onlineRound->round;
         $officialEntry = self::entryOf($entry);
-        $entryRef = $officialEntry->entryRef();
+        $recorded = $this->write($onlineRound, $officialEntry, $seenResult, $result, $actor, automatic: $reviewer === null);
+        $status = $recorded->outcomes[0]->status;
+        $automatic = $reviewer === null;
+        $sameDecision = $status === RoundResultChangeStatus::Unchanged
+            && $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
+            && $onlineEntry->confirmedMomentMs === $momentMs
+            && $onlineEntry->confirmedSource === $source
+            && ($onlineEntry->autoConfirmedAt !== null) === $automatic;
+
+        if ($sameDecision === false) {
+            if ($reviewer === null) {
+                $onlineEntry->confirmAutomatically($momentMs, $source, $now);
+            } else {
+                $onlineEntry->confirm($momentMs, $source, $reviewer, $now);
+            }
+        }
+
+        return new ConfirmedOnlineResult(
+            status: $status,
+            entryRef: $officialEntry->entryRef()->toString(),
+            result: $result,
+            momentMs: $momentMs,
+            source: $source,
+            changedEntryRefs: $recorded->changedEntryRefs,
+            reviewRecorded: $sameDecision === false,
+        );
+    }
+
+    /**
+     * The automatic result whose finish the puzzler took back: no official result, nothing decided
+     *
+     * @param RoundEntryResult $seenResult what the automatic confirmation wrote
+     * @param Player $actor only authorises the write, as for the automatic confirmation
+     * @return list<string> the RoundEntryRef strings of the changed round entries
+     *
+     * @throws OnlineResultRefused nothing was written
+     * @throws DbalException|\DomainException|\LogicException what the checks did not foresee
+     */
+    public function withdraw(OnlineRound $onlineRound, CompetitionParticipantRound $entry, OnlineEntry $onlineEntry, RoundEntryResult $seenResult, Player $actor): array
+    {
+        $recorded = $this->write($onlineRound, self::entryOf($entry), $seenResult, RoundEntryResult::none(), $actor, automatic: true);
+        $onlineEntry->withdrawAutomaticConfirmation();
+
+        return $recorded->changedEntryRefs;
+    }
+
+    /**
+     * @throws OnlineResultRefused nothing was written
+     */
+    private function write(
+        OnlineRound $onlineRound,
+        CompetitionParticipantRound|CompetitionTeam $officialEntry,
+        RoundEntryResult $seenResult,
+        RoundEntryResult $result,
+        Player $actor,
+        bool $automatic,
+    ): RecordedRoundResults {
+        $round = $onlineRound->round;
 
         $recorded = ($this->recordRoundResultsHandler)(new RecordRoundResults(
             competitionId: $round->competition->id->toString(),
@@ -163,7 +223,7 @@ readonly final class OnlineResultConfirmation
             changes: [
                 RoundResultChange::forEntry(
                     clientChangeId: Uuid::uuid7()->toString(),
-                    entry: $entryRef,
+                    entry: $officialEntry->entryRef(),
                     field: RoundResultField::Result,
                     // What the caller saw - never the value read here, which would make a result entered meanwhile look
                     // like the one they decided on
@@ -174,7 +234,7 @@ readonly final class OnlineResultConfirmation
             // The review writes results only
             resultsOnly: true,
             // The automatic confirmation: the puzzler's own tap entered it - the actor only authorises the write
-            enteredAutomatically: $reviewer === null,
+            enteredAutomatically: $automatic,
         ));
 
         $outcome = $recorded->outcomes[0] ?? throw new \LogicException('The official results write path answers every change.');
@@ -190,29 +250,6 @@ readonly final class OnlineResultConfirmation
             throw OnlineResultRefused::rejectedByOfficialResults($outcome->reason ?? 'invalid_change');
         }
 
-        $automatic = $reviewer === null;
-        $sameDecision = $outcome->status === RoundResultChangeStatus::Unchanged
-            && $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
-            && $onlineEntry->confirmedMomentMs === $momentMs
-            && $onlineEntry->confirmedSource === $source
-            && ($onlineEntry->autoConfirmedAt !== null) === $automatic;
-
-        if ($sameDecision === false) {
-            if ($reviewer === null) {
-                $onlineEntry->confirmAutomatically($momentMs, $source, $now);
-            } else {
-                $onlineEntry->confirm($momentMs, $source, $reviewer, $now);
-            }
-        }
-
-        return new ConfirmedOnlineResult(
-            status: $outcome->status,
-            entryRef: $entryRef->toString(),
-            result: $result,
-            momentMs: $momentMs,
-            source: $source,
-            changedEntryRefs: $recorded->changedEntryRefs,
-            reviewRecorded: $sameDecision === false,
-        );
+        return $recorded;
     }
 }

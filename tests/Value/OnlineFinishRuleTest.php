@@ -77,6 +77,10 @@ final class OnlineFinishRuleTest extends TestCase
         self::assertSame($expect['earlierElsewhere'], $review->earlierElsewhere);
         self::assertSame($expect['countingFinishes'], $page->countingFinishes);
         self::assertSame($expect['continuedMomentsMs'] ?? [], $page->continuedMomentsMs);
+        // What a result recorded by itself never stands on: every finish continued from, and every undone one
+        self::assertSame([], array_values(array_diff($page->continuedMomentsMs, $page->takenBackMomentsMs)));
+        self::assertSame([], array_values(array_diff(array_column(array_filter($rows, static fn (array $tap): bool => ($tap['undone'] ?? false) && ($fromMs === null || $tap['momentMs'] >= $fromMs)), 'momentMs'), $page->takenBackMomentsMs)));
+        self::assertNotContains($page->finish?->momentMs, $page->takenBackMomentsMs);
     }
 
     public function testTapsComeFromTheStoredEventsOfAnyDevice(): void

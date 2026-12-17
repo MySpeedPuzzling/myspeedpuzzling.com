@@ -198,11 +198,11 @@ final class FinishPicturesTest extends KernelTestCase
         $this->register(OnlineMediaKind::Periodic, $firstMs + 60_000);
         $this->register(OnlineMediaKind::Button, $firstMs + 100_000, Uuid::uuid7()->toString());
 
-        // The second Done without any picture waits - the first result stands meanwhile
+        // The second Done without any picture waits - and the first result is gone (KeepPuzzlingAfterAutomaticResultTest)
         $secondMs = $this->startMs + 900_000;
         $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $secondMs);
         $this->confirm();
-        self::assertSame(600, $this->officialSeconds());
+        self::assertNull($this->officialSeconds());
         self::assertTrue($this->reviewRow()->waitsForHost);
 
         $this->picture(OnlineMediaKind::Periodic, $secondMs - 20_000);

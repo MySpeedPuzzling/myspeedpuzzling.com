@@ -23000,6 +23000,11 @@ online_devices:
     unpaired:
         title: "No longer connected"
         text: "You chose to use only your other device. This one records nothing any more."
+        tapped: "You chose to use only your other device. The finish you tapped here is saved: %time%."
+    saved:
+        pictures: "Your time is saved, checking the pictures."
+        time: "Your time is saved."
+        pieces: "Your result is saved."
     pictures:
         waiting: "Your result is saved and waits for the organiser: no pictures of your puzzle reached us from around your finish. When they come, it is recorded by itself. Your time does not change."
         control: "Waits for you in the review: no pictures around the finish"

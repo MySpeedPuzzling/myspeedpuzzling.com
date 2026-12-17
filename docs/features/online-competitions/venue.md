@@ -377,7 +377,13 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - **One button, one thing.** "Film with this device" takes the camera (`both` - it keeps Finished; the other one becomes
   `controls`). "Use only this device" ends the pairing: event `device.unpaired` → the codes of the two used up to its
   moment are deleted (a tap told late never ends a newer pairing; the device rows stay for the review), the entry is
-  signalled, and the other device says "No longer connected" and records nothing until "Use this device instead". "Connect
+  signalled, and the other device says "No longer connected" and records nothing until "Use this device instead". A Done
+  made on it before it heard of that (it was offline) counts - the moment of a real Done is never lost (coordinator's
+  decision, 2026-12-17) - and its page then says so with the time (`ownTapMoment()`) instead of "records nothing any more".
+  The device that stays says in its row that it films (its `device.ready` without a pairing), so a phone paired later finds
+  a device that films. The device let go while offline, once back, may still take itself for the Done button of two and
+  say so (`device.ready` with `paired` and no camera): such a ready never takes the entry from the device the person kept
+  - only "Use this device instead" does (`RecordOnlineEntryEventsHandler`; before, both devices ended up locked out). "Connect
   the two devices" (a second browser on the link that was never paired) leads to `/pair`.
 - **The photos are agreed to where one stands.** A Done-button device that never agreed is asked in a panel under the
   screen it is on (`filmConsent`, the same text as the welcome, no QR code) - Finished stays above it, and it stays the
@@ -422,9 +428,29 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   one that is really in the store (`verified_bytes`). Else it waits for a host with the flag `no_finish_pictures` ("No
   pictures around the finish - the last one was taken at 00:20"; a camera that died is the same case for one device as for
   two). Settled without anybody once pictures come: a newly verified one asks for the confirmation again
-  (`OnlineFinishPictureArrived`), and so does the round's end. The puzzler reads why (`entry.waitsForPictures`; the page
-  asks for the state after the confirmation had its turn, `confirmationDue()`), the control room's tile has a chip. Rounds
+  (`OnlineFinishPictureArrived`), and so does the round's end. The puzzler reads why (`entry.waitsForPictures`), the control room's tile has a chip. Rounds
   a person reviews are unchanged; the simple timer needs no pictures.
+- **"Keep puzzling" after the result was recorded by itself withdraws it** (2026-12-17, one device too). One rule, in one
+  place: `OnlineReviewAssessment::automaticResultTakenBack()` - the official result is still exactly what the automatic
+  confirmation wrote and its finish was taken back ("Keep puzzling", or an undo that arrived late;
+  `OnlineFinishRule::$takenBackMomentsMs`). `OnlineAutoConfirmation` then clears the official result through the one write
+  path and puts the online entry back to pending (`OnlineEntry::withdrawAutomaticConfirmation()`), so there is nothing to
+  teach to each page: the review, its counters and filter, the control room, the puzzler's page, the results desk, displays
+  and public results all see an entry without a decision, and a second finish that is late or has no pictures waits like any
+  first one. A second finish (or the pieces) that may be recorded by itself replaces the old one in one step.
+  - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
+  - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), or pieces missing / solved
+    puzzles added = theirs, not reopened.
+  - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
+    is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
+    finish or pieces, the old tap is the suggestion again - a person decides.
+  - Two devices: a finish of the other device made before the moment they went on from is never recorded by itself.
+- **The puzzler's page says nothing final before the server did** (`finishCaption()`): after the undo window "Your time is
+  saved, checking the pictures" (on both devices of a camera round - the round's camera, not the device's; without a camera
+  "Your time is saved", pieces "Your result is saved"), "recorded" only once
+  the state says confirmed - or `entry.decided`, a result typed past the review -, "waits for the organiser" as soon as that
+  is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
+  minutes every 30 s (`confirmationPollMs()`).
 - **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
   page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
   `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and
@@ -437,7 +463,7 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   (`received_at_ms`; a resend of the same id changes nothing) minus the moment the event claims.
   - Over 15 s it is never confirmed by itself - the Done the automatic confirmation would take (of two devices' taps the
     one whose moment counts, also when the other came in time), or the pieces reported at time-up (the latest report by
-    its moment). The same after "Keep puzzling": the old automatic result then stays until somebody decides.
+    its moment). The same after "Keep puzzling" - the old automatic result is gone by then.
   - The review shows a box: the claimed moment, the arrival, how late, the photos before and after that moment; the list
     row says "Came 02:18 late"; confirmed as always, the lateness stays readable (`late` + `waiting` on the entry). The
     control room's tile has a chip (`waitsLateMs`). A round the organiser reviews anyway is unchanged.

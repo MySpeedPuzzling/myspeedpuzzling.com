@@ -22735,6 +22735,11 @@ online_devices:
     unpaired:
         title: "Plus connecté"
         text: "Vous avez choisi d'utiliser seulement votre autre appareil. Celui-ci n'enregistre plus rien."
+        tapped: "Vous avez choisi d'utiliser seulement votre autre appareil. L'arrivée validée ici est bien prise en compte : %time%."
+    saved:
+        pictures: "Votre temps est bien reçu, nous vérifions les photos."
+        time: "Votre temps est bien reçu."
+        pieces: "Votre résultat est bien reçu."
     pictures:
         waiting: "Votre résultat est enregistré et attend l'organisateur : aucune photo de votre puzzle autour de votre arrivée ne nous est parvenue. Dès qu'elles arrivent, il est validé tout seul. Votre temps ne change pas."
         control: "Vous attend dans la vérification : pas de photos autour de l'arrivée"

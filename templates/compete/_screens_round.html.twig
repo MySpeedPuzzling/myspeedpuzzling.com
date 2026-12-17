@@ -46,11 +46,14 @@
 </section>
 
 <section class="compete-screen compete-screen--finished" data-compete-screen="finished" aria-labelledby="compete-finished-title" hidden>
-    {# Recorded automatically (join-link.md §3.2): once the undo window passed the title says the time is the result and
-       nothing is "being verified" (compete_flow.js finishCaption()) #}
+    {# Recorded automatically (join-link.md §3.2): once the server recorded it the title says the time is the result
+       (compete_flow.js finishCaption()) #}
     <p class="compete-finished-title" id="compete-finished-title"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><span data-compete-show="finishTitleTap">{{ 'compete.finish.recorded'|trans }}</span><span data-compete-show="finishTitleRecorded" hidden>{{ 'compete.finish.time_recorded'|trans }}</span></p>
     <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
     <p class="compete-clock-caption" data-compete-show="finishVerifying">{{ 'compete.finish.verifying'|trans }}</p>
+    {# Until the server recorded it (or said it waits for the organiser) #}
+    <p class="compete-clock-caption" data-compete-show="finishSaved" hidden>{{ 'online_devices.saved.time'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishSavedPictures" hidden>{{ 'online_devices.saved.pictures'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishWaitingPictures" hidden>{{ 'online_devices.pictures.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishElsewhere" hidden>{{ 'online_devices.finish.elsewhere'|trans }}</p>
@@ -100,6 +103,9 @@
 
     <p data-compete-show="afterVerifying">{{ 'compete.timeup.after_text'|trans }}</p>
     <p data-compete-show="afterRecorded" hidden>{{ 'compete.timeup.after_text_recorded'|trans }}</p>
+    <p data-compete-show="afterSaved" hidden>{{ 'online_devices.saved.time'|trans }}</p>
+    <p data-compete-show="afterSavedPictures" hidden>{{ 'online_devices.saved.pictures'|trans }}</p>
+    <p data-compete-show="afterSavedPieces" hidden>{{ 'online_devices.saved.pieces'|trans }}</p>
     <p data-compete-show="afterWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p data-compete-show="afterWaitingPictures" hidden>{{ 'online_devices.pictures.waiting'|trans }}</p>
     <p class="compete-alert" data-compete-show="afterPending" role="status" hidden>{{ 'compete.timeup.keep_open'|trans }}</p>

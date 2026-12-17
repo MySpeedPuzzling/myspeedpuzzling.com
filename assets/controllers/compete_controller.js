@@ -86,7 +86,11 @@ import {
     pageNames,
     cameraMissing,
     codePartners,
-    confirmationDue,
+    CONFIRM_POLL_MS,
+    confirmationPollMs,
+    mergeFinishTaps,
+    ownTapMoment,
+    resultSettled,
     controlsOffer,
     deviceLook,
     devicePlan,
@@ -693,7 +697,7 @@ export default class extends Controller {
         this.beeps.tap();
         this.captureFinishEvidence(eventId, stamp.clientMs);
         this.render();
-        // ... and whether it was confirmed by itself is asked after its turn (confirmationDue())
+        // ... and whether it was confirmed by itself is asked after its turn (confirmationPollMs())
         this.scheduleStateCheck();
     }
 
@@ -1202,6 +1206,13 @@ export default class extends Controller {
     }
 
     /**
+     * The server settled the result shown here (compete_flow.js resultSettled())
+     */
+    isSettled() {
+        return resultSettled(this.state, mergeFinishTaps(this.state, this.progress, this.deviceId));
+    }
+
+    /**
      * The result waits for the organiser: it reached the server too late to be recorded by itself (compete_flow.js
      * waitsForHost(), venue.md §4)
      */
@@ -1695,9 +1706,15 @@ export default class extends Controller {
             partnerSilence: partnerSilenceMs({ mode: plan.mode, state: this.state, deviceId: this.deviceId }),
             waitsForCamera: this.isCameraMissing(),
             waitsForHost: this.isWaitingForHost(serverNow),
-            unconfirmed: this.progress.ready && confirmationDue(this.state, this.shownFinish()),
+            confirmIn: !this.progress.ready || this.isWaitingForHost(serverNow) ? null : confirmationPollMs({
+                state: this.state,
+                report: resultReport(this.shownFinish(), this.progress),
+                settled: this.isSettled(),
+                serverNowMs: serverNow,
+            }),
         });
-        const poll = every === PAIRED_POLL_MS ? every + Math.random() * 2000 : every;
+        // A hall that reports its pieces at once asks spread over two seconds
+        const poll = every !== null && every >= CONFIRM_POLL_MS ? every + Math.random() * 2000 : every;
 
         if (at !== null) {
             delay = poll === null ? at - serverNow : Math.min(at - serverNow, poll);
@@ -2836,22 +2853,35 @@ export default class extends Controller {
         this.setShown('finishElsewhere', screen === 'finished' && finish !== null && !finish.own);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
 
-        // Automatic confirmation (join-link.md §3.2): "Your time is recorded" once the undo window passed, never
-        // "being verified"
-        const autoConfirm = autoConfirmOf(this.state);
+        // Automatic confirmation (join-link.md §3.2, venue.md §4): "Your time is recorded" once the server recorded it -
+        // until then it is saved, and the pictures of a camera round are being checked
         this.watchLateReport();
-        const waiting = this.isWaitingForHost(serverNow);
-        const caption = finishCaption(autoConfirm, undoLeft, waiting);
+        const report = resultReport(finish, this.progress);
+        const result = {
+            autoConfirm: autoConfirmOf(this.state),
+            waiting: this.isWaitingForHost(serverNow),
+            settled: this.isSettled(),
+            ageMs: report === null ? Infinity : serverNow - report.momentMs,
+        };
+        const caption = finishCaption({ ...result, undoLeft });
         this.setShown('finishVerifying', caption === 'verifying');
-        const forPictures = waiting && waitReason(this.state) === 'pictures';
+        const forPictures = result.waiting && waitReason(this.state) === 'pictures';
+        // The round's camera, not this device's: the Done button of a pairing waits for the same pictures
+        const pictures = cameraModeOf(this.state) !== CAMERA_NONE;
+        this.setShown('finishSaved', caption === 'saved' && !pictures);
+        this.setShown('finishSavedPictures', caption === 'saved' && pictures);
         this.setShown('finishWaiting', caption === 'waiting' && !forPictures);
         this.setShown('finishWaitingPictures', caption === 'waiting' && forPictures);
         this.setShown('finishTitleTap', caption !== 'recorded');
         this.setShown('finishTitleRecorded', caption === 'recorded');
-        this.setShown('afterVerifying', !autoConfirm);
-        this.setShown('afterRecorded', autoConfirm && !waiting);
-        this.setShown('afterWaiting', waiting && !forPictures);
-        this.setShown('afterWaitingPictures', forPictures);
+        const after = finishCaption(result);
+        this.setShown('afterVerifying', after === 'verifying');
+        this.setShown('afterRecorded', after === 'recorded');
+        this.setShown('afterWaiting', after === 'waiting' && !forPictures);
+        this.setShown('afterWaitingPictures', after === 'waiting' && forPictures);
+        this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
+        this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
+        this.setShown('afterSavedPieces', after === 'saved' && finish === null);
     }
 
     paintBanners(screen, view) {
@@ -2869,6 +2899,13 @@ export default class extends Controller {
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
         this.setShown('takenOverElsewhere', !this.unpaired);
         this.setShown('takenOverUnpaired', this.unpaired);
+        // ... but a Done tapped here counts all the same (a tap made offline, after it was let go)
+        const tappedHere = this.unpaired ? ownTapMoment(mergeFinishTaps(this.state, this.progress, this.deviceId), this.deviceId) : null;
+        this.setShown('unpairedNothing', tappedHere === null);
+        this.setShown('unpairedTapped', tappedHere !== null);
+        this.setField('unpairedTapped', tappedHere === null || !Number.isFinite(view.startedAtMs)
+            ? ''
+            : this.t('unpaired_tapped', { time: clockText(resultSeconds(tappedHere, view.startedAtMs) * 1000, { limitMs: view.limitMs }) }));
         this.paintDevices(screen);
         this.setShown('keepOpen', competing && live);
         this.setShown('afterPending', screen === 'after' && this.hasUnsent());

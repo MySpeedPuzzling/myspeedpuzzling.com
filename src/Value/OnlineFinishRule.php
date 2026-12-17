@@ -39,6 +39,8 @@ final readonly class OnlineFinishRule
      * @param list<string> $earlierElsewhere the taps the host should see: of another device than the finish's, earlier
      *                                       than it, which did not move it (by moment)
      * @param list<int> $continuedMomentsMs the moments of every tap of a finish "Keep puzzling" took back
+     * @param list<int> $takenBackMomentsMs those and the moments of every tap of an undone finish: a result recorded by
+     *                                      itself never stands on one of them (OnlineAutoConfirmation)
      * @param int $countingFinishes the finishes none of whose taps was undone - several taps of the participant (a
      *                              finish continued from counts, as a tap continued from always did)
      */
@@ -46,6 +48,7 @@ final readonly class OnlineFinishRule
         public null|OnlineFinish $finish,
         public array $earlierElsewhere,
         public array $continuedMomentsMs,
+        public array $takenBackMomentsMs,
         public int $countingFinishes,
     ) {
     }
@@ -81,11 +84,18 @@ final readonly class OnlineFinishRule
 
         $countingFinishes = 0;
         $continuedMoments = [];
+        $takenBackMoments = [];
         $live = [];
 
         foreach ($groups as $group) {
             $undone = array_any($group, static fn (OnlineFinishTap $tap): bool => $tap->undone);
             $continued = array_any($group, static fn (OnlineFinishTap $tap): bool => $tap->continued);
+
+            if ($undone || $continued) {
+                foreach ($group as $tap) {
+                    $takenBackMoments[] = $tap->momentMs;
+                }
+            }
 
             if ($undone) {
                 continue;
@@ -143,7 +153,7 @@ final readonly class OnlineFinishRule
         }
 
         if ($standing === null) {
-            return new self(null, [], $continuedMoments, $countingFinishes);
+            return new self(null, [], $continuedMoments, $takenBackMoments, $countingFinishes);
         }
 
         $first = $frozenTap ?? $standing['taps'][0];
@@ -181,6 +191,7 @@ final readonly class OnlineFinishRule
             ),
             earlierElsewhere: array_map(static fn (OnlineFinishTap $tap): string => $tap->eventId, $earlier),
             continuedMomentsMs: $continuedMoments,
+            takenBackMomentsMs: $takenBackMoments,
             countingFinishes: $countingFinishes,
         );
     }

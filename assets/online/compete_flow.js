@@ -706,8 +706,11 @@ export const PAIRED_POLL_MS = 15000;
 export const HOST_POLL_MS = 30000;
 // The other device of a pair was not heard of for a moment: is it gone, or was it one lost beat?
 export const PARTNER_POLL_MS = 5000;
-// A Done is confirmed 30 s after it arrived (OnlineAutoConfirmTiming::DELAY_MS) - asked a little after that
-export const CONFIRM_POLL_MS = 35000;
+// A Done is confirmed 30 s after it arrived (OnlineAutoConfirmTiming::DELAY_MS): first asked right after that, then often
+// - the page says "recorded" only once the server did. After CONFIRM_LONG_MS it says a person looks at it.
+export const CONFIRM_FIRST_MS = 32000;
+export const CONFIRM_POLL_MS = 5000;
+export const CONFIRM_LONG_MS = 120000;
 // While the pairing code is on screen, the page looks this often whether the other device came
 export const PAIRING_POLL_MS = 3000;
 
@@ -1009,13 +1012,19 @@ export function pairingLive(pairing, serverNowMs) {
  * How often the page fetches its state because of a pairing, besides the push and the planned checks - null: not at all.
  * While a live pairing code is on screen often, while a paired round runs or the Done button waits for a camera now and
  * then - more often for the moment the other device is missed -, before the start seldom, and seldom too while a result
- * waits for the organiser or for its own confirmation (nothing pushes either).
+ * waits for the organiser; a result not recorded yet is asked about when it may be (nothing pushes either).
  *
  * @param {number|null} [input.partnerSilence]   partnerSilenceMs()
  * @param {boolean} [input.waiting]   ready, the round has not started
- * @param {boolean} [input.unconfirmed]   confirmationDue()
+ * @param {number|null} [input.confirmIn]   confirmationPollMs()
  */
-export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost = false, partnerSilence = null, waiting = false, unconfirmed = false }) {
+export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost = false, partnerSilence = null, waiting = false, confirmIn = null }) {
+    const planned = plannedPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost, partnerSilence, waiting });
+
+    return confirmIn === null ? planned : (planned === null ? confirmIn : Math.min(planned, confirmIn));
+}
+
+function plannedPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, waitsForHost, partnerSilence, waiting }) {
     if (pairingLive(pairing, serverNowMs)) {
         return PAIRING_POLL_MS;
     }
@@ -1028,22 +1037,48 @@ export function pairingPollMs({ pairing, serverNowMs, paired, running, waitsForC
         return PAIRED_POLL_MS;
     }
 
-    if (unconfirmed) {
-        return CONFIRM_POLL_MS;
-    }
-
     return waitsForHost || (paired && waiting) ? HOST_POLL_MS : null;
 }
 
 /**
- * The finish of a camera round that confirms by itself is not confirmed yet: whether its pictures were enough
- * (OnlineFinishPictures) only the state says - asked once the confirmation had its turn (CONFIRM_POLL_MS).
+ * Did the server settle the result this page shows? Confirmed - by itself or by the organiser - or entered at the results
+ * desk (`decided`). Not while what it confirmed is a tap its puzzler took back since ("Keep puzzling"): that result goes.
  *
- * @param {{momentMs: number}|null} finish   pageFinish()
+ * @param {FinishTap[]|null} taps   mergeFinishTaps()
  */
-export function confirmationDue(state, finish) {
-    return autoConfirmOf(state) && cameraModeOf(state) !== CAMERA_NONE && finish !== null && finish !== undefined
-        && state?.entry?.confirmedMomentMs !== finish.momentMs;
+export function resultSettled(state, taps) {
+    const entry = state?.entry;
+
+    if (entry?.decided === true) {
+        return true;
+    }
+
+    return entry?.review === 'confirmed'
+        && !(taps ?? []).some((tap) => tap.momentMs === entry.confirmedMomentMs && (tap.undone || tap.continued));
+}
+
+/**
+ * In how long the page asks whether the result was recorded - null: nothing to ask (no result, a round the organiser
+ * confirms, settled, waiting for the organiser: that has its own poll).
+ *
+ * @param {object} input
+ * @param {object} input.state
+ * @param {{momentMs: number}|null} input.report   resultReport()
+ * @param {boolean} input.settled   resultSettled()
+ * @param {number} input.serverNowMs
+ */
+export function confirmationPollMs({ state, report, settled, serverNowMs }) {
+    if (!autoConfirmOf(state) || report === null || settled) {
+        return null;
+    }
+
+    const age = serverNowMs - report.momentMs;
+
+    if (age < CONFIRM_FIRST_MS) {
+        return CONFIRM_FIRST_MS - age;
+    }
+
+    return age < CONFIRM_LONG_MS ? CONFIRM_POLL_MS : HOST_POLL_MS;
 }
 
 /**
@@ -1145,17 +1180,21 @@ export function autoConfirmOf(state) {
 }
 
 /**
- * What the finished screen says under the time (join-link.md §3.2): `verifying` - the organiser's review decides
- * ("being verified"); `undo` - automatic, the tap may still be taken back (nothing more under the time, the undo button
- * counts down); `recorded` - automatic and the window has passed: "Your time is recorded"; `waiting` - automatic, but it
- * reached the server too late to be recorded by itself (waitsForHost()).
+ * What the finished screen says under the time (join-link.md §3.2, venue.md §4): `verifying` - the organiser's review
+ * decides ("being verified"), also when a result that should come by itself did not for CONFIRM_LONG_MS; `undo` -
+ * automatic, the tap may still be taken back (nothing more under the time, the undo button counts down); `saved` - on the
+ * server, not recorded yet ("checking the pictures" in a camera round); `recorded` - the server recorded it; `waiting` -
+ * it can not be recorded by itself (waitsForHost()). Nothing final before the server's word.
  *
- * @param {boolean} autoConfirm   autoConfirmOf()
- * @param {number} undoLeft       undoLeftMs() of the tap shown
- * @param {boolean} [waiting]     waitsForHost()
- * @returns {'verifying'|'undo'|'recorded'|'waiting'}
+ * @param {object} input
+ * @param {boolean} input.autoConfirm   autoConfirmOf()
+ * @param {number} [input.undoLeft]     undoLeftMs() of the tap shown
+ * @param {boolean} input.waiting       waitsForHost()
+ * @param {boolean} input.settled       resultSettled()
+ * @param {number} input.ageMs          since the finish (or the pieces) shown
+ * @returns {'verifying'|'undo'|'saved'|'recorded'|'waiting'}
  */
-export function finishCaption(autoConfirm, undoLeft, waiting = false) {
+export function finishCaption({ autoConfirm, undoLeft = 0, waiting, settled, ageMs }) {
     if (!autoConfirm) {
         return 'verifying';
     }
@@ -1164,7 +1203,27 @@ export function finishCaption(autoConfirm, undoLeft, waiting = false) {
         return 'undo';
     }
 
-    return waiting ? 'waiting' : 'recorded';
+    if (settled) {
+        return 'recorded';
+    }
+
+    if (waiting) {
+        return 'waiting';
+    }
+
+    return ageMs < CONFIRM_LONG_MS ? 'saved' : 'verifying';
+}
+
+/**
+ * The moment this device's own Finished tap of the run recorded - not taken back - for the page of a device let go
+ * ("Use only this device" on the other one): a tap made here counts all the same. Null: none.
+ *
+ * @param {FinishTap[]|null} taps   mergeFinishTaps()
+ */
+export function ownTapMoment(taps, deviceId) {
+    const own = (taps ?? []).filter((tap) => tap.deviceId === deviceId && !tap.undone && !tap.continued).map((tap) => tap.momentMs);
+
+    return own.length === 0 ? null : Math.max(...own);
 }
 
 // A Done (or the pieces at time-up) that reaches the server later than this after its moment is never recorded by itself

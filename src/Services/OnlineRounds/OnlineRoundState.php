@@ -20,7 +20,6 @@ use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
-use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
@@ -74,7 +73,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone. `waitsForHost: true`, only then: in
  *   a round that confirms by itself, the finish (or the pieces) came too late after its own moment to be confirmed so
  *   (OnlineLateReport) and nobody decided yet. `waitsForPictures: true` besides it when the reason is a camera round without
- *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn.
+ *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn. `decided: true`, only then: in
+ *   such a round an official result was entered past the review (the results desk) - no confirmation will come.
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
@@ -110,6 +110,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     pairs: list<array{string, string}>,
  *     waitsForHost?: bool,
  *     waitsForPictures?: bool,
+ *     decided?: bool,
  * }
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
@@ -284,6 +285,11 @@ readonly final class OnlineRoundState
             $data['waitsForHost'] = true;
         }
 
+        // Entered at the results desk, past the review: the page need not wait for a confirmation that never comes
+        if ($confirmed === false && $context->onlineRound?->confirmsAutomatically() === true && ($context->team ?? $context->entry)->officialResult()->isNone() === false) {
+            $data['decided'] = true;
+        }
+
         if ($waitsFor === self::WAITS_FOR_PICTURES) {
             $data['waitsForPictures'] = true;
         }
@@ -324,7 +330,13 @@ readonly final class OnlineRoundState
     {
         $resultHolder = $context->team ?? $context->entry;
 
-        if ($context->onlineRound?->confirmsAutomatically() !== true || $resultHolder === null) {
+        if (
+            $context->onlineRound?->confirmsAutomatically() !== true
+            || $resultHolder === null
+            // Decided - by itself or by a person
+            || $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
+            || $resultHolder->officialResult()->isNone() === false
+        ) {
             return null;
         }
 
@@ -351,15 +363,7 @@ readonly final class OnlineRoundState
             return null;
         }
 
-        $open = OnlineReviewAssessment::isOpen(
-            $resultHolder->officialResult(),
-            $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed,
-            $onlineEntry->autoConfirmedAt !== null && $onlineEntry->confirmedSource === OnlineConfirmedSource::Button ? $onlineEntry->confirmedMomentMs : null,
-            $rule->continuedMomentsMs,
-            $runStartedAtMs,
-        );
-
-        return $open === false ? null : ($late === null ? self::WAITS_FOR_PICTURES : self::WAITS_LATE);
+        return $late === null ? self::WAITS_FOR_PICTURES : self::WAITS_LATE;
     }
 
     /**

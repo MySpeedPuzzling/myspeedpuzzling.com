@@ -23,6 +23,7 @@ import {
     emptyProgress,
     fill,
     browserStorage,
+    CONFIRM_LONG_MS,
     finishCaption,
     LATE_MAX_MS,
     reportKnown,
@@ -1275,19 +1276,24 @@ Object.assign(scenarios, {
         assert.equal(screenAt(timer, START - 3_600_000, { consent: true, ready: false }), 'checklist');
     },
 
-    async 'automatic confirmation: the finished screen says recorded once the undo window passed'() {
+    async 'automatic confirmation: the finished screen says recorded once the server recorded it'() {
         assert.equal(autoConfirmOf(state()), false, 'no key = the organiser reviews, as before');
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: true } } })), true);
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: 'yes' } } })), false);
 
-        assert.equal(finishCaption(false, 5_000), 'verifying');
-        assert.equal(finishCaption(false, 0), 'verifying');
-        assert.equal(finishCaption(true, UNDO_WINDOW_MS), 'undo');
-        assert.equal(finishCaption(true, 1), 'undo');
-        assert.equal(finishCaption(true, 0), 'recorded');
-        assert.equal(finishCaption(true, 0, true), 'waiting');
-        assert.equal(finishCaption(true, 1, true), 'undo', 'the undo first');
-        assert.equal(finishCaption(false, 0, true), 'verifying', 'a reviewed round says what it always said');
+        const caption = (more = {}) => finishCaption({ autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+
+        assert.equal(caption({ autoConfirm: false, undoLeft: 5_000 }), 'verifying');
+        assert.equal(caption({ autoConfirm: false, waiting: true, settled: true }), 'verifying', 'a reviewed round says what it always said');
+        assert.equal(caption({ undoLeft: UNDO_WINDOW_MS, settled: true }), 'undo');
+        assert.equal(caption({ undoLeft: 1, waiting: true }), 'undo', 'the undo first');
+        assert.equal(caption(), 'saved', 'nothing final before the server recorded it');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS - 1 }), 'saved');
+        assert.equal(caption({ waiting: true }), 'waiting');
+        assert.equal(caption({ settled: true }), 'recorded');
+        assert.equal(caption({ settled: true, waiting: true }), 'recorded', 'decided meanwhile');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'verifying', 'it should have come by itself: a person looks');
+        assert.equal(caption({ ageMs: Infinity }), 'verifying', 'nothing reported here');
     },
 
     async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {

@@ -22738,6 +22738,11 @@ online_devices:
     unpaired:
         title: "Už není propojené"
         text: "Rozhodli jste se používat jen druhé zařízení. Toto už nic nezaznamenává."
+        tapped: "Rozhodli jste se používat jen druhé zařízení. Dokončení, které jste tady potvrdili, je uložené: %time%."
+    saved:
+        pictures: "Váš čas je uložený, kontrolujeme fotky."
+        time: "Váš čas je uložený."
+        pieces: "Váš výsledek je uložený."
     pictures:
         waiting: "Váš výsledek je uložený a čeká na organizátora: z doby kolem dokončení k nám nedorazily žádné fotky vašeho puzzle. Až dorazí, výsledek se zapíše sám. Váš čas se nemění."
         control: "Čeká na vás v kontrole: kolem dokončení nejsou fotky"

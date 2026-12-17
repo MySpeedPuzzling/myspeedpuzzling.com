@@ -136,6 +136,17 @@ readonly final class RecordOnlineEntryEventsHandler
         $activeDeviceChanged = false;
         /** @var array<string, null|OnlineRound> $onlineRounds round id => its online timing (automatic confirmation) */
         $onlineRounds = [];
+        $onlineRound = function (OnlineEntry $onlineEntry) use (&$onlineRounds): null|OnlineRound {
+            $roundId = $onlineEntry->entry->round->id->toString();
+
+            if (array_key_exists($roundId, $onlineRounds) === false) {
+                $onlineRounds[$roundId] = $this->onlineRoundRepository->ofRound($roundId);
+            }
+
+            return $onlineRounds[$roundId];
+        };
+        /** @var array<string, true> $takenBackQueued round id => an undo or "Keep puzzling" of this batch queued one */
+        $takenBackQueued = [];
         /** @var array<string, true> $autoConfirmQueued round id => an AutoConfirmOnlineFinish is queued by this batch */
         $autoConfirmQueued = [];
         /** @var array<string, list<OnlineEntryDevice>> $devices online entry id => its devices in a pairing */
@@ -204,12 +215,21 @@ readonly final class RecordOnlineEntryEventsHandler
                     $devices[$entryId] = $this->withFilmingPartner($onlineEntry, $message->deviceId, $devices[$entryId], $pairs, $now);
                 }
 
-                if ($this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
+                $hasRow = array_any($devices[$entryId], static fn (OnlineEntryDevice $device): bool => $device->deviceId === $message->deviceId);
+                // A device let go while it was offline still takes itself for the Done button of two, and says so as soon as it
+                // is back: the device the person kept keeps the entry (one that is chosen says it films)
+                $letGo = $hasRow && $input->paired() && ($input->roles()['camera'] ?? true) === false && $pairs->partnersOf($message->deviceId) === [];
+
+                if (($letGo && $onlineEntry->activeDeviceId !== null) === false && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
                     $activeDeviceChanged = true;
                 }
 
-                if ($roles !== null) {
-                    $devices[$entryId] = $this->applyRoles($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles, $now);
+                $alone = ['camera' => true, 'controls' => true, 'sound' => $input->roles()['sound'] ?? false];
+
+                if ($roles !== null || $hasRow) {
+                    // Of a pairing that ended ("Use only this device"): its row says what a device alone is - the next device
+                    // paired with it must not find one that does not film
+                    $devices[$entryId] = $this->applyRoles($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles ?? $alone, $now);
                     $signalled[$entryId] = $onlineEntry;
                 }
             }
@@ -222,6 +242,16 @@ readonly final class RecordOnlineEntryEventsHandler
 
             if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
                 $signalled[$entryId] = $onlineEntry;
+            }
+
+            // The finish of an automatic result was taken back - the result goes too (OnlineAutoConfirmation), at once
+            if (
+                ($input->type === OnlineEventType::FinishButtonUndone || $input->type === OnlineEventType::FinishButtonContinued)
+                && !isset($takenBackQueued[$input->roundId])
+                && ($onlineEntry->autoConfirmedAt !== null || $onlineRound($onlineEntry)?->confirmsAutomatically() === true)
+            ) {
+                $takenBackQueued[$input->roundId] = true;
+                $this->messageBus->dispatch(self::autoConfirm($participant, $onlineEntry), [new DispatchAfterCurrentBusStamp()]);
             }
 
             foreach ($devices[$entryId] as $device) {
@@ -245,20 +275,10 @@ readonly final class RecordOnlineEntryEventsHandler
                 ($input->type === OnlineEventType::FinishButton || $input->type === OnlineEventType::TimeUpPieces)
                 && !isset($autoConfirmQueued[$input->roundId])
             ) {
-                $onlineRound = array_key_exists($input->roundId, $onlineRounds)
-                    ? $onlineRounds[$input->roundId]
-                    : $onlineRounds[$input->roundId] = $this->onlineRoundRepository->ofRound($onlineEntry->entry->round->id->toString());
-
-                if ($onlineRound?->confirmsAutomatically() === true) {
+                if ($onlineRound($onlineEntry)?->confirmsAutomatically() === true) {
                     $autoConfirmQueued[$input->roundId] = true;
                     $this->messageBus->dispatch(
-                        new AutoConfirmOnlineFinish(
-                            competitionId: $participant->competition->id->toString(),
-                            roundId: $onlineRound->round->id->toString(),
-                            // The entry's holder - in a pair/team round its captain, whichever member's phone tapped:
-                            // the team's one entry, one confirmation (join-link.md §3.3)
-                            participantId: $onlineEntry->entry->participant->id->toString(),
-                        ),
+                        self::autoConfirm($participant, $onlineEntry),
                         [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
                     );
                 }
@@ -285,6 +305,19 @@ readonly final class RecordOnlineEntryEventsHandler
             refused: $refused,
             activeDeviceChanged: $activeDeviceChanged,
             signalEntries: array_values(array_unique($signalEntries)),
+        );
+    }
+
+    /**
+     * For the entry's holder - in a pair/team round its captain, whichever member's phone tapped: the team's one entry, one
+     * confirmation (join-link.md §3.3)
+     */
+    private static function autoConfirm(CompetitionParticipant $participant, OnlineEntry $onlineEntry): AutoConfirmOnlineFinish
+    {
+        return new AutoConfirmOnlineFinish(
+            competitionId: $participant->competition->id->toString(),
+            roundId: $onlineEntry->entry->round->id->toString(),
+            participantId: $onlineEntry->entry->participant->id->toString(),
         );
     }
 

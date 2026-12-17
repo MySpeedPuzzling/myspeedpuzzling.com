@@ -17,8 +17,8 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  * The control room's grid of an online round (docs/features/online-competitions/implementation-plan.md WP 1.7): every
  * participant entered in the round and going (CompetitionParticipantGoing), with their online entry's summary - ready,
  * the device holding it, the clock quality at ready, what they reported at time-up, the review status and flags -, the
- * last Finished tap not undone of the round's current run (a `finish.button.undone` names the tap it takes back:
- * `{eventId}`; a run is one start of the round clock - an earlier run's taps lie before its start), the latest finish
+ * last Finished tap of the round's current run that was not taken back (a `finish.button.undone` or
+ * `finish.button.continued` - "Keep puzzling" - names the tap it takes back: `{eventId}`; a run is one start of the round clock - an earlier run's taps lie before its start), the latest finish
  * candidate of the run (Phase 2: raised hands the phone's detector held - with how many the run has), when the pieces
  * reported at time-up were meant and received, whether there is an official result, and the latest
  * uploaded periodic photo; which of its devices were paired with a code (OnlineDevicePairs) and the pictures around the tap
@@ -141,7 +141,7 @@ LEFT JOIN LATERAL (
             SELECT 1
             FROM online_entry_event undone
             WHERE undone.online_entry_id = e.online_entry_id
-                AND undone.type = :undone
+                AND undone.type IN (:undone, :continued)
                 AND lower(undone.payload->>'eventId') = e.id::text
         )
     ORDER BY e.client_ms DESC
@@ -180,6 +180,7 @@ SQL,
                 'roundId' => strtolower($roundId),
                 'tap' => OnlineEventType::FinishButton->value,
                 'undone' => OnlineEventType::FinishButtonUndone->value,
+                'continued' => OnlineEventType::FinishButtonContinued->value,
                 'candidate' => OnlineEventType::FinishCandidate->value,
                 'pieces' => OnlineEventType::TimeUpPieces->value,
                 'periodic' => OnlineMediaKind::Periodic->value,

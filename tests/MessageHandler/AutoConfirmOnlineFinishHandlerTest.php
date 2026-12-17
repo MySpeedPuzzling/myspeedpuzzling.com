@@ -533,7 +533,7 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         self::assertSame(990, $this->officialRow()['result_pieces_placed']);
     }
 
-    public function testAfterKeepPuzzlingALateNextTapLeavesTheAutomaticResultToAHost(): void
+    public function testAfterKeepPuzzlingALateNextTapWaitsForAHostWithNoResult(): void
     {
         $this->confirmation(OnlineConfirmation::Automatic);
         $startMs = $this->startOnlineRound();
@@ -545,8 +545,9 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
 
         $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
 
-        self::assertSame(900, $this->officialRow()['result_seconds']);
-        self::assertTrue($this->assessedRow()->waitsForHost, 'the result still stands, but somebody has to look');
+        self::assertNull($this->officialRow()['result_seconds'], 'never the time they took back');
+        self::assertSame('pending', $this->reviewRow()['review_status']);
+        self::assertTrue($this->assessedRow()->waitsForHost);
     }
 
     private function confirmAsAReviewer(int $momentMs): void

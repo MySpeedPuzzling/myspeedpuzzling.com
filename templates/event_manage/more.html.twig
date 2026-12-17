@@ -1,0 +1,39 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{#
+    The "More" tab of an event (ManageCompetitionMoreController): what is set up once or rarely, each line with what is set
+    now. Variables: competition_id, setup (EventSetupFacts).
+#}
+
+{% set active = 'more' %}
+{% set page_title = 'event_manage.tabs.more'|trans %}
+
+{% block event_content %}
+    {% set id = {competitionId: competition_id} %}
+    {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
+    {% set groups = [
+        {title: 'event_manage.more.people', lines: [
+            {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.button', value: registration, url: path('manage_competition_registration', id)},
+            {icon: 'bi-person-lines-fill', label: 'competition_referees.button', value: setup.referees > 0 ? 'event_manage.more.referees'|trans({'%count%': setup.referees}) : 'event_manage.more.referees_none'|trans, url: path('competition_referees', id), attr: 'data-referees-link'},
+            {icon: 'bi-incognito', label: 'participant_names.button', value: ('event_manage.more.names.' ~ (setup.participantNames.value|default('full')))|trans, url: path('participant_names_settings', id), attr: 'data-participant-names-link'},
+        ]},
+        {title: 'event_manage.more.page', lines: [
+            {icon: 'bi-layout-text-window-reverse', label: 'page_sections.manage_button', value: setup.pageSections > 0 ? 'event_manage.more.sections'|trans({'%count%': setup.pageSections}) ~ (setup.hiddenPageSections > 0 ? ' · ' ~ 'event_manage.more.sections_hidden'|trans({'%count%': setup.hiddenPageSections}) : '') : 'event_manage.more.sections_none'|trans, url: path('manage_competition_page', id)},
+            {icon: 'bi-images', label: 'event_photos.menu.photos', value: setup.officialPhotos > 0 ? 'event_manage.more.photos'|trans({'%count%': setup.officialPhotos}) : 'event_manage.more.photos_none'|trans, url: path('event_photos_by_id', id|merge({view: 'official', return: path('manage_competition_more', id), return_title: page_title}))},
+        ]},
+    ] %}
+    {% set tools = [] %}
+    {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-broadcast', label: 'online_rounds.links.title', value: 'event_manage.more.online'|trans, url: path('online_links', id|merge({return: path('manage_competition_more', id), return_title: page_title}))}]) %}{% endif %}
+    {# Displays, stream overlays, standings, name tags… - for whom it is on (docs/features/feature_flags.md) #}
+    {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-tools', label: 'competition_toolkit.button', value: setup.displays > 0 ? 'event_manage.more.displays'|trans({'%count%': setup.displays}) : 'event_manage.more.toolkit'|trans, url: path('competition_toolkit', id|merge({return: path('manage_competition_more', id), return_title: page_title})), attr: 'data-competition-toolkit-link'}]) %}{% endif %}
+    {% if tools is not empty %}{% set groups = groups|merge([{title: 'event_manage.more.day', lines: tools}]) %}{% endif %}
+
+    {% for group in groups %}
+        {{ include('organizer/_section_head.html.twig', {title: group.title|trans}, with_context: false) }}
+        <div class="mng-card mng-card--list">
+            <ul class="mng-list">
+                {% for line in group.lines %}{{ include('event_manage/_link_row.html.twig', line, with_context: false) }}{% endfor %}
+            </ul>
+        </div>
+    {% endfor %}
+{% endblock %}

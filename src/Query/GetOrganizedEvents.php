@@ -112,6 +112,8 @@ SQL;
         $blocking = UnpublishBlockers::sqlColumns('c.id');
         // The one rule (an edition by its series) - the ⋯ menu offers online timing by it
         $isOnline = EventIsOnline::sql('c', 'cs');
+        $organization = IsOrganizationPubliclyVisible::SQL_JOIN_OF_COMPETITION;
+        $organizationIsPublic = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
         $query = <<<SQL
 SELECT c.id, c.name, c.slug, c.series_id, cs.name AS series_name, cs.slug AS series_slug,
@@ -125,9 +127,11 @@ SELECT c.id, c.name, c.slug, c.series_id, cs.name AS series_name, cs.slug AS ser
     (c.rejected_at IS NOT NULL OR cs.rejected_at IS NOT NULL) AS is_rejected,
     COALESCE(c.rejection_reason, cs.rejection_reason) AS rejection_reason,
     c.is_draft AS own_draft, COALESCE(cs.is_draft, false) AS series_is_draft,
-    COALESCE(c.organization_id, cs.organization_id) AS organization_id
+    COALESCE(c.organization_id, cs.organization_id) AS organization_id,
+    o.name AS organization_name, COALESCE({$organizationIsPublic}, false) AS organization_is_public
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
+{$organization}
 {$rounds}
 WHERE c.id IN (:ids)
 SQL;
@@ -166,6 +170,10 @@ SQL;
                 ownDraft: (bool) $row['own_draft'],
                 seriesIsDraft: (bool) $row['series_is_draft'],
                 unpublishBlockers: UnpublishBlockers::checkOf($row)->blockers(),
+                organizationName: self::string($row['organization_name']),
+                organizationIsPublic: (bool) $row['organization_is_public'],
+                dateFrom: self::instant($row['date_from']),
+                dateTo: self::instant($row['date_to']),
             );
         }
 

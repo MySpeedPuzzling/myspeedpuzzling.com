@@ -22,8 +22,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * W2 of the event creation wizard (docs/features/competitions-management/toolkit/W-creation-wizard-research.md §3.10,
- * §6): the "Get ready" checklist on the edit page, its statement cost, "Continue setting up" of a resumable draft on
- * the edit page, the draft banner and "You organize", and the checklist right after the wizard's Publish. Every
+ * §6): the "Get ready" checklist on the event's overview, its statement cost, "Continue setting up" of a resumable draft on
+ * the overview, the draft banner and "You organize", and the checklist right after the wizard's Publish. Every
  * organiser has them - the wizard has no flag.
  */
 final class GetReadyChecklistTest extends WebTestCase
@@ -39,29 +39,27 @@ final class GetReadyChecklistTest extends WebTestCase
 
     public function testAFreshEventHasDetailsDoneTheRoundToAddAndJudgesAsASuggestion(): void
     {
-        $crawler = $this->editPage(self::EVENT, self::ORGANISER);
+        $crawler = $this->overview(self::EVENT, self::ORGANISER);
 
         self::assertSame(['details' => 'done', 'rounds' => 'todo', 'judges' => 'tip'], self::rows($crawler));
         self::assertSelectorTextContains('[data-get-ready-count]', '1 of 2 done');
         self::assertSelectorTextContains('[data-get-ready-heading]', 'Get ready for');
         self::assertStringContainsString('/en/manage-event-rounds/' . self::EVENT, (string) $crawler->filter('[data-get-ready-row="rounds"] a')->attr('href'));
-        // Above the button row, which stays
-        self::assertSelectorExists('[data-get-ready] + .mb-3 [data-referees-link]');
         self::assertSelectorNotExists('[data-event-wizard-continue]');
         self::assertSame('false', $crawler->filter('[data-get-ready]')->attr('data-get-ready-force-open-value'));
     }
 
     public function testAnAdminHasTheChecklistToo(): void
     {
-        $this->editPage(self::EVENT, PlayerFixture::PLAYER_ADMIN);
+        $this->overview(self::EVENT, PlayerFixture::PLAYER_ADMIN);
         self::assertSelectorExists('[data-get-ready]');
     }
 
-    public function testAnotherPlayerGetsNoEditPage(): void
+    public function testAnotherPlayerGetsNoOverview(): void
     {
         $this->client = self::createClient();
         TestingLogin::asPlayer($this->browser(), PlayerFixture::PLAYER_PRIVATE);
-        $this->browser()->request('GET', '/en/edit-event/' . self::EVENT);
+        $this->browser()->request('GET', '/en/manage-event/' . self::EVENT);
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -70,7 +68,7 @@ final class GetReadyChecklistTest extends WebTestCase
         $this->client = self::createClient();
         [$secretRound, $laterRound] = $this->prepareFullEvent();
 
-        $crawler = $this->editPage(self::EVENT, self::ORGANISER, newClient: false);
+        $crawler = $this->overview(self::EVENT, self::ORGANISER, newClient: false);
 
         self::assertSame([
             'details' => 'done',
@@ -104,7 +102,7 @@ final class GetReadyChecklistTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'competition' => self::EVENT],
         );
 
-        $crawler = $this->editPage(self::EVENT, self::ORGANISER, newClient: false);
+        $crawler = $this->overview(self::EVENT, self::ORGANISER, newClient: false);
 
         self::assertSame('tip', self::rows($crawler)['participant_links'] ?? null);
         self::assertSelectorTextContains('[data-get-ready-row="participant_links"]', 'Help people link their profiles');
@@ -120,7 +118,7 @@ final class GetReadyChecklistTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->insertRound(self::EVENT, 'Morning', TestClock::now()->modify('-5 hours')->format('Y-m-d H:i:s'));
-        $this->editPage(self::EVENT, self::ORGANISER, newClient: false);
+        $this->overview(self::EVENT, self::ORGANISER, newClient: false);
         self::assertSelectorNotExists('[data-get-ready]');
     }
 
@@ -149,7 +147,7 @@ final class GetReadyChecklistTest extends WebTestCase
 
     public function testContinueSettingUpForAResumableDraft(): void
     {
-        $crawler = $this->editPage(self::DRAFT, self::DRAFT_ORGANISER);
+        $crawler = $this->overview(self::DRAFT, self::DRAFT_ORGANISER);
         $continue = '/en/new-event/' . self::DRAFT;
         self::assertSame($continue, $crawler->filter('[data-event-wizard-continue-line] [data-event-wizard-continue]')->attr('href'));
         self::assertSelectorExists('[data-get-ready]');
@@ -174,7 +172,7 @@ final class GetReadyChecklistTest extends WebTestCase
         // A second round: since W5 several rounds have their wizard steps - the draft resumes there (its Puzzles step)
         $this->client = self::createClient();
         $this->insertRound(self::DRAFT, 'Second round', '2026-11-08 20:30:00');
-        $this->editPage(self::DRAFT, self::DRAFT_ORGANISER, newClient: false);
+        $this->overview(self::DRAFT, self::DRAFT_ORGANISER, newClient: false);
         self::assertSelectorExists('[data-get-ready]');
         self::assertSelectorExists('[data-event-wizard-continue]');
         $this->browser()->request('GET', '/en/you-organize');
@@ -207,7 +205,7 @@ final class GetReadyChecklistTest extends WebTestCase
 
         $crawler = $this->browser()->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser()->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
 
         $crawler = $this->browser()->followRedirect();
         self::assertSelectorTextContains('[data-get-ready-heading]', "Published - here's what's left");
@@ -216,7 +214,7 @@ final class GetReadyChecklistTest extends WebTestCase
         self::assertSelectorNotExists('[data-event-wizard-continue]');
 
         // Once: the next visit is the plain checklist
-        $this->browser()->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
         self::assertSelectorTextContains('[data-get-ready-heading]', 'Get ready for');
     }
 
@@ -277,14 +275,14 @@ final class GetReadyChecklistTest extends WebTestCase
         return $id;
     }
 
-    private function editPage(string $competitionId, string $playerId, bool $newClient = true): Crawler
+    private function overview(string $competitionId, string $playerId, bool $newClient = true): Crawler
     {
         if ($newClient) {
             $this->client = self::createClient();
         }
 
         TestingLogin::asPlayer($this->browser(), $playerId);
-        $crawler = $this->browser()->request('GET', '/en/edit-event/' . $competitionId);
+        $crawler = $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
 
         return $crawler;
@@ -296,9 +294,9 @@ final class GetReadyChecklistTest extends WebTestCase
     private function measureWithClient(string $competitionId, string $playerId): int
     {
         TestingLogin::asPlayer($this->browser(), $playerId);
-        $this->browser()->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
         $this->startCountingQueries($this->browser());
-        $this->browser()->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser()->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
 
         return $this->queryCount($this->browser());
@@ -311,7 +309,7 @@ final class GetReadyChecklistTest extends WebTestCase
     {
         return count(array_filter(
             $this->executedSql($this->browser()),
-            static fn (string $sql): bool => str_contains($sql, 'AS overlays_count') || str_contains($sql, 'AS with_table_number'),
+            static fn (string $sql): bool => str_contains($sql, 'AS overlays_count') || str_contains($sql, 'AS secret_count'),
         ));
     }
 

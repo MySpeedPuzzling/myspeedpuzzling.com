@@ -1,0 +1,27 @@
+{#
+    Why everybody does not see the event yet, in one notice (Overview, Details): `competition` (CompetitionEvent). A draft
+    says so until it is published; "waits for approval" only once it was published and the admins decide
+    (docs/features/organizations/README.md "Drafts"). Publishing itself is in the page's head.
+#}
+{% if competition.isDraft and (competition.seriesId is not null or competition.rejectedAt is null) %}
+    {{ include('organizer/_notice.html.twig', {
+        icon: 'bi-eye-slash',
+        title: 'competition.draft_info'|trans,
+        text: (competition.seriesId is not null ? 'competition.draft_publish_edition' : (competition.approvedAt is null ? 'competition.draft_publish_admin_checks' : 'competition.draft_publish_public_at_once'))|trans,
+        attr: 'data-edit-draft-state',
+    }, with_context: false) }}
+{% elseif competition.seriesId is null and competition.rejectedAt is not null %}
+    {{ include('organizer/_notice.html.twig', {
+        tone: 'error',
+        title: 'competition.rejected_info'|trans,
+        text: competition.rejectionReason ? 'event_manage.rejected_because'|trans({'%reason%': competition.rejectionReason}) : '',
+        attr: 'data-edit-rejected',
+    }, with_context: false) }}
+{% elseif competition.seriesId is null and competition.approvedAt is null %}
+    {{ include('organizer/_notice.html.twig', {
+        icon: 'bi-clock',
+        title: 'event_manage.waiting.title'|trans,
+        text: 'event_manage.waiting.text'|trans,
+        attr: 'data-edit-pending-approval',
+    }, with_context: false) }}
+{% endif %}

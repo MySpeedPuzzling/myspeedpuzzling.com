@@ -306,7 +306,7 @@ final class EventWizardExtrasTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 303);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
         $this->browser->followRedirect();
 
         self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
@@ -409,7 +409,7 @@ final class EventWizardExtrasTest extends WebTestCase
         $this->database()->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competitionId]);
 
         $this->browser->request('GET', $this->url($competitionId));
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 302);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302);
     }
 
     /**

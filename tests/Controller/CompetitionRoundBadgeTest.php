@@ -57,7 +57,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Automatic Round',
             'competition_round_form[minutesLimit]' => '60',
             'competition_round_form[startsAt]' => '24.10.2030 10:00',
@@ -80,7 +80,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-        $browser->submitForm('Add Round', [
+        $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Navy Round',
             'competition_round_form[minutesLimit]' => '60',
             'competition_round_form[startsAt]' => '24.10.2030 10:00',
@@ -112,7 +112,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertStringContainsString('color: #000000', (string) $badge->attr('style'));
         self::assertNotNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => '#800000']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => '#800000']);
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);
@@ -121,7 +121,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
 
         // Emptied: back to the automatic colour
         $browser->request('GET', '/en/edit-event-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => '']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => '']);
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);
@@ -135,7 +135,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', '/en/edit-event-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);
-        $browser->submitForm('Save Changes', ['competition_round_form[badgeBackgroundColor]' => 'red']);
+        $browser->submitForm('Save changes', ['competition_round_form[badgeBackgroundColor]' => 'red']);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Enter a colour like #1e88e5');
@@ -158,7 +158,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertStringContainsString('background-color: ' . RoundBadgeColor::PALETTE[1], (string) $crawler->filter('[data-round-badge-preview-target="badge"]')->attr('style'));
         self::assertNull($crawler->filter('[data-round-badge-preview-target="automaticNote"]')->attr('hidden'));
 
-        $browser->submitForm('Save Changes');
+        $browser->submitForm('Save changes');
         $this->assertResponseRedirects();
 
         $round = $this->roundNamed('Final Round', CompetitionFixture::COMPETITION_WJPC_2024);

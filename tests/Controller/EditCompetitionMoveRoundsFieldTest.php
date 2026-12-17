@@ -60,7 +60,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
         self::assertSelectorExists('[data-date-move-rounds-original-end-value="' . $dateFrom->format('d.m.Y') . '"] input[name="competition_form[dateTo]"][data-date-move-rounds-target="end"]');
 
         $newDay = $dateFrom->modify('+10 days')->format('d.m.Y');
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[dateFrom]' => $newDay,
             'competition_form[dateTo]' => $newDay,
         ]);
@@ -83,7 +83,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
         $before = $connection->fetchFirstColumn('SELECT starts_at FROM competition_round WHERE competition_id = :id ORDER BY starts_at', ['id' => $copyId]);
 
         $browser->request('GET', '/en/edit-event/' . $copyId);
-        $form = $browser->getCrawler()->selectButton('Save Changes')->form();
+        $form = $browser->getCrawler()->selectButton('Save changes')->form();
         $newDay = $dateFrom->modify('+10 days')->format('d.m.Y');
         $form['competition_form[dateFrom]'] = $newDay;
         $form['competition_form[dateTo]'] = $newDay;

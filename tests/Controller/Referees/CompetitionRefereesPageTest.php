@@ -80,11 +80,11 @@ final class CompetitionRefereesPageTest extends WebTestCase
         self::assertStringContainsString('max-age=86400', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
     }
 
-    public function testTheEditPageLinksTheRefereesPage(): void
+    public function testTheEventsMoreTabLinksTheRefereesPage(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
-        $this->browser->request('GET', '/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP);
+        $this->browser->request('GET', '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/more');
 
         self::assertSelectorExists('a[data-referees-link][href^="' . self::PAGE . '"]');
     }

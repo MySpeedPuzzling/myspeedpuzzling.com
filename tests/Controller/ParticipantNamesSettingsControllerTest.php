@@ -106,12 +106,12 @@ final class ParticipantNamesSettingsControllerTest extends WebTestCase
         self::assertResponseRedirects(self::URL);
     }
 
-    public function testTheEditPageAndTheToolkitLinkIt(): void
+    public function testTheMoreTabAndTheToolkitLinkIt(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        foreach (['/en/edit-event/' . F::COMPETITION_RESULTS_CUP, '/en/manage-event-toolkit/' . F::COMPETITION_RESULTS_CUP] as $url) {
+        foreach (['/en/manage-event/' . F::COMPETITION_RESULTS_CUP . '/more', '/en/manage-event-toolkit/' . F::COMPETITION_RESULTS_CUP] as $url) {
             $crawler = $browser->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertGreaterThan(0, $crawler->filter('[data-participant-names-link]')->count(), $url);

@@ -1,0 +1,79 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{#
+    An event's home for its organiser (ManageCompetitionController): the round to work on now, what is left to get ready,
+    then what is set up. Variables: competition (CompetitionEvent), rounds (list<EventRound>), now (LeagueNightsNow), setup
+    (EventSetupFacts), get_ready (GetReadyChecklist, null once the event is over), get_ready_published, wizard_continue.
+#}
+
+{% set competition_id = competition.id %}
+{% set active = 'overview' %}
+{% set page_title = 'event_manage.tabs.overview'|trans %}
+{# One solid button: going on in the wizard, else today's round, else the first thing to get ready, else publishing #}
+{% set ready_waits = get_ready and get_ready.rows|filter(row => row.done is same as(false) and row.route is not null) is not empty %}
+{% set publish_next = competition.isDraft and not wizard_continue and now.main is null and not ready_waits %}
+
+{% block event_content %}
+    {% set started = rounds is not empty and not rounds[0].toCome %}
+    {% set back = {return: path('manage_competition', {competitionId: competition.id}), return_title: 'event_manage.tabs.overview'|trans} %}
+    {# A draft the wizard can go on with says that it is one, once #}
+    {% if wizard_continue %}
+        {{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: competition.id, layout: 'edit'}, with_context: false) }}
+    {% else %}
+        {{ include('event_manage/_state_notice.html.twig', {competition: competition}, with_context: false) }}
+    {% endif %}
+
+    {# Today's or the oldest that waits, the others that wait, then the next one to come #}
+    {% set waiting = rounds|filter(item => item.state and (item.state.needsWork or (item.today and item.state.value != 'published'))) %}
+    {% set main = now.main ?? now.next %}
+    {% set shown = main ? [main] : [] %}
+    {% for item in waiting %}{% if item.round.id not in shown|map(s => s.round.id) %}{% set shown = shown|merge([item]) %}{% endif %}{% endfor %}
+    {% if now.next and now.next.round.id not in shown|map(s => s.round.id) %}{% set shown = shown|merge([now.next]) %}{% endif %}
+    {% if now.main is null and get_ready and ready_waits %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published, started: started, is_main: not wizard_continue}, with_context: false) }}{% endif %}
+
+    {# While the wizard goes on, the checklist above says what its round misses #}
+    {% if shown is not empty and not wizard_continue %}
+        {% set zones = shown|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
+        {% set zone %}{% if zones|length == 1 %}{{ 'event_manage.rounds.zone'|trans }} {{ zones|first }}.{% endif %}{% endset %}
+        {{ include('organizer/_section_head.html.twig', {title: (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do')|trans, help: zone}, with_context: false) }}
+        <div class="mng-card mng-card--list" data-event-now>
+            <ul class="mng-list">
+                {% for item in shown|slice(0, 4) %}
+                    {{ include('event_manage/_round.html.twig', {item: item, competition: competition, is_main: not wizard_continue and now.main and now.main.round.id == item.round.id, back: back, show_zone: zones|length > 1}, with_context: false) }}
+                {% endfor %}
+            </ul>
+            {% if rounds|length > shown|slice(0, 4)|length %}<div class="mng-card-foot"><a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="mng-quiet">{{ 'event_manage.overview.all_rounds'|trans({'%count%': rounds|length}) }}</a></div>{% endif %}
+        </div>
+    {% elseif rounds is not empty and shown is empty %}
+        {% set published = rounds|filter(item => item.state and item.state.value == 'published')|length %}
+        {% embed 'organizer/_notice.html.twig' with {
+            tone: published > 0 ? 'success' : 'info',
+            title: published == rounds|length ? 'event_manage.overview.all_published'|trans : 'event_manage.overview.all_played'|trans,
+            text: published == rounds|length ? '' : 'event_manage.overview.all_played_text'|trans,
+        } %}
+            {% block actions %}<a href="{{ path('competition_results_overview', {competitionId: competition.id}) }}" class="btn btn-outline-secondary">{{ 'event_manage.overview.results'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if get_ready and not (now.main is null and ready_waits) %}{{ include('event_wizard/_get_ready.html.twig', {checklist: get_ready, published: get_ready_published, started: started, is_main: false}, with_context: false) }}{% endif %}
+
+    {# The checklist says it already until the event begins #}
+    {% if get_ready is null or started %}
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.overview.set_up'|trans}, with_context: false) }}
+        <div class="mng-card mng-card--list">
+            <ul class="mng-list">
+                {% set published = rounds|filter(item => item.state and item.state.value == 'published')|length %}
+                {% set registration %}{{ ('event_manage.registration.' ~ (setup.registration.value|default('off')))|trans }}{% if setup.registration and setup.capacity %} · {{ 'event_manage.registration.places'|trans({'%count%': setup.capacity}) }}{% endif %}{% endset %}
+                {% for line in [
+                    {icon: 'bi-stopwatch', label: 'event_manage.tabs.rounds', value: rounds is empty ? 'event_manage.overview.no_rounds'|trans : 'event_manage.overview.rounds_count'|trans({'%count%': rounds|length}) ~ (published > 0 ? ' · ' ~ 'event_manage.overview.published_count'|trans({'%count%': published}) : ''), url: path('manage_competition_rounds', {competitionId: competition.id})},
+                    {icon: 'bi-people', label: 'event_manage.tabs.participants', value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : 'event_manage.overview.nobody'|trans, url: path('participants_sheet', {competitionId: competition.id})},
+                    {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.button', value: registration, url: path('manage_competition_registration', {competitionId: competition.id}|merge(back))},
+                    {icon: 'bi-person-lines-fill', label: 'competition_referees.button', value: setup.referees > 0 ? 'event_manage.more.referees'|trans({'%count%': setup.referees}) : 'event_manage.more.referees_none'|trans, url: path('competition_referees', {competitionId: competition.id}|merge(back))},
+                ] %}
+                    {{ include('event_manage/_link_row.html.twig', line, with_context: false) }}
+                {% endfor %}
+            </ul>
+            <div class="mng-card-foot"><a href="{{ path('manage_competition_more', {competitionId: competition.id}) }}" class="mng-quiet">{{ 'event_manage.overview.everything_else'|trans }}</a></div>
+        </div>
+    {% endif %}
+{% endblock %}

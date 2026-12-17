@@ -12,7 +12,7 @@
     {% if criteria.collectionParam == 'main' %}
         {% set scope = 'my_data.main_collection'|trans %}
     {% elseif criteria.collectionParam is not null %}
-        {% for collection in collections|filter(collection => collection.collectionId == criteria.collectionParam) %}
+        {% for collection in collections|filter(collection => collection is not null and collection.collectionId == criteria.collectionParam) %}
             {% set scope = collection.name %}
         {% endfor %}
     {% endif %}

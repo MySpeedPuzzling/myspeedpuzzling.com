@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\PuzzlePickerPreset;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -160,30 +161,21 @@ final class PuzzlePickerController extends AbstractController
 
     /**
      * The player's collections for the "only these collections" checkbox list:
-     * the system collection first (its id is the sentinel - it has no row), then
-     * the custom ones.
+     * in the library's order (CollectionOrder), the system collection under its
+     * sentinel id - it has no row.
      *
      * @return list<array{id: string, name: string, count: int, system: bool}>
      */
     private function collectionsOf(PlayerProfile $profile): array
     {
-        $collections = [[
-            'id' => Collection::SYSTEM_ID,
-            'name' => $this->translator->trans('collections.system_name'),
-            'count' => $this->getPlayerCollectionsWithCounts->countSystemCollection($profile->playerId),
-            'system' => true,
-        ]];
+        $collections = [];
 
-        foreach ($this->getPlayerCollectionsWithCounts->byPlayerId($profile->playerId) as $collection) {
-            if ($collection->collectionId === null) {
-                continue;
-            }
-
+        foreach (CollectionOrder::withMain($this->getPlayerCollectionsWithCounts->byPlayerId($profile->playerId)) as $collection) {
             $collections[] = [
-                'id' => $collection->collectionId,
-                'name' => $collection->name,
-                'count' => $collection->itemCount,
-                'system' => false,
+                'id' => $collection->collectionId ?? Collection::SYSTEM_ID,
+                'name' => $collection->name ?? $this->translator->trans('collections.system_name'),
+                'count' => $collection->itemCount ?? $this->getPlayerCollectionsWithCounts->countSystemCollection($profile->playerId),
+                'system' => $collection === null,
             ];
         }
 

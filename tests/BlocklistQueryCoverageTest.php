@@ -18,6 +18,7 @@ final class BlocklistQueryCoverageTest extends TestCase
     private const string ORGANISER = 'Organiser tooling behind COMPETITION_EDIT - blocking must not make a participant unassignable.';
     private const string BILATERAL = 'Bilateral history (lending, sales, an open conversation) stays readable after a block.';
     private const string BACKGROUND = 'Background / write-side lookup with no viewer (cron, sync, notification fan-out).';
+    private const string OWN_COLLECTIONS = 'The collections of the signed-in player or token owner, or of a player loaded by GetPlayerProfile::byId() (a block is a 404 there). `player` is joined only for where the owner put their main collection (CollectionOrder) - no player is returned.';
     private const string AGGREGATE = 'Aggregate without player identity - out of scope.';
 
     private const array NOT_FILTERED = [
@@ -168,6 +169,9 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,
         'GetYourCopy' => 'The owner\'s "Your copy" sheet of their own collection item: whom they lent the puzzle to is their own lending record (bilateral history, like GetUserPuzzleStatuses).',
+        'GetPlayerCollections' => self::OWN_COLLECTIONS,
+        'GetPlayerCollectionsWithCounts' => self::OWN_COLLECTIONS,
+        'GetExportableCollections' => self::OWN_COLLECTIONS,
         'GetEventCollection' => 'An event\'s collection and what the viewer may do with it (docs/features/collections/event-collections.md): the event and the viewer\'s own place in it, no other player.',
         'GetEventCollectionPeople' => 'The people an event\'s team chose for its collection - the team named every one of them (the GetCollectionViewers rule); a private one is masked.',
         'GetEventCollectionPuzzles' => 'Who brings which puzzle to an event (docs/features/collections/event-collections.md): filters on user_block itself, in both directions, for the viewer id it is given - the report handler asks it without a request; its team sees a blocked person\'s entry masked, with no id. BlocklistCanaryTest pins both.',

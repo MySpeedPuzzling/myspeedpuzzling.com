@@ -2211,8 +2211,14 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
-      borrow") are built. Left: tell the member who asked (MSP #691, follow-up F336), the library page with its order, and
-      adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+      borrow") are built, the library page with its own order too. Left: tell the member who asked (MSP #691, follow-up
+      F336), and adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+- [ ] Reordering collections in the apps, two things seen on 2026-12-17 and not explained or not fixed:
+      - iOS simulator on a very busy computer: 4 handle drags in the first three runs left the row where it was, all 10
+        in the last runs landed. Cause unknown (a save that failed would look the same; not reproduced in Chromium with
+        a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
+      - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
+        (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

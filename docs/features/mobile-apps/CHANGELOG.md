@@ -7,6 +7,14 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
+## 1.2.1 - not released yet
+
+Android gets here what came after its 1.2.0 (build 1577): the *(both)* lines below about Settings, collections and Back over
+unsaved text. The iPhone has them in 1.2.0 already.
+
+- Coming back to the app after iOS ended its pages could crash it: Hotwire replaced the session of a page that was still loading
+  *(iOS)* - [crash-reporting.md](crash-reporting.md) "A delegate that is gone"
+
 ## 1.2.0 - Google Play 2026-12-17 (build 1577), iOS not sent yet
 
 Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this version. Build 1577 is `5686477de` with the

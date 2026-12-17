@@ -19,11 +19,13 @@ readonly final class ExportableCollection
         public DateTimeImmutable $createdAt,
         public CollectionType $type = CollectionType::Owned,
         public null|CollectionLook $look = null,
+        // Stands above the main collection (CollectionOrder)
+        public bool $beforeMain = false,
     ) {
     }
 
     /**
-     * @param array{collection_id: string, name: string, description: null|string, visibility: string, created_at: string, type: string, icon: null|string, color: null|string} $row
+     * @param array{collection_id: string, name: string, description: null|string, visibility: string, created_at: string, type: string, icon: null|string, color: null|string, before_main: bool} $row
      */
     public static function fromDatabaseRow(array $row): self
     {
@@ -35,6 +37,7 @@ readonly final class ExportableCollection
             createdAt: new DateTimeImmutable($row['created_at']),
             type: CollectionType::from($row['type']),
             look: CollectionLook::fromStored($row['type'], $row['icon'], $row['color']),
+            beforeMain: $row['before_main'],
         );
     }
 }

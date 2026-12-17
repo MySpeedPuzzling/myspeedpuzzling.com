@@ -34,6 +34,14 @@ class Collection
     #[Column(type: Types::STRING, nullable: true, enumType: CollectionColor::class)]
     public null|CollectionColor $color = null;
 
+    /**
+     * The owner's place for it in their library, null = never placed (CollectionOrder). Written for all collections of a
+     * player at once (CollectionRepository::arrange()).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::INTEGER, nullable: true)]
+    public null|int $position = null;
+
     public function __construct(
         #[Id]
         #[Immutable]

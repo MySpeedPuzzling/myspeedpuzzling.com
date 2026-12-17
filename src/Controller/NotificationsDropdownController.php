@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\MarkNotificationsAsRead;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\NotificationsSeen;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,8 +18,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The bell's dropdown (notifications_dropdown_controller.js loads it when it opens): the newest notifications, then
- * everything is marked read - like opening the notifications page, which "Show all" leads to.
+ * The bell's dropdown (notifications_dropdown_controller.js loads it at every opening): everything is marked read,
+ * then the newest notifications are listed, those new to this opening marked (NotificationsSeen) - like opening the
+ * notifications page, which "Show all" leads to.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class NotificationsDropdownController extends AbstractController
@@ -28,6 +31,7 @@ final class NotificationsDropdownController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetNotifications $getNotifications,
         readonly private MessageBusInterface $bus,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -41,15 +45,19 @@ final class NotificationsDropdownController extends AbstractController
             return $this->redirectToRoute('notifications');
         }
 
-        $notifications = $this->getNotifications->forPlayer($player->playerId, self::SIZE);
-
-        // A prefetch is not the bell opening: nothing is read yet
-        if (!PrefetchRequest::is($request) && $this->getNotifications->countUnreadForPlayer($player->playerId) > 0) {
-            $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
+        // A prefetch is not the bell opening: nothing is read yet. Marked first, listed after: a row that arrives in
+        // between is in the list and still unread - never read without having been in a list
+        $newSince = null;
+        if (!PrefetchRequest::is($request)) {
+            $newSince = NotificationsSeen::since($request, $this->clock->now());
+            if ($this->getNotifications->countUnreadForPlayer($player->playerId) > 0) {
+                $this->bus->dispatch(new MarkNotificationsAsRead($player->playerId));
+            }
         }
 
         $response = $this->render('notifications/_dropdown.html.twig', [
-            'notifications' => $notifications,
+            'notifications' => $this->getNotifications->forPlayer($player->playerId, self::SIZE),
+            'new_since' => $newSince,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->setVary('Turbo-Frame');

@@ -2,9 +2,12 @@
     One table row per notification, the same on the notifications page and in the bell's dropdown.
       - notifications (list<PlayerNotification>), position_offset (int, optional: rows before these - the first rows load
         their pictures eagerly)
+      - new_since (null|DateTimeImmutable, optional): when this look began - rows read since then are still shown as new
+        (docs/features/notifications.md "New and seen")
 #}
 {% for notification in notifications %}
-    <tr class="{{ notification.readAt is null ? 'table-active-player' }}">
+    {% set is_new = notification.readAt is null or (new_since|default(null) is not null and notification.readAt >= new_since) %}
+    <tr{% if is_new %} class="table-active-player" data-new{% endif %}>
         {% if notification.isChangeRequestNotification %}
             {# Puzzle change request notification #}
             <td class="text-center" style="width: 60px;">

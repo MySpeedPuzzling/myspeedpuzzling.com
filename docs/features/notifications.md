@@ -9,15 +9,11 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   (the count element stays, `hidden`, so the stream can fill it). Guests get no bell at all (2026-12-12 - a bell with a
   grey "0" for somebody who cannot have notifications).
 - **Dropdown**: a click on the bell opens the newest 8 (`NotificationsDropdownController::SIZE`) with **Show all** under
-  them. `notifications_dropdown_controller.js` loads them into `<turbo-frame id="notifications-dropdown">` on the first
-  open only, so a page view that never opens it costs nothing. The answer marks everything read, like opening the
-  page; the bell's count then goes to 0 without a reload. A failed load leaves the spinner and is tried again on the
-  next open. `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private,
-  no-store`. A middle click on the bell still opens the page.
+  them, see "The dropdown" below. A middle click on the bell still opens the page.
 - **Page**: 30 at a time (`NotificationsController::PAGE_SIZE`). **Show more** loads the next 30 into
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
-  frame. The first page marks everything read; the later pages read only.
+  frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
 - Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing.
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
@@ -28,6 +24,35 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   live on Notification settings. The one exception is a **one-time offer** in the apps that can push
   ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
   The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
+
+## New and seen (2026-12-17)
+
+Jan, 2026-12-17: "reopening on the same page does not clear the bell and notifications stay unread". Opening the list
+(dropdown or page) marks **everything** read at once (Jan, 2026-10-26); what was new still looks new while the reader
+looks at it:
+
+- **A row is new** when it is unread or was read at this look - `read_at >= new_since` (`Value\NotificationsSeen`). The
+  answer carries the moment as `data-looked-at`; every further load of the same look sends it back as `?since=` ("Show
+  new", "Show more"). Older than an hour = the look is over. New rows carry `data-new`.
+- **Marked first, listed after** (both controllers): a row that arrives in between is in the list and still unread, so
+  nothing is ever read without having been in a list.
+- **Closing is having seen it**: the marks go with the closing, so the next opening marks only what is new then. A
+  dropdown closed before its list arrived was not seen - the next opening sends that look's `since`.
+
+## The dropdown (`notifications_dropdown_controller.js`)
+
+- **Every opening loads the list** into `<turbo-frame id="notifications-dropdown">` (before 2026-12-17: the first
+  opening of a page, kept until a push said something was new - after a missed push it showed the old list and marked
+  nothing read). A page view that never opens it costs nothing. While it loads the rows of the
+  opening before stay, without marks; the spinner shows only before the first list. A failed load keeps the rows
+  (before the first list: "couldn't be loaded" + Try again) and is tried again at the next opening; a load sent
+  elsewhere (signed out meanwhile) opens the notifications page, which leads to the sign-in.
+- **A push over the open list** lights the bell and offers **Show new** in the title line (never over the rows, nothing
+  moves by itself). A push while the list loads never touches the load - taking a frame's `src` away cancels its
+  request, which left the spinner for good - but asks once more afterwards.
+- **A missed push** (a sleeping laptop, a cut stream): a page hidden for 30 s or longer asks `native_unread_counts` for
+  the count when it is shown again - on the web only, the apps' top bar asks for its own.
+- `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private, no-store`.
 
 ## Settings (Notification settings, 2026-12-12)
 
@@ -163,9 +188,8 @@ other player only after a refresh).
   `<data id="notifications-unread-count" value="N">` beside the bell (`notifications/_unread_count.html.twig`) and the
   apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
   `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge (hidden at 0), its colours and the bell's label
-  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). A count
-  above 0 makes a list loaded before stale (the frame's `src` is dropped, the next open loads it again); a 0 - the
-  dropdown's own "everything read" - keeps it.
+  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). Over an
+  open list a count above 0 offers "Show new" ("The dropdown").
 - **The apps**: the same stream replaces their top bar's hidden notifications badge; `native_nav_buttons_controller.js`
   sends a replaced badge to the shell (`badgeTargetConnected`), exactly as for Messages. The `native_unread_counts`
   poll stays for a WebView that comes back from the background.
@@ -192,7 +216,8 @@ other player only after a refresh).
 - Guards: `LiveBellTest` (comment, applause, dropdown, seen beacon each publish once to the right topic with the
   reader's count; the reader's blocks, never the requester's; rolled back = nothing; the followers' fan-out queued; hub
   down; guest / own-topic subscription), `NotificationsLiveBadgeScriptTest` (the controller in jsdom: no redraw on
-  connect, a pushed count redraws badge + label, stale only above 0), `LiveUpdatesSubscriptionTest` (the base topics).
+  connect, a pushed count redraws badge + label; every opening loads, marks of one look, "Show new", a push while
+  loading, a failed load, signed out, a missed push), `LiveUpdatesSubscriptionTest` (the base topics).
 
 ## Retention (`myspeedpuzzling:prune-read-notifications`)
 

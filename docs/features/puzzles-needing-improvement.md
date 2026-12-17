@@ -12,7 +12,7 @@ every badge that applies:
 | Badge | When | Who sees it |
 |---|---|---|
 | EAN missing | `puzzle.ean` empty and the box not confirmed to have no barcode (`ean_absent_confirmed_at IS NULL`, docs/features/puzzle-approvals.md "No barcode on the box") | everybody |
-| Image needs improvement - "Low resolution: 600 × 441 px" / "Small in the photo: 482 × 340 px" | the puzzle's current `crop_trust` analysis has `resolution` set (`low_resolution_artwork` / `small_original`) | everybody |
+| Image needs improvement - "Low resolution: 600 × 441 px" / "Small in the photo: 482 × 340 px" | the puzzle's current `crop_trust` analysis has `resolution` set (`low_resolution_artwork` / `small_original`) and no moderator found this picture big enough (`puzzle.picture_resolution_confirmed_fingerprint`) | everybody |
 | Check the picture: may not show the puzzle | the current `crop_trust` analysis has `notThePicture = true` and no moderator confirmed this picture (`puzzle.picture_confirmed_fingerprint`) | admins + community moderators only (`PUZZLE_MODERATION_ACCESS`) - other viewers never get these rows nor the badge |
 
 - `crop_trust` = the image pipeline's quality marks per picture (`puzzle_image_analysis`, analyzer `crop_trust`,
@@ -63,12 +63,25 @@ gingerbread hearts) read as "not a puzzle" - while a random 30 held ~12 real one
 pouches, closed cube boxes) that do not show the artwork. Jan chose (2026-12-06) to keep it worded as a question - "Check
 the picture: may not show the puzzle" (filter "Picture to check") - with a way out for false alarms:
 
-- **"Picture is fine"** under the badge (moderators only) posts `admin_confirm_puzzle_picture`
+- **"Picture is fine"** ("Picture is fine" below) clears it.
+
+## Picture is fine (moderators)
+
+Under "Check the picture" and - since 2026-12-17 - under "Low resolution" / "Small in the photo" when the whole file is at
+least 700 px (`PuzzleNeedingImprovement::$resolutionToCheck`; a smaller file is too small whatever was found in it). The
+size is that of the artwork the pipeline found in the photo, and it can take a shape inside the artwork for it: an open
+book, a chalkboard, an arcade screen (a player's report, 2026-12). `crop_trust` 1.1 catches most of those by itself
+(`docs/features/insights/image-pipeline.md`), the button is for the rest.
+
+- The button (moderators only) posts `admin_confirm_puzzle_picture`
   (`/admin/puzzles/{id}/picture-is-fine`, `PUZZLE_MODERATION_ACCESS`, CSRF) → `ConfirmPuzzlePicture` (locked per puzzle)
-  → `Puzzle::confirmPictureShowsPuzzle()` stores the picture's `PuzzleImageFingerprint` in
-  `puzzle.picture_confirmed_fingerprint`; the mark stops counting while the picture stays the same (a new picture has
-  a new fingerprint and is judged again). A `picture_confirmed` moderation decision (`details.image`) names who did it -
-  the puzzle's history shows "Picture checked: it shows the puzzle". No karma (one click; not in `KarmaDerivation`).
+  with the field `check` (`PuzzlePictureCheck`): two claims, remembered apart - a picture that shows the puzzle may still
+  be too small. `shows-puzzle` → `Puzzle::confirmPictureShowsPuzzle()` stores the picture's `PuzzleImageFingerprint` in
+  `puzzle.picture_confirmed_fingerprint`, `good-resolution` → `confirmPictureResolution()` in
+  `puzzle.picture_resolution_confirmed_fingerprint` (the badge goes for everybody); the mark stops counting while the picture stays the same (a new picture has
+  a new fingerprint and is judged again). A `picture_confirmed` / `picture_resolution_confirmed` moderation decision
+  (`details.image`) names who did it - the puzzle's history shows "Picture checked: it shows the puzzle" / "… it is big
+  enough". No karma (one click; not in `KarmaDerivation`).
   Confirming the same picture again changes and logs nothing; a hidden picture answers 404.
 - Turbo gets a stream (`puzzle-report/_picture_confirmed_stream.html.twig`): the badge turns into "Picture checked",
   the button goes, a toast thanks - the list keeps its scroll position. Without Turbo: back to the `return` URL

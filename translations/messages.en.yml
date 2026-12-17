@@ -2300,6 +2300,7 @@ notifications:
     group_time_edited_now: "the time is now"
     no_notifications: "You have no notifications so far. Subscribe to some players by adding them to favorites."
     show_all: "Show all"
+    show_new: "Show new"
     show_more: "Show more"
     mark_all_as_read: "Mark all as read"
     mark_as_read: "Mark as read"

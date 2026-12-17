@@ -349,8 +349,8 @@
                         {% set notifications_count = notifications_count is defined ? notifications_count : (logged_user.profile is not null ? get_notifications.countUnreadForPlayer(logged_user.profile.playerId) : 0) %}
 
                         {% if logged_user.profile is not null %}
-                            {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click. Live: the Mercure stream replaces the hidden count (notifications/_unread_count.html.twig), the controller redraws the badge and its label (docs/features/notifications.md "Live badge") #}
-                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}" data-notifications-dropdown-label-value="{{ 'accessibility.notifications_count'|trans({'%count%': '__COUNT__'}) }}">
+                            {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them at every opening); the link still leads to the page for a middle click. Live: the Mercure stream replaces the hidden count (notifications/_unread_count.html.twig), the controller redraws the badge and its label (docs/features/notifications.md "Live badge") #}
+                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}" {% if is_web() %}data-notifications-dropdown-counts-url-value="{{ path('native_unread_counts') }}" {% endif %}data-notifications-dropdown-label-value="{{ 'accessibility.notifications_count'|trans({'%count%': '__COUNT__'}) }}">
                                 {{ include('notifications/_unread_count.html.twig', {count: notifications_count}) }}
                                 <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
                                     <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
@@ -362,13 +362,20 @@
                                 <div class="dropdown-menu dropdown-menu-end notifications-dropdown p-0">
                                     <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
                                         <span class="fw-medium">{{ 'notifications.title'|trans }}</span>
+                                        <span class="ms-auto me-2" role="status">
+                                            <button type="button" class="btn btn-sm btn-dark rounded-pill notifications-dropdown-fresh" data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>{{ 'notifications.show_new'|trans }}</button>
+                                        </span>
                                         <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="notifications-dropdown#close"></button>
                                     </div>
-                                    <div class="notifications-dropdown-body">
+                                    <div class="notifications-dropdown-body" tabindex="-1">
                                         <turbo-frame id="notifications-dropdown" target="_top" data-notifications-dropdown-target="frame">
                                             <div class="text-center text-muted py-4">
                                                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                                                 <span class="visually-hidden">{{ 'loading'|trans }}</span>
+                                            </div>
+                                            <div class="text-center text-muted fs-sm px-3 py-4" role="status" data-notifications-dropdown-target="failed" hidden>
+                                                {{ 'modal.load_failed'|trans }}
+                                                <button type="button" class="btn btn-sm btn-outline-secondary d-block mx-auto mt-2" data-action="notifications-dropdown#load">{{ 'modal.try_again'|trans }}</button>
                                             </div>
                                         </turbo-frame>
                                     </div>

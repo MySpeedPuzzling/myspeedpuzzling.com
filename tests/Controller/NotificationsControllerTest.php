@@ -244,6 +244,46 @@ final class NotificationsControllerTest extends WebTestCase
     }
 
     /**
+     * "New and seen" (docs/features/notifications.md): what was new stays marked within the same look (`since`), a new
+     * opening marks nothing it has shown before
+     */
+    public function testWhatIsNewStaysMarkedWithinOneLookOnly(): void
+    {
+        $browser = self::createClient();
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $frame = ['HTTP_TURBO_FRAME' => 'notifications-dropdown'];
+
+        $opened = $browser->request('GET', '/en/notifications-dropdown', server: $frame);
+        $since = $opened->filter('[data-looked-at]')->attr('data-looked-at');
+        self::assertCount(NotificationsDropdownController::SIZE, $opened->filter('tr[data-new]'));
+
+        $showNew = $browser->request('GET', '/en/notifications-dropdown?since=' . $since, server: $frame);
+        self::assertSame($since, $showNew->filter('[data-looked-at]')->attr('data-looked-at'));
+        self::assertCount(NotificationsDropdownController::SIZE, $showNew->filter('tr[data-new]'));
+
+        $this->rememberAsReadBefore($browser, 5);
+        self::assertCount(0, $browser->request('GET', '/en/notifications-dropdown', server: $frame)->filter('tr[data-new]'), 'Opened again: all seen');
+        self::assertCount(0, $browser->request('GET', '/en/notifications-dropdown?since=1', server: $frame)->filter('tr[data-new]'), 'A look hours ago is over');
+    }
+
+    public function testShowMoreKeepsTheMarksOfTheVisit(): void
+    {
+        $browser = self::createClient();
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $page = $browser->request('GET', '/en/notifications');
+        $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
+        $more = $page->filter("turbo-frame#{$frameId} a")->attr('href');
+        self::assertNotNull($more);
+        self::assertStringContainsString('since=', $more);
+
+        $crawler = $browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => $frameId]);
+        self::assertGreaterThanOrEqual(5, $crawler->filter('tr[data-new]')->count());
+    }
+
+    /**
      * A prefetch or prerender (docs/features/mobile-apps/native-chrome.md "Considered and not done") is nobody looking:
      * the page and the dropdown answer as usual, nothing is marked read and the bell keeps its count
      *
@@ -316,6 +356,35 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-controller="notifications-dropdown"] turbo-frame#notifications-dropdown'));
         self::assertCount(1, $crawler->filter('.notifications-dropdown a[href="/en/notifications"]'));
+
+        // Every target and action the controller needs, wired once - it adds its own listeners
+        $bell = $crawler->filter('[data-controller="notifications-dropdown"]');
+        self::assertSame('/en/notifications-dropdown', $bell->attr('data-notifications-dropdown-src-value'));
+        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed'] as $target) {
+            self::assertCount(1, $bell->filter("[data-notifications-dropdown-target=\"{$target}\"]"), $target);
+        }
+        self::assertSame(
+            ['notifications-dropdown#showNew', 'notifications-dropdown#close', 'notifications-dropdown#load'],
+            $bell->filter('[data-action]')->extract(['data-action']),
+        );
+
+        // A web page shown again asks for the count (a push can be missed); the apps' top bar asks for its own
+        $counts = $bell->attr('data-notifications-dropdown-counts-url-value');
+        self::assertSame('/native/unread-counts', $counts);
+        $browser->request('GET', $counts);
+        self::assertResponseIsSuccessful();
+        self::assertArrayHasKey('notifications', (array) json_decode((string) $browser->getResponse()->getContent(), true));
+
+        $app = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.0 Hotwire Native iOS; Turbo Native iOS;']);
+        self::assertNull($app->filter('[data-controller="notifications-dropdown"]')->attr('data-notifications-dropdown-counts-url-value'));
+    }
+
+    private function rememberAsReadBefore(KernelBrowser $browser, int $minutes): void
+    {
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE notification SET read_at = read_at - make_interval(mins => :minutes) WHERE player_id = :player',
+            ['minutes' => $minutes, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
     }
 
     private function addNotifications(KernelBrowser $browser, string $playerId, int $count): void

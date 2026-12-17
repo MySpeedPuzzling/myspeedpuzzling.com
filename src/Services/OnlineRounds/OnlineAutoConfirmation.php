@@ -195,9 +195,12 @@ readonly final class OnlineAutoConfirmation
             return false;
         }
 
-        $officialEntry = OnlineResultConfirmation::entryOf($this->participantRoundRepository->get($entry->entryId));
+        $participantRound = $this->participantRoundRepository->get($entry->entryId);
+        $officialEntry = OnlineResultConfirmation::entryOf($participantRound);
 
-        return $officialEntry->resultEnteredBy === null && $officialEntry->resultMissingPieces === null && $officialEntry->resultPuzzles === null;
+        // A person's: typed, completed at the desk, qualified - or published, a "Keep puzzling" from a phone offline till then
+        return $officialEntry->resultEnteredBy === null && $officialEntry->resultMissingPieces === null && $officialEntry->resultPuzzles === null
+            && !$officialEntry->isQualified() && !$participantRound->round->areResultsPublished();
     }
 
     /**

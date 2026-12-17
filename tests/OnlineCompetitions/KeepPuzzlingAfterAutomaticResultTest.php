@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
@@ -206,6 +208,8 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
             'confirmed' => $this->confirmAsAHost($this->startMs + 20_000, RoundEntryResult::finished(20)),
             'typed' => $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(33)),
             'typed back' => $this->typedAndTypedBack(),
+            'qualified' => $this->atTheDesk(RoundResultField::Qualified, false, true),
+            'published' => $this->publish(),
             default => $this->atTheDesk(RoundResultField::MissingPieces, null, 1),
         };
 
@@ -227,6 +231,8 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         yield 'typed another time' => ['typed', 33];
         yield 'typed the same time again' => ['typed back', 20];
         yield 'noted a missing piece' => ['missing pieces', 20];
+        yield 'marked them qualified' => ['qualified', 20];
+        yield 'published the results' => ['published', 20];
     }
 
     public function testAResultTypedPastTheReviewIsFinalForThePuzzlersPage(): void
@@ -358,7 +364,16 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(33), RoundEntryResult::finished(20));
     }
 
-    private function atTheDesk(RoundResultField $field, null|RoundEntryResult $from, int|RoundEntryResult $to): void
+    private function publish(): void
+    {
+        $round = $this->entityManager()->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $round->publishResults(TestClock::now());
+        $this->entityManager()->flush();
+        $this->entityManager()->clear();
+    }
+
+    private function atTheDesk(RoundResultField $field, null|bool|RoundEntryResult $from, bool|int|RoundEntryResult $to): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
             competitionId: self::COMPETITION,

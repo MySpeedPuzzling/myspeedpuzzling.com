@@ -71,7 +71,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
   automatic result of it is **withdrawn** at once - official result cleared, entry pending again, so every page is right
   without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
-  still exactly what the automatic confirmation wrote and nobody touched it (venue.md §4). Never add "confirmed, but…"
+  still exactly what the automatic confirmation wrote and nobody touched it - not qualified, results not published (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the

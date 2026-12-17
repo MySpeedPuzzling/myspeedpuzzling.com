@@ -439,8 +439,9 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   and public results all see an entry without a decision, and a second finish that is late or has no pictures waits like any
   first one. A second finish (or the pieces) that may be recorded by itself replaces the old one in one step.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
-  - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), or pieces missing / solved
-    puzzles added = theirs, not reopened.
+  - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
+    puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)
+    = theirs, not reopened.
   - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
     is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
     finish or pieces, the old tap is the suggestion again - a person decides.

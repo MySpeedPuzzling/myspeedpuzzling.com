@@ -163,7 +163,7 @@ final class OnlineTimingRoundsTest extends KernelTestCase
 
     private function starts(string $roundId, string $in): void
     {
-        $this->sql('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . ' + CAST(:in AS interval) WHERE id = :id', ['id' => $roundId, 'in' => $in]);
+        $this->sql('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['id' => $roundId, 'at' => TestClock::now()->modify($in)->format('Y-m-d H:i:s')]);
     }
 
     private function clockStartedAt(string $startedAt): void

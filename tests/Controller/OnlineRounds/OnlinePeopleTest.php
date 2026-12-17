@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\RecordLiveVideoHost;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Message\UnblockUser;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
@@ -286,6 +288,30 @@ final class OnlinePeopleTest extends WebTestCase
         $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :pair WHERE participant_id IN (:olivia, :nora) AND round_id = :round', ['pair' => $pair, 'olivia' => self::OLIVIA, 'nora' => self::NORA, 'round' => self::ROUND]);
         $this->forget();
         self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys(self::people($this->asOlivia())));
+    }
+
+    /**
+     * With the switch off, a participant a host lets speak in the hall is heard by everybody - so they are known to everybody
+     */
+    public function testWhoMaySpeakInTheHallIsKnownToEverybody(): void
+    {
+        $this->useRealtimeKit();
+        $this->start();
+        self::turnRoundVideoOn($this->database, seeEachOther: false);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $number = self::string(self::json($this->browser)['identity']);
+        $this->forget();
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
+
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $this->database->insert('live_video_voice', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => self::EVENT,
+            'scope' => LiveVideoScope::hall($round)->value,
+            'custom_participant_id' => $number,
+            'allowed_at' => '2026-12-18 10:00:00',
+        ]);
+        self::assertSame([self::OLIVIA, self::ARTHUR], array_keys(self::people($this->asOlivia())));
     }
 
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void

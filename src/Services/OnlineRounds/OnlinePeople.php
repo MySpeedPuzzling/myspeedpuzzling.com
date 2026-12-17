@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
@@ -23,7 +24,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
- *   own pair or team, the guests on air in the round's studio, and - when the round's "Participants see each other" is on
+ *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
  *   second screen does not count its own camera among the others.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
@@ -60,6 +61,7 @@ final readonly class OnlinePeople
         private GetPublicParticipantNames $getPublicParticipantNames,
         private LiveVideoSettings $liveVideoSettings,
         private ImageThumbnailTwigExtension $imageThumbnail,
+        private LiveVideoVoiceRepository $liveVideoVoiceRepository,
     ) {
     }
 
@@ -112,9 +114,14 @@ final readonly class OnlinePeople
             $met[$guest] = true;
         }
 
+        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day
+        $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
+        $day = LiveVideoScope::day($round);
+
         foreach ($people as $row) {
             if (
                 ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
+                || (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true))
                 || ($seeEachOther && array_intersect($row['rounds'], $ownRounds) !== [])
             ) {
                 $met[$row['id']] = true;

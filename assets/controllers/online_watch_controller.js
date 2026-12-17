@@ -181,7 +181,9 @@ export default class extends Controller {
             return;
         }
 
-        const session = await joinRoom({ ...key, people: this.people });
+        // Everybody in the studio is on air for everybody: a guest whose name is late is shown without it, never left out
+        // (live_session.js) - this page's answer hides nobody from anybody
+        const session = await joinRoom({ ...key, people: this.people, showUnnamed: true });
 
         if (this.closed) {
             session.leave().catch(() => {});

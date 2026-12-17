@@ -52,7 +52,15 @@ export default class extends Controller {
         place.scrollIntoView({ block: place.getBoundingClientRect().height < window.innerHeight / 2 ? 'center' : 'start', behavior: 'instant' });
 
         const field = problem.matches('input, select, textarea') ? problem : place.querySelector('input:not([type="hidden"]), select, textarea');
-        (field?.tomselect?.control_input ?? field)?.focus({ preventScroll: true });
+
+        if (field?.matches('.date-picker')) {
+            // A focused picker opens its calendar over the words that say what is missing
+            place.tabIndex = -1;
+            place.focus({ preventScroll: true });
+        } else {
+            (field?.tomselect?.control_input ?? field)?.focus({ preventScroll: true });
+        }
+
         // The focus alone is no answer changed
         this.before = null;
     }

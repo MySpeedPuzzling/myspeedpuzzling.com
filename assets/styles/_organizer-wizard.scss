@@ -1186,6 +1186,11 @@ html:has(.wz-bar) {
     .form-label {
         font-size: .875rem;
 
+        // Every cell is filled in - the question above the rows says so once
+        &.required::after {
+            display: none;
+        }
+
         @include media-breakpoint-up(md) {
             &:not(.wz-label-always) {
                 position: absolute;

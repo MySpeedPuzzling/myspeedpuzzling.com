@@ -589,6 +589,17 @@
       margin: 0 !important;
     }
 
+    // What an unfinished result counts as in the league: a line of its own under the row, at the result's end
+    .results-desk-league {
+      grid-row: 5;
+      grid-column: 2 / -1;
+      justify-self: end;
+      // the result button reaches .625rem below its words (44 px to tap)
+      margin-top: .75rem;
+      padding: 0;
+      text-align: right;
+    }
+
     &.no-tables [data-record] {
       grid-column: 2 / span 2;
     }

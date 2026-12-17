@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
@@ -87,5 +88,47 @@ final class LeagueUnfinishedTimesTest extends WebTestCase
         $state = json_decode((string) $page->filter('[data-results-desk-state-value]')->attr('data-results-desk-state-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($state);
         self::assertSame([['name' => LeagueFixture::LEAGUE_PAIRS_NAME, 'baseSeconds' => 5400, 'secondsPerPiece' => 10]], $state['leagueUnfinished'] ?? null);
+
+        // What the desk says is what the league's table counts, with the pieces the desk counts against: a pick night
+        // (the chosen 1000-piece puzzle, 900 placed: 100 missing) and a one-puzzle night (the round's 6000 pieces, 5957
+        // placed: 43 missing) - 5400 + 10 s per missing piece
+        $pick = $database->fetchAllAssociative('SELECT id, result_puzzles FROM competition_team WHERE round_id = :round ORDER BY id', ['round' => $round]);
+        $unfinished = null;
+
+        foreach ($pick as $team) {
+            $puzzles = json_decode((string) $team['result_puzzles'], true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($puzzles);
+            self::assertIsArray($puzzles[0] ?? null);
+            $pieces = $database->fetchOne('SELECT p.pieces_count FROM competition_round_puzzle crp JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.id = :id', ['id' => $puzzles[0]['roundPuzzleId']]);
+
+            if ((int) $pieces === 1000) {
+                $database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_pieces_placed = 900, result_puzzles = :puzzles WHERE id = :id', [
+                    'puzzles' => json_encode([['roundPuzzleId' => $puzzles[0]['roundPuzzleId'], 'done' => false, 'piecesPlaced' => 900]], JSON_THROW_ON_ERROR),
+                    'id' => $team['id'],
+                ]);
+                $unfinished = $team['id'];
+                break;
+            }
+        }
+
+        self::assertNotNull($unfinished, 'a team of the pick night chose the 1000-piece puzzle');
+        $onePuzzle = LeagueFixture::round('b', 'competitive', 2);
+        self::assertSame(6000, $database->fetchOne('SELECT SUM(p.pieces_count) FROM competition_round_puzzle crp JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = :round', ['round' => $onePuzzle]));
+        $database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_pieces_placed = 5957 WHERE id = (SELECT id FROM competition_team WHERE round_id = :round ORDER BY id LIMIT 1)', ['round' => $onePuzzle]);
+
+        $counted = [];
+
+        foreach (self::getContainer()->get(LeagueReader::class)->organiserView(LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_WITH_STRIPE)->result->tables as $table) {
+            foreach ($table->rows as $row) {
+                foreach ($row->cells as $cell) {
+                    if (in_array($cell->roundId, [$round, $onePuzzle], true)) {
+                        $counted[$cell->roundId][] = $cell->value;
+                    }
+                }
+            }
+        }
+
+        self::assertContains(5400 + 10 * 100, $counted[$round] ?? []);
+        self::assertContains(5400 + 10 * 43, $counted[$onePuzzle] ?? []);
     }
 }

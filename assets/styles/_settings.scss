@@ -360,6 +360,116 @@ form.ns-row-action {
     }
 }
 
+// --- "Position your photo" (settings/_photo_position.html.twig) --------------------------------------------------------
+.set-photo-said {
+    margin: 0;
+    font-size: .875rem;
+    color: $gray-700;
+
+    > span {
+        display: inline-block;
+        margin-top: .375rem;
+    }
+
+    > [hidden] {
+        display: none;
+    }
+
+    .bi {
+        color: $success;
+    }
+}
+
+.set-position {
+    .settings-ask-title,
+    p {
+        text-align: center;
+    }
+}
+
+.set-position-stage {
+    position: relative;
+    width: 100%;
+    max-width: 19.5rem;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: .875rem;
+    background: $gray-900;
+    cursor: grab;
+    // The fingers are ours here: no scroll, no zoom of the page, no long-press menu of the picture
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &:active {
+        cursor: grabbing;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 3px;
+    }
+}
+
+.set-position-picture {
+    position: absolute;
+    max-width: none;
+    height: auto;
+    pointer-events: none;
+}
+
+// What stays is inside the circle - the corners are kept too, only darker
+.set-position-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 12rem rgba($gray-900, .6), inset 0 0 0 2px $white;
+    pointer-events: none;
+}
+
+.set-position-tools {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    max-width: 19.5rem;
+    margin: .75rem auto 0;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .form-range {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 2.75rem;
+    }
+}
+
+.set-position-tool {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: .625rem;
+    background: transparent;
+    color: $gray-700;
+    font-size: 1.1875rem;
+
+    &:hover,
+    &:active {
+        background: $gray-200;
+    }
+}
+
+.settings-ask p.set-position-error {
+    margin: .75rem 0 0;
+    color: $danger;
+}
+
 // --- Text blocks: For developers, Delete account ------------------------------------------------------------------------
 .settings-text.ns-row {
     display: block;
@@ -455,7 +565,7 @@ form.ns-row-action {
     }
 
     // The file field is the label's: shown focused there
-    div:focus-within > .btn {
+    div:has(> :focus-visible) > .btn {
         outline: 2px solid $primary;
         outline-offset: 2px;
     }

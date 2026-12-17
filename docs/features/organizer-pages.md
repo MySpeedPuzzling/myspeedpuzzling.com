@@ -37,22 +37,23 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_section_head.html.twig` (embed, block `actions`) | title + one line of help above a card |
 | `mng-card`, `mng-card--list` | a card; `--list` when rows run from edge to edge |
 | `mng-card-head`, `-title`, `-sub`, `-foot` | a card that has its own name, and "+ Add …" under its rows |
-| `mng-list` > `mng-row` | a row: `mng-day` (`_day.html.twig`), `mng-row-main` (title, pills, `mng-facts`), `mng-row-work` (state, then `mng-row-actions`; `--quiet` = nothing to do there now) |
+| `mng-list` > `mng-row` | a row: `mng-day` (`_day.html.twig`; `year` says the year of a day in another one), `mng-row-main` (title, pills, `mng-facts`), `mng-row-work` (state, then `mng-row-actions`; `--quiet` = nothing to do there now) |
 | `mng-edit` + `_edit_summary.html.twig` | "Edit" of a row or card head (add `mng-row--editable` / `mng-card-head--editable`) |
 | `_edit_row.html.twig` (embed, block `panel`) | one setting of a card: its name, the choice in words (`value`, `text`), "Edit"; `open` after a refusal, `locked` = no Edit and `text` says why. Page: `league_manage/settings.html.twig` |
 | `mng-add` | "+ Add …" that opens its form where it stands |
 | `mng-adds` | several ways to add, side by side above a list (add one, upload a list); an opened one takes the whole width |
 | `mng-line-fold` in a `mng-list` | a row that is one line and opens whole: title, `mng-line-state` (`--column` = the state at the same place in every line), `mng-line-count`. For lists to look things up in (teams, the season's weeks) |
-| `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`) | a state or a kind, one or two words |
+| `mng-pill` (`--ok`, `--warn`, `--info`, `--danger`, `--draft`, `--today`, `--live` with a dot, `--rejected` with an edge and the header's `icon`) | a state or a kind, one or two words |
 | `_progress.html.twig` | "6 of 11 entered" with its bar |
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
 | `_empty.html.twig` (embed, block `actions`) | nothing here yet: what will be here and the button that starts it |
 | `_option.html.twig` in `mng-options` | a choice of a few as cards with a title and one line (`more` = its own fields) |
 | `mng-ticks` > `mng-tick` | several of a few (divisions) |
 | `mng-more` | "More options", with the choice made now in `mng-more-now` |
-| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words |
+| `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
-| `_save_bar.html.twig` | the bar of a long form; `on_change` = it comes when a panel's own Save is not enough |
+| `_save_bar.html.twig` | the bar of a long form: at its end until something differs, then in view; `on_change` = it comes when a panel's own Save is not enough |
+| `mng-from-md`, `mng-from-lg`, `mng-below-lg` | only on a wide / a small screen |
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
 | `mng-links` | inside a panel: a few people or things, each with what can be done about it at the right |
@@ -115,7 +116,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   each other.
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)
 - **`organizer-confirm`**: `data-mng-confirm` (the question), `-text` (what goes, what stays), `-yes` (the button's word,
-  else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something.
+  else the pressed one's) and `data-mng-confirm-danger` on a form or on the submit button that removes something;
+  `-when` = a selector the form has to match at that moment (asks only for the choice that takes something away).
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
@@ -147,6 +149,10 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   its ⋯ menu (`official_results/_round_tool_links.html.twig`, `layout: 'menu'`). A past round nobody is in asks for nothing.
 - **Details** (`edit_competition`, its old address): the event's form. **More**: registration, referees, names in results,
   page content, photos, the toolkit - each line with what is set now (`event_manage/_link_row.html.twig`).
+- **A round's name** is `<span class="mng-round-name" style="--round-color: …">`: dark words with a small square of its colour
+  (the filled badge is the public page's). A page about one round starts with `event_manage/_round_head.html.twig`
+  (`competition`, `round_id`, `current`: edit|puzzles|null): its day, name, facts, the way to its other pages and its ⋯ menu.
+- `form_landing(form, {cardId: [fields]})` = the card a refused save lands at; `event_manage/_refused.html.twig` says it on top.
 - `mng-form-section`: one topic of a long form, its title beside the card from 992 px (`mng-form-card` = fields one under
   another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.

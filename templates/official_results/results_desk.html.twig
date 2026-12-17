@@ -20,7 +20,10 @@
     {% set overview = round.overview %}
     {% set is_published = overview.resultsPublishedAt is not null %}
     {% set all_in = overview.entriesTotal > 0 and overview.entriesWithResult >= overview.entriesTotal %}
+    {% set missing = max(0, overview.entriesTotal - overview.entriesWithResult) %}
     {% set online_tools = competition.isOnline ? online_round_tools(round.id) : null %}
+    {% set enter = online_tools ? path('online_control_room', {roundId: round.id}|merge(back)) : path('live_results', {roundId: round.id}|merge(back)) %}
+    {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
 
     <div class="results-desk"
          data-controller="results-desk"
@@ -73,7 +76,14 @@
              preview_none: 'results_desk.editor.preview_none'|trans,
              preview_no_table: 'results_desk.editor.preview_no_table'|trans,
              error_time: 'results_desk.editor.error_time'|trans,
-             error_time_empty: 'results_desk.editor.error_time_empty'|trans,
+             error_time_one: 'results_desk.editor.error_time_one'|trans,
+             editor_saved: 'live_results.entry.saved'|trans,
+             correct_result: 'results_desk.table.correct'|trans,
+             corrected: 'results_desk.table.corrected'|trans,
+             corrected_rank: 'results_desk.table.corrected_rank'|trans,
+             take_out_off: 'results_desk.take_out.has_result'|trans,
+             partner_missing: 'participants_sheet_round.size_incomplete_pair'|trans,
+             published_missing: browser_translation('league_manage.night.published_missing'),
              error_time_range: 'official_results.reason.invalid_seconds'|trans,
              error_time_minutes: 'live_results.entry.time_minutes_invalid'|trans,
              error_time_seconds: 'live_results.entry.time_seconds_invalid'|trans,
@@ -126,15 +136,18 @@
              helper_will_unmark: browser_translation('results_desk.helper.will_unmark'),
              helper_applied: 'results_desk.helper.applied'|trans,
              publish_title: 'results_desk.publish.title'|trans,
-             publish_intro: 'results_desk.publish.intro'|trans,
-             publish_team_names: 'results_desk.publish.team_names'|trans,
+             publish_public: ('results_desk.publish.public.' ~ overview.category)|trans,
+             publish_missing: browser_translation('results_desk.publish.missing.' ~ overview.category),
+             publish_missing_later: 'results_desk.publish.missing_later'|trans,
+             publish_at_table: 'results_desk.publish.at_table'|trans,
+             publish_more_names: browser_translation('results_desk.publish.more_names'),
              publish_notification: 'results_desk.publish.notification'|trans,
              publish_no_new_notification: 'results_desk.publish.no_new_notification'|trans,
              publish_not_public: (is_draft|default(false) ? 'drafts.hint.results_desk' : 'results_desk.publish.not_public')|trans,
-             publish_without_result: browser_translation('results_desk.publish.without_result'),
              publish_no_shows: browser_translation('competition_toolkit.standings.publish_no_shows'),
              publish_unsaved: browser_translation('results_desk.publish.unsaved'),
-             publish_confirm: 'results_desk.publish.confirm'|trans,
+             publish_confirm: 'results_desk.publish.button'|trans,
+             publish_confirm_missing: 'results_desk.publish.confirm_missing'|trans,
              unpublish_title: 'results_desk.unpublish.title'|trans,
              unpublish_intro: 'results_desk.unpublish.intro'|trans,
              unpublish_confirm: 'results_desk.unpublish.confirm'|trans,
@@ -228,7 +241,7 @@
         <section class="mng-card results-desk-state" data-results-desk-target="publication" aria-label="{{ 'results_desk.publish.button'|trans }}">
             <div class="results-desk-state-main">
                 <div class="results-desk-state-line">
-                    <span data-published="true" {{ is_published ? '' : 'hidden' }}><span class="mng-pill mng-pill--ok"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'results_desk.publication.published'|trans }}</span> <span class="results-desk-since" data-published-since></span></span>
+                    <span data-published="true" {{ is_published ? '' : 'hidden' }}><span class="mng-pill mng-pill--ok" data-published-missing="false"{{ missing > 0 ? ' hidden' }}><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'results_desk.publication.published'|trans }}</span><span class="mng-pill mng-pill--warn" data-published-missing="true"{{ missing == 0 ? ' hidden' }}>{{ 'league_manage.night.published_missing'|trans({'%count%': max(1, missing)}) }}</span> <span class="results-desk-since" data-published-since></span></span>
                     <span data-published="false" {{ is_published ? 'hidden' }}><span class="mng-pill mng-pill--warn">{{ 'results_desk.publication.not_published'|trans }}</span></span>
                 </div>
                 <span class="mng-progress{{ all_in ? ' mng-progress--done' }}" data-results-desk-target="progress">
@@ -243,14 +256,10 @@
                 {{ include('official_results/_waitlist_note.html.twig', {overview: overview, competition_id: competition.id}) }}
             </div>
             <div class="results-desk-state-actions">
-                <span data-published="false" {{ is_published ? 'hidden' }}>
                     <button type="button" class="btn {{ all_in ? 'btn-primary' : 'btn-outline-primary' }}" data-publish-action="publish" data-published="false" data-action="results-desk#openPublish" data-results-desk-target="publishButton" {{ is_published ? 'hidden' }}>{{ 'results_desk.publish.button'|trans }}</button>
-                    <a href="{{ online_tools ? path('online_control_room', {roundId: round.id}|merge(back)) : path('live_results', {roundId: round.id}|merge(back)) }}" class="btn {{ all_in ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink">{{ (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans }}</a>
-                </span>
-                <span data-published="true" {{ is_published ? '' : 'hidden' }}>
+                    <a href="{{ enter }}" class="btn {{ all_in ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink"{{ is_published and all_in ? ' hidden' }}>{{ enter_label }}</a>
                     <button type="button" class="mng-quiet mng-quiet--danger" data-publish-action="unpublish" data-published="true" data-action="results-desk#openPublish" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.unpublish.button'|trans }}</button>
-                    {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
-                </span>
+                    {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>
         </section>
 
@@ -325,7 +334,7 @@
             <li><button type="button" class="mng-menu-item" data-helper="top" data-action="results-desk#openHelper"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'results_desk.helper.top_button'|trans }}</button></li>
             <li><button type="button" class="mng-menu-item" data-helper="country" data-action="results-desk#openHelper"><i class="bi bi-flag" aria-hidden="true"></i>{{ 'results_desk.helper.country_button'|trans }}</button></li>
             <li><button type="button" class="mng-menu-item" data-helper="clear" data-action="results-desk#openHelper"><i class="bi bi-eraser" aria-hidden="true"></i>{{ 'results_desk.helper.clear_button'|trans }}</button></li>
-            {% if rounds|length > 1 %}<li><button type="button" class="mng-menu-item" data-action="results-desk#openAdvance" data-results-desk-advance><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}</button></li>{% endif %}
+            {% if rounds|length > 1 and rounds|filter(other => not other.overview.isLeagueNight) is not empty %}<li><button type="button" class="mng-menu-item" data-action="results-desk#openAdvance" data-results-desk-advance><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}</button></li>{% endif %}
         {% endset %}
         <div class="mng-card mng-card--list results-desk-list">
             <div class="mng-toolbar">
@@ -346,7 +355,7 @@
                     <div role="group" aria-label="{{ 'results_desk.divisions.filter_label'|trans }}" data-results-desk-target="divisionFilter"></div>
                 {% endif %}
                 <div class="results-desk-list-aside">
-                    <span class="mng-pill mng-pill--ok" role="status" aria-live="polite" data-results-desk-target="syncPill">{{ 'results_desk.pill.all_saved'|trans }}</span>
+                    <span class="mng-pill mng-pill--ok results-desk-sync" role="status" aria-live="polite" data-results-desk-target="syncPill"><i class="bi bi-check-lg" aria-hidden="true"></i><span>{{ 'results_desk.pill.all_saved'|trans }}</span></span>
                     {% if not overview.isLeagueNight %}
                         <details class="mng-menu mng-menu--button" data-controller="organizer-menu">
                             <summary class="btn btn-outline-secondary">{{ 'official_results.qualified'|trans }}<i class="bi bi-chevron-down ms-1" aria-hidden="true"></i></summary>
@@ -363,15 +372,12 @@
                 </div>
             </div>
             {# Columns from 992 px, below it an entry is a row of its own lines (_results-desk.scss). A column nobody has
-               anything in is left out: the controller sets `no-tables`, `no-divisions`, `no-entered` #}
+               anything in is left out: the controller sets `no-tables`, `no-entered` (`no-divisions`: the rank is one number) #}
             <table class="results-desk-table" data-results-desk-target="table">
                 <caption class="visually-hidden">{{ 'results_desk.table.caption'|trans({'%round%': overview.name}) }}</caption>
                 <thead>
                     <tr>
                         <th scope="col" class="is-rank">{{ 'results_desk.table.rank'|trans }}</th>
-                        {% if overview.divisions is not empty %}
-                            <th scope="col" class="is-division" data-results-desk-target="divisionColumn">{{ 'results_desk.divisions.column'|trans }}</th>
-                        {% endif %}
                         <th scope="col" class="is-table" data-results-desk-target="tableColumn" {{ competition.isOnline or overview.tableNumbersOff ? 'hidden' }}>{{ 'results_desk.table.table'|trans }}</th>
                         <th scope="col" class="is-entrant">{{ (overview.category == 'solo' ? 'results_desk.table.entrant' : 'results_desk.table.team')|trans }}</th>
                         <th scope="col" class="is-result">{{ 'results_desk.table.result'|trans }}</th>
@@ -440,6 +446,7 @@
                     <div class="modal-body" data-results-desk-target="publishModalBody"></div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'results_desk.editor.cancel'|trans }}</button>
+                        <a href="{{ enter }}" class="btn btn-primary order-1" data-turbo="false" data-results-desk-target="publishEnter" hidden>{{ enter_label }}</a>
                         <button type="button" class="btn btn-primary" data-results-desk-target="publishConfirm" data-action="results-desk#confirmPublish"></button>
                     </div>
                 </div>

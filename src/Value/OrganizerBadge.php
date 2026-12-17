@@ -15,6 +15,8 @@ enum OrganizerBadge: string
     case Rejected = 'rejected';
     case Live = 'live';
     case Upcoming = 'upcoming';
+    /** Between its days: a night is over, the next one is to come (a league of Tuesdays) - its text says when, `%date%` */
+    case UnderWay = 'under_way';
     case Past = 'past';
     case DateNotSet = 'date_not_set';
 

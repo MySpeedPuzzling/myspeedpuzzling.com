@@ -9,6 +9,7 @@
 {% set competition_id = competition.id %}
 {% set active = 'results' %}
 {% set page_title = 'event_manage.tabs.results'|trans %}
+{% set compact = true %}
 
 {% block event_content %}
     {% set overview_url = path('competition_results_overview', {competitionId: competition.id}) %}
@@ -21,6 +22,7 @@
              entered: 'league_manage.night.entered'|trans,
              tables: 'event_manage.round.tables'|trans,
              qualified: browser_translation('results_desk.counts.qualified'),
+             missing: browser_translation('league_manage.night.published_missing'),
          }|json_encode|e('html_attr') }}">
         {# The event was deleted while the page was open (its JSON 404) - shown by the controller, which stops asking #}
         <div data-results-overview-gone hidden>{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'official_results.reason.competition_not_found'|trans}, with_context: false) }}</div>
@@ -35,7 +37,8 @@
                 {% block actions %}
                     {% embed 'organizer/_menu.html.twig' with {label: 'results_desk.overview.menu'|trans} %}
                         {% block items %}
-                            {% if rounds|length > 1 %}<li><button type="button" class="mng-menu-item" data-action="results-overview#openAdvance" data-results-tool="advance"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}</button></li>{% endif %}
+                            {# Not on the nights of a league: nobody goes on from one to another #}
+                            {% if rounds|length > 1 and rounds|filter(item => not item.results.isLeagueNight) is not empty %}<li><button type="button" class="mng-menu-item" data-action="results-overview#openAdvance" data-results-tool="advance"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'results_desk.advance.button'|trans }}</button></li>{% endif %}
                             {% if not competition.isOnline %}<li><a href="{{ path('competition_name_tags', {competitionId: competition.id}) }}" class="mng-menu-item" target="_blank" rel="noopener" data-results-tool="name-tags"><i class="bi bi-person-badge" aria-hidden="true"></i>{{ 'name_tags.button'|trans }}</a></li>{% endif %}
                             <li><a href="{{ path('competition_referees', {competitionId: competition.id}|merge(back)) }}" class="mng-menu-item" data-results-tool="referees"><i class="bi bi-person-check" aria-hidden="true"></i>{{ 'results_desk.overview.referees'|trans }}</a></li>
                             {% if competition.publishedStandings is not empty and is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}<li><a href="{{ path('competition_standings_manage', {competitionId: competition.id}) }}" class="mng-menu-item" data-results-tool="standings"><i class="bi bi-bar-chart-steps" aria-hidden="true"></i>{{ 'competition_standing.card.manage'|trans }}</a></li>{% endif %}
@@ -62,8 +65,10 @@
                         <div class="mng-card-head"><h3 class="mng-card-title" id="results-{{ group.key }}">{{ title }}</h3></div>
                 {% endif %}
                     <ul class="mng-list">
-                        {% for item in group.key == 'done' ? group['items']|reverse : group['items'] %}
-                            {{ include('official_results/_overview_row.html.twig', {item: item, competition: competition, is_main: now.main and now.main.round.id == item.round.id, back: back, show_zone: zones|length > 1}, with_context: false) }}
+                        {% for item in group.key == 'done' ? group['items']|sort((a, b) => b.day <=> a.day) : group['items'] %}
+                            {# An empty final: earlier rounds of its kind that are played before it, once somebody there is marked to go on #}
+                            {% set feeders = item.entries > 0 or item.results.isLeagueNight ? [] : rounds|filter(other => other.round.id != item.round.id and other.round.category == item.round.category and other.round.startsAt <= item.round.startsAt and other.entries > 0) %}
+                            {{ include('official_results/_overview_row.html.twig', {item: item, competition: competition, is_main: now.main and now.main.round.id == item.round.id, feeders: feeders|map(other => other.round.id), feeders_qualified: feeders|filter(other => other.results.entriesQualified > 0) is not empty, back: back, show_zone: zones|length > 1}, with_context: false) }}
                         {% endfor %}
                     </ul>
                 </{{ folds ? 'details' : 'section' }}>

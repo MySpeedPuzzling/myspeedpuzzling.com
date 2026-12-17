@@ -4,7 +4,6 @@
     Variables: item (OrganizedEvent), today, return_title, deletions
 #}
 {%- set badge = item.badge(today) -%}
-{%- set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} -%}
 {%- set country = item.countryCode ? item.countryCode.localizedName(app.request.locale) : null -%}
 {%- set city = item.location is not empty and (country is null or (country|lower) not in (item.location|lower)) ? item.location : null -%}
 {%- set day = item.isSeries ? (item.nextEditionDate ?? item.lastEditionDate) : item.startDate -%}
@@ -19,14 +18,14 @@
     <div class="mng-row-main">
         <div class="mng-row-title">
             <a href="{{ home }}" class="mng-row-link" data-organized-name>{{ name }}</a>
-            <span class="mng-pill{{ tones[badge.value] is defined ? ' mng-pill--' ~ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans }}</span>
+            {{ include('events/_state_pill.html.twig', {item: item, today: today}, with_context = false) }}
         </div>
         <ul class="mng-facts mng-facts--small" data-organized-facts>
             <li{% if not item.isSeries %} class="mng-from-md"{% endif %}>{{ ('events_organizer.type.' ~ item.kind)|trans }}</li>
             {% if item.isSeries %}
                 <li{% if item.nextEditionDate %} class="mng-from-md"{% endif %}>{% if item.nextEditionDate %}{{ 'events_organizer.organize.next'|trans({'%date%': item.nextEditionDate|events_date('yMMMEd')}) }}{% elseif item.lastEditionDate %}{{ 'events_organizer.organize.last'|trans({'%date%': item.lastEditionDate|events_date('yMMMd')}) }}{% else %}{{ 'events_organizer.organize.no_dates'|trans }}{% endif %}</li>
                 <li>{{ 'events_organizer.organize.editions'|trans({'%count%': item.editionCount}) }}</li>
-            {% elseif item.startDate %}
+            {% elseif item.startDate and not (badge.value == 'under_way' and item.endDate is null) %}
                 {# One day: the leaf beside it says it on a phone #}
                 <li{% if item.endDate is null or item.endDate|date('Y-m-d', false) == item.startDate|date('Y-m-d', false) %} class="mng-from-md"{% endif %}>{{ events_date_range(item.startDate, item.endDate, 'yMMMd') }}</li>
             {% endif %}

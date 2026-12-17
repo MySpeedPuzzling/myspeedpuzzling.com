@@ -2238,8 +2238,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Referees (`docs/features/competitions-management/live-results.md` "Referees")
 
-- [ ] "My events" does not list the events a player referees (its cards are organiser cards with edit/delete) - a
-      referee opens the link they were given. A "Referee at" list with a Live entry button when referees ask for it.
 - [ ] A newly added referee is not told (no notification/e-mail) - the organiser hands them the link.
 - [ ] Referees on the results desk (read-only ranking) if events want referees to check what others entered.
 - [ ] A referee's live updates withhold every private player (the update has no viewer); a referee on a private

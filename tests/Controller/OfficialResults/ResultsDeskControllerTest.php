@@ -107,7 +107,14 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertIsArray($topics);
         self::assertNotContains('/round-results/' . OfficialResultsFixture::ROUND_GROUP_A, $topics);
 
-        // Published: the unpublish button shows, the public page is linked
+        // Published while somebody has no result: it says so, and entering the rest stays the one solid button
+        self::assertSame('Published, 1 time missing', $crawler->filter('[data-published-missing="true"]')->text());
+        self::assertNull($crawler->filter('[data-published-missing="true"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-published-missing="false"]')->attr('hidden'));
+        self::assertNull($crawler->filter('[data-results-desk-target="enterLink"]')->attr('hidden'));
+        self::assertStringContainsString('btn-primary', (string) $crawler->filter('[data-results-desk-target="enterLink"]')->attr('class'));
+
+        // The unpublish button shows, the public page is linked
         self::assertNull($crawler->filter('[data-publish-action="unpublish"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-publish-action="publish"]')->attr('hidden'));
         self::assertSame('/en/events/results-cup/results/group-a', $crawler->filter('[data-public-link]')->attr('href'));

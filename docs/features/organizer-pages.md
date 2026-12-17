@@ -206,7 +206,9 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
-  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`).
+  is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`). An event that has begun says "Next: Tue, 22 Dec"
+  between its days (`OrganizerBadge::UnderWay`), not "Upcoming". Above it all "You referee"
+  (`competitions-management/live-results.md`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
 
 ## The event day
@@ -221,5 +223,3 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 
 - The online timing pages and the wizard still show 12:00 for a round of which only the day is
   known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
-- The toolkit says "Judges" where the event's pages say "Referees".
-- The pages a referee reaches from the referee link, and what a referee finds in "You organize".

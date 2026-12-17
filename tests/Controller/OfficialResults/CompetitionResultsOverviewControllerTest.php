@@ -60,7 +60,8 @@ final class CompetitionResultsOverviewControllerTest extends WebTestCase
         self::assertLessThanOrEqual(1, $crawler->filter('[data-overview-round] .btn-primary:not([hidden])')->count());
 
         $groupA = $crawler->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"]');
-        self::assertSame('published', $groupA->attr('data-overview-phase'));
+        // Public, and one of them has no result yet
+        self::assertSame('incomplete', $groupA->attr('data-overview-phase'));
         self::assertStringContainsString('6 people', $groupA->filter('.mng-facts')->text());
         self::assertSame('5 of 6 entered', $groupA->filter('[data-overview-field="results"]')->text());
         self::assertSame('2 qualified', $groupA->filter('[data-overview-field="qualified"]')->text());
@@ -128,6 +129,38 @@ final class CompetitionResultsOverviewControllerTest extends WebTestCase
         self::assertNull($groupA->filter('[data-overview-main="desk"]')->attr('hidden'));
         self::assertNotNull($groupA->filter('[data-overview-main="live"]')->attr('hidden'));
         self::assertDoesNotMatchRegularExpression('/\d\d:\d\d/', $groupA->filter('.mng-facts')->text());
+    }
+
+    public function testARoundPublishedWithATimeMissingStillAsksForIt(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', self::PAGE);
+        $groupA = $page->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"]');
+
+        self::assertSame('incomplete', $groupA->attr('data-overview-phase'));
+        self::assertNull($groupA->filter('[data-overview-field="missing"]')->attr('hidden'));
+        self::assertSame('Published, 1 time missing', $groupA->filter('[data-overview-field="missing"]')->text());
+        self::assertNull($groupA->filter('[data-overview-main="live"]')->attr('hidden'));
+        self::assertCount(1, $page->filter('[data-results-group="unfinished"] [data-overview-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"]'));
+    }
+
+    public function testAnEmptyFinalIsFilledFromTheRoundsSomebodyIsMarkedIn(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => OfficialResultsFixture::ROUND_FINAL]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', self::PAGE);
+        $final = $page->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_FINAL . '"]');
+
+        self::assertStringContainsString('Nobody in it yet', $final->filter('.mng-facts')->text());
+        self::assertNull($final->filter('[data-overview-main="advance"]')->attr('hidden'));
+        self::assertNotNull($final->filter('[data-overview-main="live"]')->attr('hidden'));
+        self::assertStringContainsString(OfficialResultsFixture::ROUND_GROUP_A, (string) $final->attr('data-overview-feeders'));
+        // Pairs never come from rounds for one
+        self::assertStringNotContainsString(OfficialResultsFixture::ROUND_GROUP_A, (string) $page->filter('[data-overview-round="' . OfficialResultsFixture::ROUND_PAIRS_FINAL . '"]')->attr('data-overview-feeders'));
+        self::assertCount(1, $page->filter('[data-results-tool="advance"]'));
     }
 
     public function testAnOnlineEventHasNoSeating(): void

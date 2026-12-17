@@ -60,7 +60,7 @@ readonly final class EventRounds
                 otherYear: substr($day, 0, 4) !== substr($today, 0, 4),
                 state: $day < $today && $results->entriesTotal === 0 && $results->resultsPublishedAt === null
                     ? null
-                    : LeagueNightState::of($results->resultsPublishedAt !== null, $round->startsAt <= $now, $results->entriesTotal, $results->entriesWithResult),
+                    : LeagueNightState::of($results->resultsPublishedAt !== null, $round->startsAt <= $now, $results->entriesTotal, $results->entriesWithResult, $day, $today),
                 entries: $results->entriesTotal,
                 withResult: $results->entriesWithResult,
                 official: $resultsRound,

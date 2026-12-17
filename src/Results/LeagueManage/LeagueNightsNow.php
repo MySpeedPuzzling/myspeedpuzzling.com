@@ -9,8 +9,8 @@ use SpeedPuzzling\Web\Value\League\LeagueNightState;
 
 /**
  * What a league's nights ask of their organiser now: the next one, the ones that wait - and the ONE that gets the solid
- * button of the page (docs/features/organizer-pages.md "Buttons"): today's, else the oldest that waits. An event's rounds
- * ask the same (EventRounds).
+ * button of the page (docs/features/organizer-pages.md "Buttons"): today's, else the oldest that waits - one published with
+ * a time missing after those that nobody sees yet. An event's rounds ask the same (EventRounds).
  *
  * @template T of RoundToWorkOn
  */
@@ -40,16 +40,27 @@ readonly final class LeagueNightsNow
      */
     public static function of(iterable $nights): self
     {
-        $today = $todayToPublish = $oldest = $next = null;
+        $today = $todayToPublish = $todayIncomplete = $oldest = $oldestIncomplete = $next = null;
         $waitingForTimes = [];
         $waitingToPublish = [];
 
         foreach ($nights as $night) {
-            if ($next === null && $night->state !== LeagueNightState::Published && ($night->today || $night->toCome)) {
+            if ($next === null && !in_array($night->state, [LeagueNightState::Published, LeagueNightState::Incomplete], true) && ($night->today || $night->toCome)) {
                 $next = $night;
             }
 
             if ($night->state === null || $night->state === LeagueNightState::Published) {
+                continue;
+            }
+
+            if ($night->state === LeagueNightState::Incomplete) {
+                if ($night->today) {
+                    $todayIncomplete ??= $night;
+                } else {
+                    $waitingForTimes[] = $night;
+                    $oldestIncomplete ??= $night;
+                }
+
                 continue;
             }
 
@@ -67,6 +78,6 @@ readonly final class LeagueNightsNow
             }
         }
 
-        return new self($today ?? $todayToPublish ?? $oldest, $next, $waitingForTimes, $waitingToPublish);
+        return new self($today ?? $todayToPublish ?? $todayIncomplete ?? $oldest ?? $oldestIncomplete, $next, $waitingForTimes, $waitingToPublish);
     }
 }

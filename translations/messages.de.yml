@@ -5854,7 +5854,7 @@ page_sections:
   delete_text: "Das lässt sich nicht rückgängig machen. Willst du ihn später noch brauchen, blende ihn aus."
 live_results:
   finished_missing_help: "Nur Teile, die nach Ihren Regeln eine Strafe kosten."
-  title: "Live-Eingabe"
+  title: "Zeiten eintragen"
   round: "Runde"
   back: "Zurück"
   close: "Schließen"
@@ -5863,7 +5863,7 @@ live_results:
   table: "Tisch %number%"
   no_table: "Kein Tisch"
   entrant_not_in_round: "%name% ist nicht in %round%."
-  leave_unsent: "Einige Ergebnisse sind noch nicht gesendet. Trotzdem verlassen? Sie bleiben auf diesem Gerät und werden gesendet, wenn Sie die Live-Eingabe wieder öffnen."
+  leave_unsent: "Einige Ergebnisse sind noch nicht gesendet. Trotzdem verlassen? Sie bleiben auf diesem Gerät und werden gesendet, wenn du diese Seite wieder öffnest."
   stopwatch:
     running: "Läuft"
     stopped: "Gestoppt"
@@ -6148,7 +6148,7 @@ name_tags:
   count: "{0}Keine Namensschilder|{1}1 Namensschild|]1,Inf[%count% Namensschilder"
   table: "Tisch"
   empty: "Noch niemand zum Drucken – fügen Sie zuerst Teilnehmer hinzu."
-  hint: "Drucken Sie auf A4 mit 100 % (ohne „An Seite anpassen“) und schneiden Sie entlang der gestrichelten Linien. Der QR-Code öffnet die Person in der Live-Eingabe auf dem Handy eines Veranstalters; wer ihn sonst scannt, landet auf der Veranstaltungsseite."
+  hint: "Drucke auf A4 mit 100 % (ohne „An Seite anpassen“) und schneide entlang der gestrichelten Linien. Auf dem Handy eines Veranstalters öffnet der QR-Code die Person, bereit für ihre Zeit; wer ihn sonst scannt, landet auf der Veranstaltungsseite."
   toolkit:
     kind: "Drucken"
     kinds:
@@ -6166,7 +6166,7 @@ name_tags:
     tables_to: "Bis Tisch"
     tables_used: "Belegte Tische: %numbers%"
     tables_none: "Es sind noch keine Tischnummern vergeben – geben Sie ein, welche Tische gedruckt werden sollen."
-    hint_people: "Ein Schild pro Person für die ganze Veranstaltung. Der QR-Code öffnet die Person in der Live-Eingabe auf dem Handy eines Veranstalters oder Schiedsrichters."
+    hint_people: "Ein Schild pro Person für die ganze Veranstaltung. Auf dem Handy eines Veranstalters oder Schiedsrichters öffnet der QR-Code die Person, bereit für ihre Zeit."
     hint_lineups: "Ein Schild pro Paar oder Team für die ganze Veranstaltung. Der QR-Code steht für genau diese Personen: Er folgt ihnen durch jede Runde, die sie zusammen spielen."
     hint_tables: "Eine Karte pro Tisch für die ganze Veranstaltung. Der QR-Code zeigt, wer in der aktuellen Runde an dem Tisch sitzt – eine Karte bleibt auf ihrem Tisch."
     hint_entries: "Ein Schild pro Eintrag der gewählten Runde, mit seinem Tisch. Der QR-Code steht nur für diesen Eintrag in dieser Runde."
@@ -6221,7 +6221,7 @@ results_desk:
   noscript: "Das Ergebnisbüro benötigt JavaScript."
   leave_unsaved: "Einige Änderungen auf dieser Seite sind noch nicht gespeichert. Trotzdem verlassen?"
   tools:
-    live_entry: "Live-Eingabe"
+    live_entry: "Zeiten eintragen"
     results: "Ergebnisbüro"
     seating: "Sitzordnung"
     seating_not_used: "nicht genutzt"
@@ -6237,6 +6237,7 @@ results_desk:
       unfinished: "Noch offen"
       to_come: "Kommt noch"
       done: "Erledigt"
+    nobody: "Noch niemand dabei"
   export:
     xlsx: "Excel (XLSX)"
     csv: "CSV"
@@ -6258,7 +6259,6 @@ results_desk:
       table_number: "Tischnummer"
     sheet: "Ergebnisse"
   divisions:
-    column: "Wertungsklasse"
     all: "Alle"
     none: "Keine Wertungsklasse"
     filter_label: "Wertungsklasse anzeigen"
@@ -6271,16 +6271,24 @@ results_desk:
     since: "seit %time%"
   publish:
     button: "Ergebnisse veröffentlichen"
-    title: "Die offiziellen Ergebnisse veröffentlichen?"
-    intro: "Die Rangliste dieser Runde erscheint für alle auf ihrer öffentlichen Ergebnisseite."
-    team_names: "Namen von Paaren und Teams sowie die Namen ihrer Mitglieder werden öffentlich."
-    notification: "Spieler, die mit einem Eintrag mit fertigem Ergebnis verknüpft sind, erhalten eine Benachrichtigung – jeder nur einmal, auch bei einem nach der Veröffentlichung hinzugefügten Ergebnis."
-    no_new_notification: "Bereits benachrichtigte Spieler werden nicht erneut benachrichtigt – nur Spieler mit fertigem Ergebnis, die noch nicht benachrichtigt wurden, erhalten eine Benachrichtigung."
-    without_result: "1 Eintrag hat noch kein Ergebnis – er wird erst aufgelistet, wenn er eines hat.|%count% Einträge haben noch kein Ergebnis – sie werden erst aufgelistet, wenn sie eines haben."
+    title: "%round% veröffentlichen?"
+    notification: "Spieler mit fertigem Ergebnis bekommen eine Nachricht."
+    no_new_notification: "Wer schon eine Nachricht bekommen hat, bekommt keine weitere."
     unsaved: "1 Änderung auf dieser Seite ist noch nicht gespeichert – beim Veröffentlichen werden nur die gespeicherten Ergebnisse angezeigt.|%count% Änderungen auf dieser Seite sind noch nicht gespeichert – beim Veröffentlichen werden nur die gespeicherten Ergebnisse angezeigt."
-    confirm: "Veröffentlichen"
     done: "Die Ergebnisse sind veröffentlicht."
     not_public: "Diese Veranstaltung ist noch nicht öffentlich – die Ergebnisseite bleibt verborgen, und die Spieler werden benachrichtigt, sobald die Veranstaltung genehmigt ist."
+    public:
+      solo: "Die Ergebnisse werden öffentlich."
+      duo: "Die Ergebnisse mit den Namen der Paare und ihrer Mitglieder werden öffentlich."
+      team: "Die Ergebnisse mit den Namen der Teams und ihrer Mitglieder werden öffentlich."
+    missing:
+      solo: "1 von %total% Personen hat noch keine Zeit: %names%.|%count% von %total% Personen haben noch keine Zeit: %names%."
+      duo: "1 von %total% Paaren hat noch keine Zeit: %names%.|%count% von %total% Paaren haben noch keine Zeit: %names%."
+      team: "1 von %total% Teams hat noch keine Zeit: %names%.|%count% von %total% Teams haben noch keine Zeit: %names%."
+    missing_later: "Sie erscheinen in der Liste, sobald du die Zeit einträgst."
+    at_table: "%name% (Tisch %table%)"
+    more_names: "und 1 weitere|und %count% weitere"
+    confirm_missing: "%done% von %total% veröffentlichen"
   unpublish:
     button: "Zurückziehen"
     title: "Die Ergebnisse von der öffentlichen Seite nehmen?"
@@ -6353,6 +6361,9 @@ results_desk:
     swap: "Tauschen"
     give: "Tischnummer vergeben"
     more: "Mehr"
+    correct: "Ergebnis korrigieren"
+    corrected: "Gespeichert: %name%, %result%"
+    corrected_rank: "Gespeichert: %name%, %result%, jetzt Rang %rank%"
   editor:
     kind: "Art des Ergebnisses"
     value: "Zeit oder gelegte Teile"
@@ -6368,11 +6379,11 @@ results_desk:
     preview_none: "Löscht das Ergebnis"
     preview_no_table: "Leer = keine Tischnummer"
     error_time: "Geben Sie die Ziffern ein: 13025 = 1:30:25, 5812 = 58:12."
-    error_time_empty: "Geben Sie die Zeit ein."
     error_pieces: "Gelegte Teile: eine ganze Zahl, mindestens 1."
     error_pieces_max: "Gelegte Teile: 1 bis %max% – ein fertiges Puzzle bekommt eine Zeit."
     save: "Speichern"
     cancel: "Abbrechen"
+    error_time_one: "Gib die Zeit ein, z. B. 4110 = 41:10."
   status:
     saving: "Speichern…"
     waiting: "Noch nicht gespeichert – wartet auf die Verbindung"
@@ -6463,6 +6474,7 @@ results_desk:
     button: "Aus dieser Runde nehmen"
     confirm: "%name% aus dieser Runde nehmen? Die Person bleibt in der Veranstaltung und ihren anderen Runden – nur ein Eintrag ohne Ergebnis oder Qualifiziert-Markierung kann herausgenommen werden."
     done: "%name% wurde aus der Runde genommen."
+    has_result: "Lösche zuerst das Ergebnis"
 seating:
   title: "Sitzordnung"
   button: "Sitzordnung"
@@ -6472,7 +6484,7 @@ seating:
     text: "Tischnummern gibt es für Präsenzveranstaltungen, bei denen alle an einem nummerierten Tisch im Veranstaltungsort sitzen. Diese Veranstaltung ist online."
   off:
     title: "Diese Runde verwendet keine Tischnummern"
-    text: "Sitzordnung und ihre Erinnerungen sind für diese Runde ausgeblendet, und die Live-Eingabe findet Teilnehmer nur nach Namen."
+    text: "Sitzordnung und ihre Erinnerungen sind für diese Runde ausgeblendet, und Zeiten werden nur nach Namen eingetragen."
     turn_on: "Tischnummern verwenden"
     turn_off: "Diese Runde verwendet keine Tischnummern"
     turn_off_help: "Für Turniere ohne nummerierte Tische – Sie können sie jederzeit wieder einschalten."
@@ -9366,7 +9378,7 @@ participants_sheet_round:
   copy_people_offer_many_pair: "Diese Person auch in den anderen Runden zu ihrem Paar hinzufügen?|Diese %count% Personen auch in den anderen Runden zu ihren Paaren hinzufügen?"
   copy_people_offer_many_team: "Diese Person auch in den anderen Runden zu ihrem Team hinzufügen?|Diese %count% Personen auch in den anderen Runden zu ihren Teams hinzufügen?"
   copy_people_offer_add: "Hinzufügen"
-  link_live_entry: "Live-Eingabe"
+  link_live_entry: "Zeiten eintragen"
   link_results_desk: "Ergebnisbüro"
   link_seating: "Sitzordnung"
   new_tab: "(öffnet in einem neuen Tab)"
@@ -10012,6 +10024,7 @@ participants_sheet_people:
     "upcoming": "Kommend"
     "past": "Vergangen"
     "date_not_set": "Datum noch offen"
+    under_way: "Nächste: %date%"
   "menu":
     "open": "%name% verwalten"
     "waiting_suffix": "Genehmigung ausstehend"
@@ -10404,6 +10417,7 @@ organizer_tools:
         rest: "Ohne Organisation"
         past: "{0,1}1 vergangene Veranstaltung|]1,Inf[%count% vergangene Veranstaltungen"
         nothing_under: "Hier ist noch nichts."
+        referee: "Du bist Schiedsrichter"
     menu:
         publish: "Veröffentlichen"
         publish_series: "Serie veröffentlichen"
@@ -15790,7 +15804,7 @@ competition_toolkit:
             table_names: "Tische %first% … %last%"
         judges:
             title: "Schiedsrichter"
-            help: "Schiedsrichter geben Ergebnisse auf ihren Handys in der Live-Eingabe ein. Fügen Sie sie auf der Schiedsrichterseite hinzu."
+            help: "Schiedsrichter tragen die Zeiten auf ihren Handys ein. Füge sie auf der Schiedsrichterseite hinzu."
     reveal_stopwatch:
         checkbox: "{0}Puzzles beim Start der Stoppuhr enthüllen|{1}Das Puzzle beim Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles beim Start der Stoppuhr enthüllen"
         help: "[0,1]Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und kann nie wieder verborgen werden.|]1,Inf[Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden."
@@ -16020,7 +16034,7 @@ competitor_page:
             round_entry: "Ein Code pro Teilnehmer und Runde"
             round_entry_help: "Ein neuer Code für jede Runde, für einen Teilnehmer, ein Paar oder Team an seinem Tisch."
         pages: "Öffentliche Teilnehmerseiten"
-        pages_help: "Das Scannen eines Codes öffnet die Teilnehmerseite mit seinen Runden und Ergebnissen. Veranstalter und Schiedsrichter bekommen weiterhin die Live-Eingabe."
+        pages_help: "Das Scannen eines Codes öffnet die Teilnehmerseite mit seinen Runden und Ergebnissen. Bei Veranstaltern und Schiedsrichtern öffnet es weiterhin die Person zum Eintragen der Zeit."
         live_results: "Bestätigte Ergebnisse vor dem Veröffentlichen zeigen"
         live_results_help: "Teilnehmerseiten zeigen ein Ergebnis, sobald ein Schiedsrichter es bestätigt, als noch nicht offiziell gekennzeichnet. Ränge warten, bis Sie die Runde veröffentlichen."
         time_proposals: "Teilnehmer ihre Zeit vorschlagen lassen"
@@ -18963,7 +18977,8 @@ league_manage:
             published: "Veröffentlicht"
             to_enter: "Noch nichts eingetragen"
             entered: "Unveröffentlicht"
-        publish_in_desk: "Im Ergebnisbüro veröffentlichen"
+        publish_in_desk: "Prüfen und veröffentlichen"
+        published_missing: "Veröffentlicht, 1 Zeit fehlt|Veröffentlicht, %count% Zeiten fehlen"
     now:
         next: "Als Nächstes: %night%"
         today: "Heute: %night%"

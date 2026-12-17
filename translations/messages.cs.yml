@@ -5920,7 +5920,7 @@ page_sections:
   delete_text: "Nejde to vrátit. Pokud ji chceš schovat na později, jen ji skryj."
 live_results:
   finished_missing_help: "Jen dílky, které podle vašich pravidel stojí penalizaci."
-  title: "Živé zadávání výsledků"
+  title: "Zadat časy"
   round: "Kolo"
   back: "Zpět"
   close: "Zavřít"
@@ -5929,7 +5929,7 @@ live_results:
   table: "Stůl %number%"
   no_table: "Bez stolu"
   entrant_not_in_round: "%name% není v kole %round%."
-  leave_unsent: "Některé výsledky ještě nebyly odeslány. Přesto odejít? Zůstanou v tomto zařízení a odešlou se, až znovu otevřete živé zadávání."
+  leave_unsent: "Některé výsledky ještě nebyly odeslány. Přesto odejít? Zůstanou v tomto zařízení a odešlou se, až tuto stránku znovu otevřeš."
   stopwatch:
     running: "Běží"
     stopped: "Zastaveno"
@@ -6214,7 +6214,7 @@ name_tags:
   count: "{0}Žádné jmenovky|{1}1 jmenovka|[2,4]%count% jmenovky|[5,Inf[%count% jmenovek"
   table: "Stůl"
   empty: "Zatím není koho tisknout - nejdřív přidejte účastníky."
-  hint: "Tiskněte na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhejte podle přerušovaných čar. QR kód otevře daného člověka v živém zadávání výsledků na telefonu organizátora; kdokoli jiný, kdo ho naskenuje, skončí na stránce události."
+  hint: "Tiskni na A4 ve 100 % (bez „přizpůsobit stránce“) a stříhej podle přerušovaných čar. Na telefonu organizátora otevře QR kód daného člověka a rovnou zadáš jeho čas; kdokoli jiný, kdo ho naskenuje, skončí na stránce události."
   toolkit:
     kind: "Tisk"
     kinds:
@@ -6232,7 +6232,7 @@ name_tags:
     tables_to: "Do stolu"
     tables_used: "Použité stoly: %numbers%"
     tables_none: "Zatím nejsou přidělena žádná čísla stolů - zadejte, které stoly tisknout."
-    hint_people: "Jedna jmenovka na člověka pro celou soutěž. QR kód otevře daného člověka v živém zadávání výsledků na telefonu organizátora nebo rozhodčího."
+    hint_people: "Jedna jmenovka na člověka pro celou soutěž. Na telefonu organizátora nebo rozhodčího otevře QR kód daného člověka a rovnou se zadá jeho čas."
     hint_lineups: "Jedna jmenovka na dvojici nebo tým pro celou soutěž. QR kód patří právě těmto lidem: provází je všemi koly, která hrají spolu."
     hint_tables: "Jedna kartička na stůl pro celou soutěž. QR kód ukazuje toho, kdo u stolu sedí v aktuálním kole - kartička zůstává na svém stole."
     hint_entries: "Jedna jmenovka na soutěžícího zvoleného kola, s jeho stolem. QR kód patří tomuto soutěžícímu jen v tomto kole."
@@ -6287,7 +6287,7 @@ results_desk:
   noscript: "Výsledkový pult vyžaduje JavaScript."
   leave_unsaved: "Některé změny na této stránce ještě nejsou uloženy. Přesto odejít?"
   tools:
-    live_entry: "Živé zadávání"
+    live_entry: "Zadat časy"
     results: "Výsledkový pult"
     seating: "Rozsazení"
     seating_not_used: "nepoužito"
@@ -6303,6 +6303,7 @@ results_desk:
       unfinished: "Zbývá dokončit"
       to_come: "Teprve budou"
       done: "Hotovo"
+    nobody: "Zatím v něm nikdo není"
   export:
     xlsx: "Excel (XLSX)"
     csv: "CSV"
@@ -6324,7 +6325,6 @@ results_desk:
       table_number: "Číslo stolu"
     sheet: "Výsledky"
   divisions:
-    column: "Divize"
     all: "Všechny"
     none: "Bez divize"
     filter_label: "Zobrazit divizi"
@@ -6337,16 +6337,24 @@ results_desk:
     since: "od %time%"
   publish:
     button: "Zveřejnit výsledky"
-    title: "Zveřejnit oficiální výsledky?"
-    intro: "Seřazené výsledky tohoto kola se zobrazí na jeho veřejné stránce s výsledky pro všechny."
-    team_names: "Názvy dvojic a týmů a jména jejich členů se stanou veřejnými."
-    notification: "Hráči propojení se soutěžícím s dokončeným výsledkem dostanou upozornění - každý jen jednou, i u výsledku přidaného po zveřejnění."
-    no_new_notification: "Hráči, kterým už upozornění přišlo, ho nedostanou znovu - upozornění dostanou jen hráči s dokončeným výsledkem, kterým zatím nepřišlo."
-    without_result: "1 soutěžící zatím nemá výsledek - nebude uveden, dokud ho mít nebude.|%count% soutěžící zatím nemají výsledek - nebudou uvedeni, dokud ho mít nebudou.|%count% soutěžících zatím nemá výsledek - nebudou uvedeni, dokud ho mít nebudou."
+    title: "Zveřejnit %round%?"
+    notification: "Hráči s dokončeným výsledkem dostanou jednu zprávu."
+    no_new_notification: "Hráči, kteří už zprávu dostali, další nedostanou."
     unsaved: "1 změna na této stránce ještě není uložena - zveřejnění zobrazí jen uložené výsledky.|%count% změny na této stránce ještě nejsou uloženy - zveřejnění zobrazí jen uložené výsledky.|%count% změn na této stránce ještě není uloženo - zveřejnění zobrazí jen uložené výsledky."
-    confirm: "Zveřejnit"
     done: "Výsledky jsou zveřejněny."
     not_public: "Tato událost zatím není veřejná - stránka s výsledky zůstane skrytá a hráči se to dozvědí, jakmile bude událost schválena."
+    public:
+      solo: "Výsledky uvidí všichni."
+      duo: "Výsledky i se jmény dvojic a jejich členů uvidí všichni."
+      team: "Výsledky i se jmény týmů a jejich členů uvidí všichni."
+    missing:
+      solo: "1 z %total% lidí ještě nemá čas: %names%.|%count% z %total% lidí ještě nemají čas: %names%.|%count% z %total% lidí ještě nemá čas: %names%."
+      duo: "1 z %total% dvojic ještě nemá čas: %names%.|%count% z %total% dvojic ještě nemají čas: %names%.|%count% z %total% dvojic ještě nemá čas: %names%."
+      team: "1 z %total% týmů ještě nemá čas: %names%.|%count% z %total% týmů ještě nemají čas: %names%.|%count% z %total% týmů ještě nemá čas: %names%."
+    missing_later: "Na seznamu se objeví, jakmile zadáš čas."
+    at_table: "%name% (stůl %table%)"
+    more_names: "a 1 další|a %count% další|a %count% dalších"
+    confirm_missing: "Zveřejnit %done% z %total%"
   unpublish:
     button: "Zrušit zveřejnění"
     title: "Stáhnout výsledky z veřejné stránky?"
@@ -6419,6 +6427,9 @@ results_desk:
     swap: "Prohodit je"
     give: "Přidělit číslo stolu"
     more: "Další"
+    correct: "Opravit výsledek"
+    corrected: "Uloženo: %name%, %result%"
+    corrected_rank: "Uloženo: %name%, %result%, teď pořadí %rank%"
   editor:
     kind: "Druh výsledku"
     value: "Čas nebo položené dílky"
@@ -6434,11 +6445,11 @@ results_desk:
     preview_none: "Smaže výsledek"
     preview_no_table: "Prázdné = bez čísla stolu"
     error_time: "Napište číslice: 13025 = 1:30:25, 5812 = 58:12."
-    error_time_empty: "Zadejte čas."
     error_pieces: "Položené dílky: celé číslo, alespoň 1."
     error_pieces_max: "Položené dílky: 1 až %max% - dokončené puzzle dostane čas."
     save: "Uložit"
     cancel: "Zrušit"
+    error_time_one: "Zadej čas, např. 4110 = 41:10."
   status:
     saving: "Ukládání…"
     waiting: "Zatím neuloženo - čeká na připojení"
@@ -6529,6 +6540,7 @@ results_desk:
     button: "Odebrat z tohoto kola"
     confirm: "Odebrat soutěžícího %name% z tohoto kola? Zůstává v události a jejích dalších kolech - odebrat lze jen soutěžícího bez výsledku nebo značky postupu."
     done: "Soutěžící %name% byl(a) odebrán(a) z kola."
+    has_result: "Nejdřív smaž výsledek"
 seating:
   title: "Rozsazení"
   button: "Rozsazení"
@@ -6538,7 +6550,7 @@ seating:
     text: "Čísla stolů jsou pro prezenční události, kde všichni sedí u číslovaného stolu v místě konání. Tato událost je online."
   off:
     title: "Toto kolo nepoužívá čísla stolů"
-    text: "Rozsazení a jeho připomínky jsou pro toto kolo skryté a živé zadávání hledá soutěžící jen podle jména."
+    text: "Rozsazení a jeho připomínky jsou pro toto kolo skryté a časy se zadávají jen podle jména."
     turn_on: "Používat čísla stolů"
     turn_off: "Toto kolo nepoužívá čísla stolů"
     turn_off_help: "Pro turnaje bez číslovaných stolů - kdykoli je můžete znovu zapnout."
@@ -9447,7 +9459,7 @@ participants_sheet_round:
     copy_people_offer_many_pair: "Přidat tohoto člověka do jeho dvojice i v dalších kolech?|Přidat tyto %count% lidi do jejich dvojic i v dalších kolech?|Přidat těchto %count% lidí do jejich dvojic i v dalších kolech?"
     copy_people_offer_many_team: "Přidat tohoto člověka do jeho týmu i v dalších kolech?|Přidat tyto %count% lidi do jejich týmů i v dalších kolech?|Přidat těchto %count% lidí do jejich týmů i v dalších kolech?"
     copy_people_offer_add: "Přidat"
-    link_live_entry: "Živé zadávání"
+    link_live_entry: "Zadat časy"
     link_results_desk: "Výsledkový pult"
     link_seating: "Rozsazení"
     new_tab: "(otevře se na nové kartě)"
@@ -10093,6 +10105,7 @@ participants_sheet_people:
     "upcoming": "Nadcházející"
     "past": "Proběhlá"
     "date_not_set": "Datum nenastaveno"
+    under_way: "Další: %date%"
   "menu":
     "open": "Spravovat: %name%"
     "waiting_suffix": "čeká na schválení"
@@ -10480,6 +10493,7 @@ organizer_tools:
         rest: "Bez organizace"
         past: "{0,1}1 minulá událost|[2,4]%count% minulé události|[5,Inf[%count% minulých událostí"
         nothing_under: "Zatím tu nic není."
+        referee: "Rozhoduješ"
     menu:
         publish: "Zveřejnit"
         publish_series: "Zveřejnit sérii"
@@ -15788,7 +15802,7 @@ competition_toolkit:
             table_names: "Stoly %first% … %last%"
         judges:
             title: "Rozhodčí"
-            help: "Rozhodčí zadávají výsledky na svých telefonech v živém zadávání. Přidejte je na stránce rozhodčích."
+            help: "Rozhodčí zadávají časy na svých telefonech. Přidej je na stránce Rozhodčí."
     reveal_stopwatch:
         checkbox: "{0}Odhalit puzzle při spuštění stopek|{1}Odhalit puzzle při spuštění stopek|[2,4]Odhalit %count% puzzle při spuštění stopek|[5,Inf[Odhalit %count% puzzlí při spuštění stopek"
         help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
@@ -16018,7 +16032,7 @@ competitor_page:
             round_entry: "Jeden kód na soutěžícího a kolo"
             round_entry_help: "Nový kód pro každé kolo, pro jednoho soutěžícího, dvojici nebo tým u jejich stolu."
         pages: "Veřejné stránky soutěžících"
-        pages_help: "Naskenování kódu otevře stránku soutěžícího s jeho koly a výsledky. Organizátoři a rozhodčí dál dostanou živé zadávání."
+        pages_help: "Naskenování kódu otevře stránku soutěžícího s jeho koly a výsledky. Organizátorům a rozhodčím dál otevře daného člověka k zadání času."
         live_results: "Ukazovat potvrzené výsledky před zveřejněním"
         live_results_help: "Stránky soutěžících ukážou výsledek, jakmile ho rozhodčí potvrdí, s označením, že ještě není oficiální. Pořadí počká, dokud kolo nezveřejníte."
         time_proposals: "Umožnit soutěžícím navrhnout svůj čas"
@@ -18961,7 +18975,8 @@ league_manage:
             published: "Zveřejněno"
             to_enter: "Zatím nic nezadáno"
             entered: "Zatím nezveřejněno"
-        publish_in_desk: "Zveřejnit ve Výsledkovém pultu"
+        publish_in_desk: "Zkontrolovat a zveřejnit"
+        published_missing: "Zveřejněno, chybí 1 čas|Zveřejněno, chybí %count% časy|Zveřejněno, chybí %count% časů"
     now:
         next: "Příště: %night%"
         today: "Dnes: %night%"

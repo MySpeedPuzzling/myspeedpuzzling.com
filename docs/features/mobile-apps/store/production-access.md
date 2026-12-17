@@ -2,14 +2,14 @@
 
 **Granted 2026-12-17** (e-mail to Jan in the afternoon, less than a day after applying). **The first public release was sent to
 Google on 2026-12-17 at 18:09 Prague** with Jan's OK: **1.2.0, build 1577**, 177 countries + rest of world, full rollout, and the Play icon
-with the Santa hat. Managed publishing is off: it goes live by itself once Google approves ("usually within 7 days, may take longer").
+with the Santa hat. Google approved it in under 24 minutes: **public since 2026-12-17, before 18:33 Prague** (store page checked in us, cz, de, jp).
 
 - Build 1577 = the testers' build 1539 (`5686477de`) + the Christmas icon, from the release branch `android-1-2-0-santa` (never merged).
   Build 1496 (1.1.0 with the hat, branch `android-1-1-0-santa`) is on the internal track only and is not used.
 - The store icon: "do not label" in Google's question about AI-made pictures was Jan's decision (own logo, the hat drawn in code).
-- Not approved by about 2026-12-23: ask Jan whether the hat still makes sense ("Odstranit změny" in the overview takes the release back).
-- **Going live**: `APP_PUBLIC_SINCE_ANDROID` (the UTC day) and `STREAK_WIDGET_PUBLIC=1` on lily, then `/get-app`, `/admin/apps` and the
-  Puzzle Tracker App page. **First days of January**: a normal Android version from main (normal icon) and the normal Play icon
+- **Switched on on lily the same evening**: `APP_PUBLIC_SINCE_ANDROID=2026-12-17`, `STREAK_WIDGET_PUBLIC=1` and
+  `STORE_BILLING_DISCOUNTS_ANDROID=5,10,15,20`; `/get-app` leads to Google Play, the App Store or (on a computer) the app page.
+- **First days of January**: a normal Android version from main (normal icon) and the normal Play icon
   (`android/fastlane/metadata/android/en-US/images/icon.png`; the old one is still in the Console's asset library).
 - An upload through the Play API (a test build, store listings) also sends every change waiting in the Console's overview - look there first.
 

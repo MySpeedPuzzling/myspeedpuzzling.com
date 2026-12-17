@@ -71,6 +71,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Services/AwaitedPuzzles.php' => self::FINISHED,
         'Services/ToDoItems.php' => self::FINISHED,
         'Services/Unlisted/UnlistedRowWriter.php' => self::LIMIT_ONLY,
+        'Value/WishedPuzzle.php' => 'The open puzzles of Wishlist collections, which are never owned.',
     ];
 
     /**

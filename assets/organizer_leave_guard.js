@@ -1,16 +1,21 @@
 import { askBeforeBack } from './back_question.js';
 
+// Said on the document by the guard whose question was answered "no": nobody leaves, every form is guarded as before
+const STAYS = 'organizer:stays';
+
 /**
  * Asks before something typed on an organiser page is lost (docs/features/organizer-pages.md "Leaving"): a link (a Turbo
  * visit), Back and Forward, another form of the page, and - in the browser's own words - closing the tab, a reload and a
  * full page load. `isUnsaved()` decides, `question` is what is asked. Our shells ask the `beforeunload` listener as the
- * Me tab is left (native_unsaved_work.js).
+ * Me tab is left (native_unsaved_work.js). `otherQuestion` is asked instead when another long form of the page is saved:
+ * "Leave anyway?" makes no sense to somebody who has just pressed Save.
  */
 export class LeaveGuard {
-    constructor(form, isUnsaved, question, win = window) {
+    constructor(form, isUnsaved, question, win = window, otherQuestion = '') {
         this.form = form;
         this.isUnsaved = isUnsaved;
         this.question = question;
+        this.otherQuestion = otherQuestion || question;
         this.win = win;
         // This form is on its way, or the reader said yes: asked once only
         this.leaving = false;
@@ -30,19 +35,24 @@ export class LeaveGuard {
                 return;
             }
 
-            if (!this.samePage(event.detail?.url) && !this.mayLeave()) {
+            if (!event.defaultPrevented && !this.samePage(event.detail?.url) && !this.mayLeave()) {
                 event.preventDefault();
+                this.sayStays();
             }
         };
         this.onSubmit = event => {
             if (event.target === form) {
+                // Never read again later: Turbo prevents every submit it sends itself (another form's "no" is STAYS)
                 this.leaving = !event.defaultPrevented;
-            } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave()) {
+            } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave(this.questionFor(event.target))) {
                 event.preventDefault();
+                this.sayStays();
             }
         };
+        this.onStays = () => { this.leaving = false; };
+        // Not saved, whichever form it was: what was typed is still here
         this.onSubmitEnd = event => {
-            if (event.target === form && event.detail?.success !== true) {
+            if (event.detail?.success !== true && (event.target === form || !event.target.closest?.('turbo-frame'))) {
                 this.leaving = false;
             }
         };
@@ -51,6 +61,7 @@ export class LeaveGuard {
         this.stopAskingBack = askBeforeBack(event => this.popped(event));
         win.document.addEventListener('turbo:before-visit', this.onBeforeVisit);
         win.document.addEventListener('submit', this.onSubmit);
+        win.document.addEventListener(STAYS, this.onStays);
         win.document.addEventListener('turbo:submit-end', this.onSubmitEnd);
     }
 
@@ -59,6 +70,7 @@ export class LeaveGuard {
         this.stopAskingBack();
         this.win.document.removeEventListener('turbo:before-visit', this.onBeforeVisit);
         this.win.document.removeEventListener('submit', this.onSubmit);
+        this.win.document.removeEventListener(STAYS, this.onStays);
         this.win.document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
     }
 
@@ -76,8 +88,16 @@ export class LeaveGuard {
         return !this.leaving && this.isUnsaved();
     }
 
-    mayLeave() {
-        if (this.unsaved() && !this.win.confirm(this.question)) {
+    sayStays() {
+        this.win.document.dispatchEvent(new this.win.CustomEvent(STAYS));
+    }
+
+    questionFor(form) {
+        return form.matches('[data-controller~="organizer-edit-form"]') ? this.otherQuestion : this.question;
+    }
+
+    mayLeave(question = this.question) {
+        if (this.unsaved() && !this.win.confirm(question)) {
             return false;
         }
 

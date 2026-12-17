@@ -4,23 +4,26 @@
     settings stay on the round pages; a round whose tables have names says so, linking its seating page (spws-wizard.md
     package D). Variables: competition, rounds (list<CompetitionRoundForManagement>), toolkit_return.
 #}
-<div class="col-lg-6">
-    <div class="card shadow-sm h-100" data-toolkit-card="round-formats">
-        <div class="card-body">
-            <h3 class="h5"><i class="bi bi-list-ol me-2"></i>{{ 'competition_toolkit.cards.round_formats.title'|trans }}</h3>
-            <p class="small text-muted">{{ 'competition_toolkit.cards.round_formats.help'|trans }}</p>
+<li data-toolkit-card="round-formats">
+    {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
+        id: 'tool-round-formats',
+        icon: 'bi-list-ol',
+        name: 'competition_toolkit.cards.round_formats.title'|trans,
+        text: 'competition_toolkit.cards.round_formats.help'|trans,
+        state: 'competition_standing.rounds_count'|trans({'%count%': rounds|length}),
+        unset: rounds is empty,
+    }} %}
+        {% block panel %}
             {% if rounds is empty %}
-                <p class="small mb-2" data-toolkit-no-rounds>{{ 'competition_toolkit.cards.round_formats.no_rounds'|trans }}</p>
-                <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}|merge(toolkit_return)) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-list-ol me-1"></i>{{ 'competition.manage_rounds'|trans }}
-                </a>
+                <p class="mng-panel-help" data-toolkit-no-rounds>{{ 'competition_toolkit.cards.round_formats.no_rounds'|trans }}</p>
+                <div class="mng-card-links"><a href="{{ path('manage_competition_rounds', {competitionId: competition.id}|merge(toolkit_return)) }}" class="btn btn-outline-primary">{{ 'competition.manage_rounds'|trans }}</a></div>
             {% else %}
-                <ul class="list-unstyled mb-0">
+                <ul class="mng-tool-list">
                     {% for round in rounds %}
-                        <li class="d-flex flex-wrap align-items-center gap-2 py-1" data-toolkit-round="{{ round.id }}">
+                        <li class="mng-tool-round" data-toolkit-round="{{ round.id }}">
                             <div>
                                 <span class="fw-semibold">{{ round.name }}</span>
-                                <div class="small text-muted" data-toolkit-round-format="{{ round.puzzleFormat.value }}">
+                                <div class="mng-tool-sub" data-toolkit-round-format="{{ round.puzzleFormat.value }}">
                                     {{- include('competition_toolkit/_round_format_summary.html.twig', {
                                         puzzle_format: round.puzzleFormat.value,
                                         puzzles_to_solve: round.puzzlesToSolve,
@@ -38,13 +41,11 @@
                                     </span>{% if round.unboxed %} · <span data-toolkit-round-unboxed>{{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% elseif round.unboxedPuzzleCount > 0 %} · <span data-toolkit-round-unboxed="some">{{ 'competition.round_puzzles.unboxed.badge_some'|trans({'%count%': round.unboxedPuzzleCount}) }}</span>{% endif %}{% if round.tableLabelsCount > 0 and not round.tableNumbersOff %} · <a href="{{ path('round_seating', {roundId: round.id, labels: 1}) }}" class="text-reset" data-toolkit-round-table-names>{{ 'competition_toolkit.cards.round_formats.table_names'|trans({'%first%': round.firstTableLabel, '%last%': round.lastTableLabel}) }}</a>{% endif %}
                                 </div>
                             </div>
-                            <a href="{{ path('manage_round_puzzles', {roundId: round.id}|merge(toolkit_return)) }}" class="btn btn-sm btn-outline-primary ms-auto">
-                                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'competition.puzzles'|trans }}
-                            </a>
+                            <a href="{{ path('manage_round_puzzles', {roundId: round.id}|merge(toolkit_return)) }}" class="mng-quiet">{{ 'competition.puzzles'|trans }}<span class="visually-hidden">: {{ round.name }}</span></a>
                         </li>
                     {% endfor %}
                 </ul>
             {% endif %}
-        </div>
-    </div>
-</div>
+        {% endblock %}
+    {% endembed %}
+</li>

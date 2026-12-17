@@ -8,7 +8,8 @@
     from a tab names that tab), crumbs (list of {label, url} between the event and this page), landing (the id a refused
     save lands at; after a saved one the flash says it), publish_next (publishing is the page's one solid button),
     publish_missing (names of rounds without a puzzle - the question before publishing says them), compact (a tool used in
-    the hall: on a phone the event's head is its name alone). Block: event_content.
+    the hall: on a phone the event's head is its name alone), short_crumbs (a phone shows one line back to the page before
+    instead of the whole path). Block: event_content.
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -27,7 +28,8 @@
     {% set after_delete = edits_series ? path('manage_competition_series', {seriesId: head.seriesId}) : path('organized_events') %}
     {{ include('_breadcrumb.html.twig', {items: [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}]
         |merge(edits_series ? [{label: head.seriesName, url: path('manage_competition_series', {seriesId: head.seriesId})}] : [])
-        |merge(active == 'overview' or not may_edit ? [{label: event_name}] : [{label: event_name, url: event_home}]|merge(crumbs|default([]))|merge([{label: page_title}]))
+        |merge(active == 'overview' or not may_edit ? [{label: event_name}] : [{label: event_name, url: event_home}]|merge(crumbs|default([]))|merge([{label: page_title}])),
+        compact: short_crumbs|default(false),
     }) }}
     {# Opened from another page (the events page's ⋯ menu, a league…): the way back there #}
     {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}

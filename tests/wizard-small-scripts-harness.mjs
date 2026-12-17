@@ -1,6 +1,6 @@
-// Runs two small controllers of the event wizard in jsdom with the real Stimulus, for tests/WizardSmallScriptsTest.php:
+// Runs three small controllers of the event wizard in jsdom with the real Stimulus, for tests/WizardSmallScriptsTest.php:
 // stale_preview_controller.js ("Add the next dates": the button creates what the list shows) and past_day_controller.js
-// ("This day has passed"). Prints {scenario: "ok" | error}.
+// ("This day has passed"), and wizard_bar_controller.js (Back and Continue have a ground only while they float). Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
@@ -23,13 +23,22 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+// jsdom has no layout: the bar stands 900 px below its parent's top, or where `floatsAt` says while it is sticky
+const layout = { place: 900, floatsAt: null, resized: null };
+globalThis.ResizeObserver = class { constructor(callback) { layout.resized = callback; } observe() {} disconnect() { layout.resized = null; } };
+window.HTMLElement.prototype.getBoundingClientRect = function () {
+    return { top: this.classList.contains('wz-bar') ? (this.style.position === 'static' ? layout.place : layout.floatsAt ?? layout.place) : 0 };
+};
+
 const { Application } = await import(stimulusUrl);
 const { default: StalePreviewController } = await import('../assets/controllers/stale_preview_controller.js');
 const { default: PastDayController } = await import('../assets/controllers/past_day_controller.js');
+const { default: WizardBarController } = await import('../assets/controllers/wizard_bar_controller.js');
 
 const application = Application.start(document.documentElement);
 application.register('stale-preview', StalePreviewController);
 application.register('past-day', PastDayController);
+application.register('wizard-bar', WizardBarController);
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const hidden = (id) => document.getElementById(id).hidden;
@@ -131,6 +140,21 @@ const scenarios = {
         document.getElementById('several').checked = false;
         document.getElementById('several').dispatchEvent(new Event('change', { bubbles: true }));
         assert.equal(hidden('past'), false);
+    },
+    async 'the bar is plain only at its place at the end of the step'() {
+        Object.assign(layout, { place: 900, floatsAt: 400 });
+        document.body.innerHTML = '<div data-controller="wizard-bar"><form><div class="wz-bar" id="bar"></div></form></div>';
+        await settle();
+        const plain = () => document.getElementById('bar').classList.contains('is-in-place');
+        assert.equal(plain(), false, 'floats over the content');
+        layout.floatsAt = null;
+        window.dispatchEvent(new Event('scroll'));
+        assert.equal(plain(), true, 'scrolled to the end');
+        // A fold opens above it: its place moves down, the bar stays in the window
+        Object.assign(layout, { place: 1500, floatsAt: 900 });
+        layout.resized();
+        assert.equal(plain(), false, 'the step grew');
+        assert.equal(document.getElementById('bar').style.position, '', 'measured without a trace');
     },
 };
 

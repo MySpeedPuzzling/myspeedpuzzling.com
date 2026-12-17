@@ -1,0 +1,21 @@
+{#-
+    One round's score in the organiser's table: the time, struck through when it is not among the best N, the place in its
+    round, then what explains it, each on a line of its own. Variables: score (StandingRoundScore), required
+    (StandingTable::roundsRequired()), hide_rank (optional - the place stands in the first column already).
+-#}
+{%- if score.dropped %}<s class="is-dropped" data-standing-dropped title="{{ 'competition_standing.dropped'|trans({'%count%': required}) }}">{% endif -%}
+{%- if score.status.value == 'finished' -%}
+    {{ score.timeSeconds|puzzlingTime }}
+{%- elseif score.status.value == 'unfinished' -%}
+    <span title="{{ 'competition_standing.status.unfinished_help'|trans({'%pieces%': score.result.piecesPlaced}) }}">{{ score.timeSeconds|puzzlingTime }}*</span>
+{%- elseif score.status.value == 'no_show' -%}
+    <span data-standing-no-show>{{ 'competition_toolkit.standings.no_show'|trans }}</span> {{ score.timeSeconds|puzzlingTime }}
+{%- elseif score.status.value == 'not_counted' -%}
+    –
+{%- else -%}
+    {{ ('competition_standing.status.' ~ score.status.value)|trans }}
+{%- endif -%}
+{%- if score.dropped %}</s>{% endif -%}
+{%- if score.rank is not null and not hide_rank|default(false) %} <span class="mng-standing-place">({{ score.rank }}.)</span>{% endif -%}
+{%- if score.missingPieces > 0 %}<span class="mng-table-small" data-standing-missing="{{ score.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif -%}
+{%- if score.challengeTimes is not empty %}<span class="mng-table-small mng-standing-challenges" data-standing-challenges>{% for time in score.challengeTimes %}{% if not loop.first %}<span class="mng-standing-dot"> · </span>{% endif %}<span class="mng-standing-challenge">{{ 'competition_standing.challenge_time'|trans({'%label%': time.label, '%time%': time.seconds|puzzlingTime}) }}</span>{% endfor %}</span>{% endif -%}

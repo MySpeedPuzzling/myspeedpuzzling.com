@@ -82,6 +82,19 @@ organizer_form:
     puzzle_required: "Choose a puzzle."
     pieces_required: "Enter how many pieces it has."
 
+advancement_step:
+    refused:
+        no_sources: "Choose at least one round the qualified come from."
+        no_targets: "Choose at least one round they go into."
+
+competition_standing:
+    refused:
+        no_name: "Give it a name."
+        no_rounds: "Choose at least one round."
+
+competitor_page:
+    needs_pages: "This works only with public competitor pages. Switch them on too."
+
 event_collection:
     who_can_add_required: "Choose who can add puzzles."
     who_can_see_required: "Choose who can see the list."

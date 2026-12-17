@@ -1,31 +1,38 @@
 {#
-    "New display" (D-displays-overlays.md §8.1) - posts to add_competition_display, which opens the new display's editor
-    (at the event's limit it comes back to where it was).
-    Variables: add_display_form, displays (to know whether the cap is reached).
+    "New display" (D-displays-overlays.md §8.1) with the way to the live control beside it - posts to
+    add_competition_display, which opens the new display's editor (at the event's limit it comes back to where it was).
+    Variables: add_display_form, displays (to know whether the cap is reached), competition, next (true = it is the thing to do).
 #}
-{% if displays|length >= constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION') %}
-    <p class="small text-muted mb-0" data-displays-limit>{{ 'competition_display.list.limit'|trans({'%max%': constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION')}) }}</p>
-{% else %}
-    {% set form = add_display_form %}
-    {{ form_start(form, {attr: {'data-display-add-form': ''}}) }}
-        <h4 class="h6">{{ 'competition_display.form.new'|trans }}</h4>
-        {{ form_errors(form) }}
-        <fieldset class="mb-2">
-            <legend class="form-label fw-semibold fs-6 mb-1">{{ form_label(form.kind)|striptags }}</legend>
-            {{ form_errors(form.kind) }}
-            {% for choice in form.kind %}
-                <div class="form-check mb-1">
-                    {{ form_widget(choice) }}
-                    {{ form_label(choice) }}
-                    <div class="form-text mt-0">{{ ('competition_display.kind.' ~ choice.vars.value ~ '_help')|trans }}</div>
-                </div>
-            {% endfor %}
-        </fieldset>
-        {{ form_row(form.preset, {row_attr: {class: 'mb-2'}}) }}
-        {{ form_row(form.name, {row_attr: {class: 'mb-2'}}) }}
-        {{ form_row(form.locale, {row_attr: {class: 'mb-3'}}) }}
-        <button type="submit" class="btn btn-sm btn-primary" data-display-add>
-            <i class="bi bi-plus-lg me-1"></i>{{ 'competition_display.form.add'|trans }}
-        </button>
-    {{ form_end(form) }}
-{% endif %}
+{% set form = add_display_form %}
+<div class="mng-display-adds">
+    {#- In the hall the live control is the day's button, a new display comes before -#}
+    {% if displays is not empty %}
+        {#- The live control: message + spotlight on every display at once (competition toolkit v2 L1/L2) -#}
+        <a href="{{ path('competition_display_control', {competitionId: displays|first.competitionId}) }}" class="btn btn-outline-primary" data-display-control-link><i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'competition_display.list.live_control'|trans }}</a>
+    {% endif %}
+    {% if displays|length >= constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION') %}
+        <p class="mng-panel-help" data-displays-limit>{{ 'competition_display.list.limit'|trans({'%max%': constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION')}) }}</p>
+    {% else %}
+        <details class="mng-add"{{ form.vars.submitted and not form.vars.valid ? ' open' }}>
+            <summary class="btn {{ next|default(false) ? 'btn-primary' : 'btn-outline-primary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition_display.form.new'|trans }}</summary>
+            <div class="mng-edit-panel">
+                {{ form_start(form, {attr: {'data-display-add-form': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': 'competition_display.form.new'|trans})}}) }}
+                    {{ form_errors(form) }}
+                    <fieldset class="mb-3">
+                        <legend class="form-label">{{ form.kind.vars.label|trans }}</legend>
+                        {{ form_errors(form.kind) }}
+                        <div class="mng-options mng-options--cards">
+                            {% for choice in form.kind %}
+                                {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('competition_display.kind.' ~ choice.vars.value ~ '_help')|trans}, with_context: false) }}
+                                {% do choice.setRendered %}
+                            {% endfor %}
+                        </div>
+                        {% do form.kind.setRendered %}
+                    </fieldset>
+                    <div class="mng-fields">{{ form_row(form.name) }}{{ form_row(form.preset) }}{{ form_row(form.locale) }}</div>
+                    {{ include('competition_toolkit/_tool_save.html.twig', {label: 'competition_display.form.add'|trans, attr: 'data-display-add'}, with_context: false) }}
+                {{ form_end(form) }}
+            </div>
+        </details>
+    {% endif %}
+</div>

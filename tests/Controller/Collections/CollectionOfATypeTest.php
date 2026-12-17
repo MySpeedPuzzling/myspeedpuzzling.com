@@ -279,14 +279,15 @@ final class CollectionOfATypeTest extends WebTestCase
     }
 
     /**
-     * What a type adds to the page is one statement, however many puzzles are on the list or finished.
+     * What a type adds to the page is one statement (a Wishlist: four), however many puzzles are on the list or finished.
      */
     public function testATypeCostsOneStatementWhateverTheSize(): void
     {
         $browser = $this->owner('list');
         $browser->request('GET', self::PAGE);
         $plain = $this->statementsOfThePage($browser, 'list');
-        $costs = ['owned' => 0, 'wishlist' => 1, 'ordered' => 1, 'to_do' => 1, 'practice' => 1, 'sold' => 0];
+        // Done or the practice times: one; a Wishlist also its offers, who could lend and the open asks
+        $costs = ['owned' => 0, 'wishlist' => 4, 'ordered' => 1, 'to_do' => 1, 'practice' => 1, 'sold' => 0];
         $few = [];
 
         foreach ($costs as $type => $more) {

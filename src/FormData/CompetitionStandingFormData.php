@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class CompetitionStandingFormData
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'competition_standing.refused.no_name')]
     #[Assert\Length(max: CompetitionStanding::NAME_MAX_LENGTH)]
     public null|string $name = null;
 

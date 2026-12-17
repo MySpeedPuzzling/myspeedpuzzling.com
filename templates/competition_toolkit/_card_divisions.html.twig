@@ -2,21 +2,16 @@
     Divisions (shared-puzzles-and-divisions.md D1): the event's divisions - ranked separately inside a round.
     Variables: competition, divisions (list<CompetitionDivisionOverview>).
 #}
-<div class="col-lg-6">
-    <div class="card shadow-sm h-100" data-toolkit-card="divisions">
-        <div class="card-body">
-            <h3 class="h5"><i class="bi bi-people me-2"></i>{{ 'competition_toolkit.divisions.card.title'|trans }}</h3>
-            <p class="small text-muted">{{ 'competition_toolkit.divisions.card.help'|trans }}</p>
-
-            {% if divisions is empty %}
-                <p class="small mb-2" data-toolkit-divisions-empty>{{ 'competition_toolkit.divisions.card.none'|trans }}</p>
-            {% else %}
-                <p class="small mb-2" data-toolkit-divisions>{{ divisions|map(d => d.name)|join(', ') }}</p>
-            {% endif %}
-
-            <a href="{{ path('competition_divisions', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-toolkit-divisions-link>
-                <i class="bi bi-people me-1"></i>{{ 'competition_toolkit.divisions.card.manage'|trans }}
-            </a>
-        </div>
-    </div>
-</div>
+<li data-toolkit-card="divisions">
+    {{ include('competition_toolkit/_tool.html.twig', {tool: {
+        id: 'tool-divisions',
+        icon: 'bi-people',
+        name: 'competition_toolkit.divisions.card.title'|trans,
+        text: 'competition_toolkit.divisions.card.help'|trans,
+        state: divisions is empty ? 'competition_toolkit.tools.none'|trans : divisions|map(d => d.name)|join(', '),
+        unset: divisions is empty,
+        state_attr: divisions is empty ? 'data-toolkit-divisions-empty' : 'data-toolkit-divisions',
+        url: path('competition_divisions', {competitionId: competition.id}),
+        attr: 'data-toolkit-divisions-link',
+    }}, with_context: false) }}
+</li>

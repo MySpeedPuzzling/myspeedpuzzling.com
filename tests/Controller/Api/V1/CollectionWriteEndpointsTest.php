@@ -61,19 +61,19 @@ final class CollectionWriteEndpointsTest extends WebTestCase
         self::assertIsString($id);
 
         // Left out = unchanged; the type changes, its own icon stays, the colour follows the type
-        $response = $this->json($browser, 'PUT', '/api/v1/me/collections/' . $id, ['name' => 'To solve this winter', 'type' => 'practice']);
+        $response = $this->json($browser, 'PUT', '/api/v1/me/collections/' . $id, ['name' => 'To solve this winter', 'type' => 'wishlist']);
         self::assertResponseIsSuccessful();
-        self::assertSame(['practice', 'snow', 'gold'], [$response['type'], $response['icon'], $response['color']]);
+        self::assertSame(['wishlist', 'snow', 'pink'], [$response['type'], $response['icon'], $response['color']]);
 
         // GET lists them the same way, the default collection too
         $browser->request('GET', '/api/v1/me/collections');
         /** @var array{collections: list<array<string, mixed>>} $list */
         $list = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         $byId = array_column($list['collections'], null, 'collection_id');
-        self::assertSame('practice', $byId[$id]['type']);
+        self::assertSame('wishlist', $byId[$id]['type']);
         self::assertSame('snow', $byId[$id]['icon']);
 
-        foreach ([['type' => 'wishlist'], ['type' => 'sometimes'], ['icon' => 'unicorn'], ['color' => 'neon']] as $wrong) {
+        foreach ([['type' => 'sometimes'], ['icon' => 'unicorn'], ['color' => 'neon']] as $wrong) {
             $response = $this->json($browser, 'POST', '/api/v1/me/collections', ['name' => 'Wrong'] + $wrong);
             self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY, (string) json_encode($wrong));
             self::assertStringContainsString('Allowed:', (string) json_encode($response));

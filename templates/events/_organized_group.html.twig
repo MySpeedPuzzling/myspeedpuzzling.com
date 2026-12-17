@@ -19,7 +19,7 @@
         <header class="mng-card-head mng-org-head">
             <div class="mng-row-main" data-organized-head>
                 <h2 class="mng-card-title">{% if organization.slug %}<a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="text-reset" data-organized-name>{{ organization.name }}</a>{% else %}<span data-organized-name>{{ organization.name }}</span>{% endif %}
-                    {% if tones[badge.value] is defined %} <span class="mng-pill mng-pill--{{ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans }}</span>{% endif %}</h2>
+                    {% if tones[badge.value] is defined %} <span class="ms-1 mng-pill mng-pill--{{ tones[badge.value] }}" data-organized-state="{{ badge.value }}">{{ badge.translationKey|trans }}</span>{% endif %}</h2>
                 <ul class="mng-facts mng-facts--small" data-organized-facts>{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>
                 {% if organization.isRejected and organization.rejectionReason %}<p class="mng-row-sub mng-row-sub--warn" data-organized-reason>{{ 'events_organizer.organize.reason'|trans({'%reason%': organization.rejectionReason}) }}</p>{% endif %}
             </div>

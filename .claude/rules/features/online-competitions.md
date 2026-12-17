@@ -35,13 +35,25 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   the big clock `round_stopwatch` is **"Stopwatch screen"** (`competition.stopwatch.screen`) - the toolkit's hall display
   is another thing, **"Stopwatch display (hall TV)"** (`event_wizard.extras.timer_screen`, since 2026-12-15). Link to a page with its
   own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
+- **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; the
+  control room, the review and the studio still have their own head): the event's name is the h1, the page's name a section
+  title. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
+  which single row holds the solid button (start buttons are coral, not green; the control room's
+  follows with its own page), `GetOnlineRoundsWaiting` counts what waits
+  for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
+  "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants
+  sheet is the solid button. A round of today with nobody in it says so (`OnlineTimingRound::$isEmpty`), as does the
+  Round Stopwatch; starting stays possible. The join link is a row above Personal links, changed in a round's settings.
+  Settings: one form, a line each; a refused camera change takes its suggested confirmation back. Round Stopwatch before
+  the start: "146 of 150 ready" (`online_ready_controller.js` on the `online_live` answer, every 10 s) in a line that keeps
+  its height, so "Start in 10 s" never moves. Time zones of a list of rounds: `rounds_zone()`.
 - **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
   state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
   the round stopwatch with a `scheduled` status (start in 10 s / at a moment, Mercure published after the commit,
   `RoundClock::stateHash()`). **Viewing never gives a link** (links page, CSV, QR sheet, internal API GET = reads,
   `GetOnlineLinks`): links come with `EnableOnlineRound` and the writes that add people (`ApplyParticipantSheetChanges`,
   `ApplyParticipantImport` → `OnlinePersonalLinks::giveMissingIfOnlineTimingIsUsed()`), the rest by the page's POST
-  "Create the missing links" (`online_links_generate`). Join-link partners never get one from these
+  "Create the N links" (`online_links_generate`). Join-link partners never get one from these
   (`OnlineJoinLinkPartner`) - join-link.md "As built: no links from a page view" (2026-12-12).
 - **How people take part** (`online_round.camera_mode`, join-link.md §3.1): **Simple timer** (`none`, the default for
   newly enabled rounds: one clock, a Finished button, no camera, the camera's settings forced off) or **Camera on the
@@ -75,7 +87,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a running round's page
   beats every 15 s, without a live stream every 5 s (`heartbeatEveryMs()`). **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
-  every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent; every start button is green.
+  every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent.
 - **Everybody starts at the same instant** (`docs/features/online-competitions/start-precision.md`; measured there):
   - While a start may come (`waitsForStart()`) the page beats every 3 s **whatever the stream looks like**, and the answer
     carries the round's `clock`. After a clock's commit `OnlineAccessLight::roundClockChanged()` empties the caches.

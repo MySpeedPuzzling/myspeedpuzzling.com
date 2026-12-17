@@ -32,8 +32,9 @@
                 {% block actions %}<a href="{{ path('add_competition_round', {competitionId: competition.id}|merge(back)) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}
-            {% set zones = rounds|filter(item => item.time)|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
-            {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'results_desk.overview.help'|trans ~ (zones|length == 1 ? ' ' ~ 'event_manage.rounds.zone'|trans ~ ' ' ~ zones|first ~ '.')} %}
+            {% set zone = rounds_zone(rounds) %}
+            {% set help %}{{ 'results_desk.overview.help'|trans }} {{ include('event_manage/_zone_help.html.twig', {zone: zone}, with_context: false) }}{% endset %}
+            {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: help} %}
                 {% block actions %}
                     {% embed 'organizer/_menu.html.twig' with {label: 'results_desk.overview.menu'|trans} %}
                         {% block items %}
@@ -68,7 +69,7 @@
                         {% for item in group.key == 'done' ? group['items']|sort((a, b) => b.day <=> a.day) : group['items'] %}
                             {# An empty final: earlier rounds of its kind that are played before it, once somebody there is marked to go on #}
                             {% set feeders = item.entries > 0 or item.results.isLeagueNight ? [] : rounds|filter(other => other.round.id != item.round.id and other.round.category == item.round.category and other.round.startsAt <= item.round.startsAt and other.entries > 0) %}
-                            {{ include('official_results/_overview_row.html.twig', {item: item, competition: competition, is_main: now.main and now.main.round.id == item.round.id, feeders: feeders|map(other => other.round.id), feeders_qualified: feeders|filter(other => other.results.entriesQualified > 0) is not empty, back: back, show_zone: zones|length > 1}, with_context: false) }}
+                            {{ include('official_results/_overview_row.html.twig', {item: item, competition: competition, is_main: now.main and now.main.round.id == item.round.id, feeders: feeders|map(other => other.round.id), feeders_qualified: feeders|filter(other => other.results.entriesQualified > 0) is not empty, back: back, zone: zone.name|default}, with_context: false) }}
                         {% endfor %}
                     </ul>
                 </{{ folds ? 'details' : 'section' }}>

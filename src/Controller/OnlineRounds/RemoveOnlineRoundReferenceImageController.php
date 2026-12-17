@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\RemoveOnlineRoundReferenceImage;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -59,6 +60,7 @@ final class RemoveOnlineRoundReferenceImageController extends AbstractController
             // A round without online timing: 404 (OnlineRoundNotFound)
             $this->messageBus->dispatch(new RemoveOnlineRoundReferenceImage($roundId));
             $this->addFlash('success', $this->translator->trans('online_rounds.settings.reference.flash.removed'));
+            $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'online-reference-image');
         }
 
         return $this->redirect($this->settingsUrl($request, $roundId), Response::HTTP_SEE_OTHER);

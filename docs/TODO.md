@@ -4,7 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-
 ## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
 
 - [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not
@@ -14,6 +13,19 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it on real phones: two phones, notebook + phone, a pair's two phones, a dead camera phone mid-round, iOS
   and Android apps (portrait)
 - [ ] Detection `on` with two devices: the suggestion still takes the first tap, not the finish rule's
+
+## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
+- [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
+      timing, the settings and the join link (`settings-top.jpg`, `join-card.jpg`…) still show the old ones - take them again
+      with their pins once the control room and the review have moved too
+- [ ] Rounds and Results offer "Control room" for every online round; Online timing names the real next step (Start timer, Review).
+      Let them take it over with the control room's pages
+- [ ] Settings: turning the join link on with unsaved settings asks "Leave anyway?" - better: save the settings first
+- [ ] Settings: "Joining closes" stays active while the round is not offered on the join link; the three lines about participants
+      would read better as rows
+- [ ] "Needs a look" in Timing accuracy and the review is "to confirm" on Online timing - one name, with the review's pages
+- [ ] German: the detection help and the expired-page messages of the settings still say "Sie"
+
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
 - [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
   really is 12:00 cannot be told from "not known" and stays not known

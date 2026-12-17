@@ -10,7 +10,8 @@ paths:
   - "templates/settings/**"
   - "templates/push/settings.html.twig"
   - "assets/controllers/settings_*"
-  - "assets/controllers/profile_form_controller.js"
+  - "assets/controllers/profile_*_controller.js"
+  - "assets/photo_position.js"
   - "assets/styles/_settings.scss"
   - "assets/styles/_notification-settings.scss"
   - "tests/Controller/Settings/**"
@@ -35,5 +36,7 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   `settings/edit_profile.html.twig`), its old forms are refused with a message, never saved (`EditProfileController`).
 - **Edit profile guards typed text** (`profile_form_controller.js`): a script that fills a field dispatches `msp:settled`
   on it, or the page thinks the player changed it. The browser's Back is held by listening to `popstate` before Turbo.
+- **The photo saves alone** ("Position your photo", `profile_photo_controller.js` + `assets/photo_position.js` →
+  `ChangePlayerAvatarController`): the file field's `input` / `change` never reach the form around it.
 - A settings route that shows a modal-free page goes into `ResolveAnnouncementModal::QUIET_ROUTES`.
 - Tests: `tests/Controller/Settings/`, `SettingsPagesScriptTest`, `SettingsAutosaveScriptTest`.

@@ -57,8 +57,6 @@ const html = `<!doctype html><html><body>
 </div>
 <div id="profile" data-controller="profile-form" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
     <form id="profile-form" data-profile-form-target="form" method="post" action="/en/edit-profile">
-        <span data-profile-form-target="avatar"><span class="lb-avatar">old</span></span>
-        <input type="file" name="p[avatar]" data-profile-form-target="photo">
         <input id="name" name="p[name]" value="Emma" data-profile-form-target="name">
         <input id="city" name="p[city]" value="Brno" data-profile-form-target="city">
         <select id="country" name="p[country]" data-profile-country-target="select"><option value=""></option><option value="cz" selected>Czechia</option><option value="de">Germany</option></select>

@@ -454,11 +454,9 @@ deploy.
   app links (`NativeAppLinks`) keep their tabs; re-tapping the tab from a pushed page pops to the You page (a re-tap
   on the You page itself opens the own profile since F9 - "Tab re-tap" below); the Profile tab's icon (`auth-state` avatar), the tab start-over after a sign-in /
   sign-out / account switch (the tab reloads its start URL, so it lands on the You page or the gate).
-- **Edit profile** (`edit-profile.html.twig`): in the apps its forms save with `data-turbo-action="replace"` (the web's
-  HTML byte-identical). Opened from the You page, saving pushed the profile over the form and Back showed the stale
-  form; now the profile replaces the form (You → profile, Back → You). Opened from the profile, the shells pop back to
-  it as before - both check "the previous page" before the visit's action (Hotwire iOS `visitingPreviousPage`, Android
-  the same rule).
+- **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
+  Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
+  edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).

@@ -1,0 +1,288 @@
+// The settings pages' scripts (assets/controllers/settings_page|settings_ask|settings_autosave|profile_form_controller.js,
+// the real Stimulus in jsdom, Bootstrap's Modal replaced by a recorder) for tests/SettingsPagesScriptTest.php.
+// Prints {scenarios: {name: "ok" | reason}} as JSON.
+
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const modalStub = `data:text/javascript,${encodeURIComponent(`
+    const instances = new Map();
+    export class Modal {
+        constructor(element) { this._element = element; this.open = false; instances.set(element, this); }
+        static getInstance(element) { return instances.get(element) ?? null; }
+        static getOrCreateInstance(element) { return instances.get(element) ?? new Modal(element); }
+        show() { this.open = true; }
+        hide() { this.open = false; }
+        dispose() { instances.delete(this._element); this._element = null; }
+    }
+`)}`;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === 'bootstrap') {
+            return { url: modalStub, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+// A row as settings/_rows.html.twig renders it
+const row = (id, name, checked, extra = '') => `<div class="ns-row ns-row-switch" id="row-${id}" ${extra}>
+    <div class="ns-row-main"><div class="ns-row-head"><label class="ns-row-label" for="${id}">${id}</label>
+        <button type="button" id="info-${id}" data-action="settings-page#toggleMore" aria-expanded="false" aria-controls="more-${id}">i</button></div>
+        <span class="ns-row-help" data-ns-when="on" ${checked ? '' : 'hidden'}>is on</span><span class="ns-row-help" data-ns-when="off" ${checked ? 'hidden' : ''}>is off</span>
+        <p id="more-${id}" hidden>more</p></div>
+    <input type="checkbox" id="${id}" name="${name}" value="1" ${checked ? 'checked' : ''}></div>`;
+
+const html = `<!doctype html><html><body>
+<div id="page" data-controller="settings-page" data-settings-page-moved-value='{"danger-zone": "/en/settings/delete-account"}'>
+    <div data-controller="settings-ask" id="ask">
+        <form id="privacy" method="post" action="/en/settings/privacy" data-controller="settings-autosave">${row('private', 'v[private]', false, 'data-ns-failed-on="still public"')}</form>
+        <div id="ask-dialog" data-settings-ask-target="dialog">
+            <button id="ask-no" data-action="settings-ask#no"></button><button id="ask-yes" data-action="settings-ask#yes"></button>
+        </div>
+    </div>
+    <form id="features" method="post" action="/en/settings/features" data-controller="settings-autosave">${row('streak', 'f[streak]', true)}</form>
+    <form id="reloading" method="post" action="/en/settings/privacy" data-controller="settings-autosave" data-settings-autosave-reload-value="true">${row('ended', 'v[ended]', true)}</form>
+    <div class="ns-toast"><span class="ns-toast-saved" hidden><i></i>Saved</span><span class="ns-toast-failed" hidden><i></i>Failed</span></div>
+</div>
+<div id="profile" data-controller="profile-form" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
+    <form id="profile-form" data-profile-form-target="form" method="post" action="/en/edit-profile">
+        <span data-profile-form-target="avatar"><span class="lb-avatar">old</span></span>
+        <input type="file" name="p[avatar]" data-profile-form-target="photo">
+        <input id="name" name="p[name]" value="Emma" data-profile-form-target="name">
+        <input id="city" name="p[city]" value="Brno" data-profile-form-target="city">
+        <select id="country" name="p[country]" data-profile-country-target="select"><option value=""></option><option value="cz" selected>Czechia</option><option value="de">Germany</option></select>
+        <textarea id="bio" name="p[bio]" data-profile-form-target="bio">Hi</textarea>
+        <input id="instagram" name="p[instagram]" value="" data-profile-form-target="social" data-icon="bi-instagram">
+        <div id="bar" data-profile-form-target="bar"><span id="state" data-profile-form-target="state" data-text="Not saved yet"></span>
+            <button type="button" id="discard" data-profile-form-target="discard" data-action="profile-form#discard" hidden></button></div>
+    </form>
+    <strong id="preview-name" data-profile-form-target="previewName"></strong><span id="preview-place" data-profile-form-target="previewPlace"></span>
+    <p data-profile-form-target="previewBio"></p><span id="preview-social" data-profile-form-target="previewSocial"></span>
+    <div id="leave-dialog" data-profile-form-target="dialog"><button id="leave" data-action="profile-form#no"></button><button id="stay" data-action="profile-form#yes"></button></div>
+</div>
+</body></html>`;
+
+const dom = new JSDOM(html, { url: 'https://msp.test/en/settings/features#row-streak' });
+const { window } = dom;
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'URL']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+const visits = [];
+window.Turbo = { visit: (url, options) => visits.push({ url, ...options }) };
+
+const requests = [];
+globalThis.fetch = window.fetch = (url, options) => new Promise((resolve) => {
+    requests.push({ url, form: [...options.body.entries()], answer: (saved) => resolve({ ok: saved, status: saved ? 200 : 500, redirected: false, json: async () => ({ saved }) }) });
+});
+
+const { Application } = await import('@hotwired/stimulus');
+const { Modal } = await import('bootstrap');
+const load = async (name) => (await import(`../assets/controllers/${name}_controller.js`)).default;
+const application = Application.start(window.document.documentElement);
+for (const name of ['settings_page', 'settings_ask', 'settings_autosave', 'profile_form']) {
+    application.register(name.replace('_', '-'), await load(name));
+}
+
+const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
+await tick(20);
+
+const $ = (id) => window.document.getElementById(id);
+const flip = (id) => {
+    $(id).checked = !$(id).checked;
+    $(id).dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+const type = (id, value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new window.Event('input', { bubbles: true }));
+};
+const isOpen = (id) => Modal.getInstance($(id))?.open === true;
+const helpOf = (id) => [...$(`row-${id}`).querySelectorAll('[data-ns-when]')].filter((help) => !help.hidden).map((help) => help.dataset.nsWhen).join();
+const beforeVisit = () => {
+    const event = new window.CustomEvent('turbo:before-visit', { bubbles: true, cancelable: true, detail: { url: 'https://msp.test/en/puzzle' } });
+    window.document.dispatchEvent(event);
+
+    return !event.defaultPrevented;
+};
+const unloads = () => {
+    const event = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+
+    return !event.defaultPrevented;
+};
+
+const scenarios = {};
+const check = async (name, run) => {
+    try {
+        scenarios[name] = (await run()) ?? 'ok';
+    } catch (error) {
+        scenarios[name] = `threw: ${error.message}`;
+    }
+};
+
+await check('the row a link leads to is highlighted', async () => {
+    if (!$('row-streak').classList.contains('is-linked')) return 'not highlighted';
+});
+
+await check('the info button opens and closes the long text', async () => {
+    $('info-streak').click();
+    if ($('more-streak').hidden || $('info-streak').getAttribute('aria-expanded') !== 'true') return 'not opened';
+    $('info-streak').click();
+    if (!$('more-streak').hidden || $('info-streak').getAttribute('aria-expanded') !== 'false') return 'not closed';
+});
+
+await check('"Saved" stands next to the switch and the help follows it', async () => {
+    flip('streak');
+    if (helpOf('streak') !== 'off') return 'the help still speaks of the old position';
+    await tick();
+    requests.at(-1).answer(true);
+    await tick();
+    if ($('row-streak').querySelector('.ns-row-head .ns-row-saved')?.textContent !== 'Saved') return 'no "Saved" in the row';
+    if (window.document.querySelector('.ns-toast').classList.contains('is-shown')) return 'said twice';
+    await tick(1850);
+    if ($('row-streak').querySelector('.ns-row-saved')) return '"Saved" never goes';
+});
+
+await check('a failure stands in the row, the switch and its help go back', async () => {
+    flip('streak');
+    await tick();
+    requests.at(-1).answer(false);
+    await tick();
+    if ($('streak').checked || helpOf('streak') !== 'off') return 'not put back';
+    if ($('row-streak').querySelector('.ns-row-failed')?.textContent !== 'Failed') return 'no failure in the row';
+});
+
+await check('making the profile private asks first and saves nothing yet', async () => {
+    const before = requests.length;
+    flip('private');
+    await tick();
+    if (!isOpen('ask-dialog')) return 'no question';
+    if ($('private').checked || helpOf('private') !== 'off') return 'the switch moved without an answer';
+    if (requests.length !== before) return 'saved without an answer';
+    $('ask-no').click();
+    await tick();
+    if (isOpen('ask-dialog') || $('private').checked || requests.length !== before) return 'Cancel changed something';
+});
+
+await check('a failed private profile says it is still public and asks nothing again', async () => {
+    flip('private');
+    $('ask-yes').click();
+    await tick();
+    if (!$('private').checked) return 'yes did not turn the switch';
+    if (!requests.at(-1).form.some(([name]) => name === 'v[private]')) return 'private was not sent';
+    requests.at(-1).answer(false);
+    await tick();
+    if ($('private').checked) return 'shown as private while it is not';
+    if ($('row-private').querySelector('.ns-row-failed')?.textContent !== 'still public') return 'the wrong words';
+    if (isOpen('ask-dialog')) return 'asked again by itself';
+});
+
+await check('yes makes it private, turning it off does not ask', async () => {
+    flip('private');
+    $('ask-yes').click();
+    await tick();
+    requests.at(-1).answer(true);
+    await tick();
+    if (!$('private').checked || helpOf('private') !== 'on') return 'not private';
+    flip('private');
+    await tick();
+    if (isOpen('ask-dialog')) return 'asked before making it public';
+    if (requests.at(-1).form.some(([name]) => name === 'v[private]')) return 'public was not sent';
+    requests.at(-1).answer(true);
+    await tick();
+});
+
+await check('a form that changes the page shows it again after a save only', async () => {
+    flip('ended');
+    await tick();
+    requests.at(-1).answer(false);
+    await tick();
+    if (visits.length !== 0) return 'reloaded after a failure';
+    flip('ended');
+    await tick();
+    requests.at(-1).answer(true);
+    await tick();
+    if (visits.pop()?.action !== 'replace') return 'not reloaded';
+});
+
+await check('an untouched profile leaves freely', async () => {
+    if ($('bar').classList.contains('is-stuck') || !$('discard').hidden) return 'shown as changed';
+    if (!beforeVisit() || !unloads()) return 'the way out was held';
+});
+
+await check('typing says "Not saved yet" and the card follows', async () => {
+    type('name', 'Emma Clarke');
+    type('instagram', 'emma.puzzles');
+    if (!$('bar').classList.contains('is-stuck') || $('discard').hidden || $('state').textContent !== 'Not saved yet') return 'not shown as changed';
+    if ($('preview-name').textContent !== 'Emma Clarke') return 'the card kept the old name';
+    if ($('preview-place').textContent !== 'Czechia · Brno') return `the card says ${$('preview-place').textContent}`;
+    if ($('preview-social').children.length !== 1) return 'no icon on the card';
+    type('name', '');
+    if ($('preview-name').textContent !== '#EMMA') return 'a player without a name is not shown by the code';
+});
+
+await check('leaving with changes asks, Keep editing stays', async () => {
+    if (unloads()) return 'a reload was not held';
+    if (beforeVisit()) return 'the visit was not held';
+    if (!isOpen('leave-dialog')) return 'no question';
+    $('stay').click();
+    if (isOpen('leave-dialog') || visits.length !== 0) return 'left anyway';
+});
+
+await check('Discard in the dialog goes where the player was going', async () => {
+    beforeVisit();
+    $('leave').click();
+    if (visits.pop()?.url !== 'https://msp.test/en/puzzle') return 'did not leave';
+    if (!beforeVisit()) return 'asked again on the way';
+    $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+});
+
+await check('Discard puts every field back', async () => {
+    $('discard').click();
+    if ($('name').value !== 'Emma' || $('instagram').value !== '') return 'a field kept the change';
+    if ($('bar').classList.contains('is-stuck') || !beforeVisit()) return 'still shown as changed';
+});
+
+await check('a guess of a script is no change, a change of the player stays one', async () => {
+    $('country').value = 'de';
+    $('country').dispatchEvent(new window.CustomEvent('msp:settled', { bubbles: true }));
+    if (!beforeVisit()) return 'the guess counts as a change';
+    type('city', 'Praha');
+    $('country').dispatchEvent(new window.CustomEvent('msp:settled', { bubbles: true }));
+    if (beforeVisit()) return 'the player\'s change was taken for saved';
+    $('stay').click();
+});
+
+await check('a refused save is still unsaved, a successful one leaves freely', async () => {
+    const end = (success) => {
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-start', { bubbles: true }));
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success } }));
+    };
+    end(false);
+    if (beforeVisit()) return 'a refused save let go';
+    $('stay').click();
+    end(true);
+    if (!beforeVisit() || !unloads()) return 'a saved form still holds';
+});
+
+await check('an address that moved away goes to its new place', async () => {
+    dom.reconfigure({ url: 'https://msp.test/en/edit-profile#danger-zone' });
+    $('page').replaceWith($('page').cloneNode(true));
+    await tick(20);
+    const visit = visits.pop();
+    if (visit?.url !== '/en/settings/delete-account' || visit.action !== 'replace') return 'not forwarded';
+});
+
+process.stdout.write(JSON.stringify({ scenarios }));
+process.exit(0);

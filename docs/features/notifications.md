@@ -34,8 +34,8 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
 One page for the three ways we tell a player something - `push_notification_settings`,
 `/en/notification-settings` (cs `/nastaveni-upozorneni`, …; the route name stays from the time it held only the push
 switches, its old addresses `/en/push-notifications` … redirect with 301 - `PushNotificationSettingsRedirectController`,
-older app builds' notes and bookmarks). Reached from the ⚙ on the notifications page and a row in Edit profile
-("Messaging & notifications"); the feature request list links `#feature-request-emails`, My activity the digest
+older app builds' notes and bookmarks). Reached from the ⚙ on the notifications page and the Settings list
+(docs/features/settings.md); the feature request list links `#feature-request-emails`, My activity the digest
 (`#email-notifications`).
 
 - **In the app**: "The bell and its count - Always on" (said, not switchable), then the switches of the kinds a player
@@ -61,7 +61,7 @@ older app builds' notes and bookmarks). Reached from the ⚙ on the notification
   `MessagingSettingsForms` into one `EditMessagingSettings` - **every field of it is null = keep** (since the review of
   #811: before, five fields were always written from the profile read at the start, so a bell save racing a newsletter
   save could switch the newsletter back on and push it to Listmonk); a form sends only its own fields. The push
-  categories stay `EditPushSettings`. Edit profile keeps "Let others message me" (`section` `messages`, the same
+  categories stay `EditPushSettings`. Settings → Privacy has "Messages from others" (`section` `messages`, the same
   message) - who may write to you is not a notification. The old `/en/push-notifications` answers 301 with its query
   string (a POST 307).
 - **Look per platform** (server-side `is_ios()` / `is_android()`, root `.ns-ios|android|web`, body `ns-body-*`,

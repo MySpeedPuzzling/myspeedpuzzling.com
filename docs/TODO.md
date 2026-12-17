@@ -3010,7 +3010,6 @@ Mirrored in [#212](https://github.com/MySpeedPuzzling/myspeedpuzzling.com/issues
 - [ ] Empty states with one sentence + one button on the owner's own empty profile, collections and wishlist
       (only empty statistics has one today); link to the guide's anchors `#track`, `#library`
 - [ ] Welcome e-mail with the same first steps + the guide link (today only the verification mail goes out)
-- [ ] Edit profile: basic form (name, photo, country…) to the top, developer cards (tokens, applications) folded at the bottom
 - [ ] `membership.full_description` is out of date: no Insights / picker filters, "coming soon" items that shipped
 
 **Verify / decide**

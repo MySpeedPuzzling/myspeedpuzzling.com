@@ -16,6 +16,8 @@
 "error.server.message" = "このページでサーバーに問題が発生しました。しばらくしてからもう一度お試しください。問題は報告済みです。";
 "error.generic.title" = "ページを読み込めませんでした";
 "error.generic.message" = "しばらくしてからもう一度お試しください。";
+"error.ended.title" = "このページが繰り返し停止しています";
+"error.ended.message" = "メモリ不足のため、iPhoneがこのページを2回続けて閉じた可能性があります。ほかのアプリを閉じると改善することがあります。";
 "error.retry" = "再試行";
 "alert.ok" = "OK";
 "alert.cancel" = "キャンセル";

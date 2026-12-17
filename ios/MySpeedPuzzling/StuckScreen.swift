@@ -14,7 +14,8 @@ import UIKit
 ///
 /// The clock is pure (StuckScreenTests); `StuckScreenWatch` drives it once a second while the screen is shown.
 struct StuckScreenClock: Equatable {
-    static let limit: TimeInterval = 15
+    /// Longer than a slow phone connection needs for a page and its files (18-26 s seen in the reports of pages that came)
+    static let limit: TimeInterval = 30
     /// One tick never adds more than this: the app suspended in the background (no ticks) or a frozen main thread is not
     /// time the player looked at the screen
     static let maxStep: TimeInterval = 2
@@ -40,7 +41,7 @@ struct StuckScreenClock: Equatable {
         return true
     }
 
-    /// A load started on the screen: 15 s from now
+    /// A load started on the screen: `limit` from now
     mutating func restart() {
         guard !hasReported else { return }
         isFinished = false

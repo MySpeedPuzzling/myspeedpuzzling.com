@@ -342,17 +342,25 @@ extension HotwireNativeError {
         if case .load(.notReady) = self { return true }
         return false
     }
+
+    /// Ours, not Hotwire's: the page ended its process again right after it came back (EndedPageLoop)
+    static let pageKeepsEnding = HotwireNativeError.web(WebError(errorCode: ErrorKind.keepsEndingCode, message: "The page keeps ending"))
 }
 
 /// What went wrong, in the words the player sees. Also the `kind` the visit-error beacon reports.
 enum ErrorKind: String {
-    case offline, timeout, notFound = "not_found", forbidden, server, generic
+    case offline, timeout, notFound = "not_found", forbidden, server, generic, ended
+
+    /// No code of URLError's or Turbo's
+    static let keepsEndingCode = -730_100
 
     init(_ error: HotwireNativeError) {
         switch error {
         case .web(let webError):
             // Offline only when the device or the network says so; a TLS failure or an odd status is ours to fix
-            if webError.isTimeout {
+            if webError.errorCode == Self.keepsEndingCode {
+                self = .ended
+            } else if webError.isTimeout {
                 self = .timeout
             } else if webError.isOffline || webError.isConnectionError || webError.errorCode == 0 {
                 self = .offline
@@ -381,7 +389,7 @@ enum ErrorKind: String {
         case .timeout: return "hourglass"
         case .notFound: return "questionmark.circle"
         case .forbidden: return "lock"
-        case .server, .generic: return "exclamationmark.triangle"
+        case .server, .generic, .ended: return "exclamationmark.triangle"
         }
     }
 

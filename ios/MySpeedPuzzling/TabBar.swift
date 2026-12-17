@@ -279,6 +279,8 @@ final class MspWebView: WKWebView {
     /// The web content process ended and nothing was loaded since: a white page (WebProcessWatch.swift EndedPage)
     private(set) var hasEnded = false
 
+    private var endedPageLoop = EndedPageLoop()
+
     /// No page here can answer a tap on a bar button: its process ended and the next page has not connected yet
     /// (NavButtonComponent keeps the tap until then). A reload of a living page is no such time: it still answers.
     private(set) var awaitsPage = false
@@ -340,15 +342,32 @@ final class MspWebView: WKWebView {
             }
             let proxy = NavigationDelegateProxy(target: newValue, onAnswer: onAnswer) { webView in
                 // WebKit calls its navigation delegate on the main thread
-                MainActor.assumeIsolated {
-                    (webView as? MspWebView)?.hasEnded = true
-                    (webView as? MspWebView)?.awaitsPage = true
-                    let inFront = WebProcessWatch.isInFront(inWindow: webView.window != nil, appState: UIApplication.shared.applicationState)
-                    CrashReporting.webContentProcessTerminated(url: webView.url, inFront: inFront)
-                }
+                MainActor.assumeIsolated { (webView as? MspWebView)?.processEnded() ?? true }
             }
             navigationProxy = proxy
             super.navigationDelegate = proxy
+        }
+    }
+
+    /// The web content process ended: reported, then who brings the page back - true: Hotwire (EndedPage.Recovery)
+    private func processEnded() -> Bool {
+        hasEnded = true
+        awaitsPage = true
+        let appState = UIApplication.shared.applicationState
+        CrashReporting.webContentProcessTerminated(url: url, inFront: WebProcessWatch.isInFront(inWindow: window != nil, appState: appState))
+
+        let page = RevealedPage.session(of: self)?.activeVisitable as? MspWebViewController
+        let inFront = page?.isInFront == true
+        let endsAgainAndAgain = inFront && appState != .background && endedPageLoop.ended(path: url?.path ?? "-", now: Date())
+        switch EndedPage.recovery(inBackground: appState == .background, inWindow: window != nil, inFront: inFront, endsAgainAndAgain: endsAgainAndAgain) {
+        case .hotwire:
+            return true
+        case .whenShown:
+            return false
+        case .errorScreen:
+            endedPageLoop.startAgain()
+            page?.showEndedAgain()
+            return false
         }
     }
 

@@ -58,6 +58,25 @@ final class EndedTabsWalkTests: XCTestCase {
         assertEveryTabShowsItsPage()
     }
 
+    /// The page in front ends again right after it came back: our error screen instead of load after load (EndedPageLoop),
+    /// its Try again brings the page, and the other tabs - not loaded again meanwhile - show theirs when opened
+    func testThePageInFrontEndingTwiceInARow() throws {
+        try endWebProcesses()
+        XCTAssertTrue(pageText.waitForExistence(timeout: 15), "the first time it loads again by itself")
+        sleep(2)
+        // Only the page in front is back: the hidden tabs wait until they are opened
+        try endWebProcesses(atLeast: 1)
+        let tryAgain = app.buttons["Try again"].firstMatch
+        XCTAssertTrue(tryAgain.waitForExistence(timeout: 10), "the second time the error screen")
+        XCTAssertTrue(app.staticTexts["This page keeps stopping"].exists)
+        sleep(3)
+        XCTAssertTrue(tryAgain.exists, "never again by itself")
+        tryAgain.tap()
+        XCTAssertTrue(tryAgain.waitForNonExistence(timeout: 15))
+        XCTAssertTrue(pageText.waitForExistence(timeout: 15), "Try again brings the page")
+        assertEveryTabShowsItsPage()
+    }
+
     private var pageText: XCUIElement { app.webViews.staticTexts.firstMatch }
 
     private func assertEveryTabShowsItsPage() {
@@ -79,7 +98,7 @@ final class EndedTabsWalkTests: XCTestCase {
         }
     }
 
-    private func endWebProcesses() throws {
+    private func endWebProcesses(atLeast expected: Int = 4) throws {
         let done = dir + "/done"
         try? FileManager.default.removeItem(atPath: done)
         try "x".write(toFile: dir + "/ask", atomically: true, encoding: .utf8)
@@ -88,7 +107,7 @@ final class EndedTabsWalkTests: XCTestCase {
         }
         let ended = try Int(String(contentsOfFile: done, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines))
         // Without this the walk passes while nothing was ended
-        XCTAssertGreaterThanOrEqual(ended ?? 0, 4, "the web processes of the tabs were ended")
+        XCTAssertGreaterThanOrEqual(ended ?? 0, expected, "the web processes of the tabs were ended")
         sleep(2)
     }
 }

@@ -22,6 +22,12 @@ Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this
 - Settings → For developers does not reload when pulled down, so a typed token name stays. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [settings.md](../settings.md)
 
+- A page that iOS ends again right after it came back no longer loads in a loop: after the second time within 30 seconds the
+  error screen says so, with Try again. Hidden tabs iOS ended load when they are opened, not all at once *(iOS)* -
+  [native-chrome.md](native-chrome.md) "A page that keeps ending"
+- "Screen stuck without a page" is reported after 30 seconds instead of 15: the reports were slow connections whose page
+  came *(iOS)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
+
 ## 1.1.1 - App Store 2026-12-16 (build 1425)
 
 iOS build 1425 was sent to Apple 2026-12-16 21:02 Prague, approved and released the same evening, together with the 8

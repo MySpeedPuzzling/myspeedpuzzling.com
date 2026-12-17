@@ -16,6 +16,8 @@
 "error.server.message" = "Náš server měl s touto stránkou problém. Zkuste to za chvíli znovu - už o tom víme.";
 "error.generic.title" = "Stránku se nepodařilo načíst";
 "error.generic.message" = "Zkuste to za chvíli znovu.";
+"error.ended.title" = "Stránka se opakovaně zavírá";
+"error.ended.message" = "iPhone ji dvakrát po sobě ukončil, nejspíš kvůli nedostatku paměti. Většinou pomůže zavřít ostatní aplikace.";
 "error.retry" = "Zkusit znovu";
 "alert.ok" = "OK";
 "alert.cancel" = "Zrušit";

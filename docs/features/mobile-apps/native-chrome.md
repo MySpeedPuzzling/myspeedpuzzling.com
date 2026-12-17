@@ -751,7 +751,25 @@ found on the next return from outside the app. 1.0.0 and the first 1.1.0 build (
 - **Android** has no such hole (emulator, the same three cases): Hotwire replaces every tab's session when the renderer is
   gone, opened or not.
 - **Not covered**: a process that ends while a hidden tab's cold load still runs (after the launch, a tab starting over) -
-  Hotwire's `ColdBootVisit` does not hear it and WebKit is left to load the page again. The watchdog reports such a tab 15 s after it was opened.
+  Hotwire's `ColdBootVisit` does not hear it and WebKit is left to load the page again. The watchdog reports such a tab 30 s after it was opened.
+
+### A page that keeps ending (iOS, 2026-12-17)
+
+The Puzzled story on iPhones with 4 GB (docs/features/puzzled-2026.md "The intro's background"): all web views of the app draw
+through one WebKit graphics process. When it dies three times within 30 s, WebKit ends **every** page of the app. Hotwire
+iOS 1.3.1 then loaded all of them again at once, without a limit - the story died again, and so on every second or two. Safari
+gives up at the second time; now the app does too (`EndedPage.recovery`, asked by `MspWebView` before Hotwire hears of it):
+
+| The ended page | Who brings it back |
+|---|---|
+| In front, the first time | Hotwire, at once (as before) |
+| In front, the same address again within 30 s (`EndedPageLoop`) | The error screen `error.ended.*`; Try again loads it and allows one load by itself again. Visit-error beacon kind `ended` |
+| Hidden: another tab, under a full-screen modal, a closed sheet | Nobody until its screen is shown, then `loadEndedPage` (above) |
+| Under a sheet (still in the window) | Hotwire, at once: nothing tells the page when the sheet is gone |
+| The app in the background | Hotwire, on the return (as before) |
+
+Walked in the simulator (iOS 27.2) by ending the graphics process three times, twice over, with a story without its own guard; and
+`EndedTabsWalkTests` (the page in front twice in a row; the hidden tabs). Android is unchanged: no such loop was seen there.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

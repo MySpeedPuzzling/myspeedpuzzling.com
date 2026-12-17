@@ -233,6 +233,37 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
     }
 
     /**
+     * While the round runs somebody late can still be entered; over, nothing is asked - and joining says when it closed
+     */
+    public function testARoundThatIsOverAsksForNobody(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $connection = $this->connection($browser);
+        $connection->executeStatement("UPDATE competition SET online_join_token = 'JoinTokenOfTheSettingsTest' WHERE id = :id", ['id' => self::COMPETITION]);
+        $connection->executeStatement('UPDATE online_round SET join_open = true WHERE round_id = :id', ['id' => self::ROUND]);
+        $seen = [];
+
+        foreach (['before' => [null, null, null], 'running' => ['running', '-5 minutes', null], 'ended' => ['stopped', '-90 minutes', '-30 minutes']] as $case => [$status, $startedAt, $stoppedAt]) {
+            self::setStopwatch($connection, $status, $startedAt, $stoppedAt);
+            $crawler = $browser->request('GET', self::url(self::ROUND));
+            $seen[$case] = [
+                $crawler->filter('[data-online-not-entered]')->count(),
+                $crawler->filter('[data-online-later-links]')->count(),
+                trim($crawler->filter('#setting-join-round .mng-setting-value')->text()),
+            ];
+        }
+
+        self::assertSame([
+            'before' => [1, 1, 'Offered until the round starts'],
+            'running' => [1, 1, 'Joining closed when the round started'],
+            'ended' => [0, 0, 'Joining closed when the round started'],
+        ], $seen);
+
+        $connection->executeStatement("UPDATE online_round SET join_closes = 'round_end' WHERE round_id = :id", ['id' => self::ROUND]);
+        self::assertSame('Joining closed when the round ended', trim($browser->request('GET', self::url(self::ROUND))->filter('#setting-join-round .mng-setting-value')->text()));
+    }
+
+    /**
      * Live video (contract phase-1b.md §2): the two switches are in the form while a media server is configured
      */
     public function testTheLiveVideoSwitchesAreSaved(): void

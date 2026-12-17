@@ -15,8 +15,8 @@ registerHooks({
     },
 });
 
-const { window } = new JSDOM(`<!doctype html><html><body><div id="place"><p id="line" data-controller="online-ready" data-online-ready-url-value="/live.json" data-online-ready-text-value="%ready% of %entered% ready" hidden>
-    <span data-online-ready-target="count"></span><a data-online-ready-target="missing">Who is missing?</a></p></div></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
+const { window } = new JSDOM(`<!doctype html><html><body><div id="place"><p id="line" data-controller="online-ready" data-online-ready-url-value="/live.json" data-online-ready-text-value="%ready% of %entered% ready" data-online-ready-lost-value="Can't see">
+    <span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b></p></div></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
@@ -42,13 +42,11 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: OnlineReadyController } = await import('../assets/controllers/online_ready_controller.js');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 const application = Application.start(window.document.documentElement);
-application.register('online-ready', OnlineReadyController);
-await settle();
-
 const line = window.document.getElementById('line');
 const result = {};
 const see = (step) => {
-    result[step] = { text: line.hidden ? null : line.querySelector('span').textContent, missing: !line.hidden && !line.querySelector('a').hidden, asked };
+    const shown = [...line.querySelectorAll('span, b')].filter((part) => !part.hidden);
+    result[step] = { text: shown.map((part) => part.textContent).join(' + '), missing: !line.querySelector('a').hidden, asked };
 };
 const step = async (name, next) => {
     answer = next;
@@ -57,12 +55,16 @@ const step = async (name, next) => {
     see(name);
 };
 
+see('firstPaint');
+application.register('online-ready', OnlineReadyController);
+await settle();
 see('opened');
 await step('everybody', { status: 200, ready: 150 });
 await step('offline', 'offline');
 await step('serverError', { status: 500 });
 await step('back', { status: 200, ready: 147 });
 await step('nobodyEntered', { status: 200, ready: 0, entered: 0 });
+await step('somebodyEntered', { status: 200, ready: 0, entered: 2 });
 // The round started: the stopwatch hides the line's place
 window.document.getElementById('place').hidden = true;
 await step('started', { status: 200, ready: 148 });

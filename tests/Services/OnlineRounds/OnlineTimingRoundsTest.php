@@ -55,6 +55,40 @@ final class OnlineTimingRoundsTest extends KernelTestCase
         // A round online timing cannot be used for is never offered
         $this->sql('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => self::FIRST]);
         self::assertSame([false, true], array_map(static fn (OnlineTimingRound $round): bool => $round->isMain, $this->rounds([])));
+        $this->sql('UPDATE competition_round SET minutes_limit = 60 WHERE id = :id', ['id' => self::FIRST]);
+
+        // Running late: today's round counts though its planned time has passed, until somebody starts it; yesterday's does not
+        $this->starts(self::FIRST, '-1 hour');
+        self::assertSame([true, false], array_map(static fn (OnlineTimingRound $round): bool => $round->isMain, $this->rounds([])));
+        $this->clockStartedAt(TestClock::SQL_NOW . " - INTERVAL '10 minutes'");
+        self::assertSame([false, true], array_map(static fn (OnlineTimingRound $round): bool => $round->isMain, $this->rounds([])));
+        $this->sql('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => self::FIRST]);
+        $this->starts(self::FIRST, '-1 day');
+        self::assertSame([false, true], array_map(static fn (OnlineTimingRound $round): bool => $round->isMain, $this->rounds([])));
+    }
+
+    /**
+     * Two rounds of one day: the later one is said to be empty too, but not that some people are missing in it
+     */
+    public function testEveryRoundOfTheDaySaysThatNobodyIsInIt(): void
+    {
+        $this->starts(self::FIRST, '1 hour');
+        $this->starts(self::SECOND, '3 hours');
+        $this->useOnlineTiming(self::SECOND);
+        $both = [self::FIRST, self::SECOND];
+
+        self::assertSame([[false, 1], [true, 3]], array_map(static fn (OnlineTimingRound $round): array => [$round->isEmpty, $round->notEntered], $this->rounds($both)));
+
+        $this->sql(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_did_not_start) VALUES (:id, :participant, :round, false)',
+            ['id' => '018d0050-0000-0000-0000-0000000001e3', 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => self::SECOND],
+        );
+        self::assertSame([[false, 1], [false, 0]], array_map(static fn (OnlineTimingRound $round): array => [$round->isEmpty, $round->notEntered], $this->rounds($both)));
+
+        // Days ahead an empty round is no news
+        $this->starts(self::SECOND, '3 days');
+        $this->sql('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => self::SECOND]);
+        self::assertFalse($this->rounds($both)[1]->isEmpty);
     }
 
     public function testARoundOfTodayWaitsForItsStartAndOneStartingWithItToo(): void

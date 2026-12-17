@@ -8,12 +8,13 @@ const POLL_MS = 10000;
  * "146 of 150 ready" on the Round Stopwatch of a round with online timing (templates/manage_round_stopwatch.html.twig):
  * the control room's own count (online_live, review_control.js), asked for slowly and only before the start - while the
  * page is shown and the line's place is (round_stopwatch_controller.js hides `data-stopwatch-when="idle scheduled"` at GO).
- * The line stays away until there is a number, and goes again when there is none (a refusal ends the asking).
+ * The line always says something, so that "Start in 10 s" below it never moves: what is going on until there is a number,
+ * that nobody knows when there is none (a refusal ends the asking), and nobody in the round with the way to the people.
  */
 export default class extends Controller {
-    static targets = ['count', 'missing'];
+    static targets = ['count', 'missing', 'nobody'];
 
-    static values = { url: String, text: String };
+    static values = { url: String, text: String, lost: String };
 
     connect() {
         this.ask = () => this.refresh();
@@ -45,7 +46,7 @@ export default class extends Controller {
             const response = await fetch(this.urlValue, { cache: 'no-store', headers: { Accept: 'application/json' }, signal: request.signal });
 
             if (response.status === 401 || response.status === 403 || response.status === 404) {
-                this.element.hidden = true;
+                this.show(null);
                 this.stop();
 
                 return;
@@ -70,9 +71,16 @@ export default class extends Controller {
 
     show(live) {
         const { entered, ready } = countsOf((live?.participants ?? []).map((participant) => participantView(participant, { serverNowMs: live.serverNowMs })));
+        const nobody = live !== null && entered === 0;
 
-        this.element.hidden = entered === 0;
-        this.countTarget.textContent = this.textValue.replace('%ready%', String(ready)).replace('%entered%', String(entered));
+        if (!this.nobodyTarget.hidden) {
+            // Two lines on a phone: the first person entered must not pull the start button up
+            this.element.style.minHeight = `${this.element.offsetHeight}px`;
+        }
+
+        this.nobodyTarget.hidden = !nobody;
+        this.countTarget.hidden = nobody;
+        this.countTarget.textContent = live === null ? this.lostValue : this.textValue.replace('%ready%', String(ready)).replace('%entered%', String(entered));
         this.missingTarget.hidden = ready >= entered;
     }
 }

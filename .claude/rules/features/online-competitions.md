@@ -41,8 +41,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   which single row holds the solid button (start buttons are coral, not green; the control room's
   follows with its own page), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
-  "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`. Settings: one form, a line each. Round
-  Stopwatch before the start: "146 of 150 ready" (`online_ready_controller.js` on the `online_live` answer, every 10 s).
+  "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants
+  sheet is the solid button. A round of today with nobody in it says so (`OnlineTimingRound::$isEmpty`), as does the
+  Round Stopwatch; starting stays possible. The join link is a row above Personal links, changed in a round's settings.
+  Settings: one form, a line each; a refused camera change takes its suggested confirmation back. Round Stopwatch before
+  the start: "146 of 150 ready" (`online_ready_controller.js` on the `online_live` answer, every 10 s) in a line that keeps
+  its height, so "Start in 10 s" never moves. Time zones of a list of rounds: `rounds_zone()`.
 - **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
   state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
   the round stopwatch with a `scheduled` status (start in 10 s / at a moment, Mercure published after the commit,

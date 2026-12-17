@@ -18,8 +18,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 /**
  * The rounds of an event on its "Online timing" page: where each stands, and which one holds the page's solid button - a
  * round whose clock counts or runs (Control room), else the next one to start (Start timer), else the oldest with
- * something to confirm (Review), and in an event without online timing the next round that could use it (Set up). Rounds
- * starting at the same moment share it.
+ * something to confirm (Review), and in an event without online timing the next round that could still use it, today's
+ * included (Set up). Rounds starting at the same moment share it.
  *
  * The statements do not grow with the rounds: what the Rounds page reads, the rounds themselves and what waits in them.
  */
@@ -60,14 +60,21 @@ readonly final class OnlineTimingRounds
         $mains = self::mains($rounds, $phases, $availabilities, $onlineRoundIds !== []);
         $next = self::startingFirst(array_filter($rounds, static fn (EventRound $round): bool => $phases[$round->round->id]->isBeforeTheStart()));
 
-        return array_map(static fn (EventRound $round): OnlineTimingRound => new OnlineTimingRound(
-            round: $round,
-            phase: $phases[$round->round->id],
-            availability: $availabilities[$round->round->id] ?? OnlineTimingAvailability::InPersonEvent,
-            toConfirm: $waiting[$round->round->id]['toConfirm'] ?? 0,
-            notEntered: in_array($round->round->id, $next, true) ? $waiting[$round->round->id]['notEntered'] ?? 0 : 0,
-            isMain: in_array($round->round->id, $mains, true),
-        ), $rounds);
+        return array_map(static function (EventRound $round) use ($phases, $availabilities, $waiting, $next, $mains): OnlineTimingRound {
+            $id = $round->round->id;
+            $phase = $phases[$id];
+            $isEmpty = $round->entries === 0 && ($phase === OnlineRoundPhase::Due || $phase->isLive());
+
+            return new OnlineTimingRound(
+                round: $round,
+                phase: $phase,
+                availability: $availabilities[$id] ?? OnlineTimingAvailability::InPersonEvent,
+                toConfirm: $waiting[$id]['toConfirm'] ?? 0,
+                notEntered: $isEmpty || in_array($id, $next, true) ? $waiting[$id]['notEntered'] ?? 0 : 0,
+                isEmpty: $isEmpty,
+                isMain: in_array($id, $mains, true),
+            );
+        }, $rounds);
     }
 
     private function phaseOf(EventRound $round, int $toConfirm): OnlineRoundPhase
@@ -106,7 +113,12 @@ readonly final class OnlineTimingRounds
         }
 
         if ($usesOnlineTiming === false) {
-            return array_slice(self::startingFirst(array_filter($rounds, static fn (EventRound $round): bool => $round->toCome && ($availabilities[$round->round->id] ?? null) === OnlineTimingAvailability::Available)), 0, 1);
+            // Today's counts while nobody has started it, also when its planned time has passed
+            return array_slice(self::startingFirst(array_filter($rounds, static fn (EventRound $round): bool => ($round->toCome || $round->today)
+                && $round->results->stopwatchStatus === null
+                && $round->results->resultsPublishedAt === null
+                && $round->withResult === 0
+                && ($availabilities[$round->round->id] ?? null) === OnlineTimingAvailability::Available)), 0, 1);
         }
 
         $due = self::startingFirst(array_filter($rounds, static fn (EventRound $round): bool => $phases[$round->round->id] === OnlineRoundPhase::Due));

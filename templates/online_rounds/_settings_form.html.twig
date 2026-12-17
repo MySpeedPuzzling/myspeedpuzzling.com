@@ -3,7 +3,8 @@
     time (organizer_edit_form_controller.js), the fields of a closed line are posted too. Finish detection and how people
     take part are locked from the round's start until a Reset: their lines say so and open nothing. Choosing the camera
     shows its own lines and suggests the matching confirmation (online_round_settings_controller.js).
-    Variables: form, page_url, locked, without_camera (as the page came), refused.
+    Variables: form, page_url, locked, without_camera (as the page came), refused, unsaved (the refused save left
+    something typed that is not stored).
 #}
 {% set key = 'online_rounds.settings.' %}
 {% macro words(field, key) %}
@@ -17,7 +18,7 @@
     'data-controller': 'organizer-edit-form online-round-settings',
     'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans,
     'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': (key ~ 'title')|trans}),
-    'data-organizer-edit-form-refused-value': refused ? 'true' : 'false',
+    'data-organizer-edit-form-refused-value': refused and unsaved ? 'true' : 'false',
     'data-action': 'change->online-round-settings#draw organizer-edit-form:restored->online-round-settings#restored',
 }}) }}
     {# Enter in a field saves #}

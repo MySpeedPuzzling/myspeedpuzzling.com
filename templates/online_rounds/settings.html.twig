@@ -7,7 +7,8 @@
     Variables: competition, round (CompetitionRound), online_round (null = off), availability (OnlineTimingAvailability),
     setup (OnlineRoundSetup), form (null while off; its live video switches only while a media server is configured),
     enable_error (a translation key or null), page_url, csrf_token_id, enable_field, detection_locked (finish detection
-    and how people take part fixed from the round's start until a Reset), completeness_check (the check is on and the round
+    and how people take part fixed from the round's start until a Reset), unsaved (a refused save came back with something
+    typed that is not stored), round_over (its clock ended or its results are out), completeness_check (the check is on and the round
     uses online timing - the reference image card), reference_form (null while not), reference_preview_url (a short
     presigned GET of the uploaded reference image, null: none), finish_photos (the round's verified finish photos - "Check
     them again" from 1), back (the page's return / return_title), join_link (null while off).
@@ -60,7 +61,7 @@
         </section>
     {% else %}
         <section class="mng-section" data-online-timing-on>
-            {% set enabled_at = zoned_datetime(online_round.enabledAt, round.displayTimezone, round.timezoneAssumed) %}
+            {% set enabled_at = organizer_moment(online_round.enabledAt, round.displayTimezone, round.timezoneAssumed, false) %}
             {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
             <p class="mng-section-help" data-online-timing-since>
                 {%- if online_round.enabledBy is not null -%}
@@ -70,7 +71,7 @@
                 {%- endif -%}
             </p>
             <p class="online-ways" data-online-tools>
-                <a href="{{ path('online_links', {competitionId: event.id}) }}" class="mng-quiet" data-online-tool="links">{{ 'online_rounds.links.title'|trans }}</a>
+                <a href="{{ path('online_links', {competitionId: event.id}) }}" class="mng-quiet mng-from-md" data-online-tool="links">{{ 'online_rounds.links.title'|trans }}</a>
                 <a href="{{ path('manage_round_stopwatch', {roundId: round.id}) }}" class="mng-quiet" data-online-tool="stopwatch">{{ 'competition.stopwatch.title'|trans }}</a>
                 <a href="{{ path('online_control_room', {roundId: round.id}) }}" class="mng-quiet" data-online-tool="control">{{ 'online_rounds.control.title'|trans }}</a>
                 <a href="{{ path('online_review', {roundId: round.id}) }}" class="mng-quiet" data-online-tool="review">{{ 'online_rounds.review.title'|trans }}</a>
@@ -79,9 +80,9 @@
             {# A stale page's change of a locked setting: nothing is saved, and the reason stands here - its line opens nothing #}
             {# (An error on a disabled field leaves the form "valid") #}
             {% if refused %}
-                {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: why|join(' '), attr: 'id="settings-refused"'}, with_context: false) }}
+                {{ include('organizer/_notice.html.twig', {tone: 'error', title: (unsaved ? 'organizer.not_saved' : 'organizer.not_changed')|trans, text: why|join(' '), attr: 'id="settings-refused"'}, with_context: false) }}
             {% endif %}
-            {{ include('online_rounds/_settings_form.html.twig', {form: form, page_url: page_url, locked: detection_locked, without_camera: online_round.cameraMode.value == 'none', refused: refused}, with_context: false) }}
+            {{ include('online_rounds/_settings_form.html.twig', {form: form, page_url: page_url, locked: detection_locked, without_camera: online_round.cameraMode.value == 'none', refused: refused, unsaved: unsaved}, with_context: false) }}
         </section>
     {% endif %}
 
@@ -94,7 +95,7 @@
         {{ include('online_rounds/_reference_image.html.twig') }}
     {% endif %}
 
-    {% if availability.isAvailable %}
+    {% if availability.isAvailable and not (round_over and setup.going == 0) %}
         <section class="mng-section" data-online-participants>
             {{ include('organizer/_section_head.html.twig', {title: 'online_rounds.settings.participants.title'|trans}, with_context: false) }}
             {% if setup.going == 0 %}
@@ -106,9 +107,9 @@
                 {% if online_round is not null %}
                     <p class="mng-section-help" data-online-with-link>{{ 'online_rounds.settings.participants.with_link'|trans({'%with_link%': setup.withLink, '%going%': setup.going}) }}</p>
                     {# Later registrants (docs/features/online-competitions/README.md §5.4) #}
-                    <p class="mng-section-help" data-online-later-links>{{ 'online_rounds.settings.participants.later_links'|trans }}</p>
+                    {% if not round_over %}<p class="mng-section-help" data-online-later-links>{{ 'online_rounds.settings.participants.later_links'|trans }}</p>{% endif %}
                 {% endif %}
-                {% if setup.notEntered > 0 %}
+                {% if setup.notEntered > 0 and not round_over %}
                     {# The sheet's People tab, filtered to whoever is not in this round: tick them all, "Solo: in" #}
                     <div class="mt-3">{% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'online_rounds.settings.participants.not_entered'|trans({'%count%': setup.notEntered}), text: 'online_rounds.settings.participants.not_entered_text'|trans, attr: 'data-online-not-entered="' ~ setup.notEntered ~ '"'} %}
                         {% block actions %}<a href="{{ path('participants_sheet', {competitionId: event.id, tab: 'people', filter: 'out:' ~ round.id}) }}" class="btn btn-outline-primary" data-enter-participants>{{ 'online_rounds.settings.participants.enter'|trans }}</a>{% endblock %}

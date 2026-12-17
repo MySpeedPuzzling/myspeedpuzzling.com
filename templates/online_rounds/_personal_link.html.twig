@@ -1,14 +1,15 @@
 {#
     One person's link on the event's "Online timing" page: their name, Copy, and in the ⋯ menu the QR code and a new link.
-    The link itself is read only on a wide screen; on a phone it shows when copying is refused and the field takes the
-    focus (online_rounds.scss). Variables: item ({row: OnlineLinkRow, url}), competition ({id}), csrf.
+    The link itself shows when copying is refused and the field takes the focus, or without a script
+    (online_rounds.scss). Variables: item ({row: OnlineLinkRow, url}), competition ({id}), csrf,
+    flags (somebody on the list has a country: the others keep the flag's place).
 #}
 {% set row = item.row %}
 {% set regenerate = path('online_link_regenerate', {competitionId: competition.id, participantId: row.participantId}) %}
 <li class="mng-row{{ item.url is not null ? ' mng-row--menu' }} online-link" id="participant-{{ row.participantId }}" data-online-link="{{ row.participantId }}" data-organizer-filter-target="item" data-organizer-filter-text="{{ [row.name]|merge(row.teams)|join(' ') }}"
     {%- if item.url is not null %} data-controller="copy-link" data-copy-link-url-value="{{ item.url }}" data-copy-link-copied-value="{{ 'online_join.copied'|trans }}"{% endif %}>
     <div class="mng-row-main">
-        <div class="mng-row-title"><span>{% if row.country is not null %}<span class="shadow-custom fi fi-{{ row.country }} me-1" aria-hidden="true"></span> {% endif %}<span data-online-link-name>{{ row.name }}</span></span></div>
+        <div class="mng-row-title"><span>{% if flags %}<span class="{{ row.country ? 'shadow-custom fi fi-' ~ row.country : 'fi' }} me-1" aria-hidden="true"></span> {% endif %}<span data-online-link-name>{{ row.name }}</span></span></div>
         {# Pairs/teams (join-link.md §3.3): every member has a link, the team they share #}
         {% for team in row.teams %}<span class="mng-row-sub" data-online-link-team><i class="bi bi-people-fill me-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.page.team_label'|trans }}: </span>{{ team }}</span>{% endfor %}
         {% if row.player is not null %}
@@ -27,7 +28,7 @@
         {% endif %}
     </div>
     {% if item.url is not null %}
-        <input type="text" class="form-control online-link-field" value="{{ item.url }}" readonly data-copy-link-target="field" aria-label="{{ 'online_rounds.links.link_label'|trans({'%name%': row.name}) }}" data-online-link-url>
+        <input type="text" class="form-control online-link-field" value="{{ item.url }}" readonly tabindex="-1" data-copy-link-target="field" aria-label="{{ 'online_rounds.links.link_label'|trans({'%name%': row.name}) }}" data-online-link-url>
         <button type="button" class="btn btn-outline-secondary mng-needs-script" data-copy-link-target="button" data-action="copy-link#copy" aria-label="{{ 'online_rounds.links.copy_label'|trans({'%name%': row.name}) }}" data-online-link-copy><span>{{ 'online_rounds.links.copy'|trans }}</span></button>
         {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': row.name})} %}
             {% block items %}

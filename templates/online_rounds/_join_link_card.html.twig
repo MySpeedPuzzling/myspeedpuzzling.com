@@ -30,7 +30,7 @@
                     </form>
                 </li>
             {% else %}
-                <li class="mng-row mng-row--menu" data-controller="online-join-copy" data-online-join-copy-url-value="{{ join_link.url }}" data-online-join-copy-title-value="{{ competition.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                <li class="mng-row mng-row--menu online-join-link" data-controller="online-join-copy" data-online-join-copy-url-value="{{ join_link.url }}" data-online-join-copy-title-value="{{ competition.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
                     <div class="mng-row-main mng-setting">
                         <div class="mng-setting-name">{{ (key ~ 'switch')|trans }}</div>
                         <div class="mng-setting-value">
@@ -39,9 +39,9 @@
                             {#- -#}
                             <span class="mng-row-sub text-break" data-join-link-url>{{ join_link.url }}</span>
                             {#- -#}
-                            <details class="online-join-qr">
+                            <details class="mng-more">
                                 {#- -#}
-                                <summary class="mng-quiet">{{ 'online_rounds.links.qr'|trans }}</summary>
+                                <summary>{{ 'online_rounds.links.qr'|trans }}</summary>
                                 {#- -#}
                                 <div class="online-join-link-qr" role="img" aria-label="{{ 'online_rounds.links.qr'|trans }}: {{ (key ~ 'title')|trans }}">{{ join_link.qr|raw }}</div>
                                 {#- -#}
@@ -77,7 +77,7 @@
                 {{ _self.hidden(csrf, return_url, 'round') }}
                 <input type="hidden" name="roundId" value="{{ round.id }}">
                 <ul class="mng-list">
-                    {% set offered = (key ~ (join_link.round_open ? (join_link.round_closes == 'round_end' ? 'offered_round_end' : 'offered_at_start') : 'not_offered'))|trans %}
+                    {% set offered = (key ~ (join_link.round_open ? ((join_link.round_closed ? 'closed_' : 'offered_') ~ (join_link.round_closes == 'round_end' ? 'round_end' : 'at_start')) : 'not_offered'))|trans %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-join-round', title: (key ~ 'round_row')|trans, value: offered} %}
                         {% block panel %}
                             <div class="form-check mb-3">

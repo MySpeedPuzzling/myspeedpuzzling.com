@@ -10,7 +10,8 @@ use Symfony\Component\Process\Process;
 
 /**
  * "146 of 150 ready" on the Round Stopwatch of a round with online timing (online_ready_controller.js,
- * tests/online-ready-harness.mjs): a number or nothing at all, and nobody asks after the start or a refusal.
+ * tests/online-ready-harness.mjs): the line always says something (the start button below it
+ * never moves), never an old number, and nobody asks after the start or a refusal.
  */
 final class OnlineReadyScriptTest extends TestCase
 {
@@ -23,14 +24,16 @@ final class OnlineReadyScriptTest extends TestCase
         $process->mustRun();
 
         self::assertSame([
+            'firstPaint' => ['text' => 'Checking', 'missing' => false, 'asked' => 0],
             'opened' => ['text' => '146 of 150 ready', 'missing' => true, 'asked' => 1],
             'everybody' => ['text' => '150 of 150 ready', 'missing' => false, 'asked' => 2],
-            'offline' => ['text' => null, 'missing' => false, 'asked' => 3],
-            'serverError' => ['text' => null, 'missing' => false, 'asked' => 4],
+            'offline' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 3],
+            'serverError' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 4],
             'back' => ['text' => '147 of 150 ready', 'missing' => true, 'asked' => 5],
-            'nobodyEntered' => ['text' => null, 'missing' => false, 'asked' => 6],
-            'started' => ['text' => null, 'missing' => false, 'asked' => 6],
-            'refused' => ['text' => null, 'missing' => false, 'asked' => 7],
+            'nobodyEntered' => ['text' => 'Nobody', 'missing' => false, 'asked' => 6],
+            'somebodyEntered' => ['text' => '0 of 2 ready', 'missing' => true, 'asked' => 7],
+            'started' => ['text' => '0 of 2 ready', 'missing' => true, 'asked' => 7],
+            'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 8],
             'stillAsking' => false,
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

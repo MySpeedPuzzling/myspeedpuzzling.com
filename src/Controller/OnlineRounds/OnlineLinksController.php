@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
+use SpeedPuzzling\Web\Query\CountOnlineJoiners;
 use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -43,6 +44,7 @@ final class OnlineLinksController extends AbstractController
         private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly CountOnlineJoiners $countOnlineJoiners,
     ) {
     }
 
@@ -83,6 +85,9 @@ final class OnlineLinksController extends AbstractController
 
         $response = $this->render('online_rounds/links.html.twig', [
             'competition' => $competition,
+            // The event's join link is turned on and off in the settings of any of its online rounds
+            'join_link_round' => $onlineRoundIds[0] ?? null,
+            'joined_count' => $usesOnlineTiming && $competition->onlineJoinToken !== null ? $this->countOnlineJoiners->of($competitionId) : 0,
             'event_is_online' => $isOnline,
             'rounds' => $isOnline ? $this->onlineTimingRounds->of($competition, $onlineRoundIds) : [],
             'uses_online_timing' => $usesOnlineTiming,

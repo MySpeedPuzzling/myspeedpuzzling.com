@@ -51,8 +51,8 @@
 {% macro sentence(summary, hook) -%}
     {%- if summary.count > 0 -%}
         {{- ' ' -}}{{- ('online_rounds.accuracy.summary.' ~ (hook == 'accuracy' ? 'tap_to_confirmed' : 'typical'))|trans({'%median%': '<strong class="text-nowrap" data-' ~ hook ~ '-median>' ~ _self.adjustment(summary.median) ~ '</strong>'})|raw -}}
-        {# One finish has no spread #}
-        {{- ' ' -}}<span{% if summary.count == 1 %} hidden{% endif %}>{{- 'online_rounds.accuracy.summary.spread'|trans({'%iqr%': '<strong class="text-nowrap" data-' ~ hook ~ '-iqr>' ~ _self.adjustment(summary.iqr)|replace({'+': ''}) ~ '</strong>', '%q1%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q1) ~ '</span>', '%q3%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q3) ~ '</span>'})|raw -}}</span>
+        {# One finish has no spread, and "within 0.0 s" says nothing #}
+        {{- ' ' -}}<span{% if summary.count == 1 or _self.adjustment(summary.iqr)|trim == '0.0 s' %} hidden{% endif %}>{{- 'online_rounds.accuracy.summary.spread'|trans({'%iqr%': '<strong class="text-nowrap" data-' ~ hook ~ '-iqr>' ~ _self.adjustment(summary.iqr)|replace({'+': ''}) ~ '</strong>', '%q1%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q1) ~ '</span>', '%q3%': '<span class="text-nowrap">' ~ _self.adjustment(summary.q3) ~ '</span>'})|raw -}}</span>
     {%- endif -%}
 {%- endmacro %}
 
@@ -190,7 +190,7 @@
                             {% for row in rows %}
                                 <tr data-accuracy-row="{{ row.participantId }}"{% if row.completenessOutcome == 'false_complete' %} class="table-danger"{% endif %}>
                                     <td class="is-name">{{ row.name }}</td>
-                                    <td class="is-week" data-label="{{ (key ~ 'col.status')|trans }}">
+                                    <td class="is-week is-word" data-label="{{ (key ~ 'col.status')|trans }}">
                                         {{- ('online_rounds.review.status.' ~ row.status)|trans -}}
                                         {%- if row.prematureTaps > 0 %}<span class="mng-table-small" data-accuracy-premature-taps-row>{{ (key ~ 'premature_taps')|trans({'%count%': row.prematureTaps}) }}</span>{% endif -%}
                                     </td>
@@ -208,7 +208,7 @@
                                         {{ _self.cell('col.view', row.view is not null ? (key ~ 'view.' ~ (view_keys[row.view] ?? 'angled'))|trans : '', 'data-accuracy-view', false) }}
                                         {{ _self.cell('col.device', row.device is not null ? row.device ~ ' · ' ~ row.browser : '', 'data-accuracy-device', false) }}
                                     {% endif %}
-                                    {{ _self.cell('col.source', row.source is not null ? ('online_rounds.review.source.' ~ row.source)|trans : '', '', false) }}
+                                    {{ _self.cell('col.source', row.source is not null ? (key ~ 'source.' ~ row.source)|trans : '', 'data-accuracy-source', false) }}
                                     {{ _self.cell('col.late', row.arrivedLateMs is not null ? '%.1f s'|format(row.arrivedLateMs / 1000) : '', '', true) }}
                                     {% set official %}
                                         {%- if row.official.seconds is not null -%}
@@ -219,7 +219,7 @@
                                             {{- 'online_rounds.review.result.did_not_start'|trans -}}
                                         {%- endif -%}
                                     {% endset %}
-                                    {{ _self.cell('col.result', official, '', true) }}
+                                    {{ _self.cell('col.result', official, 'data-accuracy-official', true) }}
                                     {% if completeness is not null %}
                                         <td class="is-week{{ row.completenessOutcome is null ? ' is-none' }}{{ row.completenessOutcome == 'false_complete' ? ' text-danger fw-semibold' }}" data-label="{{ (key ~ 'col.completeness')|trans }}" data-accuracy-completeness-outcome="{{ row.completenessOutcome ?? '' }}">
                                             {{- row.completenessOutcome is not null ? (key ~ 'completeness.' ~ row.completenessOutcome)|trans -}}

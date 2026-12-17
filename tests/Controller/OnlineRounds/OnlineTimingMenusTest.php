@@ -141,7 +141,10 @@ final class OnlineTimingMenusTest extends WebTestCase
         // Before the start: who is ready, by the control room's own answer - and the way to who is not
         $ready = $crawler->filter('[data-stopwatch-when="idle scheduled"] > [data-controller="online-ready"]');
         self::assertSame('/en/online-rounds/' . self::ROUND . '/live.json', $ready->attr('data-online-ready-url-value'));
-        self::assertNotNull($ready->attr('hidden'));
+        // The line has its place and its words from the first paint
+        self::assertNull($ready->attr('hidden'));
+        self::assertSame('Checking who is ready…', $ready->filter('[data-online-ready-target="count"]:not([hidden])')->text());
+        self::assertCount(1, $ready->filter('[data-online-ready-target="nobody"][hidden]'));
         self::assertSame('Who is missing?', $this->labelOf($ready, '/en/online-rounds/' . self::ROUND . '/control', 'a'));
 
         $crawler = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control');

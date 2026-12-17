@@ -88,6 +88,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertSame($tokens, $this->tokens($browser));
 
         // The intro names the camera only while a round films the puzzle
+        self::assertStringContainsString("You send the links, we don't.", $crawler->filter('[data-online-links-intro]')->text());
         self::assertStringContainsString('the stopwatch, the camera and the Finished button', $crawler->filter('[data-online-links-intro]')->text());
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = :id)", ['id' => self::COMPETITION]);
         $simple = $browser->request('GET', self::LINKS);
@@ -113,6 +114,38 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertStringContainsString('filter=out:' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, urldecode((string) $row->filter('[data-online-round-not-entered] a')->attr('href')));
         self::assertSame('1 person has no link yet', $row->filter('[data-online-round-missing-links] a')->text());
         self::assertCount(1, $crawler->filter((string) $row->filter('[data-online-round-missing-links] a')->attr('href') . ' [data-online-links-generate]'));
+    }
+
+    /**
+     * Nobody is going: getting people in is the solid button, the start stays possible. And the event's join link is named
+     * here, with the way to where it is changed
+     */
+    public function testWithNobodyGoingThePeopleComeFirstAndTheJoinLinkIsNamed(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $connection = $this->connection($browser);
+        $row = $browser->request('GET', self::LINKS)->filter('[data-online-join-link-row]');
+        self::assertSame('Join link Off', $row->filter('.mng-setting')->text());
+        self::assertStringEndsWith('#online-join-link', (string) $row->filter('a')->attr('href'));
+
+        $connection->executeStatement("UPDATE competition SET online_join_token = 'JoinTokenOfTheLinksTest1' WHERE id = :id", ['id' => self::COMPETITION]);
+        $connection->executeStatement("UPDATE competition_participant SET source = 'join_link' WHERE id = :id", ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $connection->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '5 hours' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $crawler = $browser->request('GET', self::LINKS);
+        self::assertStringContainsString('1 person joined through the link.', $crawler->filter('[data-online-join-link-row]')->text());
+        self::assertCount(0, $crawler->filter('[data-online-round-empty]'));
+
+        $connection->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => self::COMPETITION]);
+        $crawler = $browser->request('GET', self::LINKS);
+        self::assertSame(['Open the participants sheet'], $crawler->filter('[data-online-links-page] .btn-primary')->each(static fn (Crawler $button): string => trim($button->text())));
+        self::assertCount(1, $crawler->filter('a.btn-outline-primary[data-online-round-start-timer]'));
+        self::assertSame('Nobody is in this round yet', $crawler->filter('[data-online-round-empty] a')->text());
+
+        // The same on the Round Stopwatch, whose start stays
+        $stopwatch = $browser->request('GET', '/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertSame('Nobody is in this round yet Open the participants sheet', $stopwatch->filter('[data-online-ready-target="nobody"]:not([hidden])')->text());
+        self::assertCount(1, $stopwatch->filter('[data-online-ready-target="count"][hidden]'));
+        self::assertCount(1, $stopwatch->filter('form input[name="countdown"][value="10"]'));
     }
 
     public function testTheLinkedProfileIsShownTheWayTheParticipantsSheetShowsIt(): void

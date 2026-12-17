@@ -172,6 +172,8 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 {% block event_content %} … {% endblock %}
 ```
 
+- **Time zones of a list of rounds** (Overview, Rounds, Results, Online timing): said once above the list, the zone most rounds
+  are in (`rounds_zone()`, `event_manage/_zone_help.html.twig`); only a round in another zone names its own.
 - **A day outside the event** (a round moved or added): said under the field (`round-day-outside`) and once on Rounds and Overview
   (`event_manage/_rounds_outside.html.twig`). The event's days never move by themselves.
 - **Waiting for approval is not private**: whoever has the link can open the event; approval adds it to our lists. Only a draft is
@@ -298,19 +300,28 @@ event's frame with the tab More; the control room, the review and the studio kee
 - **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
   its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
   button to one row of the page: a round whose clock counts or runs, else the next to start, else the oldest with something
-  to confirm, and without online timing the next round that could use it (rounds starting together share it). People
-  not entered, and on the day people without a link, are a line of the row. Then Personal links: a row per person with
-  Copy, the rest in ⋯.
+  to confirm, and without online timing the next round that could still use it, today's included (rounds starting
+  together share it). With nobody going, getting people in is the solid button and the start an outline. People not
+  entered in the next round, nobody in a round of today (every one, not only the next), and on the day people without a
+  link are a line of the row. Then one row for the event's join link (on or off; it is changed in a round's settings), and
+  Personal links: a row per person with Copy, the rest in ⋯. The page says who sends them: the organiser. We send a link
+  only to somebody who joined through the join link and left an e-mail address; whoever joined by "I'm going" finds it on the
+  event's page; somebody claimed from the organiser's list does not until they have opened it once (`GetEventAttendance`).
 - **Online timing settings** (`settings.html.twig`): off = what it does and "Use our timer". On = a line per setting with
   what is chosen (`_settings_form.html.twig`, one form, `organizer-edit-form`); the camera's lines show only with the
   camera, and choosing a way of taking part suggests its way of recording results (`online_round_settings_controller.js`;
   Cancel takes both back). A locked line says so and opens nothing; a change from a page opened before the start is refused
-  as a whole, with the reason above the lines. The join link is the event's: on or off, the link, its QR code, and whether
-  this round is offered on it (a form of its own). A save lands on the line it changed.
+  as a whole, with the reason above the lines - the page then shows what is stored, the suggested way of recording
+  included, so the next save stores nothing nobody chose. The join link is the event's: on or off, the link, its QR code, and whether
+  this round is offered on it (a form of its own); once joining has closed the line says so. A round that is over asks for
+  nobody. A save lands on the line it changed.
 - **Timing accuracy** (`accuracy.html.twig`): the typical correction and the spread in one sentence, how to read it folded,
-  then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name).
-- **Round Stopwatch** of a round with online timing: "146 of 150 ready" and "Who is missing?" before the start - a number or
-  nothing at all, asked every 10 s while the page is shown.
+  then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name, the
+  official result first).
+- **Round Stopwatch** of a round with online timing: "146 of 150 ready" and "Who is missing?" before the start, asked
+  every 10 s while the page is shown. The line keeps its height and always says something (it is being checked, it cannot be
+  seen right now - never an old number), so "Start in 10 s" below it never moves. Nobody in the round: said from the first
+  paint, with the way to the participants sheet; starting stays possible.
 
 ## Wizards
 

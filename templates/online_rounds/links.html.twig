@@ -3,11 +3,13 @@
 {#
     An online event's "Online timing" (docs/features/online-competitions/README.md §5.4, docs/features/organizer-pages.md
     "The online pages", route online_links): its rounds with the one thing to do in each (_timing_round.html.twig), then
-    everybody's personal link (_personal_link.html.twig), the CSV and the printable QR sheet. No QR is drawn here, the page
+    the event's join link (on or off; it is changed in a round's settings), everybody's personal link
+    (_personal_link.html.twig), the CSV and the printable QR sheet. No QR is drawn here, the page
     stays light for hundreds of people. The links are secrets (the page is never cached).
     Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the
     camera only then), rounds (list<OnlineTimingRound>), uses_online_timing, links (list of {row: OnlineLinkRow, url}),
-    waitlisted_count, missing_count, csrf_token_id
+    waitlisted_count, missing_count, csrf_token_id,
+    join_link_round (the id of an online round, null = none), joined_count
 #}
 
 {% set competition_id = competition.id.toString %}
@@ -22,18 +24,20 @@
 <div data-online-links-page>
     {% set back = {return: path('online_links', {competitionId: competition_id}), return_title: page_title} %}
     {% set event = {id: competition_id, isOnline: event_is_online} %}
-    {% set mains = rounds|filter(item => item.isMain) %}
+    {# Nobody is going: getting people in comes before the start #}
+    {% set nobody = uses_online_timing and links is empty %}
+    {% set mains = rounds|filter(item => item.isMain and not (nobody and item.phase.value == 'due')) %}
 
     <section class="mng-section" data-online-rounds aria-labelledby="online-rounds-title">
-        {% set zones = rounds|filter(item => item.round.time)|map(item => timezone_name(item.round.round.timezone, item.round.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
-        {% set zone %}{% if zones|length == 1 %}{{ 'event_manage.rounds.zone'|trans }} {{ zones|first }}.{% endif %}{% endset %}
-        {{ include('organizer/_section_head.html.twig', {title: page_title, help: zone, id: 'online-rounds-title'}, with_context: false) }}
+        {% set zone = rounds_zone(rounds|map(item => item.round)) %}
+        {% set zone_help %}{{ include('event_manage/_zone_help.html.twig', {zone: zone}, with_context: false) }}{% endset %}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: zone_help, id: 'online-rounds-title'}, with_context: false) }}
 
         {% if not event_is_online %}
             {{ include('organizer/_notice.html.twig', {title: 'online_rounds.links.rounds.in_person'|trans, attr: 'data-online-rounds-in-person'}, with_context: false) }}
         {% elseif rounds is empty %}
             {% embed 'organizer/_empty.html.twig' with {icon: 'bi-stopwatch', title: 'event_manage.rounds.empty_title'|trans, text: 'event_manage.rounds.empty'|trans} %}
-                {% block actions %}<a href="{{ path('manage_competition_rounds', {competitionId: event.id}) }}" class="btn btn-primary">{{ 'competition.manage_rounds'|trans }}</a>{% endblock %}
+                {% block actions %}<a href="{{ path('add_competition_round', {competitionId: event.id}|merge(back)) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}
             {% if not uses_online_timing %}
@@ -42,7 +46,7 @@
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {% for item in rounds %}
-                        {{ include('online_rounds/_timing_round.html.twig', {item: item, competition: event, back: back, missing: missing_count, show_zone: zones|length > 1, named: item.isMain and mains|length > 1}, with_context: false) }}
+                        {{ include('online_rounds/_timing_round.html.twig', {item: item, competition: event, back: back, missing: missing_count, zone: zone.name|default, is_main: item.round.round.id in mains|map(main => main.round.round.id)}, with_context: false) }}
                     {% endfor %}
                 </ul>
             </div>
@@ -50,6 +54,19 @@
     </section>
 
     {% if uses_online_timing %}
+        <div class="mng-section mng-card mng-card--list" data-online-join-link-row>
+            <div class="mng-row">
+                <div class="mng-row-main mng-setting">
+                    <div class="mng-setting-name">{{ 'online_rounds.join_link.title'|trans }}</div>
+                    <div class="mng-setting-value">
+                        {{- ('online_rounds.join_link.' ~ (competition.onlineJoinToken ? 'is_on' : 'is_off'))|trans -}}
+                        {%- if competition.onlineJoinToken %}<span class="mng-row-sub">{{ 'online_rounds.join_link.joined'|trans({'%count%': joined_count}) }}</span>{% endif -%}
+                    </div>
+                </div>
+                <a href="{{ path('online_round_settings', {roundId: join_link_round, _fragment: 'online-join-link'}|merge(back)) }}" class="mng-quiet">{{ 'organizer.edit'|trans }}<span class="visually-hidden">: {{ 'online_rounds.join_link.title'|trans }}</span></a>
+            </div>
+        </div>
+
         <section class="mng-section" data-online-links aria-labelledby="online-links-title"{% if links|length > 8 %} data-controller="organizer-filter"{% endif %}>
             {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.links.list_title'|trans, id: 'online-links-title'} %}
                 {% block actions %}
@@ -59,7 +76,7 @@
                     {% endif %}
                 {% endblock %}
             {% endembed %}
-            <p class="mng-section-help mb-3" data-online-links-intro>{{ (uses_camera ? 'online_rounds.links.intro' : 'online_rounds.links.intro_simple')|trans }}</p>
+            <p class="mng-section-help mb-3" data-online-links-intro>{{ (uses_camera ? 'online_rounds.links.intro' : 'online_rounds.links.intro_simple')|trans }} {{ 'online_rounds.links.you_send'|trans }}</p>
 
             {% if links is empty %}
                 {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'online_rounds.links.empty_title'|trans, text: 'online_rounds.links.empty'|trans, attr: 'data-online-links-empty'} %}
@@ -89,9 +106,10 @@
                             </label>
                         </div>
                     {% endif %}
+                    {% set flags = links|filter(item => item.row.country) is not empty %}
                     <ul class="mng-list">
                         {% for item in links %}
-                            {{ include('online_rounds/_personal_link.html.twig', {item: item, competition: event, csrf: csrf_token(csrf_token_id)}, with_context: false) }}
+                            {{ include('online_rounds/_personal_link.html.twig', {item: item, competition: event, csrf: csrf_token(csrf_token_id), flags: flags}, with_context: false) }}
                         {% endfor %}
                     </ul>
                     {% if links|length > 8 %}<p class="mng-list-empty" data-organizer-filter-target="none" hidden>{{ 'online_rounds.links.none_found'|trans }}</p>{% endif %}

@@ -4359,17 +4359,37 @@ html:has(.has-bar) {
     font-variant-numeric: tabular-nums;
 }
 
+// As high whatever it says: the start button below it stays under the finger
 .round-clock-ready {
     display: flex;
     flex-wrap: wrap;
     gap: 0 .75rem;
     align-items: center;
-    margin: 0;
+    min-height: 2.75rem;
+    margin: 0 0 .75rem;
     color: $mng-ink;
     font-variant-numeric: tabular-nums;
 
-    &[hidden] {
-        display: none;
+    // On a phone the number and "Who is missing?" can take two lines in some languages: both are kept from the start
+    @media (max-width: 575.98px) {
+        min-height: 4.25rem;
+    }
+}
+
+.round-clock-nobody:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.375rem;
+    align-items: center;
+
+    > .mng-fact-warn {
+        color: $mng-warn;
+        font-weight: 500;
+    }
+
+    // Below the words its text starts where they do
+    > .mng-quiet {
+        margin-left: -.625rem;
     }
 }
 

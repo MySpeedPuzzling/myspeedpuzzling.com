@@ -29,24 +29,17 @@
     object-fit: contain;
 }
 
-// Two rounds start at the same moment: each of the two solid buttons says its round
-.online-button-round {
-    font-weight: 400;
-}
-
-// A personal link's own text is for a wide screen; elsewhere Copy is enough, and the field shows once copying is refused
-// (copy_link_controller.js gives it the focus)
+// A personal link's own text says the same in every row: Copy is enough, and the field shows once copying is refused
+// (copy_link_controller.js gives it the focus) - or where no script copies
 .online-link-field.form-control {
-    flex: 0 1 19rem;
+    flex: 1 0 100%;
+    order: 1;
     min-width: 0;
     color: $text-muted;
     font-size: 0.8125rem;
     text-overflow: ellipsis;
 
-    @media (max-width: 991.98px) {
-        flex: 1 0 100%;
-        order: 1;
-
+    @media (scripting: enabled) {
         &:not(:focus) {
             position: absolute;
             width: 1px;
@@ -60,10 +53,32 @@
     }
 }
 
-// A name and its Copy stay on one line on the narrowest phone
+// A name and its Copy stay on one line on the narrowest phone, the ⋯ menu on the same one
 .online-link > .mng-row-main {
     @media (max-width: 575.98px) {
         flex-basis: 5rem;
+    }
+}
+
+.online-link.mng-row--menu > .mng-menu {
+    @media (max-width: 991.98px) {
+        top: calc(50% - 1.375rem);
+    }
+}
+
+// A linked profile is a fact, not a warning
+.online-link .mng-row-sub > a {
+    color: inherit;
+}
+
+// The join link: its buttons stand level with "On", however much is open below it
+.online-join-link {
+    @media (min-width: 768px) {
+        align-items: flex-start;
+
+        > .mng-row-main {
+            padding-top: 0.5rem;
+        }
     }
 }
 
@@ -524,6 +539,19 @@
     }
 }
 
+// A status or a source is a word or two: the name takes what is left
+@media (min-width: 992px) {
+    .online-accuracy-table .is-word,
+    .online-accuracy-table [data-accuracy-source] {
+        white-space: nowrap;
+    }
+
+    // Heads take two lines rather than the names three ("Offizielles Ergebnis")
+    .mng-table.online-accuracy-table th {
+        white-space: normal;
+    }
+}
+
 .online-accuracy-table tr.table-danger {
     background: tint-color($danger, 90%);
 }
@@ -538,6 +566,11 @@
 
         .is-name {
             grid-column: 1 / -1;
+        }
+
+        // The time that counts comes first
+        [data-accuracy-official] {
+            order: 0;
         }
 
         .is-week {
@@ -989,17 +1022,6 @@ $online-on-air: #d6293e;
 
 .online-join-round {
     border-top: 1px solid $gray-300;
-}
-
-.online-join-qr {
-    > summary {
-        margin-left: -0.625rem;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
 }
 
 .online-join-link-qr svg {

@@ -7842,6 +7842,7 @@ private_profile_viewers:
     title: "Qui peut voir mon profil"
     intro: "Votre profil est privé, tout le monde vous voit donc comme un Puzzleur masqué. Les joueurs que vous ajoutez ici vous voient comme si votre profil était public : votre nom, votre profil et vos résultats sur les puzzles, dans l'activité récente et dans leurs notifications. Personne d'autre, et vous pouvez retirer n'importe qui à tout moment. Les classements globaux et le classement MSP Rating restent fermés aux profils privés pour tout le monde."
     profile_is_public: "Votre profil est actuellement public, cette liste n'a donc aucun effet. Elle est conservée pour le jour où vous repasserez en profil privé."
+    membership_ended: "Votre adhésion a pris fin. Vous pouvez toujours retirer des personnes de la liste, mais il faut une adhésion pour en ajouter."
     back_to_settings: "Confidentialité"
     add_title: "Permettre à quelqu'un de me voir"
     add_label: "Joueurs"

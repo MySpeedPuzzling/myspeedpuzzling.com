@@ -249,7 +249,6 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] Once 1.1.0 is out in both stores: `STREAK_WIDGET_PUBLIC=1` on lily, so the list of members' benefits (website and
   apps from 1.1.0 on) names the streak on the home screen (`docs/features/feature_flags.md`)
 
-
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 
 - [ ] The puzzle median every ratio divides by (`puzzle_statistics.median_time_solo`) holds repeat times too, so a
@@ -3272,7 +3271,6 @@ See `docs/features/event-results-import/results-import-page.md` "As built: PR 4"
 - [x] Link suggestions on the phone list and in the person editor (L5 built them on the desktop People grid only). Follow-ups FU-L #470.
 - [x] The sheet's setup checklist row "Help people link their profiles" (§7.5) - built as a "Get ready" tip on the edit page (`ParticipantLinksTip`, ≤ 14 days, someone not linked, → hub card `#participant-links`), follow-ups FU-L #470.
 
-
 ## Shared puzzles - explicit round (S3)
 See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As built: S3".
 - [ ] Browser walk before merge (no-Docker mode): Add to my profile from two rounds sharing a puzzle, the round page's "This is my time - link it", the result detail's "Choose the round" in the modal and on the full page, an unfinished entry from Add to my profile
@@ -3383,11 +3381,6 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
-
-## Settings (docs/features/settings.md)
-
-- [ ] A private player whose membership ended cannot open "Who can see my profile" (a members' page), so they cannot remove
-  anybody from the list. Let them open it to remove people only.
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
 - [ ] "An event that already happened" takes a day in the future without a word - ask back as Basics does for a past day.

@@ -1,130 +1,183 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    The divisions of an event (shared-puzzles-and-divisions.md §3, D1 - competition_divisions): the list (name, short
-    label, order) and which round uses which division, saved together. Variables: competition, rounds
-    (list<CompetitionRoundForManagement>), rows (the list as shown - saved or as posted), divisions (saved ones = grid
-    columns), ticks (round id => division id => true), error, in_use (entries a save would take a division from),
-    max_divisions.
+    The divisions of an event (shared-puzzles-and-divisions.md §3, D1 - competition_divisions): ONE form saved whole, as
+    the league's Divisions - each division a row (name, short label, how many rounds use it) that opens for changing,
+    moving or removing it (an empty name removes); "Add a division" with one line, the next appearing once it is typed
+    (CSS); then each round with its divisions as ticks in a line. Variables: competition, rounds
+    (list<CompetitionRoundForManagement>), rows (the list as shown - saved or as posted, empty ones for new divisions),
+    divisions (saved ones = what rounds can tick), ticks (round id => division id => true), error, in_use (entries a save
+    would take a division from), max_divisions.
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
+    {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
+] %}
+{% set page_title = 'competition_toolkit.divisions.title'|trans %}
+{% set landing = error is not null or in_use is not null ? 'divisions-asked' : '' %}
 
-{% block title %}{{ 'competition_toolkit.divisions.title'|trans }} - {{ competition.name }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
-        {label: 'competition_toolkit.divisions.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('competition_toolkit', {competitionId: competition.id}), fallbackTitle: 'competition_toolkit.title'|trans}) }}
-
-    <div class="pb-4" data-competition-divisions>
-        <h1 class="h2">{{ 'competition_toolkit.divisions.title'|trans }}</h1>
-        <p class="text-muted" style="max-width: 48rem;">{{ 'competition_toolkit.divisions.intro'|trans }}</p>
-
-        {% if error is not null %}
-            <div class="alert alert-danger" role="alert" data-divisions-error>{{ error }}</div>
-        {% endif %}
-
-        <form method="post" action="{{ path('competition_divisions', {competitionId: competition.id}) }}" data-divisions-form>
+{% block event_content %}
+    {% set known = rows|filter(row => row.id is not null) %}
+    {% set listed = known|filter(row => row.name|trim is not empty) %}
+    {% set gone = known|filter(row => row.name|trim is empty) %}
+    {% set new = rows|filter(row => row.id is null) %}
+    {% set saved_names = {} %}
+    {% for division in divisions %}{% set saved_names = saved_names|merge({(division.id): division.name}) %}{% endfor %}
+    <style>
+        {# One empty line for a new division; the next appears once it is typed #}
+        [data-division-new]:has(input[data-division-new-name]:placeholder-shown) ~ [data-division-new] { display: none; }
+    </style>
+    <div data-competition-divisions>
+        <form method="post" action="{{ path('competition_divisions', {competitionId: competition.id}) }}" data-divisions-form data-controller="organizer-edit-form"
+              data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.divisions.now_position'|trans({'%n%': '%n%'}) }}"
+              data-organizer-edit-form-order-value="{{ 'league_manage.divisions.new_order'|trans }}"{% if error is not null or in_use is not null %} data-organizer-edit-form-refused-value="true"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token('competition-divisions-' ~ competition.id) }}">
+            {# Enter in a field saves - never the first button that removes something #}
+            <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ 'organizer.save'|trans }}</button>
 
-            {% if in_use is not null %}
-                <div class="alert alert-warning" role="alert" data-divisions-in-use>
-                    <p class="mb-2">{{ 'competition_toolkit.divisions.in_use'|trans({'%count%': in_use}) }}</p>
-                    <button type="submit" name="confirm_clearing" value="1" class="btn btn-sm btn-warning" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
+            <section class="mng-section">
+                {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'competition_toolkit.divisions.intro'|trans}, with_context: false) }}
+
+                <div id="divisions-asked">
+                    {% if error is not null %}
+                        {{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: error, attr: 'data-divisions-error'}, with_context: false) }}
+                    {% endif %}
+                    {% if in_use is not null %}
+                        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'competition_toolkit.divisions.in_use'|trans({'%count%': in_use}), attr: 'data-divisions-in-use'} %}
+                            {% block body %}
+                                <div class="mng-edit-actions">
+                                    <button type="submit" name="confirm_clearing" value="1" class="btn mng-danger-button" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
+                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#undo">{{ 'organizer.cancel'|trans }}</button>
+                                </div>
+                            {% endblock %}
+                        {% endembed %}
+                    {% endif %}
                 </div>
-            {% endif %}
 
-            <section class="card shadow-sm mb-4" style="max-width: 48rem;">
-                <div class="card-body">
-                    <h2 class="h5">{{ 'competition_toolkit.divisions.list_title'|trans }}</h2>
-                    <p class="small text-muted">{{ 'competition_toolkit.divisions.list_help'|trans({'%max%': max_divisions}) }}</p>
-
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-2">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{ 'competition_toolkit.divisions.name'|trans }}</th>
-                                    <th scope="col">{{ 'competition_toolkit.divisions.short_name'|trans }}</th>
-                                    <th scope="col" style="width: 6rem;">{{ 'competition_toolkit.divisions.order'|trans }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for row in rows %}
-                                    <tr data-division-row="{{ row.id ?? 'new' }}">
-                                        <td>
-                                            <input type="hidden" name="divisions[{{ loop.index0 }}][id]" value="{{ row.id }}">
-                                            <input type="text" class="form-control form-control-sm" name="divisions[{{ loop.index0 }}][name]" value="{{ row.name }}" maxlength="60"
-                                                   aria-label="{{ 'competition_toolkit.divisions.name'|trans }}"
-                                                   placeholder="{{ row.id is null ? 'competition_toolkit.divisions.name_placeholder'|trans : '' }}">
-                                        </td>
-                                        <td>
-                                            <input type="text" class="form-control form-control-sm" name="divisions[{{ loop.index0 }}][shortName]" value="{{ row.shortName }}" maxlength="12"
-                                                   aria-label="{{ 'competition_toolkit.divisions.short_name'|trans }}"
-                                                   placeholder="{{ row.id is null ? 'competition_toolkit.divisions.short_name_placeholder'|trans : '' }}">
-                                        </td>
-                                        <td>
-                                            <input type="number" class="form-control form-control-sm" name="divisions[{{ loop.index0 }}][position]" value="{{ row.position }}" min="1" max="99"
-                                                   aria-label="{{ 'competition_toolkit.divisions.order'|trans }}">
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <section class="card shadow-sm mb-4">
-                <div class="card-body">
-                    <h2 class="h5">{{ 'competition_toolkit.divisions.rounds_title'|trans }}</h2>
-                    <p class="small text-muted" style="max-width: 48rem;">{{ 'competition_toolkit.divisions.rounds_help'|trans }}</p>
-
-                    {% if rounds is empty %}
-                        <p class="small text-muted mb-0">{{ 'competition_toolkit.divisions.no_rounds'|trans }}</p>
-                    {% elseif divisions is empty %}
-                        <p class="small text-muted mb-0" data-divisions-grid-empty>{{ 'competition_toolkit.divisions.save_first'|trans }}</p>
-                    {% else %}
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0" data-divisions-grid>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{{ 'competition_toolkit.divisions.round'|trans }}</th>
-                                        {% for division in divisions %}
-                                            <th scope="col" class="text-center">{{ division.name }}</th>
-                                        {% endfor %}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for round in rounds %}
-                                        <tr data-division-round="{{ round.id }}">
-                                            <th scope="row" class="fw-normal">
-                                                <span class="badge" style="background-color: {{ round.color }}; color: {{ round.textColor }}">{{ round.name }}</span>
-                                                <span class="small text-muted ms-1">{{ ('competition.round.category.' ~ round.category.value)|trans }}</span>
-                                            </th>
-                                            {% for division in divisions %}
-                                                <td class="text-center">
-                                                    <input type="checkbox" class="form-check-input" name="rounds[{{ round.id }}][]" value="{{ division.id }}"
-                                                           aria-label="{{ 'competition_toolkit.divisions.uses'|trans({'%round%': round.name, '%division%': division.name}) }}"
-                                                           {{ ticks[round.id][division.id] is defined ? 'checked' }}>
-                                                </td>
-                                            {% endfor %}
-                                        </tr>
+                <div class="mng-card mng-card--list">
+                    {% set n = 0 %}
+                    {% for row in gone %}
+                        <input type="hidden" name="divisions[{{ n }}][id]" value="{{ row.id }}"><input type="hidden" name="divisions[{{ n }}][name]" value=""><input type="hidden" name="divisions[{{ n }}][position]" value="{{ row.position }}">
+                        {% set n = n + 1 %}
+                    {% endfor %}
+                    {% if listed is empty %}
+                        <p class="mng-table-note" data-divisions-none>{{ 'competition_toolkit.divisions.none'|trans }}</p>
+                    {% endif %}
+                    <ul class="mng-list">
+                        {% for row in listed %}
+                            {% set name = saved_names[row.id] ?? row.name %}
+                            {% set used = rounds|filter(round => ticks[round.id][row.id] is defined)|length %}
+                            <li class="mng-row mng-row--editable mng-row--line" id="division-{{ row.id }}" data-organizer-edit-form-item data-division-row="{{ row.id }}">
+                                <div class="mng-row-main">
+                                    <div class="mng-row-title"><span data-organizer-edit-form-title data-division-name>{{ name }}</span>{% if row.shortName is not empty %} <span class="mng-pill mng-pill--plain" title="{{ 'competition_toolkit.divisions.short_name'|trans }}">{{ row.shortName }}</span>{% endif %}</div>
+                                    <ul class="mng-facts mng-facts--small">
+                                        <li data-division-rounds="{{ used }}">{{ 'competition_toolkit.divisions.rounds_use'|trans({'%count%': used}) }}</li>
+                                    </ul>
+                                </div>
+                                <input type="hidden" name="divisions[{{ n }}][id]" value="{{ row.id }}">
+                                <input type="hidden" name="divisions[{{ n }}][position]" value="{{ loop.index }}" data-organizer-edit-form-position>
+                                <details class="mng-edit" data-organizer-edit-form-panel{{ error is not null and row.name != name ? ' open' }}>
+                                    {{ include('organizer/_edit_summary.html.twig', {of: name}, with_context: false) }}
+                                    <div class="mng-edit-panel">
+                                        <div class="mng-fields">
+                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.name'|trans }}</span>
+                                                <input type="text" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
+                                            </label>
+                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.short_name'|trans }}</span>
+                                                <input type="text" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" aria-describedby="division-short-help-{{ n }}">
+                                                <span class="form-text d-block" id="division-short-help-{{ n }}">{{ 'competition_toolkit.divisions.short_name_help'|trans }}</span>
+                                            </label>
+                                        </div>
+                                        <div class="mng-edit-actions">
+                                            <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                                            <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                                            <div class="mng-edit-rare">
+                                                {% if listed|length > 1 %}
+                                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="-1"><i class="bi bi-arrow-up" aria-hidden="true"></i>{{ 'organizer.move_up'|trans }}</button>
+                                                    <button type="button" class="mng-quiet" data-action="organizer-edit-form#move" data-organizer-edit-form-step-param="1"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'organizer.move_down'|trans }}</button>
+                                                    <span class="visually-hidden" role="status" data-organizer-edit-form-moved></span>
+                                                {% endif %}
+                                                {# The pressed button's empty name comes after the field's, so it is the one read. Entries that carry it are asked about by the answer (in_use) #}
+                                                <button type="submit" class="mng-quiet mng-quiet--danger" name="divisions[{{ n }}][name]" value="" data-division-remove="{{ row.id }}"
+                                                        data-mng-confirm="{{ 'competition_toolkit.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ used > 0 ? 'competition_toolkit.divisions.remove_text'|trans({'%count%': used}) }}" data-mng-confirm-yes="{{ 'organizer.remove'|trans }}" data-mng-confirm-danger>{{ 'organizer.remove'|trans }}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </details>
+                            </li>
+                            {% set n = n + 1 %}
+                        {% endfor %}
+                    </ul>
+                    {% if new is not empty %}
+                        {% set typed = new|filter(row => row.name|trim is not empty) is not empty %}
+                        <div class="mng-card-foot">
+                            <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'competition_toolkit.divisions.add'|trans }}"{{ typed or listed is empty ? ' open' }} data-divisions-add>
+                                <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ (listed is empty ? 'competition_toolkit.divisions.add_first' : 'competition_toolkit.divisions.add')|trans }}</summary>
+                                <div class="mng-edit-panel">
+                                    {% for row in new %}
+                                        <div class="mng-fields" data-division-new>
+                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.name'|trans }}</span>
+                                                <input type="text" class="form-control" name="divisions[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ 'competition_toolkit.divisions.name_placeholder'|trans }}" data-division-new-name>
+                                            </label>
+                                            <label><span class="form-label d-block">{{ 'competition_toolkit.divisions.short_name'|trans }}</span>
+                                                <input type="text" class="form-control mng-field-narrow" name="divisions[{{ n }}][shortName]" value="{{ row.shortName }}" maxlength="12" placeholder="{{ 'competition_toolkit.divisions.short_name_placeholder'|trans }}">
+                                            </label>
+                                            <input type="hidden" name="divisions[{{ n }}][id]" value="">
+                                            <input type="hidden" name="divisions[{{ n }}][position]" value="{{ listed|length + loop.index }}">
+                                        </div>
+                                        {% set n = n + 1 %}
                                     {% endfor %}
-                                </tbody>
-                            </table>
+                                    <p class="form-text mt-0">{{ 'competition_toolkit.divisions.short_name_help'|trans }} {{ 'competition_toolkit.divisions.at_most'|trans({'%max%': max_divisions}) }}</p>
+                                    <div class="mng-edit-actions">
+                                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                                        {% if listed is not empty %}<button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>{% endif %}
+                                    </div>
+                                </div>
+                            </details>
                         </div>
                     {% endif %}
                 </div>
             </section>
 
-            <button type="submit" class="btn btn-primary" data-divisions-save>{{ 'competition_toolkit.divisions.save'|trans }}</button>
+            {#- Which rounds rank by which division: each round its ticks in a line -#}
+            <section class="mng-section" id="divisions-rounds">
+                {{ include('organizer/_section_head.html.twig', {title: 'competition_toolkit.divisions.rounds_title'|trans, help: 'competition_toolkit.divisions.rounds_help'|trans}, with_context: false) }}
+                {% if rounds is empty %}
+                    <p class="mng-card mng-card-sub">{{ 'competition_toolkit.divisions.no_rounds'|trans }}</p>
+                {% elseif divisions is empty %}
+                    <p class="mng-card mng-card-sub" data-divisions-grid-empty>{{ 'competition_toolkit.divisions.save_first'|trans }}</p>
+                {% else %}
+                    <div class="mng-card mng-card--list">
+                        <ul class="mng-list" data-divisions-grid>
+                            {% for round in rounds %}
+                                <li class="mng-row mng-division-round" data-division-round="{{ round.id }}">
+                                    <div class="mng-row-main">
+                                        <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></div>
+                                        <ul class="mng-facts mng-facts--small"><li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li></ul>
+                                    </div>
+                                    <div class="mng-ticks" role="group" aria-label="{{ round.name }}">
+                                        {% for division in divisions %}
+                                            <label class="mng-tick"><input type="checkbox" class="form-check-input" name="rounds[{{ round.id }}][]" value="{{ division.id }}"
+                                                   aria-label="{{ 'competition_toolkit.divisions.uses'|trans({'%round%': round.name, '%division%': division.name}) }}"
+                                                   {{ ticks[round.id][division.id] is defined ? 'checked' }}><span aria-hidden="true">{{ division.name }}</span></label>
+                                        {% endfor %}
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </section>
+
+            {% if in_use is null %}
+                {{ include('organizer/_save_bar.html.twig', {on_change: true, label: 'competition_toolkit.divisions.save'|trans, attr: 'data-divisions-save'}, with_context: false) }}
+            {% else %}
+                <button type="submit" class="visually-hidden" tabindex="-1" data-divisions-save>{{ 'competition_toolkit.divisions.save'|trans }}</button>
+            {% endif %}
         </form>
     </div>
 {% endblock %}

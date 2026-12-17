@@ -67,7 +67,9 @@ final class CompetitionDivisionsPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
 
         $page = $this->browser->followRedirect();
-        self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-divisions-grid] thead th')->slice(1)->each(static fn (Crawler $th): string => trim($th->text())));
+        self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-division-row] [data-division-name]')->each(static fn (Crawler $name): string => trim($name->text())));
+        // Each round its divisions as ticks in a line
+        self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-division-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .mng-tick')->each(static fn (Crawler $tick): string => trim($tick->text())));
 
         $form = $page->filter('[data-divisions-save]')->form();
         $regular = $this->database->fetchOne("SELECT id FROM competition_division WHERE name = 'Regular'");

@@ -3,7 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * One question before something goes (templates/organizer/_confirm_dialog.html.twig, once per page). A form or the
  * submit button pressed carries `data-mng-confirm` (the question), `-text` (what goes and what stays), `-yes` (the
- * button) and `data-mng-confirm-danger`; the submit waits for the answer. Without JavaScript it submits at once.
+ * button) and `data-mng-confirm-danger`; the submit waits for the answer. `-when` (a selector the form or button has to match
+ * at that moment) asks only for a choice that takes something away. Without JavaScript it submits at once.
  */
 export default class extends Controller {
     static targets = ['dialog', 'title', 'text', 'yes'];
@@ -22,7 +23,7 @@ export default class extends Controller {
         const submitter = event.submitter;
         const source = [submitter, event.target].find(element => element?.dataset.mngConfirm);
 
-        if (!source || typeof this.dialogTarget.showModal !== 'function') {
+        if (!source || (source.dataset.mngConfirmWhen && !source.matches(source.dataset.mngConfirmWhen)) || typeof this.dialogTarget.showModal !== 'function') {
             return;
         }
 

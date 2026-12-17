@@ -2833,3 +2833,139 @@ html:has(.has-bar) {
 .mng-card--ask {
     border-color: $mng-warn;
 }
+
+// ---- A round's puzzles (manage_round_puzzles.html.twig) -----------------------------------------------------------
+
+.mng-legend {
+    margin-bottom: .5rem;
+    color: $mng-ink;
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+// The puzzle's letter, or the organiser's own label for it
+.mng-letter {
+    flex: none;
+    min-width: 1.75rem;
+    max-width: 6rem;
+    color: $gray-700;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.mng-puzzle-status {
+    display: flex;
+    gap: .5rem;
+    margin: .25rem 0 0;
+    color: $gray-700;
+    font-size: .875rem;
+}
+
+.mng-row-sub--warn {
+    color: $mng-warn;
+}
+
+// What is true of the thing now, above what can be changed about it
+.mng-panel-status {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: .5rem;
+    color: $mng-ink;
+    font-weight: 500;
+
+    ~ .mng-row-sub {
+        margin-bottom: .5rem;
+    }
+
+    ~ form,
+    ~ details {
+        margin-top: 1.25rem;
+    }
+}
+
+// What holds for the whole list, said once above it
+.mng-secret-head {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .625rem;
+    align-items: baseline;
+    color: $gray-700;
+    font-size: .9375rem;
+
+    p {
+        margin: 0;
+    }
+}
+
+// Beside a form of the panel, not in it
+.mng-edit-rare--own {
+    margin: 1rem 0 0;
+    padding-top: .5rem;
+    border-top: 1px solid $mng-line;
+}
+
+.mng-checks {
+    display: grid;
+}
+
+// The order: a line is moved by its arrows; its number is typed only without JavaScript
+.mng-arrange {
+    display: grid;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto;
+        gap: .25rem .75rem;
+        align-items: center;
+        padding: .5rem .625rem;
+        border: 1px solid $mng-line;
+        border-radius: .625rem;
+        background: $white;
+
+        @include media-breakpoint-up(md) {
+            grid-template-columns: 2rem minmax(0, 1fr) 12rem auto;
+        }
+    }
+}
+
+.mng-arrange-position {
+    .is-ready & {
+        display: none;
+    }
+}
+
+.mng-arrange-number {
+    display: none;
+    color: $gray-700;
+    font-weight: 600;
+    text-align: center;
+
+    .is-ready & {
+        display: block;
+    }
+}
+
+.mng-arrange-name {
+    overflow-wrap: anywhere;
+}
+
+.mng-arrange-label {
+    @include media-breakpoint-down(md) {
+        grid-row: 2;
+        grid-column: 2 / -1;
+    }
+}
+
+.mng-arrange-move {
+    display: none;
+    white-space: nowrap;
+
+    .is-ready & {
+        display: block;
+    }
+}

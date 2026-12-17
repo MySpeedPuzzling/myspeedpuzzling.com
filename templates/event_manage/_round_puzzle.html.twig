@@ -1,0 +1,194 @@
+{#
+    One puzzle of a round in its organiser's list: its letter and picture, what is secret until when, and its settings behind
+    "Edit". Variables of manage_round_puzzles.html.twig and: puzzle, sentence (_round_puzzle_status.html.twig), same (the
+    sentence is said once above the list).
+#}
+{% set status = puzzle.status %}
+{% set image_only = puzzle.hideMode is not null and puzzle.hideMode.value == 'image_only' %}
+{% set refused = reveal_error is not null and reveal_error.roundPuzzleId == puzzle.roundPuzzleId ? reveal_error : null %}
+{% set started = round.startsAt <= now %}
+{# In the list only a few words - the whole sentence where they would not say it all, and in the panel #}
+{% set secret_key = 'event_manage.puzzles.' ~ (status.kind == 'image_hidden' ? 'picture_secret' : 'secret') %}
+{% set short = sentence %}
+{% if status.kind in ['not_secret', 'revealed'] %}
+    {% set short = ('event_manage.puzzles.' ~ (status.kind == 'revealed' ? 'revealed' : 'not_secret'))|trans %}
+{% elseif status.elsewhereUntil is null and not status.heldLonger %}
+    {% if status.until is not null %}
+        {% set short = puzzle.revealMode.value == 'automatic' ? secret_key|trans : (secret_key ~ '_until')|trans({'%time%': zoned_datetime(status.until, timezone, timezone_assumed)}) %}
+    {% elseif status.waitsForThisRound %}
+        {% set short = (secret_key ~ (puzzle.revealMode.value == 'stopwatch' ? '_stopwatch' : '_manual'))|trans %}
+    {% endif %}
+{% endif %}
+<li class="mng-row mng-row--editable mng-puzzle-row" id="round-puzzle-{{ puzzle.roundPuzzleId }}">
+    <span class="mng-letter">{{ puzzle.label }}</span>
+    {{ include('organizer/_puzzle_thumb.html.twig', {image: puzzle.puzzleImage, size: 56}, with_context: false) }}
+    <div class="mng-row-main">
+        <div class="mng-row-title">{{ puzzle.puzzleName }}{% if round.unboxed or puzzle.unboxed %} <span class="mng-pill" data-round-puzzle-unboxed><i class="bi bi-box-seam" aria-hidden="true"></i>{{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}</div>
+        <ul class="mng-facts mng-facts--small">
+            {% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}
+            <li>{{ 'event_manage.puzzles.pieces'|trans({'%count%': puzzle.piecesCount}) }}</li>
+        </ul>
+        {% if not same %}<p class="mng-puzzle-status"><i class="bi {{ status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'bi-eye-slash' }}" aria-hidden="true"></i><span>{{ short }}</span></p>{% endif %}
+    </div>
+    {% set reveal_now %}
+        {# Another round holding it longer: "Reveal now" lets it out on this round only #}
+        {% if puzzle.hidden %}
+            <form method="post" action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (status.heldByAnotherRound and status.heldLonger ? 'event_manage.puzzles.reveal_text_held' : 'event_manage.puzzles.reveal_text')|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('reveal_round_puzzle_' ~ puzzle.roundPuzzleId) }}">
+                <button type="submit" class="{{ started ? 'btn btn-outline-primary' : 'mng-quiet' }}"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}</button>
+            </form>
+        {% endif %}
+    {% endset %}
+    {# The round is on and the puzzle still hidden: letting it out is the thing to do there #}
+    {% if puzzle.hidden and started %}<div class="mng-row-aside mng-puzzle-now">{{ reveal_now }}</div>{% endif %}
+    <details class="mng-edit" data-organizer-edit-form-panel{{ refused is not null ? ' open' }}>
+        {{ include('organizer/_edit_summary.html.twig', {of: puzzle.puzzleName}, with_context: false) }}
+        <div class="mng-edit-panel">
+            <p class="mng-panel-status"><i class="bi {{ status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'bi-eye-slash' }}" aria-hidden="true"></i><span data-reveal-status>{{ sentence }}</span></p>
+            {% if puzzle.hideUntilRoundStarts and puzzle.hidden and (puzzle.revealMode.value != 'automatic') %}
+                <p class="mng-row-sub mb-0">
+                    {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}
+                    {% if puzzle.revealsAt is not null and puzzle.revealsAt < round.startsAt %}
+                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': zoned_datetime(round.startsAt, timezone, timezone_assumed)}) }}</span>
+                    {% endif %}
+                </p>
+            {% endif %}
+            {% if status.kind in ['hidden', 'image_hidden'] and status.heldLonger and status.until is not null %}
+                <p class="mng-row-sub" data-reveal-held>
+                    {{ (status.heldByAnotherRound ? 'competition.reveal.source.held_by_other_round' : 'competition.reveal.source.held_by_site')|trans }}
+                    {% if not status.heldByAnotherRound %}
+                        <a href="{{ path('feedback', {url: app.request.uri}) }}">{{ 'competition.reveal.contact_link'|trans }}</a>
+                    {% endif %}
+                </p>
+            {% endif %}
+            {# The round is on (or over) while the puzzle is still hidden: nobody can log a time on it yet #}
+            {% if status.kind == 'hidden' and round.startsAt <= now %}
+                <p class="mng-row-sub mng-row-sub--warn" data-participants-wait>
+                    {{ 'competition.reveal.source.participants_wait'|trans }}
+                </p>
+            {% endif %}
+            {# Started without "Reveal the puzzles": it waits for nothing any more - Reveal now. A start with the tick
+               still within the round's stopwatch reveal delay has its moment (the status line above says when) #}
+            {% if puzzle.hidden and puzzle.revealMode.value == 'stopwatch' and puzzle.revealsAt is null and round.stopwatchStatusAt(now) in ['running', 'stopped'] %}
+                <p class="mng-row-sub mng-row-sub--warn" data-stopwatch-reveal-missed>
+                    {{ 'competition_toolkit.reveal_stopwatch.missed'|trans }}
+                </p>
+            {% endif %}
+            {# The site's hide ends before this round reveals it - the organiser may let the round keep it hidden everywhere #}
+            {% if puzzle.mayKeepHiddenEverywhere and status.elsewhereUntil is not null %}
+                <form method="post" action="{{ path('keep_round_puzzle_hidden_everywhere', {roundPuzzleId: puzzle.roundPuzzleId}) }}" class="mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('keep_round_puzzle_hidden_' ~ puzzle.roundPuzzleId) }}">
+                    <button type="submit" class="btn btn-outline-secondary">
+                        <i class="bi bi-eye-slash me-1"></i>{{ puzzle.revealsAt is not null
+                            ? 'competition.reveal.keep_everywhere'|trans({'%time%': zoned_datetime(puzzle.revealsAt, timezone, timezone_assumed)})
+                            : 'competition.reveal.keep_everywhere_manual'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+            {# Other rounds of the category with the same puzzle (shared puzzles) - and, when they keep it secret differently, what that does #}
+            {% if puzzle.sharedWithRounds is not empty %}
+                <p class="mng-row-sub" data-shared-round-puzzle>{{ 'competition.round_puzzles.shared_with'|trans({'%rounds%': puzzle.sharedWithRounds|join(', ')}) }}</p>
+                {% if puzzle.sharedHideDiffers %}<p class="mng-row-sub" data-shared-round-puzzle-hide>{{ 'competition.round_puzzles.shared_hide_differs'|trans }}</p>{% endif %}
+            {% endif %}
+            {# A revealed puzzle is public - its reveal is not changed any more, and a puzzle shown on the event page
+               becomes secret only before the round starts while no other round shows it: nothing public is hidden again #}
+            {% if puzzle.hidden or puzzle.mayBecomeSecret %}
+                {% set automatic_over = round.automaticRevealAt <= now %}
+                <form method="post" action="{{ path('change_round_puzzle_reveal', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if refused is not null %} data-organizer-edit-form-refused-value="true"{% endif %}>
+                    <input type="hidden" name="_token" value="{{ csrf_token('round_puzzle_reveal_' ~ puzzle.roundPuzzleId) }}">
+                    {# The automatic reveal shown below - "Automatic" is saved only while the round still has it (ChangeRoundPuzzleReveal) #}
+                    <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
+
+                    {% if refused is not null %}
+                        <div class="mng-field-error mt-0 mb-3" role="alert" data-reveal-error>{{ refused.message }}</div>
+                    {% endif %}
+
+                    {% set current_hide_mode = refused is not null and refused.hideMode in ['entirely', 'image_only'] ? refused.hideMode : (image_only ? 'image_only' : 'entirely') %}
+                    <fieldset class="mb-4">
+                        <legend class="mng-legend">{{ 'competition.reveal.form.hide_mode'|trans }}</legend>
+                        <div class="mng-options mng-options--cards">
+                            {% for mode in ['entirely', 'image_only'] %}
+                                {% embed 'organizer/_option.html.twig' with {name: 'hide_mode', value: mode, checked: current_hide_mode == mode, attr: 'id="hide-mode-' ~ mode ~ '-' ~ puzzle.roundPuzzleId ~ '"', title: ('competition.round_puzzle.form.hide_mode_' ~ mode)|trans, text: ('competition.round_puzzle.form.hide_mode_' ~ mode ~ '_help')|trans} %}
+                                    {% block more %}
+                                        {# Its name still hidden: "image only" publishes it now, for good - only with a tick #}
+                                        {% if mode == 'image_only' and puzzle.hidden and not image_only %}
+                                            <label class="mng-check mng-when-chosen">
+                                                <input class="form-check-input" type="checkbox" name="confirm_name_public" value="1" data-confirm-name-public>
+                                                <span>{{ (puzzle.nameHeldByAnotherRound ? 'competition.reveal.form.confirm_name_public_event' : 'competition.reveal.form.confirm_name_public')|trans }}</span>
+                                            </label>
+                                        {% endif %}
+                                    {% endblock %}
+                                {% endembed %}
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    {# Never an automatic reveal that is over already - that would reveal at once (use Reveal now) #}
+                    {% set default_mode = puzzle.hideUntilRoundStarts and puzzle.hidden ? puzzle.revealMode.value : (automatic_over ? 'manual' : 'automatic') %}
+                    {% set current_mode = refused is not null and refused.revealMode in ['automatic', 'scheduled', 'manual', 'stopwatch'] ? refused.revealMode : default_mode %}
+                    {% set scheduled_value = refused is not null and refused.revealAt is not empty
+                        ? refused.revealAt
+                        : ((puzzle.revealMode.value == 'scheduled' and puzzle.revealsAt is not null ? puzzle.revealsAt : round.automaticRevealAt)|date('Y-m-d\\TH:i', timezone)) %}
+                    <fieldset>
+                        <legend class="mng-legend">{{ 'competition.reveal.form.when'|trans }}</legend>
+                        <div class="mng-options">
+                            {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'automatic', checked: current_mode == 'automatic', attr: 'id="reveal-automatic-' ~ puzzle.roundPuzzleId ~ '"' ~ (automatic_over ? ' disabled'), text: null, title: automatic_over
+                                ? 'competition.reveal.form.automatic_over'|trans
+                                : 'competition.reveal.form.automatic'|trans({'%after_start%': after_start, '%time%': zoned_datetime(round.automaticRevealAt, timezone, timezone_assumed)})} %}
+                                {% block more %}
+                                    {# The minutes belong to the round, not to this puzzle #}
+                                    {% if not automatic_over %}
+                                        <p class="form-text mng-when-chosen">
+                                            {{ 'competition.reveal.form.automatic_delay_help'|trans }}
+                                            <a href="{{ change_delay_url }}" aria-label="{{ 'competition.reveal.change_delay_label'|trans }}" data-change-reveal-delay>{{ 'competition.reveal.change_delay'|trans }}</a>
+                                        </p>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+                            {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'scheduled', checked: current_mode == 'scheduled', attr: 'id="reveal-scheduled-' ~ puzzle.roundPuzzleId ~ '"', text: null, title: 'competition.reveal.form.scheduled'|trans} %}
+                                {% block more %}
+                                    <div class="mng-when-chosen">
+                                        <label class="form-label" for="reveal-at-{{ puzzle.roundPuzzleId }}">{{ 'competition.reveal.form.scheduled_at'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</label>
+                                        <input class="form-control date-picker" type="text" name="reveal_at" id="reveal-at-{{ puzzle.roundPuzzleId }}" value="{{ scheduled_value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true, altInputClass: 'form-control'}|json_encode }}">
+                                    </div>
+                                {% endblock %}
+                            {% endembed %}
+                            {{ include('organizer/_option.html.twig', {name: 'reveal_mode', value: 'manual', checked: current_mode == 'manual', attr: 'id="reveal-manual-' ~ puzzle.roundPuzzleId ~ '"', title: 'competition.reveal.form.manual'|trans}, with_context: false) }}
+                            {# The competition toolkit's option: offered to whoever may change its settings; a row using it keeps it #}
+                            {% if puzzle.revealMode.value == 'stopwatch' or is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id) %}
+                                {% set stopwatch_ran = round.stopwatchStatusAt(now) in ['running', 'stopped'] %}
+                                <div data-reveal-mode-stopwatch>
+                                    {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'stopwatch', checked: current_mode == 'stopwatch', attr: 'id="reveal-stopwatch-' ~ puzzle.roundPuzzleId ~ '"' ~ (stopwatch_ran ? ' disabled'), title: (stopwatch_ran ? 'competition_toolkit.reveal_stopwatch.form.option_started' : (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.option' : 'competition_toolkit.reveal_stopwatch.form.option'))|trans({'%minutes%': stopwatch_delay}), text: 'competition_toolkit.reveal_stopwatch.form.option_help'|trans} %}
+                                        {% block more %}
+                                            {# The minutes belong to the round, not to this puzzle - optional, 0 = right at the start #}
+                                            {% if not stopwatch_ran %}
+                                                <p class="form-text mng-when-chosen" data-stopwatch-reveal-delay>
+                                                    {{ 'competition_toolkit.reveal_stopwatch.delay_help'|trans({'%count%': stopwatch_delay}) }}
+                                                    <a href="{{ change_stopwatch_delay_url }}" aria-label="{{ 'competition_toolkit.reveal_stopwatch.delay_change_label'|trans }}" data-change-stopwatch-reveal-delay>{{ 'competition.reveal.change_delay'|trans }}</a>
+                                                </p>
+                                            {% endif %}
+                                        {% endblock %}
+                                    {% endembed %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <p class="form-text mt-2">{{ 'competition.reveal.form.participants_after_reveal'|trans }}</p>
+                    </fieldset>
+                    <div class="mng-edit-actions">
+                        <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
+                        <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="mng-row-sub mb-0">{{ 'event_manage.puzzles.shown_already'|trans }}</p>
+            {% endif %}
+            <div class="mng-edit-rare mng-edit-rare--own">
+                {% if not started %}{{ reveal_now }}{% endif %}
+                <form method="post" action="{{ path('remove_puzzle_from_round', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.remove_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ 'event_manage.puzzles.remove_text'|trans }}" data-mng-confirm-danger>
+                    <input type="hidden" name="_token" value="{{ csrf_token('remove_puzzle_' ~ puzzle.roundPuzzleId) }}">
+                    <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'event_manage.puzzles.remove'|trans }}</button>
+                </form>
+            </div>
+        </div>
+    </details>
+</li>

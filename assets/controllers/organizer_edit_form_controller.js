@@ -87,8 +87,18 @@ export default class extends Controller {
     }
 
     close(panel) {
+        // A form of its own in the panel: what was moved in it goes back too
+        if (panel.contains(this.element) && this.order.length > 0) {
+            this.order.forEach(item => item.parentElement.append(item));
+        }
+
         panel.querySelectorAll('input, select, textarea').forEach(field => this.reset(field));
         panel.open = false;
+
+        if (panel.contains(this.element)) {
+            this.renumber(false);
+        }
+
         panel.querySelector('summary')?.focus({ preventScroll: true });
         this.refresh();
     }

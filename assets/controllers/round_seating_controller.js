@@ -574,14 +574,16 @@ export default class extends Controller {
         actions.append(
             this.iconButton('up', 'bi-arrow-up', 'round-seating#moveUp'),
             this.iconButton('down', 'bi-arrow-down', 'round-seating#moveDown'),
-            this.iconButton('swap', 'bi-arrow-left-right', 'round-seating#swap'),
         );
+        // Swap stays beside the name also on a phone
+        const swap = this.iconButton('swap', 'bi-arrow-left-right', 'round-seating#swap');
+        swap.classList.add('seating-swap');
 
-        // A phone has no room for them beside a name: behind ⋯ they come under it, in words (_seating.scss)
+        // A phone has no room for up and down beside a name: behind ⋯ they come under it, in words (_seating.scss)
         const more = this.iconButton('more', 'bi-three-dots', 'round-seating#toggleRow');
         more.classList.add('seating-more');
 
-        row.append(handle, input, entrant, actions, more);
+        row.append(handle, input, entrant, actions, swap, more);
 
         return row;
     }

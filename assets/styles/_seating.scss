@@ -87,6 +87,12 @@
     }
 }
 
+// Swap stands after up and down, with their gap
+.seating-row > .seating-swap {
+    flex-shrink: 0;
+    margin-left: -.5rem;
+}
+
 // Beside a name on a phone there is room for one button: the others come under the name, in words
 .seating-row > .seating-more.btn {
     display: none;
@@ -275,9 +281,27 @@
         }
     }
 
+    // Number, name, and swap over ⋯ at the right: the name keeps the width (about 170 px at 375)
     .seating-row {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 44px;
+        grid-template-areas: "number name swap" "number name more" "actions actions actions";
+        align-items: center;
+        gap: 0 .75rem;
         padding-right: .5rem;
+
+        > .seating-number { grid-area: number; }
+        > .seating-entrant { grid-area: name; }
+        > .seating-swap { grid-area: swap; }
+        > .seating-more.btn { grid-area: more; }
+        > .seating-actions { grid-area: actions; }
+        > .seating-swap,
+        > .seating-more.btn { width: 44px; padding-inline: 0; }
+    }
+
+    // Choosing whom to swap with, swap alone at the right
+    .is-swapping .seating-row > .seating-swap {
+        grid-row: 1 / 3;
     }
 
     .seating-number {
@@ -292,6 +316,10 @@
         display: inline-flex;
     }
 
+    .seating-row > .seating-swap {
+        margin-left: 0;
+    }
+
     // Moving by hand is ⋯ here: a handle coming and going would push the number aside
     .seating-row > .seating-handle,
     .seating-row:not(.is-open) > .seating-actions {
@@ -299,9 +327,7 @@
     }
 
     .seating-row.is-open > .seating-actions {
-        flex: 1 0 100%;
         flex-direction: column;
-        order: 1;
 
         > .seating-icon-button {
             justify-content: flex-start;
@@ -316,22 +342,9 @@
 
     // Choosing whom to swap with: one tap in the row, no menu between
     .is-swapping .seating-row {
-        > .seating-more.btn {
-            display: none;
-        }
-
+        > .seating-more.btn,
         > .seating-actions {
-            display: flex;
-            flex: 0 0 auto;
-            order: 0;
-
-            > .seating-icon-button:not([data-move="swap"]) {
-                display: none;
-            }
-
-            > .seating-icon-button::after {
-                content: none;
-            }
+            display: none;
         }
     }
 }

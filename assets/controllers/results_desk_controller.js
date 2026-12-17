@@ -509,7 +509,7 @@ export default class extends Controller {
 
         if (usesTables) {
             cells.push(`<td class="is-table">
-                <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none results-desk-cell" data-action="results-desk#editTable" data-ref="${ref}" data-focus-key="table:${ref}" aria-label="${escapeHtml(this.t('edit_table_label', { name }))}"><span class="results-desk-edit"><span class="results-desk-phone">${escapeHtml(this.t('table_label'))} </span>${entry.tableNumber !== null && entry.tableNumber !== undefined ? escapeHtml(this.tableName(entry.tableNumber)) : '—'}</span></button>
+                <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none results-desk-cell" data-action="results-desk#editTable" data-ref="${ref}" data-focus-key="table:${ref}" aria-label="${escapeHtml(this.t('edit_table_label', { name }))}"><span class="results-desk-edit"><span class="results-desk-phone">${escapeHtml(this.t('table_label'))}\u00a0</span>${entry.tableNumber !== null && entry.tableNumber !== undefined ? escapeHtml(this.tableName(entry.tableNumber)) : '—'}</span></button>
                 ${this.cellState(entry, TABLE)}
             </td>`);
         }

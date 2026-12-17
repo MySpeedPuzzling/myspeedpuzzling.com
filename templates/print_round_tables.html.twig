@@ -25,8 +25,14 @@
         .no-plan a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; border-radius: 6px; background: #fe696a; color: #fff; font-weight: 600; text-decoration: none; }
         {{ include('organizer/_print_bar_style.html.twig')|trim|raw }}
 
+        {# A table is never cut by a page break, and a row's heading stays with its first line of tables #}
+        .table-card { break-inside: avoid; page-break-inside: avoid; }
+        .row-label { break-after: avoid; page-break-after: avoid; }
+
         @media print {
             body { padding: 10px; }
+            .tables-grid { display: block; }
+            .table-card { display: inline-block; vertical-align: top; margin: 0 12px 12px 0; }
         }
     </style>
 </head>

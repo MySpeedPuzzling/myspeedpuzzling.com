@@ -16,6 +16,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
 - [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
 - [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
+- [ ] Table plan on screen: two icons beside each person (× take off this place, bin delete place) - only × beside a person, the bin on an empty place or in the table's ⋯
+- [ ] Table plan on screen: the grey "manual" pill on almost every person - only where it tells something
+- [ ] Enter times, "saved meanwhile": "Result" ends the first line and the sentence goes on below in lower case - "Piece Keepers: 0:25:00 was saved meanwhile (06:39). Yours: 0:25:21.", naming who saved it if it was somebody else
+- [ ] Enter times, "Unsent results": the switches (scan the next tag, open a table, My tables) belong to the settings, not under a problem; at 1280 the sheet could be 560 px wide
+- [ ] Enter times at 375: "Week 4 Division / B" leaves the letter alone beside the pill - a space that does not break before the last word
+- [ ] Seating at 320: a very long pair name ("The Extraordinarily Patient ...") breaks inside a word
 - [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
 
 ## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)

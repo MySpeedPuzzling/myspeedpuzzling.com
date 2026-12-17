@@ -77,6 +77,8 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         self::assertStringContainsString('Right now 1 of 3 teams sees its puzzle.', $this->row($page));
         self::assertStringContainsString('The others: 2 have no linked player.', $this->row($page));
         self::assertCount(0, $page->filter('[data-league-names-to-confirm]'));
+        self::assertSame('names-to-confirm', $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
+        self::assertCount(1, $page->filter('#names-to-confirm #plan-visibility'), 'nobody left: it lands at what the teams see now');
 
         self::assertSame(['player' => self::PLAYER, 'via' => 'organiser', 'at' => self::LINKED_AT], $this->link('Amber Owls Two'));
         self::assertSame([['action' => 'confirmed', 'player_id' => self::PLAYER, 'method' => 'organiser', 'by_player_id' => self::ORGANISER]], $this->log('Amber Owls Two'));
@@ -146,6 +148,7 @@ final class ConfirmLeaguePlayersTest extends WebTestCase
         self::assertStringContainsString('linked earlier, not known by whom', $row('Birch Street One'));
         self::assertStringContainsString('another player asked for this name too', $row('Cedar Hill One'));
         self::assertStringContainsString('Linked to a MySpeedPuzzling profile', $row('Birch Street Two'));
+        self::assertStringContainsString('Unlink the account from “Birch Street Two”?', $row('Birch Street Two'));
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString(self::PLAYER, $content, 'No canary: the others are linked to their profiles.');
 

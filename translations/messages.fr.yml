@@ -18961,6 +18961,7 @@ league_manage:
             gaps:
                 others: "Les autres : %reasons%."
                 all: "Pourquoi : %reasons%."
+                separator: ", "
                 no_player: "%count% sans joueur lié|%count% sans joueur lié"
                 to_confirm: "%count% avec un joueur à confirmer|%count% avec un joueur à confirmer"
                 not_started: "%count% attend le début de sa soirée|%count% attendent le début de leur soirée"
@@ -19163,6 +19164,8 @@ league_link:
         all_text: "Vous dites ainsi que chaque compte appartient à la personne de la liste."
         all_rest: "Un nom demandé par deux joueurs, ou un profil que vous ne voyez pas, reste dans la liste : décidez-en à part."
         not_them_question: "Délier %account% de « %name% » ?"
+        not_them_question_hidden: "Délier le compte de « %name% » ?"
+        not_them_text_hidden: "Son joueur ne pourra plus relier ce nom lui-même."
         other_event: "%count% vient de l'événement d'un autre organisateur : lui seul peut le confirmer.|%count% viennent de l'événement d'un autre organisateur : lui seul peut les confirmer."
     unlinked:
         title: "Pas encore dans la ligue"

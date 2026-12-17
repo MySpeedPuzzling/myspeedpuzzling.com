@@ -18963,6 +18963,7 @@ league_manage:
             gaps:
                 others: "Ostatní: %reasons%."
                 all: "Proč: %reasons%."
+                separator: ", "
                 no_player: "%count% nemá propojeného hráče|%count% nemají propojeného hráče|%count% nemá propojeného hráče"
                 to_confirm: "%count% čeká, až potvrdíš hráče|%count% čekají, až potvrdíš hráče|%count% čeká, až potvrdíš hráče"
                 not_started: "%count% čeká na začátek svého večera|%count% čekají na začátek svého večera|%count% čeká na začátek svého večera"
@@ -19160,11 +19161,13 @@ league_link:
         earlier: "propojeno dříve, neví se kým"
         disputed: "o toto jméno požádal i jiný hráč"
         one: "Potvrdit"
-        all: "Potvrdit všech %count%"
-        all_question: "Potvrdit všech %count% hráčů?"
+        all: "{1}Potvrdit %count%|[2,4]Potvrdit všechny %count%|[5,Inf[Potvrdit všech %count%"
+        all_question: "{1}Potvrdit %count% hráče?|[2,4]Potvrdit všechny %count% hráče?|[5,Inf[Potvrdit všech %count% hráčů?"
         all_text: "Říkáš tím, že každý účet patří člověku na seznamu."
         all_rest: "Jméno, o které požádali dva hráči, nebo profil, který nevidíš, v seznamu zůstane - rozhodni o něm zvlášť."
         not_them_question: "Odpojit %account% od jména „%name%“?"
+        not_them_question_hidden: "Odpojit účet od jména „%name%“?"
+        not_them_text_hidden: "Jeho hráč už nebude moci toto jméno sám znovu propojit."
         other_event: "%count% je z akce jiného organizátora - potvrdit ho může jen on.|%count% jsou z akce jiného organizátora - potvrdit je může jen on.|%count% je z akce jiného organizátora - potvrdit je může jen on."
     unlinked:
         title: "Zatím mimo ligu"

@@ -18968,6 +18968,7 @@ league_manage:
             gaps:
                 others: "Los demás: %reasons%."
                 all: "Por qué: %reasons%."
+                separator: ", "
                 no_player: "%count% sin jugador vinculado|%count% sin jugador vinculado"
                 to_confirm: "%count% con un jugador por confirmar|%count% con un jugador por confirmar"
                 not_started: "%count% espera a que empiece su noche|%count% esperan a que empiece su noche"
@@ -19170,6 +19171,8 @@ league_link:
         all_text: "Con esto dices que cada cuenta es de la persona de la lista."
         all_rest: "Un nombre que pidieron dos jugadores, o un perfil que no puedes ver, se queda en la lista: decídelo aparte."
         not_them_question: "¿Desvincular %account% de «%name%»?"
+        not_them_question_hidden: "¿Desvincular la cuenta de «%name%»?"
+        not_them_text_hidden: "Su jugador ya no podrá vincular este nombre por su cuenta."
         other_event: "%count% es del evento de otro organizador: solo él puede confirmarlo.|%count% son del evento de otro organizador: solo él puede confirmarlos."
     unlinked:
         title: "Aún fuera de la liga"

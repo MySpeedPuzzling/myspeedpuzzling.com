@@ -38,8 +38,8 @@
                             <button type="submit" class="btn btn-outline-secondary" data-league-confirm-player>{{ (words ~ 'one')|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
                         </form>
                         <form method="post" action="{{ action }}" data-turbo-frame="_top"
-                            data-mng-confirm="{{ (words ~ 'not_them_question')|trans({'%account%': account, '%name%': person.name}) }}"
-                            data-mng-confirm-text="{{ 'participant_linking.sheet.not_this_person_confirm'|trans({'%player%': account}) }}" data-mng-confirm-yes="{{ 'participant_linking.sheet.not_this_person'|trans }}" data-mng-confirm-danger>
+                            data-mng-confirm="{{ (words ~ (person.playerCode ? 'not_them_question' : 'not_them_question_hidden'))|trans({'%account%': account, '%name%': person.name}) }}"
+                            data-mng-confirm-text="{{ person.playerCode ? 'participant_linking.sheet.not_this_person_confirm'|trans({'%player%': account}) : (words ~ 'not_them_text_hidden')|trans }}" data-mng-confirm-yes="{{ 'participant_linking.sheet.not_this_person'|trans }}" data-mng-confirm-danger>
                             <input type="hidden" name="_token" value="{{ confirm_token }}">
                             <input type="hidden" name="answer" value="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ConfirmLeaguePlayersController::NOT_THIS_PERSON') }}">
                             {% for same in row.people %}<input type="hidden" name="people[]" value="{{ same.formValue }}">{% endfor %}

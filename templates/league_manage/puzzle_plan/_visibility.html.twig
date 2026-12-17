@@ -18,7 +18,8 @@
     {% set now = (words ~ 'now.some')|trans({'%count%': view.seeing, '%teams%': view.teams}) %}
 {% endif %}
 
-<div class="mng-card mng-card--list">
+{# Somebody confirmed lands at who is left, else here #}
+<div class="mng-card mng-card--list"{% if names_to_confirm is null or names_to_confirm.rows is empty %} id="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ConfirmLeaguePlayersController::LIST') }}"{% endif %}>
     <form method="post" action="{{ path('league_puzzle_plan_visibility', {leagueId: league_id}) }}" data-turbo-frame="_top" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-plan-visibility="{{ view.visibility.value }}">
         <input type="hidden" name="_token" value="{{ token }}">
         <ul class="mng-list">
@@ -27,7 +28,7 @@
                 title: (words ~ 'title')|trans,
                 value: (words ~ view.visibility.value ~ '.title')|trans,
                 text: now,
-                note: gaps is not empty ? (words ~ (view.seeing > 0 ? 'gaps.others' : 'gaps.all'))|trans({'%reasons%': gaps|join(', ')}) : '',
+                note: gaps is not empty ? (words ~ (view.seeing > 0 ? 'gaps.others' : 'gaps.all'))|trans({'%reasons%': gaps|join((words ~ 'gaps.separator')|trans)}) : '',
                 view: view,
                 words: words,
             } only %}

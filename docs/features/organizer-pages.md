@@ -58,7 +58,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
 | `mng-row--open` with `mng-row-link` and `mng-row-open` | a row that opens what it names and has a ⋯ menu: the whole row is the target, its "Manage" button stands only from 992 px (`mng-row-work--open` = nothing but that button there) |
 | `mng-list-more`, `mng-fold-card` (`<details>`) | what is over: the last line of a list, or a card of its own, opened on demand |
-| `mng-switch` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
+| `mng-switch-line` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
 | `mng-kind-cards` > `mng-kind-card` | kinds of something to add, each a link to its form (Page content) |
 | `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |
 | `mng-share` | something to hand over: its picture (`mng-qr`), its address, the buttons (Referees) |

@@ -2017,6 +2017,12 @@ html:has(.has-bar) {
     padding-left: 1.25rem;
     color: $gray-700;
     font-size: .875rem;
+
+    // Each line starts with its own number
+    &--numbered {
+        padding-left: 0;
+        list-style: none;
+    }
 }
 
 // On a phone the button of a problem stands under its sentence, in line with it
@@ -3436,10 +3442,6 @@ html:has(.has-bar) {
     font-size: .875rem;
 }
 
-.mng-row-sub--warn {
-    color: $mng-warn;
-}
-
 // What is true of the thing now, above what can be changed about it
 .mng-panel-status {
     display: flex;
@@ -3572,7 +3574,7 @@ html:has(.has-bar) {
 
 // A switch with its words; what belongs to it stands in .mng-switched-on of the same form, shown while it is on
 // (after a refused save always - the error may be there)
-.mng-switch {
+.mng-switch-line {
     display: flex;
     gap: .875rem;
     align-items: flex-start;
@@ -3616,11 +3618,6 @@ html:has(.has-bar) {
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
-}
-
-.mng-plain-list {
-    margin: .5rem 0 0;
-    padding-left: 1.25rem;
 }
 
 // Two columns that belong together: what is in the list, what people see

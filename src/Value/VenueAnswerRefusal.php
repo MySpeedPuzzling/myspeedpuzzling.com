@@ -19,4 +19,7 @@ enum VenueAnswerRefusal: string
     case NothingToHandOver = 'nothing_to_hand_over';
     // The substitute is the person they replace
     case SamePerson = 'same_person';
+    // A new person would have the name of somebody at the event already: what tells them apart is missing
+    case NameTaken = 'name_taken';
+    case NameTooLong = 'name_too_long';
 }

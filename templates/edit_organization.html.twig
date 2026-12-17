@@ -56,12 +56,8 @@
         }, with_context = false) }}
 
         {# The online venue (docs/features/online-competitions/venue.md §3) - its own page; nothing exists until it is turned on there #}
-        <div class="mng-card mng-form-aside" data-online-venue-card>
-            <div>
-                <h2 class="mng-card-title">{{ 'online_venue.organization_card.title'|trans }}</h2>
-                <p class="mng-section-help">{{ 'online_venue.organization_card.line'|trans }}</p>
-            </div>
-            <a href="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="btn btn-outline-primary">{{ 'online_venue.organization_card.manage'|trans }}</a>
+        <div class="mng-card mng-card--list" data-online-venue-card>
+            <ul class="mng-list">{{ include('event_manage/_link_row.html.twig', {icon: 'bi-door-open', label: 'online_venue.settings.title', value: 'online_venue.organization_card.line'|trans, url: path('online_venue_settings', {organizationId: organization.id})}, with_context: false) }}</ul>
         </div>
 
         {# Only an empty organization can be deleted (OrganizationNotEmpty) #}

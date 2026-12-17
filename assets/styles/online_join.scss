@@ -201,3 +201,34 @@
     width: 7.5rem;
     height: 7.5rem;
 }
+
+// The hosts' attendance view: what their last answer did, at the bottom of the screen while they go on in the queue
+.online-venue-said {
+    position: sticky;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: $zindex-sticky;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.online-venue-said-text {
+    max-width: 34rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid $success;
+    border-radius: 0.75rem;
+    background: $white;
+    box-shadow: $box-shadow;
+    font-size: $font-size-sm;
+    pointer-events: auto;
+
+    &[data-level='warning'] {
+        border-color: $warning;
+    }
+}
+
+// "Let in as a new person" of a name somebody has already: a button beside "Don't let in", a whole row once it asks
+.online-venue-new[open] {
+    flex-basis: 100%;
+}

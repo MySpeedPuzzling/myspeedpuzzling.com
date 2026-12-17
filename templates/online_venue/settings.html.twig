@@ -2,8 +2,8 @@
 
 {#
     The organisation's online venue for its team (OnlineVenueSettingsController, docs/features/online-competitions/
-    venue.md §3): turned off = one card to turn it on; on = open/closed, the address to share (copy, share, QR), the
-    passcode, the address and passcode form, the results link, the events it checks people in to now and next.
+    venue.md §3): turned off = one card to turn it on; on = open/closed, the address to share (copy, share, QR -
+    for a label also as files and as text with the passcode), the passcode, the address and passcode form, the results link, the events it checks people in to now and next.
     Variables: organization, venue (null|OnlineVenue), address, address_short, qr, results_url, events ({open, next}),
     next_round (null|CompetitionRound), values ({slug, passcode}), errors, slug_min, slug_max, passcode_max, csrf_token_id.
 #}
@@ -78,6 +78,22 @@
                             </div>
                         </div>
                     </div>
+                    {# For a printed label: the address with the passcode as text, the QR as a picture and as a drawing that prints sharp at any size #}
+                    <div class="border-top pt-3 mt-3" data-venue-label>
+                        <p class="mng-section-help mt-0 mb-2">{{ 'online_venue.settings.label_help'|trans }}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span data-controller="online-join-copy" data-online-join-copy-url-value="{{ address_short ~ "\n" ~ 'online_venue.settings.passcode_now'|trans ~ ' ' ~ venue.passcode }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="online-join-copy#copy" data-online-join-copy-target="label" data-venue-copy-label>
+                                    <i class="bi bi-tag me-1" aria-hidden="true"></i>{{ 'online_venue.settings.copy_label'|trans }}
+                                </button>
+                            </span>
+                            {% for format in ['png', 'svg'] %}
+                                <a href="{{ path('online_venue_qr', {organizationId: organization.id, format: format}) }}" class="btn btn-sm btn-outline-secondary" download data-turbo="false" data-venue-qr-download="{{ format }}">
+                                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_venue.settings.download_qr'|trans({'%format%': format|upper}) }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -104,7 +120,7 @@
                         </div>
                         <button type="submit" class="btn btn-primary" data-venue-save>{{ 'online_venue.settings.save'|trans }}</button>
                     </form>
-                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="border-top pt-3 mt-3" data-turbo-confirm="{{ 'online_venue.settings.new_passcode_confirm'|trans }}">
+                    <form method="post" action="{{ path('online_venue_settings', {organizationId: organization.id}) }}" class="border-top pt-3 mt-3" data-mng-confirm="{{ 'online_venue.settings.new_passcode_question'|trans }}" data-mng-confirm-text="{{ 'online_venue.settings.new_passcode_text'|trans }}" data-mng-confirm-yes="{{ 'online_venue.settings.new_passcode'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                         <input type="hidden" name="action" value="new_passcode">
                         <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-new-passcode>
@@ -118,7 +134,7 @@
                 {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.events_title'|trans, help: 'online_venue.settings.events_help'|trans({'%before%': constant('SpeedPuzzling\\Web\\Query\\GetVenueEvents::OPENS_BEFORE_HOURS'), '%after%': constant('SpeedPuzzling\\Web\\Query\\GetVenueEvents::CLOSES_AFTER_HOURS')})}, with_context: false) }}
                 <div class="mng-card mng-card--list">
                     {% if events.open is empty and events.next is null %}
-                        <p class="mng-section-help mb-0" data-venue-no-events>{{ 'online_venue.settings.no_events'|trans }}</p>
+                        <div class="mng-row"><p class="mng-section-help m-0" data-venue-no-events>{{ 'online_venue.settings.no_events'|trans }}</p></div>
                     {% else %}
                         <ul class="mng-list">
                             {% for event in events.open %}
@@ -146,9 +162,15 @@
             <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'online_venue.settings.results_title'|trans, help: 'online_venue.settings.results_help'|trans}, with_context: false) }}
                 <div class="mng-card">
-                    <p class="text-break mb-0 font-monospace small" data-venue-results-link>{{ results_url }}</p>
+                    <p class="text-break mb-2 font-monospace small" data-venue-results-link>{{ results_url }}</p>
+                    <span data-controller="online-join-copy" data-online-join-copy-url-value="{{ results_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="online-join-copy#copy" data-online-join-copy-target="label" data-venue-copy-results>
+                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                        </button>
+                    </span>
                 </div>
             </section>
         {% endif %}
+        {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>
 {% endblock %}

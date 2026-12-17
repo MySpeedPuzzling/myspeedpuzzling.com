@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -39,7 +40,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * participants lock and decides everything before the first write - a refusal (VenueCheckInRefused) leaves the event as
  * it was:
  * 1. the venue is open and the passcode is its current one - one refusal for both (`door`); the event is one the venue
- *    checks people in to now (GetVenueEvents: the organisation's, public, online, in its window);
+ *    checks people in to now (GetVenueEvents: the organisation's, public, online, in its window). The same form sent
+ *    twice (a double tap) ends here with the outcome of its first request (VenueCheckInRepeat);
  * 2. "I'm playing instead of …" is always a request (`replaces` = the one participant the name matched, if one did);
  * 3. a signed-in player linked to a participant of the event who is going is in at once when that link is proven
  *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
@@ -68,6 +70,7 @@ readonly final class CheckInToVenueHandler
         private GetVenueEvents $getVenueEvents,
         private GetCompetitionParticipants $getCompetitionParticipants,
         private VenueNameMatcher $nameMatcher,
+        private VenueCheckInRepeat $repeat,
         private JoinOnlineRoundHandler $joinOnlineRoundHandler,
         private ClockInterface $clock,
     ) {
@@ -95,11 +98,25 @@ readonly final class CheckInToVenueHandler
         $competition = $this->competitionRepository->get($message->competitionId);
         $player = $message->playerId !== null ? $this->playerRepository->get($message->playerId) : null;
         $typedName = $player !== null ? PlayerDisplayName::of($player->name, $player->code) : self::checkedName($message->typedName);
-        $insteadOf = trim((string) preg_replace('/\s+/u', ' ', $message->insteadOfName ?? ''));
+        $insteadOf = VenueCheckInRepeat::normalized($message->insteadOfName);
 
         if (mb_strlen($insteadOf) > OnlineCheckInRequest::NAME_MAX_LENGTH) {
             throw new VenueCheckInRefused(VenueCheckInRefusal::NameTooLong);
         }
+
+        // The same form a second time (a double tap): what the first request came to, never a second check-in
+        $repeated = $this->repeat->outcomeOf($message->waitToken, $message->venueId, $competition->id->toString(), $message->playerId, $typedName, $insteadOf, $now);
+
+        if ($repeated !== null) {
+            return $repeated;
+        }
+
+        if ($message->repeatOnly) {
+            throw new VenueCheckInRefused(VenueCheckInRefusal::Expired);
+        }
+
+        // A form sent again for another name, or long after (Back): a check-in of its own
+        $formSecret = $this->requestRepository->findByWaitToken($message->waitToken) === null ? $message->waitToken : OnlineToken::generate();
 
         // A player asking again while their request waits - the same request, never a second one
         if ($player !== null) {
@@ -114,7 +131,7 @@ readonly final class CheckInToVenueHandler
         if ($insteadOf !== '') {
             $replaced = $this->nameMatcher->match($competition->id->toString(), $insteadOf)->single();
 
-            return $this->request($message, $venue, $competition, $player, $typedName, null, $now, $insteadOf, $replaced?->participantId);
+            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, null, $now, $insteadOf, $replaced?->participantId);
         }
 
         // 3. A signed-in player on the list
@@ -132,13 +149,13 @@ readonly final class CheckInToVenueHandler
                     || $participant->isProvenToBeThePlayers() === false
                     || $this->requestRepository->wasLastTakenBack($participant->id->toString())
                 ) {
-                    return $this->request($message, $venue, $competition, $player, $typedName, $participant->id->toString(), $now);
+                    return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $participant->id->toString(), $now);
                 }
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
                 $participant->confirmOnlineLink($now);
 
-                return $this->admit($message, $venue, $competition, $player, $typedName, $participant, $now, created: false);
+                return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $participant, $now, created: false);
             }
         }
 
@@ -154,23 +171,23 @@ readonly final class CheckInToVenueHandler
 
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
-                    return $this->admit($message, $venue, $competition, null, $typedName, $participant, $now, created: false);
+                    return $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $participant, $now, created: false);
                 }
             }
         }
 
         if ($matches->isEmpty() === false) {
-            return $this->request($message, $venue, $competition, $player, $typedName, $matches->single()?->participantId, $now);
+            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $matches->single()?->participantId, $now);
         }
 
         // 5. Nobody of that name - a new participant while the round takes people by link
         $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale);
 
         if ($joined === null) {
-            return $this->request($message, $venue, $competition, $player, $typedName, null, $now);
+            return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, null, $now);
         }
 
-        return $this->admit($message, $venue, $competition, $player, $typedName, $joined, $now, created: true);
+        return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $joined, $now, created: true);
     }
 
     /**
@@ -221,6 +238,7 @@ readonly final class CheckInToVenueHandler
 
     private function admit(
         CheckInToVenue $message,
+        string $formSecret,
         OnlineVenue $venue,
         Competition $competition,
         null|Player $player,
@@ -246,6 +264,7 @@ readonly final class CheckInToVenueHandler
             player: $player,
             participant: $participant,
             createdAt: $now,
+            waitToken: $formSecret,
         );
         $record->admit($participant, $now, $created);
         $this->requestRepository->save($record);
@@ -260,6 +279,7 @@ readonly final class CheckInToVenueHandler
 
     private function request(
         CheckInToVenue $message,
+        string $formSecret,
         OnlineVenue $venue,
         Competition $competition,
         null|Player $player,
@@ -277,12 +297,12 @@ readonly final class CheckInToVenueHandler
             player: $player,
             participant: $candidateId !== null ? $this->participantRepository->get($candidateId) : null,
             createdAt: $now,
-            waitToken: $message->waitToken,
+            waitToken: $formSecret,
             insteadOfName: $insteadOf,
             replaces: $replacedId !== null ? $this->participantRepository->get($replacedId) : null,
         ));
 
-        return new VenueCheckInOutcome($message->checkInId, waitToken: $message->waitToken);
+        return new VenueCheckInOutcome($message->checkInId, waitToken: $formSecret);
     }
 
     /**
@@ -290,7 +310,7 @@ readonly final class CheckInToVenueHandler
      */
     private static function checkedName(null|string $name): string
     {
-        $name = trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        $name = VenueCheckInRepeat::normalized($name);
 
         if ($name === '') {
             throw new VenueCheckInRefused(VenueCheckInRefusal::NameMissing);

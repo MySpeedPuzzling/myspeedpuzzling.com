@@ -7,7 +7,8 @@
     venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>, finished ones last),
     chosen_event (null = nothing preselected), earlier (the guest's participant at an earlier event, null), profile,
     viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null), turnstile_site_key,
-    page_url, login_url, csrf_token_id.
+    page_url, login_url, csrf_token_id, form_key (the form's own secret - a second tap on the button is blocked by
+    online_venue_form_controller.js and known by the server).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -27,8 +28,9 @@
         {% endif %}
 
         <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
+              data-controller="online-venue-form{% if turnstile_site_key %} turnstile{% endif %}"
+              data-action="submit->online-venue-form#lock"
               {% if turnstile_site_key %}
-              data-controller="turnstile"
               data-turnstile-site-key-value="{{ turnstile_site_key }}"
               data-turnstile-action-value="online_venue"
               data-turnstile-language-value="{{ app.request.locale }}"
@@ -36,6 +38,8 @@
               data-venue-form>
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
             <input type="hidden" name="action" value="check_in">
+            {# Who sends this very form twice gets one answer (VenueCheckInRepeat) #}
+            <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueCheckInRepeat::FORM_FIELD') }}" value="{{ form_key }}" autocomplete="off">
 
             {% if errors.form is defined %}
                 <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
@@ -49,7 +53,7 @@
                             <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}"{% if chosen_event is not null and event.competitionId == chosen_event.competitionId %} checked{% endif %}>
                             <label class="form-check-label" for="venue-event-{{ loop.index }}">
                                 {{ event.name }}
-                                {% if event.isFinished %}<span class="small text-muted">({{ 'online_venue.form.finished'|trans }})</span>{% endif %}
+                                <span class="small text-muted d-block" data-venue-event-start>{{ event.isFinished ? 'online_venue.form.finished'|trans : organizer_moment(event.firstStartsAt, event.timezone, event.timezoneAssumed, event.startTimeKnown) }}</span>
                             </label>
                         </div>
                     {% endfor %}
@@ -57,7 +61,8 @@
                 </fieldset>
             {% else %}
                 <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
-                <h2 class="h5 mb-3" data-venue-event>{{ chosen_event.name }}</h2>
+                <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
+                <p class="small text-muted mb-3" data-venue-event-start>{{ organizer_moment(chosen_event.firstStartsAt, chosen_event.timezone, chosen_event.timezoneAssumed, chosen_event.startTimeKnown) }}</p>
                 {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert">{{ errors.event|trans }}</div>{% endif %}
             {% endif %}
 
@@ -97,8 +102,9 @@
                 <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
             {% endif %}
 
-            <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
-                {{ (profile is not null ? 'online_venue.form.submit_player' : 'online_venue.form.submit')|trans }}
+            <button type="submit" class="btn btn-primary online-join-submit" data-online-venue-form-target="submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
+                <span data-online-venue-form-target="label">{{ (profile is not null ? 'online_venue.form.submit_player' : 'online_venue.form.submit')|trans }}</span>
+                <span data-online-venue-form-target="busy" hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
             </button>
         </form>
 

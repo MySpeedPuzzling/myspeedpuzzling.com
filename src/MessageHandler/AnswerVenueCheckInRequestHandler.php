@@ -23,6 +23,8 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -45,7 +47,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   unlinks again). A waitlisted participant leaves the
  *   waitlist (the host let them in).
  * - **Yes, as a new person**: a new row (a guest: source `manual` - the host added them; a player: their own row,
- *   CompetitionSelfJoin) entered in every solo round with online timing whose clock has not ended.
+ *   CompetitionSelfJoin) entered in every solo round with online timing whose clock has not ended. Two people of one name
+ *   must stay apart from the first day (venue-parts.md §8, §9): when somebody at the event has the name already, the yes
+ *   is refused until the host adds what tells them apart (`shownName` - a surname, a city), and the new participant gets
+ *   that name. A substitute who becomes a new participant the same.
  * - **Yes to "I'm playing instead of …"**: the substitute takes over the rounds the host ticked (`roundIds`) - those that
  *   may still go (VenueSubstitution::remainingEntries(), worked out again here: the clock not started, no online entry, no
  *   official data), each entry with its team, captaincy, division and table. The substitute is a **new** participant, or
@@ -68,6 +73,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
         private VenueSubstitution $venueSubstitution,
+        private VenueNameMatcher $nameMatcher,
         private ClockInterface $clock,
     ) {
     }
@@ -95,12 +101,12 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         if ($request->isSubstitution() && $message->asNewPerson === false) {
-            return $this->substitute($request, $message->participantId ?? $request->replaces?->id->toString(), $message->roundIds, $host, $now);
+            return $this->substitute($request, $message->participantId ?? $request->replaces?->id->toString(), $message->roundIds, $message->shownName, $host, $now);
         }
 
         if ($message->asNewPerson || $message->participantId === null) {
             $own = $this->rowToKeep($request);
-            $participant = $own ?? $this->newPerson($request);
+            $participant = $own ?? $this->newPerson($request, $this->nameOfNewPerson($request, $message->shownName));
             $this->confirm($request, $participant, $now);
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $this->letIn($request, $participant, $host, $now, created: $own === null);
@@ -141,7 +147,7 @@ readonly final class AnswerVenueCheckInRequestHandler
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
      */
-    private function substitute(OnlineCheckInRequest $request, null|string $originalId, array $roundIds, Player $host, DateTimeImmutable $now): VenueCheckInAnswer
+    private function substitute(OnlineCheckInRequest $request, null|string $originalId, array $roundIds, null|string $shownName, Player $host, DateTimeImmutable $now): VenueCheckInAnswer
     {
         if ($originalId === null) {
             throw new CompetitionParticipantNotFound();
@@ -173,9 +179,10 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $keepsARound = $this->venueSubstitution->keepsARound($original, $entries, $now);
+        $newName = $own === null ? $this->nameOfNewPerson($request, $shownName) : $request->typedName;
 
         // Nothing has changed so far - from here on, the writes
-        $substitute = $own ?? $this->newPerson($request);
+        $substitute = $own ?? $this->newPerson($request, $newName);
         $this->confirm($request, $substitute, $now);
 
         foreach ($entries as $entry) {
@@ -191,9 +198,12 @@ readonly final class AnswerVenueCheckInRequestHandler
             $original->assignOnlineToken(OnlineToken::generate(), $now);
         }
 
+        // Links that stay: the original's is about their next round now, the substitute's own about the one taken over
+        $changed = array_values(array_filter([$keepsARound ? $original->onlineToken : null, $own?->onlineToken]));
+
         $this->letIn($request, $substitute, $host, $now, created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $replaced, someRoundsStayed: count($entries) < count($roundIds));
+        return new VenueCheckInAnswer($substitute->id->toString(), $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: $changed);
     }
 
     /**
@@ -227,19 +237,46 @@ readonly final class AnswerVenueCheckInRequestHandler
     }
 
     /**
+     * The name a new participant gets: the typed one, or what the host made of it. Refused while somebody at the event has
+     * it already - the same name exactly as a check-in compares it (also with first and last name swapped)
+     *
+     * @throws VenueAnswerRefused
+     */
+    private function nameOfNewPerson(OnlineCheckInRequest $request, null|string $shownName): string
+    {
+        $given = VenueCheckInRepeat::normalized($shownName);
+        $name = $given !== '' ? $given : $request->typedName;
+
+        if (mb_strlen($name) > OnlineCheckInRequest::NAME_MAX_LENGTH) {
+            throw new VenueAnswerRefused(VenueAnswerRefusal::NameTooLong);
+        }
+
+        if ($this->nameMatcher->match($request->competition->id->toString(), $name)->exact !== []) {
+            throw new VenueAnswerRefused(VenueAnswerRefusal::NameTaken);
+        }
+
+        return $name;
+    }
+
+    /**
      * The person behind the request as a new row: a guest's own (the host added them), or the player's own
      */
-    private function newPerson(OnlineCheckInRequest $request): CompetitionParticipant
+    private function newPerson(OnlineCheckInRequest $request, string $name): CompetitionParticipant
     {
         $competition = $request->competition;
         $now = $this->clock->now();
 
         if ($request->player !== null) {
             $participant = $this->competitionSelfJoin->takeOwnRow($competition, $request->player, ParticipantLinkMethod::JoinLink);
+
+            // Their profile's name, unless the host had to tell them apart from somebody
+            if ($name !== $request->typedName) {
+                $participant->updateName($name);
+            }
         } else {
             $participant = new CompetitionParticipant(
                 id: Uuid::uuid7(),
-                name: $request->typedName,
+                name: $name,
                 country: null,
                 competition: $competition,
                 source: ParticipantSource::Manual,

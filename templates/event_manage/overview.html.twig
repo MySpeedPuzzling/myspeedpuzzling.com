@@ -29,6 +29,13 @@
 
     {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
 
+    {# On the day: who arrives at the organisation's online venue (docs/features/online-competitions/venue.md §3) #}
+    {% if setup.hasOnlineVenue and head.isOnline and rounds|filter(item => item.today) is not empty and is_granted('ONLINE_ROUNDS_MANAGE', competition.id) %}
+        <div class="mng-card mng-card--list" data-venue-today>
+            <ul class="mng-list">{{ include('event_manage/_link_row.html.twig', {icon: 'bi-person-check', label: 'online_venue.attendance.title', value: 'online_venue.attendance.what'|trans, url: path('online_venue_attendance', {competitionId: competition.id}), attr: 'data-venue-attendance-link'}, with_context: false) }}</ul>
+        </div>
+    {% endif %}
+
     {# Today's or the oldest that waits, the others that wait, then the next one to come #}
     {% set waiting = rounds|filter(item => item.state and (item.state.needsWork or (item.today and item.state.value != 'published'))) %}
     {% set main = now.main ?? now.next %}

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetVenueAttendance;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Results\VenueAttendanceRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
@@ -22,7 +23,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The hosts' attendance view of an event at the online venue (docs/features/online-competitions/venue.md §3): waiting
  * for an answer (each check-in with "Let in as …", "Let in as a new person" or, for "I'm playing instead of …", the
- * person replaced - and "Don't let in"), arrived, not on the list, missing - with "Take back" on every arrival. Hosts =
+ * person replaced - and "Don't let in"), arrived, not on the list, missing, replaced by a substitute - with "Take back" on every arrival. Hosts =
  * the event's organisers (ONLINE_ROUNDS_MANAGE, the organisation's team included). Live: the venue's data-free Mercure
  * signal of the event, polling behind it; `?part=list` answers the list part alone for that refetch. Never cached.
  */
@@ -63,9 +64,12 @@ final class OnlineVenueAttendanceController extends AbstractController
         $venue = $organization !== null ? $this->venueRepository->findOfOrganization($organization->id->toString()) : null;
         $attendance = $this->getVenueAttendance->ofCompetition($competitionId);
 
-        $arrived = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt !== null && $row->notOnList === false));
-        $newcomers = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt !== null && $row->notOnList));
-        $missing = array_values(array_filter($attendance['people'], static fn ($row): bool => $row->checkedInAt === null));
+        // Who gave every round to a substitute is neither here nor missing
+        $replaced = array_values(array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced()));
+        $people = array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced() === false);
+        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList === false));
+        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList));
+        $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt === null));
 
         $response = $this->render($request->query->getString('part') === 'list' ? 'online_venue/_attendance_list.html.twig' : 'online_venue/attendance.html.twig', [
             'competition' => $competition,
@@ -75,6 +79,8 @@ final class OnlineVenueAttendanceController extends AbstractController
             'arrived' => $arrived,
             'newcomers' => $newcomers,
             'missing' => $missing,
+            'replaced' => $replaced,
+            'facts' => $attendance['facts'],
             // Arrival times in the zone of the event's first round with online timing
             'event_timezone' => ($this->onlineRoundRepository->ofCompetition($competitionId)[0] ?? null)?->round->displayTimezone() ?? 'UTC',
             'topic' => OnlineVenueLiveUpdates::attendanceTopic($competitionId),

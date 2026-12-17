@@ -26,14 +26,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A host answers a waiting check-in from the attendance view (docs/features/online-competitions/venue.md §3):
- * `decision` = `yes` with `participant` = a participant's id or `new` (for "instead of": the person replaced), or `no`.
+ * `decision` = `yes` with `participant` = a participant's id or `new` (for "instead of": the person replaced), or `no`;
+ * `shown_name` = what a new participant is called when somebody has the typed name already.
  * AnswerVenueCheckInRequest decides under the event's lock. Once committed: the replaced links' cached heartbeat lookups
  * go (OnlineAccessLight::forget()), the waiting page and the event's other attendance views get their signal. A stateless
- * CSRF token; always a 303 back to the attendance view.
+ * CSRF token; the page's script gets JSON, a plain form a 303 back (AnswersTheHost).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineVenueAnswerController extends AbstractController
 {
+    use AnswersTheHost;
+
     public const string CSRF_TOKEN_ID = 'submit';
 
     public function __construct(
@@ -64,13 +67,11 @@ final class OnlineVenueAnswerController extends AbstractController
     public function __invoke(Request $request, string $competitionId, string $requestId): Response
     {
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
-        $back = $this->generateUrl('online_venue_attendance', ['competitionId' => $competitionId]);
+        $back = $this->generateUrl('online_venue_attendance', ['competitionId' => $competitionId]) . '#venue-waiting';
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null || $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
-            $this->addFlash('warning', $this->translator->trans('online_venue.attendance.flash.expired'));
-
-            return $this->redirect($back, Response::HTTP_SEE_OTHER);
+            return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.flash.expired'));
         }
 
         $accept = $request->request->getString('decision') === 'yes';
@@ -85,16 +86,18 @@ final class OnlineVenueAnswerController extends AbstractController
                 participantId: $accept && $participant !== '' && $participant !== 'new' ? $participant : null,
                 asNewPerson: $accept && $participant === 'new',
                 roundIds: $accept ? array_values(array_filter($request->request->all('rounds'), is_string(...))) : [],
+                shownName: $accept ? $request->request->getString('shown_name') : null,
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
 
-            foreach ($answer->replacedTokens as $token) {
+            foreach ([...$answer->replacedTokens, ...$answer->changedTokens] as $token) {
                 $this->onlineAccessLight->forget($token);
             }
 
             $this->liveUpdates->checkInAnswered($requestId);
             $this->liveUpdates->attendanceChanged($competitionId);
-            $this->addFlash('success', $this->translator->trans(match (true) {
+
+            return $this->answerTheHost($request, $back, 'success', $this->translator->trans(match (true) {
                 $accept === false => 'online_venue.attendance.flash.not_let_in',
                 $answer->someRoundsStayed => 'online_venue.attendance.flash.let_in_some_rounds',
                 default => 'online_venue.attendance.flash.let_in',
@@ -103,14 +106,14 @@ final class OnlineVenueAnswerController extends AbstractController
             $previous = $failed->getPrevious();
 
             if ($previous instanceof VenueAnswerRefused) {
-                $this->addFlash('warning', $this->translator->trans('online_venue.attendance.refusal.' . $previous->refusal->value));
-            } elseif ($previous instanceof OnlineCheckInRequestNotFound || $previous instanceof CompetitionParticipantNotFound) {
-                throw $this->createNotFoundException();
-            } else {
-                throw $failed;
+                return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . $previous->refusal->value));
             }
-        }
 
-        return $this->redirect($back . '#venue-waiting', Response::HTTP_SEE_OTHER);
+            if ($previous instanceof OnlineCheckInRequestNotFound || $previous instanceof CompetitionParticipantNotFound) {
+                throw $this->createNotFoundException();
+            }
+
+            throw $failed;
+        }
     }
 }

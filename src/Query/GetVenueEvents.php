@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\VenueEvent;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The events an organisation's online venue checks people in to (docs/features/online-competitions/venue.md §3): its
@@ -57,7 +58,14 @@ WITH rounds AS (
     SELECT
         c.id AS competition_id,
         c.name,
+        c.slug,
+        c.series_id IS NOT NULL AS is_edition,
+        cs.slug AS series_slug,
+        c.location_country_code AS own_country,
+        cs.location_country_code AS series_country,
         cr.id AS round_id,
+        cr.timezone,
+        cr.start_time_known,
         LEAST(cr.starts_at, COALESCE(cr.stopwatch_started_at, cr.starts_at)) AS round_start,
         COALESCE(
             cr.stopwatch_stopped_at,
@@ -81,16 +89,23 @@ events AS (
     SELECT
         competition_id,
         name,
+        slug,
+        is_edition,
+        series_slug,
+        own_country,
+        series_country,
         (array_agg(round_id ORDER BY round_start, round_id))[1] AS first_round_id,
+        (array_agg(timezone ORDER BY round_start, round_id))[1] AS first_timezone,
+        (array_agg(start_time_known ORDER BY round_start, round_id))[1] AS first_time_known,
         MIN(round_start) AS first_start,
         MIN(round_start) - make_interval(hours => {$opensBefore}) AS opens_at,
         MAX(round_end) + make_interval(hours => {$closesAfter}) AS closes_at,
         bool_or(has_begun) AS has_begun,
         bool_and(has_ended) AS is_finished
     FROM rounds
-    GROUP BY competition_id, name
+    GROUP BY competition_id, name, slug, is_edition, series_slug, own_country, series_country
 )
-SELECT competition_id, name, first_round_id, first_start, opens_at, closes_at, has_begun, is_finished
+SELECT competition_id, name, slug, is_edition, series_slug, own_country, series_country, first_round_id, first_timezone, first_time_known, first_start, opens_at, closes_at, has_begun, is_finished
 FROM events
 WHERE closes_at > CAST(:now AS timestamp)
 ORDER BY is_finished, first_start, competition_id
@@ -105,7 +120,7 @@ SQL,
         $next = null;
 
         foreach ($rows as $row) {
-            /** @var array{competition_id: string, name: string, first_round_id: string, first_start: string, opens_at: string, closes_at: string, has_begun: bool, is_finished: bool} $row */
+            /** @var array{competition_id: string, name: string, slug: null|string, is_edition: bool, series_slug: null|string, own_country: null|string, series_country: null|string, first_round_id: string, first_timezone: null|string, first_time_known: bool, first_start: string, opens_at: string, closes_at: string, has_begun: bool, is_finished: bool} $row */
             $event = new VenueEvent(
                 competitionId: strtolower($row['competition_id']),
                 name: $row['name'],
@@ -115,6 +130,12 @@ SQL,
                 closesAt: new DateTimeImmutable($row['closes_at']),
                 hasBegun: $row['has_begun'],
                 isFinished: $row['is_finished'],
+                timezone: RoundTimezone::resolve($row['first_timezone'], $row['own_country'], $row['series_country']),
+                timezoneAssumed: RoundTimezone::isAssumed($row['first_timezone'], $row['own_country'], $row['series_country']),
+                startTimeKnown: $row['first_time_known'],
+                slug: $row['slug'],
+                isEdition: $row['is_edition'],
+                seriesSlug: $row['series_slug'],
             );
 
             if ($event->opensAt <= $now) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -39,7 +42,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * the same, a changed passcode, a signed-in player, "I'm playing instead of …" (the original's link dies, the account
  * link stays with them; nothing to hand over = a new person), a yes as a participant or a new person, a no, a
  * withdrawn check-in, an account link nobody confirmed (a name merely picked from the list), the rounds a substitute takes
- * over (one, both, one that started while the host was deciding, a substitute with a place of their own), and a taken-back one (a link the yes made is undone, any linked player's next tap needs a host).
+ * over (one, both, one that started while the host was deciding, a substitute with a place of their own), and a taken-back one (a link the yes made is undone, any linked player's next tap needs a
+ * host). The same form sent twice (the same outcome, and nobody else's), a new person of a name somebody has already, and
+ * the page of who gave a round away.
  */
 final class OnlineVenueCheckInTest extends KernelTestCase
 {
@@ -75,6 +80,110 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertNotNull($again->waitToken);
         self::assertSame('pending', $this->statusOf($again->checkInId));
         self::assertSame(self::ARTHUR, $this->database->fetchOne('SELECT participant_id FROM online_check_in_request WHERE id = :id', ['id' => $again->checkInId]));
+    }
+
+    public function testTheSameFormSentTwiceGetsTheSameOutcome(): void
+    {
+        // In: the second request finds the name used - and still the first one's link, not a host's queue
+        $key = OnlineToken::generate();
+        $first = $this->checkIn(name: 'Arthur Anonymous', formKey: $key);
+        $second = $this->checkIn(name: '  Arthur   Anonymous ', formKey: $key, repeatOnly: true);
+        self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $first->onlineToken);
+        self::assertSame($first->onlineToken, $second->onlineToken);
+        self::assertSame($first->checkInId, $second->checkInId);
+        self::assertTrue($second->guestRow);
+
+        // Waiting for a host: the same request, and the same once a host said yes
+        $key = OnlineToken::generate();
+        $first = $this->checkIn(name: 'Olivia Online', formKey: $key);
+        $second = $this->checkIn(name: 'Olivia Online', formKey: $key);
+        self::assertFalse($first->isIn());
+        self::assertSame($first->checkInId, $second->checkInId);
+        self::assertSame($first->waitToken, $second->waitToken);
+        $this->answer($first->checkInId, true, null, asNewPerson: true, shownName: 'Olivia Online (Leeds)');
+        self::assertSame($first->waitToken, $this->checkIn(name: 'Olivia Online', formKey: $key)->waitToken);
+
+        // A substitution
+        $key = OnlineToken::generate();
+        $first = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Nora Notoken', formKey: $key);
+        self::assertSame($first->checkInId, $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Nora Notoken', formKey: $key)->checkInId);
+
+        self::assertSame(3, $this->number('SELECT COUNT(*) FROM online_check_in_request'));
+    }
+
+    public function testTheSameFormIsNoKeyToAnybodyElsesCheckIn(): void
+    {
+        $key = OnlineToken::generate();
+        $this->checkIn(name: 'Arthur Anonymous', formKey: $key);
+
+        // A wrong passcode never gets that far
+        self::assertSame(VenueCheckInRefusal::Door, $this->refusal('Arthur Anonymous', passcode: 'wrong one', formKey: $key, repeatOnly: true));
+        // Another name is another check-in, with a secret of its own
+        self::assertSame(VenueCheckInRefusal::Expired, $this->refusal('Olivia Online', formKey: $key, repeatOnly: true));
+        $other = $this->checkIn(name: 'Olivia Online', formKey: $key);
+        self::assertFalse($other->isIn());
+        self::assertNotSame($key, $other->waitToken);
+        // So is a substitution, and a signed-in player's tap
+        self::assertNull($this->checkIn(name: 'Arthur Anonymous', insteadOf: 'Nora Notoken', formKey: $key)->onlineToken);
+        self::assertNotSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->checkIn(playerId: PlayerFixture::PLAYER_REGULAR, formKey: $key)->onlineToken);
+
+        // Only while it is fresh
+        $this->database->executeStatement('UPDATE online_check_in_request SET created_at = ' . TestClock::SQL_NOW . " - INTERVAL '6 minutes' WHERE wait_token = :key", ['key' => $key]);
+        self::assertFalse($this->checkIn(name: 'Arthur Anonymous', formKey: $key)->isIn());
+    }
+
+    public function testAFormSentAgainAfterATakeBackOrANewLinkHandsOutNothing(): void
+    {
+        $key = OnlineToken::generate();
+        $this->checkIn(name: 'Arthur Anonymous', formKey: $key);
+        $this->database->executeStatement('UPDATE competition_participant SET online_token_created_at = ' . TestClock::SQL_NOW . " + INTERVAL '1 second' WHERE id = :id", ['id' => self::ARTHUR]);
+        self::assertSame(VenueCheckInRefusal::Expired, $this->refusal('Arthur Anonymous', formKey: $key, repeatOnly: true));
+
+        $this->takeBack(self::ARTHUR);
+        self::assertSame(VenueCheckInRefusal::Expired, $this->refusal('Arthur Anonymous', formKey: $key, repeatOnly: true));
+        self::assertFalse($this->checkIn(name: 'Arthur Anonymous', formKey: $key)->isIn());
+    }
+
+    public function testANewPersonNeverGetsANameSomebodyHasAlready(): void
+    {
+        $outcome = $this->checkIn(name: 'Olivia Online');
+        // As typed, also the other way round, and with nothing added
+        self::assertSame(VenueAnswerRefusal::NameTaken, $this->answerRefusal($outcome->checkInId, true, null));
+        self::assertSame(VenueAnswerRefusal::NameTaken, $this->answerRefusal($outcome->checkInId, true, null, shownName: 'Online  olivia'));
+        self::assertSame(VenueAnswerRefusal::NameTooLong, $this->answerRefusal($outcome->checkInId, true, null, shownName: str_repeat('x', 256)));
+        self::assertSame('pending', $this->statusOf($outcome->checkInId));
+
+        $answer = $this->answer($outcome->checkInId, true, null, asNewPerson: true, shownName: ' Olivia Online,  Leeds ');
+        self::assertSame('Olivia Online, Leeds', $this->participant((string) $answer->participantId)['name']);
+
+        // A substitute who becomes a new person the same
+        $substitute = $this->checkIn(name: 'Olivia Online', insteadOf: 'Arthur Anonymous');
+        self::assertSame(VenueAnswerRefusal::NameTaken, $this->answerRefusal($substitute->checkInId, true, null));
+        self::assertSame([OnlineVenueScene::SOLO], $this->roundsOf(self::ARTHUR));
+        $answer = $this->answer($substitute->checkInId, true, null, shownName: 'Olivia Online, York');
+        self::assertSame('Olivia Online, York', $this->participant((string) $answer->participantId)['name']);
+    }
+
+    public function testWhoGaveTheFirstRoundAwayReadsWhichOneIsTheirs(): void
+    {
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [self::ARTHUR]);
+        $access = self::getContainer()->get(OnlineAccess::class);
+        self::assertSame(OnlineVenueScene::SOLO, self::roundOf($access->forToken(OnlineRoundsFixture::TOKEN_ANONYMOUS)));
+
+        $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Arthur Anonymous');
+        $answer = $this->answer($outcome->checkInId, true, null);
+        // Their link stays, what the phones' heartbeat remembers of it does not
+        self::assertSame([], $answer->replacedTokens);
+        self::assertSame([OnlineRoundsFixture::TOKEN_ANONYMOUS], $answer->changedTokens);
+
+        $context = $access->forToken(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertSame($second, self::roundOf($context));
+        self::assertNotNull($context->entry);
+
+        // Also while the round they gave away runs
+        OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame($second, self::roundOf($access->forToken(OnlineRoundsFixture::TOKEN_ANONYMOUS)));
     }
 
     public function testAFreeNameWithoutALinkGetsOneAndFirstAndLastNameMaySwap(): void
@@ -529,18 +638,18 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame(VenueAnswerRefusal::NotPending, $this->answerRefusal($outcome->checkInId, true, null));
     }
 
-    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null): VenueCheckInOutcome
+    private function checkIn(null|string $name = null, null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|string $insteadOf = null, null|string $formKey = null, bool $repeatOnly = false): VenueCheckInOutcome
     {
-        $outcome = $this->messageBus->dispatch($this->message($name, $playerId, $passcode, $insteadOf))->last(HandledStamp::class)?->getResult();
+        $outcome = $this->messageBus->dispatch($this->message($name, $playerId, $passcode, $insteadOf, $formKey, $repeatOnly))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInOutcome::class, $outcome);
 
         return $outcome;
     }
 
-    private function refusal(string $name, string $passcode = OnlineVenueScene::PASSCODE): null|VenueCheckInRefusal
+    private function refusal(string $name, string $passcode = OnlineVenueScene::PASSCODE, null|string $formKey = null, bool $repeatOnly = false): null|VenueCheckInRefusal
     {
         try {
-            $this->messageBus->dispatch($this->message($name, null, $passcode, null));
+            $this->messageBus->dispatch($this->message($name, null, $passcode, null, $formKey, $repeatOnly));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -550,7 +659,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         return null;
     }
 
-    private function message(null|string $name, null|string $playerId, string $passcode, null|string $insteadOf): CheckInToVenue
+    private function message(null|string $name, null|string $playerId, string $passcode, null|string $insteadOf, null|string $formKey = null, bool $repeatOnly = false): CheckInToVenue
     {
         return new CheckInToVenue(
             checkInId: Uuid::uuid7()->toString(),
@@ -560,16 +669,17 @@ final class OnlineVenueCheckInTest extends KernelTestCase
             playerId: $playerId,
             typedName: $name,
             insteadOfName: $insteadOf,
-            waitToken: OnlineToken::generate(),
+            waitToken: $formKey ?? OnlineToken::generate(),
+            repeatOnly: $repeatOnly,
         );
     }
 
     /**
      * @param list<string> $rounds what the host ticked for a substitute
      */
-    private function answer(string $requestId, bool $accept, null|string $participantId, bool $asNewPerson = false, array $rounds = [OnlineVenueScene::SOLO]): VenueCheckInAnswer
+    private function answer(string $requestId, bool $accept, null|string $participantId, bool $asNewPerson = false, array $rounds = [OnlineVenueScene::SOLO], null|string $shownName = null): VenueCheckInAnswer
     {
-        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId, $asNewPerson, $rounds))->last(HandledStamp::class)?->getResult();
+        $answer = $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, $accept, $participantId, $asNewPerson, $rounds, $shownName))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInAnswer::class, $answer);
 
         return $answer;
@@ -578,10 +688,10 @@ final class OnlineVenueCheckInTest extends KernelTestCase
     /**
      * @param list<string> $rounds
      */
-    private function answerRefusal(string $requestId, bool $accept, null|string $participantId, array $rounds = [OnlineVenueScene::SOLO]): null|VenueAnswerRefusal
+    private function answerRefusal(string $requestId, bool $accept, null|string $participantId, array $rounds = [OnlineVenueScene::SOLO], null|string $shownName = null): null|VenueAnswerRefusal
     {
         try {
-            $this->answer($requestId, $accept, $participantId, rounds: $rounds);
+            $this->answer($requestId, $accept, $participantId, rounds: $rounds, shownName: $shownName);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -625,6 +735,11 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         );
 
         return $rounds;
+    }
+
+    private static function roundOf(OnlineAccessContext $context): null|string
+    {
+        return $context->round?->id->toString();
     }
 
     private function takeBack(string $participantId): void

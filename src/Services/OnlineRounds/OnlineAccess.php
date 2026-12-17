@@ -29,7 +29,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * The round the participant's page is about now, among the competition's rounds with online timing:
  * 1. a countdown or a running clock - a round the participant is entered in before one they are not (two rounds at once,
  *    such as divisions), then the earliest start (a running round before a scheduled one);
- * 2. else the next round not run yet, by schedule (`startsAt`) - a round whose organiser is late to start still counts;
+ * 2. else the next round not run yet, by schedule (`startsAt`) - a round whose organiser is late to start still counts. The
+ *    participant's own next one comes first, also while a round of others is live (venue.md §3: who gave their place in
+ *    the morning round to somebody is in the evening round, not "not entered in this round");
  * 3. else the most recent one (all have ended).
  * One exception to 2. - and to 1. while no live round is theirs: a round that ended while this participant was still
  * puzzling holds their page until they answered its end (`heldForEnd`, roundWithOpenEnd()) - the time's up screen and the pieces question of THAT round, before the
@@ -75,15 +77,18 @@ readonly final class OnlineAccess
         // Whose rounds they are matters only with a live one: the round they are entered in comes first, and a live
         // round of others neither hides theirs nor ends their open end
         $entered = $this->firstEntered($participantId, $live);
-        $onlineRound = $entered !== null ? $entered->onlineRound : ($live[0] ?? self::waitingOrMostRecent($onlineRounds, $now));
+        // Nothing of theirs is live: their own next round, wherever it stands among the others
+        $next = $entered === null ? $this->nextOfTheirs($participantId, $onlineRounds, $now) : null;
+        $onlineRound = $entered->onlineRound ?? $next->onlineRound ?? $live[0] ?? self::waitingOrMostRecent($onlineRounds, $now);
         $held = $entered === null ? $this->roundWithOpenEnd($participantId, $onlineRounds, $onlineRound, $now) : null;
         $onlineRound = $held !== null ? $held->onlineRound : $onlineRound;
         $round = $onlineRound?->round;
         $memberRound = match (true) {
             $held !== null => $held->memberRound,
             $entered !== null => $entered->memberRound,
-            // Live, and they are entered in none of the live rounds (firstEntered() looked)
-            $round === null || $live !== [] => null,
+            $next !== null => $next->memberRound,
+            // Live or not run yet, and they are entered in none of those (firstEntered(), nextOfTheirs() looked)
+            $round === null || $live !== [] || RoundClock::fromRound($round, $now)->isWaiting() => null,
             default => $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()),
         };
         $team = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound);
@@ -248,6 +253,29 @@ readonly final class OnlineAccess
             $memberRound = $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $onlineRound->round->id->toString());
 
             if ($memberRound !== null && ($memberRound->round->category === RoundCategory::Solo || $memberRound->team !== null)) {
+                return new OnlineRoundOfParticipant($onlineRound, $memberRound);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The participant's next round not run yet, with their row in it (a member row without its team counts: the page says
+     * what is missing). Usually the first one - the one statement that reads their entry anyway.
+     *
+     * @param list<OnlineRound> $onlineRounds by start (OnlineRoundRepository::ofCompetition())
+     */
+    private function nextOfTheirs(string $participantId, array $onlineRounds, DateTimeImmutable $now): null|OnlineRoundOfParticipant
+    {
+        foreach ($onlineRounds as $onlineRound) {
+            if (RoundClock::fromRound($onlineRound->round, $now)->isWaiting() === false) {
+                continue;
+            }
+
+            $memberRound = $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $onlineRound->round->id->toString());
+
+            if ($memberRound !== null) {
                 return new OnlineRoundOfParticipant($onlineRound, $memberRound);
             }
         }

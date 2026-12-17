@@ -1,6 +1,6 @@
 // Drives assets/online_venue_live.js (the online venue's waiting page and attendance view, docs/features/
 // online-competitions/venue.md §3) with a fake clock, fake timers and a fake stream - prints {scenario: "ok"|reason}.
-import { restoreTicks, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
+import { restoreState, restoreTicks, stateOf, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
 
 function world({ visible = true, movesOnAt = Infinity } = {}) {
     const timers = [];
@@ -127,6 +127,57 @@ await scenario('a swapped list keeps the rounds the host ticked', async () => {
     const swapped = [{ id: 'next', checked: true }, { id: 'later', checked: false }, { id: 'new', checked: true }];
     restoreTicks(list(swapped), ticks);
     return JSON.stringify(swapped.map((box) => box.checked)) === '[false,true,true]' ? null : JSON.stringify(swapped);
+});
+
+// The little of a page the swap needs: rows on the screen with a text field, an opened question and a button
+function page({ rowsAbove = 0, typed = 'Pat Twin', open = false, answered = false }) {
+    const focused = [];
+    const row = {
+        dataset: { venueWaiting: 'a' },
+        getBoundingClientRect: () => ({ top: 100 + rowsAbove * 60, bottom: 160 + rowsAbove * 60 }),
+    };
+    const field = { id: 'venue-name-a', value: typed, defaultValue: 'Pat Twin' };
+    const details = { id: 'venue-new-a', open };
+    const button = {
+        id: '',
+        attributes: [{ name: 'type', value: 'submit' }, { name: 'data-venue-decline', value: '' }],
+        closest: () => row,
+        focus: () => focused.push('decline'),
+    };
+    const root = {
+        contains: () => true,
+        querySelectorAll: (selector) => {
+            if (selector.startsWith('input[type="text"]')) return [field];
+            if (selector.startsWith('details')) return [details];
+            if (selector.startsWith('[data-venue-waiting]')) return answered ? [] : [row];
+
+            return [];
+        },
+        querySelector: (selector) => {
+            if (answered) return null;
+
+            return selector === '[data-venue-waiting="a"]' ? row : (selector.startsWith('[data-venue-waiting="a"] [data-venue-decline') ? button : null);
+        },
+    };
+
+    return { root, field, details, button, focused };
+}
+
+await scenario('a swapped list keeps the typed name, the opened question, the focus and the place on the screen', async () => {
+    const before = page({ typed: 'Pat Twin, Lyon', open: true });
+    const state = stateOf(before.root, before.button);
+    const after = page({ rowsAbove: 1 });
+    let scrolled = 0;
+    const found = restoreState(after.root, state, (by) => { scrolled = by; });
+    if (!found || after.focused.length !== 1) return 'the focus was lost';
+    if (after.field.value !== 'Pat Twin, Lyon') return `the typed name is now ${after.field.value}`;
+    if (!after.details.open) return 'the question closed';
+    return scrolled === 60 ? null : `scrolled by ${scrolled}`;
+});
+
+await scenario('a swap says when the row with the focus is gone', async () => {
+    const before = page({});
+    return restoreState(page({ answered: true }).root, stateOf(before.root, before.button)) === false ? null : 'the focus counts as kept';
 });
 
 process.stdout.write(JSON.stringify(results));

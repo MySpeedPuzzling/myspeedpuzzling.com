@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Logging;
 
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -32,7 +33,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   (`gallery_link`, `gallery`, `gallery_card`), or the account deletion / password reset page - and on the join page
  *   also the personal link the browser's join cookie holds (OnlineJoinCookie);
  * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its two
- *   cookies (OnlineVenueCookie): a guest's personal link and a waiting check-in's secret - the venue's URLs carry none.
+ *   cookies (OnlineVenueCookie): a guest's personal link and a waiting check-in's secret - the venue's URLs carry none -
+ *   and the one its check-in form posts (the same kind of secret, before the check-in is made).
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -226,6 +228,12 @@ final readonly class OnlineTokenRedactor
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
                     $tokens[] = $cookie;
                 }
+            }
+
+            $formKey = $request->request->all()[VenueCheckInRepeat::FORM_FIELD] ?? null;
+
+            if (is_string($formKey) && OnlineToken::looksValid($formKey)) {
+                $tokens[] = $formKey;
             }
         }
 

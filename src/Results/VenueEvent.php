@@ -24,6 +24,15 @@ readonly final class VenueEvent
         public bool $hasBegun = false,
         // The clock of every one of them has ended - people may still look back, nobody arrives for it any more
         public bool $isFinished = false,
+        // Its first online round's time zone (RoundTimezone), and whether that is only assumed
+        public string $timezone = 'UTC',
+        public bool $timezoneAssumed = false,
+        // Whether the organiser set the hour of that start, not only its day
+        public bool $startTimeKnown = true,
+        // Its page: an edition's needs its series' slug too
+        public null|string $slug = null,
+        public bool $isEdition = false,
+        public null|string $seriesSlug = null,
     ) {
     }
 }

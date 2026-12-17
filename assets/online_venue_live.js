@@ -169,8 +169,9 @@ export class VenueLive {
 }
 
 /**
- * What a host ticked in the attendance view (a substitute's rounds) survives the live swap of the list: take the ticks
- * before it, give them back after it. A box without an id, or gone since, is left as the server sent it.
+ * What a host is in the middle of in the attendance view survives the live swap of the list: the rounds ticked for a
+ * substitute, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
+ * (stateOf), give it back after it (restoreState). Anything without an id, or gone since, stays as the server sent it.
  */
 export function ticksOf(root) {
     const ticks = new Map();
@@ -188,4 +189,122 @@ export function restoreTicks(root, ticks) {
             box.checked = ticks.get(box.id);
         }
     }
+}
+
+/**
+ * @param {Element} root
+ * @param {Element|null} focused  the document's active element
+ */
+export function stateOf(root, focused = null) {
+    const texts = new Map();
+    const opened = new Set();
+
+    for (const field of root.querySelectorAll('input[type="text"][id]')) {
+        // Only what was typed - an untouched field shows what the server sends
+        if (field.value !== field.defaultValue) {
+            texts.set(field.id, field.value);
+        }
+    }
+
+    for (const details of root.querySelectorAll('details[id]')) {
+        if (details.open) {
+            opened.add(details.id);
+        }
+    }
+
+    const inside = focused !== null && root.contains(focused);
+
+    return {
+        ticks: ticksOf(root),
+        texts,
+        opened,
+        focus: inside ? focusKeyOf(focused) : null,
+        selection: inside && typeof focused.selectionStart === 'number' ? [focused.selectionStart, focused.selectionEnd] : null,
+        anchor: anchorOf(root),
+    };
+}
+
+/**
+ * @returns {boolean} whether the focus is where it was - false: what had it is gone
+ */
+export function restoreState(root, state, scrollBy = () => {}) {
+    restoreTicks(root, state.ticks);
+
+    for (const field of root.querySelectorAll('input[type="text"][id]')) {
+        if (state.texts.has(field.id)) {
+            field.value = state.texts.get(field.id);
+        }
+    }
+
+    for (const details of root.querySelectorAll('details[id]')) {
+        if (state.opened.has(details.id)) {
+            details.open = true;
+        }
+    }
+
+    const anchor = state.anchor === null ? null : root.querySelector(state.anchor.key);
+
+    if (anchor) {
+        const moved = anchor.getBoundingClientRect().top - state.anchor.top;
+
+        if (Math.abs(moved) >= 1) {
+            scrollBy(moved);
+        }
+    }
+
+    if (state.focus === null) {
+        return true;
+    }
+
+    const target = root.querySelector(state.focus);
+
+    if (!target) {
+        return false;
+    }
+
+    target.focus({ preventScroll: true });
+
+    if (state.selection !== null && typeof target.setSelectionRange === 'function') {
+        target.setSelectionRange(...state.selection);
+    }
+
+    return true;
+}
+
+/** The person or check-in the first row on the screen is about: after the swap it stands where it stood */
+function anchorOf(root) {
+    for (const row of root.querySelectorAll('[data-venue-waiting], [data-venue-person]')) {
+        const { top, bottom } = row.getBoundingClientRect();
+
+        if (bottom > 0) {
+            return {
+                key: row.dataset.venueWaiting
+                    ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
+                    : `[data-venue-person="${row.dataset.venuePerson}"]`,
+                top,
+            };
+        }
+    }
+
+    return null;
+}
+
+/** A selector that finds the focused control again: its id, or its place among the buttons of its row */
+function focusKeyOf(element) {
+    if (element.id) {
+        return `#${element.id}`;
+    }
+
+    const row = element.closest('[data-venue-waiting], [data-venue-person]');
+    const mark = [...element.attributes].find((attribute) => attribute.name.startsWith('data-venue-'));
+
+    if (!row || !mark) {
+        return null;
+    }
+
+    const rowKey = row.dataset.venueWaiting
+        ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
+        : `[data-venue-person="${row.dataset.venuePerson}"]`;
+
+    return `${rowKey} [${mark.name}="${mark.value}"]`;
 }

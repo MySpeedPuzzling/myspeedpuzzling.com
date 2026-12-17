@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+use SpeedPuzzling\Web\Value\CountryCode;
+
+/**
+ * What tells two people of one name apart for a host (GetVenueAttendance) - the organiser's own data about a
+ * participant, never a profile's
+ */
+readonly final class VenueCandidateFacts
+{
+    /**
+     * @param list<array{name: string, table: null|int}> $rounds by start
+     */
+    public function __construct(
+        public null|CountryCode $country,
+        public null|string $externalId,
+        public array $rounds,
+    ) {
+    }
+}

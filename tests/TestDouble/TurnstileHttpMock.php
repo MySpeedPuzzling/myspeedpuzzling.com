@@ -23,8 +23,12 @@ final class TurnstileHttpMock
     // A person on our host, the online venue's check-in (OnlineVenueController::TURNSTILE_ACTION)
     public const string PASSING_VENUE_TOKEN = 'turnstile-passed-online-venue';
 
+    // The same, good for one answer - as Cloudflare's real tokens are
+    public const string SINGLE_USE_VENUE_TOKEN = 'turnstile-single-use-online-venue';
+
     /** @var list<string> */
     private static array $requestBodies = [];
+    private static bool $singleUseIsSpent = false;
 
     public static function client(): MockHttpClient
     {
@@ -32,6 +36,15 @@ final class TurnstileHttpMock
             $body = is_string($options['body'] ?? null) ? $options['body'] : '';
             self::$requestBodies[] = $body;
             parse_str($body, $fields);
+
+            if (($fields['response'] ?? null) === self::SINGLE_USE_VENUE_TOKEN) {
+                $spent = self::$singleUseIsSpent;
+                self::$singleUseIsSpent = true;
+
+                return $spent
+                    ? self::answer(['success' => false, 'error-codes' => ['timeout-or-duplicate']])
+                    : self::answer(['success' => true, 'action' => 'online_venue', 'hostname' => 'localhost']);
+            }
 
             return match ($fields['response'] ?? null) {
                 self::PASSING_TOKEN => self::answer(['success' => true, 'action' => 'newsletter', 'hostname' => 'localhost']),
@@ -47,6 +60,7 @@ final class TurnstileHttpMock
     public static function reset(): void
     {
         self::$requestBodies = [];
+        self::$singleUseIsSpent = false;
     }
 
     /**

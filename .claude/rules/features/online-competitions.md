@@ -134,7 +134,15 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
   link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
   `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
-  the Draft and HtmlEscaping canaries.
+  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap): the form carries a random `form_key` (the
+  record's future `wait_token`, only in the page, redacted from logs); under the lock the same key, event and typed name
+  within `VenueCheckInRepeat::FRESH_MINUTES` (5) give the same outcome (the link and cookie again while the row is still
+  what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
+  (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
+  the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
+  fetch (JSON `{level, message}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
+  questions, focus, ticks and the place on the screen stay). `OnlineAccess::nextOfTheirs()`: a participant's own next
+  round comes before a live or waiting round of others (who gave the morning round away reads "You are in …").
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.

@@ -53,7 +53,7 @@ readonly final class SetUpOnlineVenueHandler
 
         for ($number = 2; $this->venueRepository->findBySlug($slug) !== null; $number++) {
             $suffix = '-' . $number;
-            $slug = rtrim(substr($base, 0, OnlineVenue::SLUG_MAX_LENGTH - strlen($suffix)), '-') . $suffix;
+            $slug = OnlineVenue::shortenSlug($base, OnlineVenue::SLUG_MAX_LENGTH - strlen($suffix)) . $suffix;
         }
 
         return $slug;

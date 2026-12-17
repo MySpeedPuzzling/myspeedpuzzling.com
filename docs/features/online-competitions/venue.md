@@ -416,8 +416,49 @@ making a new one (the host vouches; "Take back" is the way to cut it); check-in 
 retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an account empties its name in them -
 `OnlineCheckInRequest::eraseNamesOfDeletedAccount()` - and withdraws its waiting one).
 
+**After the browser walk (2026-12-17):**
+
+- **The same form twice.** A double tap (80-180 ms) used to let the first request in and send the second to the host
+  (the name was used by then). Now the button locks on the first submit (`online_venue_form_controller.js`, busy label;
+  free again after Back or 20 s), and the server answers a repeat the same: the form carries `form_key`, a random secret
+  made when the page is rendered, never in a URL or log (`OnlineTokenRedactor`), stored as the record's `wait_token` (no
+  new column). Under the event lock, `VenueCheckInRepeat::outcomeOf()` finds a record of that key, venue, event and the
+  same typed name / "instead of" (normalised) younger than 5 min: a pending or accepted one = the same request; an admitted
+  one = the link and cookie again, only while the row is still going, checked in, its link not renewed since and (a
+  guest) linked to nobody. Another name with that key is a new check-in with a new secret. The passcode and its limits
+  come first. Turnstile tokens are single use: a guest's request with a key holds a short lock of that key
+  (`lockOfForm()`, up to 7.5 s), so the second waits for the first; when its robot check fails, it is asked again as
+  `repeatOnly` - it may only find the first one's record (else `Expired`, the form again). The key is no way around the
+  check: without a record of the same key, name and event nothing happens.
+- **Hosts stay at the queue.** Answers and take-backs are sent by the page's script (`Accept: application/json` →
+  `{level, message}`, `AnswersTheHost`; without the script a 303 to `#venue-waiting`); the result stands at the bottom of
+  the screen (`role=status`). The live list is swapped only when its text changed, and then typed names, opened questions,
+  the focus, the ticks and the row at the top of the screen stay (`stateOf()` / `restoreState()`); never while a dialog is
+  open. Take-back and a new passcode ask in the organiser dialog.
+- **Two of one name:** every "Let in as …" has a line of what the organiser knows - country, their own number, the rounds
+  with the table (`GetVenueAttendance::factsOf()`).
+- **No name twice (§9):** a yes as a new person - also a substitute who becomes one, also a signed-in player's new row -
+  is refused (`VenueAnswerRefusal::NameTaken`) while the event has that name (exact or first/last swapped); the host's
+  form asks for the shown name with something added (surname, city), stored as the row's name (`shownName`, ≤ 255).
+- **Replaced people:** who gave every round to a substitute is in a group "Replaced" (not arrived, not missing) with
+  "Replaced by X"; who gave some keeps their group with "Replaced by X. Still plays: …"; the substitute reads "Playing
+  instead of: Y". The original's page shows their own next round (`OnlineAccess::nextOfTheirs()`: their next round not
+  run yet before a live or waiting round of others) with "You are in Evening final, <time>" (`compete/_your_round`).
+- **Where organisers find it:** "Online venue" in the organisation's ⋯ menu, "Check-ins" in the event's ⋯ menu and on
+  its More page (only with a venue), and on the event's Overview on a day with a round. The organisation page's card is a
+  link row named "Online venue" (one name per page).
+- **The label:** "Copy for the label" (address + passcode as text), QR downloads (`online_venue_qr`, PNG 1200 px and
+  SVG, error correction Q), a copy button for the results link; the suggested address is cut at a word boundary.
+- **Guests:** the only open event over = "This event is over" with the way to its page (no form, a POST = 422); the
+  start time beside each event when there are several; "Not you?" asks first and says the organiser has to let them in
+  again; the waiting page shows the typed name with "Fix my name" (withdraws, the form again) and "No connection - we keep
+  trying" after two failed asks or when the browser is offline; a signed-in player already checked in gets "Welcome back"
+  without the passcode (and a link to "I'm playing instead of someone"). The door's words: "The passcode is wrong, or
+  check-in is not open yet. …" - one text for both cases.
+- **Logs:** the light heartbeat cache keys use a sha256 of the token, so a replaced link never reaches the app log.
+
 **Not built here:** a separate host role, the second device (C), the venue's own Mercure auth (the topics are public and
-data-free).
+data-free), the told-apart name on the guest's own form (§9, a later branch).
 
 ## 4. Two devices (C)
 

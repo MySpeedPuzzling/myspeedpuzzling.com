@@ -120,17 +120,31 @@ class OnlineVenue
     }
 
     /**
-     * An address from a label ("Riverbend Jigsaw Association" → "riverbend-jigsaw-ass"): lower-case ASCII letters and
-     * digits, single dashes between words, at most SLUG_MAX_LENGTH characters, no dash at either end - null when fewer
+     * An address from a label ("Riverbend Jigsaw Association" → "riverbend-jigsaw"): lower-case ASCII letters and
+     * digits, single dashes between words, at most SLUG_MAX_LENGTH characters - whole words only -, no dash at either end - null when fewer
      * than SLUG_MIN_LENGTH characters stay
      */
     public static function cleanSlug(string $label): null|string
     {
         $ascii = transliterator_transliterate('Any-Latin; Latin-ASCII; Lower()', $label);
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', is_string($ascii) ? $ascii : mb_strtolower($label)), '-');
-        $slug = rtrim(substr($slug, 0, self::SLUG_MAX_LENGTH), '-');
+        $slug = self::shortenSlug($slug, self::SLUG_MAX_LENGTH);
 
         return strlen($slug) < self::SLUG_MIN_LENGTH ? null : $slug;
+    }
+
+    /**
+     * At most $length characters, cut at the end of a word - inside one only when the first word alone is too long
+     */
+    public static function shortenSlug(string $slug, int $length): string
+    {
+        if (strlen($slug) <= $length) {
+            return $slug;
+        }
+
+        $cut = strrpos(substr($slug, 0, $length + 1), '-');
+
+        return rtrim(substr($slug, 0, $cut !== false && $cut >= self::SLUG_MIN_LENGTH ? $cut : $length), '-');
     }
 
     /**

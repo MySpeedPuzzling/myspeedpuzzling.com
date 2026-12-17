@@ -23,11 +23,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * "Take back" in the attendance view (docs/features/online-competitions/venue.md §3): TakeBackVenueCheckIn - the person
  * gets a new link, their check-in empties; once committed the old link's cached heartbeat lookup goes
  * (OnlineAccessLight::forget()), so their open pages stop on the next beat. Confirmed in the page; a stateless CSRF
- * token; a 303 back to the attendance view.
+ * token; JSON for the page's script, else a 303 back (AnswersTheHost).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineVenueTakeBackController extends AbstractController
 {
+    use AnswersTheHost;
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -60,9 +62,7 @@ final class OnlineVenueTakeBackController extends AbstractController
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null || $this->isCsrfTokenValid(OnlineVenueAnswerController::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
-            $this->addFlash('warning', $this->translator->trans('online_venue.attendance.flash.expired'));
-
-            return $this->redirect($back, Response::HTTP_SEE_OTHER);
+            return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.flash.expired'));
         }
 
         $replaced = $this->messageBus->dispatch(new TakeBackVenueCheckIn($competitionId, $participantId, $profile->playerId))->last(HandledStamp::class)?->getResult();
@@ -72,8 +72,7 @@ final class OnlineVenueTakeBackController extends AbstractController
         }
 
         $this->liveUpdates->attendanceChanged($competitionId);
-        $this->addFlash('success', $this->translator->trans('online_venue.attendance.flash.taken_back'));
 
-        return $this->redirect($back, Response::HTTP_SEE_OTHER);
+        return $this->answerTheHost($request, $back, 'success', $this->translator->trans('online_venue.attendance.flash.taken_back'));
     }
 }

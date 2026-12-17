@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Controller\OnlineVenue\OnlineVenueController;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
@@ -117,7 +119,9 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-state="welcome_back"]'));
         self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $crawler->filter('[data-venue-compete]')->attr('href'));
 
-        // "Not you?" forgets it
+        // "Not you?" says first what it costs, then forgets it
+        self::assertStringContainsString('the organiser has to let you in again', $crawler->filter('[data-venue-not-you] p')->text());
+        self::assertCount(1, $crawler->filter('[data-venue-not-you] [data-venue-forget]'));
         $this->browser->request('POST', self::PAGE, ['action' => 'forget']);
         self::assertResponseStatusCodeSame(303);
         self::assertNotNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
@@ -146,7 +150,7 @@ final class OnlineVenueControllerTest extends WebTestCase
         // The host lets them in as a new person - the waiting browser follows
         $requestId = $this->database->fetchOne('SELECT id FROM online_check_in_request WHERE wait_token = :token', ['token' => $wait->getValue()]);
         self::assertIsString($requestId);
-        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, null));
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $requestId, PlayerFixture::PLAYER_WITH_STRIPE, true, shownName: 'Olivia Online, Leeds'));
 
         $this->browser->request('GET', self::PAGE . '/status');
         self::assertSame('{"status":"answered"}', $this->browser->getResponse()->getContent());
@@ -276,14 +280,113 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertNotNull($choices->eq(0)->attr('checked'));
         self::assertNull($choices->eq(1)->attr('checked'));
 
-        // Both over: nobody is sent to either by a form left as it is
+        // The start beside each name tells two events of one day apart
+        self::assertStringContainsString('2026', $this->browser->getCrawler()->filter('[data-venue-event-start]')->eq(0)->text());
+
+        // Both over: no form any more, the way to the results - the last one first
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = " . TestClock::SQL_NOW . ', stopwatch_stopped_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => $tonight]);
         $crawler = $this->browser->request('GET', self::PAGE);
-        self::assertCount(2, $crawler->filter('[data-venue-events] input[name="event"]'));
-        self::assertCount(0, $crawler->filter('[data-venue-events] input[checked]'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-state="event_over"]'));
+        self::assertCount(0, $crawler->filter('input[name="passcode"]'));
+        $links = $crawler->filter('[data-venue-event-page]')->extract(['href']);
+        self::assertCount(2, $links);
+        self::assertSame('/en/events/venue-' . substr($tonight, -8), $links[0]);
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->checkIns());
+
+        // Who was there still finds their own page
+        $this->keepCookie(OnlineVenueCookie::NAME, OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="welcome_back"]'));
+    }
+
+    public function testASecondTapOnCheckInLeadsWhereTheFirstOneDid(): void
+    {
+        $formKey = (string) $this->browser->request('GET', self::PAGE)->filter('input[name="form_key"]')->attr('value');
+        self::assertTrue(OnlineToken::looksValid($formKey));
+        // Every page has a secret of its own
+        self::assertNotSame($formKey, $this->browser->request('GET', self::PAGE)->filter('input[name="form_key"]')->attr('value'));
+
+        $fields = $this->fields(['name' => 'Arthur Anonymous', 'form_key' => $formKey, 'cf-turnstile-response' => TurnstileHttpMock::SINGLE_USE_VENUE_TOKEN]);
+
+        // The page shown again after a mistake keeps it
+        $this->browser->request('POST', self::PAGE, ['passcode' => 'wrong one', 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN] + $fields);
+        self::assertSame($formKey, $this->browser->getCrawler()->filter('input[name="form_key"]')->attr('value'));
+        TurnstileHttpMock::reset();
+
+        foreach (['first', 'second'] as $tap) {
+            $this->browser->request('POST', self::PAGE, $fields);
+            self::assertResponseStatusCodeSame(303, $tap);
+            self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->browser->getResponse()->headers->get('Location'), $tap);
+            self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->responseCookie(OnlineVenueCookie::NAME, self::PAGE)?->getValue(), $tap);
+            $this->browser->getCookieJar()->clear();
+        }
+
+        // One check-in, one robot check: the second tap's token is the used one
+        self::assertSame(1, $this->checkIns());
+        self::assertCount(1, TurnstileHttpMock::requestBodies());
+
+        // The form's secret is no way around the robot check, nor around the passcode
+        $this->browser->request('POST', self::PAGE, ['name' => 'Nora Notoken'] + $fields);
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->request('POST', self::PAGE, ['passcode' => 'wrong one'] + $fields);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringNotContainsString(OnlineRoundsFixture::TOKEN_ANONYMOUS, (string) $this->browser->getResponse()->getContent());
+        self::assertSame(1, $this->checkIns());
+    }
+
+    public function testASecondTapOnANameThatNeedsAHostWaitsOnce(): void
+    {
+        $fields = $this->fields(['name' => 'Olivia Online', 'form_key' => OnlineToken::generate(), 'cf-turnstile-response' => TurnstileHttpMock::SINGLE_USE_VENUE_TOKEN]);
+
+        foreach (['first', 'second'] as $tap) {
+            $this->browser->request('POST', self::PAGE, $fields);
+            self::assertResponseStatusCodeSame(303, $tap);
+            self::assertSame($fields['form_key'], $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE)?->getValue(), $tap);
+            $this->browser->getCookieJar()->clear();
+        }
+
+        self::assertSame(1, $this->checkIns());
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, $fields['form_key']);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        // What they typed, and the way to fix it
+        self::assertSame('Olivia Online', $crawler->filter('[data-venue-typed-name]')->text());
+        self::assertSame('Fix my name', $crawler->filter('[data-venue-forget]')->text());
+        self::assertNotNull($crawler->filter('[data-venue-offline]')->attr('hidden'));
+        // The secret is in no page but the form's own
+        self::assertStringNotContainsString($fields['form_key'], (string) $this->browser->getResponse()->getContent());
+
+        // Fixed: the request is gone from the queue, the form is there again
+        $this->browser->request('POST', self::PAGE, ['action' => 'forget']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('withdrawn', $this->database->fetchOne('SELECT status FROM online_check_in_request'));
+    }
+
+    public function testAPlayerWhoIsInAlreadyComesBackWithoutThePasscode(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('POST', self::PAGE, $this->fields([]));
+        $location = $this->browser->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('/en/compete/', (string) $location);
+
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="welcome_back"]'));
+        self::assertSame($location, $crawler->filter('[data-venue-compete]')->attr('href'));
+        self::assertCount(0, $crawler->filter('[data-venue-not-you]'));
+        // "I'm playing instead of someone" stays reachable
+        $crawler = $this->browser->request('GET', (string) $crawler->filter('[data-venue-instead-link] a')->attr('href'));
+        self::assertCount(1, $crawler->filter('input[name="instead_of"]'));
+
+        // A host took it back: the passcode and a host again
+        $participant = $this->database->fetchOne('SELECT id FROM competition_participant WHERE player_id = :player AND competition_id = :competition', ['player' => PlayerFixture::PLAYER_REGULAR, 'competition' => OnlineVenueScene::COMPETITION]);
+        self::assertIsString($participant);
+        $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, $participant, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="form"]'));
+
+        // On the list, not here yet: the form
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertCount(1, $this->browser->request('GET', self::PAGE)->filter('[data-venue-state="form"]'));
     }
 
     public function testAGuestOfAnEarlierEventChecksInToTheNextOne(): void

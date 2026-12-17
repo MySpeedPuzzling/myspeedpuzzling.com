@@ -29,7 +29,8 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  *   "I'm playing instead of …" - `replaces` the participant it matched, when exactly one did; once accepted, the one
  *   really replaced (null when the host let them in as a new person).
  * - `participant`: the one it matched (a request with exactly one candidate), and once in, the one it let in.
- * - `waitToken`: the waiting browser's secret (OnlineVenueCookie, never in a URL) - the yes hands that browser the link.
+ * - `waitToken`: the secret of the form it was sent with, never in a URL: the waiting browser's (OnlineVenueCookie - the yes
+ *   hands that browser the link), and what a second request of the same form is known by (VenueCheckInRepeat).
  * - `createdParticipant`: the check-in made the participant - "not on the list" in the attendance view.
  *
  * Changed only through admit(), accept(), decline() and takeBack().

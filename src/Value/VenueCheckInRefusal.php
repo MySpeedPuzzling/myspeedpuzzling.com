@@ -15,4 +15,6 @@ enum VenueCheckInRefusal: string
     case NotNow = 'not_now';
     case NameMissing = 'name_missing';
     case NameTooLong = 'name_too_long';
+    // The second request of a check-in (CheckInToVenue::$repeatOnly) found nothing it may repeat any more
+    case Expired = 'expired';
 }

@@ -22,6 +22,8 @@ readonly final class VenueWaitingCheckIn
         public null|string $insteadOfName,
         public array $candidates,
         public DateTimeImmutable $createdAt,
+        // Somebody at the event has the typed name: a new person needs something that tells them apart
+        public bool $nameTaken = false,
     ) {
     }
 

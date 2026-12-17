@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
+use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Results\VenueEvent;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -36,6 +38,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -53,13 +57,17 @@ use Symfony\Component\Routing\Attribute\Route;
  * 2. **welcome back** - a guest whose browser keeps a personal link of one of the organisation's events (`msp_venue`):
  *    their name and "Open my competition page", also after the round; "Not you?" forgets it. Once that event is over and
  *    another one is open, the other one's form comes first and the earlier page is a small link; while both are on, a
- *    small link leads to the other one's form (`?event=`);
- * 3. **nothing now** - no event in the venue's window (GetVenueEvents): the next date, or nothing planned;
+ *    small link leads to the other one's form (`?event=`). A signed-in player checked in to an open event gets the same
+ *    without a cookie and without the passcode (knownPlayer(): their account is the proof, as on the event's page);
+ * 3. **nothing now** - no event in the venue's window (GetVenueEvents): the next date, or nothing planned. Only finished
+ *    ones left in it: "This event is over" with the way to its results, no form;
  * 4. **the form** - the event (a choice when several are open; a finished one comes last and is never picked for them),
  *    the passcode, then a name (guest) or one tap (signed in), "I'm playing instead of …" folded away. A POST checks the
  *    CSRF token, the name, Turnstile (guests), then the door with its limits (OnlineVenueAttempts): **a wrong passcode
  *    and a closed venue give the same 422 and the same words** (a guess never learns which). CheckInToVenue decides; in =
- *    303 to the compete page, a request = 303 back here (waiting).
+ *    303 to the compete page, a request = 303 back here (waiting). The form carries a random secret of its own (VenueCheckInRepeat::FORM_FIELD):
+ *    a second request of the same form (a double tap) gets the outcome of the first (VenueCheckInRepeat) - without a
+ *    second robot check, Turnstile's token being single use, but never without the passcode.
  * A guest never sees a name of the list. Before the passcode the page names the organisation only while it is public.
  * Never cached or indexed, no Referer leaves it; the route names start with `online_venue` - OnlineTokenRedactor keeps
  * the cookies' secrets out of the logs. Full page, plain form post (`data-turbo="false"`, Turnstile's token is single use).
@@ -71,6 +79,10 @@ final class OnlineVenueController extends AbstractController
     // How long a host's yes sends the waiting browser to the personal link at least - before the event's first round has
     // started it does so however long ago it was given
     public const int ANSWER_OPENS_MINUTES = 60;
+    // A second request of the same form waits for the first (its robot check, its handler) - then it repeats its outcome
+    private const int FORM_LOCK_SECONDS = 30;
+    private const int FORM_LOCK_TRIES = 50;
+    private const int FORM_LOCK_TRY_EVERY_MS = 150;
 
     public function __construct(
         private readonly OnlineVenueRepository $venueRepository,
@@ -85,6 +97,9 @@ final class OnlineVenueController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly ClockInterface $clock,
         private readonly OnlineVenueAttempts $attempts,
+        private readonly VenueCheckInRepeat $repeat,
+        private readonly GetCompetitionParticipants $getCompetitionParticipants,
+        private readonly LockFactory $lockFactory,
     ) {
     }
 
@@ -155,6 +170,9 @@ final class OnlineVenueController extends AbstractController
                     'status_url' => $this->generateUrl('online_venue_status', ['slug' => $venue->slug]),
                     'topic' => OnlineVenueLiveUpdates::checkInTopic($waiting->id->toString()),
                     'signed_in' => $profile !== null,
+                    'typed_name' => $waiting->typedName,
+                    'instead_of' => $waiting->insteadOfName,
+                    'is_guest' => $waiting->player === null,
                 ]));
             }
 
@@ -182,8 +200,9 @@ final class OnlineVenueController extends AbstractController
         $askedFor = $request->query->getString('event');
         $guestAskedFor = $askedAsGuest ? self::eventOf($events['open'], $waiting->competition->id->toString()) : null;
 
-        // 2. Coming back: a guest whose browser keeps their link - the event that is still to come goes first
-        $known = $profile === null ? $this->knownGuest($request, $venue) : null;
+        // 2. Coming back: a guest whose browser keeps their link, a player checked in with their account - the event that is
+        // still to come goes first
+        $known = $profile === null ? $this->knownGuest($request, $venue) : $this->knownPlayer($events['open'], $profile);
         $knownEventId = $known?->competition->id->toString();
         $theirs = $knownEventId !== null ? self::eventOf($events['open'], $knownEventId) : null;
         $other = null;
@@ -196,12 +215,17 @@ final class OnlineVenueController extends AbstractController
             }
         }
 
-        if ($known !== null && $request->isMethod('GET') && ($other === null || ($theirs !== null && $theirs->isFinished === false && self::eventOf($events['open'], $askedFor) === null))) {
+        // "I'm playing instead of someone" of a player who is in already
+        $wantsTheForm = $profile !== null && $theirs !== null && $theirs->isFinished === false && $request->query->getBoolean('form');
+
+        if ($known !== null && $wantsTheForm === false && $request->isMethod('GET') && ($other === null || ($theirs !== null && $theirs->isFinished === false && self::eventOf($events['open'], $askedFor) === null))) {
             return self::private($this->withoutWait($this->render('online_venue/welcome_back.html.twig', [
                 'venue' => $venue,
                 'participant' => $known,
                 'page_url' => $pageUrl,
                 'other_event' => $other,
+                'is_guest' => $profile === null,
+                'form_url' => $profile !== null && $theirs?->isFinished === false ? $pageUrl . '?event=' . $theirs->competitionId . '&form=1' : null,
             ]), $venue, $answered));
         }
 
@@ -216,8 +240,24 @@ final class OnlineVenueController extends AbstractController
             return $this->withoutWait($response, $venue, $answered);
         }
 
+        // Every one of them is over: nobody arrives any more, the results are what people come for
+        if (self::areOver($events['open'])) {
+            $response = self::private($this->render('online_venue/event_over.html.twig', [
+                'venue' => $venue,
+                'finished' => array_map(fn (VenueEvent $event): array => [
+                    'name' => $event->name,
+                    'url' => $this->eventUrl($event),
+                ], array_reverse($events['open'])),
+                'next' => $events['next'],
+                'next_round' => $events['next'] !== null ? $this->competitionRoundRepository->get($events['next']->firstRoundId) : null,
+            ], $request->isMethod('POST') ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null));
+
+            return $this->withoutWait($response, $venue, $answered);
+        }
+
         $values = ['event' => '', 'name' => '', 'passcode' => '', 'instead_of' => ''];
         $errors = [];
+        $formKey = self::formKeyOf($request);
 
         // 4. The form
         if ($request->isMethod('POST')) {
@@ -227,24 +267,33 @@ final class OnlineVenueController extends AbstractController
                 'passcode' => $request->request->getString('passcode'),
                 'instead_of' => $request->request->getString('instead_of'),
             ];
-            $errors = $this->checkRequest($request, $venue, $profile, $values);
             $event = self::chosenEvent($events['open'], $values['event']);
+            $outcome = null;
+            $lock = $this->lockOfForm($profile, $formKey);
 
-            if ($errors === [] && $event === null) {
-                $errors = ['event' => 'online_venue.error.event'];
-            } elseif ($errors === []) {
-                try {
-                    $outcome = $this->checkIn($request, $venue, $event, $profile, $values);
-                    $this->liveUpdates->attendanceChanged($event->competitionId);
+            try {
+                $repeats = $event !== null && $this->repeatsACheckIn($formKey, $venue, $event, $profile, $values);
+                $errors = $this->checkRequest($request, $venue, $profile, $values, $repeats);
 
-                    if ($askedAsGuest) {
-                        $this->withdraw($request, $waiting);
-                    }
-
-                    return self::private($this->answer($venue, $outcome, $profile, $pageUrl));
-                } catch (VenueCheckInRefused $refused) {
-                    $errors = [self::fieldOf($refused->refusal) => 'online_venue.error.' . $refused->refusal->value];
+                if ($errors === [] && $event === null) {
+                    $errors = ['event' => 'online_venue.error.event'];
+                } elseif ($errors === []) {
+                    $outcome = $this->checkIn($request, $venue, $event, $profile, $values, $formKey, $repeats);
                 }
+            } catch (VenueCheckInRefused $refused) {
+                $errors = [self::fieldOf($refused->refusal) => 'online_venue.error.' . $refused->refusal->value];
+            } finally {
+                $lock?->release();
+            }
+
+            if ($outcome !== null && $event !== null) {
+                $this->liveUpdates->attendanceChanged($event->competitionId);
+
+                if ($askedAsGuest) {
+                    $this->withdraw($request, $waiting);
+                }
+
+                return self::private($this->answer($venue, $outcome, $profile, $pageUrl));
             }
 
             // The passcode is never sent back into the page
@@ -271,6 +320,7 @@ final class OnlineVenueController extends AbstractController
             'page_url' => $pageUrl,
             'login_url' => $this->generateUrl('login', ['return' => $pageUrl]),
             'csrf_token_id' => self::CSRF_TOKEN_ID,
+            'form_key' => $formKey,
         ]);
 
         if ($request->isMethod('POST')) {
@@ -285,7 +335,7 @@ final class OnlineVenueController extends AbstractController
      *
      * @throws VenueCheckInRefused
      */
-    private function checkIn(Request $request, OnlineVenue $venue, VenueEvent $event, null|PlayerProfile $profile, array $values): VenueCheckInOutcome
+    private function checkIn(Request $request, OnlineVenue $venue, VenueEvent $event, null|PlayerProfile $profile, array $values, string $formKey, bool $repeats): VenueCheckInOutcome
     {
         try {
             $envelope = $this->messageBus->dispatch(new CheckInToVenue(
@@ -296,8 +346,9 @@ final class OnlineVenueController extends AbstractController
                 playerId: $profile?->playerId,
                 typedName: $profile === null ? $values['name'] : null,
                 insteadOfName: $values['instead_of'],
-                waitToken: OnlineToken::generate(),
+                waitToken: $formKey,
                 locale: $request->getLocale(),
+                repeatOnly: $repeats,
             ));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
@@ -339,12 +390,13 @@ final class OnlineVenueController extends AbstractController
 
     /**
      * The checks before anything is sent: the CSRF token, the name, Turnstile (guests only), the door. The
-     * door's answer is one for a wrong passcode and a closed venue.
+     * door's answer is one for a wrong passcode and a closed venue. The second request of a check-in made a moment ago
+     * ($repeats) brings the robot check's used token again: the first one passed it, and all this one gets is that outcome.
      *
      * @param array{event: string, name: string, passcode: string, instead_of: string} $values
      * @return array<string, string> field => translation key
      */
-    private function checkRequest(Request $request, OnlineVenue $venue, null|PlayerProfile $profile, array $values): array
+    private function checkRequest(Request $request, OnlineVenue $venue, null|PlayerProfile $profile, array $values, bool $repeats): array
     {
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             return ['form' => 'online_venue.error.expired'];
@@ -354,7 +406,7 @@ final class OnlineVenueController extends AbstractController
             return ['name' => 'online_venue.error.name_missing'];
         }
 
-        if ($profile === null && $this->turnstile->isOn()) {
+        if ($profile === null && $repeats === false && $this->turnstile->isOn()) {
             $verdict = $this->turnstile->verify(
                 $request->request->getString('cf-turnstile-response'),
                 self::TURNSTILE_ACTION,
@@ -372,6 +424,89 @@ final class OnlineVenueController extends AbstractController
             VenueAttempt::Door => ['passcode' => 'online_venue.error.door'],
             VenueAttempt::TooMany => ['form' => 'online_venue.error.too_many'],
         };
+    }
+
+    /**
+     * Whether this very form, with this very name, made a check-in a moment ago (VenueCheckInRepeat) - asked before the
+     * robot check, answered by the handler only after the passcode was checked again
+     *
+     * @param array{event: string, name: string, passcode: string, instead_of: string} $values
+     */
+    private function repeatsACheckIn(string $formKey, OnlineVenue $venue, VenueEvent $event, null|PlayerProfile $profile, array $values): bool
+    {
+        return $this->repeat->outcomeOf(
+            $formKey,
+            $venue->id->toString(),
+            $event->competitionId,
+            $profile?->playerId,
+            $values['name'],
+            $values['instead_of'],
+            $this->clock->now(),
+        ) !== null;
+    }
+
+    /**
+     * Two requests of one form at the same moment, one after the other: only then the second finds what the first one did.
+     * Only where the robot check would refuse it (guests) - the handler serialises the rest. Null = not taken: the first
+     * one takes unusually long, and this one goes the usual way
+     */
+    private function lockOfForm(null|PlayerProfile $profile, string $formKey): null|LockInterface
+    {
+        if ($profile !== null || $this->turnstile->isOn() === false) {
+            return null;
+        }
+
+        $lock = $this->lockFactory->createLock('online_venue_form.' . hash('sha256', $formKey), self::FORM_LOCK_SECONDS);
+
+        for ($try = 1; $lock->acquire() === false; $try++) {
+            if ($try >= self::FORM_LOCK_TRIES) {
+                return null;
+            }
+
+            usleep(self::FORM_LOCK_TRY_EVERY_MS * 1000);
+        }
+
+        return $lock;
+    }
+
+    /**
+     * The form's secret as it was sent - the page shown again after an error keeps it; a new one for a new page
+     */
+    private static function formKeyOf(Request $request): string
+    {
+        $sent = $request->isMethod('POST') ? $request->request->getString(VenueCheckInRepeat::FORM_FIELD) : '';
+
+        return OnlineToken::looksValid($sent) ? $sent : OnlineToken::generate();
+    }
+
+    /**
+     * @param list<VenueEvent> $events
+     */
+    private static function areOver(array $events): bool
+    {
+        foreach ($events as $event) {
+            if ($event->isFinished === false) {
+                return false;
+            }
+        }
+
+        return $events !== [];
+    }
+
+    /**
+     * The event's own page - its results are there
+     */
+    private function eventUrl(VenueEvent $event): null|string
+    {
+        if ($event->slug === null) {
+            return null;
+        }
+
+        if ($event->isEdition) {
+            return $event->seriesSlug === null ? null : $this->generateUrl('edition_detail', ['seriesSlug' => $event->seriesSlug, 'editionSlug' => $event->slug]);
+        }
+
+        return $this->generateUrl('event_detail', ['slug' => $event->slug]);
     }
 
     /**
@@ -464,6 +599,34 @@ final class OnlineVenueController extends AbstractController
         return $participant;
     }
 
+    /**
+     * The signed-in player's own place at one of the open events, once they are checked in: going, the link to their
+     * account proven (CompetitionParticipant::isProvenToBeThePlayers() - a name they only picked is nobody's proof), not
+     * taken back by a host. The events come with the ones still to come first.
+     *
+     * @param list<VenueEvent> $events
+     */
+    private function knownPlayer(array $events, PlayerProfile $profile): null|CompetitionParticipant
+    {
+        foreach ($events as $event) {
+            foreach ($this->getCompetitionParticipants->getPlayerConnections($event->competitionId, $profile->playerId) as $participantId) {
+                $participant = $this->participantRepository->get($participantId);
+
+                if (
+                    $participant->isGoing()
+                    && $participant->checkedInAt !== null
+                    && $participant->onlineToken !== null
+                    && $participant->isProvenToBeThePlayers()
+                    && $this->requestRepository->wasLastTakenBack($participantId) === false
+                ) {
+                    return $participant;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function cookiePointsAtAPlayersRow(Request $request): bool
     {
         $token = OnlineVenueCookie::read($request);
@@ -521,6 +684,7 @@ final class OnlineVenueController extends AbstractController
             VenueCheckInRefusal::Door => 'passcode',
             VenueCheckInRefusal::NameMissing, VenueCheckInRefusal::NameTooLong => 'name',
             VenueCheckInRefusal::NotNow => 'event',
+            VenueCheckInRefusal::Expired => 'form',
         };
     }
 

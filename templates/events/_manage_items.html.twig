@@ -105,7 +105,7 @@
     {%- endif -%}
     {%- if is_granted('COMPETITION_EDIT', item.id) -%}
         {%- set links = [
-            {label: 'events_organizer.menu.edit_event', url: path('edit_competition', {competitionId: item.id}|merge(back))},
+            {label: 'events_organizer.menu.manage_event', url: path('manage_competition', {competitionId: item.id}|merge(back))},
             {label: 'events_organizer.menu.rounds', url: path('manage_competition_rounds', {competitionId: item.id}|merge(back))},
             {label: 'events_organizer.menu.participants', url: path('participants_sheet', {competitionId: item.id}|merge(back))},
         ] -%}

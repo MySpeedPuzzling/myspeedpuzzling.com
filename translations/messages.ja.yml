@@ -5359,7 +5359,6 @@ qr_code:
     "confirm": "このイベントを定期シリーズに変換してもよろしいですか？この操作は元に戻せません。"
   "delete":
     "danger_zone_title": "危険ゾーン"
-    "description": "このイベントを削除すると、すべてのラウンド、参加者、パズルの割り当て、テーブルレイアウトが削除されます。この操作は元に戻せません。"
     "button": "イベントを削除"
     "modal_title": "イベントを削除"
     "modal_body": "\"%name%\"を削除してもよろしいですか？この操作は元に戻せません。"
@@ -8896,8 +8895,6 @@ suspicious_time:
 participants_sheet:
   title: "参加者"
   page:
-    back: "イベントを編集"
-    back_label: "イベントの編集に戻る"
     back_return: "戻る"
     history: "元に戻す・やり直し"
     undo: "元に戻す"
@@ -10083,7 +10080,6 @@ participants_sheet_people:
   "menu":
     "open": "%name%を管理"
     "waiting_suffix": "承認待ち"
-    "edit_event": "イベントを編集"
     "rounds": "ラウンドとパズル"
     "participants": "参加者"
     "results": "結果"
@@ -10104,6 +10100,7 @@ participants_sheet_people:
     "loading": "読み込み中…"
     "back": "%title%に戻る"
     "try_again": "操作を読み込めませんでした。もう一度お試しください。"
+    "manage_event": "イベントを管理"
   "follow":
     "follow": "%name%をフォロー"
     "following": "%name%をフォロー中"
@@ -21771,12 +21768,17 @@ event_manage:
         series_text: "下書き以外のすべての日程も一緒に公開されます。"
         unpublish_question: "「%name%」を下書きに戻しますか？"
         unpublish_text: "再び公開するまで、あなたとチームだけが見られます。"
+        no_puzzle: "まだパズルがないラウンド：%rounds%。"
     convert:
         button: "シリーズに変える"
         question: "「%name%」をシリーズに変えますか？"
         text: "このイベントは、ラウンド・参加者・結果をすべて引き継いで新しいシリーズの最初の日程になります。元に戻すことはできません。"
     delete:
         question: "「%name%」を削除しますか？"
+        goes: "一緒に削除されるもの：%what%。"
+        goes_with_results: "一緒に削除されるもの：%what%と、入力したすべての結果（公開済みのものも含む）。"
+        stays: "プレイヤーが自分で登録したタイムはプロフィールに残ります。"
+        final: "この操作は元に戻せません。"
     waiting:
         title: "管理者の承認待ちです"
         text: "通常は1日以内に承認されます。それまではあなたとチームだけが見られ、準備を続けられます。"
@@ -21796,6 +21798,7 @@ event_manage:
         people: "%count%人"
         nobody: "まだいません"
         everything_else: "その他の設定"
+        nobody_came: "なし"
     registration:
         off: "MySpeedPuzzlingでは受け付けていません"
         open: "受付中"
@@ -21839,6 +21842,13 @@ event_manage:
         team_help: "ここにいる全員が、イベント・ラウンド・結果を変更できます。"
         address: "アドレスと略称"
         refused: "修正が必要な項目があります。入力した内容は残っています。"
+        rounds_moved: "新しい開始日（%date%）に合わせて%count%ラウンドを移動しました。"
+        end_follows: "終了日も一緒に移動しました。"
+        rounds_stay: "ラウンドの日付は変わりません。"
+        rounds_stay_results: "すでに結果があるラウンドがあります。"
+        rounds_stay_stopwatch: "ストップウォッチを開始または予約したラウンドがあります。"
+        rounds_stay_secret_puzzle: "シークレットパズルはラウンドの開始に合わせて公開されるため、そのラウンドは自分で移動してください。"
+        rounds_stay_link: "ラウンドで日付を変更"
     more:
         people: "参加者と運営"
         page: "イベントのページ"
@@ -21857,6 +21867,7 @@ event_manage:
         online: "個人リンク、参加リンク、参加者の状況"
         displays: "画面・配信オーバーレイ%count%件"
         toolkit: "画面、配信オーバーレイ、順位表、名札"
+        name_tags: "名札"
     round_form:
         category:
             solo: "1人ずつ"
@@ -21912,3 +21923,6 @@ event_manage:
         differs_title: "ほかのラウンドで、秘密の設定が違うパズルがあります"
         differs_text: "どれかのラウンドがサイト全体で秘密にしている間は、サイト上では非表示のままです。公開したラウンドでは、そのイベントのページにだけ表示されます。"
         waiting_title: "ラウンドは始まっていますが、まだ非表示のパズルがあります"
+    rejected_next: "足りないところを直してからご連絡ください。もう一度確認します。"
+    change_details: "内容を変更する"
+    write_to_us: "お問い合わせ"

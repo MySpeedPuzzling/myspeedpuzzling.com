@@ -5367,7 +5367,6 @@ fair_use_policy:
     "button": "Eliminar evento"
     "confirm_button": "Eliminar permanentemente"
     "danger_zone_title": "Zona de peligro"
-    "description": "Al eliminar este evento se eliminan todas sus rondas, participantes, asignaciones de puzzles y distribuciones de mesas. Esta acción no se puede deshacer."
     "modal_body": "¿Estás seguro de que quieres eliminar \"%name%\"? Esta acción no se puede deshacer."
     "modal_cancel": "Cancelar"
     "modal_title": "Eliminar evento"
@@ -8908,8 +8907,6 @@ suspicious_time:
 participants_sheet:
   title: "Participantes"
   page:
-    back: "Editar evento"
-    back_label: "Volver a editar el evento"
     back_return: "Volver"
     history: "Deshacer y rehacer"
     undo: "Deshacer"
@@ -10095,7 +10092,6 @@ participants_sheet_people:
   "menu":
     "open": "Gestionar %name%"
     "waiting_suffix": "pendiente de aprobación"
-    "edit_event": "Editar evento"
     "rounds": "Rondas y puzzles"
     "participants": "Participantes"
     "results": "Resultados"
@@ -10116,6 +10112,7 @@ participants_sheet_people:
     "loading": "Cargando…"
     "back": "Volver a %title%"
     "try_again": "No se pudieron cargar las acciones. Inténtalo de nuevo."
+    "manage_event": "Gestionar el evento"
   "follow":
     "follow": "Seguir %name%"
     "following": "Siguiendo %name%"
@@ -21810,12 +21807,17 @@ event_manage:
         series_text: "Con ella se publican todas sus fechas que no son borradores."
         unpublish_question: "¿Volver a dejar «%name%» como borrador?"
         unpublish_text: "Solo tú y tu equipo lo veréis hasta que lo publiques de nuevo."
+        no_puzzle: "Todavía sin puzzle: %rounds%."
     convert:
         button: "Convertir en una serie"
         question: "¿Convertir «%name%» en una serie?"
         text: "Este evento será la primera fecha de la nueva serie, con todas sus rondas, participantes y resultados. No se puede deshacer."
     delete:
         question: "¿Eliminar «%name%»?"
+        goes: "También se elimina: %what%."
+        goes_with_results: "También se elimina: %what% y todos los resultados introducidos, incluidos los publicados."
+        stays: "Los tiempos que los jugadores guardaron por su cuenta se quedan en sus perfiles."
+        final: "No se puede deshacer."
     waiting:
         title: "Pendiente de la aprobación de un administrador"
         text: "Suele aprobarse en un día. Hasta entonces solo lo veis tú y tu equipo, y puedes seguir preparándolo."
@@ -21835,6 +21837,7 @@ event_manage:
         people: "1 persona|%count% personas"
         nobody: "Nadie todavía"
         everything_else: "Todo lo demás que puedes configurar"
+        nobody_came: "Nadie"
     registration:
         off: "No en MySpeedPuzzling"
         open: "Abierta"
@@ -21878,6 +21881,13 @@ event_manage:
         team_help: "Todas estas personas pueden cambiar el evento, sus rondas y sus resultados."
         address: "Dirección y nombre corto"
         refused: "Hay algo que corregir. Lo que escribiste sigue aquí."
+        rounds_moved: "{1}1 ronda se ha movido con el nuevo inicio, %date%.|]1,Inf[%count% rondas se han movido con el nuevo inicio, %date%."
+        end_follows: "La fecha de fin se ha movido con ella."
+        rounds_stay: "Las rondas conservan sus días."
+        rounds_stay_results: "Algunas ya tienen resultados."
+        rounds_stay_stopwatch: "El cronómetro de una de ellas ya se ha puesto en marcha o programado."
+        rounds_stay_secret_puzzle: "Un puzzle secreto se revela según el inicio de su ronda, así que esa ronda la mueves tú."
+        rounds_stay_link: "Cambiar sus días en Rondas"
     more:
         people: "Personas"
         page: "La página del evento"
@@ -21896,6 +21906,7 @@ event_manage:
         online: "Enlaces personales, el enlace para unirse y quién se ha unido"
         displays: "1 pantalla o capa para la retransmisión|%count% pantallas y capas para la retransmisión"
         toolkit: "Pantallas, capas para la retransmisión, clasificaciones, credenciales"
+        name_tags: "Etiquetas con nombre"
     round_form:
         category:
             solo: "Cada uno por su cuenta"
@@ -21951,3 +21962,6 @@ event_manage:
         differs_title: "Otras rondas mantienen algunos de estos puzzles en secreto de otra forma"
         differs_text: "Mientras una ronda mantenga un puzzle en secreto en todo el sitio, seguirá oculto allí. La ronda que lo revele solo lo mostrará en las páginas de su evento."
         waiting_title: "La ronda ya ha empezado, pero algunos puzzles siguen ocultos"
+    rejected_next: "Cambia lo que falta y escríbenos: lo revisaremos de nuevo."
+    change_details: "Cambiar los datos"
+    write_to_us: "Escríbenos"

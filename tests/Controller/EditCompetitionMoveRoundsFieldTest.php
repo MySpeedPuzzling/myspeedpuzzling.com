@@ -30,7 +30,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists(self::FIELD);
-        self::assertSelectorNotExists('[data-controller~="date-move-rounds"]');
+        self::assertSelectorNotExists('[data-move-rounds-option], [data-rounds-stay]');
     }
 
     public function testAnEventWithResultsIsNotAsked(): void
@@ -42,6 +42,8 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists(self::FIELD);
+        // Said once the start date changes (date_move_rounds_controller.js): why the rounds stay, and where they are moved
+        self::assertSelectorExists('[data-rounds-stay="results"][hidden] a[href^="/en/manage-event-rounds/"]');
     }
 
     public function testTickedByDefaultItMovesTheRoundsWithTheNewStartDate(): void
@@ -71,6 +73,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->modify('+10 days')->format('Y-m-d H:i'), $before),
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->format('Y-m-d H:i'), $after),
         );
+        self::assertStringContainsString(count($before) . ' rounds moved with the new start', $browser->followRedirect()->filter('main')->text());
     }
 
     public function testUntickedTheRoundsStay(): void

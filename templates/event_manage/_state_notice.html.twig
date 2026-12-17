@@ -1,5 +1,6 @@
 {#
-    Why everybody does not see the event yet, in one notice (Overview, Details): `competition` (CompetitionEvent). A draft
+    Why everybody does not see the event yet, in one notice (Overview, Details): `competition` (CompetitionEvent),
+    `to_details` (a rejected one: the button to its Details). A draft
     says so until it is published; "waits for approval" only once it was published and the admins decide
     (docs/features/organizations/README.md "Drafts"). Publishing itself is in the page's head.
 #}
@@ -11,12 +12,19 @@
         attr: 'data-edit-draft-state',
     }, with_context: false) }}
 {% elseif competition.seriesId is null and competition.rejectedAt is not null %}
-    {{ include('organizer/_notice.html.twig', {
+    {% embed 'organizer/_notice.html.twig' with {
         tone: 'error',
         title: 'competition.rejected_info'|trans,
         text: competition.rejectionReason ? 'event_manage.rejected_because'|trans({'%reason%': competition.rejectionReason}) : '',
         attr: 'data-edit-rejected',
-    }, with_context: false) }}
+    } %}
+        {# Nothing sends it again by itself: the admins look once the organiser writes #}
+        {% block body %}<p>{{ 'event_manage.rejected_next'|trans }}</p>{% endblock %}
+        {% block actions %}
+            <a href="{{ path('contact') }}" class="mng-quiet">{{ 'event_manage.write_to_us'|trans }}</a>
+            {% if to_details|default(false) %}<a href="{{ path('edit_competition', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'event_manage.change_details'|trans }}</a>{% endif %}
+        {% endblock %}
+    {% endembed %}
 {% elseif competition.seriesId is null and competition.approvedAt is null %}
     {{ include('organizer/_notice.html.twig', {
         icon: 'bi-clock',

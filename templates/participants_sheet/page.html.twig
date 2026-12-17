@@ -48,13 +48,13 @@
         <div class="participants-sheet-bar">
             <div class="participants-sheet-bar__row">
                 {# Back where the organiser came from (a validated `?return=`, the controller's back_url, with its title or
-                   just "Back"), else the event's edit page ("Edit event") #}
+                   just "Back"), else the event's Overview (its name is the title beside it) #}
                 {% if back_title is not null %}
                     {% set back_text = back_title %}
                     {% set back_label = 'back_to'|trans ~ ' ' ~ back_title %}
                 {% elseif back_to_edit %}
-                    {% set back_text = 'participants_sheet.page.back'|trans %}
-                    {% set back_label = 'participants_sheet.page.back_label'|trans %}
+                    {% set back_text = 'event_manage.tabs.overview'|trans %}
+                    {% set back_label = 'back_to'|trans ~ ' ' ~ competition.name %}
                 {% else %}
                     {% set back_text = 'participants_sheet.page.back_return'|trans %}
                     {% set back_label = back_text %}

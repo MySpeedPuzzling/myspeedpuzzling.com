@@ -18,11 +18,11 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
 use SpeedPuzzling\Web\Services\EventDateShift;
+use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -58,6 +58,7 @@ final class EditCompetitionController extends AbstractController
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly EventDateShift $eventDateShift,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
+        private readonly EventsPageDates $eventsPageDates,
     ) {
     }
 
@@ -106,6 +107,8 @@ final class EditCompetitionController extends AbstractController
         // "Move the rounds too" - offered while no round has begun, ticked by default (docs/features/competitions-management/
         // README.md "Moving an event's date"); read before any message clears the entity manager
         $moveRoundsOffered = $this->eventDateShift->roundsCanMove($competition);
+        // … else why they stay - said once the start date changes
+        $roundsStay = $moveRoundsOffered ? null : $this->eventDateShift->whyRoundsStay($competition);
         $formData->moveRoundsWithDate = $moveRoundsOffered;
         $originalDateFrom = $competition->dateFrom;
         // The end date follows a new start in the form while it is untouched (date_move_rounds_controller.js)
@@ -166,6 +169,9 @@ final class EditCompetitionController extends AbstractController
                     ));
 
                     // The event's displays show the rounds' starts (competition toolkit D5) - told after the commit
+                    $roundsMoved = $moveRoundsOffered && $data->moveRoundsWithDate && $data->dateFrom !== null && $originalDateFrom !== null
+                        && $data->dateFrom->format('Y-m-d') !== $originalDateFrom->format('Y-m-d');
+
                     if ($moveRoundsOffered && $data->moveRoundsWithDate && $data->dateFrom?->format('Y-m-d') !== $originalDateFrom?->format('Y-m-d')) {
                         foreach ($roundIds as $roundId) {
                             $this->displayLiveUpdates->roundChanged($roundId);
@@ -186,20 +192,18 @@ final class EditCompetitionController extends AbstractController
                         ));
                     }
 
-                    $this->addFlash('success', $this->translator->trans('competition.flash.updated'));
+                    $this->addFlash('success', $this->translator->trans('competition.flash.updated') . ($roundsMoved ? ' ' . $this->translator->trans('event_manage.details.rounds_moved', [
+                        '%count%' => count($roundIds),
+                        '%date%' => $this->eventsPageDates->format($data->dateFrom, 'MMMMd'),
+                    ]) : ''));
 
-                    // A date of a series: back to where it was opened, else to the series' dates - the next one is there
+                    // A date of a series: back to where it was opened, else it stays on its form as any event
                     if ($seriesId !== null) {
                         // The page it was opened from may be the edition's own - gone with a changed address (null = unchanged)
                         $return = $slug === null ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
 
                         if ($return !== null) {
                             return $this->redirect($return->path);
-                        }
-
-                        // Who edits only this date (its own maintainer) stays on its form
-                        if ($this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
-                            return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
                         }
                     }
 
@@ -234,6 +238,7 @@ final class EditCompetitionController extends AbstractController
             'series_organization' => $seriesOrganizationRef,
             'original_date_from' => $originalDateFrom,
             'original_date_to' => $originalDateTo,
+            'rounds_stay' => $roundsStay,
         ]);
     }
 }

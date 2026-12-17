@@ -17,21 +17,21 @@
 {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
 {% set no_puzzles = round.puzzleCount == 0 and item.toCome %}
 <li class="mng-row mng-row--menu" id="round-{{ round.id }}" data-round="{{ round.id }}">
-    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today}, with_context: false) }}
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
     <div class="mng-row-main">
         <div class="mng-row-title">
-            <span class="mng-round-name" data-round-badge style="background-color: {{ round.color }}; color: {{ round.textColor }}">{{ round.name }}</span>
+            <span class="mng-round-name" data-round-badge style="--round-color: {{ round.color }}">{{ round.name }}</span>
             {% if item.today and state != 'published' %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
         </div>
         <ul class="mng-facts mng-facts--small">
-            <li>{{ event_time_parts(item.time).time }}{% if show_zone %} <span data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}{% if item.otherYear %}, {{ item.day|date('Y', false) }}{% endif %}</li>
+            <li>{{ event_time_parts(item.time).time }}{% if show_zone %} <span data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}</li>
             <li data-round-category>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
             {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
             {% if round.puzzleCount > 0 %}<li><a href="{{ path('manage_round_puzzles', own) }}">{{ 'event_manage.round.puzzles'|trans({'%count%': round.puzzleCount}) }}</a></li>{% elseif not no_puzzles %}<li>{{ 'event_manage.round.no_puzzles'|trans }}</li>{% endif %}
             {% if item.entries > 0 %}<li><a href="{{ sheet }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a></li>{% endif %}
             {% if results.showsTablesReadiness %}
                 {% set seated = results.entriesWithTableNumber >= results.entriesTotal %}
-                <li{% if not seated %} class="mng-fact-warn"{% endif %} data-seating-readiness data-assigned="{{ results.entriesWithTableNumber }}" data-total="{{ results.entriesTotal }}"><a href="{{ path('round_seating', own) }}">{{ seated ? 'event_manage.round.seated'|trans : 'event_manage.round.tables'|trans({'%assigned%': results.entriesWithTableNumber, '%total%': results.entriesTotal}) }}</a></li>
+                <li{% if not seated %} class="mng-fact-warn mng-fact-line"{% endif %} data-seating-readiness data-assigned="{{ results.entriesWithTableNumber }}" data-total="{{ results.entriesTotal }}"><a href="{{ path('round_seating', own) }}">{{ seated ? 'event_manage.round.seated'|trans : 'event_manage.round.tables'|trans({'%assigned%': results.entriesWithTableNumber, '%total%': results.entriesTotal}) }}</a></li>
             {% endif %}
             {% if not waits and not no_puzzles and item.state %}<li class="mng-below-lg">{{ ('event_manage.round.state.' ~ state)|trans }}</li>{% endif %}
         </ul>

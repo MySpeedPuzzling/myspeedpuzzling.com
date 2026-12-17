@@ -69,8 +69,8 @@ final class OrganizedEventsPageTest extends WebTestCase
         $item = $this->item($crawler, CompetitionFixture::COMPETITION_RECURRING_ONLINE);
 
         $edit = $item->filter('a.ev-action')->first();
-        self::assertSame('Edit event', $edit->text());
-        self::assertStringContainsString('/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, (string) $edit->attr('href'));
+        self::assertSame('Manage event', $edit->text());
+        self::assertStringContainsString('/en/manage-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, (string) $edit->attr('href'));
         parse_str((string) parse_url((string) $edit->attr('href'), PHP_URL_QUERY), $query);
         self::assertSame('/en/you-organize', $query['return'] ?? null);
         self::assertSame('You organize', $query['return_title'] ?? null);

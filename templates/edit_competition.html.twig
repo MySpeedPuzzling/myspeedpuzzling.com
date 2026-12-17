@@ -2,7 +2,8 @@
 
 {#
     The "Details" tab of an event or an edition: its form (EditCompetitionController), in cards by topic. Variables: form,
-    kept_photos, competition (CompetitionEvent), slug_prefix, series_organization, original_date_from, original_date_to.
+    kept_photos, competition (CompetitionEvent), slug_prefix, series_organization, original_date_from, original_date_to,
+    rounds_stay (RoundsStayReason, why a new date leaves the rounds where they are).
 #}
 
 {% set competition_id = competition.id %}
@@ -70,9 +71,9 @@
                     </div>
                 </div>
 
-                {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun): asked once the start date
-                    changed - date_move_rounds_controller.js; without JavaScript simply visible -#}
-                <div data-competition-form-target="dateFields"{% if form.moveRoundsWithDate is defined %} data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-action="change->date-move-rounds#update input->date-move-rounds#update"{% endif %}>
+                {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun), else why they stay: shown once
+                    the start date changed - date_move_rounds_controller.js; without JavaScript simply visible -#}
+                <div data-competition-form-target="dateFields" data-controller="date-move-rounds" data-date-move-rounds-original-value="{{ original_date_from ? original_date_from|date('d.m.Y', false) : '' }}" data-date-move-rounds-original-end-value="{{ original_date_to ? original_date_to|date('d.m.Y', false) : '' }}" data-date-move-rounds-effect-value="{{ 'competition.form.move_rounds_with_date_effect'|trans }}" data-date-move-rounds-moves-value="{{ form.moveRoundsWithDate is defined ? 'true' : 'false' }}" data-action="change->date-move-rounds#update input->date-move-rounds#update">
                     <div class="mng-fields">
                         {% for field, target in {dateFrom: 'date', dateTo: 'end'} %}
                             <div>
@@ -82,6 +83,7 @@
                             </div>
                         {% endfor %}
                     </div>
+                    <p class="mng-form-said" data-date-move-rounds-target="followed" role="status" hidden>{{ 'event_manage.details.end_follows'|trans }}</p>
                     <div class="form-text">{{ form_help(form.dateFrom) }}</div>
                     <div class="form-text" data-competition-form-target="onlineDatesHelp"{% if form.isOnline.vars.data is not same as(true) %} style="display: none;"{% endif %}>
                         {{ 'competition.form.dates_optional_online'|trans }}
@@ -91,6 +93,11 @@
                             {{ form_row(form.moveRoundsWithDate) }}
                             {#- The concrete effect (from → to), written by date_move_rounds_controller.js -#}
                             <div class="form-text" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
+                        </div>
+                    {% elseif rounds_stay %}
+                        <div class="mng-together mng-together--inset mt-3" data-date-move-rounds-target="option" data-rounds-stay="{{ rounds_stay.value }}" hidden>
+                            <strong>{{ 'event_manage.details.rounds_stay'|trans }}</strong> {{ ('event_manage.details.rounds_stay_' ~ rounds_stay.value)|trans }}
+                            <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}">{{ 'event_manage.details.rounds_stay_link'|trans }}</a>
                         </div>
                     {% endif %}
                 </div>
@@ -153,13 +160,13 @@
     </div>
     {{ form_end(form) }}
 
-    {% if is_granted('COMPETITION_DELETE', competition.id) %}
+    {% if deletion %}
         <div class="mng-card mng-danger-card mng-form-aside">
             <div>
                 <h2 class="mng-card-title">{{ 'competition.delete.button'|trans }}</h2>
-                <p class="mng-section-help">{{ 'competition.delete.description'|trans }}</p>
+                <p class="mng-section-help">{{ include('event_manage/_delete_text.html.twig', {deletion: deletion}, with_context: false)|trim }}</p>
             </div>
-            {{ include('event_manage/_delete_form.html.twig', {head: head, edits_series: head.seriesId is not null and is_granted('COMPETITION_SERIES_EDIT', head.seriesId), button_class: 'btn mng-danger-outline'}, with_context: false) }}
+            {{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, edits_series: edits_series, button_class: 'btn mng-danger-outline'}, with_context: false) }}
         </div>
     {% endif %}
 {% endblock %}

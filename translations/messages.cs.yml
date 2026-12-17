@@ -5432,7 +5432,6 @@ qr_code:
     "button": "Smazat událost"
     "confirm_button": "Smazat nenávratně"
     "danger_zone_title": "Nebezpečná zóna"
-    "description": "Smazáním této události odstraníte všechna její kola, účastníky, přiřazená puzzle a rozložení stolů. Tuto akci nelze vrátit zpět."
     "modal_title": "Smazat událost"
     "modal_body": "Opravdu chcete smazat „%name%“? Tuto akci nelze vrátit zpět."
     "modal_cancel": "Zrušit"
@@ -8986,8 +8985,6 @@ suspicious_time:
 participants_sheet:
     title: "Účastníci"
     page:
-        back: "Upravit událost"
-        back_label: "Zpět na úpravu události"
         back_return: "Zpět"
         history: "Zpět a znovu"
         undo: "Zpět"
@@ -10173,7 +10170,6 @@ participants_sheet_people:
   "menu":
     "open": "Spravovat: %name%"
     "waiting_suffix": "čeká na schválení"
-    "edit_event": "Upravit událost"
     "rounds": "Kola a puzzle"
     "participants": "Účastníci"
     "results": "Výsledky"
@@ -10194,6 +10190,7 @@ participants_sheet_people:
     "loading": "Načítám…"
     "back": "Zpět na %title%"
     "try_again": "Akce se nepodařilo načíst. Zkuste to prosím znovu."
+    "manage_event": "Spravovat událost"
   "follow":
     "follow": "Sledovat: %name%"
     "following": "Sledujete: %name%"
@@ -17265,7 +17262,7 @@ event_wizard:
         round_without_puzzle: "Puzzle ještě není vybrané."
         named_round_without_puzzle: "%round% zatím nemá puzzle."
         judges_added: "{1}Přidán rozhodčí (1)|[0,Inf[Přidáni rozhodčí (%count%)"
-        judges_suggestion: "Přidejte rozhodčí – zadávají časy živě ze svých telefonů"
+        judges_suggestion: "Přidej rozhodčí - zadávají časy živě ze svých telefonů"
         registration: "Registrace"
         places_taken: "Obsazeno %taken% z %capacity% míst"
         registered: "{0}Zatím se nikdo neregistroval|{1}1 registrovaný|[2,4]%count% registrovaní|[5,Inf[%count% registrovaných"
@@ -21806,12 +21803,17 @@ event_manage:
         series_text: "Zveřejní se s ní všechny její termíny, které nejsou koncept."
         unpublish_question: "Vrátit „%name%“ do konceptu?"
         unpublish_text: "Dokud ji znovu nezveřejníš, uvidíš ji jen ty a tvůj tým."
+        no_puzzle: "Ještě bez puzzle: %rounds%."
     convert:
         button: "Změnit na sérii"
         question: "Změnit „%name%“ na sérii?"
         text: "Tato událost se stane prvním termínem nové série i se všemi koly, účastníky a výsledky. Zpátky už to změnit nejde."
     delete:
         question: "Smazat „%name%“?"
+        goes: "Zmizí s ní: %what%."
+        goes_with_results: "Zmizí s ní: %what% a všechny zadané výsledky, i ty zveřejněné."
+        stays: "Časy, které si hráči uložili sami, jim v profilech zůstanou."
+        final: "Tohle nejde vrátit zpět."
     waiting:
         title: "Čeká na schválení administrátorem"
         text: "Schválení většinou trvá do jednoho dne. Do té doby ji vidíš jen ty a tvůj tým a můžeš ji dál připravovat."
@@ -21831,6 +21833,7 @@ event_manage:
         people: "1 člověk|%count% lidé|%count% lidí"
         nobody: "Zatím nikdo"
         everything_else: "Všechno ostatní, co můžeš nastavit"
+        nobody_came: "Nikdo"
     registration:
         off: "Není na MySpeedPuzzling"
         open: "Otevřená"
@@ -21874,6 +21877,13 @@ event_manage:
         team_help: "Všichni tady můžou měnit událost, její kola i výsledky."
         address: "Adresa a zkratka"
         refused: "Něco je potřeba opravit. Všechno, co jsi napsal/a, tu zůstalo."
+        rounds_moved: "{1}S novým začátkem %date% se posunulo 1 kolo.|[2,4]S novým začátkem %date% se posunula %count% kola.|[5,Inf[S novým začátkem %date% se posunulo %count% kol."
+        end_follows: "Datum konce se posunulo s ním."
+        rounds_stay: "Kola zůstanou ve svých dnech."
+        rounds_stay_results: "Některá už mají výsledky."
+        rounds_stay_stopwatch: "U některého už byly spuštěné nebo naplánované stopky."
+        rounds_stay_secret_puzzle: "Tajné puzzle se odhalí podle začátku svého kola, proto takové kolo posuň ručně."
+        rounds_stay_link: "Změnit jejich dny v Kolech"
     more:
         people: "Lidé"
         page: "Stránka události"
@@ -21892,6 +21902,7 @@ event_manage:
         online: "Osobní odkazy, odkaz pro připojení a kdo se připojil"
         displays: "1 obrazovka nebo grafika pro stream|%count% obrazovky a grafiky pro stream|%count% obrazovek a grafik pro stream"
         toolkit: "Obrazovky, grafika pro stream, pořadí, jmenovky"
+        name_tags: "Jmenovky"
     round_form:
         category:
             solo: "Každý sám za sebe"
@@ -21947,3 +21958,6 @@ event_manage:
         differs_title: "Jiná kola tají některá z těchto puzzlí jinak"
         differs_text: "Dokud některé kolo tají puzzle na celém webu, zůstane tam skryté. Kolo, které ho odhalí, ho ukáže jen na stránkách své akce."
         waiting_title: "Kolo už začalo, ale některá puzzle jsou pořád skrytá"
+    rejected_next: "Doplň, co chybí, pak nám napiš a podíváme se na ni znovu."
+    change_details: "Upravit údaje"
+    write_to_us: "Napiš nám"

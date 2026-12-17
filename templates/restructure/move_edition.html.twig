@@ -10,7 +10,7 @@
 
 {% block content %}
     {% if series is null %}
-        {% set edition_url = edition.slug ? path('event_detail', {slug: edition.slug}) : path('edit_competition', {competitionId: edition.id}) %}
+        {% set edition_url = edition.slug ? path('event_detail', {slug: edition.slug}) : path('manage_competition', {competitionId: edition.id}) %}
     {% else %}
         {% set edition_url = series.slug and edition.slug ? path('edition_detail', {seriesSlug: series.slug, editionSlug: edition.slug}) : path('manage_competition_series', {seriesId: series.id}) %}
     {% endif %}

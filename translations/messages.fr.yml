@@ -5423,7 +5423,6 @@ competition:
     "button": "Supprimer l'événement"
     "confirm_button": "Supprimer définitivement"
     "danger_zone_title": "Zone de danger"
-    "description": "Supprimer cet événement efface toutes ses manches, participants, attributions de puzzles et dispositions de tables. Cette action est irréversible."
     "modal_title": "Supprimer l'événement"
     "modal_body": "Êtes-vous sûr de vouloir supprimer « %name% » ? Cette action est irréversible."
     "modal_cancel": "Annuler"
@@ -8978,8 +8977,6 @@ suspicious_time:
 participants_sheet:
   title: "Participants"
   page:
-    back: "Modifier l'événement"
-    back_label: "Retour à la modification de l'événement"
     back_return: "Retour"
     history: "Annuler et rétablir"
     undo: "Annuler"
@@ -10165,7 +10162,6 @@ participants_sheet_people:
   "menu":
     "open": "Gérer %name%"
     "waiting_suffix": "en attente d'approbation"
-    "edit_event": "Modifier l'événement"
     "rounds": "Manches et puzzles"
     "participants": "Participants"
     "results": "Résultats"
@@ -10186,6 +10182,7 @@ participants_sheet_people:
     "loading": "Chargement…"
     "back": "Retour à %title%"
     "try_again": "Impossible de charger les actions. Veuillez réessayer."
+    "manage_event": "Gérer l'événement"
   "follow":
     "follow": "Suivre %name%"
     "following": "Vous suivez %name%"
@@ -21803,12 +21800,17 @@ event_manage:
         series_text: "Toutes ses dates qui ne sont pas des brouillons sont publiées avec elle."
         unpublish_question: "Remettre « %name% » en brouillon ?"
         unpublish_text: "Seuls vous et votre équipe le verrez jusqu'à ce que vous le publiiez de nouveau."
+        no_puzzle: "Encore sans puzzle : %rounds%."
     convert:
         button: "Transformer en série"
         question: "Transformer « %name% » en série ?"
         text: "Cet événement devient la première date de la nouvelle série, avec toutes ses manches, participants et résultats. C'est irréversible."
     delete:
         question: "Supprimer « %name% » ?"
+        goes: "Disparaissent avec lui : %what%."
+        goes_with_results: "Disparaissent avec lui : %what% et tous les résultats saisis, même publiés."
+        stays: "Les temps enregistrés par les joueurs eux-mêmes restent sur leurs profils."
+        final: "C'est définitif."
     waiting:
         title: "En attente de l'accord d'un administrateur"
         text: "C'est en général fait sous un jour. D'ici là, seuls vous et votre équipe le voyez, et vous pouvez continuer à le préparer."
@@ -21828,6 +21830,7 @@ event_manage:
         people: "1 personne|%count% personnes"
         nobody: "Personne pour l'instant"
         everything_else: "Tout ce que vous pouvez régler d'autre"
+        nobody_came: "Personne"
     registration:
         off: "Pas sur MySpeedPuzzling"
         open: "Ouvertes"
@@ -21871,6 +21874,13 @@ event_manage:
         team_help: "Toutes ces personnes peuvent modifier l'événement, ses manches et ses résultats."
         address: "Adresse et nom court"
         refused: "Un point est à corriger. Ce que vous avez saisi est toujours là."
+        rounds_moved: "{1}1 manche a été déplacée avec le nouveau début, le %date%.|]1,Inf[%count% manches ont été déplacées avec le nouveau début, le %date%."
+        end_follows: "La date de fin a suivi."
+        rounds_stay: "Les manches gardent leurs jours."
+        rounds_stay_results: "Certaines ont déjà des résultats."
+        rounds_stay_stopwatch: "Le chronomètre de l'une d'elles a déjà été lancé ou programmé."
+        rounds_stay_secret_puzzle: "Un puzzle secret est dévoilé selon le début de sa manche : c'est à vous de la déplacer."
+        rounds_stay_link: "Modifier leurs jours dans Manches"
     more:
         people: "Personnes"
         page: "La page de l'événement"
@@ -21889,6 +21899,7 @@ event_manage:
         online: "Liens personnels, lien pour rejoindre et qui a rejoint"
         displays: "1 écran ou habillage de stream|%count% écrans et habillages de stream"
         toolkit: "Écrans, habillages de stream, classements, badges"
+        name_tags: "Badges nominatifs"
     round_form:
         category:
             solo: "Chacun pour soi"
@@ -21944,3 +21955,6 @@ event_manage:
         differs_title: "D'autres manches gardent certains de ces puzzles secrets autrement"
         differs_text: "Tant qu'une manche garde un puzzle secret sur tout le site, il y reste caché. Une manche qui le dévoile ne l'affiche que sur les pages de son événement."
         waiting_title: "La manche a commencé, mais certains puzzles sont encore cachés"
+    rejected_next: "Complétez ce qui manque, puis écrivez-nous : nous l'examinerons à nouveau."
+    change_details: "Modifier les informations"
+    write_to_us: "Nous écrire"

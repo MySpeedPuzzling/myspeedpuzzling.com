@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Twig;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
+use SpeedPuzzling\Web\Query\GetEventDeletionFacts;
 use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
@@ -21,6 +22,7 @@ use Twig\TwigFunction;
  * (templates/event_manage/_layout.html.twig) - its name, dates, place, series and organization (one
  * statement); `event_badge(event)`: its state now.
  * `event_round(competition_id, round_id)`: the round a page is about, as the rounds list has it (_round_head.html.twig).
+ * `event_deletion(competition_id)`: what goes when it is deleted (EventDeletionFacts, one statement).
  * `form_landing(form, cards)`: the id of the first card with a refused field in it ({card id: [field, …]}), null = none.
  */
 final class EventManageTwigExtension extends AbstractExtension
@@ -28,6 +30,7 @@ final class EventManageTwigExtension extends AbstractExtension
     public function __construct(
         private readonly GetOrganizedEvents $getOrganizedEvents,
         private readonly EventRounds $eventRounds,
+        private readonly GetEventDeletionFacts $getEventDeletionFacts,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -38,6 +41,7 @@ final class EventManageTwigExtension extends AbstractExtension
             new TwigFunction('event_head', $this->head(...)),
             new TwigFunction('event_badge', fn (OrganizedEvent $event): OrganizerBadge => $event->badge($this->clock->now())),
             new TwigFunction('event_round', $this->round(...)),
+            new TwigFunction('event_deletion', $this->getEventDeletionFacts->of(...)),
             new TwigFunction('form_landing', $this->formLanding(...)),
         ];
     }

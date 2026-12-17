@@ -310,7 +310,7 @@ final class EventWizardExtrasTest extends WebTestCase
         $this->browser->followRedirect();
 
         self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
-        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Judge added (1)');
+        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');
         self::assertSelectorTextContains('[data-get-ready-row="name_tags"]', 'Print name tags with QR codes');
         self::assertSelectorExists('[data-get-ready-row="timer_screen"]');
         self::assertSelectorExists('[data-get-ready-row="overlay"]');

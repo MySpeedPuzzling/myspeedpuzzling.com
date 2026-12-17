@@ -5366,7 +5366,6 @@ qr_code:
     "button": "Veranstaltung löschen"
     "confirm_button": "Endgültig löschen"
     "danger_zone_title": "Gefahrenzone"
-    "description": "Beim Löschen dieser Veranstaltung werden alle zugehörigen Runden, Teilnehmer, Puzzle-Zuweisungen und Tischlayouts entfernt. Dies kann nicht rückgängig gemacht werden."
     "modal_title": "Veranstaltung löschen"
     "modal_body": "Möchten Sie \"%name%\" wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     "modal_cancel": "Abbrechen"
@@ -8905,8 +8904,6 @@ suspicious_time:
 participants_sheet:
   title: "Teilnehmer"
   page:
-    back: "Veranstaltung bearbeiten"
-    back_label: "Zurück zur Bearbeitung der Veranstaltung"
     back_return: "Zurück"
     history: "Rückgängig und Wiederholen"
     undo: "Rückgängig"
@@ -10092,7 +10089,6 @@ participants_sheet_people:
   "menu":
     "open": "%name% verwalten"
     "waiting_suffix": "Genehmigung ausstehend"
-    "edit_event": "Veranstaltung bearbeiten"
     "rounds": "Runden & Puzzles"
     "participants": "Teilnehmer"
     "results": "Ergebnisse"
@@ -10113,6 +10109,7 @@ participants_sheet_people:
     "loading": "Wird geladen…"
     "back": "Zurück zu %title%"
     "try_again": "Die Aktionen konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+    "manage_event": "Event verwalten"
   "follow":
     "follow": "%name% folgen"
     "following": "Sie folgen %name%"
@@ -17267,7 +17264,7 @@ event_wizard:
         round_without_puzzle: "Das Puzzle steht noch nicht fest."
         named_round_without_puzzle: "%round% hat noch kein Puzzle."
         judges_added: "{1}Schiedsrichter hinzugefügt (1)|[0,Inf[Schiedsrichter hinzugefügt (%count%)"
-        judges_suggestion: "Fügen Sie Schiedsrichter hinzu – sie geben Zeiten live auf ihren Handys ein"
+        judges_suggestion: "Füge Schiedsrichter hinzu - sie geben die Zeiten live auf ihren Handys ein"
         registration: "Registrierung"
         places_taken: "%taken% von %capacity% Plätzen belegt"
         registered: "{0}Noch niemand registriert|{1}1 registriert|]1,Inf[%count% registriert"
@@ -21807,12 +21804,17 @@ event_manage:
         series_text: "Mit ihr werden alle Termine veröffentlicht, die kein Entwurf sind."
         unpublish_question: "„%name%“ wieder zum Entwurf machen?"
         unpublish_text: "Bis du sie wieder veröffentlichst, sehen sie nur du und dein Team."
+        no_puzzle: "Noch ohne Puzzle: %rounds%."
     convert:
         button: "In eine Serie umwandeln"
         question: "„%name%“ in eine Serie umwandeln?"
         text: "Diese Veranstaltung wird der erste Termin der neuen Serie, mit allen Runden, Teilnehmern und Ergebnissen. Das lässt sich nicht rückgängig machen."
     delete:
         question: "„%name%“ löschen?"
+        goes: "Damit verschwinden auch: %what%."
+        goes_with_results: "Damit verschwinden auch: %what% und alle eingetragenen Ergebnisse, auch die veröffentlichten."
+        stays: "Zeiten, die Spieler selbst gespeichert haben, bleiben in ihren Profilen."
+        final: "Das lässt sich nicht rückgängig machen."
     waiting:
         title: "Wartet auf die Freigabe durch einen Administrator"
         text: "Das dauert meist höchstens einen Tag. Bis dahin sehen sie nur du und dein Team, und du kannst sie weiter vorbereiten."
@@ -21832,6 +21834,7 @@ event_manage:
         people: "1 Person|%count% Personen"
         nobody: "Noch niemand"
         everything_else: "Alles andere, was du einrichten kannst"
+        nobody_came: "Niemand"
     registration:
         off: "Nicht auf MySpeedPuzzling"
         open: "Offen"
@@ -21875,6 +21878,13 @@ event_manage:
         team_help: "Alle hier können die Veranstaltung, ihre Runden und Ergebnisse ändern."
         address: "Adresse und Kurzname"
         refused: "Etwas muss noch korrigiert werden. Deine Eingaben sind noch da."
+        rounds_moved: "{1}1 Runde wurde mit dem neuen Beginn am %date% verschoben.|]1,Inf[%count% Runden wurden mit dem neuen Beginn am %date% verschoben."
+        end_follows: "Das Enddatum wurde mitverschoben."
+        rounds_stay: "Die Runden behalten ihre Tage."
+        rounds_stay_results: "Einige haben schon Ergebnisse."
+        rounds_stay_stopwatch: "Bei einer wurde die Stoppuhr schon gestartet oder geplant."
+        rounds_stay_secret_puzzle: "Ein geheimes Puzzle wird nach dem Beginn seiner Runde enthüllt, deshalb verschiebst du diese Runde selbst."
+        rounds_stay_link: "Ihre Tage unter Runden ändern"
     more:
         people: "Menschen"
         page: "Die Seite der Veranstaltung"
@@ -21893,6 +21903,7 @@ event_manage:
         online: "Persönliche Links, der Beitrittslink und wer dabei ist"
         displays: "1 Bildschirm oder Stream-Overlay|%count% Bildschirme und Stream-Overlays"
         toolkit: "Bildschirme, Stream-Overlays, Wertungen, Namensschilder"
+        name_tags: "Namensschilder"
     round_form:
         category:
             solo: "Jeder für sich"
@@ -21948,3 +21959,6 @@ event_manage:
         differs_title: "Andere Runden halten einige dieser Puzzles anders geheim"
         differs_text: "Solange eine Runde ein Puzzle auf der ganzen Website geheim hält, bleibt es dort verborgen. Eine Runde, die es enthüllt, zeigt es nur auf den eigenen Eventseiten."
         waiting_title: "Die Runde läuft schon, aber einige Puzzles sind noch verborgen"
+    rejected_next: "Ergänze, was fehlt, und schreib uns dann - wir sehen es uns noch einmal an."
+    change_details: "Details ändern"
+    write_to_us: "Schreib uns"

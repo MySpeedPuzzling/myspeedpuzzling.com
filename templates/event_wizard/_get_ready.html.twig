@@ -18,7 +18,7 @@
                 {%- if published -%}
                     <i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'event_wizard.get_ready.published_heading'|trans }}
                 {%- elseif checklist.dateFrom is not null and not started|default(false) -%}
-                    {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')}) }}
+                    {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')|replace({' ': ' '})}) }}
                 {%- else -%}
                     {{ 'event_wizard.get_ready.heading'|trans }}
                 {%- endif -%}

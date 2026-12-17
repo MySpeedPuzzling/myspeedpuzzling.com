@@ -1104,7 +1104,6 @@ events_organizer:
     menu:
         open: "Manage %name%"
         waiting_suffix: "waiting for approval"
-        edit_event: "Edit event"
         rounds: "Rounds & puzzles"
         participants: "Participants"
         results: "Results"
@@ -1125,6 +1124,7 @@ events_organizer:
         loading: "Loading…"
         back: "Back to %title%"
         try_again: "The actions could not be loaded. Please try again."
+        manage_event: "Manage event"
     follow:
         follow: "Follow %name%"
         following: "Following %name%"
@@ -5920,7 +5920,6 @@ competition:
         deleted: "Event was deleted."
     delete:
         danger_zone_title: "Danger zone"
-        description: "Deleting this event removes all its rounds, participants, puzzle assignments and table layouts. This cannot be undone."
         button: "Delete event"
         modal_title: "Delete event"
         modal_body: "Are you sure you want to delete \"%name%\"? This cannot be undone."
@@ -9514,8 +9513,6 @@ suspicious_time:
 participants_sheet:
     title: "Participants"
     page:
-        back: "Edit event"
-        back_label: "Back to editing the event"
         back_return: "Back"
         history: "Undo and redo"
         undo: "Undo"
@@ -17512,8 +17509,8 @@ event_wizard:
         rounds_none: "Add the round your competitors solve - and its puzzle."
         round_without_puzzle: "The puzzle is still to be decided."
         named_round_without_puzzle: "%round% has no puzzle yet."
-        judges_added: "{1}Judge added (1)|[0,Inf[Judges added (%count%)"
-        judges_suggestion: "Add judges - they enter times live from their phones"
+        judges_added: "{1}Referee added (1)|[0,Inf[Referees added (%count%)"
+        judges_suggestion: "Add referees - they enter times live from their phones"
         registration: "Registration"
         places_taken: "%taken% of %capacity% places taken"
         registered: "{0}Nobody registered yet|{1}1 registered|]1,Inf[%count% registered"
@@ -17537,7 +17534,7 @@ event_wizard:
         link:
             add_round: "Add round"
             add_puzzle: "Add puzzle"
-            add_judges: "Add judges"
+            add_judges: "Add referees"
             manage: "Manage"
             open: "Open"
             seating: "Seating"
@@ -22068,12 +22065,17 @@ event_manage:
         series_text: "All its dates that are not drafts are published with it."
         unpublish_question: "Take “%name%” back to draft?"
         unpublish_text: "Only you and your team will see it until you publish it again."
+        no_puzzle: "{1}%rounds% has no puzzle yet.|]1,Inf[%rounds% have no puzzle yet."
     convert:
         button: "Turn into a series"
         question: "Turn “%name%” into a series?"
         text: "This event becomes the first date of the new series, with all its rounds, participants and results. It can't be turned back."
     delete:
         question: "Delete “%name%”?"
+        goes: "Deleted with it: %what%."
+        goes_with_results: "Deleted with it: %what% and all results you entered, the published ones too."
+        stays: "Times players saved themselves stay in their profiles."
+        final: "This can't be undone."
     waiting:
         title: "Waiting for an admin's approval"
         text: "It is usually approved within a day. Until then only you and your team can see it, and you can go on setting it up."
@@ -22093,6 +22095,7 @@ event_manage:
         people: "1 person|%count% people"
         nobody: "Nobody yet"
         everything_else: "Everything else you can set up"
+        nobody_came: "None"
     registration:
         off: "Not on MySpeedPuzzling"
         open: "Open"
@@ -22136,6 +22139,13 @@ event_manage:
         team_help: "Everyone here can change the event, its rounds and its results."
         address: "Address and short name"
         refused: "Something needs another look. What you typed is still here."
+        rounds_moved: "{1}1 round moved with the new start, %date%.|]1,Inf[%count% rounds moved with the new start, %date%."
+        end_follows: "The end date moved with it."
+        rounds_stay: "The rounds keep their days."
+        rounds_stay_results: "Some already have results."
+        rounds_stay_stopwatch: "The stopwatch of one of them has been started or scheduled."
+        rounds_stay_secret_puzzle: "A secret puzzle is revealed by the start of its round, so you move that round yourself."
+        rounds_stay_link: "Change their days in Rounds"
     more:
         people: "People"
         page: "The event's page"
@@ -22154,6 +22164,7 @@ event_manage:
         online: "Personal links, the join link and who has joined"
         displays: "1 screen or stream overlay|%count% screens and stream overlays"
         toolkit: "Screens, stream overlays, standings, name tags"
+        name_tags: "Name tags"
     round_form:
         category:
             solo: "Everyone on their own"
@@ -22209,3 +22220,6 @@ event_manage:
         differs_title: "Other rounds keep some of these puzzles secret differently"
         differs_text: "While any round keeps a puzzle secret on the whole site, it stays hidden there. A round that reveals it shows it on its own event pages only."
         waiting_title: "The round has started, but some puzzles are still hidden"
+    rejected_next: "Change what is missing, then write to us and we look at it again."
+    change_details: "Change the details"
+    write_to_us: "Write to us"

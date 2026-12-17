@@ -6,7 +6,8 @@
     and the tabs. Never indexed. A tab and an action show only to whoever may use them (a referee gets the head alone).
     Variables: competition_id, page_title, active (overview|rounds|participants|results|details|more|null - a page opened
     from a tab names that tab), crumbs (list of {label, url} between the event and this page), landing (the id a refused
-    save lands at; after a saved one the flash says it), publish_next (publishing is the page's one solid button). Block: event_content.
+    save lands at; after a saved one the flash says it), publish_next (publishing is the page's one solid button),
+    publish_missing (names of rounds without a puzzle - the question before publishing says them). Block: event_content.
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -20,6 +21,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
+    {% set deletion = is_granted('COMPETITION_DELETE', competition_id) ? event_deletion(competition_id) : null %}
     {% set edits_series = head.seriesId is not null and is_granted('COMPETITION_SERIES_EDIT', head.seriesId) %}
     {{ include('_breadcrumb.html.twig', {items: [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}]
         |merge(edits_series ? [{label: head.seriesName, url: path('manage_competition_series', {seriesId: head.seriesId})}] : [])
@@ -30,7 +32,7 @@
 
     <div class="mng pb-4" data-event-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% set badge = event_badge(head) %}
-        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'danger', live: 'today', upcoming: 'info'} %}
+        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} %}
         {% set country = head.countryCode ? head.countryCode.localizedName(app.request.locale) : null %}
         {% set city = head.location is not empty and (country is null or (country|lower) not in (head.location|lower)) ? head.location : null %}
         {% set facts = [] %}
@@ -40,11 +42,11 @@
         {% if head.seriesId %}{% set facts = facts|merge([edits_series ? {label: head.seriesName, url: path('manage_competition_series', {seriesId: head.seriesId})} : head.seriesName]) %}{% endif %}
         {# A draft organization's name is its team's #}
         {% if head.organizationId and (head.organizationIsPublic or is_granted('ORGANIZATION_EDIT', head.organizationId)) %}
-            {% set facts = facts|merge([is_granted('ORGANIZATION_EDIT', head.organizationId) ? {label: head.organizationName, url: path('edit_organization', {organizationId: head.organizationId})} : head.organizationName]) %}
+            {% set facts = facts|merge([{label: head.organizationName, url: is_granted('ORGANIZATION_EDIT', head.organizationId) ? path('edit_organization', {organizationId: head.organizationId}) : null, attr: 'class="mng-from-md"'}]) %}
         {% endif %}
         {% embed 'organizer/_header.html.twig' with {
             title: event_name,
-            pill: badge.value == 'date_not_set' ? null : {label: badge.translationKey|trans, tone: tones[badge.value] ?? null, attr: 'data-event-state="' ~ badge.value ~ '"'},
+            pill: badge.value == 'date_not_set' ? null : {label: badge.translationKey|trans, tone: tones[badge.value] ?? null, icon: badge.value == 'rejected' ? 'bi-x-lg' : null, attr: 'data-event-state="' ~ badge.value ~ '"'},
             facts: facts,
         } %}
             {% block actions %}
@@ -52,14 +54,14 @@
                 {% set is_public = badge.value not in ['draft', 'waiting_for_approval', 'rejected'] %}
                 {% if reference.routeName %}
                     {% set page_label = (is_public ? 'event_manage.head.view' : 'event_manage.head.preview')|trans %}
-                    <a href="{{ path(reference.routeName, reference.routeParameters) }}" class="btn btn-outline-secondary" data-event-public-link="{{ is_public ? 'view' : 'preview' }}"><i class="bi bi-eye" aria-hidden="true"></i><span class="mng-btn-word">{{ page_label }}</span></a>
+                    <a href="{{ path(reference.routeName, reference.routeParameters) }}" class="btn btn-outline-secondary" data-event-public-link="{{ is_public ? 'view' : 'preview' }}"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ page_label }}</a>
                 {% endif %}
                 {% if may_edit %}
                     {% set here = {return: event_home, return_title: event_name} %}
                     {% if head.ownDraft and not head.isRejected %}
                         {# An event without its own approval goes to the admins first; a date of a series shows with its series #}
                         {% set explainer = head.seriesId ? (head.seriesIsDraft ? 'event_manage.publish.with_series' : 'event_manage.publish.at_once') : (head.isApproved ? 'event_manage.publish.at_once' : 'event_manage.publish.admin_checks') %}
-                        <form method="post" action="{{ path('publish_competition', {competitionId: competition_id}) }}" data-mng-confirm="{{ 'event_manage.publish.question'|trans({'%name%': event_name}) }}" data-mng-confirm-text="{{ explainer|trans }}">
+                        <form method="post" action="{{ path('publish_competition', {competitionId: competition_id}) }}" data-mng-confirm="{{ 'event_manage.publish.question'|trans({'%name%': event_name}) }}" data-mng-confirm-text="{{ publish_missing|default([]) is empty ? '' : 'event_manage.publish.no_puzzle'|trans({'%count%': publish_missing|length, '%rounds%': publish_missing|join(', ')}) ~ ' ' }}{{ explainer|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_' ~ competition_id) }}">
                             <input type="hidden" name="return" value="{{ app.request.requestUri }}">
                             <button type="submit" class="btn {{ publish_next|default(false) ? 'btn-primary' : 'btn-outline-primary' }}" data-edit-draft-publish>{{ 'organizer_tools.menu.publish'|trans }}</button>
@@ -101,7 +103,7 @@
                                     {% endif %}
                                 </li>
                             {% endif %}
-                            {% if is_granted('COMPETITION_DELETE', competition_id) %}<li>{{ include('event_manage/_delete_form.html.twig', {head: head, edits_series: edits_series, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
+                            {% if deletion %}<li>{{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, edits_series: edits_series, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

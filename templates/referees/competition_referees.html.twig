@@ -11,10 +11,10 @@
 {% block content %}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'competition_referees.title'|trans},
     ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_competition', {competitionId: competition.id}), fallbackTitle: 'competition.edit_event'|trans}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
 
     <div class="pb-4">
         <h1 class="h2">{{ competition.name }}</h1>

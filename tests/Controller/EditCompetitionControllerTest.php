@@ -201,18 +201,17 @@ final class EditCompetitionControllerTest extends WebTestCase
     /**
      * A date of a series: back to the page it was opened from, else to the series' dates
      */
-    public function testSavingAnEditionReturnsToItsSeries(): void
+    public function testSavingAnEditionGoesBackWhereItWasOpenedElseStaysOnItsForm(): void
     {
         $browser = self::createClient();
         $edition = CompetitionSeriesFixture::EDITION_EJJ_69;
         $form = '/en/edit-event/' . $edition;
-        $series = '/en/manage-series/' . CompetitionSeriesFixture::SERIES_EJJ;
         $own = '/en/series/euro-jigsaw-jam-series/ejj-69-may-2026';
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $browser->request('GET', $form);
         $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 A']);
-        self::assertResponseRedirects($series);
+        self::assertResponseRedirects($form);
 
         $browser->request('GET', $form . '?return=' . rawurlencode($own));
         $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 B']);
@@ -220,12 +219,12 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         $browser->request('GET', $form . '?return=' . rawurlencode('//evil.example'));
         $browser->submitForm('Save changes', ['competition_form[name]' => 'EJJ #69 C']);
-        self::assertResponseRedirects($series);
+        self::assertResponseRedirects($form);
 
         // Its own page is gone with the changed address
         $browser->request('GET', $form . '?return=' . rawurlencode($own));
         $browser->submitForm('Save changes', ['competition_form[slug]' => 'ejj-sixty-nine']);
-        self::assertResponseRedirects($series);
+        self::assertResponseRedirects($form);
 
         // Somebody who edits only this date may not open the series
         self::getContainer()->get(Connection::class)->executeStatement(

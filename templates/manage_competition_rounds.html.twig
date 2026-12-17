@@ -7,6 +7,7 @@
 
 {% set competition_id = competition.id %}
 {% set active = 'rounds' %}
+{% set publish_missing = rounds|filter(item => item.round.puzzleCount == 0)|map(item => item.round.name) %}
 {% set page_title = 'competition.rounds'|trans %}
 
 {% block event_content %}

@@ -127,7 +127,7 @@ readonly final class GetParticipantsSheetState
                     seriesName: $event['series_name'],
                     seriesSlug: $event['series_slug'],
                 )),
-                editUrl: $this->urlGenerator->generate('edit_competition', ['competitionId' => $competitionId]),
+                editUrl: $this->urlGenerator->generate('manage_competition', ['competitionId' => $competitionId]),
                 claimPolicy: $claimPolicy['policy']->value,
                 claimPolicyChosen: $claimPolicy['stored']?->value,
             ),

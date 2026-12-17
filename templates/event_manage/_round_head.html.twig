@@ -7,11 +7,11 @@
 {% set back = {return: app.request.requestUri, return_title: round.name} %}
 {% set own = {roundId: round.id}|merge(back) %}
 <div class="mng-round-head" data-round-head="{{ round.id }}">
-    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today}, with_context: false) }}
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
     <div class="mng-row-main">
-        <h2 class="mng-round-title"><span class="mng-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }}">{{ round.name }}</span></h2>
+        <h2 class="mng-round-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></h2>
         <ul class="mng-facts mng-facts--small">
-            <li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }}){% if item.otherYear %}, {{ item.day|date('Y', false) }}{% endif %}</li>
+            <li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})</li>
             <li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
             {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
             {% if item.entries > 0 %}<li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a></li>{% endif %}

@@ -161,7 +161,7 @@ final class DuplicateCompetitionController extends AbstractController
 
             // The copy's rounds moved by the same days - what is left to change is mostly a round's time or who competes
             // (solo → pairs), so a copy with rounds opens its rounds page (back to the series page for an edition);
-            // without rounds its edit page
+            // without rounds its Overview
             if ($rounds !== []) {
                 $parameters = ['competitionId' => $newCompetitionId->toString()];
 
@@ -174,7 +174,7 @@ final class DuplicateCompetitionController extends AbstractController
             }
 
             return $this->redirectToRoute(
-                'edit_competition',
+                'manage_competition',
                 ['competitionId' => $newCompetitionId->toString()],
                 Response::HTTP_SEE_OTHER,
             );

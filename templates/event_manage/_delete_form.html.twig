@@ -1,10 +1,10 @@
 {#
     Deleting an event or an edition, asked first with what goes (organizer_confirm_controller.js). `head` (OrganizedEvent),
-    `edits_series`, `button_class`. The viewer has COMPETITION_DELETE.
+    `deletion` (event_deletion()), `edits_series`, `button_class`. The viewer has COMPETITION_DELETE.
 #}
 {% set is_edition = head.isEdition %}
 <form method="post" action="{{ path(is_edition ? 'delete_competition_edition' : 'delete_competition', {competitionId: head.id}) }}" data-delete-event
-    data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': head.name}) }}" data-mng-confirm-text="{{ 'competition.delete.description'|trans }}" data-mng-confirm-danger>
+    data-mng-confirm="{{ 'event_manage.delete.question'|trans({'%name%': head.name}) }}" data-mng-confirm-text="{{ include('event_manage/_delete_text.html.twig', {deletion: deletion}, with_context: false)|trim }}" data-mng-confirm-danger>
     <input type="hidden" name="_token" value="{{ csrf_token('delete_competition_' ~ head.id) }}">
     <input type="hidden" name="return" value="{{ edits_series ? path('manage_competition_series', {seriesId: head.seriesId}) : path('organized_events') }}">
     <button type="submit" class="{{ button_class }}"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'competition.delete.button'|trans }}</button>

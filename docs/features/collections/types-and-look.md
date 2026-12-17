@@ -71,7 +71,7 @@ list: a switch can be a mistake, and switching back could not put the wishes bac
 - **To do:** finished by a result or a relax solve of the owner or of a team they are in, when the result's day is on or
   after the day the puzzle was added (so an import of old results, or a puzzle listed for a rematch, finishes nothing).
   Unfinished results do not count. It hangs on the domain events (`PuzzleSolved`, `PuzzleSolvingTimeModified`,
-  `PuzzleSolvingTimeDeleted`); **the add-result handlers and the add form stay untouched.** A hidden result ("Don't show this result yet") is released through the
+  `PuzzleSolvingTimeDeleted` - a relax solve records `PuzzleSolved` too); **the add-result handlers and the add form stay untouched.** A hidden result ("Don't show this result yet") is released through the
   normal add, so nothing happens before its release. Deleting the result or moving it to another puzzle opens the item
   again. The owner can also mark an item done or open by hand.
 - **Ordered:** "It arrived" asks for the collection (the default preselected), adds the puzzle there like any add, and

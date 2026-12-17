@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
+use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\CopyPuzzlesToCollection;
@@ -130,6 +131,25 @@ final class ToDoListTest extends KernelTestCase
         $this->settle();
         self::assertTrue($this->isDone(self::ITEM));
         self::assertTrue($this->isDone(CollectionItemFixture::ITEM_30));
+    }
+
+    /**
+     * "Relax" of the add form: no time, its own message
+     */
+    public function testARelaxSolveOfTheAddFormCounts(): void
+    {
+        $this->messageBus->dispatch(new AddPuzzleTracking(
+            trackingId: $tracking = Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_WITH_STRIPE_USER_ID,
+            puzzleId: self::PUZZLE,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: TestClock::now(),
+        ));
+        $this->settle();
+
+        self::assertSame($tracking->toString(), $this->finishedBy(self::ITEM));
     }
 
     public function testATeamMatesResultFinishesItForTheWholeTeam(): void

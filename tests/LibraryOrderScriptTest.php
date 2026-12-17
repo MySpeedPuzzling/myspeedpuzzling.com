@@ -24,7 +24,7 @@ final class LibraryOrderScriptTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/library-order-harness.mjs']);
-        $process->setInput('["moves", "loading", "refused", "queued", "failedInHand"]');
+        $process->setInput('["moves", "loading", "edges", "refused", "queued", "failedInHand"]');
         $process->setTimeout(60);
         $process->mustRun();
 
@@ -54,14 +54,24 @@ final class LibraryOrderScriptTest extends TestCase
             'atFirst' => 0,
             'afterTouch' => 0,
             'afterMouse' => 1,
-            'on' => ['on' => true, 'pressed' => 'true', 'label' => 'Done'],
-            'off' => ['on' => false, 'pressed' => 'false', 'label' => 'Reorder'],
+            'on' => ['on' => true, 'label' => 'Done'],
+            'off' => ['on' => false, 'label' => 'Reorder'],
             'count' => 1,
             // The handle alone, at once: no long press, so the rest of the row scrolls the page
             'options' => ['handle' => '[data-library-handle]', 'draggable' => '[data-collection]', 'delay' => 0, 'forceFallback' => true],
             // Nothing stays behind in a copy of the page
             'left' => ['reordering' => false, 'destroyed' => 2],
         ], self::$facts['loading']);
+    }
+
+    public function testALongListScrollsAtTheEdgesOfWhatIsSeen(): void
+    {
+        self::assertSame([
+            'up' => [true, true, false],
+            'down' => [false, true, true],
+            'reached' => true,
+            'upWithoutTheBar' => [true, false],
+        ], self::$facts['edges']);
     }
 
     /**

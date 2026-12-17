@@ -52,7 +52,7 @@ export default class extends Controller {
     }
 
     toggle() {
-        const on = this.toggleTarget.getAttribute('aria-pressed') !== 'true';
+        const on = !this.element.classList.contains('is-reordering');
 
         this.reordering(on);
 
@@ -69,7 +69,7 @@ export default class extends Controller {
         this.element.classList.toggle('is-reordering', on);
 
         if (this.hasToggleTarget) {
-            this.toggleTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+            // The word says the state ("Reorder" / "Done") - with aria-pressed on top it would be "Done, pressed"
             this.toggleTarget.textContent = on ? this.doneValue : this.reorderValue;
         }
     }
@@ -90,8 +90,12 @@ export default class extends Controller {
                 fallbackTolerance: 3,
                 ghostClass: 'library-row-place',
                 fallbackClass: 'library-row-dragged',
+                // A long list scrolls on when the row is held near an edge - the edge of what is seen, see scrolls()
+                scrollSensitivity: 280,
+                scrollFn: (offsetX, offsetY, event, pointer) => (this.scrolls(offsetY, pointer) ? 'continue' : undefined),
                 onStart: () => {
                     this.dragging = true;
+                    this.hiddenAtTheBottom = parseFloat(getComputedStyle(this.element).getPropertyValue('--library-safe-bottom')) || 0;
                 },
                 onEnd: (event) => {
                     this.dragging = false;
@@ -113,6 +117,20 @@ export default class extends Controller {
         });
 
         return this.prepared;
+    }
+
+    // SortableJS knows the window's edges only. The first rows hide under the header and the player's bar, the last ones
+    // under the iOS app's tab bar, so a finger would have to leave the list to scroll it.
+    scrolls(offsetY, { clientY }) {
+        const reach = 48;
+
+        if (offsetY < 0) {
+            const bar = document.querySelector('.compact-bar.is-visible');
+
+            return clientY < (bar ? bar.getBoundingClientRect().bottom : 0) + reach;
+        }
+
+        return clientY > window.innerHeight - this.hiddenAtTheBottom - reach;
     }
 
     up(event) {

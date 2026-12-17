@@ -36,6 +36,7 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 window.Element.prototype.scrollIntoView = () => {};
 globalThis.sortables = [];
 globalThis.destroyed = 0;
@@ -68,7 +69,7 @@ async function mount() {
         <section data-controller="library-order" data-library-order-url-value="/en/collections-order" data-library-order-token-value="tok"
             data-library-order-moved-value="{name}: place {position} of {total}" data-library-order-failed-value="Not saved"
             data-library-order-reorder-value="Reorder" data-library-order-done-value="Done">
-            <button type="button" data-library-order-target="toggle" data-action="library-order#toggle" aria-pressed="false">Reorder</button>
+            <button type="button" data-library-order-target="toggle" data-action="library-order#toggle">Reorder</button>
             <ul data-library-order-target="list">${['main', 'a', 'b', 'c'].map(row).join('')}</ul>
             <p data-library-order-target="status"></p>
         </section>`;
@@ -80,7 +81,7 @@ const order = () => [...document.querySelectorAll('[data-collection]')].map((ite
 const button = (id, direction) => document.querySelector(`[data-collection="${id}"] [data-move="${direction}"]`);
 const said = () => document.querySelector('[data-library-order-target="status"]').textContent;
 const toggle = () => document.querySelector('[data-library-order-target="toggle"]');
-const mode = () => ({ on: document.querySelector('section').classList.contains('is-reordering'), pressed: toggle().getAttribute('aria-pressed'), label: toggle().textContent });
+const mode = () => ({ on: document.querySelector('section').classList.contains('is-reordering'), label: toggle().textContent });
 const drop = (id, index) => {
     const oldIndex = order().indexOf(id);
     const item = document.querySelector(`[data-collection="${id}"]`);
@@ -135,6 +136,27 @@ const scenarios = {
         await settle();
 
         return { atFirst, afterTouch, afterMouse, on, off, count, options: { handle, draggable, delay: delay ?? 0, forceFallback }, left: { reordering: section.classList.contains('is-reordering'), destroyed: globalThis.destroyed } };
+    },
+
+    // A row held near the edge of what is seen scrolls the page on: under the player's bar (here 0 - 190) and above the iOS
+    // app's tab bar (the last 100 of 800)
+    async edges() {
+        await mount();
+        toggle().click();
+        await settle();
+        window.innerHeight = 800;
+        document.querySelector('section').style.setProperty('--library-safe-bottom', '100px');
+        const bar = document.createElement('div');
+        bar.className = 'compact-bar is-visible';
+        bar.getBoundingClientRect = () => ({ bottom: 190 });
+        document.body.append(bar);
+        const { onStart, scrollFn, scrollSensitivity } = globalThis.sortables[0];
+        onStart({ item: document.querySelector('[data-collection="a"]') });
+        const scrolls = (offsetY, clientY) => scrollFn(0, offsetY, null, { clientY }) === 'continue';
+        const answer = { up: [100, 230, 260].map((y) => scrolls(-10, y)), down: [600, 660, 790].map((y) => scrolls(10, y)), reached: scrollSensitivity > 190 + 48 && scrollSensitivity > 100 + 48 };
+        bar.className = 'compact-bar';
+
+        return { ...answer, upWithoutTheBar: [40, 100].map((y) => scrolls(-10, y)) };
     },
 
     async refused() {

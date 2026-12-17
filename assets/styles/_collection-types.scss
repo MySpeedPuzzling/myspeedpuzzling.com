@@ -353,6 +353,10 @@
         line-height: 1.2;
         overflow-wrap: break-word;
         hyphens: auto;
+        // "Inter-cambio", never "Puz-zles"
+        hyphenate-limit-chars: 9 4 4;
+        -webkit-hyphenate-limit-before: 4;
+        -webkit-hyphenate-limit-after: 4;
     }
 }
 
@@ -560,6 +564,11 @@
     }
 }
 
+.library-collections {
+    // For the script: how much of the window the iOS app's tab bar covers (library_order_controller.js)
+    --library-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 .library-collections.is-reordering {
     .library-handle {
         display: grid;
@@ -570,6 +579,17 @@
 
     .library-menu {
         display: none;
+    }
+
+    // A thumb at the edge of the phone drifts off the card: the strip beside it still belongs to the row, so the place
+    // keeps following the finger
+    .library-row::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 100%;
+        width: 1rem;
     }
 
     // A tap beside the handle opens nothing

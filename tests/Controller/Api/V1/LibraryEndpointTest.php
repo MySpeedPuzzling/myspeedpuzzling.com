@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @phpstan-type Section array{count: int, visibility: string}
  * @phpstan-type Library array{
  *     player_id: string,
- *     collections: list<array{collection_id: string, name: string, description: null|string, visibility: string, item_count: int}>,
+ *     collections: list<array{collection_id: string, name: string, description: null|string, visibility: string, item_count: int, type: string, icon: string, color: string, color_hex: string}>,
  *     unsolved: Section,
  *     wishlist: Section,
  *     lend_borrow: array{lent_count: int, borrowed_count: int, visibility: string},

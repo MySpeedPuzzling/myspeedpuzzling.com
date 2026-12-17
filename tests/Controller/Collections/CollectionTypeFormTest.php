@@ -38,6 +38,7 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertCount(1, $crawler->filter('template[data-collection-form-target="peopleTemplate"]'));
 
         // What the browser sends once the template is drawn
+        /** @var array{collection_form: array<string, mixed>} $values */
         $values = $form->form()->getPhpValues();
         $values['collection_form'] = [
             'name' => 'Coming by post',
@@ -103,6 +104,7 @@ final class CollectionTypeFormTest extends WebTestCase
         $browser = $this->member();
         $crawler = $browser->request('GET', '/en/create-collection');
         $form = $crawler->filter('form[name="collection_form"]')->form();
+        /** @var array{collection_form: array<string, mixed>} $values */
         $values = $form->getPhpValues();
         $values['collection_form']['name'] = 'Wishes';
         $values['collection_form']['type'] = 'wishlist';
@@ -125,6 +127,7 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input[name="collection_form[players]"]'));
 
         $form = $crawler->filter('form[name="collection_form"]')->form();
+        /** @var array{collection_form: array<string, mixed>} $values */
         $values = $form->getPhpValues();
         $values['collection_form']['type'] = 'owned';
         $values['collection_form']['icon'] = 'star';
@@ -156,7 +159,7 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertSelectorTextContains('[data-testid="collection-type-name"]', 'To do');
 
         // Somebody else sees neither the line nor a way to change it
-        $visitor = self::getClient();
+        $visitor = $browser;
         $visitor->restart();
         TestingLogin::asPlayer($visitor, PlayerFixture::PLAYER_REGULAR);
         $this->database()->update('collection', ['type' => 'owned'], ['id' => CollectionFixture::COLLECTION_PUBLIC]);

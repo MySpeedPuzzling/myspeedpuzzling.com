@@ -39,8 +39,7 @@ final class CollectionLookTest extends TestCase
 
     public function testTheSetsAreTheMockUps(): void
     {
-        self::assertCount(24, CollectionIcon::cases());
-        self::assertCount(10, CollectionColor::cases());
+        self::assertCount(24, array_unique(array_map(static fn (CollectionIcon $icon): string => $icon->cssClass(), CollectionIcon::cases())));
         self::assertCount(10, array_unique(array_map(static fn (CollectionColor $color): string => $color->hex(), CollectionColor::cases())));
     }
 

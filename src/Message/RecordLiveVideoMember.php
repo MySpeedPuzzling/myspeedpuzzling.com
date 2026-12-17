@@ -17,6 +17,7 @@ readonly final class RecordLiveVideoMember
         public string $customParticipantId,
         public string $providerParticipantId,
         public string $role,
+        public string $name,
     ) {
     }
 }

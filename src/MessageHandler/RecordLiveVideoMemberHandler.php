@@ -7,10 +7,9 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LiveVideoMember;
-use SpeedPuzzling\Web\Entity\LiveVideoRoom;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -24,14 +23,15 @@ readonly final class RecordLiveVideoMemberHandler
 {
     public function __construct(
         private LiveVideoMemberRepository $liveVideoMemberRepository,
-        private EntityManagerInterface $entityManager,
+        private LiveVideoRoomRepository $liveVideoRoomRepository,
         private ClockInterface $clock,
     ) {
     }
 
     public function __invoke(RecordLiveVideoMember $message): bool
     {
-        $room = $this->entityManager->find(LiveVideoRoom::class, $message->roomId);
+        // Read anew: the room may have been made anew meanwhile (ForgetLiveVideoRoom)
+        $room = $this->liveVideoRoomRepository->findForShare($message->roomId);
 
         if ($room === null || $this->liveVideoMemberRepository->ofRoom($room, $message->customParticipantId) !== null) {
             return false;
@@ -43,6 +43,7 @@ readonly final class RecordLiveVideoMemberHandler
             customParticipantId: $message->customParticipantId,
             providerParticipantId: $message->providerParticipantId,
             role: $message->role,
+            nameHash: LiveVideoMember::nameHash($message->name),
             createdAt: $this->clock->now(),
         ));
 

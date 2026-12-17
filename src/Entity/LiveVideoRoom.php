@@ -42,6 +42,11 @@ class LiveVideoRoom
         #[Immutable]
         #[Column(length: 16)]
         public string $kind,
+        // The RealtimeKit app the meeting is in (REALTIMEKIT_APP_ID when it was made): with another app configured the
+        // room is made anew (LiveVideoRooms)
+        #[Immutable]
+        #[Column(length: 64)]
+        public string $providerAppId,
         #[Immutable]
         #[Column(length: 64)]
         public string $providerMeetingId,

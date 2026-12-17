@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261217133013 extends AbstractMigration
+final class Version20261217144011 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -30,10 +30,10 @@ final class Version20261217133013 extends AbstractMigration
         $this->addSql('CREATE UNIQUE INDEX UNIQ_980F287DB5B48B91 ON live_video_host (public_id)');
         $this->addSql('CREATE INDEX IDX_980F287D7B39D312 ON live_video_host (competition_id)');
         $this->addSql('CREATE INDEX IDX_980F287D99E6F5DF ON live_video_host (player_id)');
-        $this->addSql('CREATE TABLE live_video_member (id UUID NOT NULL, custom_participant_id VARCHAR(80) NOT NULL, provider_participant_id VARCHAR(64) NOT NULL, role VARCHAR(16) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, room_id UUID NOT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE live_video_member (id UUID NOT NULL, custom_participant_id VARCHAR(80) NOT NULL, provider_participant_id VARCHAR(64) NOT NULL, role VARCHAR(16) NOT NULL, name_hash VARCHAR(32) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, room_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_FA6CDC3F54177093B7F905C3 ON live_video_member (room_id, custom_participant_id)');
         $this->addSql('CREATE INDEX IDX_FA6CDC3F54177093 ON live_video_member (room_id)');
-        $this->addSql('CREATE TABLE live_video_room (id UUID NOT NULL, scope VARCHAR(120) NOT NULL, kind VARCHAR(16) NOT NULL, provider_meeting_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, competition_id UUID NOT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE live_video_room (id UUID NOT NULL, scope VARCHAR(120) NOT NULL, kind VARCHAR(16) NOT NULL, provider_app_id VARCHAR(64) NOT NULL, provider_meeting_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, competition_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_25B76A1BAF55D3 ON live_video_room (scope)');
         $this->addSql('CREATE INDEX IDX_25B76A1B7B39D312 ON live_video_room (competition_id)');
         $this->addSql('CREATE TABLE live_video_voice (id UUID NOT NULL, scope VARCHAR(120) NOT NULL, custom_participant_id VARCHAR(80) NOT NULL, allowed_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, competition_id UUID NOT NULL, allowed_by_id UUID DEFAULT NULL, PRIMARY KEY (id))');

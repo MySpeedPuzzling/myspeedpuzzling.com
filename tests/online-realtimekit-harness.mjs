@@ -21,7 +21,9 @@ import {
     SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { joinRoom as joinAnyRoom, keyOptions } from '../assets/online/live_session.js';
+import { joinRoom as joinAnyRoom, keyOptions, withoutHidden } from '../assets/online/live_session.js';
+import { Camera } from '../assets/online/camera.js';
+import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
 
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000201';
 const OTHER_PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -147,6 +149,17 @@ class FakeMeeting {
         this.joinedRoom = false;
         this.leaves = 0;
         this.refuse = new Set();
+        // SDK calls that throw the next time(s): method → how often; `stayOn`: what they were turning on stays "on"
+        this.throws = {};
+        this.stayOn = false;
+        this.slow = null;
+        const maybeThrow = (method) => {
+            if ((this.throws[method] ?? 0) > 0) {
+                this.throws[method] -= 1;
+
+                throw new Error(`${method} failed`);
+            }
+        };
         this.self = Object.assign(new Emitter(), {
             customParticipantId: ME,
             videoEnabled: false,
@@ -156,15 +169,20 @@ class FakeMeeting {
             enableVideo: async (track) => {
                 this.calls.push(['enableVideo', track]);
 
+                // As the real SDK: ignored while the camera is on (venue.md §2.1)
                 if (this.refuse.has('video') || this.self.videoEnabled) {
                     return;
                 }
+
+                this.self.videoEnabled = this.stayOn;
+                maybeThrow('enableVideo');
 
                 this.self.videoEnabled = true;
                 this.self.given.push(track);
             },
             disableVideo: async () => {
                 this.calls.push(['disableVideo']);
+                maybeThrow('disableVideo');
                 this.self.videoEnabled = false;
                 // RealtimeKit stops what it was given (venue.md §2.1)
                 this.self.given.filter((track) => track.kind === 'video').forEach((track) => track.stop());
@@ -172,15 +190,19 @@ class FakeMeeting {
             enableAudio: async (track) => {
                 this.calls.push(['enableAudio', track]);
 
-                if (this.refuse.has('audio')) {
+                if (this.refuse.has('audio') || this.self.audioEnabled) {
                     return;
                 }
+
+                maybeThrow('enableAudio');
+                await this.slow;
 
                 this.self.audioEnabled = true;
                 this.self.given.push(track);
             },
             disableAudio: async () => {
                 this.calls.push(['disableAudio']);
+                maybeThrow('disableAudio');
                 this.self.audioEnabled = false;
             },
             enableScreenShare: async () => {
@@ -352,6 +374,52 @@ function fakeWindow() {
     };
 }
 
+class FakeAudioNode {
+    constructor(context, stream = null) {
+        this.context = context;
+        this.stream = stream;
+        this.gain = { value: 1 };
+        this.to = null;
+    }
+
+    connect(node) {
+        this.to = node;
+    }
+
+    disconnect() {
+        this.to = null;
+    }
+}
+
+class FakeAudioContext {
+    constructor() {
+        this.state = 'running';
+        this.destination = new FakeAudioNode(this);
+        this.sources = [];
+    }
+
+    createMediaStreamSource(stream) {
+        const source = new FakeAudioNode(this, stream);
+        this.sources.push(source);
+
+        return source;
+    }
+
+    createGain() {
+        return new FakeAudioNode(this);
+    }
+
+    /** What is heard now: [track, volume] of every source that reaches the loudspeaker */
+    heard() {
+        return this.sources
+            .filter((source) => source.to?.to === this.destination && source.to.gain.value > 0)
+            .map((source) => [source.stream.getTracks()[0], source.to.gain.value]);
+    }
+}
+
+// The clones of a track that still hold the device
+const liveClones = (track) => track.clones.filter((clone) => clone.readyState === 'live');
+
 async function joined(options = {}, setup = () => {}) {
     const client = fakeClient(setup);
     const win = options.window ?? fakeWindow();
@@ -448,6 +516,163 @@ const scenarios = {
         await assert.rejects(() => session.publish(camera), { name: 'PublishRefused' });
         assert.equal(meeting.calls.filter(([call]) => call === 'enableVideo')[0][1].stops, 1, 'its clone stopped');
         assert.equal(camera.stops, 0);
+    },
+
+    async 'a publish the SDK throws at leaves nothing behind: the next try films'() {
+        const { meeting, session } = await joined();
+        const camera = new FakeMediaStreamTrack('video');
+
+        meeting.throws.enableVideo = 1;
+        await assert.rejects(() => session.publish(camera), /enableVideo failed/);
+        assert.equal(liveClones(camera).length, 0, 'the clone is stopped');
+        assert.equal(camera.readyState, 'live', 'the page camera is not');
+
+        await session.publish(camera);
+        assert.equal(meeting.self.videoEnabled, true);
+        assert.equal(liveClones(camera).length, 1);
+        assert.equal(meeting.self.given.at(-1), liveClones(camera)[0]);
+    },
+
+    async 'a failure that leaves the SDK "on" is turned off before the next try'() {
+        const { meeting, session } = await joined();
+        const camera = new FakeMediaStreamTrack('video');
+
+        meeting.throws = { enableVideo: 1, disableVideo: 1 };
+        meeting.stayOn = true;
+        await assert.rejects(() => session.publish(camera), /enableVideo failed/);
+        assert.equal(meeting.self.videoEnabled, true, 'on, with a stopped clone');
+        meeting.stayOn = false;
+
+        await session.publish(camera);
+        assert.deepEqual(meeting.calls.slice(-2).map(([call]) => call), ['disableVideo', 'enableVideo']);
+        assert.equal(meeting.self.given.at(-1), liveClones(camera)[0], 'the SDK has the live clone, not the dead one');
+    },
+
+    async 'another camera: a throw or a refusal keeps nothing, the next try films with it'() {
+        for (const fail of [(meeting) => (meeting.throws.enableVideo = 1), (meeting) => meeting.refuse.add('video'), (meeting) => (meeting.throws.disableVideo = 1)]) {
+            const camera = new FakeMediaStreamTrack('video');
+            const { meeting, session } = await joined({ publishTrack: camera });
+            const lens = new FakeMediaStreamTrack('video');
+
+            fail(meeting);
+            await assert.rejects(() => session.replaceTrack(camera, lens));
+            assert.equal(liveClones(camera).length + liveClones(lens).length, 0);
+            meeting.refuse.clear();
+
+            // As compete_video_runtime.js does: the same call again
+            await session.replaceTrack(camera, lens);
+            assert.equal(meeting.self.videoEnabled, true);
+            assert.equal(meeting.self.given.at(-1), liveClones(lens)[0]);
+        }
+    },
+
+    async 'an unmute that fails stays muted, the next one speaks'() {
+        const { meeting, session } = await joined();
+        const microphone = new FakeMediaStreamTrack('audio');
+        const publication = await session.publish(microphone);
+        await publication.mute();
+
+        meeting.throws.enableAudio = 1;
+        await assert.rejects(() => publication.unmute(), /enableAudio failed/);
+        assert.equal(publication.isMuted, true);
+        assert.equal(liveClones(microphone).length, 0);
+
+        await publication.unmute();
+        assert.equal(publication.isMuted, false);
+        assert.equal(meeting.self.given.at(-1), liveClones(microphone)[0]);
+    },
+
+    async 'a mute the SDK throws at is silent anyway'() {
+        const { meeting, session } = await joined();
+        const microphone = new FakeMediaStreamTrack('audio');
+        const publication = await session.publish(microphone);
+        const clone = liveClones(microphone)[0];
+
+        meeting.throws.disableAudio = 1;
+        const muting = publication.mute();
+        assert.equal(clone.readyState, 'ended', 'before the SDK was even asked');
+        assert.equal(clone.enabled, false);
+        await assert.rejects(() => muting, /disableAudio failed/);
+        assert.equal(publication.isMuted, true);
+
+        await publication.mute();
+        assert.equal(meeting.self.audioEnabled, false, 'a second mute tells the SDK again');
+
+        await publication.unmute();
+        assert.equal(liveClones(microphone).length, 1);
+    },
+
+    async 'muted while a slow unmute is still under way: never live'() {
+        const { meeting, session } = await joined();
+        const microphone = new FakeMediaStreamTrack('audio');
+        const publication = await session.publish(microphone);
+        await publication.mute();
+
+        let answer;
+        meeting.slow = new Promise((resolve) => {
+            answer = resolve;
+        });
+        const unmuting = publication.unmute();
+        await settle();
+        const muting = publication.mute();
+        assert.equal(liveClones(microphone).length, 0, 'silent before the SDK answered');
+        answer();
+        await Promise.all([unmuting, muting]);
+        assert.equal(publication.isMuted, true);
+        assert.equal(meeting.self.audioEnabled, false);
+        assert.equal(liveClones(microphone).length, 0);
+    },
+
+    async 'another lens on a phone that holds one camera: the clone lets go before the new one is opened'() {
+        const { meeting, session } = await joined();
+        const opened = [];
+        const holds = (track) => track.readyState === 'live' || liveClones(track).length > 0;
+        const camera = new Camera({
+            mediaDevices: {
+                getUserMedia: async () => {
+                    if (opened.some(holds)) {
+                        throw Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' });
+                    }
+
+                    const track = new FakeMediaStreamTrack('video');
+                    opened.push(track);
+
+                    return { getTracks: () => [track], getVideoTracks: () => [track] };
+                },
+            },
+        });
+
+        assert.equal(await camera.open(), 'live');
+        const first = camera.track;
+        await session.publish(first);
+        assert.equal(await camera.switchFacing(), 'live', 'not "busy"');
+        assert.equal(meeting.self.videoEnabled, false, 'the SDK was told');
+
+        await session.replaceTrack(first, camera.track);
+        assert.equal(meeting.self.given.at(-1), liveClones(camera.track)[0]);
+
+        // Turned off: the light goes out with the clone
+        const second = camera.track;
+        camera.stop();
+        assert.equal(holds(second), false);
+        await settle();
+        await session.unpublish(second);
+
+        // The SDK not answering never keeps the camera waiting
+        let timer;
+        const stuck = new FakeMediaStreamTrack('video');
+        onTrackRelease(stuck, () => new Promise(() => {}));
+        const waiting = releaseTrackCopies(stuck, { setTimer: (task) => (timer = task), clearTimer: () => {} });
+        timer();
+        await waiting;
+        assert.equal(releaseTrackCopies(stuck), null, 'once');
+        onTrackRelease(stuck, () => {
+            throw new Error('broken');
+        });
+        await releaseTrackCopies(stuck);
+        onTrackRelease(stuck, () => {})();
+        assert.equal(releaseTrackCopies(stuck), null, 'taken back');
+        assert.equal(releaseTrackCopies(null), null);
     },
 
     async 'another camera: off and on with a clone of the new track'() {
@@ -564,6 +789,83 @@ const scenarios = {
         await settle();
         assert.equal(list.find((entry) => entry.identity === OTHER).microphone, null);
         assert.deepEqual(meeting.unsubscribed().at(-1), ['peer-1', 'audio,screenshareAudio']);
+    },
+
+    async 'voices play in the page\'s AudioContext: lowered, silenced and moved to a new peer there'() {
+        const audioContext = new FakeAudioContext();
+        const { meeting, session } = await joined({ voices: ['h:*', OTHER], roomOptions: { webAudioMix: { audioContext } } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const host = meeting.add(new FakePeer('host-1', HOST, 'Host').produce('audio'));
+        const other = meeting.add(new FakePeer('peer-1', OTHER).produce('audio'));
+        await settle();
+
+        const voiceOf = (identity) => list.find((entry) => entry.identity === identity).microphone;
+        const element = new FakeElement('audio');
+        const detach = session.attach(voiceOf(HOST), element);
+        session.attach(voiceOf(OTHER), new FakeElement('audio'));
+        assert.deepEqual(audioContext.heard(), [[host.audioTrack, 1], [other.audioTrack, 1]]);
+        assert.equal(element.muted, true, 'not heard twice');
+        assert.equal(element.srcObject.getTracks()[0], host.audioTrack, 'still attached');
+
+        voiceOf(HOST).track.setVolume(0.2);
+        assert.deepEqual(audioContext.heard()[0], [host.audioTrack, 0.2], 'lowered where iOS obeys');
+
+        session.setVoices(['h:*']);
+        assert.deepEqual(audioContext.heard(), [[host.audioTrack, 0.2]], 'a voice taken away is silent at once');
+
+        // The host reloads: the new peer's track, at the volume asked for
+        const again = meeting.add(new FakePeer('host-2', HOST, 'Host').produce('audio'));
+        meeting.remove(host);
+        await settle();
+        assert.deepEqual(audioContext.heard(), [[again.audioTrack, 0.2]]);
+
+        detach();
+        assert.deepEqual(audioContext.heard(), []);
+        session.attach(voiceOf(HOST), element);
+        assert.equal(audioContext.heard().length, 1);
+        await session.leave();
+        assert.deepEqual(audioContext.heard(), []);
+    },
+
+    async 'without a context a voice turned to 0 is muted in its element (iOS ignores the volume)'() {
+        const { meeting, session } = await joined({ voices: ['*'] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('host-1', HOST).produce('audio'));
+        await settle();
+        const element = new FakeElement('audio');
+        session.attach(list[0].microphone, element);
+        list[0].microphone.track.setVolume(0);
+        assert.equal(element.muted, true);
+        await settle();
+        assert.equal(element.muted, true, 'and stays so');
+        list[0].microphone.track.setVolume(1);
+        assert.equal(element.muted, false);
+    },
+
+    async 'people the viewer blocked are not listed, asked for or heard; a host keeps the voice only'() {
+        const { meeting, session } = await joined({ voices: ['*'], hidden: [OTHER, HOST] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('peer-1', OTHER, 'Ann').produce('video').produce('audio'));
+        meeting.add(new FakePeer('host-1', HOST, 'Paul').produce('video').produce('audio'));
+        await settle();
+
+        assert.deepEqual(list.map((entry) => [entry.identity, entry.name, entry.camera, entry.microphone !== null]), [[HOST, '', null, true]]);
+        assert.deepEqual(meeting.subscribed(), [['host-1', 'audio']]);
+        assert.equal(session.room.numParticipants, 2, 'not even counted');
+
+        // LiveKit: the same people, filtered off its list (a second screen too)
+        const entry = (identity, kind) => ({ identity, kind, name: 'Name', camera: {}, microphone: {} });
+        const left = withoutHidden([entry(OTHER, 'participant'), entry(`${OTHER}:screen`, 'participant'), entry(ME, 'participant')], [OTHER, HOST]);
+        assert.deepEqual(left.map((one) => one.identity), [ME]);
     },
 
     async 'another device of the page\'s own person: its camera listed, its voice never'() {
@@ -687,6 +989,7 @@ const scenarios = {
         assert.deepEqual(keyOptions({ provider: 'livekit', url: 'wss://lk', token: 'x', identity: ME }), { provider: 'livekit', token: 'x', url: 'wss://lk', identity: ME, voices: undefined });
         assert.deepEqual(keyOptions({ token: 'x', url: 'wss://lk' }).provider, 'livekit', 'no provider = LiveKit');
         assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', identity: ME, voices: ['h:*', 3] }), { provider: 'realtimekit', token: 'x', url: '', identity: ME, voices: ['h:*'] });
+        assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', hidden: [OTHER, 3] }).hidden, [OTHER]);
 
         const asked = [];
         const session = await joinAnyRoom({

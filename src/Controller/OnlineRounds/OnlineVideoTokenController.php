@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -88,7 +89,7 @@ final class OnlineVideoTokenController extends AbstractController
                 $profile?->isPrivateProfile === true,
             );
         } catch (RealtimeKitRequestFailed $e) {
-            $this->logger->warning('A moderator\'s video key could not be made', [
+            $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s video key could not be made', [
                 'round_id' => $access['round']->id->toString(),
                 'exception' => $e,
             ]);

@@ -129,10 +129,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Services\LiveKit\LiveKitApi::class)
         ->arg('$httpClient', service('livekit.test_http_client'));
-    $services->set('realtimekit.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+    $services->set('realtimekit.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::class, 'client']);
-    $services->set(\SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi::class)
-        ->arg('$httpClient', service('realtimekit.test_http_client'));
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
     $services->alias(\SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
 

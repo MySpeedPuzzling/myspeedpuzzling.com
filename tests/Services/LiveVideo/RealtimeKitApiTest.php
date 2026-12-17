@@ -77,6 +77,38 @@ final class RealtimeKitApiTest extends TestCase
         self::assertSame(0, $api->liveParticipantCount('meeting-1'), 'no active session = nobody');
     }
 
+    /**
+     * Our account and app are in every URL, and an HTTP client quotes the URL when it fails: none of it may reach a log
+     * or Sentry - not in the message, not in a chained exception, not in an argument of the trace
+     */
+    public function testAFailureNeverTellsOurAccountAndApp(): void
+    {
+        $settings = new RealtimeKitSettings('account-4711', 'app-0815', 'secret-token');
+        $timeout = new RealtimeKitApi(new MockHttpClient(static function (string $method, string $url): MockResponse {
+            return new MockResponse('', ['error' => 'Idle timeout reached for "' . $url . '"']);
+        }), $settings);
+        $refusal = new RealtimeKitApi(new MockHttpClient(static fn (string $method, string $url): MockResponse => new MockResponse(
+            (string) json_encode(['success' => false, 'error' => ['code' => 404, 'message' => 'No app app-0815 in account-4711']]),
+            ['http_code' => 404],
+        )), $settings);
+
+        foreach ([$timeout, $refusal] as $api) {
+            try {
+                $api->addParticipant('meeting-1', 'puzzler', 'p:x', 'Olivia', new DateTimeImmutable('2026-12-17 15:00:00 UTC'));
+                self::fail('A failure throws');
+            } catch (RealtimeKitRequestFailed $e) {
+                self::assertNull($e->getPrevious());
+                self::assertNotSame('', $e->getMessage());
+
+                foreach (['account-4711', 'app-0815', 'secret-token'] as $secret) {
+                    self::assertStringNotContainsString($secret, (string) $e);
+                }
+            }
+        }
+
+        self::assertFalse($refusal->meetingExists('meeting-1'));
+    }
+
     public function testWithoutSettingsNothingIsAsked(): void
     {
         $api = new RealtimeKitApi(new MockHttpClient(function (): MockResponse {

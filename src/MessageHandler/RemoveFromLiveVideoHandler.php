@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\ForgetLiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -17,8 +18,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Deletes the people's participants in every room of the event at RealtimeKit, then forgets them here. A deletion that
  * fails is a warning (a banned person may still be connected) and that participant stays stored, so asking again tries
  * it again; the ban itself keeps every new key away.
- *
- * @return int how many participants were deleted
  */
 #[AsMessageHandler]
 readonly final class RemoveFromLiveVideoHandler
@@ -31,9 +30,10 @@ readonly final class RemoveFromLiveVideoHandler
     ) {
     }
 
-    public function __invoke(RemoveFromLiveVideo $message): int
+    public function __invoke(RemoveFromLiveVideo $message): LiveVideoRemoval
     {
         $removed = 0;
+        $failed = 0;
 
         foreach ($this->liveVideoMemberRepository->ofCompetition($message->competitionId, $message->customParticipantIds) as $member) {
             if ($message->scope !== null && $member->room->scope !== $message->scope) {
@@ -48,6 +48,7 @@ readonly final class RemoveFromLiveVideoHandler
                     'room_id' => $member->room->id->toString(),
                     'exception' => $e,
                 ]);
+                $failed++;
 
                 continue;
             }
@@ -56,6 +57,6 @@ readonly final class RemoveFromLiveVideoHandler
             $removed++;
         }
 
-        return $removed;
+        return new LiveVideoRemoval($removed, $failed);
     }
 }

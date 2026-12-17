@@ -47,6 +47,24 @@ final readonly class RealtimeKitSettings
         return self::API_BASE . '/accounts/' . rawurlencode($this->accountId) . '/realtime/kit/' . rawurlencode($this->appId);
     }
 
+    /**
+     * The app the meetings are made in - stored with every room (LiveVideoRoom), so a room of another app is made anew
+     */
+    public function appId(): string
+    {
+        return $this->appId;
+    }
+
+    /**
+     * The text without our account and app - they are in every URL, and an HTTP client's message quotes the URL
+     */
+    public function withoutIds(string $text): string
+    {
+        $ids = array_filter([$this->accountId, rawurlencode($this->accountId), $this->appId, rawurlencode($this->appId), $this->apiToken], static fn (string $id): bool => $id !== '');
+
+        return str_replace(array_values($ids), '…', $text);
+    }
+
     public function apiToken(): string
     {
         return $this->apiToken;

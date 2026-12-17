@@ -19,7 +19,16 @@
  * - **Nobody can be kept from watching** (setSubscribers() does nothing): the server never gives a key to somebody
  *   who may not be in the room, and our pages show only what they should.
  * - **The page's tracks stay the page's**: RealtimeKit stops what it is given, so it gets a clone - stopped here when
- *   unpublished, and when the page's own track ends. The puzzle camera goes out in two layers (CAMERA_LAYERS).
+ *   unpublished, when the page's own track ends, and before camera.js opens a camera again (track_copies.js: a clone
+ *   keeps the lens busy). The puzzle camera goes out in two layers (CAMERA_LAYERS).
+ * - **Turning a track on can fail silently**: the SDK ignores enableVideo() / enableAudio() while the source is still on
+ *   and swallows what goes wrong inside, so what a failure left on is turned off first, the result is read back, and a
+ *   failed track leaves nothing behind - the page's next try starts from nothing. One change per source at a time.
+ * - **Muting never waits for the SDK**: the clone is silenced and stopped first - whatever the SDK answers.
+ * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`, as with LiveKit): iOS
+ *   ignores `element.volume`, and the host's voice is lowered under the beeps.
+ * - **`hidden`** (the key's, our server's): people the viewer blocked - not listed, never asked for, never heard; a host
+ *   among them keeps the voice (instructions of the round), without a name or a camera.
  * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
  *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
@@ -32,6 +41,8 @@
  * Plain module, no DOM at import: the SDK, the window and the document are injected - pinned by
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
+
+import { onTrackRelease } from './track_copies.js';
 
 export const SOURCE_CAMERA = 'camera';
 export const SOURCE_MICROPHONE = 'microphone';
@@ -186,6 +197,8 @@ function sdkTrackOf(peer, kind) {
  * @param {string} options.token                    the key's `token`
  * @param {string} [options.identity]               the key's `identity` (this device's person)
  * @param {string[]} [options.voices]               the key's `voices`
+ * @param {string[]} [options.hidden]               the key's `hidden`: identities the viewer must not see
+ * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
  * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
  * @param {function(): Promise<object>} [options.loadClient]   @cloudflare/realtimekit - its own chunk
@@ -197,6 +210,8 @@ export async function joinRoom({
     token,
     identity: ownIdentity = null,
     voices: initialVoices = [EVERY_HOST],
+    hidden: hiddenIdentities = [],
+    roomOptions = {},
     publishTrack = null,
     connectOptions = {},
     loadClient = () => import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit'),
@@ -231,6 +246,10 @@ export async function joinRoom({
     // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
     const attached = new Map();
     const volumes = new Map();
+    const hidden = new Set(Array.isArray(hiddenIdentities) ? hiddenIdentities : []);
+    const voiceContext = roomOptions?.webAudioMix?.audioContext ?? null;
+    // Voices playing in the page's AudioContext: `${identity}|audio` → {sdkTrack, source, gain}
+    const voiceNodes = new Map();
     const facades = new Map();
     // The hint elements of the layer a page asked for: identity → {element, peer}
     const hints = new Map();
@@ -241,9 +260,11 @@ export async function joinRoom({
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
     const keyOf = (identity, kind) => `${identity}|${kind}`;
     // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
-    const mayHear = (identity) => identity !== ownIdentity && voiceAllowed(identity, voices);
+    const isHidden = (identity) => hidden.has(identity) && parseIdentity(identity).kind !== 'moderator';
+    const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
+    const maySee = (identity, kind) => !hidden.has(identity) || (kind === 'screen' && !isHidden(identity));
     const isWanted = (identity, kind) => {
-        if (kind === 'audio' && !mayHear(identity)) {
+        if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
             return false;
         }
 
@@ -277,12 +298,69 @@ export async function joinRoom({
             detachElement(identity, kind, element);
         },
         setVolume(volume) {
-            volumes.set(keyOf(identity, kind), volume);
-            (attached.get(keyOf(identity, kind)) ?? new Set()).forEach((element) => {
-                element.volume = Math.max(0, Math.min(1, volume));
+            const key = keyOf(identity, kind);
+            volumes.set(key, Math.max(0, Math.min(1, volume)));
+
+            if (voiceNodes.has(key)) {
+                voiceNodes.get(key).gain.gain.value = volumes.get(key);
+
+                return;
+            }
+
+            (attached.get(key) ?? new Set()).forEach((element) => {
+                element.volume = volumes.get(key);
+
+                // iOS ignores `volume` - off is off there too
+                if (kind === 'audio' && currentTrack(identity, kind) !== null) {
+                    element.muted = volumes.get(key) === 0;
+                }
             });
         },
     });
+
+    const dropVoice = (key) => {
+        const voice = voiceNodes.get(key);
+
+        if (voice === undefined) {
+            return;
+        }
+
+        voiceNodes.delete(key);
+        voice.gain.gain.value = 0;
+
+        try {
+            voice.source.disconnect();
+            voice.gain.disconnect();
+        } catch (e) {
+            // The context is closed
+        }
+    };
+
+    // The voice through the page's context, at the volume the page asked for - false: it plays in its element instead
+    const playVoice = (key, sdkTrack) => {
+        if (voiceContext === null || voiceContext.state === 'closed') {
+            return false;
+        }
+
+        if (voiceNodes.get(key)?.sdkTrack === sdkTrack) {
+            return true;
+        }
+
+        dropVoice(key);
+
+        try {
+            const source = voiceContext.createMediaStreamSource(new MediaStream([sdkTrack]));
+            const gain = voiceContext.createGain();
+            gain.gain.value = volumes.get(key) ?? 1;
+            source.connect(gain);
+            gain.connect(voiceContext.destination);
+            voiceNodes.set(key, { sdkTrack, source, gain });
+
+            return true;
+        } catch (e) {
+            return false;
+        }
+    };
 
     const publicationOf = (identity, kind) => {
         const key = keyOf(identity, kind);
@@ -348,6 +426,7 @@ export async function joinRoom({
             return;
         }
 
+        dropVoice(keyOf(identity, kind));
         (attached.get(keyOf(identity, kind)) ?? new Set()).forEach((element) => {
             element.muted = true;
         });
@@ -369,26 +448,32 @@ export async function joinRoom({
     const fillElement = (identity, kind, element) => {
         const sdkTrack = currentTrack(identity, kind);
         const playing = element.srcObject?.getTracks?.()?.[0] ?? null;
+        const key = keyOf(identity, kind);
 
         if (sdkTrack === null) {
             if (kind === 'audio') {
+                dropVoice(key);
                 element.muted = true;
             }
 
             return;
         }
 
+        // In the page's context the element stays silent - still attached: a browser may hand a remote track's sound to
+        // the context only while an element plays it
+        const inContext = kind === 'audio' && playVoice(key, sdkTrack);
+
+        if (kind === 'audio') {
+            element.muted = inContext || volumes.get(key) === 0;
+
+            if (volumes.has(key)) {
+                element.volume = volumes.get(key);
+            }
+        }
+
         if (playing !== sdkTrack) {
             element.srcObject = new MediaStream([sdkTrack]);
             play(element);
-        }
-
-        if (kind === 'audio') {
-            element.muted = false;
-
-            if (volumes.has(keyOf(identity, kind))) {
-                element.volume = Math.max(0, Math.min(1, volumes.get(keyOf(identity, kind))));
-            }
         }
     };
 
@@ -409,6 +494,10 @@ export async function joinRoom({
 
         if (kind === 'audio') {
             element.muted = true;
+
+            if ((attached.get(key)?.size ?? 0) === 0) {
+                dropVoice(key);
+            }
         }
 
         element.srcObject = null;
@@ -477,12 +566,16 @@ export async function joinRoom({
         const list = [];
 
         for (const [identity, peers] of peersByIdentity(peersNow())) {
+            if (isHidden(identity)) {
+                continue;
+            }
+
             const published = { video: null, audio: null, screen: null };
 
             for (const kind of KINDS) {
                 const peer = pickPeer(peers, kind);
 
-                if (peer !== null && (kind !== 'audio' || mayHear(identity))) {
+                if (peer !== null && (kind === 'audio' ? mayHear(identity) : maySee(identity, kind))) {
                     published[kind] = publicationOf(identity, kind);
                 }
             }
@@ -491,7 +584,7 @@ export async function joinRoom({
 
             list.push({
                 identity,
-                name: named?.name ?? '',
+                name: hidden.has(identity) ? '' : (named?.name ?? ''),
                 ...parseIdentity(identity),
                 camera: published.video,
                 microphone: published.audio,
@@ -673,8 +766,6 @@ export async function joinRoom({
 
     // ---- the page's own tracks
 
-    const published = new Map();
-
     const sdkEnable = async (source, clone) => {
         if (source === SOURCE_MICROPHONE) {
             await meeting.self.enableAudio(clone);
@@ -721,8 +812,127 @@ export async function joinRoom({
         }
     };
 
+    const isOn = (source) => {
+        if (source === SOURCE_MICROPHONE) {
+            return meeting.self.audioEnabled === true;
+        }
+
+        return source === SOURCE_SCREEN_SHARE ? meeting.self.screenShareEnabled === true : meeting.self.videoEnabled === true;
+    };
+
+    // One change per source at a time: the SDK drops an enable that comes while another one runs
+    const changes = new Map();
+    const inOrder = (source, change) => {
+        const run = (changes.get(source) ?? Promise.resolve()).then(change);
+        changes.set(source, run.catch(() => {}));
+
+        return run;
+    };
+    // Whose clone the SDK has, per source
+    const owners = new Map();
+
+    // Silent and dark at once, whatever the SDK does afterwards - the device is free for another lens
+    const dropClone = (entry) => {
+        const clone = entry.clone;
+        entry.clone = null;
+
+        if (clone !== null) {
+            clone.enabled = false;
+            clone.stop();
+        }
+    };
+
+    const refused = () => Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
+
+    const turnOn = (entry) => inOrder(entry.source, async () => {
+        const { source } = entry;
+
+        // Muted or let go before its turn came
+        if (entry.off) {
+            return;
+        }
+
+        if (left || entry.track.readyState === 'ended') {
+            throw refused();
+        }
+
+        // Another track's, or left on by a failure: the SDK would ignore the new one and say it is on
+        if (isOn(source)) {
+            await sdkDisable(source);
+
+            if (isOn(source)) {
+                throw refused();
+            }
+        }
+
+        owners.set(source, entry);
+        const clone = entry.track.clone();
+        entry.clone = clone;
+
+        try {
+            if (!(await sdkEnable(source, clone))) {
+                throw refused();
+            }
+        } catch (e) {
+            clone.enabled = false;
+            clone.stop();
+
+            if (entry.clone === clone) {
+                entry.clone = null;
+            }
+
+            if (isOn(source)) {
+                await sdkDisable(source).catch(() => {});
+            }
+
+            if (!isOn(source)) {
+                owners.delete(source);
+            }
+
+            throw e;
+        }
+    });
+
+    const turnOff = (entry) => inOrder(entry.source, async () => {
+        if (owners.get(entry.source) !== entry) {
+            return;
+        }
+
+        // Asked for even when the SDK says it is off already (a clone stopped while it was being turned on)
+        await sdkDisable(entry.source);
+        owners.delete(entry.source);
+    });
+
+    const published = new Map();
+
+    const watchTrack = (entry) => {
+        const { track } = entry;
+        published.set(track, entry);
+        // The page stopped its own track (unplugged, the browser took it): the clone goes too
+        entry.onEnded = () => dropClone(entry);
+        track.addEventListener?.('ended', entry.onEnded);
+        // camera.js is about to open a camera: the clone lets the lens go first
+        entry.offRelease = onTrackRelease(track, () => {
+            dropClone(entry);
+
+            return turnOff(entry);
+        });
+    };
+
+    // Nothing of the track stays: published again, it starts from nothing
+    const forget = (entry) => {
+        if (published.get(entry.track) === entry) {
+            published.delete(entry.track);
+        }
+
+        entry.track.removeEventListener?.('ended', entry.onEnded);
+        entry.offRelease?.();
+        dropClone(entry);
+    };
+
     const localPublication = (track, source) => {
-        const entry = { track, source, clone: null, muted: false, onEnded: null };
+        // `off`: the page wants it silent (mute) or gone - `muted` is what the page is told
+        const entry = { track, source, clone: null, muted: false, off: false, onEnded: null, offRelease: null, ready: null };
 
         entry.publication = {
             kind: track.kind,
@@ -733,61 +943,44 @@ export async function joinRoom({
                 return entry.muted;
             },
             async mute() {
-                if (entry.muted) {
-                    return;
-                }
-
+                entry.off = true;
                 entry.muted = true;
-                await sdkDisable(source);
-                entry.clone?.stop();
-                entry.clone = null;
+                dropClone(entry);
+                await turnOff(entry);
             },
             async unmute() {
                 if (!entry.muted) {
                     return;
                 }
 
+                entry.off = false;
                 entry.track.enabled = true;
-                entry.clone = entry.track.clone();
-                entry.clone.enabled = true;
+                await turnOn(entry);
 
-                if (!(await sdkEnable(source, entry.clone))) {
-                    entry.clone.stop();
-                    entry.clone = null;
-
-                    throw Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
+                // Muted again meanwhile: it stays muted
+                if (!entry.off) {
+                    entry.muted = false;
                 }
-
-                entry.muted = false;
             },
         };
 
         return entry;
     };
 
-    const publish = async (track, { source = track.kind === 'audio' ? SOURCE_MICROPHONE : SOURCE_CAMERA } = {}) => {
+    const publish = (track, { source = track.kind === 'audio' ? SOURCE_MICROPHONE : SOURCE_CAMERA } = {}) => {
         if (published.has(track)) {
-            return published.get(track).publication;
+            return published.get(track).ready;
         }
 
         const entry = localPublication(track, source);
-        entry.clone = track.clone();
-        published.set(track, entry);
+        watchTrack(entry);
+        entry.ready = turnOn(entry).then(() => entry.publication, (e) => {
+            forget(entry);
 
-        if (!(await sdkEnable(source, entry.clone))) {
-            published.delete(track);
-            entry.clone.stop();
+            throw e;
+        });
 
-            throw Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
-        }
-
-        // The page stopped its own track (unplugged, the browser took it): the clone goes too
-        entry.onEnded = () => {
-            entry.clone?.stop();
-        };
-        track.addEventListener?.('ended', entry.onEnded);
-
-        return entry.publication;
+        return entry.ready;
     };
 
     const unpublish = async (track) => {
@@ -797,17 +990,9 @@ export async function joinRoom({
             return;
         }
 
-        published.delete(track);
-        track.removeEventListener?.('ended', entry.onEnded);
-
-        try {
-            if (!entry.muted) {
-                await sdkDisable(entry.source);
-            }
-        } finally {
-            entry.clone?.stop();
-            entry.clone = null;
-        }
+        entry.off = true;
+        forget(entry);
+        await turnOff(entry);
     };
 
     const onPageHide = () => {
@@ -849,7 +1034,7 @@ export async function joinRoom({
         },
         // Everybody the page can see, itself included - hidden viewers are not counted (RealtimeKit hides them)
         get numParticipants() {
-            return peersByIdentity(peersNow()).size + 1;
+            return [...peersByIdentity(peersNow()).keys()].filter((identity) => !isHidden(identity)).length + 1;
         },
         get remoteParticipants() {
             return new Map(peersNow().map((peer) => [peer.id, peer]));
@@ -945,29 +1130,20 @@ export async function joinRoom({
                 return publish(newTrack);
             }
 
-            oldTrack.removeEventListener?.('ended', entry.onEnded);
-            published.delete(oldTrack);
-            const before = entry.clone;
+            forget(entry);
             entry.track = newTrack;
             entry.publication.track = { mediaStreamTrack: newTrack, kind: newTrack.kind };
-            published.set(newTrack, entry);
-            newTrack.addEventListener?.('ended', entry.onEnded);
+            watchTrack(entry);
 
-            if (entry.muted) {
-                before?.stop();
+            if (!entry.off) {
+                try {
+                    await turnOn(entry);
+                } catch (e) {
+                    // The page's next try publishes the new track from nothing
+                    forget(entry);
 
-                return entry.publication;
-            }
-
-            await sdkDisable(entry.source);
-            before?.stop();
-            entry.clone = newTrack.clone();
-
-            if (!(await sdkEnable(entry.source, entry.clone))) {
-                entry.clone.stop();
-                entry.clone = null;
-
-                throw Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
+                    throw e;
+                }
             }
 
             return entry.publication;
@@ -987,12 +1163,11 @@ export async function joinRoom({
 
             win?.removeEventListener?.('pagehide', onPageHide);
 
-            for (const entry of published.values()) {
-                entry.track.removeEventListener?.('ended', entry.onEnded);
-                entry.clone?.stop();
-            }
-
-            published.clear();
+            [...published.values()].forEach((entry) => {
+                entry.off = true;
+                forget(entry);
+            });
+            [...voiceNodes.keys()].forEach((key) => dropVoice(key));
 
             for (const entry of hints.values()) {
                 try {

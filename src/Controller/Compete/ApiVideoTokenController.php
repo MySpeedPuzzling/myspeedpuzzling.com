@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RecordStudioGuestPresence;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -16,12 +18,15 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -37,11 +42,14 @@ use Symfony\Component\Routing\Attribute\Route;
  * - the studio only with a joined invitation (`studio_not_joined` 409);
  * - `invalid_fields` 422 for a body that names no device, room or role;
  * - `video_banned` 403 for a participant a host kept out of the event's video (LiveVideoBan);
- * - `video_unreachable` 503 when RealtimeKit did not answer (logged as a warning).
+ * - `video_unreachable` 503 when RealtimeKit did not answer (logged as a warning), or another request makes the same
+ *   room right now, or a call failed a moment ago (info) - the page asks again by itself.
  *
  * RealtimeKit sends no webhooks: the studio key of a guest with a joined invitation records them on air
  * (RecordStudioGuestPresence) - they ask for it right before joining; the host's "Thank you" deletes their participant
- * in the studio (StudioLiveUpdates::ended()), which ends their connection and every key of theirs there.
+ * in the studio (StudioLiveUpdates::ended()), which ends their connection and every key of theirs there. Thanked while the
+ * key was being made: the invitation is looked at once more, the participant deleted and the key never handed out
+ * (`studio_not_joined`).
  */
 final class ApiVideoTokenController extends AbstractController
 {
@@ -123,7 +131,7 @@ final class ApiVideoTokenController extends AbstractController
         } catch (LiveVideoBanned) {
             return $this->api->error('video_banned', JsonResponse::HTTP_FORBIDDEN);
         } catch (RealtimeKitRequestFailed $e) {
-            $this->logger->warning('A participant\'s video key could not be made', [
+            $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A participant\'s video key could not be made', [
                 'round_id' => $round->id->toString(),
                 'exception' => $e,
             ]);
@@ -131,15 +139,37 @@ final class ApiVideoTokenController extends AbstractController
             return $this->api->error('video_unreachable', JsonResponse::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        if ($room === LiveKitRoomKind::Studio && $role === LiveKitParticipantRole::Camera && $this->liveVideoSettings->isRealtimeKit()) {
-            $this->messageBus->dispatch(new RecordStudioGuestPresence(
-                roundId: $round->id->toString(),
-                participantId: $access->participant->id->toString(),
-                present: true,
-                at: $this->clock->now(),
+        if (
+            $room === LiveKitRoomKind::Studio
+            && $this->liveVideoSettings->isRealtimeKit()
+            && $this->isStillGuest($round->id->toString(), $access->participant->id->toString(), $role) === false
+        ) {
+            $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $access->competition->id->toString(),
+                customParticipantIds: [LiveVideoIdentity::participant($access->participant->id->toString())],
+                scope: LiveVideoScope::studio($round->id->toString())->value,
             ));
+
+            return $this->api->error('studio_not_joined', JsonResponse::HTTP_CONFLICT);
         }
 
         return $this->api->json($key->toArray());
+    }
+
+    /**
+     * The invitation still stands now that the key is made - the camera's key also puts the guest on air
+     */
+    private function isStillGuest(string $roundId, string $participantId, LiveKitParticipantRole $role): bool
+    {
+        if ($role !== LiveKitParticipantRole::Camera) {
+            return $this->studioInviteRepository->isJoinedNow($roundId, $participantId);
+        }
+
+        return $this->messageBus->dispatch(new RecordStudioGuestPresence(
+            roundId: $roundId,
+            participantId: $participantId,
+            present: true,
+            at: $this->clock->now(),
+        ))->last(HandledStamp::class)?->getResult() === true;
     }
 }

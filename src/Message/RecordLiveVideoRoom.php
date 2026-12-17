@@ -15,6 +15,7 @@ readonly final class RecordLiveVideoRoom
         public string $competitionId,
         public string $scope,
         public string $kind,
+        public string $providerAppId,
         public string $providerMeetingId,
     ) {
     }

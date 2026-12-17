@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\LiveVideo;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Value\RealtimeKitParticipant;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -19,6 +20,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * - Every key has an expiry (`expires_on`): the API's own default is 100 days (measured 2026-12-17, venue.md §2.1), so
  *   addParticipant() and refreshKey() take it as a required argument.
  * - Nothing here logs: the caller decides what a failure means. The API token goes in the header only.
+ * - Our account and app ids are in every URL and stay here: a client of its own without Sentry's HTTP spans and the
+ *   framework's request log (`realtimekit.http_client`, config/services.php), and what a failure says is cleaned of them.
  */
 final readonly class RealtimeKitApi
 {
@@ -27,6 +30,7 @@ final readonly class RealtimeKitApi
     public const int PRESETS_PER_PAGE = 100;
 
     public function __construct(
+        #[Autowire(service: 'realtimekit.http_client')]
         private HttpClientInterface $httpClient,
         private RealtimeKitSettings $settings,
     ) {
@@ -50,6 +54,23 @@ final readonly class RealtimeKitApi
         ]);
 
         return self::id('createMeeting', $meeting);
+    }
+
+    /**
+     * Whether the app still has this meeting. A 404 of another call does not say so: a role that was never created
+     * (`myspeedpuzzling:live-video:roles`) is a 404 too (measured 2026-12-17).
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function meetingExists(string $meetingId): bool
+    {
+        try {
+            $this->call('meetingExists', 'GET', '/meetings/' . rawurlencode($meetingId));
+        } catch (RealtimeKitRequestFailed $e) {
+            return $e->isNotFound() ? false : throw $e;
+        }
+
+        return true;
     }
 
     /**
@@ -92,6 +113,23 @@ final readonly class RealtimeKitApi
         );
 
         return self::key('refreshKey', $answer);
+    }
+
+    /**
+     * Another name of the participant - shown by every connection made from now on (an open one keeps the old name until
+     * it joins again)
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function renameParticipant(string $meetingId, string $participantId, string $name): void
+    {
+        // The answer carries a key with the API's own long expiry: never used, never handed on
+        $this->call(
+            'renameParticipant',
+            'PATCH',
+            '/meetings/' . rawurlencode($meetingId) . '/participants/' . rawurlencode($participantId),
+            ['name' => $name],
+        );
     }
 
     /**
@@ -180,7 +218,7 @@ final readonly class RealtimeKitApi
      *
      * @throws RealtimeKitRequestFailed
      */
-    private function call(string $operation, string $method, string $path, null|array $body = null): array
+    private function call(string $operation, string $method, string $path, #[\SensitiveParameter] null|array $body = null): array
     {
         if ($this->settings->isAvailable() === false) {
             throw RealtimeKitRequestFailed::notConfigured($operation);
@@ -204,14 +242,15 @@ final readonly class RealtimeKitApi
             $status = $response->getStatusCode();
             $content = $response->getContent(false);
         } catch (ExceptionInterface $e) {
-            throw RealtimeKitRequestFailed::unreachable($operation, $e);
+            // Never the exception itself: its message and the arguments in its trace hold the URL
+            throw RealtimeKitRequestFailed::unreachable($operation, mb_substr($this->settings->withoutIds($e->getMessage()), 0, 200));
         }
 
         $decoded = json_decode($content, true);
         $decoded = is_array($decoded) ? $decoded : [];
 
         if ($status < 200 || $status >= 300 || ($decoded['success'] ?? true) === false) {
-            throw RealtimeKitRequestFailed::refused($operation, $status, self::reason($decoded));
+            throw RealtimeKitRequestFailed::refused($operation, $status, $this->settings->withoutIds(self::reason($decoded)));
         }
 
         $data = $decoded['data'] ?? $decoded['result'] ?? [];

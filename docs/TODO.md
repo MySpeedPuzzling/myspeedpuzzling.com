@@ -132,7 +132,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] `compete_controller.js` (after venue-devices): on the stopwatch topic's `{type: "online.studio"}` ask the heartbeat at
   once, so a studio invitation arrives without waiting for the next beat.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
-- [ ] A ban button in the control room (`online_live_video_ban` exists) and a text for a banned participant's page.
+- [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
+  room and offer it again) and a text for a banned participant's page.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the

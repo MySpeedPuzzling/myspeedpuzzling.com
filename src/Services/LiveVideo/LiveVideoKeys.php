@@ -9,6 +9,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Query\GetLiveVideoHiddenIdentities;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
@@ -18,6 +20,7 @@ use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoRole;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The keys of the live video rooms, whoever carries the video (LiveVideoSettings, docs/features/online-competitions/
@@ -25,7 +28,9 @@ use SpeedPuzzling\Web\Value\OnlineAccessContext;
  * - LiveKit: LiveKitTokens' JWTs, as before (rooms per round, identities `p:` / `p:…:screen` / `m:` / `s:`);
  * - RealtimeKit: RealtimeKitKeys - the hall of the event day, the round's studio, `p:` for every device of a
  *   participant (the page tells the camera device by what it publishes), `h:{random}` for hosts, `s:` for viewers.
- * A participant a host kept out (LiveVideoBan) gets no key from either.
+ * A participant a host kept out (LiveVideoBan) gets no key from either. With RealtimeKit the ban is looked at once more
+ * when the key is made: a ban of the same moment deleted the participants it knew, not the one this request was making.
+ * A participant's key names the people they blocked (`hidden`) - the hosts see everybody, they run the event.
  */
 final readonly class LiveVideoKeys
 {
@@ -35,6 +40,8 @@ final readonly class LiveVideoKeys
         private RealtimeKitKeys $realtimeKitKeys,
         private LiveVideoVoices $liveVideoVoices,
         private LiveVideoBanRepository $liveVideoBanRepository,
+        private GetLiveVideoHiddenIdentities $getLiveVideoHiddenIdentities,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -52,30 +59,56 @@ final readonly class LiveVideoKeys
         $round = $context->round ?? throw new LogicException('A video key needs the round the personal link is about');
         $participant = $context->participant;
 
-        if (
-            $this->liveVideoBanRepository->isBanned(
-                $context->competition->id->toString(),
-                $participant->id->toString(),
-                $participant->player?->id->toString(),
-                $this->clock->now(),
-            )
-        ) {
+        if ($this->isBanned($context)) {
             throw new LiveVideoBanned();
         }
 
+        $hidden = $participant->player === null ? [] : $this->getLiveVideoHiddenIdentities->forPlayer(
+            $context->competition->id->toString(),
+            $round->id->toString(),
+            $participant->player->id->toString(),
+        );
+
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role))->hiding($hidden);
         }
 
         $scope = LiveVideoScope::of($room, $round);
+        $identity = LiveVideoIdentity::participant($participant->id->toString());
 
-        return $this->realtimeKitKeys->key(
+        $key = $this->realtimeKitKeys->key(
             $round,
             $scope,
-            LiveVideoIdentity::participant($participant->id->toString()),
+            $identity,
             LiveVideoRole::Puzzler,
             LiveVideoNames::participant($participant),
             $this->liveVideoVoices->of($scope),
+        );
+
+        if ($this->isBanned($context)) {
+            $this->messageBus->dispatch(new RemoveFromLiveVideo(
+                competitionId: $context->competition->id->toString(),
+                customParticipantIds: [$identity],
+            ));
+
+            throw new LiveVideoBanned();
+        }
+
+        return $key->hiding($hidden);
+    }
+
+    /**
+     * Asked twice on purpose: a host may ban them while the key is being made
+     *
+     * @phpstan-impure
+     */
+    private function isBanned(OnlineAccessContext $context): bool
+    {
+        return $this->liveVideoBanRepository->isBanned(
+            $context->competition->id->toString(),
+            $context->participant->id->toString(),
+            $context->participant->player?->id->toString(),
+            $this->clock->now(),
         );
     }
 

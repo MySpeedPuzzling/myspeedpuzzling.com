@@ -914,7 +914,7 @@ export class ParticipantVideo {
                     studio.micPublished = publication;
 
                     if (studio.micMuted) {
-                        publication?.mute?.();
+                        publication?.mute?.()?.catch?.(() => {});
                     }
                 }
             }).catch(() => {

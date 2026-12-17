@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Services\LiveKit\StudioSpectators;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineWatchGate;
@@ -99,7 +100,7 @@ final class OnlineWatchTokenController extends AbstractController
         try {
             $key = $this->liveVideoKeys->spectator($watch->round);
         } catch (RealtimeKitRequestFailed $e) {
-            $this->logger->warning('A spectator\'s video key could not be made', ['round_id' => $roundId, 'exception' => $e]);
+            $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A spectator\'s video key could not be made', ['round_id' => $roundId, 'exception' => $e]);
 
             return OfficialResultsApi::error('video_unreachable', JsonResponse::HTTP_SERVICE_UNAVAILABLE);
         }

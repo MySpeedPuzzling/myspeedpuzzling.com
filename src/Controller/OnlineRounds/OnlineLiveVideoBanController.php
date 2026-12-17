@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
@@ -24,10 +25,11 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * A host keeps a participant out of the event's live video (docs/features/online-competitions/venue.md §2.3):
- * `{participantId, minutes?}` (no minutes = for the whole event) → `{banned: true, removed: N}`. JSON on the rules of the
+ * `{participantId, minutes?}` (no minutes = for the whole event) → `{banned: true, removed: N, failed: N}`. JSON on the rules of the
  * round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE, the stateless CSRF header). The ban is stored first
  * (BanFromLiveVideo, every new key refused from then on - LiveVideoKeys), then the participant is taken out of every
- * room of the event at RealtimeKit (RemoveFromLiveVideo: `removed` participants deleted). With LiveKit the ban only
+ * room of the event at RealtimeKit (RemoveFromLiveVideo: `removed` participants deleted, `failed` = RealtimeKit did not
+ * delete that many - they may still be in a room: the host is told, asking again tries them again). With LiveKit the ban only
  * refuses new keys. `participant_not_found` 404 for somebody of another event, `invalid_fields` 422.
  */
 final class OnlineLiveVideoBanController extends AbstractController
@@ -91,16 +93,16 @@ final class OnlineLiveVideoBanController extends AbstractController
             return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
         }
 
-        $removed = 0;
+        $removal = new LiveVideoRemoval();
 
         if ($this->liveVideoSettings->isRealtimeKit()) {
-            /** @var int $removed */
-            $removed = $this->messageBus->dispatch(new RemoveFromLiveVideo(
+            /** @var LiveVideoRemoval $removal */
+            $removal = $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $competitionId,
                 customParticipantIds: [LiveVideoIdentity::participant($participantId)],
-            ))->last(HandledStamp::class)?->getResult() ?? 0;
+            ))->last(HandledStamp::class)?->getResult() ?? $removal;
         }
 
-        return OfficialResultsApi::json(['banned' => true, 'removed' => $removed]);
+        return OfficialResultsApi::json(['banned' => true, 'removed' => $removal->removed, 'failed' => $removal->failed]);
     }
 }

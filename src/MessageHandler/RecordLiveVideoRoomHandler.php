@@ -37,6 +37,7 @@ readonly final class RecordLiveVideoRoomHandler
             competition: $this->competitionRepository->get($message->competitionId),
             scope: $message->scope,
             kind: $message->kind,
+            providerAppId: $message->providerAppId,
             providerMeetingId: $message->providerMeetingId,
             createdAt: $this->clock->now(),
         ));

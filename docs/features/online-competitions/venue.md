@@ -180,7 +180,8 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - `RealtimeKitApi` (3 s timeout; meetings, participants, keys with a required expiry, delete, live count, presets),
   `LiveVideoRooms` (meeting on first need under a lock, `live_video_room`), `RealtimeKitKeys` (one participant per
   person and room under a lock, `live_video_member`; a second participant made in a race is deleted at once; keys
-  expire at the round's end + 3 h, at least 30 min and at most 12 h from now), `LiveVideoKeys` (the provider-neutral
+  expire at the round's end + 3 h, at least 30 min and at most 12 h from now; a host's id under a lock too),
+  `LiveVideoKeys` (the provider-neutral
   entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`, `LiveVideoNames`.
 - Ids in a room: `p:{participantId}` for **every** device of a participant (the camera device and a second screen are
   one participant - the page tells the camera by what is published), `h:{random}` for hosts (`live_video_host`, one per
@@ -203,7 +204,28 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
   stopwatch topic (no ids) - the phone acting on it needs one line in `compete_controller.js` (after venue-devices).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
-- RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection.
+- RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
+  behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making
+  and at most about 1 s for a participant or a host's id, then 503 "busy" (info); `RealtimeKitPause` refuses for 5 s
+  without a call after a room could not be made, or - for every key - after the API did not answer at all (info).
+- **What RealtimeKit no longer knows is made again, once per request:** a room keeps its `provider_app_id`, so with
+  another `REALTIMEKIT_APP_ID` (or a meeting deleted there) the room and its participants are forgotten
+  (`ForgetLiveVideoRoom`) and made anew; a deleted participant likewise. A missing role is a 404 too (measured), so a
+  room is replaced only after `GET /meetings/{id}` says it is gone.
+- **Decided again when the key is made:** a ban or a "Thank you" of the same moment could not delete a participant that
+  was still being made - the ban and the invitation are looked at once more, the participant deleted, the key never
+  handed out (`video_banned`, `studio_not_joined`). The ban answers `{banned, removed, failed}`: `failed` > 0 = that many
+  participants may still be in a room, the same request tries again.
+- **Names:** `live_video_member.name_hash` remembers the name RealtimeKit has; another one now (a profile turned
+  private) is sent (`PATCH` participant) before the next key - no rename, no key. Measured: an open connection shows the
+  old name until that person joins again, then everybody sees the new one.
+- **Blocked people:** a participant's key lists `hidden` (only when there is somebody, both providers;
+  `GetLiveVideoHiddenIdentities`): the people their player blocked, with the rest of their pair or team (one camera
+  shows both), never the viewer's own line-up. The page neither lists nor loads them; a blocked host keeps their voice
+  (the round's instructions) without a name or a camera. One direction, hosts see everybody, the blocked one is told
+  nothing. Like the camera switch it is a matter of our page: the provider would hand out any camera.
+- Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
+  failure's message is cleaned of them and never chains the HTTP client's exception.
 
 **Browser** (`realtimekit_session.js`, harness `tests/online-realtimekit-harness.mjs`; checked once against the real
 service in two headless browsers: join, camera published as a clone, a host subscribing in MANUAL mode and getting
@@ -212,8 +234,15 @@ frames, a voice allowed then muted at once, the camera following a reload to the
   with `attach` / `detach` / `setVolume`); subscriptions follow the person, re-made on every peer change and every 2 s;
 - auto-subscribe for the studio and the watch page, MANUAL for the console and the participant page;
 - a microphone not on `voices` is not shown; `setVoices()` mutes a voice taken away at once;
-- own tracks always as clones; mute = disable + a fresh clone on unmute; another camera = off and on with a clone;
-  a screen share hands `getDisplayMedia` our own track for that one call;
+- own tracks always as clones; mute = the clone is cut first (whatever the SDK answers), a fresh clone on unmute;
+  another camera = off and on with a clone; whatever the SDK throws at or refuses leaves no clone and no entry behind,
+  so the page's next try is a real one; a screen share hands `getDisplayMedia` our own track for that one call;
+- a phone opens one camera at a time: `camera.js` lets the copies of its track go before it stops the track and opens
+  the other lens (`track_copies.js`: whoever copies a track registers a release, at most 1 s is waited; nobody
+  registered = nothing changes);
+- voices play through the page's `AudioContext` with a gain each when the page hands one over
+  (`roomOptions.webAudioMix`, as LiveKit's adapter takes it): iOS ignores an element's volume. The element stays
+  attached and muted. Measured: 0.71 at full, 0.14 at volume 0.2, 0 when muted or taken off the list;
 - the puzzle camera goes out in two layers (320 × 180 and full); the layer hint is a hidden element of the asked size;
 - `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
   `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
@@ -227,8 +256,9 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 - the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is
-  refused new keys (the ban names the player) but not taken out of a room it is in, and a key asked in the same moment
-  as the ban can still be made;
+  refused new keys (the ban names the player) but not taken out of a room it is in;
+- a name changed or a person blocked while connected counts from the next key (a reload, a rejoin); the public watch page
+  has no viewer, so nobody is hidden there - like the round's public results;
 - `@cloudflare/realtimekit` bundles `@cloudflare/realtimekit-callstats` (licence field `null`) - the SDK sends call
   statistics to Cloudflare: the privacy texts (§7) must say so.
 

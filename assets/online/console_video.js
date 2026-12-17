@@ -851,7 +851,16 @@ export class ConsoleVideo {
             }
 
             const publication = await this.session.publish(track, { source: SOURCE_MICROPHONE });
-            await publication.mute();
+
+            try {
+                await publication.mute();
+            } catch (e) {
+                // Not left behind half on: the next try starts from nothing
+                this.session?.unpublish(track).catch(() => {});
+
+                throw e;
+            }
+
             this.mic = { track, publication };
             track.addEventListener('ended', () => {
                 // Unplugged, or taken away by the browser
@@ -924,6 +933,7 @@ export class ConsoleVideo {
         }
 
         this.micApplying = true;
+        let failed = false;
 
         try {
             for (let guard = 0; guard < 10; guard++) {
@@ -942,9 +952,18 @@ export class ConsoleVideo {
                 await (wanted ? publication.unmute() : publication.mute());
             }
         } catch (e) {
-            // The connection went - connectionChanged() drops the microphone
+            // The connection went - connectionChanged() drops the microphone. Still connected: nobody hears the host, so
+            // the panel must not say "on air"
+            failed = this.mic !== null && isOnAir(this.talk) && this.mic.publication.isMuted === true && this.connection === 'connected';
         } finally {
             this.micApplying = false;
+        }
+
+        if (failed) {
+            this.dropMicrophone();
+            this.dispatchTalk({ type: 'failed', reason: 'mic_failed' });
+
+            return;
         }
 
         // Never live by mistake: a track not on air is silent

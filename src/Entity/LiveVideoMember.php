@@ -46,9 +46,30 @@ class LiveVideoMember
         #[Immutable]
         #[Column(length: 16)]
         public string $role,
+        // Which name RealtimeKit has (nameHash(), not the name itself): another one now is sent before the next key
+        #[Column(length: 32)]
+        public string $nameHash,
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
     ) {
+    }
+
+    public static function nameHash(string $name): string
+    {
+        return hash('xxh128', $name);
+    }
+
+    public function isNamed(string $name): bool
+    {
+        return $this->nameHash === self::nameHash($name);
+    }
+
+    /**
+     * RealtimeKit has the new name
+     */
+    public function renamed(string $name): void
+    {
+        $this->nameHash = self::nameHash($name);
     }
 }

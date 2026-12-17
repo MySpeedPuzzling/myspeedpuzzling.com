@@ -6,7 +6,8 @@
  * setSubscribers, onData); RealtimeKit's also has setVoices(). Each SDK stays a chunk of its own, loaded on join.
  *
  * The pages import from here, never from an adapter. keyOptions() reads a key answer: what joinRoom() needs, or null for
- * an answer a page cannot join with.
+ * an answer a page cannot join with. A participant's answer may carry `hidden`: people they blocked (the site's blocklist) -
+ * the pages never get to see them, whoever carries the video (RealtimeKit's adapter does not even ask for them).
  */
 
 import { joinRoom as joinLiveKit } from './livekit_session.js';
@@ -45,7 +46,15 @@ export function keyOptions(data) {
         url: typeof data.url === 'string' ? data.url : '',
         identity: typeof data.identity === 'string' ? data.identity : null,
         voices: Array.isArray(data.voices) ? data.voices.filter((voice) => typeof voice === 'string') : undefined,
+        ...(Array.isArray(data.hidden) ? { hidden: data.hidden.filter((identity) => typeof identity === 'string') } : {}),
     };
+}
+
+/**
+ * The people of a LiveKit room without those the viewer blocked - a second screen of theirs (`p:…:screen`) neither.
+ */
+export function withoutHidden(list, hidden) {
+    return list.filter(({ identity }) => !hidden.some((one) => identity === one || String(identity).startsWith(`${one}:`)));
 }
 
 /**
@@ -63,7 +72,14 @@ export async function joinRoom({
         return adapter.joinRoom(options);
     }
 
-    const { identity, voices, ...liveKitOptions } = options;
+    const { identity, voices, hidden = [], ...liveKitOptions } = options;
+    const session = await joinLiveKit(liveKitOptions);
 
-    return joinLiveKit(liveKitOptions);
+    if (hidden.length === 0) {
+        return session;
+    }
+
+    return Object.assign(Object.create(session), {
+        onParticipants: (fn) => session.onParticipants((list) => fn(withoutHidden(list, hidden))),
+    });
 }

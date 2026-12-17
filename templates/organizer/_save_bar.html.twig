@@ -1,13 +1,13 @@
 {#
     The save bar of a long form (inside the form, with data-controller="organizer-edit-form"): `label` (the button, "Save"), `attr`
     (the button's), `on_change` (true = a page read first: the bar comes when a panel's own Save is not enough, and says
-    what is not saved), `cancel` (the address of Cancel, for a form that adds something: the button on the left with Cancel as
+    what is not saved - on a phone only that something is not), `cancel` (the address of Cancel, for a form that adds something: the button on the left with Cancel as
     in every such form - the bar only on a phone).
 #}
 {% if on_change|default(false) %}<noscript><style>.mng-savebar--on-change { display: flex !important; }</style></noscript>{% endif %}
 {% set cancel = cancel|default(null) %}
 <div class="mng-savebar{{ cancel ? ' mng-savebar--adds' }}{{ on_change|default(false) ? ' mng-savebar--on-change' }}">
-    <span class="mng-savebar-state" role="status"><span>{{ 'organizer.unsaved'|trans }}<span data-organizer-edit-form-target="names"></span></span></span>
+    <span class="mng-savebar-state" role="status"><span class="mng-from-md">{{ 'organizer.unsaved'|trans }}<span data-organizer-edit-form-target="names"></span></span><span class="mng-below-md">{{ 'organizer.not_saved_pill'|trans }}</span></span>
     {% if not cancel %}<button type="button" class="mng-quiet mng-savebar-undo" data-action="organizer-edit-form#undo">{{ 'organizer.undo'|trans }}</button>{% endif %}
     <button type="submit" class="btn btn-primary"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ label|default('organizer.save'|trans) }}</button>
     {% if cancel %}<a href="{{ cancel }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>{% endif %}

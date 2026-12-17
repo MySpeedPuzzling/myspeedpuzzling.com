@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\EventWizard\GetReady;
 
 use SpeedPuzzling\Web\Results\GetReadyFacts;
 use SpeedPuzzling\Web\Results\GetReadyRow;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundStartPage;
 
 /**
  * "On the day: start the round with Start timer" - an online event whose first round using online timing has a
@@ -36,7 +37,7 @@ readonly final class StartTimerTip implements GetReadyItem
             key: 'start_timer',
             labelKey: 'event_wizard.get_ready.start_timer',
             done: null,
-            route: 'manage_round_stopwatch',
+            route: OnlineRoundStartPage::ROUTE,
             routeParameters: ['roundId' => $onlineRound->roundId],
             linkKey: 'event_wizard.get_ready.link.stopwatch',
         );

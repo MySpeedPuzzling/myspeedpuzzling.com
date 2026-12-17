@@ -1,0 +1,60 @@
+{#
+    One round on the event's "Online timing" page: where it stands, the one thing to do there now, and everything else in
+    its ⋯ menu. Variables: item (OnlineTimingRound), competition ({id, isOnline}), back ({return, return_title}), missing
+    (people going without a personal link), show_zone (the rounds are in different time zones - else the page says it
+    once), named (several rows hold a solid button: each says its round).
+#}
+{% set event_round = item.round %}
+{% set round = event_round.round %}
+{% set phase = item.phase.value %}
+{% set own = {roundId: round.id}|merge(back) %}
+{% set weight = item.isMain ? 'btn btn-primary' : 'btn btn-outline-primary' %}
+{% set about %}{% if named %}<span class="online-button-round">: {{ round.name }}</span>{% endif %}{% endset %}
+{% set can_set_up = phase == 'not_used' and (item.availability.isAvailable or item.availability.value == 'no_time_limit') %}
+{% set work = can_set_up or phase not in ['not_used', 'finished'] %}
+{% set state %}
+    {%- if phase == 'not_used' -%}
+        <span class="mng-pill">{{ ('online_rounds.links.rounds.' ~ (item.availability.isAvailable ? 'without' : item.availability.value))|trans }}</span>
+    {%- elseif phase == 'to_review' -%}
+        <span class="mng-pill mng-pill--warn">{{ 'online_rounds.links.rounds.to_confirm'|trans({'%count%': item.toConfirm}) }}</span>
+    {%- elseif phase == 'due' and event_round.today -%}
+        <span class="mng-pill mng-pill--today">{{ 'organizer.today'|trans }}</span>
+    {%- else -%}
+        <span class="mng-pill{{ {due: ' mng-pill--warn', counting_down: ' mng-pill--live', running: ' mng-pill--live'}[phase] ?? '' }}">{{ (phase == 'to_come' ? 'event_manage.round.state.upcoming' : (phase == 'finished' and event_round.results.resultsPublishedAt ? 'event_manage.round.state.published' : 'online_rounds.links.rounds.phase.' ~ phase))|trans }}</span>
+    {%- endif -%}
+{% endset %}
+<li class="mng-row mng-row--menu" id="round-{{ round.id }}" data-online-round="{{ round.id }}" data-online="{{ item.isOnline ? 'on' : 'off' }}" data-online-phase="{{ phase }}">
+    {{ include('organizer/_day.html.twig', {day: event_round.day, today: event_round.today, year: event_round.otherYear}, with_context: false) }}
+    <div class="mng-row-main">
+        <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></div>
+        <ul class="mng-facts mng-facts--small">
+            {% if event_round.time %}<li>{{ event_time_parts(event_round.time).time }}{% if show_zone %} ({{ timezone_name(round.timezone, round.timezoneAssumed) }}){% endif %}</li>{% endif %}
+            <li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
+            {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
+            {% if event_round.entries > 0 %}<li>{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': event_round.entries}) }}</li>{% endif %}
+            {% if not work %}<li class="mng-below-lg">{{ state|striptags }}</li>{% endif %}
+            {#- What stands in the way of the next start, where it is mended: the sheet's people who are not in this round, the links below -#}
+            {% if item.notEntered > 0 %}<li class="mng-fact-warn mng-fact-line" data-online-round-not-entered="{{ item.notEntered }}"><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: 'people', filter: 'out:' ~ round.id}|merge(back)) }}">{{ 'online_rounds.links.rounds.not_entered'|trans({'%count%': item.notEntered}) }}</a></li>{% endif %}
+            {% if missing > 0 and event_round.today and phase in ['due', 'counting_down', 'running'] %}<li class="mng-fact-warn mng-fact-line" data-online-round-missing-links><a href="#online-links-missing" data-action="organizer-landing#show">{{ 'online_rounds.links.rounds.no_link'|trans({'%count%': missing}) }}</a></li>{% endif %}
+        </ul>
+    </div>
+    <div class="mng-row-work{{ work ? '' : ' mng-row-work--quiet' }}">
+        <div>{{ state }}</div>
+        <div class="mng-row-actions">
+            {% if can_set_up %}
+                <a href="{{ path('online_round_settings', own) }}" class="{{ item.isMain ? 'btn btn-primary' : 'btn btn-outline-secondary' }}" data-online-round-settings-link aria-label="{{ 'online_rounds.links.rounds.set_up'|trans }}: {{ round.name }}">{{ 'online_rounds.links.rounds.set_up'|trans }}</a>
+            {% elseif phase in ['to_come', 'due'] %}
+                <a href="{{ path('online_round_settings', own) }}" class="mng-quiet" data-online-round-settings-link>{{ 'online_rounds.links.rounds.settings'|trans }}<span class="visually-hidden">: {{ round.name }}</span></a>
+                <a href="{{ online_start_url(round.id, back) }}" class="{{ phase == 'due' ? weight : 'btn btn-outline-secondary' }}" data-online-round-start-timer aria-label="{{ 'online_rounds.start_timer'|trans }}: {{ round.name }}">{{ 'online_rounds.start_timer'|trans }}{{ about }}</a>
+            {% elseif phase in ['counting_down', 'running'] %}
+                {% if item.toConfirm > 0 %}<a href="{{ path('online_review', own) }}" class="mng-quiet" data-online-round-review>{{ 'online_rounds.review.title'|trans }} · {{ item.toConfirm }}<span class="visually-hidden">: {{ round.name }}</span></a>{% endif %}
+                <a href="{{ path('online_control_room', own) }}" class="{{ weight }}" data-online-round-control aria-label="{{ 'online_rounds.control.title'|trans }}: {{ round.name }}">{{ 'online_rounds.control.title'|trans }}{{ about }}</a>
+            {% elseif phase == 'to_review' %}
+                <a href="{{ path('online_review', own) }}" class="{{ weight }}" data-online-round-review aria-label="{{ 'online_rounds.review.title'|trans }}: {{ round.name }}">{{ 'online_rounds.review.title'|trans }}{{ about }}</a>
+            {% elseif phase == 'finished' %}
+                <a href="{{ path('results_desk', own) }}" class="mng-quiet" data-online-round-results>{{ 'results_desk.tools.results'|trans }}<span class="visually-hidden">: {{ round.name }}</span></a>
+            {% endif %}
+        </div>
+    </div>
+    {{ include('event_manage/_round_menu.html.twig', {item: event_round, competition: competition, back: back, current: 'online-links'}, with_context: false) }}
+</li>

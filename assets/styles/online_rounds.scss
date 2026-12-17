@@ -103,44 +103,41 @@
     object-fit: contain;
 }
 
-// The event's rounds on the links page: name and start, state, the round's own page
-.online-rounds-list-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding: 0.625rem 0;
-    border-bottom: 1px solid var(--#{$prefix}border-color, #dee2e6);
-
-    &:last-child {
-        border-bottom: 0;
-    }
+// Two rounds start at the same moment: each of the two solid buttons says its round
+.online-button-round {
+    font-weight: 400;
 }
 
-.online-rounds-list-name {
-    flex: 1 1 14rem;
+// A personal link's own text is for a wide screen; elsewhere Copy is enough, and the field shows once copying is refused
+// (copy_link_controller.js gives it the focus)
+.online-link-field.form-control {
+    flex: 0 1 19rem;
     min-width: 0;
+    color: $text-muted;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+
+    @media (max-width: 991.98px) {
+        flex: 1 0 100%;
+        order: 1;
+
+        &:not(:focus) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
 }
 
-// The personal links table: the link field wide enough to read the token, the QR small
-.online-links-table {
-    .online-links-link {
-        min-width: 18rem;
-    }
-
-    .online-links-link .form-control {
-        font-size: 0.8125rem;
-    }
-}
-
-.online-links-qr {
-    width: 4rem;
-    height: 4rem;
-
-    svg {
-        display: block;
-        width: 100%;
-        height: 100%;
+// A name and its Copy stay on one line on the narrowest phone
+.online-link > .mng-row-main {
+    @media (max-width: 575.98px) {
+        flex-basis: 5rem;
     }
 }
 

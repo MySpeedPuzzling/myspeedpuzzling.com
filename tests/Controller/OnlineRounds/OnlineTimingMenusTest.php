@@ -115,7 +115,9 @@ final class OnlineTimingMenusTest extends WebTestCase
 
         $crawler = $browser->request('GET', $links);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Online timing');
+        // The event is the headline, the page's own name stands below it
+        self::assertSelectorTextContains('h1', 'Online Test Cup');
+        self::assertSelectorTextSame('#online-rounds-title', 'Online timing');
         self::assertSelectorTextSame('#online-links-title', 'Personal links');
         // The start button stays the action
         self::assertSame('Start timer', $this->labelOf($crawler, $stopwatch, 'a[data-online-round-start-timer]'));
@@ -154,7 +156,6 @@ final class OnlineTimingMenusTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $pages = [
-            '/en/online-competitions/' . self::COMPETITION . '/links' => '/en/manage-event/' . self::COMPETITION,
             '/en/online-rounds/' . self::ROUND . '/settings' => '/en/online-competitions/' . self::COMPETITION . '/links',
             '/en/online-rounds/' . self::ROUND . '/control' => null,
             '/en/online-rounds/' . self::ROUND . '/review' => null,

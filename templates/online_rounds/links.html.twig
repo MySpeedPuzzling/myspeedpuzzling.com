@@ -1,203 +1,107 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    The personal links of an online event (docs/features/online-competitions/README.md §5.4, stream C1, route
-    online_links): the event's rounds with their online timing, then one row per participant who is going - name, linked
-    profile (withheld like on the participants sheet), the link to copy, its QR code (the QR sheet of just that card -
-    none drawn here, the page stays light for hundreds of rows), "New link" - with the CSV and the printable QR sheet. The
-    links are secrets (the page is never cached).
-    Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the camera only then), rounds (list of {round, online, availability}),
-    uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, missing_count, csrf_token_id
+    An online event's "Online timing" (docs/features/online-competitions/README.md §5.4, docs/features/organizer-pages.md
+    "The online pages", route online_links): its rounds with the one thing to do in each (_timing_round.html.twig), then
+    everybody's personal link (_personal_link.html.twig), the CSV and the printable QR sheet. No QR is drawn here, the page
+    stays light for hundreds of people. The links are secrets (the page is never cached).
+    Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the
+    camera only then), rounds (list<OnlineTimingRound>), uses_online_timing, links (list of {row: OnlineLinkRow, url}),
+    waitlisted_count, missing_count, csrf_token_id
 #}
 
-{% set hide_comparison_launcher = true %}
-
-{% block title %}{{ 'online_rounds.links.title'|trans }} - {{ competition.name }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% set competition_id = competition.id.toString %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})}] %}
+{% set page_title = 'online_rounds.links.title'|trans %}
 
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'online_rounds.links.title'|trans},
-    ]}) }}
-    {# Back = the breadcrumb's parent: the same page, the same name #}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
+{% block event_content %}
+<div data-online-links-page>
+    {% set back = {return: path('online_links', {competitionId: competition_id}), return_title: page_title} %}
+    {% set event = {id: competition_id, isOnline: event_is_online} %}
+    {% set mains = rounds|filter(item => item.isMain) %}
 
-    <div class="online-rounds-page pb-4" data-online-links-page>
-        <h1 class="h2">{{ 'online_rounds.links.title'|trans }}</h1>
-        <p class="h5 text-muted">{{ competition.name }}</p>
+    <section class="mng-section" data-online-rounds aria-labelledby="online-rounds-title">
+        {% set zones = rounds|filter(item => item.round.time)|map(item => timezone_name(item.round.round.timezone, item.round.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
+        {% set zone %}{% if zones|length == 1 %}{{ 'event_manage.rounds.zone'|trans }} {{ zones|first }}.{% endif %}{% endset %}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: zone, id: 'online-rounds-title'}, with_context: false) }}
 
-        <section class="card shadow-sm my-4" data-online-rounds aria-labelledby="online-rounds-title">
-            <div class="card-body">
-                <h2 class="h5" id="online-rounds-title">{{ 'online_rounds.links.rounds.title'|trans }}</h2>
-
-                {% if not event_is_online %}
-                    <p class="mb-0" data-online-rounds-in-person>{{ 'online_rounds.links.rounds.in_person'|trans }}</p>
-                {% elseif rounds is empty %}
-                    <p class="mb-2">{{ 'online_rounds.links.rounds.none'|trans }}</p>
-                    <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary">{{ 'competition.manage_rounds'|trans }}</a>
-                {% else %}
-                    {% if not uses_online_timing %}
-                        <p class="online-rounds-prose">{{ 'online_rounds.links.rounds.none_online'|trans }}</p>
-                    {% endif %}
-                    <ul class="list-unstyled mb-0 online-rounds-list">
-                        {% for item in rounds %}
-                            <li class="online-rounds-list-item" data-online-round="{{ item.round.id }}" data-online="{{ item.online ? 'on' : 'off' }}">
-                                <span class="online-rounds-list-name">
-                                    <strong>{{ item.round.name }}</strong>
-                                    <span class="small text-muted d-block">{{ zoned_datetime(item.round.startsAt, item.round.displayTimezone, item.round.timezoneAssumed) }}</span>
-                                </span>
-                                {% if item.online %}
-                                    <span class="badge text-bg-success">{{ 'online_rounds.links.rounds.on'|trans }}</span>
-                                {% elseif item.availability.isAvailable %}
-                                    <span class="badge text-bg-light border">{{ 'online_rounds.links.rounds.off'|trans }}</span>
-                                {% else %}
-                                    <span class="badge text-bg-light border">{{ ('online_rounds.links.rounds.' ~ item.availability.value)|trans }}</span>
-                                {% endif %}
-                                {#- Starting the round is what an organiser comes here for on the day: the round's stopwatch page -#}
-                                {% if item.online %}
-                                    <a href="{{ path('manage_round_stopwatch', {roundId: item.round.id}) }}" class="btn btn-sm btn-primary ms-sm-auto" data-online-round-start-timer>
-                                        <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}
-                                    </a>
-                                {% endif %}
-                                {#- A round without a time limit: its settings page says what to add first -#}
-                                {% if item.availability.isAvailable or item.online or item.availability.value == 'no_time_limit' %}
-                                    <a href="{{ path('online_round_settings', {roundId: item.round.id, return: app.request.requestUri, return_title: 'online_rounds.links.title'|trans}) }}" class="btn btn-sm btn-outline-primary{{ item.online ? '' : ' ms-sm-auto' }}" data-online-round-settings-link>
-                                        {{ (item.online ? 'online_rounds.links.rounds.settings' : 'online_rounds.links.rounds.set_up')|trans }}
-                                    </a>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
+        {% if not event_is_online %}
+            {{ include('organizer/_notice.html.twig', {title: 'online_rounds.links.rounds.in_person'|trans, attr: 'data-online-rounds-in-person'}, with_context: false) }}
+        {% elseif rounds is empty %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-stopwatch', title: 'event_manage.rounds.empty_title'|trans, text: 'event_manage.rounds.empty'|trans} %}
+                {% block actions %}<a href="{{ path('manage_competition_rounds', {competitionId: event.id}) }}" class="btn btn-primary">{{ 'competition.manage_rounds'|trans }}</a>{% endblock %}
+            {% endembed %}
+        {% else %}
+            {% if not uses_online_timing %}
+                {{ include('organizer/_notice.html.twig', {title: 'online_rounds.links.rounds.none_online'|trans}, with_context: false) }}
+            {% endif %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for item in rounds %}
+                        {{ include('online_rounds/_timing_round.html.twig', {item: item, competition: event, back: back, missing: missing_count, show_zone: zones|length > 1, named: item.isMain and mains|length > 1}, with_context: false) }}
+                    {% endfor %}
+                </ul>
             </div>
-        </section>
+        {% endif %}
+    </section>
 
-        {% if uses_online_timing %}
-            <section data-online-links aria-labelledby="online-links-title">
-                <h2 class="h4" id="online-links-title">{{ 'online_rounds.links.list_title'|trans }}</h2>
-                <p class="online-rounds-prose text-muted" data-online-links-intro>{{ (uses_camera ? 'online_rounds.links.intro' : 'online_rounds.links.intro_simple')|trans }}</p>
+    {% if uses_online_timing %}
+        <section class="mng-section" data-online-links aria-labelledby="online-links-title"{% if links|length > 8 %} data-controller="organizer-filter"{% endif %}>
+            {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.links.list_title'|trans, id: 'online-links-title'} %}
+                {% block actions %}
+                    {% if links is not empty %}
+                        <a href="{{ path('online_links_csv', {competitionId: event.id}) }}" class="btn btn-outline-secondary" data-turbo="false" data-online-links-csv><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'online_rounds.links.download_csv'|trans }}</a>
+                        <a href="{{ path('online_links_qr_sheet', {competitionId: event.id}) }}" class="btn btn-outline-secondary" data-turbo="false" data-online-links-qr-sheet><i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_rounds.links.print_qr'|trans }}</a>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
+            <p class="mng-section-help mb-3" data-online-links-intro>{{ (uses_camera ? 'online_rounds.links.intro' : 'online_rounds.links.intro_simple')|trans }}</p>
 
-                {% if links is empty %}
-                    <p class="mb-2" data-online-links-empty>{{ 'online_rounds.links.empty'|trans }}</p>
-                    <a href="{{ path('participants_sheet', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'online_rounds.links.open_sheet'|trans }}
-                    </a>
-                {% else %}
-                    <div class="d-flex flex-wrap gap-2 mb-3" data-online-links-tools>
-                        <a href="{{ path('online_links_csv', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-turbo="false" data-online-links-csv>
-                            <i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>{{ 'online_rounds.links.download_csv'|trans }}
-                        </a>
-                        <a href="{{ path('online_links_qr_sheet', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-turbo="false" data-online-links-qr-sheet>
-                            <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_rounds.links.print_qr'|trans }}
-                        </a>
+            {% if links is empty %}
+                {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'online_rounds.links.empty_title'|trans, text: 'online_rounds.links.empty'|trans, attr: 'data-online-links-empty'} %}
+                    {% block actions %}<a href="{{ path('participants_sheet', {competitionId: event.id}|merge(back)) }}" class="btn {{ mains is empty ? 'btn-primary' : 'btn-outline-primary' }}">{{ 'online_rounds.links.open_sheet'|trans }}</a>{% endblock %}
+                {% endembed %}
+            {% else %}
+                {% if missing_count > 0 %}
+                    {# Opening this page never gives a link (a GET writes nothing) - the organiser does, here #}
+                    <div id="online-links-missing">
+                        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'online_rounds.links.missing'|trans({'%count%': missing_count}), attr: 'data-online-links-missing'} %}
+                            {% block actions %}
+                                <form method="post" action="{{ path('online_links_generate', {competitionId: event.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                    <button type="submit" class="btn {{ mains is empty ? 'btn-primary' : 'btn-outline-primary' }}" data-online-links-generate>{{ 'online_rounds.links.create_missing'|trans({'%count%': missing_count}) }}</button>
+                                </form>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
+                {% endif %}
 
-                    {% if missing_count > 0 %}
-                        {# Opening this page never gives a link (a GET writes nothing) - the organiser does, here #}
-                        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" data-online-links-missing>
-                            <span class="me-auto">{{ 'online_rounds.links.missing'|trans({'%count%': missing_count}) }}</span>
-                            <form method="post" action="{{ path('online_links_generate', {competitionId: competition.id}) }}" class="d-inline">
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                <button type="submit" class="btn btn-sm btn-primary" data-online-links-generate>
-                                    <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.create_missing'|trans }}
-                                </button>
-                            </form>
+                <div class="mng-card mng-card--list">
+                    {% if links|length > 8 %}
+                        <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
+                        <div class="mng-toolbar mng-toolbar--filter">
+                            <label class="mng-search"><i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="search" class="form-control" placeholder="{{ 'online_rounds.links.search'|trans }}" aria-label="{{ 'online_rounds.links.search'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
+                            </label>
                         </div>
                     {% endif %}
+                    <ul class="mng-list">
+                        {% for item in links %}
+                            {{ include('online_rounds/_personal_link.html.twig', {item: item, competition: event, csrf: csrf_token(csrf_token_id)}, with_context: false) }}
+                        {% endfor %}
+                    </ul>
+                    {% if links|length > 8 %}<p class="mng-list-empty" data-organizer-filter-target="none" hidden>{{ 'online_rounds.links.none_found'|trans }}</p>{% endif %}
+                </div>
+            {% endif %}
 
-                    {# position-relative: the visually hidden texts in the table stay inside the scroller at 375 px #}
-                    <div class="table-responsive position-relative">
-                        <table class="table align-middle online-links-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{ 'online_rounds.links.col.participant'|trans }}</th>
-                                    <th scope="col">{{ 'online_rounds.links.col.profile'|trans }}</th>
-                                    <th scope="col">{{ 'online_rounds.links.col.link'|trans }}</th>
-                                    <th scope="col"><span class="visually-hidden">{{ 'online_rounds.links.col.actions'|trans }}</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in links %}
-                                    {% set row = item.row %}
-                                    <tr id="participant-{{ row.participantId }}" data-online-link="{{ row.participantId }}">
-                                        <th scope="row" class="fw-normal">
-                                            {% if row.country is not null %}
-                                                <span class="shadow-custom fi fi-{{ row.country }} me-1" aria-hidden="true"></span>
-                                            {% endif %}
-                                            <span data-online-link-name>{{ row.name }}</span>
-                                            {% for team in row.teams %}
-                                                {# Pairs/teams (join-link.md §3.3): every member has a link, the team they share #}
-                                                <span class="d-block small text-muted" data-online-link-team><i class="bi bi-people-fill me-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.page.team_label'|trans }}: </span>{{ team }}</span>
-                                            {% endfor %}
-                                        </th>
-                                        <td class="small" data-online-link-profile>
-                                            {% if row.player is null %}
-                                                <span class="text-muted">—</span>
-                                            {% elseif not row.player.visible %}
-                                                <span class="text-muted">{{ 'participants_sheet_core.people.profile_hidden'|trans }}</span>
-                                            {% else %}
-                                                <a href="{{ row.player.profileUrl }}">{{ player_display_name(row.player.name, row.player.code) }}</a>
-                                                {% if row.player.code %}<span class="text-muted">#{{ row.player.code|upper }}</span>{% endif %}
-                                            {% endif %}
-                                        </td>
-                                        <td class="online-links-link">
-                                            {% if item.url is not null %}
-                                                <div data-controller="clipboard" class="input-group input-group-sm">
-                                                    <input {{ stimulus_target('clipboard', 'input') }}
-                                                           value="{{ item.url }}"
-                                                           class="form-control font-monospace"
-                                                           type="text"
-                                                           readonly
-                                                           aria-label="{{ 'online_rounds.links.link_label'|trans({'%name%': row.name}) }}"
-                                                           data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                                           data-online-link-url>
-                                                    <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-outline-primary" type="button"
-                                                            aria-label="{{ 'online_rounds.links.copy_label'|trans({'%name%': row.name}) }}" data-online-link-copy>
-                                                        <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share" aria-hidden="true"></i>
-                                                        {{ 'online_rounds.links.copy'|trans }}
-                                                    </button>
-                                                </div>
-                                            {% elseif row.joinLinkPartner %}
-                                                {# A join-link pair/team competes on its captain's phone, with the captain's link #}
-                                                <span class="text-muted small" data-online-link-captains>{{ 'online_rounds.links.captains_link'|trans }}</span>
-                                            {% else %}
-                                                <span class="text-muted" data-online-link-missing>{{ 'online_rounds.links.no_link'|trans }}</span>
-                                            {% endif %}
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                                {% if item.url is not null %}
-                                                    <a href="{{ path('online_links_qr_sheet', {competitionId: competition.id, participant: row.participantId}) }}" class="btn btn-sm btn-outline-secondary text-nowrap" data-turbo="false"
-                                                       aria-label="{{ 'online_rounds.links.qr_label'|trans({'%name%': row.name}) }}" data-online-link-qr>
-                                                        <i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_rounds.links.qr'|trans }}
-                                                    </a>
-                                                {% endif %}
-                                                <form method="post" action="{{ path('online_link_regenerate', {competitionId: competition.id, participantId: row.participantId}) }}" class="d-inline"
-                                                      {% if item.url is not null %}onsubmit="return confirm('{{ 'online_rounds.links.regenerate_confirm'|trans({'%name%': row.name})|e('js') }}')"{% endif %}>
-                                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap" data-online-link-regenerate
-                                                            aria-label="{{ (item.url is not null ? 'online_rounds.links.regenerate_label' : 'online_rounds.links.create_label')|trans({'%name%': row.name}) }}">
-                                                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ (item.url is not null ? 'online_rounds.links.regenerate' : 'online_rounds.links.create')|trans }}
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-
-                {% if waitlisted_count > 0 %}
-                    <p class="small text-muted" data-online-links-waitlisted>{{ 'online_rounds.links.waitlisted'|trans({'%count%': waitlisted_count}) }}</p>
-                {% endif %}
-            </section>
-        {% endif %}
-    </div>
+            {% if waitlisted_count > 0 %}
+                <p class="mng-section-help" data-online-links-waitlisted>{{ 'online_rounds.links.waitlisted'|trans({'%count%': waitlisted_count}) }}</p>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
 {% endblock %}

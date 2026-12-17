@@ -53,7 +53,7 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         $crawler->filter('[data-online-link]')->each(static function (Crawler $row): void {
             $id = (string) $row->attr('data-online-link');
-            $name = $row->filter('th[scope="row"] [data-online-link-name]')->text();
+            $name = $row->filter('[data-online-link-name]')->text();
 
             // Every button says whose link it is
             if ($row->filter('[data-online-link-url]')->count() === 0) {
@@ -78,7 +78,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         // ...and it is started from here: "Start timer" opens the round's stopwatch page
         $start = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"] [data-online-round-start-timer]');
         self::assertSame('Start timer', $start->text());
-        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, parse_url((string) $start->attr('href'), PHP_URL_PATH));
         self::assertSame(self::LINKS . '.csv', $crawler->filter('[data-online-links-csv]')->attr('href'));
         self::assertSame(self::LINKS . '/qr-sheet', $crawler->filter('[data-online-links-qr-sheet]')->attr('href'));
 
@@ -95,6 +95,26 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertStringNotContainsString('camera', $simple->filter('[data-online-links-intro]')->text());
     }
 
+    /**
+     * On the day the round's start is the page's one solid button; what is missing for it stands in its row
+     */
+    public function testOnTheDayTheStartIsTheSolidButtonAndTheRowSaysWhatIsMissing(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $this->connection($browser)->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '5 hours' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+
+        $crawler = $browser->request('GET', self::LINKS);
+        $row = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"]');
+
+        self::assertSame('due', $row->attr('data-online-phase'));
+        self::assertCount(1, $crawler->filter('[data-online-links-page] .btn-primary'));
+        self::assertCount(1, $row->filter('a.btn-primary[data-online-round-start-timer]'));
+        self::assertSame('1 person going is not entered in this round yet', $row->filter('[data-online-round-not-entered] a')->text());
+        self::assertStringContainsString('filter=out:' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, urldecode((string) $row->filter('[data-online-round-not-entered] a')->attr('href')));
+        self::assertSame('1 person has no link yet', $row->filter('[data-online-round-missing-links] a')->text());
+        self::assertCount(1, $crawler->filter((string) $row->filter('[data-online-round-missing-links] a')->attr('href') . ' [data-online-links-generate]'));
+    }
+
     public function testTheLinkedProfileIsShownTheWayTheParticipantsSheetShowsIt(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
@@ -103,7 +123,8 @@ final class OnlineLinksControllerTest extends WebTestCase
         $profile = $this->row($crawler, OnlineRoundsFixture::PARTICIPANT_CONNECTED)->filter('[data-online-link-profile]');
         self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME . ' #PLAYER1', $profile->text());
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $profile->filter('a')->attr('href'));
-        self::assertSame('—', $this->row($crawler, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS)->filter('[data-online-link-profile]')->text());
+        // Nobody linked: nothing to say
+        self::assertCount(0, $this->row($crawler, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS)->filter('[data-online-link-profile]'));
 
         // The viewer blocks Olivia's player: the row stays, the profile's identity does not
         $this->connection($browser)->executeStatement(

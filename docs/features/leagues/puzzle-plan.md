@@ -119,7 +119,7 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
 - **Not who only picked their name from the event's list** (`connected_via` = `claim`, or NULL = from before it was recorded;
   `ParticipantLinkMethod::isConfirmed()`): by default an event links such a pick at once, so anybody could pick a rival's
   unlinked name and read that team's puzzle. Counted are the organiser's link, an import, an approved claim, a personal
-  link and the player's own row.
+  link and the player's own row. The organiser confirms such a player in one tap (below).
 - **When a night starts**: its start; or the moment its stopwatch was first started, when that was earlier (a start set for
   later or a reset one is none). A round with a day only never starts at its stored noon: at the stopwatch, else when the
   day is over at the venue - anywhere on Earth when nobody said where it is.
@@ -130,14 +130,35 @@ the round state and per round in the sheet's state - "pick 1" rounds of a league
   back the block shows the name without picture and link.
 - The block names the team, no people. When the viewer has blocked one of the team's people it names no team either.
 - `TeamPuzzlesNow` is the one rule, behind the block (`LeagueTeamPuzzles`) and the line under the organiser's choice ("Right
-  now 1 of 2 teams sees its puzzle": teams with a linked player and a puzzle to show).
+  now 1 of 2 teams sees its puzzle": teams with a linked player and a puzzle to show). A second line says why the others see
+  none (`gaps()`, `LeaguePlanGap`), the first reason that holds: no linked player, a player to confirm, the night not begun,
+  no puzzle planned, the puzzle still secret, no night left.
+- A player of several teams reads them by the night's start.
 - **Never in anything shared**: guests' table part is one cached render per league and language (`LeagueSnapshots`, also what
   the `league_table` fragment gives them; embed and JSON have their own), so the block is rendered beside it, by the page,
   for the signed-in viewer, and the answer is `private, no-store`. Fragment, JSON, embed and API v1 say neither the puzzle nor
   that there is a plan; saving the choice sends no live signal. An open page therefore shows the puzzle on its next load.
 - Cost: 0 statements while it is closed or for a guest, 1 for a player of no team, 4 for a team's player.
 
-Tests: `LeagueTeamPuzzlesTest` (the rule), `LeagueYourPuzzleTest` (pages, shared answers, statements), the blocklist,
+### Confirming a picked name
+
+While the teams may see something, the same card lists the teams **without one confirmed player** whose linked players only
+picked their own names, or were linked before it was recorded how (`LeagueIdentity::participantsToConfirm()` →
+`LeagueNamesToConfirm`; one statement, none without such a team). Folded: "3 teams have a player who picked their own name -
+Check them".
+
+- A row: the team, the name on the event's list, the account (as the participants sheet names it: a private profile or a
+  blocked player is withheld, its id is nowhere on the page), the events. One person on the lists of several events is one row.
+- **Confirm** (`league_confirm_players` → `ConfirmParticipantLinks`, participant-linking.md "Confirming a picked name");
+  **Not this person** = the participants sheet's own unlink, a refused pair; **Confirm all N** leaves out a withheld profile
+  and a name another player asked for too.
+- Only people of events the organiser may edit; the others are counted ("1 is of another organiser's event"), a request that
+  names one is refused as a whole.
+- The form names the link the organiser saw (participant + a key of its player). Linked to another player, unlinked or
+  confirmed by then: nothing changes there and the page says so.
+- The Teams page offers the same quiet "Confirm" beside a linked player ("picked their own name"), whatever the plan's setting.
+
+Tests: `ConfirmLeaguePlayersTest`, `ConfirmParticipantLinksHandlerTest`, `LeagueTeamPuzzlesTest` (the rule), `LeagueYourPuzzleTest` (pages, shared answers, statements), the blocklist,
 private-profile, draft and secret-puzzle canaries (`LeagueFixture::yourPuzzle()`).
 
 ## Secrecy

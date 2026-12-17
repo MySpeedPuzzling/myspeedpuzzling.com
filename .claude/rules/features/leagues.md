@@ -197,6 +197,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `TeamPuzzlesNow`. The block sits **outside** the table part (guests' `LeagueSnapshots`, fragment) and makes the answer
   `private, no-store`; never in the fragment, JSON, embed, live push or API v1, not even that there is a plan. Secret
   puzzles, non-public events and leagues: nothing. No people named. Canaries + `LeagueYourPuzzleTest`.
+- **Confirm a picked name**: the card lists teams whose only linked players picked their own names (`LeagueNamesToConfirm`),
+  the Teams page has the same "Confirm": `ConfirmParticipantLinks` makes the link the organiser's. Only people of events the
+  viewer may edit are named, others counted; forms carry `ParticipantToConfirm::formValue()`, never a player id.
 - In the organiser's plan a secret puzzle is its letter; templates and JSON write `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".

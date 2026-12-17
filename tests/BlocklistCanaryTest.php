@@ -1922,6 +1922,41 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * "Confirm" beside a player who only picked the name (leagues/puzzle-plan.md "Confirming a picked name"), on the plan's
+     * page and the teams page: a player the organiser blocked is the event's name only.
+     */
+    public function testConfirmingAPickedNameNamesNoBlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $organiser = PlayerFixture::PLAYER_WITH_STRIPE;
+
+        foreach (LeagueFixture::yourPuzzle(LeagueFixture::VENUE_A, LeagueFixture::ENTRANT_TEA_AND_TILES, PlayerFixture::PLAYER_WITH_FAVORITES) as $statement) {
+            $database->executeStatement($statement);
+        }
+
+        $database->executeStatement("INSERT INTO league_puzzle_set_item (id, league_id, puzzle_id, copies, position) VALUES (gen_uuid_v7(), :league, :puzzle, 1, 1)", ['league' => LeagueFixture::LEAGUE_PAIRS, 'puzzle' => PuzzleFixture::PUZZLE_1000_01]);
+        $database->executeStatement("UPDATE competition_participant SET connected_via = 'claim' WHERE name IN ('Robin Vale', 'Ivy Brook')");
+        TestingLogin::asPlayer($browser, $organiser);
+
+        foreach (['/puzzle-plan' => '[data-league-name-to-confirm]', '/teams' => 'li:has([data-league-confirm-player])'] as $page => $row) {
+            $url = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . $page;
+            $theirs = fn (): string => implode('', array_filter($browser->request('GET', $url)->filter($row)->each(static fn (Crawler $item): string => $item->outerHtml()), static fn (string $item): bool => str_contains($item, 'Robin Vale')));
+            self::assertStringContainsString('Michael Johnson', $theirs(), 'No canary: ' . $url);
+
+            $database->insert('user_block', ['id' => Uuid::uuid7()->toString(), 'blocker_id' => $organiser, 'blocked_id' => PlayerFixture::PLAYER_WITH_FAVORITES, 'blocked_at' => '2026-10-01 00:00:00', 'source' => 'self']);
+            $html = $theirs();
+            self::assertStringContainsString('Linked to a MySpeedPuzzling profile', $html, $url);
+
+            foreach (['Michael Johnson', PlayerFixture::PLAYER_WITH_FAVORITES, 'PLAYER3'] as $sign) {
+                self::assertStringNotContainsString($sign, $html, $url);
+            }
+
+            $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :organiser', ['organiser' => $organiser]);
+        }
+    }
+
+    /**
      * "Puzzles this season" (league-division-puzzles): a team with a member the viewer blocked is not among the fastest
      * teams under a puzzle for them; guests (cached) and others see it. Relaxed's nights get a puzzle so Tea & Tiles has
      * times on it.

@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 
 /**
  * "Your puzzle" on a league's public page (docs/features/leagues/puzzle-plan.md "Who sees the plan"): the puzzles of the
- * signed-in player's own teams, one per team - a player may have a team in each division. Only LeagueDetailController
+ * signed-in player's own teams, one per team - a player may have a team in each division -
+ * the earlier night first. Only LeagueDetailController
  * asks, outside the table part that guests share; what it returns belongs to this player and goes into nothing cached.
  *
  * Only for a link that is more than the player's own word (ParticipantLinkMethod::isConfirmed()) - by default anybody may
@@ -59,6 +60,8 @@ readonly final class LeagueTeamPuzzles
                 $puzzles[] = $withBlocked ? $puzzle->withoutTeamName() : $puzzle;
             }
         }
+
+        usort($puzzles, static fn (LeagueTeamPuzzle $one, LeagueTeamPuzzle $other): int => [$one->localStart, $one->teamName] <=> [$other->localStart, $other->teamName]);
 
         return $puzzles;
     }

@@ -64,6 +64,7 @@ final class ParticipantLinkCoverageTest extends TestCase
         self::assertTrue(self::callsLinkMethod('<?php $participant->connect($player, $now);'));
         self::assertTrue(self::callsLinkMethod('<?php $this->participants[0]->disconnect ();'));
         self::assertTrue(self::callsLinkMethod('<?php $participant?->disconnect();'));
+        self::assertTrue(self::callsLinkMethod('<?php $participant->confirmLink();'));
         self::assertFalse(self::callsLinkMethod('<?php // $participant->connect($player, $now);'));
         self::assertFalse(self::callsLinkMethod('<?php $database->getConnection(); $x->connectedAt; $this->connect($a);'));
     }
@@ -89,7 +90,7 @@ final class ParticipantLinkCoverageTest extends TestCase
                 continue;
             }
 
-            if (is_array($name) && $name[0] === T_STRING && in_array(strtolower($name[1]), ['connect', 'disconnect'], true) && $next === '(') {
+            if (is_array($name) && $name[0] === T_STRING && in_array(strtolower($name[1]), ['connect', 'confirmlink', 'disconnect'], true) && $next === '(') {
                 return true;
             }
         }

@@ -19201,7 +19201,7 @@ league_manage:
             second_night_one: "%team% is entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one: %nights%. Take it out of the night it does not play."
         visibility:
             title: "Who sees the plan"
-            who: "Only signed-in players who are linked to a team see it, and only their own team's puzzle. Somebody who only picked their name from the event's list does not count until you link them yourself. A puzzle that is still secret stays secret."
+            who: "Only signed-in players who are linked to a team see it, and only their own team's puzzle. Somebody who only picked their name from the event's list does not count until you confirm them. A puzzle that is still secret stays secret."
             organisers:
                 title: "Only organisers"
                 help: "Teams see nothing of it - not even that there is a plan."
@@ -19216,6 +19216,15 @@ league_manage:
                 not_public: "Teams see nothing yet - the league's page is not public."
                 none: "No team sees a puzzle right now."
                 some: "Right now 1 of %teams% teams sees its puzzle.|Right now %count% of %teams% teams see their puzzle."
+            gaps:
+                others: "The others: %reasons%."
+                all: "Why: %reasons%."
+                no_player: "%count% has no linked player|%count% have no linked player"
+                to_confirm: "%count% has a player for you to confirm|%count% have a player for you to confirm"
+                not_started: "%count% waits for its night to start|%count% wait for their night to start"
+                not_planned: "%count% has no puzzle planned|%count% have no puzzle planned"
+                secret: "%count% has a puzzle that is still secret|%count% have a puzzle that is still secret"
+                over: "%count% has no night left|%count% have no night left"
         error:
             no_puzzles: "Give at least one puzzle a number of copies."
             changed: "The league changed in the meantime. This is what is saved now - make your change again."
@@ -19393,6 +19402,26 @@ league_link:
         link_again: "Link again"
         other_event: "A player of an event you do not manage"
         help: "Whose results count for this team because somebody linked them."
+    confirm:
+        flash:
+            confirmed: "%count% player confirmed.|%count% players confirmed."
+            not_them: "Unlinked - the account no longer belongs to that name.|Unlinked - the accounts no longer belong to those names."
+            changed: "A link changed in the meantime, so nothing was done there. Have another look."
+        teams: "%count% team has a player who picked their own name.|%count% teams have a player who picked their own name."
+        check: "Check them"
+        help: "Is it really their account? Once you confirm it, the player counts for the team and can see its puzzle."
+        on_list: "On the list: %name%"
+        account: "Account:"
+        picked: "picked their own name"
+        earlier: "linked earlier, not known by whom"
+        disputed: "another player asked for this name too"
+        one: "Confirm"
+        all: "Confirm all %count%"
+        all_question: "Confirm all %count% players?"
+        all_text: "You say that each account belongs to the person on the list."
+        all_rest: "A name that two players asked for, or a profile you cannot see, stays in the list - decide about it on its own."
+        not_them_question: "Unlink %account% from “%name%”?"
+        other_event: "%count% is of another organiser's event - only they can confirm it.|%count% are of another organiser's event - only they can confirm them."
     unlinked:
         title: "Not in the league yet"
         help: "Results of your nights that no team takes yet. Only you see them."

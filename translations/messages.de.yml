@@ -18947,7 +18947,7 @@ league_manage:
             second_night_one: "%team% ist an zwei Abenden einer Woche eingetragen. Der Plan gibt einem Team ein Puzzle pro Woche, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
         visibility:
             title: "Wer den Plan sieht"
-            who: "Nur angemeldete Spieler, die mit einem Team verknüpft sind, sehen ihn - und nur das Puzzle ihres eigenen Teams. Wer nur selbst seinen Namen aus der Liste des Events gewählt hat, zählt erst, wenn du ihn verknüpfst. Ein noch geheimes Puzzle bleibt geheim."
+            who: "Nur angemeldete Spieler, die mit einem Team verknüpft sind, sehen ihn - und nur das Puzzle ihres eigenen Teams. Wer nur selbst seinen Namen aus der Liste des Events gewählt hat, zählt erst, wenn du ihn bestätigst. Ein noch geheimes Puzzle bleibt geheim."
             organisers:
                 title: "Nur Organisatoren"
                 help: "Die Teams sehen nichts davon - nicht einmal, dass es einen Plan gibt."
@@ -18962,6 +18962,15 @@ league_manage:
                 not_public: "Die Teams sehen noch nichts - die Seite der Liga ist nicht öffentlich."
                 none: "Gerade sieht kein Team ein Puzzle."
                 some: "Gerade sieht 1 von %teams% Teams sein Puzzle.|Gerade sehen %count% von %teams% Teams ihr Puzzle."
+            gaps:
+                others: "Die anderen: %reasons%."
+                all: "Warum: %reasons%."
+                no_player: "%count% ohne verknüpften Spieler|%count% ohne verknüpften Spieler"
+                to_confirm: "bei %count% musst du den Spieler noch bestätigen|bei %count% musst du den Spieler noch bestätigen"
+                not_started: "%count% wartet auf den Beginn des Abends|%count% warten auf den Beginn ihres Abends"
+                not_planned: "%count% ohne geplantes Puzzle|%count% ohne geplantes Puzzle"
+                secret: "%count% mit noch geheimem Puzzle|%count% mit noch geheimem Puzzle"
+                over: "%count% ohne weiteren Abend|%count% ohne weiteren Abend"
         error:
             no_puzzles: "Gib mindestens bei einem Puzzle eine Anzahl an."
             changed: "Die Liga hat sich inzwischen geändert. So ist es jetzt gespeichert - mach deine Änderung noch einmal."
@@ -19139,6 +19148,26 @@ league_link:
         link_again: "Wieder verknüpfen"
         other_event: "Ein Spieler eines Events, das du nicht verwaltest"
         help: "Wessen Ergebnisse für dieses Team zählen, weil sie verknüpft wurden."
+    confirm:
+        flash:
+            confirmed: "%count% Spieler bestätigt.|%count% Spieler bestätigt."
+            not_them: "Getrennt - das Konto gehört nicht mehr zu diesem Namen.|Getrennt - die Konten gehören nicht mehr zu diesen Namen."
+            changed: "Eine Verknüpfung hat sich inzwischen geändert, dort ist nichts passiert. Schau noch einmal hin."
+        teams: "%count% Team hat einen Spieler, der seinen Namen selbst gewählt hat.|%count% Teams haben einen Spieler, der seinen Namen selbst gewählt hat."
+        check: "Prüfen"
+        help: "Ist es wirklich ihr Konto? Sobald du es bestätigst, zählt der Spieler zum Team und kann dessen Puzzle sehen."
+        on_list: "Auf der Liste: %name%"
+        account: "Konto:"
+        picked: "hat den eigenen Namen selbst gewählt"
+        earlier: "früher verknüpft, unbekannt von wem"
+        disputed: "ein anderer Spieler hat diesen Namen auch angefragt"
+        one: "Bestätigen"
+        all: "Alle %count% bestätigen"
+        all_question: "Alle %count% Spieler bestätigen?"
+        all_text: "Du sagst damit, dass jedes Konto der Person auf der Liste gehört."
+        all_rest: "Ein Name, den zwei Spieler angefragt haben, oder ein Profil, das du nicht siehst, bleibt in der Liste - darüber entscheidest du einzeln."
+        not_them_question: "%account% von „%name%“ trennen?"
+        other_event: "%count% gehört zum Event eines anderen Organisators - nur dieser kann bestätigen.|%count% gehören zum Event eines anderen Organisators - nur dieser kann bestätigen."
     unlinked:
         title: "Noch nicht in der Liga"
         help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur du siehst sie."

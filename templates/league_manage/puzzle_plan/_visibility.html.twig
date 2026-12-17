@@ -1,10 +1,13 @@
 {#
     "Who sees the plan": one row with its choice and what the teams see at this moment (LeaguePlanTeamsView - decided by
-    the class that shows it to them). Its form leaves the page's Turbo frame, so the saved message and the landing are the
-    organiser pages' own. Variables: plan, token, league_id
+    the class that shows it to them), then the players who only picked their own names. Its forms leave the page's Turbo
+    frame, so the saved message and the landing are the organiser pages' own. Variables: plan, token, league_id,
+    names_to_confirm
 #}
 {% set view = plan.teamsView %}
 {% set words = 'league_manage.puzzle_plan.visibility.' %}
+{% set gaps = [] %}
+{% for gap, count in view.gaps %}{% set gaps = gaps|merge([(words ~ 'gaps.' ~ gap)|trans({'%count%': count})]) %}{% endfor %}
 {% if view.visibility.value == 'organisers' %}
     {% set now = (words ~ 'now.organisers')|trans %}
 {% elseif not view.leaguePublic %}
@@ -15,15 +18,16 @@
     {% set now = (words ~ 'now.some')|trans({'%count%': view.seeing, '%teams%': view.teams}) %}
 {% endif %}
 
-<form method="post" action="{{ path('league_puzzle_plan_visibility', {leagueId: league_id}) }}" data-turbo-frame="_top" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-plan-visibility="{{ view.visibility.value }}">
-    <input type="hidden" name="_token" value="{{ token }}">
-    <div class="mng-card mng-card--list">
+<div class="mng-card mng-card--list">
+    <form method="post" action="{{ path('league_puzzle_plan_visibility', {leagueId: league_id}) }}" data-turbo-frame="_top" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-league-plan-visibility="{{ view.visibility.value }}">
+        <input type="hidden" name="_token" value="{{ token }}">
         <ul class="mng-list">
             {% embed 'organizer/_edit_row.html.twig' with {
                 id: constant('SpeedPuzzling\\Web\\Controller\\Leagues\\SetLeaguePlanVisibilityController::ROW'),
                 title: (words ~ 'title')|trans,
                 value: (words ~ view.visibility.value ~ '.title')|trans,
                 text: now,
+                note: gaps is not empty ? (words ~ (view.seeing > 0 ? 'gaps.others' : 'gaps.all'))|trans({'%reasons%': gaps|join(', ')}) : '',
                 view: view,
                 words: words,
             } only %}
@@ -40,5 +44,6 @@
                 {% endblock %}
             {% endembed %}
         </ul>
-    </div>
-</form>
+    </form>
+    {% if names_to_confirm %}{{ include('league_manage/puzzle_plan/_names_to_confirm.html.twig') }}{% endif %}
+</div>

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\LeagueEntrant;
 use SpeedPuzzling\Web\Entity\LeaguePlannedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeaguePlanTeamsView;
 use SpeedPuzzling\Web\Results\League\LeagueTeamPuzzle;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeaguePuzzlePlanReader;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\LeagueTeamPuzzles;
@@ -232,19 +233,49 @@ final class LeagueTeamPuzzlesTest extends KernelTestCase
     public function testAPlayerWithATeamInEachDivisionSeesBoth(): void
     {
         $season = $this->season([
-            'Long tables' => ['teams' => ['Amber Owls'], 'division' => 'Competitive'],
+            'Long tables' => ['teams' => ['Amber Owls'], 'division' => 'Competitive', 'day' => 1],
             'Short tables' => ['teams' => ['Driftwood'], 'division' => 'Relaxed'],
-        ], new DateTimeImmutable('2026-10-14 11:00:00'), LeaguePlanVisibility::NightStart);
+        ], new DateTimeImmutable('2026-10-13 11:00:00'), LeaguePlanVisibility::NightStart);
         $this->plan($season, 'Long tables', 1, ['Amber Owls' => self::A]);
         $this->plan($season, 'Short tables', 1, ['Driftwood' => self::C]);
         $this->play($season, 'Driftwood Two', self::PLAYER);
 
         $shown = array_map(static fn (LeagueTeamPuzzle $puzzle): string => $puzzle->teamName . ' ' . $puzzle->puzzleId, $this->puzzles($season));
-        self::assertEqualsCanonicalizing(['Amber Owls ' . self::A, 'Driftwood ' . self::C], $shown);
+        self::assertSame(['Driftwood ' . self::C, 'Amber Owls ' . self::A], $shown, 'the earlier night first');
     }
 
     /**
-     * @param array<string, array{teams: list<string>, division?: string}> $evenings
+     * The organisers are told why a team sees nothing, the first reason that holds.
+     */
+    public function testEveryTeamWithoutAPuzzleHasItsReason(): void
+    {
+        $season = $this->season(['Monday' => ['teams' => ['Amber Owls', 'Birch Street', 'Cedar Hill', 'Driftwood', 'Elm Corner', 'Foxglove']]], new DateTimeImmutable('2026-10-14 11:00:00'), LeaguePlanVisibility::NightStart);
+        $this->planSeason($season);
+        $this->plan($season, 'Monday', 1, ['Cedar Hill' => self::A, 'Driftwood' => self::B, 'Foxglove' => self::A]);
+
+        foreach (['Birch Street', 'Cedar Hill', 'Driftwood', 'Elm Corner'] as $team) {
+            $this->play($season, $team . ' One', PlayerFixture::PLAYER_WITH_FAVORITES);
+        }
+
+        $this->database->executeStatement("UPDATE competition_participant SET connected_via = 'claim' WHERE name = 'Elm Corner One'");
+        $this->database->executeStatement("UPDATE puzzle SET hide_until = '2026-10-14 12:00:01' WHERE id = :puzzle", ['puzzle' => self::B]);
+        $view = $this->teamsView($season);
+        self::assertSame([2, 6], [$view->seeing, $view->teams], 'Amber Owls and Cedar Hill');
+        self::assertSame(['no_player' => 1, 'to_confirm' => 1, 'not_planned' => 1, 'secret' => 1], $view->gaps);
+
+        // Before the first night nobody's has started, planned or not
+        $this->database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 12:00:01' WHERE id = :round", ['round' => $season->rounds['Monday'][1]]);
+        self::assertSame(['no_player' => 1, 'to_confirm' => 1, 'not_started' => 4], $this->teamsView($season)->gaps);
+
+        foreach ([1, 2, 3] as $week) {
+            $season->record('Cedar Hill', $week, self::A, RoundEntryResult::finished(3000));
+        }
+
+        self::assertSame(['no_player' => 1, 'to_confirm' => 1, 'not_started' => 3, 'over' => 1], $this->teamsView($season)->gaps);
+    }
+
+    /**
+     * @param array<string, array{teams: list<string>, division?: string, day?: int}> $evenings
      */
     private function season(array $evenings, DateTimeImmutable $firstNight, LeaguePlanVisibility $visibility): PuzzlePlanSeason
     {
@@ -323,6 +354,11 @@ final class LeagueTeamPuzzlesTest extends KernelTestCase
 
     private function seeing(PuzzlePlanSeason $season): int
     {
-        return self::getContainer()->get(LeaguePuzzlePlanReader::class)->read($season->leagueId, PlayerFixture::PLAYER_WITH_STRIPE)->teamsView->seeing;
+        return $this->teamsView($season)->seeing;
+    }
+
+    private function teamsView(PuzzlePlanSeason $season): LeaguePlanTeamsView
+    {
+        return self::getContainer()->get(LeaguePuzzlePlanReader::class)->read($season->leagueId, PlayerFixture::PLAYER_WITH_STRIPE)->teamsView;
     }
 }

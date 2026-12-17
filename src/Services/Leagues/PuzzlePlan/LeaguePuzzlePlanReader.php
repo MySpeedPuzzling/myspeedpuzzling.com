@@ -216,11 +216,16 @@ readonly final class LeaguePuzzlePlanReader
         $public = $source->structure['published'] && $source->structure['home_public'];
         $plan = $visibility !== LeaguePlanVisibility::Organisers && $public ? $this->planOf($source, null) : null;
 
+        $gaps = $plan !== null ? new TeamPuzzlesNow($source, $plan, $visibility, $this->clock->now())->gaps() : [];
+        $teams = count($plan->teams ?? []);
+
         return new LeaguePlanTeamsView(
             $visibility,
             $public,
-            $plan !== null ? new TeamPuzzlesNow($source, $plan, $visibility, $this->clock->now())->teamsSeeing() : 0,
-            count($plan->teams ?? []),
+            $teams - array_sum($gaps),
+            $teams,
+            $gaps,
+            $visibility !== LeaguePlanVisibility::Organisers ? $source->identity->participantsToConfirm() : [],
         );
     }
 

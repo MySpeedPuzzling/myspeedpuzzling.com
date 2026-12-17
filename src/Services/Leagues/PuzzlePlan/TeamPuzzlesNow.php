@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetLeagueStructure;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlan;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Results\League\LeagueTeamPuzzle;
+use SpeedPuzzling\Web\Value\League\LeaguePlanGap;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -150,14 +151,47 @@ final class TeamPuzzlesNow
     }
 
     /**
-     * How many teams with a player who can see it have a puzzle on the page now.
+     * Why the teams that see nothing see nothing - every other team has a player who can see its puzzle on the page now.
+     *
+     * @return array<value-of<LeaguePlanGap>, int> reason => teams, in the enum's order
      */
-    public function teamsSeeing(): int
+    public function gaps(): array
     {
-        return count(array_filter(
-            array_keys($this->teams),
-            fn (string $teamId): bool => $this->source->identity->hasConfirmedPlayer($teamId) && $this->ofTeam($teamId) !== null,
-        ));
+        $gaps = [];
+
+        foreach ($this->teams as $team) {
+            $gap = $this->gapOf($team);
+
+            if ($gap !== null) {
+                $gaps[$gap->value] = ($gaps[$gap->value] ?? 0) + 1;
+            }
+        }
+
+        return array_filter(array_replace(array_fill_keys(array_column(LeaguePlanGap::cases(), 'value'), 0), $gaps));
+    }
+
+    private function gapOf(LeaguePuzzlePlanTeam $team): null|LeaguePlanGap
+    {
+        if ($this->source->identity->hasConfirmedPlayer($team->id) === false) {
+            return $this->source->identity->playersOfTeam($team->id) === [] ? LeaguePlanGap::NoPlayer : LeaguePlanGap::ToConfirm;
+        }
+
+        if ($this->ofTeam($team->id) !== null) {
+            return null;
+        }
+
+        $nights = $this->nightsOf($team);
+        $night = $this->nightToShow($nights);
+
+        if ($night !== null) {
+            return $night['puzzleId'] === null ? LeaguePlanGap::NotPlanned : LeaguePlanGap::Secret;
+        }
+
+        return match (true) {
+            $nights === [] => LeaguePlanGap::NotPlanned,
+            array_any($nights, fn (array $night): bool => $night['done'] === false && $this->hasBegun($night['round']) === false) => LeaguePlanGap::NotStarted,
+            default => LeaguePlanGap::Over,
+        };
     }
 
     /**

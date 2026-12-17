@@ -34,6 +34,11 @@ final readonly class LeagueIdentity
     private array $confirmedPlayerTeams;
 
     /**
+     * @var array<string, list<string>> team id => its linked participants whose link is nobody's but the player's word
+     */
+    private array $unconfirmed;
+
+    /**
      * @param array<string, array{playerId: null|string, ticket: null|string, confirmed?: bool}> $participants by participant id (lower case);
      *     confirmed = more than the player's own word links them (ParticipantLinkMethod::isConfirmed())
      * @param list<array{participantId: string, entrantId: string, linked: bool, substitute: bool}> $links
@@ -50,6 +55,7 @@ final readonly class LeagueIdentity
     ) {
         $playerTeams = [];
         $confirmed = [];
+        $unconfirmed = [];
 
         foreach ($participants as $participantId => $participant) {
             if ($participant['playerId'] === null) {
@@ -61,12 +67,15 @@ final readonly class LeagueIdentity
 
                 if ($participant['confirmed'] ?? false) {
                     $confirmed[$participant['playerId']][$entrantId] = true;
+                } else {
+                    $unconfirmed[$entrantId][] = (string) $participantId;
                 }
             }
         }
 
         $this->playerTeams = array_map(static fn (array $teams): array => array_map(strval(...), array_keys($teams)), $playerTeams);
         $this->confirmedPlayerTeams = array_map(static fn (array $teams): array => array_map(strval(...), array_keys($teams)), $confirmed);
+        $this->unconfirmed = $unconfirmed;
     }
 
     /**
@@ -207,6 +216,21 @@ final readonly class LeagueIdentity
     public function hasConfirmedPlayer(string $entrantId): bool
     {
         return array_any($this->confirmedPlayerTeams, static fn (array $teams): bool => in_array($entrantId, $teams, true));
+    }
+
+    /**
+     * The teams that have linked players but not one confirmed, with the participants an organiser can confirm. Removed
+     * teams are left out.
+     *
+     * @return array<string, list<string>> team id => participant ids
+     */
+    public function participantsToConfirm(): array
+    {
+        return array_filter(
+            $this->unconfirmed,
+            fn (string $entrantId): bool => ($this->teams[$entrantId]['removed'] ?? true) === false && $this->hasConfirmedPlayer($entrantId) === false,
+            ARRAY_FILTER_USE_KEY,
+        );
     }
 
     /**

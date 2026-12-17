@@ -82,7 +82,7 @@ final class LeagueWizardReviewController extends AbstractController
         return LeagueWizardPages::private($this->render('league_wizard/review.html.twig', [
             'state' => $state,
             'step' => LeagueWizardStep::Review,
-            'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount),
+            'rules_lines' => $this->leagueRulesInWords->together($state->rules, $state->weeksCount, withSides: $state->sides !== []),
         ]));
     }
 

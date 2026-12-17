@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Query\GetLeagueRosterTargets;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterPlan;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTargets;
+use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTeamPlan;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportStash;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
@@ -62,22 +65,14 @@ final class LeagueRosterPreviewController extends AbstractController
             return $this->redirectToRoute('league_roster_import', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
         }
 
-        $plan = $this->planner->plan($roster, $targets, $this->stash->choices($token, $scope));
+        $choices = $this->stash->choices($token, $scope);
+        $plan = $this->planner->plan($roster, $targets, $choices);
         $notEditable = [];
 
         foreach ($plan->events as $event) {
             if (!$this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $event->event->id)) {
                 // event id => name: only its name is shown - none of its people (review 6)
                 $notEditable[$event->event->id] = $event->event->name;
-            }
-        }
-
-        // ticket key => title, the ticket types the files named
-        $titles = [];
-
-        foreach ($roster->teams as $team) {
-            if ($team->title !== '') {
-                $titles[ColumnMapping::ticketKey($team->title)] = $team->title;
             }
         }
 
@@ -89,10 +84,56 @@ final class LeagueRosterPreviewController extends AbstractController
             'roster' => $roster,
             'plan' => $plan,
             'token' => $token,
-            'titles' => $titles,
-            'choices' => $this->stash->choices($token, $scope),
+            'ticket_types' => self::ticketTypes($plan, $targets, $choices),
+            'choices' => $choices,
             'not_editable' => $notEditable,
             'csrf_token_id' => self::CSRF_TOKEN_ID,
         ], $response);
+    }
+
+    /**
+     * The ticket types the files named: what each title says by itself, and what its teams still wait for - those first.
+     *
+     * @param array<mixed> $choices
+     *
+     * @return list<array{key: string, title: string, division: null|string, venue: null|string, missing: list<string>}>
+     */
+    private static function ticketTypes(LeagueRosterPlan $plan, LeagueRosterTargets $targets, array $choices): array
+    {
+        $types = [];
+
+        foreach ($plan->teams as $row) {
+            if ($row->team->title === '') {
+                continue;
+            }
+
+            $key = ColumnMapping::ticketKey($row->team->title);
+
+            if (!isset($types[$key])) {
+                $chosen = is_array($choices['tickets'] ?? null) && is_array($choices['tickets'][$key] ?? null) ? $choices['tickets'][$key]['division'] ?? null : null;
+                $read = LeagueRosterPlanner::readFromTitle($row->team->title, is_string($chosen) && $chosen !== '' ? $chosen : null, $targets);
+                $types[$key] = [
+                    'key' => $key,
+                    'title' => $row->team->title,
+                    'division' => $targets->divisionName($read['division']),
+                    'venue' => $read['event'] !== null ? $targets->venue($read['event'])['name'] ?? null : null,
+                    'missing' => [],
+                ];
+            }
+
+            if ($row->status === LeagueRosterTeamPlan::NEEDS_CHOICE && $row->orderToConfirm === false) {
+                $types[$key]['missing'] = array_values(array_unique([
+                    ...$types[$key]['missing'],
+                    ...$row->divisionId === null && $targets->divisions !== [] ? ['division'] : [],
+                    ...$row->eventId === null ? ['venue'] : [],
+                ]));
+            }
+        }
+
+        // No division first, then no venue, then the ones that need nothing
+        $order = static fn (array $type): int => in_array('division', $type['missing'], true) ? 0 : ($type['missing'] !== [] ? 1 : 2);
+        usort($types, static fn (array $one, array $other): int => $order($one) <=> $order($other));
+
+        return $types;
     }
 }

@@ -154,7 +154,8 @@ readonly final class AddRoundsToLeagueHandler
     /**
      * The nights to add that belong to a rotation - the same puzzles on the tables week after week, so their puzzles say
      * nothing about the week: the night's exact set is held by nights of its division in three or more different weeks, and
-     * its own week has no night of the division with other puzzles. Every night counts in the week of its date, those of
+     * its own week - or three weeks of them - has no night of the division with other puzzles (one make-up night for all
+     * divisions brings another division's puzzles into a week and ends no rotation). Every night counts in the week of its date, those of
      * the league and those of the message together (a week it would start included), so the order of the nights does not
      * matter.
      *
@@ -219,9 +220,10 @@ readonly final class AddRoundsToLeagueHandler
             }
 
             [$divisionId, $weekKey, $set] = $places[$key];
-            $weeksWithIt = count(array_filter($setsOf[$divisionId], static fn (array $sets): bool => isset($sets[$set])));
+            $weeksWithIt = array_filter($setsOf[$divisionId], static fn (array $sets): bool => isset($sets[$set]));
+            $weeksOfItAlone = array_filter($weeksWithIt, static fn (array $sets): bool => count($sets) === 1);
 
-            if ($weeksWithIt >= self::WEEKS_OF_A_ROTATION && count($setsOf[$divisionId][$weekKey]) === 1) {
+            if (count($weeksWithIt) >= self::WEEKS_OF_A_ROTATION && (isset($weeksOfItAlone[$weekKey]) || count($weeksOfItAlone) >= self::WEEKS_OF_A_ROTATION)) {
                 $rotating[$key] = true;
             }
         }

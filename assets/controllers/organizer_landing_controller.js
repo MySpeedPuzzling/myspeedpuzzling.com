@@ -41,6 +41,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-cache', this.onCache);
         cancelAnimationFrame(this.frame);
         clearTimeout(this.toastTimer);
+        this.seen?.disconnect();
         this.toast?.remove();
     }
 
@@ -62,6 +63,9 @@ export default class extends Controller {
             this.toast.textContent = message.textContent.trim();
             document.body.append(this.toast);
             this.toastTimer = setTimeout(() => this.toast?.remove(), 5000);
+            // Said once: scrolled back to the message, its repeat goes
+            this.seen = new IntersectionObserver(entries => entries.some(entry => entry.isIntersecting) && this.toast?.remove());
+            this.seen.observe(message);
         }
     }
 

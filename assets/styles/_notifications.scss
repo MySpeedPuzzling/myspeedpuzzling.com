@@ -33,7 +33,7 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
 
     // The line between two rows starts where the text does
     & + &::before,
-    .ntf-list + turbo-frame &:first-child::before {
+    .ntf-section.is-continued &:first-child::before {
         content: "";
         position: absolute;
         top: 0;
@@ -363,6 +363,18 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     }
 }
 
+// The dropdown on a 360 px phone: two pills still share the line with the hands and the bubble
+@container (max-width: 339.98px) {
+    .ntf-facts {
+        column-gap: 4px;
+    }
+
+    .ntf-result .social-compact {
+        gap: 4px;
+        min-width: 70px;
+    }
+}
+
 // --- The puzzle -------------------------------------------------------------------------------------------------------
 
 .ntf-side {
@@ -389,6 +401,169 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     font-size: 1.375rem;
 }
 
+// --- The headings -------------------------------------------------------------------------------------------------------
+
+.ntf-heading {
+    margin: 0;
+    padding: 8px $ntf-pad 4px;
+    background: $white;
+    color: $ntf-muted;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.125rem;
+
+    &.is-new {
+        color: #b92f34; // 5.9:1 on white
+        font-size: .875rem;
+    }
+
+    .ntf-page .ntf-section + .ntf-section & {
+        padding-top: 14px;
+    }
+
+    // In reach while its rows scroll: in the dropdown, and on the page where a sticky line does not jitter (iOS Safari
+    // moves it every frame - _home-feed.scss ".hf-chips-slot")
+    .notifications-dropdown & {
+        position: sticky;
+        top: -1px;
+        z-index: 2;
+    }
+
+    @include media-breakpoint-up(lg) {
+        .ntf-page & {
+            position: sticky;
+            top: calc(var(--header-height, 0px) - 1px);
+            z-index: 2;
+        }
+    }
+}
+
+// --- Folding: one puzzler's finishes of one day -------------------------------------------------------------------------
+
+.ntf-fold {
+    cursor: pointer;
+
+    @media (hover: hover) {
+        &:not(.is-open):hover {
+            background: $gray-100;
+        }
+    }
+
+    &.is-open {
+        align-items: center;
+
+        .ntf-fold-names,
+        .ntf-stack-picture {
+            display: none;
+        }
+
+        .ntf-stack {
+            height: $ntf-avatar;
+        }
+
+        .ntf-fold-toggle {
+            bottom: 10px;
+
+            .bi {
+                transform: rotate(180deg);
+            }
+        }
+    }
+}
+
+.ntf-fold-names {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin: 0;
+    color: $gray-700;
+    font-size: .8125rem;
+}
+
+.ntf-stack {
+    position: relative;
+    width: $ntf-picture;
+    height: $ntf-picture;
+}
+
+.ntf-stack-picture {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px $white;
+    object-fit: cover;
+
+    & + & {
+        top: auto;
+        right: auto;
+        bottom: 0;
+        left: 0;
+    }
+}
+
+.ntf-stack-one .ntf-stack-picture {
+    width: $ntf-picture;
+    height: $ntf-picture;
+}
+
+.ntf-fold-toggle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: $white;
+    box-shadow: 0 1px 4px rgba($gray-900, .35);
+    color: $gray-800;
+    font-size: .6875rem;
+    line-height: 1;
+
+    // A finger's size around the small circle
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -18px -12px -12px -18px;
+    }
+
+    .bi {
+        transition: transform .15s ease-out;
+    }
+}
+
+.ntf-fold-list {
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+    padding: 0 0 0 ($ntf-avatar + $ntf-gap);
+    list-style: none;
+    cursor: auto;
+}
+
+.ntf-fold-row {
+    display: grid;
+    grid-template-columns: $ntf-avatar minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 7px 0;
+    border-top: 1px solid $gray-200;
+
+    &.row-link:hover {
+        background: $gray-100;
+    }
+
+    .ntf-picture,
+    .ntf-picture img {
+        border-radius: 6px;
+    }
+}
+
 // --- The page ---------------------------------------------------------------------------------------------------------
 
 // A white card on the site's white page from md up, edge to edge on phones; never wider than a line reads well
@@ -401,6 +576,21 @@ $ntf-muted: #5a6477; // 6:1 on white, 5.4:1 on the hover grey
     @include media-breakpoint-down(md) {
         margin-inline: calc(var(--#{$prefix}gutter-x, 1.5rem) * -.5);
     }
+}
+
+.ntf-filter {
+    max-width: 720px;
+    margin: .25rem 0 .5rem;
+}
+
+.ntf-chip-count {
+    padding: 0 6px;
+    border-radius: 99px;
+    background: $primary;
+    color: #2d0f12; // 6:1 on the coral
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.125rem;
 }
 
 // --- Android: Material's lists - a full width divider, more air ---------------------------------------------------------

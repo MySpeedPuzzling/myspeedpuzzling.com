@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\League\LeagueView;
+use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueUnlinkedPartner;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamsOverview;
@@ -33,6 +37,8 @@ final class ManageLeagueController extends AbstractController
         private readonly LeagueReader $leagueReader,
         private readonly LeagueTeamsOverview $leagueTeamsOverview,
         private readonly LeagueNights $leagueNights,
+        private readonly LeagueCandidateRounds $leagueCandidateRounds,
+        private readonly LeagueRepository $leagueRepository,
         private readonly TranslatorInterface $translator,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
@@ -67,11 +73,19 @@ final class ManageLeagueController extends AbstractController
 
         $nights = $playerId !== null ? $this->leagueNights->of($leagueId, $playerId, $this->shownBeside($view)) : [];
 
+        // Weeks without a single night (the first division takes them out): the nights are still there, so say where
+        $inNoWeek = $playerId !== null && $view->weeks !== [] && array_all($view->weeks, static fn (LeagueViewWeek $week): bool => $week->rounds === [])
+            ? $this->leagueCandidateRounds->forEmptyWeeks($this->leagueRepository->get($leagueId), $playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), array_column($view->weeks, 'startsOn'))
+            : [];
+        $eventsInNoWeek = array_values(array_unique(array_column($inNoWeek, 'competitionId')));
+
         $response = $this->render('league_manage/manage.html.twig', [
             'league' => $view,
             'nights' => $nights,
             'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),
+            'nights_in_no_week' => count($inNoWeek),
+            'put_back_event' => count($eventsInNoWeek) === 1 ? $eventsInNoWeek[0] : null,
         ]);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Entity\LeagueEntrant;
 use SpeedPuzzling\Web\Entity\LeagueWeek;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Exceptions\LeagueAccessDenied;
@@ -19,7 +20,9 @@ use SpeedPuzzling\Web\FormType\LeagueSettingsFormType;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
+use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
+use SpeedPuzzling\Web\Repository\LeaguePuzzleSetItemRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
@@ -67,6 +70,8 @@ final class ManageLeagueSettingsController extends AbstractController
         private readonly LeagueRuleFamilies $leagueRuleFamilies,
         private readonly LeagueRulesResolver $leagueRulesResolver,
         private readonly LeagueRulesValidator $leagueRulesValidator,
+        private readonly LeagueEntrantRepository $leagueEntrantRepository,
+        private readonly LeaguePuzzleSetItemRepository $leaguePuzzleSetItemRepository,
         private readonly LeagueRulesInWords $leagueRulesInWords,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
@@ -119,7 +124,8 @@ final class ManageLeagueSettingsController extends AbstractController
         ]);
         $form->handleRequest($request);
         $withSides = $this->leagueGroupRepository->ofLeague($league) !== [];
-        $countingWeeks = count(array_filter($this->leagueWeekRepository->ofLeague($league), static fn (LeagueWeek $week): bool => $week->counts));
+        $weeks = $this->leagueWeekRepository->ofLeague($league);
+        $countingWeeks = count(array_filter($weeks, static fn (LeagueWeek $week): bool => $week->counts));
 
         // What the rules chosen now would mean (league_rules_controller.js) - nothing is saved
         if ($form->isSubmitted() && $request->headers->has(self::RULES_IN_WORDS_HEADER)) {
@@ -186,7 +192,12 @@ final class ManageLeagueSettingsController extends AbstractController
             'families' => $this->leagueRuleFamilies,
             'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),
             'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $withSides),
+            'unfinished' => $this->leagueRulesInWords->unfinishedPuzzle($storedRules),
             'with_sides' => $withSides,
+            // What deleting the league takes with it
+            'weeks_count' => count($weeks),
+            'teams_count' => count(array_filter($this->leagueEntrantRepository->ofLeague($league), static fn (LeagueEntrant $entrant): bool => $entrant->isRemoved() === false)),
+            'has_puzzle_plan' => $this->leaguePuzzleSetItemRepository->ofLeague($league) !== [],
             'param_labels' => $this->leagueRuleFamilies->paramLabelKeys($storedRules),
         ]);
         $response->setPrivate();

@@ -234,6 +234,17 @@ final class ManageLeagueWeeksController extends AbstractController
             }
         }
 
+        // Every week stands there empty (the first division takes the nights out): which nights wait, and where
+        $inNoWeek = [];
+
+        if ($weeks !== [] && $weekRounds === []) {
+            $weekStarts = array_map(static fn (LeagueWeek $week): null|DateTimeImmutable => $week->startsOn, $weeks);
+
+            foreach ($this->leagueCandidateRounds->forEmptyWeeks($league, $playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), $weekStarts) as $night) {
+                $inNoWeek[$night->competitionId] = ['name' => $night->competitionName, 'nights' => ($inNoWeek[$night->competitionId]['nights'] ?? 0) + 1];
+            }
+        }
+
         $inWeeks = [];
 
         foreach ($candidates as $candidate) {
@@ -250,6 +261,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'places' => self::placesOf($weekRounds),
             'candidates' => $candidates,
             'in_weeks' => $inWeeks,
+            'in_no_week' => $inNoWeek,
             'events' => $events,
             'other_events' => $otherEvents,
             'add' => $add ?? ($refused === null ? self::addFromAddress($request) : null),

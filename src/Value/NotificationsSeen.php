@@ -18,11 +18,15 @@ final readonly class NotificationsSeen
     /** A look older than this is over: an old address opened again shows nothing as new */
     private const int LOOK_SECONDS = 3600;
 
-    public static function since(Request $request, DateTimeImmutable $now): DateTimeImmutable
+    /**
+     * @param bool $goesOn a further page of the list ("Show more"), however late: it is cut from the same order as the
+     *     page before, or rows would be skipped and repeated
+     */
+    public static function since(Request $request, DateTimeImmutable $now, bool $goesOn = false): DateTimeImmutable
     {
         $since = $request->query->getInt('since');
 
-        if ($since <= 0 || $since > $now->getTimestamp() || $since < $now->getTimestamp() - self::LOOK_SECONDS) {
+        if ($since <= 0 || $since > $now->getTimestamp() || ($goesOn === false && $since < $now->getTimestamp() - self::LOOK_SECONDS)) {
             return $now->setTimestamp($now->getTimestamp());
         }
 

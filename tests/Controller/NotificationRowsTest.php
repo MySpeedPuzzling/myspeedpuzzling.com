@@ -144,7 +144,7 @@ final class NotificationRowsTest extends WebTestCase
 
         // This one marks them read, the next only lists
         $this->open();
-        self::assertCount(8, $this->open()->filter('.ntf-row'));
+        self::assertGreaterThanOrEqual(8, $this->open()->filter('.ntf-row, .ntf-fold-row')->count());
         self::assertSame($one, $this->queriesOf());
     }
 

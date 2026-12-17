@@ -29,9 +29,9 @@ readonly final class GetLeagueCandidateRounds
      *
      * @return list<LeagueCandidateRound> by start, event, name
      */
-    public function forLeague(RoundCategory $category, null|string $seriesId, null|string $organizationId, array $competitionIds, null|string $onlyCompetitionId = null, null|string $windowOfLeagueId = null, null|DateTimeImmutable $now = null): array
+    public function forLeague(string $leagueId, RoundCategory $category, null|string $seriesId, null|string $organizationId, array $competitionIds, null|string $onlyCompetitionId = null, null|string $windowOfLeagueId = null, null|DateTimeImmutable $now = null): array
     {
-        /** @var list<array{round_id: string, round_name: string, starts_at: string, timezone: null|string, competition_id: string, competition_name: string, competition_country: null|string, series_country: null|string, published: bool, puzzles: string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, starts_at: string, timezone: null|string, competition_id: string, competition_name: string, competition_country: null|string, series_country: null|string, published: bool, in_another_league: bool, puzzles: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
@@ -43,6 +43,10 @@ SELECT
     c.location_country_code AS competition_country,
     cs.location_country_code AS series_country,
     cr.results_published_at IS NOT NULL AS published,
+    EXISTS (
+        SELECT 1 FROM league_week_round owr INNER JOIN league_week ow ON ow.id = owr.week_id
+        WHERE owr.round_id = cr.id AND ow.league_id::text <> :leagueId
+    ) AS in_another_league,
     COALESCE(
         (SELECT json_agg(json_build_object('id', p.id::text, 'name', p.name) ORDER BY crp.position, p.name)
          FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id
@@ -53,10 +57,10 @@ FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 LEFT JOIN LATERAL (
-    SELECT MIN(lr.starts_at) AS first_at, MAX(lr.starts_at) AS last_at
-    FROM league_week_round lwr
-    INNER JOIN league_week lw ON lw.id = lwr.week_id
-    INNER JOIN competition_round lr ON lr.id = lwr.round_id
+    SELECT COALESCE(MIN(lr.starts_at), MIN(lw.starts_on)::timestamp) AS first_at, COALESCE(MAX(lr.starts_at), MAX(lw.starts_on)::timestamp) AS last_at
+    FROM league_week lw
+    LEFT JOIN league_week_round lwr ON lwr.week_id = lw.id
+    LEFT JOIN competition_round lr ON lr.id = lwr.round_id
     WHERE lw.league_id::text = :windowOfLeagueId
 ) span ON TRUE
 WHERE cr.category = :category
@@ -66,7 +70,7 @@ WHERE cr.category = :category
       OR COALESCE(c.organization_id, cs.organization_id)::text = :organizationId
       OR c.id::text IN (:competitionIds)
   )
-  -- The weeks page's pickers: only nights near the league's own (its nights' span, or now without any) +- 8 weeks,
+  -- The weeks page's pickers: only nights near the league's own (its nights' span, its weeks' days while they are empty, or now) +- 8 weeks,
   -- so a busy organiser's years of rounds are not offered on every week card
   AND (
       :windowOfLeagueId = ''
@@ -76,6 +80,7 @@ WHERE cr.category = :category
   )
 ORDER BY cr.starts_at, c.name, cr.name, cr.id
 SQL, [
+            'leagueId' => strtolower($leagueId),
             'category' => $category->value,
             'onlyCompetitionId' => strtolower($onlyCompetitionId ?? ''),
             'seriesId' => strtolower($seriesId ?? '-'),
@@ -99,6 +104,7 @@ SQL, [
                 competitionId: $row['competition_id'],
                 competitionName: $row['competition_name'],
                 published: $row['published'],
+                inAnotherLeague: $row['in_another_league'],
                 puzzles: $puzzles,
             );
         }, $rows);

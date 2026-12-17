@@ -216,6 +216,50 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertFalse($this->database->fetchOne('SELECT published_at IS NOT NULL FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
     }
 
+    public function testPublishingNamesTheEventsThatStayHidden(): void
+    {
+        $this->database->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $question = (string) $this->browser->request('GET', self::PAIRS)->filter('[data-league-publish-button]')->closest('[data-mng-confirm-text]')?->attr('data-mng-confirm-text');
+        self::assertStringContainsString('team names, week dates and the table', $question);
+        self::assertStringNotContainsString('stays hidden', $question);
+
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        $question = (string) $this->browser->request('GET', self::PAIRS)->filter('[data-league-publish-button]')->closest('[data-mng-confirm-text]')?->attr('data-mng-confirm-text');
+        self::assertStringContainsString('“' . LeagueFixture::VENUE_B_NAME . '” stays hidden until you publish it.', $question);
+    }
+
+    public function testPublishingNeverNamesADraftOfSomebodyElse(): void
+    {
+        // A Brookfield draft night in the Riverbend league: its organiser edits both, the Riverbend maintainer only the league
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => $weekId, 'round_id' => LeagueFixture::round('b', 'relaxed', 1)]);
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertStringContainsString(LeagueFixture::VENUE_B_NAME . '” stays hidden', (string) $this->browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        foreach (['', '/settings', '/teams', '/divisions'] as $page) {
+            $this->browser->request('GET', self::RIVERBEND . $page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-league-publish-button]');
+            self::assertStringNotContainsString(LeagueFixture::VENUE_B_NAME, (string) $this->browser->getResponse()->getContent(), $page);
+        }
+    }
+
+    public function testTheDeleteQuestionCountsWhatGoes(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $text = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-delete] summary')->attr('data-mng-confirm-text');
+        $weeks = $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $teams = $this->number('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND removed_at IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d teams', $weeks, $teams), (string) $text);
+    }
+
     public function testDeletingALeague(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -368,6 +412,68 @@ SQL,
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame('Open', $this->database->fetchOne('SELECT name FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    public function testTheFirstDivisionSaysWhereTheNightsWentAndHowToPutThemBack(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->database->executeStatement('UPDATE league_week_round SET league_division_id = NULL');
+        $this->database->executeStatement('UPDATE league_entrant SET division_id = NULL WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $this->database->executeStatement('DELETE FROM league_division WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $nights = $this->number('SELECT COUNT(DISTINCT r.round_id) FROM league_week_round r INNER JOIN league_week w ON w.id = r.week_id WHERE w.league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertGreaterThan(1, $nights);
+
+        $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[0][name]'] = 'Competitive';
+        $page = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->submit($page->filter('[data-league-divisions-confirm]')->form());
+
+        // Two venues = two events: the weeks page offers each
+        $told = $this->browser->followRedirect()->filter('[data-league-told]');
+        self::assertStringContainsString('Competitive is added.', $told->text());
+        self::assertStringContainsString($nights . ' nights are out of their weeks now', $told->text());
+        self::assertSame(self::PAIRS . '/weeks', $told->filter('a')->attr('href'));
+
+        $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
+        self::assertStringContainsString('of your events are in no week', $overview->text());
+        self::assertSame(self::PAIRS . '/weeks', $overview->filter('a')->attr('href'));
+
+        // ... which says the same at its top, with a way to each event's nights
+        $notice = $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]');
+        self::assertStringContainsString($nights . ' nights of your events are in no week', $notice->text());
+        self::assertEqualsCanonicalizing(
+            array_map(static fn (string $event): string => self::PAIRS . '/add-nights?competition=' . $event, [LeagueFixture::VENUE_A, LeagueFixture::VENUE_B]),
+            $notice->filter('a')->extract(['href']),
+        );
+        self::assertMatchesRegularExpression('/Put back \d+ nights of ' . LeagueFixture::VENUE_A_NAME . '/', $notice->text());
+
+        // The other event's nights are in another league's week: the ones left are of one event, so straight to them
+        $weekId = Uuid::uuid7()->toString();
+        $this->database->insert('league_week', ['id' => $weekId, 'position' => 1, 'league_id' => LeagueFixture::LEAGUE_QUIET_PINES]);
+        $this->database->executeStatement('INSERT INTO league_week_round (id, week_id, round_id) SELECT gen_uuid_v7(), :week, id FROM competition_round WHERE competition_id = :event', ['week' => $weekId, 'event' => LeagueFixture::VENUE_B]);
+        $overview = $this->browser->request('GET', self::PAIRS)->filter('[data-league-nights-in-no-week]');
+        self::assertSame(self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A, $overview->filter('a')->attr('href'));
+        $notice = $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]');
+        self::assertSame([self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A], $notice->filter('a')->extract(['href']));
+
+        // One night back in a week: the page is about its weeks again
+        $this->database->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id) SELECT gen_uuid_v7(), (SELECT id FROM league_week WHERE league_id = :league ORDER BY position LIMIT 1), :round, (SELECT id FROM league_division WHERE league_id = :league LIMIT 1)',
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'round' => LeagueFixture::round('a', 'competitive', 1)],
+        );
+        self::assertCount(0, $this->browser->request('GET', self::PAIRS . '/weeks')->filter('[data-league-nights-in-no-week]'));
+    }
+
+    public function testTwoDivisionsOfOneNameAreNamedAsDivisions(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-list-save="divisions"]')->form();
+        $form['items[1][name]'] = LeagueFixture::DIVISION_COMPETITIVE_NAME;
+        $page = $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Two divisions have the same name.', $page->filter('main')->text());
     }
 
     public function testSavingSides(): void
@@ -708,9 +814,11 @@ SQL,
         // The Riverbend league (organization home) takes a Brookfield night - its organiser edits both
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
-        self::assertCount(1, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)));
+        self::assertCount(0, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)), 'A solo league takes no pairs night');
 
         $this->database->executeStatement("UPDATE league SET category = 'duo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_RIVERBEND]);
+        $page = $this->browser->request('GET', '/en/add-to-league/' . LeagueFixture::VENUE_A);
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-event-league="%s"]', LeagueFixture::LEAGUE_RIVERBEND)));
         $page = $this->browser->request('GET', self::RIVERBEND . '/add-nights?competition=' . LeagueFixture::VENUE_A);
         self::assertResponseIsSuccessful();
         $form = $page->filter('[data-league-add-nights-save]')->form();

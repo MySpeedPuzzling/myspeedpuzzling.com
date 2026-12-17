@@ -3,7 +3,8 @@
 {#
     The teams of the uploaded files before anything is saved (LeagueRosterPreviewController): what will happen and the one
     button, what has to be chosen, the teams - each with its choices behind "Edit" - and the venues' participant lists.
-    Variables: league (LeagueRosterTargets), roster, plan, token, titles, choices, not_editable, csrf_token_id.
+    Variables: league (LeagueRosterTargets), roster, plan, token, ticket_types
+    (LeagueRosterPreviewController::ticketTypes()), choices, not_editable, csrf_token_id.
 #}
 
 {% set league_id = league.leagueId %}
@@ -11,10 +12,10 @@
 {% set page_title = 'league_roster.preview.title'|trans %}
 {% set active = 'teams' %}
 
-{% macro select(name, label, items, selected, empty_label, disabled = false) %}
+{% macro select(name, label, items, selected, empty_label, disabled = false, missing = false) %}
     <label class="mng-field">
         <span class="form-label">{{ label }}</span>
-        <select name="{{ name }}" class="form-select"{{ disabled ? ' disabled' }}>
+        <select name="{{ name }}" class="form-select{{ missing ? ' mng-select--warn' }}"{{ disabled ? ' disabled' }}>
             <option value="">{{ empty_label }}</option>
             {% for item in items %}<option value="{{ item.id }}"{{ item.id == selected ? ' selected' }}>{{ item.name }}</option>{% endfor %}
         </select>
@@ -60,7 +61,8 @@
             <form method="post" action="{{ path('league_roster_confirm', {leagueId: league_id, token: token}) }}" id="league-roster-confirm">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
-                <button type="submit" class="btn btn-primary"{{ can_confirm ? '' : ' disabled' }}>{{ confirm_label }}</button>
+                <button type="submit" class="btn btn-primary"{{ can_confirm ? ' data-organizer-waits-for="league-roster-choices"' : ' disabled' }}>{{ confirm_label }}</button>
+                {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mt-1 mb-0" role="status" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
             </form>
         </div>
         <details class="mng-more mt-2">
@@ -101,18 +103,24 @@
             </div>
         {% endif %}
 
-        {% if titles is not empty and (has_divisions or has_many_venues or has_sides) %}
+        {% if ticket_types is not empty and (has_divisions or has_many_venues or has_sides) %}
             <section class="mng-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'league_roster.preview.ticket_types'|trans, help: 'league_roster.preview.ticket_types_help'|trans}, with_context: false) }}
                 <div class="mng-card mng-card--list">
                     <ul class="mng-list" data-roster-ticket-types>
-                        {% for key, title in titles %}
+                        {# What its teams wait for comes first, marked; the others say what their title told #}
+                        {% for type in ticket_types %}
+                            {% set key = type.key %}
                             {% set chosen = choices.tickets[key] ?? {} %}
-                            <li class="mng-row">
-                                <div class="mng-row-main"><div class="mng-row-title">{{ title }}</div></div>
-                                <div class="mng-row-choices">
-                                    {% if has_divisions %}{{ ui.select('tickets[' ~ key ~ '][division]', 'league_roster.preview.division'|trans, league.divisions, chosen.division ?? '', 'league_roster.preview.from_title'|trans) }}{% endif %}
-                                    {% if has_many_venues %}{{ ui.select('tickets[' ~ key ~ '][event]', 'league_roster.preview.venue'|trans, venues, chosen.event ?? '', 'league_roster.preview.from_title'|trans) }}{% endif %}
+                            {% set told = {
+                                division: type.division ? (league.divisions|length == 1 ? 'league_roster.preview.suggested' : 'league_roster.preview.from_title')|trans({'%name%': type.division}) : ('league_roster.preview.' ~ ('division' in type.missing ? 'choose_division' : 'choose'))|trans,
+                                venue: type.venue ? 'league_roster.preview.from_title'|trans({'%name%': type.venue}) : ('league_roster.preview.' ~ ('venue' in type.missing ? 'choose_venue' : 'choose'))|trans,
+                            } %}
+                            <li class="mng-row" data-roster-ticket-type="{{ key }}"{% if type.missing is not empty %} data-roster-type-missing="{{ type.missing|join(' ') }}"{% endif %}>
+                                <div class="mng-row-main"><div class="mng-row-title">{{ type.title }}</div></div>
+                                <div class="mng-row-choices mng-row-choices--words">
+                                    {% if has_divisions %}{{ ui.select('tickets[' ~ key ~ '][division]', 'league_roster.preview.division'|trans, league.divisions, chosen.division ?? '', told.division, false, 'division' in type.missing) }}{% endif %}
+                                    {% if has_many_venues %}{{ ui.select('tickets[' ~ key ~ '][event]', 'league_roster.preview.venue'|trans, venues, chosen.event ?? '', told.venue, false, 'venue' in type.missing) }}{% endif %}
                                     {% if has_sides %}{{ ui.select('tickets[' ~ key ~ '][side]', 'league_roster.preview.side'|trans, league.sides, chosen.side ?? '', 'league_roster.preview.no_side'|trans) }}{% endif %}
                                 </div>
                             </li>
@@ -222,6 +230,7 @@
     </section>
 
     <div class="mng-form-end">
-        <button type="submit" form="league-roster-confirm" class="btn btn-outline-primary"{{ can_confirm ? '' : ' disabled' }}>{{ confirm_label }}</button>
+        {% if can_confirm %}<p class="mng-row-sub mng-row-sub--warn mb-0" data-organizer-waits-hint="league-roster-choices" hidden>{{ 'league_roster.preview.save_first'|trans }}</p>{% endif %}
+        <button type="submit" form="league-roster-confirm" class="btn btn-outline-primary"{{ can_confirm ? ' data-organizer-waits-for="league-roster-choices"' : ' disabled' }}>{{ confirm_label }}</button>
     </div>
 {% endblock %}

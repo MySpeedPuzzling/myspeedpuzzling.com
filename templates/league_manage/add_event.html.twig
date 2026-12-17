@@ -2,7 +2,7 @@
 
 {#
     "Add these nights to my league" from an event (ManageLeagueAddEventController). Variables: competition
-    (CompetitionEvent), leagues (list<ManagedLeague> - the ones holding a night of the event first).
+    (CompetitionEvent), leagues (list<ManagedLeague> - of the event's kind, the ones holding a night of it first), has_league (of any kind).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -38,7 +38,7 @@
             </div>
             <a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-outline-secondary" data-league-add-event-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.add_event.new'|trans }}</a>
         {% else %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: 'league_manage.add_event.none'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-add-event-none'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-trophy', title: (has_league ? 'league_manage.add_event.none_fits' : 'league_manage.add_event.none')|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-add-event-none'} %}
                 {% block actions %}<a href="{{ path('league_new', {competition: competition.id}) }}" class="btn btn-primary" data-league-add-event-new><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.add_event.new'|trans }}</a>{% endblock %}
             {% endembed %}
         {% endif %}

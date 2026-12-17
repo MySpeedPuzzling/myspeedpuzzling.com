@@ -62,6 +62,10 @@ final class LeagueRosterFlowTest extends WebTestCase
         self::assertCount(7, $crawler->filter('[data-roster-team]'));
         $this->assertStashHoldsNo(['555-01', 'Checked In', 'Buyer Email']);
 
+        // A title that says the division says which; one that does not is asked about first
+        $types = $crawler->filter('[data-roster-ticket-types] li');
+        self::assertStringContainsString('From the title: Competitive', $types->filter(sprintf('[data-roster-ticket-type="%s"]', ColumnMapping::ticketKey('Monday Night - Competitive')))->text());
+
         // The title names the division; a save of the page keeps it a suggestion, so the ticket type's choice still moves the team
         self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $crawler->filter('[data-roster-team="1001"]')->attr('data-division'));
         $this->browser->submit($crawler->filter('#league-roster-choices')->form());
@@ -90,7 +94,7 @@ final class LeagueRosterFlowTest extends WebTestCase
         self::assertStringContainsString('Joins from Week 4', $crawler->filter('[data-roster-team="1001"]')->text());
 
         $this->browser->submit($crawler->filter('#league-roster-confirm')->form());
-        self::assertResponseRedirects(self::IMPORT_URL, 303);
+        self::assertResponseRedirects('/en/manage-league/' . self::LEAGUE . '/teams', 303);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('.alert-success', 'Done. New teams:');
 
@@ -126,6 +130,12 @@ final class LeagueRosterFlowTest extends WebTestCase
         foreach (['Monday - Team of 2-Open Competitive Division', 'Tuesdays - Team of 2- Development Division', 'Tuesdays - Team of 2 Open Competitive Division'] as $league) {
             self::assertCount(1, $crawler->filter('#league-roster-choices select[name="tickets[' . ColumnMapping::ticketKey($league) . '][division]"]'), $league);
         }
+
+        // "Development Division" is none of the league's: asked about first, marked
+        $first = $crawler->filter('[data-roster-ticket-types] li')->first();
+        self::assertSame(ColumnMapping::ticketKey('Tuesdays - Team of 2- Development Division'), $first->attr('data-roster-ticket-type'));
+        self::assertStringContainsString('division', (string) $first->attr('data-roster-type-missing'));
+        self::assertStringContainsString('Choose a division', $first->filter('select')->first()->text());
 
         foreach (['555-02', 'Springfield', 'Illinois'] as $never) {
             self::assertStringNotContainsString($never, $page);

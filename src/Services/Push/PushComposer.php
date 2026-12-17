@@ -16,7 +16,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The text and tap target of a push - what the notification's bell row says (templates/notifications/_rows.html.twig:
+ * The text and tap target of a push - what the notification's bell row says (templates/notifications/_event.html.twig:
  * the same translation keys, plain names instead of links) and the page its row links to, in the reader's language
  * (docs/features/mobile-apps/push-notifications.md).
  *
@@ -301,7 +301,7 @@ final readonly class PushComposer
     }
 
     /**
-     * The bell row's words (notifications/_rows.html.twig), plain: "Anna and 3 others applauded your finish of London
+     * The bell row's words (notifications/_event.html.twig), plain: "Anna and 3 others applauded your finish of London
      * Postcard". The named applauder comes from the
      * read model, which in the worker reveals nobody: never a private player, never one blocked either way.
      */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Results\MessageView;
@@ -193,15 +194,15 @@ final class MercureNotifier implements ResetInterface
     }
 
     /**
-     * The live bell (docs/features/notifications.md "Live badge"): the reader's unread count, on their own private
-     * topic. Only a number - rendered in somebody else's request or on a worker, so nothing translated nor personal.
+     * The live bell (docs/features/notifications.md "Live badge"): what the reader's bell shows, on their own private
+     * topic. Only numbers - rendered in somebody else's request or on a worker, so nothing translated nor personal.
      *
      * @return bool false = the hub did not take it (logged)
      */
-    public function notifyNotificationsCountChanged(string $playerId, int $count): bool
+    public function notifyNotificationsCountChanged(string $playerId, BellCount $bell): bool
     {
         $html = $this->twig->render('notifications/_unread_count_stream.html.twig', [
-            'count' => $count,
+            'bell' => $bell,
         ]);
 
         return $this->publish(new Update(

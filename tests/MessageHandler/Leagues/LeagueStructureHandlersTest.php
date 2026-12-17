@@ -305,6 +305,18 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         self::assertSame(LeagueFixture::week(4), $this->weekOf($extra));
     }
 
+    public function testANightWithOtherPuzzlesInOneWeekDoesNotEndTheRotation(): void
+    {
+        $pool = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000];
+        $this->emptySeason([1, 2, 3, 4, 5]);
+        $nights = array_map(fn (int $week): string => $this->night($week, 0, $pool), [1, 2, 3, 4]);
+        // The make-up night of all divisions has another division's puzzles
+        $shared = $this->night(2, 3, [PuzzleFixture::PUZZLE_1000_01]);
+
+        self::assertSame([], $this->add([...$nights, $shared]));
+        self::assertSame(LeagueFixture::week(2), $this->weekOf($nights[1]));
+    }
+
     public function testTheDivisionOfAWeekRoundFollowsTheLeague(): void
     {
         $round = LeagueFixture::round('a', 'competitive', 1);

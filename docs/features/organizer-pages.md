@@ -113,13 +113,15 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   tab) - never after a save, never when nothing changed. Back needs `back_question.js`, imported before Turbo.
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
-  `LeagueWeeksChange`), also as a toast when it is off the screen. Its `show` action does the same for a link to "#id".
+  `LeagueWeeksChange`), also as a toast when it is off the screen (gone once the message itself is seen). Its `show` action does the same for a link to "#id".
 - **A link to a row of another page** is "#id": `organizer-landing` opens the fold it stands in and lights it up.
 - **A link that leads out of a panel and back** (create what is missing in a list): `organizer-edit-form#carry` on the link
   takes what was typed in the panel's fields with `data-organizer-edit-form-carry="name"` along in its `return` address; the
   page fills them in from the query. With nothing else unsaved nobody is asked.
 - **Not a change**: fields inside `data-organizer-edit-form-ignore` (ticks that only select rows for a button) bring no bar and no
   question.
+- **A button that acts on what is saved** (the ticket preview's "Add 6 teams") waits: `data-organizer-waits-for="<form id>"` disables it
+  while the form holds something unsaved, `data-organizer-waits-hint="<form id>"` beside it says "Save your choices first".
 - `organizer-edit-form:restored` is told after Cancel and Undo: fields put back fire no `change`, so what is drawn from them
   listens to it.
 - `data-organizer-edit-form-order-value` names a new order in the bar once ("New order of the weeks") - one move shifts the

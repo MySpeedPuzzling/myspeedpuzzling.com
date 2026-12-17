@@ -161,7 +161,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
   counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
-- **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole);
+- **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
+  unfinished puzzle too - the penalty per missing piece matters only where times are added up);
   while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
   the sentences as JSON - nothing is saved. **Divisions and sides**: removing one in use asks first
   (`data-league-divisions-confirm`).
@@ -179,6 +180,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   automatic value = automatic again (`league_puzzles_controller.js`); overview warning
   `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
   `COMPETITION_EDIT` its event (overview + weeks page).
+- **The first division takes the nights out of their weeks** (`SetLeagueDivisionsHandler`): the page answers with a notice
+  (`ManageLeagueWeeksController::NOTICE_FLASH`) "Put the nights back"; while every week is empty the overview and the
+  weeks page (a link per event) count the nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
+- A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
 
 ## Puzzle plan (2026-12) - as built

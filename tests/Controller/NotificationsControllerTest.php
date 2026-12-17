@@ -57,41 +57,55 @@ final class NotificationsControllerTest extends WebTestCase
     }
 
     /**
-     * The page marks every notification read, so the layout's bell badge shows 0 there. The
-     * layout used to count the unread notifications again to get that 0 - a second, identical
-     * COUNT query on every visit.
+     * The page marks every notification read, so the layout's bell shows nothing new there without asking again: one
+     * COUNT - whether there is anything to mark - and never the bell's own statement
      */
-    public function testBellBadgeReusesTheCountOfThePage(): void
+    public function testThePageKnowsItsBellWithoutAsking(): void
+    {
+        $browser = self::createClient();
+        $connection = $browser->getContainer()->get(Connection::class);
+        $this->addNewsAboutThePlayer($browser, 2);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertGreaterThan(2, $this->unreadCount($connection), 'Finishes next to the news about the player');
+
+        // Other pages ask on their own: the number is the news about the player, the finishes are not counted
+        $crawler = $browser->request('GET', '/en/marketplace');
+        self::assertResponseIsSuccessful();
+        self::assertSame('2', $crawler->filter(self::BADGE)->text());
+        self::assertNull($crawler->filter(self::BADGE)->attr('hidden'));
+        self::assertSame('Notifications, new for you: 2', $crawler->filter('a.navbar-tool[href="/en/notifications"]')->attr('aria-label'));
+
+        // Unread ones get marked read on the page - nothing new, no badge (hidden, the stream may fill it)
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        self::assertSame('', $crawler->filter(self::BADGE)->text());
+        self::assertNotNull($crawler->filter(self::BADGE)->attr('hidden'));
+        self::assertSame('Notifications', $crawler->filter('a.navbar-tool[href="/en/notifications"]')->attr('aria-label'));
+        self::assertSame(1, $this->unreadCountQueries($browser));
+        self::assertSame(0, $this->unreadCount($connection));
+
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->unreadCountQueries($browser));
+    }
+
+    public function testOnlyNewFinishesAreADotWithoutANumber(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
-        /** @var Connection $connection */
-        $connection = $browser->getContainer()->get(Connection::class);
-        $unread = (string) $this->unreadCount($connection);
-        self::assertNotSame('0', $unread, 'The player needs unread notifications');
-
-        // Other pages count on their own
         $crawler = $browser->request('GET', '/en/marketplace');
-        $this->assertResponseIsSuccessful();
-        self::assertSame($unread, $crawler->filter(self::BADGE)->text());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('', $crawler->filter(self::BADGE)->text());
         self::assertNull($crawler->filter(self::BADGE)->attr('hidden'));
+        self::assertStringContainsString('navbar-tool-label-dot', (string) $crawler->filter(self::BADGE)->attr('class'));
+        self::assertSame('Notifications, new finishes', $crawler->filter('a.navbar-tool[href="/en/notifications"]')->attr('aria-label'));
 
-        // Unread ones get marked read on the page - the bell's count is 0, and no badge shows (hidden, the stream may fill it)
-        $this->startCountingQueries($browser);
-        $crawler = $browser->request('GET', '/en/notifications');
-        $this->assertResponseIsSuccessful();
-        self::assertSame('0', $crawler->filter(self::BADGE)->text());
-        self::assertNotNull($crawler->filter(self::BADGE)->attr('hidden'));
-        self::assertSame(1, $this->unreadCountQueries($browser));
-        self::assertSame(0, $this->unreadCount($connection));
-
-        // Nothing unread any more: still 0 from a single query
-        $this->startCountingQueries($browser);
-        $crawler = $browser->request('GET', '/en/notifications');
-        $this->assertResponseIsSuccessful();
-        self::assertSame('0', $crawler->filter(self::BADGE)->text());
-        self::assertSame(1, $this->unreadCountQueries($browser));
+        $browser->request('GET', '/native/unread-counts');
+        self::assertSame(['messages' => 2, 'notifications' => 0, 'newFinishes' => true], json_decode((string) $browser->getResponse()->getContent(), true));
     }
 
     private function unreadCount(Connection $connection): int
@@ -216,7 +230,7 @@ final class NotificationsControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertCount(NotificationsController::PAGE_SIZE, $crawler->filter('.ntf-page > .ntf-row'));
+        self::assertCount(NotificationsController::PAGE_SIZE, $crawler->filter('.ntf-page .ntf-row'));
         $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
         self::assertSame(0, $this->unreadCount($browser->getContainer()->get(Connection::class)));
@@ -224,7 +238,8 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications?offset=' . NotificationsController::PAGE_SIZE, server: ['HTTP_TURBO_FRAME' => $frameId]);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
-        self::assertGreaterThanOrEqual(5, $crawler->filter('.ntf-row')->count());
+        self::assertCount(5, $crawler->filter('.ntf-row'));
+        self::assertCount(0, $crawler->filter('.ntf-heading'), 'The section of the page before goes on');
         self::assertStringNotContainsString('<html', (string) $browser->getResponse()->getContent());
     }
 
@@ -281,7 +296,7 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertStringContainsString('since=', $more);
 
         $crawler = $browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => $frameId]);
-        self::assertGreaterThanOrEqual(5, $crawler->filter('.ntf-row[data-new]')->count());
+        self::assertCount(5, $crawler->filter('.ntf-row[data-new]'));
     }
 
     /**
@@ -314,7 +329,7 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications', server: [$header => $value]);
         self::assertResponseIsSuccessful();
         self::assertSame($unread, $this->unreadCount($connection));
-        self::assertSame((string) $unread, $crawler->filter(self::BADGE)->text());
+        self::assertNull($crawler->filter(self::BADGE)->attr('hidden'));
 
         $browser->request('GET', '/en/notifications-dropdown', server: ['HTTP_TURBO_FRAME' => 'notifications-dropdown', $header => $value]);
         self::assertResponseIsSuccessful();
@@ -328,7 +343,7 @@ final class NotificationsControllerTest extends WebTestCase
     public function testTheBellShows99PlusFromTheCapOn(): void
     {
         $browser = self::createClient();
-        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, 120);
+        $this->addNewsAboutThePlayer($browser, 120);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
         $crawler = $browser->request('GET', '/en/marketplace');
@@ -361,7 +376,7 @@ final class NotificationsControllerTest extends WebTestCase
         // Every target and action the controller needs, wired once - it adds its own listeners
         $bell = $crawler->filter('[data-controller="notifications-dropdown"]');
         self::assertSame('/en/notifications-dropdown', $bell->attr('data-notifications-dropdown-src-value'));
-        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed'] as $target) {
+        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed', 'all'] as $target) {
             self::assertCount(1, $bell->filter("[data-notifications-dropdown-target=\"{$target}\"]"), $target);
         }
         self::assertSame(
@@ -388,15 +403,29 @@ final class NotificationsControllerTest extends WebTestCase
         );
     }
 
+    /**
+     * The player's only notifications: finishes one a day, so none are folded together
+     */
     private function addNotifications(KernelBrowser $browser, string $playerId, int $count): void
     {
         $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM notification WHERE player_id = :player', ['player' => $playerId]);
         $solvingTimeIds = $database->fetchFirstColumn('SELECT id FROM puzzle_solving_time WHERE team IS NULL ORDER BY id LIMIT 5');
 
         for ($i = 0; $i < $count; $i++) {
             $database->executeStatement(
-                "INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, 'SubscribedPlayerAddedTime', " . TestClock::SQL_NOW . " + make_interval(mins => :minutes), :time)",
-                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'minutes' => $i + 1, 'time' => $solvingTimeIds[$i % count($solvingTimeIds)]],
+                "INSERT INTO notification (id, player_id, type, notified_at, target_solving_time_id) VALUES (:id, :player, 'SubscribedPlayerAddedTime', " . TestClock::SQL_NOW . " - make_interval(days => :days), :time)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'days' => $i, 'time' => $solvingTimeIds[$i % count($solvingTimeIds)]],
+            );
+        }
+    }
+
+    private function addNewsAboutThePlayer(KernelBrowser $browser, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $browser->getContainer()->get(Connection::class)->executeStatement(
+                "INSERT INTO notification (id, player_id, type, notified_at) VALUES (:id, :player, 'UnlistedPuzzlesFound', " . TestClock::SQL_NOW . ")",
+                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
             );
         }
     }

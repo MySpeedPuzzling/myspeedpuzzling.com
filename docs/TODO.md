@@ -6,8 +6,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## iOS icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
-- [ ] 1.1.1 not approved by about 2026-12-23: take the hat out again before it goes live.
-- [ ] First days of January 2027: the normal icon back (`build_icons.py --install prism --ios-only`) and a new iOS version sent to Apple, also when nothing else is ready.
+- [ ] First days of January 2027: the normal icon back in a January build after 1.2.0 (`build_icons.py --install prism --ios-only`,
+  compared with the icon before 046ed0157, a CHANGELOG line) and sent to Apple, also when nothing else is ready. 1.2.0 goes
+  out before January and keeps the hat (Jan, 2026-12-17).
 
 ## Apps 1.2.0: pictures straight to the app (docs/features/mobile-apps/share-studio.md)
 

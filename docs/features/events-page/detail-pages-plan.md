@@ -366,7 +366,7 @@ New `tests/DataFixtures/EventDetailFixture.php` (ids `018d0041-0000-0000-0000-00
 | `ROUND_PUZZLE_SPRINT_2` (02) | `PUZZLE_500_02` on `ROUND_SPRINT_2` | |
 | `ROUND_PUZZLE_SPRINT_3_SECRET` (03) | `PUZZLE_500_03` on `ROUND_SPRINT_3`, `hideUntilRoundStarts`, `PuzzleHideMode::Entirely`, automatic reveal | the next round: "Puzzles not announced yet", the puzzle nowhere in the HTML |
 | `TIME_SPRINT_1` (11) | PLAYER_REGULAR, solo, `PUZZLE_500_01`, competition `EDITION_SPRINT_SEASON`, round `ROUND_SPRINT_1`, not suspicious | Results on Sprint 1 only - per-session Results on the series page |
-| `COMPETITION_HILLTOP_WEEKEND` (21) "Hilltop Puzzle Weekend" | one-time, in person, `cz`, Friday-Sunday 5 weeks ahead (`next friday +4 weeks`), approved, slug `hilltop-puzzle-weekend`, created by PLAYER_ADMIN (like every `EventsPageFixture` series - nobody's "You organize" count changes) | a multi-day championship: one session |
+| `COMPETITION_HILLTOP_WEEKEND` (21) "Hilltop Puzzle Weekend" | one-time, in person, `cz`, Friday-Sunday 5 weeks ahead (`next friday +4 weeks`), approved, slug `hilltop-puzzle-weekend`, created by PLAYER_ADMIN (like every `EventsPageFixture` series - nobody's "Manage events" count changes) | a multi-day championship: one session |
 | `ROUND_HILLTOP_FRI/SAT/SUN` (22–24) | 18:00 / 10:00 / 10:00 `Europe/Prague`, slugs, categories solo / duo / solo; `PUZZLE_500_04` on Saturday with `PuzzleHideMode::ImageOnly` | in person: no second time; "Picture revealed when the round starts"; no `subEvent` |
 
 `EDITION_SPRINT_SEASON` (online, New York 22:00 = next day UTC) is the multi-session edition; `SERIES_SPRINT_LEAGUE`
@@ -444,7 +444,7 @@ Contracts A, B and C build on - where they differ from 1.1-1.10 above:
    / `series_page.side.how_often` keys. `SeriesFacts` = editionCount, since, comingCount, next, nextIsLive, isOnline,
    place, website.
 5. **`OccurrenceRounds::SQL_JOIN` is unchanged**; the per-round `has_results` is in `sqlJoinWithResults()`, used by
-   `GetEventOccurrences` only (events page + series page) - the sitemap years and "You organize" keep the light join.
+   `GetEventOccurrences` only (events page + series page) - the sitemap years and "Manage events" keep the light join.
    `GetEventOccurrences` no longer runs its own per-competition results `EXISTS`: the competition's flag = results link
    OR any round's `has_results` (computed in PHP), a session's = results link OR its own rounds'. `EXPLAIN ANALYZE` on
    the dev DB was not run (agents never touch it) - for the PR.

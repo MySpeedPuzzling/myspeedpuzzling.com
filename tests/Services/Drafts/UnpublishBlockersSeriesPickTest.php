@@ -49,7 +49,7 @@ final class UnpublishBlockersSeriesPickTest extends KernelTestCase
         self::assertSame([UnpublishBlocker::SolvingTimes], $check->blockers());
         self::assertTrue($this->blockers->forSeries($otherSeriesId)->allowed(), 'Another series\' pick blocks nothing here');
 
-        // "You organize" offers no Unpublish either
+        // "Manage events" offers no Unpublish either
         $organized = self::getContainer()->get(GetOrganizedEvents::class)->byIds([], [$seriesId, $otherSeriesId]);
         $blockers = [];
 
@@ -76,7 +76,7 @@ final class UnpublishBlockersSeriesPickTest extends KernelTestCase
         self::assertSame(1, $this->blockers->forCompetition($editionId)->solvingTimes, 'An automatic link counts for its edition (unchanged)');
         self::assertTrue($this->blockers->forCompetition($emptyEditionId)->allowed());
 
-        // "You organize": the edition's count, the series-level times on top - none here
+        // "Manage events": the edition's count, the series-level times on top - none here
         $organized = self::getContainer()->get(GetOrganizedEvents::class)->byIds([], [$seriesId]);
         self::assertSame([UnpublishBlocker::SolvingTimes], $organized[0]->unpublishBlockers);
     }

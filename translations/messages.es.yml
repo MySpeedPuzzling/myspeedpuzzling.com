@@ -10126,8 +10126,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Organizas"
-    "title": "Eventos que organizas"
+    "button": "Gestionar eventos"
+    "title": "Gestionar eventos"
     "note": "Eventos y series que has creado o gestionas. El botón ⋯ de sus filas abre las mismas acciones."
     "empty": "Todavía no organizas ningún evento."
     "reason": "Motivo: %reason%"

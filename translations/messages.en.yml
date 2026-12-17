@@ -1079,8 +1079,8 @@ events_calendar:
 # Events page - organisers and following (workstream C)
 events_organizer:
     organize:
-        button: "You organize"
-        title: "You organize"
+        button: "Manage events"
+        title: "Manage events"
         note: "Events and series you created or maintain. The ⋯ button on their rows opens the same actions."
         empty: "You don't organise any event yet."
         reason: "Reason: %reason%"

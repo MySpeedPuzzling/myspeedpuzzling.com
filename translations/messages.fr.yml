@@ -10196,8 +10196,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Vous organisez"
-    "title": "Vous organisez"
+    "button": "Gérer les événements"
+    "title": "Gérer les événements"
     "note": "Les événements et séries que vous avez créés ou dont vous êtes responsable. Le bouton ⋯ sur leurs lignes ouvre les mêmes actions."
     "empty": "Vous n'organisez aucun événement pour l'instant."
     "reason": "Motif : %reason%"

@@ -10204,8 +10204,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Pořádáš"
-    "title": "Pořádané události"
+    "button": "Správa událostí"
+    "title": "Správa událostí"
     "note": "Události a série, které jsi vytvořil/a nebo spravuješ. Tlačítko ⋯ na jejich řádcích otevře stejné akce."
     "empty": "Zatím nepořádáš žádnou událost."
     "reason": "Důvod: %reason%"

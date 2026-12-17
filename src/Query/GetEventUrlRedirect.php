@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\EventUrlPath;
  * written (chained moves) is found where it is now.
  *
  * Never leads to a draft: a target that is a draft (or sits in a draft series - an edition, a round) has no public
- * address, so the old path keeps answering 404 - for its team too, who reach the draft from "You organize". The draft
+ * address, so the old path keeps answering 404 - for its team too, who reach the draft from "Manage events". The draft
  * flags are read in the same statement (`is_draft` of the target and of the series above it). Approval is not checked:
  * a page waiting for approval is reachable at its URL like any other.
  */

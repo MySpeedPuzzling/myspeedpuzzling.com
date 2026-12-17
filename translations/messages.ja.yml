@@ -10114,8 +10114,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "主催イベント"
-    "title": "主催イベント"
+    "button": "イベント管理"
+    "title": "イベント管理"
     "note": "あなたが作成または管理しているイベントとシリーズです。各行の⋯ボタンからも同じ操作ができます。"
     "empty": "主催しているイベントはまだありません。"
     "reason": "理由：%reason%"

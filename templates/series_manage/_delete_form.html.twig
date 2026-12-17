@@ -1,6 +1,6 @@
 {#
     Deleting a series, asked first with what goes: `head` (OrganizedEvent of kind series), `button_class`, `return` (optional, else
-    "You organize"), `attr` (optional, more hooks on the form). The viewer has COMPETITION_SERIES_DELETE.
+    "Manage events"), `attr` (optional, more hooks on the form). The viewer has COMPETITION_SERIES_DELETE.
     The home of a league: why it can't go, in place of the button (CompetitionSeriesHasLeagues).
 #}
 {% set text %}{{ include('series_manage/_delete_text.html.twig', {head: head}, with_context: false) }}{% endset %}

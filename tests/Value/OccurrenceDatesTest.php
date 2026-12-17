@@ -136,7 +136,7 @@ final class OccurrenceDatesTest extends TestCase
         $between = new DateTimeImmutable('2026-10-07 12:00', new DateTimeZone('UTC'));
         self::assertSame(EventOccurrenceStatus::Past, $september->status($between, true, true));
         self::assertSame(EventOccurrenceStatus::Upcoming, $november->status($between, true, true));
-        self::assertSame($november, OccurrenceDates::current([$august, $september, $november], $between, true, true), '"You organize" shows the next one');
+        self::assertSame($november, OccurrenceDates::current([$august, $september, $november], $between, true, true), '"Manage events" shows the next one');
         self::assertSame($november, OccurrenceDates::current([$august, $september, $november], new DateTimeImmutable('2027-01-01'), true, true), 'else the last');
     }
 

@@ -50,7 +50,7 @@ final class DeleteCompetitionController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('competition.flash.deleted'));
 
-        // The events page's ⋯ menu and "You organize" return to where they were opened (docs/features/events-page/README.md)
+        // The events page's ⋯ menu and "Manage events" return to where they were opened (docs/features/events-page/README.md)
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 
         if ($returnUrl !== null) {

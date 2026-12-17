@@ -10123,8 +10123,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Von dir organisiert"
-    "title": "Von dir organisiert"
+    "button": "Veranstaltungen verwalten"
+    "title": "Veranstaltungen verwalten"
     "note": "Veranstaltungen und Serien, die du erstellt hast oder betreust. Die Schaltfläche ⋯ in ihren Zeilen öffnet dieselben Aktionen."
     "empty": "Du organisierst noch keine Veranstaltung."
     "reason": "Grund: %reason%"

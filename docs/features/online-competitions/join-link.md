@@ -657,9 +657,11 @@ round (`OnlineAccess`: live, else next, else the most recent) and used to follow
   start), now within a second instead of five.
 - **Two rounds live at once** (2026-12-16, Jan): the page shows the one the person is entered in, whichever started first -
   a countdown of their own round beats a running round of others. Entered in both: the earlier start. Entered in neither:
-  the earlier start, with "You are not entered in this round". In a pair/team round, entered means in a pair/team. Not
-  changed: while a round of others runs and theirs has no start yet, the page is still on the running one, so they can
-  get ready only once their own round's countdown begins.
+  the earlier start, with "You are not entered in this round". In a pair/team round, entered means in a pair/team.
+- **Their own next round comes first** (2026-12-17, the online venue): while nothing of theirs is live, the page is about
+  the participant's own next round that has not run, also while a round of others runs or is next
+  (`OnlineAccess::nextOfTheirs()`). So they can get ready for it any time, and who gave the morning round to a substitute
+  reads "You are in Evening final, <time>" instead of "You are not entered in this round".
 - **Not changed.** Without a live stream a page without an entry still asks once a minute.
 - Tests: `OnlineAccessTest` and `OnlineRoundEndHoldTest` (which round), `OnlineEventRoundsPushTest`, `OfficialResultsSubscriptionTest`, `tests/online-round-state-harness.mjs`
   ("a push of another round…", "a fetch under way…", "the shown round ends…", "catching up…", "one stream while…").

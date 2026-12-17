@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -107,6 +108,19 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('WHERE online_join_token = [redacted]', $redactor->redact('WHERE online_join_token = ' . self::TOKEN));
         self::assertSame('WHERE online_token = [redacted]', $redactor->redact('WHERE online_token = AnonymousTestCupToken2'));
+    }
+
+    /**
+     * The check-in form's secret (VenueCheckInRepeat) finds the check-in it made again: redacted where it was posted
+     */
+    public function testTheVenueFormsSecretIsRedactedOnItsPages(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/play/riverbend', 'POST', [VenueCheckInRepeat::FORM_FIELD => self::TOKEN]);
+        $request->attributes->set('_route', 'online_venue_page');
+        $requestStack->push($request);
+
+        self::assertSame('WHERE wait_token = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE wait_token = ' . self::TOKEN));
     }
 
     /**

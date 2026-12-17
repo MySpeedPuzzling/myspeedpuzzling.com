@@ -355,6 +355,7 @@ final readonly class NativePathConfiguration
         'puzzle_qr_code_image',
         'ravensburger_puzzle_month_qr_code_image',
         'competition_referees_qr_code',
+        'online_venue_qr',
         // A shared gallery's preview card (docs/features/galleries.md §5.3): only chat apps fetch it, never linked in a page
         'gallery_card',
         // A profile link's preview card (docs/features/profile-link.md): only chat apps fetch it; its QR code is a picture

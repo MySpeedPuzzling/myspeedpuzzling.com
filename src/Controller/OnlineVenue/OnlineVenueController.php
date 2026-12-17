@@ -81,7 +81,7 @@ final class OnlineVenueController extends AbstractController
     public const int ANSWER_OPENS_MINUTES = 60;
     // A second request of the same form waits for the first (its robot check, its handler) - then it repeats its outcome
     private const int FORM_LOCK_SECONDS = 30;
-    private const int FORM_LOCK_TRIES = 50;
+    private const int FORM_LOCK_TRIES = 30;
     private const int FORM_LOCK_TRY_EVERY_MS = 150;
 
     public function __construct(
@@ -269,7 +269,8 @@ final class OnlineVenueController extends AbstractController
             ];
             $event = self::chosenEvent($events['open'], $values['event']);
             $outcome = null;
-            $lock = $this->lockOfForm($profile, $formKey);
+            // Nothing waits for a request another site sent
+            $lock = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) ? $this->lockOfForm($profile, $formKey) : null;
 
             try {
                 $repeats = $event !== null && $this->repeatsACheckIn($formKey, $venue, $event, $profile, $values);

@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\OnlineVenue\OnlineVenueController;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
+use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\BusyOnceLockStore;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -24,6 +26,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -292,6 +296,8 @@ final class OnlineVenueControllerTest extends WebTestCase
         $links = $crawler->filter('[data-venue-event-page]')->extract(['href']);
         self::assertCount(2, $links);
         self::assertSame('/en/events/venue-' . substr($tonight, -8), $links[0]);
+        $this->browser->request('GET', $links[0]);
+        self::assertResponseIsSuccessful();
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
         self::assertResponseStatusCodeSame(422);
         self::assertSame(0, $this->checkIns());
@@ -334,6 +340,39 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertStringNotContainsString(OnlineRoundsFixture::TOKEN_ANONYMOUS, (string) $this->browser->getResponse()->getContent());
         self::assertSame(1, $this->checkIns());
+    }
+
+    /**
+     * Two requests of one form at the same moment: the second waits until the first is done, and then repeats its outcome -
+     * without asking the robot check, whose token the first one used up
+     */
+    public function testTheSecondOfTwoParallelRequestsWaitsForTheFirst(): void
+    {
+        $formKey = OnlineToken::generate();
+        $venueId = $this->database->fetchOne('SELECT id FROM online_venue');
+        self::assertIsString($venueId);
+        // A kernel whose locks nobody has used yet
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        // The first one is in its handler while the second asks for the form's lock
+        $store = new BusyOnceLockStore(new InMemoryStore(), static fn (): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new CheckInToVenue(
+            checkInId: Uuid::uuid7()->toString(),
+            venueId: $venueId,
+            competitionId: OnlineVenueScene::COMPETITION,
+            passcode: OnlineVenueScene::PASSCODE,
+            playerId: null,
+            typedName: 'Arthur Anonymous',
+            insteadOfName: null,
+            waitToken: $formKey,
+        )));
+        self::getContainer()->set('lock.default.factory', new LockFactory($store));
+
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'form_key' => $formKey, 'cf-turnstile-response' => 'used up']));
+        self::assertTrue($store->wasBusy);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame(1, $this->checkIns());
+        self::assertSame([], TurnstileHttpMock::requestBodies());
     }
 
     public function testASecondTapOnANameThatNeedsAHostWaitsOnce(): void

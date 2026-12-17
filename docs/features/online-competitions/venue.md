@@ -427,7 +427,7 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
   one = the link and cookie again, only while the row is still going, checked in, its link not renewed since and (a
   guest) linked to nobody. Another name with that key is a new check-in with a new secret. The passcode and its limits
   come first. Turnstile tokens are single use: a guest's request with a key holds a short lock of that key
-  (`lockOfForm()`, up to 7.5 s), so the second waits for the first; when its robot check fails, it is asked again as
+  (`lockOfForm()`, up to 4.5 s), so the second waits for the first; when its robot check fails, it is asked again as
   `repeatOnly` - it may only find the first one's record (else `Expired`, the form again). The key is no way around the
   check: without a record of the same key, name and event nothing happens.
 - **Hosts stay at the queue.** Answers and take-backs are sent by the page's script (`Accept: application/json` →

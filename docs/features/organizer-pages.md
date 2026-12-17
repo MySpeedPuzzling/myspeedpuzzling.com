@@ -121,6 +121,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   neighbours too.
 - **`organizer-filter`** on a list of more than eight: a search field (target `input`, action `filter`) and chips (target `chip`,
   action `choose`, `data-organizer-filter-tag`) over its items (target `item`, `data-organizer-filter-text` and `-tags`); `league_manage/teams.html.twig` uses it.
+  A chip with an `id` can be linked to from another page ("…/teams#no-division") and, with `organizer-landing:shown->organizer-filter#choose`, from a link of the page.
 - **`organizer-switch`**: one of several panels at a time (the table of a division); without JavaScript all stand below
   each other.
 - (`organizer-form` is another, older controller: it shows a part of a form for another field's value - the wizards.)

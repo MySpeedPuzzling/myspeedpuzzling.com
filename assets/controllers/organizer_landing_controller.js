@@ -8,7 +8,8 @@ const FOLDED = 'details:not([open])';
  * save has just changed, or of the panel a refused save came back with. It is scrolled to, opened, lit up for a moment and
  * takes the focus; the saved message, then above the screen, is repeated as a toast.
  * Without a target the "#id" of the address is one: a link from another page to a row that may stand in a fold.
- * `show` (a link to "#id") does the same on a click.
+ * `show` (a link to "#id") does the same on a click. The element is told ("organizer-landing:shown"), so a chip of
+ * organizer_filter_controller.js can choose itself.
  */
 export default class extends Controller {
     static values = { target: String };
@@ -87,10 +88,12 @@ export default class extends Controller {
         element.getBoundingClientRect();
         element.classList.add('is-landed');
 
-        if (!element.hasAttribute('tabindex')) {
+        // A button or a field takes the focus as it is
+        if (element.tabIndex < 0) {
             element.tabIndex = -1;
         }
 
         element.focus({ preventScroll: true });
+        this.dispatch('shown', { target: element });
     }
 }

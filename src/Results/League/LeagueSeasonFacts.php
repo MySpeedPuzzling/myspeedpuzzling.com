@@ -34,6 +34,8 @@ readonly final class LeagueSeasonFacts
         public bool $morePlaces,
         public int $teams,
         public int $divisions,
+        // Without the teams that have no division in a league with divisions - what visitors are told
+        public int $teamsInTables = 0,
     ) {
     }
 
@@ -46,7 +48,7 @@ readonly final class LeagueSeasonFacts
      * @param list<array{id: string, starts_on: null|string}> $weeks the counting weeks, in order
      * @param list<array{week_id: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, time_known: bool, place: null|string}> $nights by start
      */
-    public static function fromRows(array $weeks, array $nights, int $teams, int $divisions): self
+    public static function fromRows(array $weeks, array $nights, int $teams, int $divisions, int $teamsInTables): self
     {
         $utc = new DateTimeZone('UTC');
         /** @var array<string, string> $firstNightDayOfWeek week id => Y-m-d */
@@ -100,6 +102,7 @@ readonly final class LeagueSeasonFacts
             morePlaces: count($places) > self::PLACES_SHOWN,
             teams: $teams,
             divisions: $divisions,
+            teamsInTables: $teamsInTables,
         );
     }
 }

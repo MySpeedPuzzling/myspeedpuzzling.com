@@ -67,6 +67,8 @@ final class ManageLeagueWeeksController extends AbstractController
 
     /** Where the page lands after a save: the id of what changed (organizer_landing_controller.js) */
     public const string LANDING_FLASH = 'organizer_landing';
+    // What a save did, with the way to what comes next: {title, text, url, link} (league_manage/_layout.html.twig)
+    public const string NOTICE_FLASH = 'organizer_notice';
 
     private const string ADD_FIELD = 'add.roundId';
 

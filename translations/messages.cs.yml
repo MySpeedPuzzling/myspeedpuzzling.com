@@ -18384,6 +18384,14 @@ league:
                 explain: "Vynechaný týden se počítá jako %minutes% min %seconds% s"
                 params:
                     seconds: "Čas za vynechaný týden (sekundy)"
+        together:
+            set_aside: "Vynechaný týden se škrtá jako první"
+            no_place: "Kdo vynechá týden, nedostane umístění"
+            zero: "Vynechaný týden má 0"
+            zero_missing: "Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdnů, má za každý chybějící 0"
+            weeks_needed: "{1}Na umístění stačí jeden týden|[2,4]Na konci sezóny jsou na umístění potřeba %count% týdny|[0,Inf[Na konci sezóny je na umístění potřeba %count% týdnů"
+            weeks_needed_until_end: "{1}Do posledního týdne nemá umístění, kdo některý vynechal; po něm stačí jeden týden|[2,4]Do posledního týdne nemá umístění, kdo některý vynechal; po něm jsou na umístění potřeba %count% týdny|[0,Inf[Do posledního týdne nemá umístění, kdo některý vynechal; po něm je na umístění potřeba %count% týdnů"
+            min_weeks: "Umístění je až po %count% odehraných týdnech"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -18526,6 +18534,8 @@ league_manage:
         invalid_characters: "Místo nesmí obsahovat svislou čáru ani zalomení řádku."
     overview:
         link_partners: "Propojit"
+        no_division: "%count% tým nemá divizi - není v žádné tabulce.|%count% týmy nemají divizi - nejsou v žádné tabulce.|%count% týmů nemá divizi - nejsou v žádné tabulce."
+        choose_division: "Vybrat divizi"
         puzzles_not_assigned: "{1}Puzzle ze společného večera zatím není v žádné divizi.|[2,4]%count% puzzle ze společných večerů zatím nejsou v žádné divizi.|[0,Inf[%count% puzzle ze společných večerů zatím není v žádné divizi."
         warnings: "Potřebuje kontrolu"
         unlinked: "%count% výsledek ještě není v lize.|%count% výsledky ještě nejsou v lize.|%count% výsledků ještě není v lize."
@@ -18663,6 +18673,7 @@ league_manage:
         add_first: "Přidat první divize?"
         remove_question: "Odebrat %name%?"
         teams_stay: "{1}1 tým zůstane v lize bez divize.|[2,4]%count% týmy zůstanou v lize bez divize.|[0,Inf[%count% týmů zůstane v lize bez divize."
+        in_no_table: "{1}Dokud mu nedáš divizi, nebude v žádné tabulce.|[0,Inf[Dokud jim nedáš divizi, nebudou v žádné tabulce."
         side_teams_stay: "{1}1 tým zůstane v lize bez strany.|[2,4]%count% týmy zůstanou v lize bez strany.|[0,Inf[%count% týmů zůstane v lize bez strany."
         nights_go: "{1}1 večer této divize zmizí z týdnů. V události večer i s výsledky zůstane.|[2,4]%count% večery této divize zmizí z týdnů. V událostech večery i s výsledky zůstanou.|[0,Inf[%count% večerů této divize zmizí z týdnů. V událostech večery i s výsledky zůstanou."
         yes_remove: "Ano, odebrat"
@@ -18766,6 +18777,7 @@ league_manage:
         nothing_ticked: "Zaškrtni aspoň jeden večer."
         division_missing: "Vyber divizi pro: %nights%."
         added: "Přidán %count% večer.|Přidány %count% večery.|Přidáno %count% večerů."
+        added_make_ups: "%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%)."
         none_title: "Není co přidat"
     add_event:
         title: "Přidat do ligy"
@@ -18839,10 +18851,13 @@ league_manage:
             title: "Tři věci, které plán potřebuje"
             done: "Připraveno"
             to_teams: "Přejít na Týmy"
+            after_weeks: "Až po týdnech"
         status:
             fine: "Každé místo má puzzle a všechno vychází"
+            filled: "Každé místo v plánu má puzzle"
             not_made: "Plán ještě není sestavený"
             open: "%count% místo nemá puzzle|%count% místa nemají puzzle|%count% míst nemá puzzle"
+            can_be_filled: "%count% místo jde hned doplnit|%count% místa jdou hned doplnit|%count% míst jde hned doplnit"
             conflicts: "%count% věc ke kontrole|%count% věci ke kontrole|%count% věcí ke kontrole"
             conflicts_note: "Plán je uložený tak, jak je. Klepni na označené místo a vyber jiné puzzle."
         sets:
@@ -18865,6 +18880,8 @@ league_manage:
                 divisions: "Každá divize má vlastní"
             first_title: "Nejdřív: kolik kusů máš?"
             not_used: "%count% puzzle se nepoužívá|%count% puzzle se nepoužívají|%count% puzzle se nepoužívá"
+            one_set: "Použít jednu sadu pro ligu"
+            add_to_nights: "Přidat puzzle k večerům"
         nights:
             title: "%count% večer ještě nemá svá naplánovaná puzzle|%count% večery ještě nemají svá naplánovaná puzzle|%count% večerů ještě nemá svá naplánovaná puzzle"
             help: "Přidej je a každý tým si na večeru vybere jedno z puzzlí - to naplánované už bude zvolené."
@@ -18900,6 +18917,10 @@ league_manage:
             nothing_left_one: "%where%: pro tým %team% nezbylo puzzle, které ještě neměl. Zamíchání možná najde místo pro všechny."
             night_unknown: "U %count% týmu není jasné, který večer hraje (%weeks%) - zapiš ho na večer, nebo mu nastav stranu|U %count% týmů není jasné, který večer hrají (%weeks%) - zapiš je na večer, nebo jim nastav stranu|U %count% týmů není jasné, který večer hrají (%weeks%) - zapiš je na večer, nebo jim nastav stranu"
             night_unknown_one: "U týmu %team% není jasné, který večer hraje (%weeks%) - zapiš ho na večer, nebo mu nastav stranu"
+            no_division: "%count% tým není v plánu - nemá divizi|%count% týmy nejsou v plánu - nemají divizi|%count% týmů není v plánu - nemají divizi"
+            no_puzzles: "%division% zatím nemá žádná puzzle - použij jednu sadu pro celou ligu, nebo přidej puzzle k jejím večerům."
+            second_night: "%count% tým je zapsaný na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
+            second_night_one: "%team%: zapsáno na dva večery jednoho týdne. Plán dává týmu jedno puzzle týdně, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
         error:
             no_puzzles: "Nastav počet kusů aspoň u jednoho puzzle."
             changed: "Liga se mezitím změnila. Tohle je teď uložené - udělej změnu znovu."
@@ -19046,6 +19067,7 @@ league_link:
         remove_help: "Jeho výsledky na akcích zůstanou. Tým můžeš později obnovit."
         weeks_played: "{0}Zatím žádný odehraný týden|{1}1 odehraný týden|[2,4]%count% odehrané týdny|[0,Inf[%count% odehraných týdnů"
         partner_not_linked: "Spoluhráč zatím není propojený"
+        no_division: "Bez divize"
         one_person: "Jen jeden člověk ve dvojici v %count% večeru - doplň spoluhráče:|Jen jeden člověk ve dvojici ve %count% večerech - doplň spoluhráče:|Jen jeden člověk ve dvojici v %count% večerech - doplň spoluhráče:"
         open_sheet: "Tabulka účastníků"
         new: "Nový tým"

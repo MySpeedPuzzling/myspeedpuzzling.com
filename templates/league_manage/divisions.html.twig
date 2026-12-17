@@ -45,7 +45,7 @@
                                         {# Counted as the rows count them: without removed teams, a shared night once #}
                                         {% set teams = gone|reduce((sum, row) => sum + (counts[row.id].teams ?? 0), 0) %}
                                         {% set nights = gone|reduce((sum, row) => sum + (counts[row.id].nights ?? 0), 0) %}
-                                        {% if teams > 0 %}<li>{{ 'league_manage.divisions.teams_stay'|trans({'%count%': teams}) }}</li>{% endif %}
+                                        {% if teams > 0 %}<li>{{ 'league_manage.divisions.teams_stay'|trans({'%count%': teams}) }}{% if rows is not empty %} {{ 'league_manage.divisions.in_no_table'|trans({'%count%': teams}) }}{% endif %}</li>{% endif %}
                                         {% if nights > 0 %}<li>{{ 'league_manage.divisions.nights_go'|trans({'%count%': nights}) }}</li>{% endif %}
                                     </ul>
                                 {% endif %}

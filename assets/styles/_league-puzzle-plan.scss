@@ -114,6 +114,20 @@ $lpp-tints: (
     color: $lpp-danger;
 }
 
+// The ways on from a line, under its words
+.lpp-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .375rem;
+
+    .btn {
+        min-height: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+    }
+}
+
 .lpp-issues {
     display: grid;
     gap: .25rem;

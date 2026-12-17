@@ -133,7 +133,7 @@ SQL;
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $homeOrganizationName = self::sqlHomeOrganizationName();
 
-        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_divisions: int|string} $row */
+        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id,
@@ -174,6 +174,11 @@ SELECT
         WHERE sw.league_id = l.id AND sw.counts = true AND {$memberVisible}
     ) AS season_nights,
     (SELECT COUNT(*) FROM league_entrant se WHERE se.league_id = l.id AND se.removed_at IS NULL) AS season_teams,
+    (
+        SELECT COUNT(*) FROM league_entrant se
+        WHERE se.league_id = l.id AND se.removed_at IS NULL
+            AND (se.division_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM league_division sd WHERE sd.league_id = l.id))
+    ) AS season_teams_in_tables,
     (SELECT COUNT(*) FROM league_division sd WHERE sd.league_id = l.id) AS season_divisions
 FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
@@ -235,6 +240,7 @@ SQL, ['key' => $key]);
                 ], self::list($row['season_nights'])),
                 (int) $row['season_teams'],
                 (int) $row['season_divisions'],
+                (int) $row['season_teams_in_tables'],
             ),
         );
     }

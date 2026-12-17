@@ -18382,6 +18382,14 @@ league:
                 explain: "Une semaine manquée compte comme %minutes% min %seconds% s"
                 params:
                     seconds: "Temps pour une semaine manquée (secondes)"
+        together:
+            set_aside: "Une semaine manquée est la première retirée"
+            no_place: "Qui manque une semaine n'a pas de place"
+            zero: "Une semaine manquée vaut 0"
+            zero_missing: "Avec moins de %count% semaines jouées, chaque semaine qui manque vaut 0"
+            weeks_needed: "{1}Une semaine suffit pour avoir une place|[0,Inf[En fin de saison, il faut %count% semaines pour avoir une place"
+            weeks_needed_until_end: "{1}Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, une semaine suffit|[0,Inf[Jusqu'à la dernière semaine, qui en a manqué une n'a pas de place ; ensuite, il faut %count% semaines pour en avoir une"
+            min_weeks: "Il faut avoir joué %count% semaines pour avoir une place"
         sides:
             sum_top_equal:
                 name: "Meilleures équipes de chaque camp"
@@ -18524,6 +18532,8 @@ league_manage:
         invalid_characters: "Un lieu ne peut pas contenir de barre verticale ni de retour à la ligne."
     overview:
         link_partners: "Les lier"
+        no_division: "{1}1 équipe n'a pas de division - elle n'est dans aucun classement.|[0,Inf[%count% équipes n'ont pas de division - elles ne sont dans aucun classement."
+        choose_division: "{1}Choisir sa division|[0,Inf[Choisir leur division"
         puzzles_not_assigned: "{1}Un puzzle d'une soirée partagée n'est encore dans aucune division.|[0,Inf[%count% puzzles de soirées partagées ne sont encore dans aucune division."
         warnings: "À vérifier"
         unlinked: "1 résultat n'est pas encore dans la ligue.|%count% résultats ne sont pas encore dans la ligue."
@@ -18661,6 +18671,7 @@ league_manage:
         add_first: "Ajouter les premières divisions ?"
         remove_question: "Retirer %name% ?"
         teams_stay: "{1}1 équipe reste dans la ligue, sans division.|[0,Inf[%count% équipes restent dans la ligue, sans division."
+        in_no_table: "{1}Elle n'est dans aucun classement tant que vous ne lui donnez pas de division.|[0,Inf[Elles ne sont dans aucun classement tant que vous ne leur donnez pas de division."
         side_teams_stay: "{1}1 équipe reste dans la ligue, sans camp.|[0,Inf[%count% équipes restent dans la ligue, sans camp."
         nights_go: "{1}1 soirée de cette division quitte vos semaines. L’événement garde la soirée et ses résultats.|[0,Inf[%count% soirées de cette division quittent vos semaines. Les événements gardent les soirées et leurs résultats."
         yes_remove: "Oui, retirer"
@@ -18764,6 +18775,7 @@ league_manage:
         nothing_ticked: "Cochez au moins une soirée."
         division_missing: "Choisissez une division pour : %nights%."
         added: "1 soirée ajoutée.|%count% soirées ajoutées."
+        added_make_ups: "1 d'entre elles comme rattrapage de %weeks%.|%count% d'entre elles comme rattrapage de : %weeks%."
         none_title: "Plus rien à ajouter"
     add_event:
         title: "Ajouter à une ligue"
@@ -18837,10 +18849,13 @@ league_manage:
             title: "Trois choses dont le plan a besoin"
             done: "Prêt"
             to_teams: "Aller aux équipes"
+            after_weeks: "Après les semaines"
         status:
             fine: "Chaque place a un puzzle et tout est bon"
+            filled: "Chaque place du plan a un puzzle"
             not_made: "Il n'y a pas encore de plan"
             open: "1 place n'a pas de puzzle|%count% places n'ont pas de puzzle"
+            can_be_filled: "1 place peut être remplie maintenant|%count% places peuvent être remplies maintenant"
             conflicts: "1 point à vérifier|%count% points à vérifier"
             conflicts_note: "Le plan est enregistré tel quel. Touchez une place signalée pour choisir un autre puzzle."
         sets:
@@ -18863,6 +18878,8 @@ league_manage:
                 divisions: "Chaque division a le sien"
             first_title: "D'abord : combien d'exemplaires avez-vous ?"
             not_used: "1 puzzle non utilisé|%count% puzzles non utilisés"
+            one_set: "Utiliser un jeu pour la ligue"
+            add_to_nights: "Ajouter des puzzles aux soirées"
         nights:
             title: "1 soirée n'a pas encore ses puzzles prévus|%count% soirées n'ont pas encore leurs puzzles prévus"
             help: "Ajoutez-les : le soir venu, chaque équipe choisit l'un des puzzles - celui prévu est déjà sélectionné."
@@ -18898,6 +18915,10 @@ league_manage:
             nothing_left_one: "%where% : pour %team%, il ne reste aucun puzzle que l'équipe n'a pas déjà eu. Mélanger trouvera peut-être une place pour tout le monde."
             night_unknown: "On ne sait pas quel soir joue 1 équipe (%weeks%) - inscrivez-la à une soirée ou donnez-lui un camp|On ne sait pas quel soir jouent %count% équipes (%weeks%) - inscrivez-les à une soirée ou donnez-leur un camp"
             night_unknown_one: "On ne sait pas quel soir joue %team% (%weeks%) - inscrivez l'équipe à une soirée ou donnez-lui un camp"
+            no_division: "{1}1 équipe n'est pas dans le plan - elle n'a pas de division|[0,Inf[%count% équipes ne sont pas dans le plan - elles n'ont pas de division"
+            no_puzzles: "%division% n'a pas encore de puzzles - utilisez un jeu pour toute la ligue ou ajoutez des puzzles à ses soirées."
+            second_night: "{1}1 équipe est inscrite à deux soirées d'une même semaine. Le plan lui donne un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez-la de la soirée qu'elle ne joue pas.|[0,Inf[%count% équipes sont inscrites à deux soirées d'une même semaine. Le plan donne à une équipe un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez chaque équipe de la soirée qu'elle ne joue pas."
+            second_night_one: "%team% est inscrit à deux soirées d'une même semaine. Le plan donne à une équipe un puzzle par semaine, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
         error:
             no_puzzles: "Indiquez un nombre d'exemplaires pour au moins un puzzle."
             changed: "La ligue a changé entre-temps. Voici ce qui est enregistré maintenant - refaites votre modification."
@@ -19044,6 +19065,7 @@ league_link:
         remove_help: "Ses résultats restent sur les événements. Vous pourrez restaurer l'équipe plus tard."
         weeks_played: "{0}Aucune semaine jouée pour l'instant|{1}1 semaine jouée|[0,Inf[%count% semaines jouées"
         partner_not_linked: "Partenaire pas encore relié"
+        no_division: "Sans division"
         one_person: "Une seule personne dans la paire pour %count% soirée - ajoutez le partenaire :|Une seule personne dans la paire pour %count% soirées - ajoutez le partenaire :"
         open_sheet: "Feuille des participants"
         new: "Nouvelle équipe"

@@ -1,0 +1,4 @@
+{# A division none of whose nights has a puzzle: what it is and the two ways on. Variables: name, league_id #}
+{{- 'league_manage.puzzle_plan.problem.no_puzzles'|trans({'%division%': name}) }}
+<span class="lpp-ways"><button type="button" class="btn btn-sm btn-outline-secondary" data-action="league-puzzle-plan#useOneSet" data-league-plan-one-set>{{ 'league_manage.puzzle_plan.sets.one_set'|trans }}</button>
+<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-sm btn-outline-secondary" data-turbo-frame="_top">{{ 'league_manage.puzzle_plan.sets.add_to_nights'|trans }}</a></span>

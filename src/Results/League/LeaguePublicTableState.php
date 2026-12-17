@@ -22,6 +22,7 @@ readonly final class LeaguePublicTableState
      * @param array<string, int> $behind team id => gap to the leader (placed teams below the first place only)
      * @param list<LeaguePublicWeek> $playedNotCounted
      * @param list<TranslatableMessage> $chips
+     * @param list<TranslatableMessage> $rules "How scoring works" after $describe: scoring, a missed week (LeagueRulesInWords), the tie-breaks
      */
     public function __construct(
         public array $weeks,
@@ -32,6 +33,7 @@ readonly final class LeaguePublicTableState
         public array $playedNotCounted,
         public array $chips,
         public TranslatableMessage $describe,
+        public array $rules,
         public TranslatableMessage $noPlace,
         public bool $sharedPlaces,
     ) {

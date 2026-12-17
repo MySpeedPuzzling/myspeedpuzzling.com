@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
+use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
+use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
+use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\StandingScoreStatus;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * A league's rules as its organiser reads them in the settings: the choice of each family in a few words, and what they
- * mean together. Every word comes from the strategies themselves (J20) - never from a strategy key.
+ * A league's rules in words: the choice of each family in a few of them (settings), and what they mean together - the
+ * settings, the wizard's review and the public page say it the same way. What a missed week does depends on three families
+ * at once (scoring, count, missed week), so no strategy can say it alone: missedWeek() asks the strategies what they do
+ * (J20 - never a strategy key), and LeagueRulesInWordsTest holds every combination against LeagueCalculator.
  */
 readonly final class LeagueRulesInWords
 {
@@ -40,19 +47,88 @@ readonly final class LeagueRulesInWords
     }
 
     /**
-     * @return list<TranslatableMessage> one line per rule that decides the places
+     * @param int $weeks the weeks of the league that count (0 = none yet)
+     *
+     * @return list<TranslatableMessage> what decides the places
      */
-    public function together(LeagueRules $rules, bool $withSides): array
+    public function together(LeagueRules $rules, int $weeks, bool $withSides = false): array
     {
         $resolved = $this->leagueRulesResolver->resolve($rules);
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
 
         return [
             $explain($resolved->scoring),
-            $explain($resolved->count),
-            $explain($resolved->missedWeek),
+            self::count($resolved, $weeks),
+            ...self::missedWeek($resolved, $weeks),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
         ];
+    }
+
+    /**
+     * How many weeks count - "Best 8 weeks" of a season of six is every week.
+     */
+    private static function count(LeagueResolvedRules $rules, int $weeks): TranslatableMessage
+    {
+        $count = $rules->count;
+
+        return $weeks > 0 && self::needed($rules, $weeks) >= $weeks && self::needed($rules, League::MAX_WEEKS) < League::MAX_WEEKS
+            ? $count->rule->summary($count->params, $weeks)
+            : $count->rule->explain($count->params);
+    }
+
+    /**
+     * What missing a week does, and having fewer weeks than count. The words fit players, pairs and teams alike.
+     *
+     * @param int $weeks the weeks that count (0 = none yet)
+     *
+     * @return non-empty-list<TranslatableMessage>
+     */
+    public static function missedWeek(LeagueResolvedRules $rules, int $weeks): array
+    {
+        $weeks = $weeks > 0 ? $weeks : League::MAX_WEEKS;
+        $needed = self::needed($rules, $weeks);
+        $everyWeek = $needed >= $weeks;
+        $mode = $rules->scoring;
+        $missedWeek = $rules->missedWeek;
+        // A week somebody played, with a time limit - where a rule that gives a missed week a score has what it needs
+        $field = [new StandingRoundScore(roundId: '', status: StandingScoreStatus::Finished, scoreSeconds: 3600, timeSeconds: 3600)];
+        $missed = $missedWeek->rule->missedScore($field, new LeagueWeekLimit(60, 500), $missedWeek->params);
+        $value = $mode->rule->missedWeekValue($missed, $field, $mode->params);
+        $minWeeks = $rules->count->rule->minWeeksToRank($rules->count->params);
+        $own = $missedWeek->rule->explain($missedWeek->params);
+        $aside = new TranslatableMessage('league.rules.together.set_aside');
+
+        // No value at all, and only complete teams have a place: the weeks that count are the weeks a team needs
+        if ($value === null && $mode->rule->ranksOnlyComplete($mode->params)) {
+            if ($everyWeek) {
+                return [new TranslatableMessage('league.rules.together.no_place')];
+            }
+
+            $untilTheEnd = $rules->count->rule->required($weeks - 1, $weeks, $rules->count->params) === $weeks - 1;
+            return [$aside, new TranslatableMessage('league.rules.together.' . ($untilTheEnd ? 'weeks_needed_until_end' : 'weeks_needed'), ['%count%' => max($needed, $minWeeks)])];
+        }
+
+        $lines = match (true) {
+            // Whatever the missed-week rule says: a mode that compares teams gives nothing for a week not played
+            $value === 0 && $everyWeek => [new TranslatableMessage('league.rules.together.zero')],
+            $value === 0 && $needed > 1 => [$aside, new TranslatableMessage('league.rules.together.zero_missing', ['%count%' => $needed])],
+            $value === 0 => [$aside],
+            default => [$own],
+        };
+
+        if ($minWeeks > 1) {
+            $lines[] = new TranslatableMessage('league.rules.together.min_weeks', ['%count%' => $minWeeks]);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The weeks a team needs to be complete at the end of the season
+     */
+    private static function needed(LeagueResolvedRules $rules, int $weeks): int
+    {
+        return $rules->count->rule->required($weeks, $weeks, $rules->count->params);
     }
 }

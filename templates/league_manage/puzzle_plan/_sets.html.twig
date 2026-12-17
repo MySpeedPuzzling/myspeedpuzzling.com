@@ -77,13 +77,15 @@
                 {% for set_key, set in mode.sets %}
                     {% set field = set_key is same as('') ? 'league' : set_key %}
                     <div class="lpp-set" data-league-puzzle-plan-target="set">
+                        {% set nothing = set.puzzles is empty and set.name %}
                         <div class="lpp-set-head">
                             <h4 class="lpp-set-name">{{ set.name ?? 'league_manage.puzzle_plan.sets.copies_title'|trans }}</h4>
-                            <label class="lpp-same">
+                            {% if not nothing %}<label class="lpp-same">
                                 <span>{{ 'league_manage.puzzle_plan.sets.same_for_all'|trans }}</span>
                                 <input type="number" class="form-control" min="1" max="{{ max_copies }}" inputmode="numeric" placeholder="{{ default_copies }}" data-action="input->league-puzzle-plan#sameForAll" data-league-plan-same>
-                            </label>
+                            </label>{% endif %}
                         </div>
+                        {% if nothing %}<p class="lpp-status-note" data-league-plan-no-puzzles>{{ include('league_manage/puzzle_plan/_no_puzzles.html.twig', {name: set.name, league_id: league_id}, with_context = false) }}</p>{% endif %}
                         <div class="lpp-set-rows">
                             {% for puzzle in set.puzzles %}{{ _self.set_row(puzzle, field, max_copies) }}{% endfor %}
                         </div>

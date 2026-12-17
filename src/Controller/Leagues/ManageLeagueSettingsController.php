@@ -119,10 +119,11 @@ final class ManageLeagueSettingsController extends AbstractController
         ]);
         $form->handleRequest($request);
         $withSides = $this->leagueGroupRepository->ofLeague($league) !== [];
+        $countingWeeks = count(array_filter($this->leagueWeekRepository->ofLeague($league), static fn (LeagueWeek $week): bool => $week->counts));
 
         // What the rules chosen now would mean (league_rules_controller.js) - nothing is saved
         if ($form->isSubmitted() && $request->headers->has(self::RULES_IN_WORDS_HEADER)) {
-            return $this->inWords($form->get('rules'), $storedRules, $withSides);
+            return $this->inWords($form->get('rules'), $storedRules, $countingWeeks, $withSides);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -183,8 +184,8 @@ final class ManageLeagueSettingsController extends AbstractController
             'form' => $form,
             'resolved' => $this->leagueRulesResolver->resolve($storedRules),
             'families' => $this->leagueRuleFamilies,
-            'choices' => $this->leagueRulesInWords->choices($storedRules, count(array_filter($this->leagueWeekRepository->ofLeague($league), static fn (LeagueWeek $week): bool => $week->counts))),
-            'together' => $this->leagueRulesInWords->together($storedRules, $withSides),
+            'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),
+            'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $withSides),
             'with_sides' => $withSides,
             'param_labels' => $this->leagueRuleFamilies->paramLabelKeys($storedRules),
         ]);
@@ -222,7 +223,7 @@ final class ManageLeagueSettingsController extends AbstractController
     /**
      * @param FormInterface<mixed> $rulesForm
      */
-    private function inWords(FormInterface $rulesForm, LeagueRules $stored, bool $withSides): JsonResponse
+    private function inWords(FormInterface $rulesForm, LeagueRules $stored, int $countingWeeks, bool $withSides): JsonResponse
     {
         $response = new JsonResponse(['lines' => []], Response::HTTP_UNPROCESSABLE_ENTITY);
         $response->setPrivate();
@@ -241,7 +242,7 @@ final class ManageLeagueSettingsController extends AbstractController
             return $response;
         }
 
-        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $withSides));
+        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $countingWeeks, $withSides));
 
         return $response->setData(['lines' => $lines])->setStatusCode(Response::HTTP_OK);
     }

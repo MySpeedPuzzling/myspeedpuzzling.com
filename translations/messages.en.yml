@@ -18640,6 +18640,14 @@ league:
                 explain: "A missed week counts as %minutes% min %seconds% s"
                 params:
                     seconds: "Time for a missed week (seconds)"
+        together:
+            set_aside: "A missed week is the first one set aside"
+            no_place: "Whoever misses a week gets no place"
+            zero: "A missed week gets 0"
+            zero_missing: "With fewer than %count% weeks played, each missing one gets 0"
+            weeks_needed: "{1}One week is enough for a place|[0,Inf[At the end of the season it takes %count% weeks to have a place"
+            weeks_needed_until_end: "{1}Until the last week, whoever missed one has no place; after it, one week is enough|[0,Inf[Until the last week, whoever missed one has no place; after it, it takes %count% weeks to have a place"
+            min_weeks: "It takes %count% weeks played to have a place"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -18782,6 +18790,8 @@ league_manage:
         invalid_characters: "A place cannot contain a vertical bar or line breaks."
     overview:
         link_partners: "Link them"
+        no_division: "{1}1 team has no division - it is in no table.|[0,Inf[%count% teams have no division - they are in no table."
+        choose_division: "{1}Choose its division|[0,Inf[Choose their division"
         puzzles_not_assigned: "{1}A puzzle of a shared night is not in any division yet.|[0,Inf[%count% puzzles of shared nights are not in any division yet."
         warnings: "Needs a look"
         unlinked: "1 result is not in the league yet.|%count% results are not in the league yet."
@@ -18919,6 +18929,7 @@ league_manage:
         add_first: "Add the first divisions?"
         remove_question: "Remove %name%?"
         teams_stay: "{1}1 team stays in the league, without a division.|[0,Inf[%count% teams stay in the league, without a division."
+        in_no_table: "{1}It is in no table until you give it a division.|[0,Inf[They are in no table until you give them a division."
         side_teams_stay: "{1}1 team stays in the league, without a side.|[0,Inf[%count% teams stay in the league, without a side."
         nights_go: "{1}1 night of this division leaves your weeks. The event keeps the night and its results.|[0,Inf[%count% nights of this division leave your weeks. The events keep the nights and their results."
         yes_remove: "Yes, remove"
@@ -19022,6 +19033,7 @@ league_manage:
         nothing_ticked: "Tick at least one night."
         division_missing: "Choose a division for: %nights%."
         added: "1 night added.|%count% nights added."
+        added_make_ups: "1 of them as a make-up of %weeks%.|%count% of them as make-ups of: %weeks%."
         none_title: "Nothing left to add"
     add_event:
         title: "Add to a league"
@@ -19095,10 +19107,13 @@ league_manage:
             title: "Three things the plan needs"
             done: "Ready"
             to_teams: "Go to Teams"
+            after_weeks: "After the weeks"
         status:
             fine: "Every place has a puzzle and everything fits"
+            filled: "Every place in the plan has a puzzle"
             not_made: "There is no plan yet"
             open: "1 place has no puzzle|%count% places have no puzzle"
+            can_be_filled: "1 place can be filled now|%count% places can be filled now"
             conflicts: "1 thing to check|%count% things to check"
             conflicts_note: "The plan is saved as it is. Tap a marked place to pick another puzzle."
         sets:
@@ -19121,6 +19136,8 @@ league_manage:
                 divisions: "Each division has its own"
             first_title: "First: how many copies do you have?"
             not_used: "1 puzzle not used|%count% puzzles not used"
+            one_set: "Use one set for the league"
+            add_to_nights: "Add puzzles to the nights"
         nights:
             title: "1 night does not have its planned puzzles yet|%count% nights do not have their planned puzzles yet"
             help: "Add them, and on the night each team picks one of the puzzles - the planned one is already chosen."
@@ -19156,6 +19173,10 @@ league_manage:
             nothing_left_one: "%where%: no puzzle is left for %team% that it has not had yet. Shuffle may fit everyone in."
             night_unknown: "For 1 team it is not known on which night it plays (%weeks%) - enter it into a night or give it a side|For %count% teams it is not known on which night they play (%weeks%) - enter them into a night or give them a side"
             night_unknown_one: "It is not known on which night %team% plays (%weeks%) - enter it into a night or give it a side"
+            no_division: "{1}1 team is not in the plan - it has no division|[0,Inf[%count% teams are not in the plan - they have no division"
+            no_puzzles: "%division% has no puzzles yet - use one set for the whole league, or add puzzles to its nights."
+            second_night: "{1}1 team is entered in two nights of one week. The plan gives it one puzzle a week, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one are: %nights%. Take each team out of the night it does not play."
+            second_night_one: "%team% is entered in two nights of one week. The plan gives a team one puzzle a week, for the first night - without one: %nights%. Take it out of the night it does not play."
         error:
             no_puzzles: "Give at least one puzzle a number of copies."
             changed: "The league changed in the meantime. This is what is saved now - make your change again."
@@ -19302,6 +19323,7 @@ league_link:
         remove_help: "Its results stay on the events. You can restore the team later."
         weeks_played: "{0}No week played yet|{1}1 week played|[0,Inf[%count% weeks played"
         partner_not_linked: "Partner not linked yet"
+        no_division: "No division"
         one_person: "Only one person in the pair on 1 night - add the partner:|Only one person in the pair on %count% nights - add the partner:"
         open_sheet: "Participants sheet"
         new: "New team"

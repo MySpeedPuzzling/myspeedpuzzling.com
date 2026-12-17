@@ -110,7 +110,7 @@ final class ParticipantsSheetStateTest extends WebTestCase
             'registrationManaged' => false,
             'capacity' => null,
             'eventUrl' => '/en/events/results-cup',
-            'editUrl' => '/en/edit-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP,
+            'editUrl' => '/en/manage-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP,
             'claimPolicy' => 'open',
             'claimPolicyChosen' => null,
         ], $state['competition']);

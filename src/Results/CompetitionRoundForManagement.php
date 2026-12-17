@@ -54,6 +54,8 @@ readonly final class CompetitionRoundForManagement
         public null|string $lastTableLabel = null,
         // Puzzles with the organiser's own label (round-formats.md) - a copy loses them with the puzzles (duplicate notice)
         public int $labelledPuzzleCount = 0,
+        // false = only the day is known, $startsAt is noon of it - pages show no time (CompetitionRound::$startTimeKnown)
+        public bool $startTimeKnown = true,
     ) {
     }
 }

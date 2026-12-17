@@ -1,13 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 
 const EDGE = 12;
-// The site's own bar stays on top of the page
-const TOP = 80;
+// Between the button and its list (.375rem, _organizer.scss)
+const GAP = 6;
+// A list squeezed between the button and the edge still shows a few items; the page scrolls to the rest of it
+const MIN_HEIGHT = 180;
 
 /**
  * The ⋯ menu and the "6 puzzles" list of the organiser pages (templates/organizer/_menu.html.twig, .mng-pop): a <details> that opens without JavaScript;
  * this closes it on a tap outside, Escape or a chosen item, and keeps its list inside the window: it opens upwards
- * (`is-up`) where there is no room under it, and the page scrolls to it where there is none above either.
+ * (`is-up`) where there is more room above, and where it is longer than the room on both sides it scrolls on its own.
  */
 export default class extends Controller {
     connect() {
@@ -24,7 +26,8 @@ export default class extends Controller {
             }
         };
         this.onItem = event => {
-            if (event.target.closest('.mng-menu-item')) {
+            // `data-mng-menu-stays`: it opens its own form inside the menu
+            if (event.target.closest('.mng-menu-item:not([data-mng-menu-stays])')) {
                 this.element.open = false;
             }
         };
@@ -44,6 +47,8 @@ export default class extends Controller {
 
         const list = this.element.querySelector('.mng-menu-list');
         list.style.translate = '';
+        list.style.maxHeight = '';
+        list.scrollTop = 0;
         this.element.classList.remove('is-up');
 
         if (!this.element.open) {
@@ -61,14 +66,23 @@ export default class extends Controller {
             list.style.translate = `${Math.round(shift)}px 0`;
         }
 
-        const { bottom, height } = list.getBoundingClientRect();
+        const button = this.element.querySelector('summary').getBoundingClientRect();
+        // The site's own bar stays on top of the page (the apps have none)
+        const bar = document.querySelector('header.sticky-top')?.getBoundingClientRect().bottom ?? 0;
+        const below = document.documentElement.clientHeight - EDGE - button.bottom - GAP;
+        const above = button.top - GAP - EDGE - Math.max(0, bar);
+        const height = list.offsetHeight;
 
-        if (bottom > document.documentElement.clientHeight - EDGE) {
-            if (this.element.getBoundingClientRect().top - height > TOP) {
-                this.element.classList.add('is-up');
-            } else {
-                list.scrollIntoView({ block: 'nearest' });
-            }
+        if (height <= below) {
+            return;
+        }
+
+        const isUp = above > below;
+        this.element.classList.toggle('is-up', isUp);
+
+        if (height > Math.max(above, below)) {
+            list.style.maxHeight = `${Math.floor(Math.max(above, below, MIN_HEIGHT))}px`;
+            list.scrollIntoView({ block: 'nearest' });
         }
     }
 

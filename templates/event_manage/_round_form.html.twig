@@ -1,0 +1,172 @@
+{#
+    The form of a round, new or saved, in cards by topic - included by both pages with their context: form, single_day,
+    schedule_position, landing, refused, save_label; on an edit also round, revealed_earlier, reveal_confirmation_hash,
+    reveal_confirmation_ticked, timezone.
+#}
+{% set round = round|default(null) %}
+{# Live badge preview (round_badge_preview_controller.js, competition/_round_badge_field.html.twig) #}
+{% set round_badge_preview = round_badge(form.badgeBackgroundColor.vars.value, schedule_position) %}
+{{ form_start(form, {attr: {
+    class: 'mng-form',
+    'data-controller': 'round-badge-preview organizer-edit-form',
+    'data-action': 'input->round-badge-preview#update change->round-badge-preview#update',
+    'data-round-badge-preview-automatic-color-value': round_badge_preview.automaticBackground,
+    'data-round-badge-preview-round-form-default-value': constant('SpeedPuzzling\\Web\\Value\\RoundBadgeColor::ROUND_FORM_DEFAULT'),
+    'data-round-badge-preview-placeholder-value': 'competition.round.form.name'|trans,
+    'data-organizer-edit-form-refused-value': refused ? 'true' : 'false',
+    'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans,
+}}) }}
+    {# Errors of the whole form - e.g. a field the form does not have, or an earlier reveal to confirm when the form has no
+       tick box (EditCompetitionRoundController::askToConfirm()) #}
+    {{ form_errors(form) }}
+
+    {# Only asked when the new start or reveal minutes would reveal secret puzzles earlier than planned
+       (EditCompetitionRoundController) - before everything else: it is what the save waits for #}
+    {% if form.confirmReveal is defined %}
+        {% if revealed_earlier is not empty %}
+            <section class="mng-form-section">
+                <div class="mng-card mng-card--ask" id="round-confirm-reveal" data-confirm-reveal>
+                    <p class="mb-2">{{ 'competition.reveal.form.confirm_reveal_list'|trans }}</p>
+                    <ul class="mb-2">
+                        {% for item in revealed_earlier %}
+                            {{ include('competition/_revealed_puzzle.html.twig', {
+                                item: item,
+                                timezone: timezone,
+                                timezone_assumed: round.timezoneAssumed,
+                            }, with_context = false) }}
+                        {% endfor %}
+                    </ul>
+                    {# The yes counts only for exactly this list (SecretRevealPreview::hash()) - a tick given for
+                       another list is shown cleared #}
+                    <input type="hidden" name="confirm_reveal_hash" value="{{ reveal_confirmation_hash }}">
+                    {{ form_row(form.confirmReveal, {checked: reveal_confirmation_ticked}) }}
+                </div>
+            </section>
+        {% else %}
+            {% do form.confirmReveal.setRendered %}
+        {% endif %}
+    {% endif %}
+
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="round-basics">
+            {{ form_row(form.name) }}
+            {# "Members per team" only for team rounds - round_team_size_controller.js follows the category #}
+            <div data-controller="round-team-size" data-action="change->round-team-size#toggle">
+                <fieldset>
+                    <legend class="form-label">{{ form.category.vars.label|trans }}</legend>
+                    <div class="mng-options mng-options--three">
+                        {% for choice in form.category %}
+                            {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('event_manage.round_form.category.' ~ choice.vars.value)|trans}, with_context: false) }}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {{ form_errors(form.category) }}
+                    {% do form.category.setRendered %}
+                </fieldset>
+                {{ form_row(form.teamSize, {row_attr: {class: 'mt-3', 'data-round-team-size-target': 'field', hidden: form.category.vars.value != 'team'}}) }}
+            </div>
+            <div>
+                {{ form_row(form.minutesLimit, {attr: {class: 'mng-input-short'}}) }}
+                {% if round and round.minutesLimit is null and not form.minutesLimit.vars.required %}<p class="form-text mb-0" data-limit-unknown>{{ 'event_manage.round_form.limit_unknown'|trans }}</p>{% endif %}
+                {# A player typed this limit while recording an unfinished result (unfinished-results-plan.md "Typed time limit") - saving the round makes it the organiser's #}
+                {% if round and round.minutesLimitFilledFromResult %}
+                    <p class="form-text mb-0" data-testid="round-limit-from-result">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'competition.round.form.limit_from_result'|trans }}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.round_form.when'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="round-when">
+            {#- The start's zone is the round's own (the zone field) - renamed under the start when it changes -#}
+            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+            {%- set start_zone_label = start_time_zone_label(form.timezone.vars.value ?: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')) -%}
+            {%- set start_hint = {label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id} -%}
+            {% if single_day is not null %}
+                <div>
+                    <span class="form-label d-block">{{ 'competition.round.form.date'|trans }}</span>
+                    <span class="mng-form-fact"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ single_day|events_date('yMMMEd') }}</span>
+                </div>
+            {% endif %}
+            <div {{ start_time_hint.controller(start_hint) }}>
+                <div class="mng-fields">
+                    {% set outside = single_day is null and competition.dateFrom %}
+                    <div{% if outside %} data-controller="round-day-outside" data-round-day-outside-from-value="{{ competition.dateFrom|date('Y-m-d', false) }}" data-round-day-outside-to-value="{{ (competition.dateTo ?? competition.dateFrom)|date('Y-m-d', false) }}" data-action="input->round-day-outside#update change->round-day-outside#update"{% endif %}>
+                        {% if single_day is not null %}
+                            {% set start = form.startsAtTime %}
+                            {% set picker = '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}' %}
+                        {% else %}
+                            {% set start = form.startsAt %}
+                            {% set picker = '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}' %}
+                        {% endif %}
+                        {{ form_label(start) }}
+                        {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}|merge(outside ? {'data-round-day-outside-target': 'field'} : {})}) }}
+                        {{ form_errors(start) }}
+                        {{ start_time_hint.help(start_zone_label) }}
+                        {% if outside %}<p class="mng-form-said" data-round-day-outside-target="said" role="status" hidden>{{ 'event_manage.round_form.outside'|trans({'%dates%': events_date_range(competition.dateFrom, competition.dateTo, 'yMMMMd')}) }}</p>{% endif %}
+                        {# Only the round's day is known (CompetitionRound::$startTimeKnown) #}
+                        {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
+                    </div>
+                    {{ form_row(form.timezone) }}
+                </div>
+                {{ start_time_hint.alert(start.vars.value, start_zone_label) }}
+            </div>
+        </div>
+    </section>
+
+    {# Competition toolkit A2: how the round's puzzles are solved - only on the toolkit's form #}
+    {% if form.puzzleFormat is defined %}
+        <section class="mng-form-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.round_form.solved'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="round-format" data-round-puzzle-format>
+                <fieldset>
+                    <legend class="visually-hidden">{{ form.puzzleFormat.vars.label|trans }}</legend>
+                    <div class="mng-options">
+                        {% for choice in form.puzzleFormat %}
+                            {% embed 'organizer/_option.html.twig' with {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: ('event_manage.round_form.format.' ~ choice.vars.value ~ '.title')|trans({'%count%': puzzles_count}), text: ('event_manage.round_form.format.' ~ choice.vars.value ~ '.text')|trans} %}
+                                {% block more %}{% if choice.vars.value == constant('SpeedPuzzling\\Web\\FormData\\CompetitionRoundFormData::FORMAT_CHOICE_PICK') %}<div{{ form.puzzlesToSolve.vars.valid ? ' class="mng-when-chosen"' }}>{{ form_row(form.puzzlesToSolve) }}</div>{% endif %}{% endblock %}
+                            {% endembed %}
+                            {% do choice.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {{ form_errors(form.puzzleFormat) }}
+                    {% do form.puzzleFormat.setRendered %}
+                </fieldset>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.round_form.looks'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card" id="round-looks">
+            <div class="mng-fields">{{ include('competition/_round_badge_field.html.twig') }}</div>
+        </div>
+    </section>
+
+    {# What most rounds leave as it is, with what is set now #}
+    <section class="mng-form-section">
+        {{ include('organizer/_section_head.html.twig', {title: 'event_manage.round_form.rare'|trans}, with_context: false) }}
+        <div class="mng-card mng-form-card mng-form-card--folds" id="round-rare">
+            {% set delays_refused = not form.revealDelayMinutes.vars.valid or not form.stopwatchRevealDelayMinutes.vars.valid %}
+            <details class="mng-more"{{ delays_refused ? ' open' }} data-round-secret>
+                <summary>{{ 'event_manage.round_form.secret'|trans }}<span class="mng-more-now">{{ 'event_manage.round_form.secret_now'|trans({'%count%': form.revealDelayMinutes.vars.data ?? 0}) }}</span></summary>
+                <div class="mng-form-card">
+                    {# The round's puzzles page and the stopwatch page link here #}
+                    <div id="reveal-delay">{{ form_row(form.revealDelayMinutes) }}</div>
+                    <div id="stopwatch-reveal-delay">{{ form_row(form.stopwatchRevealDelayMinutes) }}</div>
+                </div>
+            </details>
+            <details class="mng-more"{{ form.resultsLink.vars.valid ? '' : ' open' }}>
+                <summary>{{ 'event_manage.round_form.elsewhere'|trans }}<span class="mng-more-now">{{ form.resultsLink.vars.value ?: 'event_manage.round_form.elsewhere_none'|trans }}</span></summary>
+                <div class="mng-form-card">{{ form_row(form.resultsLink) }}</div>
+            </details>
+        </div>
+    </section>
+
+    {{ form_rest(form) }}
+    {{ include('organizer/_save_bar.html.twig', {label: save_label|trans, cancel: round ? null : safe_return_url(app.request.query.get('return'), path('manage_competition_rounds', {competitionId: competition.id}))}, with_context: false) }}
+{{ form_end(form) }}

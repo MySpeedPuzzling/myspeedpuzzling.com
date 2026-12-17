@@ -21,24 +21,24 @@ final class OrganizationFormData
      * @param list<string> $maintainers
      */
     public function __construct(
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 120)]
+        #[Assert\NotBlank(message: 'organizer_form.name_required')]
+        #[Assert\Length(max: 120, maxMessage: 'organizer_form.too_long')]
         public null|string $name = null,
-        #[Assert\Length(max: 30)]
+        #[Assert\Length(max: 30, maxMessage: 'organizer_form.too_long')]
         public null|string $shortName = null,
-        #[Assert\Length(max: Organization::ABOUT_MAX_LENGTH)]
+        #[Assert\Length(max: Organization::ABOUT_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
         public null|string $about = null,
-        #[Assert\Url(protocols: ['http', 'https'])]
-        #[Assert\Length(max: Organization::WEBSITE_MAX_LENGTH)]
+        #[Assert\Url(protocols: ['http', 'https'], message: 'organizer_form.link_invalid')]
+        #[Assert\Length(max: Organization::WEBSITE_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
         public null|string $website = null,
         #[Assert\Count(max: SocialLinks::MAX, maxMessage: 'organization_fields.social_links_too_many')]
         #[Assert\All([
             new Assert\Url(protocols: ['http', 'https'], message: 'organization_fields.social_link_invalid'),
-            new Assert\Length(max: 255),
+            new Assert\Length(max: 255, maxMessage: 'organizer_form.too_long'),
         ])]
         public array $socialLinks = [],
         public null|string $countryCode = null,
-        #[Assert\Length(max: Organization::REGION_MAX_LENGTH)]
+        #[Assert\Length(max: Organization::REGION_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
         public null|string $region = null,
         public null|OrganizationKind $kind = null,
         public null|UploadedFile $logo = null,

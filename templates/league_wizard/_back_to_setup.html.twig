@@ -1,0 +1,8 @@
+{#
+    On the league pages the wizard's "Teams" step opens (ticket upload, teams): the way back to the last step while the
+    league is not published. Read from the league, not from the address, so it stands there after every save and upload too.
+    Required: league_id, head (league_head(), set by league_manage/_layout.html.twig)
+#}
+{% if not head.published %}
+    <p class="mb-2"><a class="btn btn-outline-secondary" href="{{ path('league_wizard_review', {leagueId: league_id}) }}" data-league-wizard-back><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'league_wizard.teams.back_to_setup'|trans({'%step%': 'league_wizard.review.title'|trans}) }}</a></p>
+{% endif %}

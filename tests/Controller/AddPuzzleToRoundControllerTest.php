@@ -115,6 +115,22 @@ final class AddPuzzleToRoundControllerTest extends WebTestCase
         $this->assertSelectorExists(sprintf('input[name="%s[puzzleEans][0]"][value="6000-5533"]', $prefix));
     }
 
+    public function testAddAndChooseAnotherStaysOnTheFormWithItsWayBack(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/en/add-puzzle-to-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL . '?return=' . rawurlencode('/en/events'));
+        $button = $crawler->filter('button[name="another"]');
+        $prefix = strstr((string) $crawler->filter('input[name$="[puzzle]"]')->attr('name'), '[', true);
+        $browser->submit($button->form(), [
+            $prefix . '[brand]' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            $prefix . '[puzzle]' => PuzzleFixture::PUZZLE_500_01,
+        ]);
+
+        self::assertResponseRedirects('/en/add-puzzle-to-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL . '?return=/en/events');
+    }
+
     private function submitPuzzle(KernelBrowser $browser, string $puzzleId): void
     {
         $crawler = $browser->request('GET', '/en/add-puzzle-to-round/' . CompetitionRoundFixture::ROUND_WJPC_FINAL);

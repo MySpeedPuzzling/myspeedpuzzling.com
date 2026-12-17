@@ -9,7 +9,7 @@
 {% block wizard_crumbs %}
     {%- set manage_url = path('manage_competition_series', {seriesId: series.id}) -%}
     {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
+        {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
         {label: series.name, url: manage_url},
         {label: 'event_wizard_series.next_dates.title'|trans},
     ]}) }}

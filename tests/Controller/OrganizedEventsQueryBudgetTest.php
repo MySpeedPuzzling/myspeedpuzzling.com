@@ -28,6 +28,8 @@ final class OrganizedEventsQueryBudgetTest extends WebTestCase
     private const int SIGNED_IN_OVERHEAD = 5;
     // The viewer statement + the permissions statement
     private const int PAGE = 2;
+    // What deleting each of the events would take with it - one statement for all of them
+    private const int DELETIONS = 1;
 
     /**
      * @return iterable<string, array{string, int}>
@@ -35,11 +37,11 @@ final class OrganizedEventsQueryBudgetTest extends WebTestCase
     public static function provideOrganisers(): iterable
     {
         // Organizations, one-time events and series
-        yield 'organizations and the rest' => [PlayerFixture::PLAYER_WITH_STRIPE, self::SIGNED_IN_OVERHEAD + self::PAGE + 3];
+        yield 'organizations and the rest' => [PlayerFixture::PLAYER_WITH_STRIPE, self::SIGNED_IN_OVERHEAD + self::PAGE + self::DELETIONS + 3];
         // Organizations (with their series and one-time event) only
-        yield 'a team member' => [PlayerFixture::PLAYER_WITH_FAVORITES, self::SIGNED_IN_OVERHEAD + self::PAGE + 3];
+        yield 'a team member' => [PlayerFixture::PLAYER_WITH_FAVORITES, self::SIGNED_IN_OVERHEAD + self::PAGE + self::DELETIONS + 3];
         // No organization, no series: its events only
-        yield 'no organization' => [PlayerFixture::PLAYER_REGULAR, self::SIGNED_IN_OVERHEAD + self::PAGE + 1];
+        yield 'no organization' => [PlayerFixture::PLAYER_REGULAR, self::SIGNED_IN_OVERHEAD + self::PAGE + self::DELETIONS + 1];
     }
 
     #[DataProvider('provideOrganisers')]

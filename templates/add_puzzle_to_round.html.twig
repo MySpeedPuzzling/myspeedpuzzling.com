@@ -1,91 +1,90 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# "Add puzzle" of a round (AddPuzzleToRoundController): which puzzle, then whether it stays secret. Variables: form,
+   competition, round (the entity), revealed_right_away, kept_photos. #}
 
-{% block title %}{{ 'competition.add_puzzle'|trans }} - {{ round.name }}{% endblock %}
+{% set competition_id = competition.id %}
+{% set active = 'rounds' %}
+{% set crumbs = [
+    {label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
+    {label: round.name, url: path('manage_round_puzzles', {roundId: round.id})},
+] %}
+{% set page_title = 'competition.add_puzzle'|trans %}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = refused ? form_landing(form, {
+    'puzzle-which': ['brand', 'puzzle', 'piecesCount', 'puzzlePhoto', 'puzzleEans', 'puzzleBrandCodes'],
+    'puzzle-secret': ['hideUntilRoundStarts', 'hideMode'],
+}) : null %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
-        {label: 'competition.manage_rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
-        {label: round.name, url: path('manage_round_puzzles', {roundId: round.id})},
-        {label: 'competition.add_puzzle'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_round_puzzles', {roundId: round.id}), fallbackTitle: 'competition.manage_puzzles'|trans}) }}
+{% block event_content %}
+    {{ include('event_manage/_round_head.html.twig', {competition: competition, round_id: round.id.toString, current: null}, with_context: false) }}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
-    <div class="pb-4">
-        <div class="row gy-3 pb-3">
-            <div class="col-lg-8">
-                <h1 class="h2">{{ 'competition.add_puzzle'|trans }}</h1>
-                <p class="text-muted">{{ competition.name }} - {{ round.name }}</p>
+    <div class="mng-narrow"
+         data-controller="time-form-autocomplete"
+         data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
+         data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
+         data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}">
+        {{ form_start(form, {attr: {class: 'mng-form'}}) }}
+            {{ form_errors(form) }}
+            {# The automatic reveal named under "Hide until the round starts" - a secret puzzle is added only while
+               the round still has it (AddPuzzleToCompetitionRound) #}
+            <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
 
-                <div class="card shadow my-4">
-                    <div class="card-body"
-                         data-controller="time-form-autocomplete"
-                         data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
-                         data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
-                         data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}">
-                        {{ form_start(form) }}
-                            {# The automatic reveal named under "Hide until the round starts" - a secret puzzle is added only while
-                               the round still has it (AddPuzzleToCompetitionRound) #}
-                            <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
-                            {{ form_row(form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
-                            {{ form_row(form.puzzle, {'attr': {'data-time-form-autocomplete-target': 'puzzle'}}) }}
+            {{ include('organizer/_section_head.html.twig', {title: 'competition.add_puzzle'|trans, help: 'event_manage.puzzles.add_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="puzzle-which">
+                {{ form_row(form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
+                {{ form_row(form.puzzle, {'attr': {'data-time-form-autocomplete-target': 'puzzle'}}) }}
 
-                            <div data-time-form-autocomplete-target="newPuzzle" class="d-none">
-                                {{ form_row(form.piecesCount) }}
-                                <div class="mb-3">
-                                    {{ form_label(form.puzzlePhoto) }}
-                                    {{ include('photo_stash/_photo_drop_area.html.twig', {
-                                        field: form.puzzlePhoto,
-                                        stash_field: 'puzzlePhoto',
-                                        kept_photo: (kept_photos|default({})).puzzlePhoto ?? null,
-                                    }, with_context = false) }}
-                                    {{ form_help(form.puzzlePhoto) }}
-                                </div>
-                                {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans}, with_context = false) }}
-                                {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans}, with_context = false) }}
-                            </div>
-
-                            <div class="mb-3">
-                                {{ form_row(form.hideUntilRoundStarts, {
-                                    'attr': {'data-action': 'change->time-form-autocomplete#toggleHideOptions'},
-                                    'help': revealed_right_away
-                                        ? 'competition.round_puzzle.form.hide_help_round_started'|trans({'%date%': zoned_datetime(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)})
-                                        : 'competition.round_puzzle.form.hide_help'|trans({
-                                            '%date%': zoned_datetime(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed),
-                                            '%after_start%': 'competition.reveal.after_start'|trans({'%count%': round.revealDelayMinutes}),
-                                        }),
-                                }) }}
-
-                                <div data-time-form-autocomplete-target="hideOptions" class="d-none ms-4 mt-2">
-                                    <div class="mb-3" data-reveal-scope>
-                                        <p class="form-text mt-0 mb-0"><i class="bi bi-info-circle me-1"></i>{{ 'competition.round_puzzle.form.hide_existing_puzzle'|trans }}</p>
-                                    </div>
-                                    {% for child in form.hideMode %}
-                                        <div class="form-check mb-2">
-                                            {{ form_widget(child, {'attr': {'class': 'form-check-input'}}) }}
-                                            {{ form_label(child, null, {'label_attr': {'class': 'form-check-label'}}) }}
-                                            {% if child.vars.value == 'image_only' %}
-                                                <div class="form-text">{{ 'competition.round_puzzle.form.hide_mode_image_only_help'|trans }}</div>
-                                            {% elseif child.vars.value == 'entirely' %}
-                                                <div class="form-text">{{ 'competition.round_puzzle.form.hide_mode_entirely_help'|trans }}</div>
-                                                {# Only "entirely" keeps a new puzzle away from every page and every personal record - "image only" leaves its name public #}
-                                                <div class="form-text"><i class="bi bi-eye-slash me-1"></i>{{ 'competition.round_puzzle.form.hide_new_puzzle'|trans }}</div>
-                                            {% endif %}
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-
-                            <button type="submit" class="btn btn-primary mt-3">
-                                {{ 'competition.add_puzzle'|trans }}
-                            </button>
-                        {{ form_end(form) }}
+                <div data-time-form-autocomplete-target="newPuzzle" class="d-none">
+                    {{ form_row(form.piecesCount) }}
+                    <div class="mb-3">
+                        {{ form_label(form.puzzlePhoto) }}
+                        {{ include('photo_stash/_photo_drop_area.html.twig', {
+                            field: form.puzzlePhoto,
+                            stash_field: 'puzzlePhoto',
+                            kept_photo: (kept_photos|default({})).puzzlePhoto ?? null,
+                        }, with_context = false) }}
+                        {{ form_help(form.puzzlePhoto) }}
                     </div>
+                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleEans, label: 'forms.ean'|trans}, with_context = false) }}
+                    {{ include('puzzle/_code_inputs.html.twig', {field: form.puzzleBrandCodes, label: 'forms.identification_number'|trans}, with_context = false) }}
                 </div>
             </div>
-        </div>
+
+            {{ include('organizer/_section_head.html.twig', {title: 'event_manage.puzzles.secret_title'|trans}, with_context: false) }}
+            <div class="mng-card mng-form-card" id="puzzle-secret">
+                {{ form_row(form.hideUntilRoundStarts, {
+                    'attr': {'data-action': 'change->time-form-autocomplete#toggleHideOptions'},
+                    'help': revealed_right_away
+                        ? 'competition.round_puzzle.form.hide_help_round_started'|trans({'%date%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)})
+                        : 'competition.round_puzzle.form.hide_help'|trans({
+                            '%date%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed),
+                            '%after_start%': 'competition.reveal.after_start'|trans({'%count%': round.revealDelayMinutes}),
+                        }),
+                }) }}
+
+                <div data-time-form-autocomplete-target="hideOptions"{% if form.hideUntilRoundStarts.vars.checked is same as(false) %} class="d-none"{% endif %}>
+                    <div class="mng-options mng-options--cards">
+                        {% for child in form.hideMode %}
+                            {% embed 'organizer/_option.html.twig' with {name: child.vars.full_name, value: child.vars.value, checked: child.vars.checked, title: child.vars.label|trans, text: ('competition.round_puzzle.form.hide_mode_' ~ child.vars.value ~ '_help')|trans} %}
+                                {# Only "entirely" keeps a new puzzle away from every page and every personal record - "image only" leaves its name public #}
+                                {% block more %}{% if value == 'entirely' %}<p class="form-text mng-when-chosen">{{ 'competition.round_puzzle.form.hide_new_puzzle'|trans }}</p>{% endif %}{% endblock %}
+                            {% endembed %}
+                            {% do child.setRendered %}
+                        {% endfor %}
+                    </div>
+                    {{ form_errors(form.hideMode) }}
+                    {% do form.hideMode.setRendered %}
+                    <p class="form-text mt-3 mb-0" data-reveal-scope>{{ 'competition.round_puzzle.form.hide_existing_puzzle'|trans }}</p>
+                </div>
+            </div>
+
+            <div class="mng-form-end">
+                <button type="submit" class="btn btn-primary">{{ 'competition.add_puzzle'|trans }}</button>
+                <button type="submit" name="another" value="1" class="btn btn-outline-secondary">{{ 'event_manage.puzzles.add_another'|trans }}</button>
+                <a href="{{ safe_return_url(app.request.query.get('return'), path('manage_round_puzzles', {roundId: round.id})) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
     </div>
 {% endblock %}

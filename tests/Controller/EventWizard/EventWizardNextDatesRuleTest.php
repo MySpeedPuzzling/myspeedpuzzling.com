@@ -135,7 +135,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         self::assertSame([$freeDay->format('Y-m-d')], $this->checkedDays($crawler));
         $taken = $crawler->filter('[data-date="' . $takenDay->format('Y-m-d') . '"]');
         self::assertStringContainsString('is-taken', (string) $taken->attr('class'));
-        self::assertSame('already has an edition', $taken->filter('[data-dates-taken]')->text());
+        self::assertSame('already a date of this series', $taken->filter('[data-dates-taken]')->text());
     }
 
     public function testNothingCheckedIsRefusedAndKeepsThePreview(): void
@@ -248,7 +248,7 @@ final class EventWizardNextDatesRuleTest extends WebTestCase
         yield 'no start' => [['how' => 'repeat', 'rule' => 'weekly', 'weekday' => '1', 'starting' => '', 'count' => '3', 'namePattern' => 'X {date}', 'withRounds' => '0'], 'Choose the day the dates start from.'];
         yield 'no picked day' => [['how' => 'pick', 'dates' => '', 'namePattern' => 'X {date}', 'withRounds' => '0'], 'Pick at least one date.'];
         yield 'an unreadable day' => [['how' => 'pick', 'dates' => '05.03.2028, next friday', 'namePattern' => 'X {date}', 'withRounds' => '0'], "Some of the dates can't be read"];
-        yield 'no name' => [['how' => 'pick', 'dates' => '05.03.2028', 'namePattern' => '', 'withRounds' => '0'], 'Fill in the name.'];
+        yield 'no name' => [['how' => 'pick', 'dates' => '05.03.2028', 'namePattern' => '', 'withRounds' => '0'], 'Enter a name.'];
     }
 
     /**

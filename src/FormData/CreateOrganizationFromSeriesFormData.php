@@ -16,22 +16,22 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class CreateOrganizationFromSeriesFormData
 {
     public function __construct(
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 120)]
+        #[Assert\NotBlank(message: 'organizer_form.name_required')]
+        #[Assert\Length(max: 120, maxMessage: 'organizer_form.too_long')]
         public null|string $name = null,
-        #[Assert\Length(max: 30)]
+        #[Assert\Length(max: 30, maxMessage: 'organizer_form.too_long')]
         public null|string $shortName = null,
         // The organization's address - empty makes it from the name
-        #[Assert\Length(max: 255)]
+        #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
         public null|string $slug = null,
         public null|OrganizationKind $kind = null,
         public null|string $countryCode = null,
-        #[Assert\Length(max: 120)]
+        #[Assert\Length(max: 120, maxMessage: 'organizer_form.too_long')]
         public null|string $region = null,
         // The series' name and address from now on - empty or unchanged keeps them
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $newSeriesName = null,
-        #[Assert\Length(max: 255)]
+        #[Assert\Length(max: 255, maxMessage: 'organizer_form.too_long')]
         public null|string $newSeriesSlug = null,
     ) {
     }

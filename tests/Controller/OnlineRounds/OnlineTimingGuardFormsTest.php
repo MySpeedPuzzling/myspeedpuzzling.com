@@ -22,7 +22,7 @@ final class OnlineTimingGuardFormsTest extends WebTestCase
         $browser = $this->admin();
 
         $browser->request('GET', '/en/edit-event-round/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        $crawler = $browser->submitForm('Save Changes', ['competition_round_form[category]' => 'duo']);
+        $crawler = $browser->submitForm('Save changes', ['competition_round_form[category]' => 'duo']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Online timing is on for Online Round - its people already have their links, so the round keeps its category', $crawler->filter('.invalid-feedback')->text());
@@ -37,7 +37,7 @@ final class OnlineTimingGuardFormsTest extends WebTestCase
         $browser = $this->admin();
 
         $browser->request('GET', '/en/edit-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-        $crawler = $browser->submitForm('Save Changes', [
+        $crawler = $browser->submitForm('Save changes', [
             'competition_form[isOnline]' => '0',
             'competition_form[location]' => 'Brno',
         ]);

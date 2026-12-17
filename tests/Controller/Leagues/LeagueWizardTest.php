@@ -328,9 +328,16 @@ final class LeagueWizardTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
         self::assertSame(
-            '/en/manage-league/' . $leagueId . '/roster?return=/en/league-wizard/' . $leagueId . '/review&return_title=Check%20and%20publish',
+            '/en/manage-league/' . $leagueId . '/roster',
             $crawler->filter('[data-league-wizard-roster]')->attr('href'),
         );
+
+        // Both pages lead back to the last step while the league is not published
+        foreach (['roster', 'teams'] as $leaguePage) {
+            $back = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/' . $leaguePage)->filter('[data-league-wizard-back]');
+            self::assertSame('Back to setting up: Check and publish', $back->text());
+            self::assertSame('/en/league-wizard/' . $leagueId . '/review', $back->attr('href'));
+        }
 
         // 6. Check and publish - the series, the event and the league at once
         $review = '/en/league-wizard/' . $leagueId . '/review';
@@ -465,7 +472,7 @@ final class LeagueWizardTest extends WebTestCase
         self::assertStringContainsString('Fill in the place.', $places->first()->text());
         self::assertStringContainsString('Pick the day you play there.', $places->first()->text());
         self::assertStringContainsString('Enter the start time', $places->first()->text());
-        foreach (['Choose the first week.', 'Fill in how many weeks you puzzle.', 'Fill in the time limit in minutes.'] as $error) {
+        foreach (['Choose the first week.', 'Enter how many weeks you puzzle.', 'Enter how many minutes people have.'] as $error) {
             self::assertStringContainsString($error, $page->filter('form[data-league-wizard-places]')->text());
         }
         self::assertSame(1, substr_count($page->filter('form[data-league-wizard-places]')->text(), 'Fill in the place.'));

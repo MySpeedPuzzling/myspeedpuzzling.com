@@ -8,13 +8,6 @@ $evo-line: $gray-300;
 $evo-sunken: $gray-200;
 $evo-coral-ink: #c9393f;
 $evo-coral-soft: #fff0f0;
-$evo-star: #a86a00;
-$evo-go: #0f7445;
-$evo-go-soft: #e6f8ef;
-$evo-sky-ink: #2463a6;
-$evo-sky-soft: #eaf3ff;
-$evo-amber-ink: #8a5a00;
-$evo-amber-soft: #fff6e0;
 $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
 
 // --- "Going" / "Following" on Your events cards -------------------------------------------------------------------
@@ -94,92 +87,27 @@ $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
     }
 }
 
-// --- Actions: the ⋯ menu ('menu') and "You organize" ('inline') ---------------------------------------------------
-
-.ev-actions {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.ev-actions form {
-    margin: 0;
-}
-
-.ev-action {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: $evo-ink;
-    font: inherit;
-    font-size: .9375rem;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-        background: $evo-sunken;
-        color: $evo-ink;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $evo-coral-ink;
-        outline-offset: -2px;
-    }
-}
-
-summary.ev-action {
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.ev-action-approve {
-    color: $evo-go;
-    font-weight: 500;
-}
-
-.ev-action-danger {
-    color: $evo-coral-ink;
-}
-
-.ev-action-danger-solid,
-.ev-action-danger-solid:hover,
-.ev-action-danger-solid:focus-visible {
-    justify-content: center;
-    background: $evo-coral-ink;
-    color: $white;
-    font-weight: 500;
-}
-
-.ev-action-danger-solid:focus-visible {
-    outline-color: $evo-ink;
-    outline-offset: 2px;
-}
+// --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
 
 // A summary of an opened confirmation reads as pressed
-.ev-confirm[open] > summary.ev-action {
-    background: $evo-sunken;
+.ev-confirm {
+    > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] > summary {
+        background: $evo-sunken;
+    }
 }
 
 .ev-confirm-body {
     display: grid;
     gap: 8px;
     padding: 6px 10px 8px;
-}
-
-.ev-confirm-text {
-    margin: 0;
-    font-size: .875rem;
-    color: $evo-ink;
 }
 
 .ev-confirm-label {
@@ -199,79 +127,22 @@ summary.ev-action {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
 
-    .ev-action {
-        justify-content: center;
-        min-height: 44px;
-        box-shadow: inset 0 0 0 1px $evo-line;
-    }
-
-    // Without JavaScript there is no Cancel: Delete / Reject takes the row
-    .ev-action[hidden] + .ev-action {
+    // Without JavaScript there is no Cancel: Reject takes the row
+    .btn[hidden] + .btn {
         grid-column: 1 / -1;
     }
 }
 
-.ev-actions-menu {
+// Its items are the organiser pages' own (.mng-menu-item, _organizer.scss)
+.ev-menu-list {
     display: grid;
     gap: 2px;
+    margin: 0;
     padding: 6px;
-}
+    list-style: none;
 
-// "You organize": the actions as one wrapping line of links; an opened confirmation takes its own line
-.ev-actions-inline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 16px;
-    margin-top: 4px;
-
-    > li:has(> .ev-confirm[open]) {
-        flex-basis: 100%;
-    }
-
-    .ev-action {
-        width: auto;
-        min-height: 40px;
-        padding: 0;
-        border-radius: 0;
-        color: $evo-coral-ink;
-        font-size: .875rem;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-
-        &:hover,
-        &:focus-visible {
-            background: none;
-            color: #a32c31;
-        }
-    }
-
-    .ev-action-approve {
-        color: $evo-go;
-    }
-
-    .ev-confirm[open] > summary.ev-action {
-        background: none;
-    }
-
-    .ev-confirm-body {
-        max-width: 420px;
-        padding: 4px 0 8px;
-    }
-
-    .ev-confirm-buttons .ev-action {
-        min-height: 40px;
-        padding: 0 14px;
-        border-radius: 8px;
-        text-decoration: none;
-        color: $evo-ink;
-    }
-
-    .ev-confirm-buttons .ev-action-danger-solid,
-    .ev-confirm-buttons .ev-action-danger-solid:hover {
-        background: $evo-coral-ink;
-        color: $white;
-        box-shadow: none;
+    form {
+        margin: 0;
     }
 }
 
@@ -339,7 +210,7 @@ summary.ev-action {
             background: $evo-line;
         }
 
-        .ev-action {
+        .mng-menu-item {
             min-height: 48px;
         }
     }
@@ -437,231 +308,6 @@ summary.ev-action {
 .ev-menu-back {
     margin-top: 1rem;
     font-size: .875rem;
-}
-
-// --- "You organize" page ------------------------------------------------------------------------------------------
-
-.ev-organized-page {
-    max-width: 760px;
-    padding-bottom: 3rem;
-}
-
-.ev-organized-head {
-    margin-bottom: .5rem;
-}
-
-.ev-organized-title {
-    margin: 0 0 .25rem;
-    font-size: clamp(1.5rem, 4vw, 2rem);
-    font-weight: 500;
-    color: $evo-ink;
-}
-
-.ev-organized-total {
-    font-size: .6em;
-    font-weight: 400;
-    color: $evo-muted;
-    font-variant-numeric: tabular-nums;
-}
-
-.ev-organized-note {
-    margin: 0;
-    font-size: .875rem;
-    color: $evo-ink-2;
-}
-
-.ev-organized-empty {
-    margin-top: 1rem;
-    padding: 16px;
-    border-radius: 12px;
-    background: $evo-sunken;
-
-    p {
-        margin-bottom: .75rem;
-    }
-}
-
-.ev-organized {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.ev-organized-item {
-    padding: 14px 0;
-    border-bottom: 1px solid $evo-line;
-}
-
-.ev-organized-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.ev-organized-name {
-    min-width: 0;
-    color: $evo-ink;
-    font-size: 1rem;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-    text-decoration: none;
-
-    &:is(a):hover {
-        text-decoration: underline;
-    }
-}
-
-.ev-organized-sub {
-    margin-top: 2px;
-    font-size: .8125rem;
-    color: $evo-muted;
-
-    .fi {
-        margin-right: 2px;
-    }
-}
-
-.ev-organized-reason {
-    margin: 6px 0 0;
-    font-size: .8125rem;
-    color: $evo-ink-2;
-}
-
-.ev-organized-back {
-    margin-top: 1.25rem;
-    font-size: .875rem;
-}
-
-.ev-badge {
-    flex: none;
-    padding: 1px 7px;
-    border-radius: 6px;
-    background: $evo-sunken;
-    color: $evo-ink-2;
-    font-size: .75rem;
-    font-weight: 500;
-    line-height: 1.6;
-    white-space: nowrap;
-}
-
-.ev-badge-waiting_for_approval {
-    background: $evo-amber-soft;
-    color: $evo-amber-ink;
-}
-
-.ev-badge-rejected {
-    background: $evo-coral-soft;
-    color: $evo-coral-ink;
-}
-
-.ev-badge-live {
-    background: $evo-sky-soft;
-    color: $evo-sky-ink;
-}
-
-.ev-badge-upcoming {
-    background: $evo-go-soft;
-    color: $evo-go;
-}
-
-// --- Organizations and drafts (docs/features/organizations/README.md - workstream C) ------------------------------
-
-// A draft: seen only by its team - a dashed outline sets it apart from the plain grey of Past / Date not set
-.ev-badge-draft {
-    padding: 0 6px;
-    border: 1px dashed $evo-muted;
-    background: $white;
-    color: $evo-ink-2;
-}
-
-// "+ Add event", "+ Add organization", "All organizations" under the page title
-.ev-organized-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-top: .75rem;
-
-    .btn {
-        display: inline-flex;
-        align-items: center;
-        min-height: 40px;
-    }
-}
-
-.ev-organized-directory {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    font-size: .875rem;
-}
-
-.ev-organized-empty-hint {
-    font-size: .875rem;
-    color: $evo-ink-2;
-}
-
-// An organization's own row reads as the head of its group
-.ev-organized-item-organization > .ev-organized-top .ev-organized-name {
-    font-size: 1.0625rem;
-    font-weight: 600;
-}
-
-// The series and events of an organization, under it
-.ev-organized-nested {
-    margin: 8px 0 0 4px;
-    padding-left: 14px;
-    border-left: 2px solid $evo-line;
-
-    > .ev-organized-item {
-        padding: 10px 0;
-
-        &:last-child {
-            border-bottom: 0;
-            padding-bottom: 0;
-        }
-    }
-
-    @include media-breakpoint-up(md) {
-        margin-left: 8px;
-        padding-left: 18px;
-    }
-}
-
-// Publish: the one action a draft is waiting for
-.ev-action-publish {
-    color: $evo-go;
-    font-weight: 500;
-}
-
-.ev-actions-inline .ev-action-publish {
-    color: $evo-go;
-}
-
-// Unpublish's confirmation button (not destructive: the item can be published again)
-.ev-action-solid,
-.ev-action-solid:hover,
-.ev-action-solid:focus-visible {
-    justify-content: center;
-    background: $evo-ink;
-    color: $white;
-    font-weight: 500;
-}
-
-.ev-actions-inline .ev-confirm-buttons .ev-action-solid,
-.ev-actions-inline .ev-confirm-buttons .ev-action-solid:hover {
-    background: $evo-ink;
-    color: $white;
-    box-shadow: none;
-}
-
-// "Can't go back to draft: …" - in the ⋯ menu instead of Unpublish
-.ev-action-note {
-    margin: 0;
-    padding: 8px 10px;
-    font-size: .8125rem;
-    color: $evo-muted;
 }
 
 // The byline of the series, edition and event pages (Organized by · Who can enter · When it happens) is styled in

@@ -484,6 +484,24 @@ final class EventWizardTest extends WebTestCase
         self::assertStringStartsWith('2027-06-17', $this->dbString('SELECT date_to FROM competition WHERE id = :id', ['id' => $competitionId]));
     }
 
+    public function testARoundOfWhichOnlyTheDayIsKnownAsksForItsTime(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft();
+        self::assertNotNull($competitionId);
+        $this->database()->executeStatement("UPDATE competition_round SET start_time_known = false, starts_at = '2027-06-15 10:00:00' WHERE competition_id = :id", ['id' => $competitionId]);
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/basics');
+        $field = 'event_wizard_basics_form[startTime]';
+        self::assertNull($crawler->filter('input[name="' . $field . '"]')->attr('value'));
+
+        // Noon typed is noon known
+        $this->browser->submit($crawler->filter('form[name="event_wizard_basics_form"]')->form(), [$field => '12:00']);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
+        self::assertTrue($this->database()->fetchOne('SELECT start_time_known FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+    }
+
     public function testPuzzleStepAddsASecretCatalogueQuizzleRevealedAtTheStopwatchStartForTheToolkit(): void
     {
         $this->browser = $this->newClient();
@@ -625,7 +643,7 @@ final class EventWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/puzzle');
         $this->submitPuzzle($crawler, ['brand' => 'Cedar Hill Puzzles', 'puzzle' => 'A Quiet Harbour']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-time-form-autocomplete-target="newPuzzle"]', 'Fill in how many pieces it has.');
+        self::assertSelectorTextContains('[data-time-form-autocomplete-target="newPuzzle"]', 'Enter how many pieces it has.');
         self::assertSame(0, $this->roundPuzzlesCount($competitionId));
     }
 
@@ -727,7 +745,7 @@ final class EventWizardTest extends WebTestCase
         // A published event's wizard pages lead to its edit page
         foreach (['basics', 'puzzle', 'extras', 'review'] as $step) {
             $this->browser->request('GET', '/en/new-event/' . $competitionId . '/' . $step);
-            self::assertResponseRedirects('/en/edit-event/' . $competitionId, 302, $step);
+            self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302, $step);
         }
     }
 

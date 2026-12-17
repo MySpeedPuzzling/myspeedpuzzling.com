@@ -5,7 +5,7 @@
 {% block wizard_title %}{{ 'event_wizard.puzzle.title'|trans }}{% endblock %}
 
 {% block wizard_content %}
-    {%- set automatic_time = include('event_wizard/_when.html.twig', {round: round, moment: round.automaticRevealAt}, with_context = false) -%}
+    {%- set automatic_time = organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed) -%}
     <div data-controller="time-form-autocomplete"
          data-time-form-autocomplete-optional-value="true"
          data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"

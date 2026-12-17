@@ -10,7 +10,7 @@
     <section class="mng-card mng-card--list" data-event-wizard-past-done>
         <header class="mng-card-head">
             <h2 class="mng-card-title">{% if competition.series is not null %}{{ competition.series.name }} · {% endif %}{{ competition.name }}</h2>
-            <a class="mng-quiet mng-push" href="{{ path('edit_competition', {competitionId: competition.id.toString}) }}">{{ 'event_wizard_backfill.done.edit'|trans }}</a>
+            <a class="mng-quiet mng-push" href="{{ path('manage_competition', {competitionId: competition.id.toString}) }}">{{ 'event_wizard_backfill.done.edit'|trans }}</a>
         </header>
         <dl class="wz-facts">
             <div>

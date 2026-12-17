@@ -51,10 +51,10 @@ Organisers run the same event again and again - a 6-week pairs league at three v
 events with 6 weekly rounds each), a yearly championship. **"Duplicate"** (the ⋯ menu, "You organize" and the edit page
 of a one-time event or an edition; `DuplicateCompetitionController`, route `duplicate_competition`) first asks for the
 copy's **new date** (required, a native date input; "Copy of <the source's first day>" under it) and its **name**, with
-one line of what moves ("Rounds and registration move by the same number of days; the times of day stay"). GET renders
+two lists, what comes along and what the organiser adds again (with a word to check copied links, fee and payment text). GET renders
 that small page (a link from every entry point, out of the events list's frames - `_top` - and without JavaScript too),
 POST (the stateless CSRF token `competition_duplicate`, field `_token`; a wrong token = 403, no date = 422) makes the copy
-and opens its rounds page (a copy without rounds: its edit page) with a flash naming the date - a copy mostly needs a
+and opens its rounds page (a copy without rounds: its edit page) with one flash naming the date and what is left to do - a copy mostly needs a
 round's time or who competes changed (creation-wizard.md "Duplicate with a new date"). Proposals (smart forms): an edition of a series gets the number at
 the end of its name +1 (`NextEditionName`: "Cup #4" → "Cup #5", "Week 09" → "Week 10", any other name unchanged) and the
 date one gap after it - the gap between it and the series' edition before it (`GetPreviousEditionDay`); a one-time event
@@ -124,6 +124,8 @@ transaction, before the event's own fields change: a round without a saved zone 
 had). `moveRoundsWithDate` defaults to false (internal API and every other caller unchanged). `EditCompetition` takes the
 event's `CompetitionParticipantsLock` (it checks official results). The event's displays are told after the commit
 (`CompetitionDisplayLiveUpdates::roundChanged()` per moved round); the end date stays what the organiser typed.
+**"Change the day in its name too"** (ticked): a date of a series whose name ends with exactly its day as "Add the next dates"
+writes it (`DayInName`, any of the six languages), once the start date changes and the name is untouched. The address stays.
 
 ### 4. Public Listing
 

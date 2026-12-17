@@ -74,7 +74,7 @@ final class EventWizardBasicsFormType extends AbstractType
                 'label' => 'event_wizard.basics.start_time',
                 'mapped' => false,
                 'required' => true,
-                'constraints' => [new NotBlank(message: 'event_wizard_start_time_required')],
+                'constraints' => [new NotBlank(message: 'organizer_form.start_time_required')],
                 // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
                 'attr' => [
                     'placeholder' => '10:00',

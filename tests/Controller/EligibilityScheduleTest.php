@@ -46,7 +46,7 @@ final class EligibilityScheduleTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', '/en/edit-event/' . OrganizationFixture::EDITION_LANTERN_1);
         self::assertSelectorTextContains('form[name="competition_form"]', "Leave empty to use the series' setting.");
-        $browser->submitForm('Save Changes', ['competition_form[eligibility]' => '18+, ID at the door']);
+        $browser->submitForm('Save changes', ['competition_form[eligibility]' => '18+, ID at the door']);
         self::assertResponseRedirects();
 
         $crawler = $browser->request('GET', $url);
@@ -85,7 +85,7 @@ final class EligibilityScheduleTest extends WebTestCase
         self::assertSame('18+', $crawler->filter('input[name="competition_form[eligibility]"]')->attr('value'));
         self::assertSame('Second Thursday of the month, 7:30 pm', $crawler->filter('input[name="competition_form[schedule]"]')->attr('value'));
 
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[eligibility]' => '',
             'competition_form[schedule]' => 'Second Thursday of the month, 8 pm',
         ]);
@@ -103,7 +103,7 @@ final class EligibilityScheduleTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $browser->request('GET', '/en/edit-series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS);
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[eligibility]' => str_repeat('a', 121),
             'competition_form[schedule]' => str_repeat('b', 161),
         ]);

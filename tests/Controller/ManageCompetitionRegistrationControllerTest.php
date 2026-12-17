@@ -45,7 +45,7 @@ final class ManageCompetitionRegistrationControllerTest extends WebTestCase
         // One "I'm going" already - it will hold a spot
         self::assertSelectorExists('[data-registration-going-count="1"]');
 
-        $browser->submit($crawler->selectButton('Save registration settings')->form([
+        $browser->submit($crawler->selectButton('Save changes')->form([
             'competition_registration_form[registrationManaged]' => '1',
             'competition_registration_form[capacity]' => '30',
             'competition_registration_form[opensAt]' => '01.03.2027 18:00',
@@ -82,7 +82,7 @@ final class ManageCompetitionRegistrationControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', self::SETTINGS);
-        $browser->submit($crawler->selectButton('Save registration settings')->form([
+        $browser->submit($crawler->selectButton('Save changes')->form([
             'competition_registration_form[registrationManaged]' => '1',
             'competition_registration_form[opensAt]' => '01.03.2027 18:00',
             'competition_registration_form[closesAt]' => '01.02.2027 18:00',
@@ -102,7 +102,7 @@ final class ManageCompetitionRegistrationControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', self::SETTINGS);
-        $browser->submit($crawler->selectButton('Save registration settings')->form([
+        $browser->submit($crawler->selectButton('Save changes')->form([
             'competition_registration_form[registrationManaged]' => '1',
             'competition_registration_form[timezone]' => 'Europe/Prague',
             'competition_registration_form[entryFeeText]' => str_repeat('x', ChangeCompetitionRegistrationSettings::ENTRY_FEE_MAX_LENGTH + 1),

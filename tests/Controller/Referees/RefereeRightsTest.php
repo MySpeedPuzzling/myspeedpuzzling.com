@@ -239,6 +239,8 @@ final class RefereeRightsTest extends WebTestCase
         yield 'registration' => ['GET', '/en/manage-event-registration/' . $competition];
         yield 'check-in' => ['GET', '/en/event-check-in/' . $competition];
         yield 'name tags' => ['GET', '/en/name-tags/' . $competition];
+        yield 'event overview' => ['GET', '/en/manage-event/' . $competition];
+        yield 'event more' => ['GET', '/en/manage-event/' . $competition . '/more'];
         yield 'event edit' => ['GET', '/en/edit-event/' . $competition];
         yield 'referees' => ['GET', '/en/manage-event-referees/' . $competition];
     }

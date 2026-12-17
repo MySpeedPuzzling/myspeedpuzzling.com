@@ -70,7 +70,7 @@
                     <header class="mng-card-head">
                         <h2 class="mng-card-title">{{ round.name }}</h2>
                         <span class="mng-card-sub">
-                            {{- include('event_wizard/_when.html.twig', {round: round}, with_context = false) }}
+                            {{- organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown) }}
                             · {{ (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
                         </span>
                     </header>
@@ -134,7 +134,7 @@
                             <summary>{{ 'event_wizard.puzzles.change_secret'|trans }}</summary>
                             <div class="wz-fold-body mng-field-narrow">
                                 {{ form_row(row.override, {row_attr: {class: 'mb-2'}}) }}
-                                <p class="form-text mb-0">{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': include('event_wizard/_when.html.twig', {round: round, moment: round.automaticRevealAt}, with_context = false)}) }}</p>
+                                <p class="form-text mb-0">{{ 'event_wizard.puzzles.automatic_at'|trans({'%time%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
                             </div>
                         </details>
                     </div>

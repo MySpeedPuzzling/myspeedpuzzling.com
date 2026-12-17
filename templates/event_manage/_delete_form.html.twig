@@ -1,0 +1,15 @@
+{#
+    Deleting an event or a date, asked first with what goes. `head` (OrganizedEvent), `deletion` (EventDeletionFacts),
+    `return` (where to go then), `button_class`, `attr` (optional, more hooks on the form). The viewer has COMPETITION_DELETE.
+#}
+{% set text %}{{ include('event_manage/_delete_text.html.twig', {deletion: deletion}, with_context: false) }}{% endset %}
+{{ include('organizer/_delete.html.twig', {
+    action: path(head.isEdition ? 'delete_competition_edition' : 'delete_competition', {competitionId: head.id}),
+    token: csrf_token('delete_competition_' ~ head.id),
+    return: return,
+    question: 'event_manage.delete.question'|trans({'%name%': head.name}),
+    text: text,
+    label: (head.isEdition ? 'series_manage.delete.date' : 'competition.delete.button')|trans,
+    button_class: button_class,
+    attr: 'data-delete-event ' ~ attr|default,
+}, with_context: false) }}

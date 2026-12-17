@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Results\RoundPuzzlesNow;
+use SpeedPuzzling\Web\Results\RoundToWorkOn;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 
@@ -13,7 +14,7 @@ use SpeedPuzzling\Web\Value\League\LeagueNightState;
  * A night (round) of a league as its manage pages show it. The counts and the state are told only for a night the viewer
  * may enter results of (`mayEdit`) - null for a night of somebody else's event.
  */
-readonly final class LeagueNight
+readonly final class LeagueNight implements RoundToWorkOn
 {
     public function __construct(
         public string $roundId,

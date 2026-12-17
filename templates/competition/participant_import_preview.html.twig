@@ -10,7 +10,7 @@
 
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
         {label: 'participants_sheet.title'|trans, url: participants_url},
         {label: (prefix ~ 'title')|trans},
     ]}) }}

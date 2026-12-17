@@ -1,49 +1,38 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# "Move to another event or edition" of a round (MoveCompetitionRoundController). Variables: form, round, competition, has_choices, has_entries. #}
 
-{% block title %}{{ 'restructure.move_round.title'|trans }} - {{ round.name }}{% endblock %}
+{% set competition_id = competition.id ~ '' %}
+{% set active = 'rounds' %}
+{% set crumbs = [{label: 'competition.rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition_id})}] %}
+{% set page_title = 'restructure.move_round.title'|trans %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block event_content %}
+    {{ include('event_manage/_round_head.html.twig', {competition: {id: competition_id, isOnline: competition.isOnline}, round_id: round.id ~ '', current: null}, with_context: false) }}
+    {% set back_url = safe_return_url(app.request.query.get('return'), path('manage_competition_rounds', {competitionId: competition_id})) %}
 
-{% block content %}
-    {% set rounds_url = path('manage_competition_rounds', {competitionId: competition.id}) %}
-
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: rounds_url},
-        {label: 'restructure.move_round.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: rounds_url, fallbackTitle: competition.name}) }}
-
-    <div class="ev-restructure pb-4">
-        <h1 class="h2">{{ 'restructure.move_round.title'|trans }}</h1>
-        <p class="text-muted mb-3">{{ 'restructure.move_round.intro'|trans({'%round%': round.name, '%competition%': competition.name}) }}</p>
-
-        <ul class="ev-restructure-facts small text-muted">
-            <li>{{ 'restructure.move_round.fact_moves'|trans }}</li>
-            <li>{{ 'restructure.move_round.fact_times'|trans }}</li>
-            <li>{{ 'restructure.move_round.fact_refused'|trans }}</li>
-        </ul>
-
-        <div class="card shadow-sm my-3">
-            <div class="card-body">
-                {% if has_entries %}
-                    {#- Participants belong to an event - moving them with a round is a later step -#}
-                    <p class="mb-0" data-round-has-entries>{{ 'restructure.move_round.refused.has_entries'|trans }}</p>
-                    {% do form.setRendered %}
-                {% elseif has_choices %}
-                    {{ form_start(form) }}
+    <div class="mng-narrow ev-restructure">
+        {% if has_entries %}
+            {#- Participants belong to an event - moving them with a round is a later step -#}
+            {% do form.setRendered %}
+            {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'restructure.cannot_move'|trans, text: 'restructure.move_round.refused.has_entries'|trans, attr: 'data-round-has-entries'} %}
+                {% block actions %}<a href="{{ back_url }}" class="btn btn-outline-secondary">{{ 'event_manage.tabs.rounds'|trans }}</a>{% endblock %}
+            {% endembed %}
+        {% elseif not has_choices %}
+            {{ include('organizer/_notice.html.twig', {title: 'restructure.nowhere'|trans, text: 'restructure.move_round.no_choices'|trans}, with_context: false) }}
+        {% else %}
+            {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
+            {{ form_start(form) }}
+                <div class="mng-card mng-form-card">
                     {{ form_errors(form) }}
                     {{ form_row(form.competitionId) }}
-                    <button type="submit" class="btn btn-primary ev-restructure-submit">
-                        {{ 'restructure.move_round.submit'|trans }}
-                    </button>
-                    {{ form_end(form) }}
-                {% else %}
-                    <p class="mb-0">{{ 'restructure.move_round.no_choices'|trans }}</p>
-                {% endif %}
-            </div>
-        </div>
+                </div>
+                {{ include('restructure/_facts.html.twig', {facts: ['restructure.move_round.fact_moves', 'restructure.move_round.fact_times', 'restructure.move_round.fact_refused']}, with_context: false) }}
+                <div class="mng-form-end">
+                    <button type="submit" class="btn btn-primary">{{ 'restructure.move_round.submit'|trans }}</button>
+                    <a href="{{ back_url }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+                </div>
+            {{ form_end(form) }}
+        {% endif %}
     </div>
 {% endblock %}

@@ -45,7 +45,7 @@
                                 {#- Every round of the date, by start (a date may have an individual and a pairs round) -#}
                                 {% for round in edition.rounds %}
                                     <div data-event-wizard-review-round>
-                                        {{ round.startTimeKnown ? include('event_wizard/_when.html.twig', {round: {startsAt: round.startsAt, displayTimezone: round.timezone ?? 'Europe/Prague', timezoneAssumed: false}}, with_context = false) : round.startsAt|events_date('yMMMEd') }}
+                                        {{ organizer_moment(round.startsAt, round.timezone ?? 'Europe/Prague', false, round.startTimeKnown) }}
                                         <small class="d-block">{{ round.name }}
                                             {%- if round.category.value == 'team' and round.teamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': round.teamSize}) }}){% endif -%}
                                             {%- if round.minutesLimit is not null %} · {{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}{% endif -%}

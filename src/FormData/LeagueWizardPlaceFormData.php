@@ -15,17 +15,17 @@ final class LeagueWizardPlaceFormData
 {
     public const int NAME_MAX_LENGTH = 60;
 
-    #[Assert\Length(max: self::NAME_MAX_LENGTH)]
+    #[Assert\Length(max: self::NAME_MAX_LENGTH, maxMessage: 'organizer_form.too_long')]
     public null|string $name = null;
 
-    #[Assert\Range(min: 1, max: 7)]
+    #[Assert\Range(min: 1, max: 7, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $weekday = null;
 
     public null|string $startTime = null;
 
     public null|string $timezone = null;
 
-    #[Assert\Length(max: 60)]
+    #[Assert\Length(max: 60, maxMessage: 'organizer_form.too_long')]
     public null|string $side = null;
 
     /**

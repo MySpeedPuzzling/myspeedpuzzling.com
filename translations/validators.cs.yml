@@ -4,10 +4,6 @@ player_code: "Kód hráče musí obsahovat pouze písmena a číslice bez speci�
 competition_referees_choose_player: "Vyberte alespoň jednoho hráče."
 
 competition_date_to_before_date_from: "Datum konce nemůže být před datem začátku."
-competition_name_required: "Vyplň název."
-competition_location_required: "Vyplň místo."
-competition_date_required: "Vyber den."
-event_wizard_start_time_required: "Vyplň čas začátku."
 competition_registration_closes_before_opens: "Registrace se nemůže uzavřít dřív, než se otevře."
 
 competition_duration_too_long: "Událost nemůže trvat déle než %limit% dní. Zadej prosím skutečné datum konání."
@@ -53,18 +49,35 @@ auth:
     password_too_short: "Použijte alespoň {{ limit }} znaků."
     current_password_required: "Zadejte své současné heslo."
 league_wizard:
-    name_required: "Pojmenuj ligu."
     category_required: "Vyber, kdo hraje."
     country_required: "Vyber zemi."
     first_night_required: "Vyber první týden."
-    weeks_required: "Vyplň, kolik týdnů se bude skládat."
-    minutes_required: "Vyplň časový limit v minutách."
-event_wizard_puzzle:
-    brand_required: "Vyber nebo napiš značku."
-    puzzle_required: "Vyber puzzle nebo napiš jeho název."
-    pieces_required: "Vyplň, kolik má dílků."
+    weeks_required: "Zadej, kolik týdnů se bude skládat."
 competition:
     participants:
         import:
             upload:
                 choose_file: "Nejdřív vyber soubor."
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "Zadej název."
+    too_long: "Použij nejvýš {{ limit }} znaků."
+    link_invalid: "Zadej celou webovou adresu, např. https://example.com."
+    positive: "Zadej číslo větší než 0."
+    number_range: "Zadej číslo od {{ min }} do {{ max }}."
+    minutes_required: "Zadej, kolik minut lidé mají."
+    reveal_minutes_required: "Zadej počet minut, nebo 0."
+    puzzles_to_solve_required: "Zadej, kolik puzzle každý soutěžící složí."
+    start_required: "Zvol, kdy kolo začíná."
+    start_time_required: "Zadej, kdy kolo začíná, např. 14:30."
+    start_time_invalid: "Zadej čas, např. 14:30."
+    timezone_required: "Zvol časové pásmo."
+    online_required: "Zvol, jestli je osobně, nebo online."
+    place_required: "Zadej, kde se koná."
+    first_day_required: "Zvol první den."
+    last_day_required: "Zvol poslední den."
+    series_required: "Vyber sérii."
+    round_target_required: "Vyber, kam se má kolo přesunout."
+    brand_required: "Vyber značku."
+    puzzle_required: "Vyber puzzle."
+    pieces_required: "Zadej, kolik má dílků."

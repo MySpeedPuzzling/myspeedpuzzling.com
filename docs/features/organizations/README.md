@@ -301,24 +301,24 @@ statement each page runs anyway; the voter is asked only for a non-public organi
 
 ### "You organize"
 
-Organizations first (name, Draft / Waiting for approval / Rejected badge, "3 series · 2 one-time events", their
-actions), each followed by its series and one-time events (indented, the existing lines and actions); then everything
-else as today. New badge **Draft** (order: Rejected, Draft, Waiting for approval - an item that is both a draft and
-pending shows Draft). The header button counts organizations plus items not under one of the viewer's own
-organizations (P9; an item under somebody else's organization counts on its own). "+ Add organization" next to
-"+ Add event", and a link to the directory ("All organizations"). Unpublish is offered on every published item without
-asking `UnpublishBlockers` (no statement per item); a refusal comes back as a flash naming the reasons.
+A card for each organization (name, Draft / Waiting for approval / Rejected pill, "3 series · 2 one-time events", its ⋯ menu)
+with its series and one-time events as rows, then one card "Without an organization" for everything else. An organization where
+everything is over comes after the others. In a card: what is on now, what was rejected (with the reason), then by day - a draft
+and one waiting for approval in their place, the pill says so; an item that is both shows Draft - then without a day, drafts whose
+day passed, and what is over, folded (`OrganizedEventsController::sorted()`). The header button counts organizations plus items
+not under one of the viewer's own organizations (P9; an item under somebody else's organization counts on its own). "Add
+organization" and the directory ("All organizations") stand at the end. An item that cannot go back to draft says why in its menu.
 
 ### The ⋯ menu
 
 | Item | Items it appears on | Route |
 |---|---|---|
-| Publish (first item) / Unpublish… (before Delete, confirmed in place) | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "You organize" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
+| Publish (first item) / Unpublish (before Delete), each asked first | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "You organize" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
 | Publish series | an edition of a draft series, for the series' team | `publish_competition_series` |
 | Edit organization, Add event, Delete organization (creator, empty only), Approve / Reject… (admins, pending, never a draft) | organizations | `edit_organization`, `event_wizard?organization=` (was `add_competition?organization=` until 2026-11-18), `delete_organization`, `admin_approve_organization`, `admin_reject_organization` |
 | Add the next dates (was "Add edition" + "Add several dates" until 2026-11-18), Turn into an organization (no organization yet) | series | `event_wizard_series_next_dates`, `create_organization_from_series` |
 | Move to another series | editions, for the people who can edit the edition's series (the target is another series they manage) | `move_edition` |
-| Move to another event or edition | each round on the rounds page | `move_competition_round` |
+| Move to another event | each round on the rounds page | `move_competition_round` |
 
 Every POST carries a session CSRF token per item; a wrong token answers 403. Admins approve or reject only items that
 wait for approval and are not drafts (a draft is submitted by publishing it).

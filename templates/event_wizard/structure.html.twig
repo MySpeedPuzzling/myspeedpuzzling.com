@@ -20,7 +20,7 @@
                         <div class="mng-row-main">
                             <div class="mng-row-title">{{ round.name }}</div>
                             <ul class="mng-facts mng-facts--small">
-                                <li>{{ include('event_wizard/_when.html.twig', {round: round}, with_context = false) }}</li>
+                                <li>{{ organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown) }}</li>
                                 <li>{{ _self.category_label(round.category) }}</li>
                                 {% if round.minutesLimit is not null %}<li>{{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}</li>{% endif %}
                             </ul>
@@ -343,6 +343,7 @@
                                         {{ form_label(row.start, null, {label_attr: {class: 'form-label'}}) }}
                                         {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                         {{ form_errors(row.start) }}
+                                        {% if not is_new and rounds|find(r => r.id.toString == key and not r.startTimeKnown) %}<p class="form-text mb-0" data-start-unknown>{{ 'event_manage.round_form.start_unknown_noon'|trans }}</p>{% endif %}
                                     </div>
                                     <div>
                                         {{ form_label(row.category, null, {label_attr: {class: 'form-label'}}) }}

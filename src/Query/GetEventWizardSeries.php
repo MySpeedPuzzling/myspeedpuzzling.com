@@ -113,6 +113,19 @@ SQL;
     }
 
     /**
+     * The zone the series' latest round was set up in - null without a round with its own zone
+     */
+    public function latestRoundTimezone(string $seriesId): null|string
+    {
+        $timezone = $this->database->executeQuery(
+            'SELECT cr.timezone FROM competition_round cr JOIN competition c ON c.id = cr.competition_id WHERE c.series_id = :seriesId AND cr.timezone IS NOT NULL ORDER BY cr.starts_at DESC, cr.id DESC LIMIT 1',
+            ['seriesId' => $seriesId],
+        )->fetchOne();
+
+        return is_string($timezone) ? $timezone : null;
+    }
+
+    /**
      * @return list<EventWizardSeriesRound>
      */
     private static function rounds(string $json): array

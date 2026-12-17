@@ -103,7 +103,7 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         $browser->request('GET', self::PATH);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount(1, '[data-duplicate-formats-reset] li');
+        self::assertSelectorCount(1, '[data-duplicate-formats-reset] li[data-duplicate-format-round]');
         self::assertSelectorTextSame('[data-duplicate-format-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"]', $line);
 
         $browser->request('POST', self::PATH, ['_token' => 'csrf-token', 'dateFrom' => '2031-05-01', 'name' => 'Results Cup Pick'], server: ['HTTP_ORIGIN' => 'http://localhost']);
@@ -111,7 +111,9 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         /** @var Session $session */
         $session = $browser->getRequest()->getSession();
-        self::assertSame([$this->trans('event_duplicate.formats.flash', ['%rounds%' => $line])], array_values($session->getFlashBag()->peek('warning')));
+        // One message says all that is left to do
+        self::assertSame([], $session->getFlashBag()->peek('warning'));
+        self::assertStringContainsString($this->trans('event_duplicate.flash_formats'), self::text($session->getFlashBag()->peek('success')[0] ?? null));
 
         // The copy's round is `total` - it has no puzzles to pick from
         $copyFormats = $connection->fetchFirstColumn("SELECT cr.puzzle_format FROM competition_round cr INNER JOIN competition c ON c.id = cr.competition_id WHERE c.name = 'Results Cup Pick'");
@@ -149,7 +151,7 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         /** @var Session $session */
         $session = $browser->getRequest()->getSession();
-        self::assertContains($this->trans('event_duplicate.puzzle_marks.flash', ['%rounds%' => $line]), $session->getFlashBag()->peek('warning'));
+        self::assertStringContainsString($this->trans('event_duplicate.flash_marks'), self::text($session->getFlashBag()->peek('success')[0] ?? null));
     }
 
     public function testTheNextEditionOfASeriesIsProposedWithTheNextNumberAndTheSameGap(): void

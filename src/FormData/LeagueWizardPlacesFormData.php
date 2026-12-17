@@ -33,7 +33,7 @@ final class LeagueWizardPlacesFormData
     public null|DateTimeImmutable $firstNight = null;
 
     #[Assert\NotNull(message: 'league_wizard.weeks_required')]
-    #[Assert\Range(min: 1, max: League::MAX_WEEKS)]
+    #[Assert\Range(min: 1, max: League::MAX_WEEKS, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $weeks = null;
 
     /**
@@ -44,8 +44,8 @@ final class LeagueWizardPlacesFormData
     #[Assert\Count(max: League::MAX_WEEKS)]
     public array $skippedWeeks = [];
 
-    #[Assert\NotNull(message: 'league_wizard.minutes_required')]
-    #[Assert\Range(min: 1, max: 1440)]
+    #[Assert\NotNull(message: 'organizer_form.minutes_required')]
+    #[Assert\Range(min: 1, max: 1440, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $minutesLimit = null;
 
     /**

@@ -1,0 +1,9 @@
+{# What goes with a deleted round and what stays, in a sentence: `item` (EventRound) #}
+{%- set round = item.round -%}
+{%- set parts = [] -%}
+{%- if round.puzzleCount > 0 %}{% set parts = parts|merge(['event_manage.round.puzzles'|trans({'%count%': round.puzzleCount})]) %}{% endif -%}
+{%- if item.entries > 0 %}{% set parts = parts|merge([('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries})]) %}{% endif -%}
+{%- if parts is empty -%}
+    {{ 'event_manage.delete.nothing'|trans }} {% else -%}
+    {{ ('event_manage.delete.' ~ (item.withResult == 0 ? 'goes' : (item.results.resultsPublishedAt is not null ? 'goes_with_published' : 'goes_with_results')))|trans({'%what%': parts|join(', ')}) }} {% endif -%}
+{{- 'event_manage.delete.stays'|trans }} {{ 'event_manage.delete.final'|trans -}}

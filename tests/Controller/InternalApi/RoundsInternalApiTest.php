@@ -126,6 +126,19 @@ final class RoundsInternalApiTest extends WebTestCase
         }
     }
 
+    public function testARoundWithoutATimeLimitIsRenamedWithoutOne(): void
+    {
+        $browser = self::createClient();
+        $roundId = self::string($this->createRound($browser, ['name' => 'Long ago'])['roundId']);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => $roundId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $patched = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['name' => 'Long, long ago']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Long, long ago', $patched['name']);
+        self::assertNull($patched['minutesLimit']);
+    }
+
     public function testAWallClockTimeSkippedByADaylightSavingChangeIsRefused(): void
     {
         $browser = self::createClient();

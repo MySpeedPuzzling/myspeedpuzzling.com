@@ -4,10 +4,6 @@ player_code: "Der Spielercode darf nur Buchstaben und Zahlen enthalten, ohne Son
 competition_referees_choose_player: "Wählen Sie mindestens einen Spieler aus."
 
 competition_date_to_before_date_from: "Das Enddatum darf nicht vor dem Startdatum liegen."
-competition_name_required: "Trag den Namen ein."
-competition_location_required: "Trag den Ort ein."
-competition_date_required: "Wähle den Tag."
-event_wizard_start_time_required: "Trag die Startzeit ein."
 competition_registration_closes_before_opens: "Die Anmeldung kann nicht schließen, bevor sie öffnet."
 
 competition_duration_too_long: "Die Veranstaltung darf nicht länger als %limit% Tage dauern. Bitte gib die tatsächlichen Veranstaltungsdaten ein."
@@ -53,18 +49,35 @@ auth:
     password_too_short: "Verwenden Sie mindestens {{ limit }} Zeichen."
     current_password_required: "Geben Sie Ihr aktuelles Passwort ein."
 league_wizard:
-    name_required: "Gib der Liga einen Namen."
     category_required: "Wähle, wer spielt."
     country_required: "Wähle das Land."
     first_night_required: "Wähle die erste Woche."
-    weeks_required: "Trag ein, wie viele Wochen ihr puzzelt."
-    minutes_required: "Trag das Zeitlimit in Minuten ein."
-event_wizard_puzzle:
-    brand_required: "Wähle die Marke oder tippe sie ein."
-    puzzle_required: "Wähle das Puzzle oder tippe seinen Namen ein."
-    pieces_required: "Trag ein, wie viele Teile es hat."
+    weeks_required: "Gib an, wie viele Wochen ihr puzzelt."
 competition:
     participants:
         import:
             upload:
                 choose_file: "Wähle zuerst eine Datei."
+# The forms of the organiser pages: what to do, in plain words
+organizer_form:
+    name_required: "Gib einen Namen ein."
+    too_long: "Verwende höchstens {{ limit }} Zeichen."
+    link_invalid: "Gib eine vollständige Webadresse ein, z.B. https://example.com."
+    positive: "Gib eine Zahl über 0 ein."
+    number_range: "Gib eine Zahl von {{ min }} bis {{ max }} ein."
+    minutes_required: "Gib an, wie viele Minuten die Teilnehmer haben."
+    reveal_minutes_required: "Gib die Minuten ein, oder 0."
+    puzzles_to_solve_required: "Gib an, wie viele Puzzles gelöst werden."
+    start_required: "Wähle, wann die Runde beginnt."
+    start_time_required: "Gib an, wann die Runde beginnt, z.B. 14:30."
+    start_time_invalid: "Gib eine Uhrzeit wie 14:30 ein."
+    timezone_required: "Wähle eine Zeitzone."
+    online_required: "Wähle vor Ort oder online."
+    place_required: "Gib an, wo es stattfindet."
+    first_day_required: "Wähle den ersten Tag."
+    last_day_required: "Wähle den letzten Tag."
+    series_required: "Wähle eine Serie."
+    round_target_required: "Wähle, wohin die Runde soll."
+    brand_required: "Wähle eine Marke."
+    puzzle_required: "Wähle ein Puzzle."
+    pieces_required: "Gib an, wie viele Teile es hat."

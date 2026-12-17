@@ -137,7 +137,7 @@ final class EventWizardStructureController extends AbstractController
         $progress = $this->access->draft($competitionId, EventWizardStep::Structure);
 
         if ($progress === null) {
-            return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+            return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
         }
 
         $competition = $this->competitionRepository->get($competitionId);
@@ -594,6 +594,9 @@ final class EventWizardStructureController extends AbstractController
                 keepFields: ['badgeBackgroundColor', 'badgeTextColor', 'resultsLink'],
                 teamSize: $teamSize,
                 clearTeamSize: $row->category === RoundCategory::Team && $teamSize === null,
+                // Only the day was known: a time typed makes it known, another day alone does not (as the round's own form)
+                startTimeKnown: $round->startTimeKnown
+                    || substr($localStart, 11) !== RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i'),
             );
         }
 

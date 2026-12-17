@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -30,7 +31,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists(self::FIELD);
-        self::assertSelectorNotExists('[data-controller~="date-move-rounds"]');
+        self::assertSelectorNotExists('[data-move-rounds-option], [data-rounds-stay]');
     }
 
     public function testAnEventWithResultsIsNotAsked(): void
@@ -42,6 +43,8 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists(self::FIELD);
+        // Said once the start date changes (date_move_rounds_controller.js): why the rounds stay, and where they are moved
+        self::assertSelectorExists('[data-rounds-stay="results"][hidden] a[href^="/en/manage-event-rounds/"]');
     }
 
     public function testTickedByDefaultItMovesTheRoundsWithTheNewStartDate(): void
@@ -60,7 +63,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
         self::assertSelectorExists('[data-date-move-rounds-original-end-value="' . $dateFrom->format('d.m.Y') . '"] input[name="competition_form[dateTo]"][data-date-move-rounds-target="end"]');
 
         $newDay = $dateFrom->modify('+10 days')->format('d.m.Y');
-        $browser->submitForm('Save Changes', [
+        $browser->submitForm('Save changes', [
             'competition_form[dateFrom]' => $newDay,
             'competition_form[dateTo]' => $newDay,
         ]);
@@ -71,6 +74,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->modify('+10 days')->format('Y-m-d H:i'), $before),
             array_map(static fn (mixed $start): string => (new DateTimeImmutable(self::text($start)))->format('Y-m-d H:i'), $after),
         );
+        self::assertStringContainsString(count($before) . ' rounds moved with the new start', $browser->followRedirect()->filter('main')->text());
     }
 
     public function testUntickedTheRoundsStay(): void
@@ -83,7 +87,7 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
         $before = $connection->fetchFirstColumn('SELECT starts_at FROM competition_round WHERE competition_id = :id ORDER BY starts_at', ['id' => $copyId]);
 
         $browser->request('GET', '/en/edit-event/' . $copyId);
-        $form = $browser->getCrawler()->selectButton('Save Changes')->form();
+        $form = $browser->getCrawler()->selectButton('Save changes')->form();
         $newDay = $dateFrom->modify('+10 days')->format('d.m.Y');
         $form['competition_form[dateFrom]'] = $newDay;
         $form['competition_form[dateTo]'] = $newDay;
@@ -94,6 +98,37 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertSame($before, $connection->fetchFirstColumn('SELECT starts_at FROM competition_round WHERE competition_id = :id ORDER BY starts_at', ['id' => $copyId]));
+    }
+
+    /**
+     * A date of a series named by its day ("Add the next dates") is offered its name with the new day - the address stays
+     */
+    public function testANameThatEndsWithTheDayFollowsTheNewDate(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $connection = self::getContainer()->get(Connection::class);
+        $id = OrganizationFixture::EDITION_LANTERN_2;
+        $path = '/en/edit-event/' . $id;
+
+        $browser->request('GET', $path);
+        self::assertSelectorNotExists('[data-rename-with-date]');
+
+        $day = new DateTimeImmutable(self::text($connection->fetchOne('SELECT date_from FROM competition WHERE id = :id', ['id' => $id])));
+        $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['id' => $id, 'name' => 'Lantern Night ' . $day->format('j F Y')]);
+        $new = $day->modify('+7 days');
+        $dates = ['competition_form[dateFrom]' => $new->format('d.m.Y'), 'competition_form[dateTo]' => $new->format('d.m.Y')];
+
+        // The name the organiser typed is theirs
+        $browser->request('GET', $path);
+        self::assertSelectorExists('[data-rename-with-date] input[checked]');
+        $browser->submitForm('Save changes', ['competition_form[name]' => 'Lantern Finale'] + $dates);
+        self::assertSame(['name' => 'Lantern Finale', 'slug' => 'lantern-night-two'], $connection->fetchAssociative('SELECT name, slug FROM competition WHERE id = :id', ['id' => $id]));
+
+        $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['id' => $id, 'name' => 'Lantern Night ' . $new->format('j F Y')]);
+        $browser->request('GET', $path);
+        $browser->submitForm('Save changes', ['competition_form[dateFrom]' => $day->format('d.m.Y'), 'competition_form[dateTo]' => $day->format('d.m.Y')]);
+        self::assertSame(['name' => 'Lantern Night ' . $day->format('j F Y'), 'slug' => 'lantern-night-two'], $connection->fetchAssociative('SELECT name, slug FROM competition WHERE id = :id', ['id' => $id]));
     }
 
     /**

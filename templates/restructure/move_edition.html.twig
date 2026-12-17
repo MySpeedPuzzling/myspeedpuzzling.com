@@ -1,55 +1,37 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
-{% set hide_comparison_launcher = true %}
+{# An event into a series, a date into another series (MoveEditionController). Variables: form, edition, series (null for a
+   one-time event), has_choices, suggested_slug, slug_prefix. #}
 
 {% set texts = series is null ? 'restructure.move_event.' : 'restructure.move_edition.' %}
+{% set competition_id = edition.id ~ '' %}
+{% set active = null %}
+{% set page_title = (texts ~ 'title')|trans %}
 
-{% block title %}{{ (texts ~ 'title')|trans }} - {{ edition.name }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block content %}
-    {% if series is null %}
-        {% set edition_url = edition.slug ? path('event_detail', {slug: edition.slug}) : path('edit_competition', {competitionId: edition.id}) %}
-    {% else %}
-        {% set edition_url = series.slug and edition.slug ? path('edition_detail', {seriesSlug: series.slug, editionSlug: edition.slug}) : path('manage_competition_series', {seriesId: series.id}) %}
-    {% endif %}
-
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        ...(series is null ? [] : [{label: series.name, url: path('manage_competition_series', {seriesId: series.id})}]),
-        {label: edition.name, url: edition_url},
-        {label: (texts ~ 'title')|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: edition_url, fallbackTitle: edition.name}) }}
-
-    <div class="ev-restructure pb-4">
-        <h1 class="h2">{{ (texts ~ 'title')|trans }}</h1>
-        <p class="text-muted mb-3">{{ (texts ~ 'intro')|trans({'%edition%': edition.name, '%series%': series.name ?? ''}) }}</p>
-
-        <ul class="ev-restructure-facts small text-muted">
-            <li>{{ (texts ~ 'fact_stays')|trans }}</li>
-            <li>{{ (texts ~ (series is null ? 'fact_series' : 'fact_place'))|trans }}</li>
-            {% if series is null %}<li>{{ 'restructure.move_event.fact_format'|trans }}</li>{% endif %}
-            <li>{{ 'restructure.move_edition.fact_address'|trans }}</li>
-        </ul>
-
-        <div class="card shadow-sm my-3">
-            <div class="card-body">
-                {% if has_choices %}
-                    {{ form_start(form) }}
+{% block event_content %}
+    <div class="mng-narrow ev-restructure">
+        {% if not has_choices %}
+            {{ include('organizer/_notice.html.twig', {title: 'restructure.nowhere'|trans, text: (texts ~ 'no_choices')|trans}, with_context: false) }}
+        {% else %}
+            {{ include('organizer/_section_head.html.twig', {title: page_title, help: (texts ~ 'intro')|trans({'%edition%': edition.name, '%series%': series.name ?? ''})}, with_context: false) }}
+            {{ form_start(form) }}
+                <div class="mng-card mng-form-card">
                     {{ form_errors(form) }}
                     {{ form_row(form.seriesId) }}
-                    {% if slug_prefix %}<div class="small text-muted text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>{% endif %}
-                    {{ form_row(form.slug, suggested_slug ? {value: suggested_slug} : {}) }}
-                    <button type="submit" class="btn btn-primary ev-restructure-submit">
-                        {{ (texts ~ 'submit')|trans }}
-                    </button>
-                    {{ form_end(form) }}
-                {% else %}
-                    <p class="mb-0">{{ (texts ~ 'no_choices')|trans }}</p>
-                {% endif %}
-            </div>
-        </div>
+                    {% set needs_address = suggested_slug or form.slug.vars.errors|length > 0 or form.slug.vars.value %}
+                    {# Asked only when the series already has a date with this address #}
+                    <details class="mng-more"{{ needs_address ? ' open' }}>
+                        <summary>{{ form.slug.vars.label|trans }}</summary>
+                        {% if slug_prefix %}<div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>{% endif %}
+                        {{ form_row(form.slug, {label: false}|merge(suggested_slug ? {value: suggested_slug} : {})) }}
+                    </details>
+                </div>
+                {{ include('restructure/_facts.html.twig', {facts: [texts ~ 'fact_stays', texts ~ (series is null ? 'fact_series' : 'fact_place')]|merge(series is null ? ['restructure.move_event.fact_format'] : [])|merge(['restructure.move_edition.fact_address'])}, with_context: false) }}
+                <div class="mng-form-end">
+                    <button type="submit" class="btn btn-primary">{{ (texts ~ 'submit')|trans }}</button>
+                    <a href="{{ safe_return_url(app.request.query.get('return'), event_home) }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+                </div>
+            {{ form_end(form) }}
+        {% endif %}
     </div>
 {% endblock %}

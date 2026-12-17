@@ -52,7 +52,7 @@
                 </div>
                 <div>
                     <dt>{{ 'event_wizard.review.starts'|trans }}</dt>
-                    <dd>{{ include('event_wizard/_when.html.twig', {round: round}, with_context = false) }}</dd>
+                    <dd>{{ organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown) }}</dd>
                 </div>
                 <div>
                     <dt>{{ 'event_wizard.puzzle.who_competes'|trans }}</dt>

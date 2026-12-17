@@ -1,63 +1,56 @@
 {#
-    The "Get ready" checklist on an event's edit page (W2 of the event creation wizard,
+    The "Get ready" checklist on an event's Overview (W2 of the event creation wizard,
     docs/features/competitions-management/toolkit/W-creation-wizard-research.md §3.10): rows derived from the event's data
     (EventGetReadyChecklist, one GetReadyItem each) - ✓ done, ○ to do (counted in "n of m done"), 💡 a tip without a tick.
     Collapsible: a <details> (works without JavaScript); get_ready_controller.js remembers a collapse per viewer and event
     in localStorage - except right after Publish (published), when it is open under "Published - here's what's left".
 
-    Variables: checklist (GetReadyChecklist), published (bool)
+    Variables: checklist (GetReadyChecklist), published (bool), started (its first
+    round has begun: folded, no "for 2 Dec"), is_main (its first open row has the page's solid button)
 #}
 {%- set done = checklist.doneCount -%}
 {%- set total = checklist.totalCount -%}
-<section class="card shadow-sm mb-3{{ published ? ' border-success' : '' }}" data-get-ready data-controller="get-ready" data-get-ready-id-value="{{ checklist.competitionId }}" data-get-ready-force-open-value="{{ published ? 'true' : 'false' }}" aria-label="{{ 'event_wizard.get_ready.aria'|trans }}">
-    <details open data-get-ready-target="details" data-action="toggle->get-ready#toggled">
-        <summary class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 py-2" style="cursor: pointer;">
-            <span class="fw-semibold me-auto" data-get-ready-heading>
+{%- set first_open = checklist.rows|filter(row => row.done is same as(false) and row.route is not null)|first -%}
+<section class="mng-card mng-card--list" data-get-ready data-controller="get-ready" data-get-ready-id-value="{{ checklist.competitionId }}" data-get-ready-force-open-value="{{ published ? 'true' : 'false' }}" data-get-ready-started-value="{{ started|default(false) ? 'true' : 'false' }}" aria-label="{{ 'event_wizard.get_ready.aria'|trans }}">
+    <details{{ started|default(false) and not published ? '' : ' open' }} data-get-ready-target="details" data-action="toggle->get-ready#toggled">
+        <summary class="mng-card-head mng-ready-head">
+            <h2 class="mng-card-title" data-get-ready-heading>
                 {%- if published -%}
                     <i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'event_wizard.get_ready.published_heading'|trans }}
-                {%- elseif checklist.dateFrom is not null -%}
-                    {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')}) }}
+                {%- elseif checklist.dateFrom is not null and not started|default(false) -%}
+                    {{ 'event_wizard.get_ready.heading_date'|trans({'%date%': checklist.dateFrom|events_date('MMMd')|replace({' ': ' '})}) }}
                 {%- else -%}
                     {{ 'event_wizard.get_ready.heading'|trans }}
                 {%- endif -%}
-            </span>
-            <span class="small {{ done == total ? 'text-success' : 'text-muted' }}" data-get-ready-count>{{ 'event_wizard.get_ready.done_count'|trans({'%done%': done, '%total%': total}) }}</span>
-            <i class="bi bi-chevron-down small text-muted get-ready-chevron" aria-hidden="true"></i>
+            </h2>
+            <span class="mng-push" data-get-ready-count>{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'event_wizard.get_ready.done_count'|trans({'%done%': done, '%total%': total})}, with_context: false) }}</span>
+            <i class="bi bi-chevron-down get-ready-chevron" aria-hidden="true"></i>
         </summary>
-        <ul class="list-group list-group-flush">
+        <ul class="mng-list">
             {% for row in checklist.rows %}
-                <li class="list-group-item d-flex align-items-start gap-2 py-2" data-get-ready-row="{{ row.key }}" data-get-ready-state="{{ row.done is same as(true) ? 'done' : (row.done is same as(false) ? 'todo' : 'tip') }}">
-                    {%- if row.done is same as(true) -%}
-                        <i class="bi bi-check-circle-fill text-success mt-1" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ 'event_wizard.get_ready.state_done'|trans }}</span>
-                    {%- elseif row.done is same as(false) -%}
-                        <i class="bi bi-circle text-muted mt-1" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ 'event_wizard.get_ready.state_todo'|trans }}</span>
-                    {%- else -%}
-                        <i class="bi bi-lightbulb text-warning mt-1" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ 'event_wizard.get_ready.state_tip'|trans }}</span>
-                    {%- endif -%}
-                    <div class="flex-grow-1 min-w-0">
-                        <div class="{{ row.done is same as(true) ? 'text-body-secondary' : '' }}">{{ row.labelKey|trans(row.labelParameters) }}</div>
+                {% set state = row.done is same as(true) ? 'done' : (row.done is same as(false) ? 'todo' : 'tip') %}
+                <li class="mng-row mng-ready mng-ready--{{ state }}" data-get-ready-row="{{ row.key }}" data-get-ready-state="{{ state }}">
+                    <span class="mng-ready-icon" aria-hidden="true"><i class="bi {{ {done: 'bi-check-lg', todo: 'bi-circle', tip: 'bi-lightbulb'}[state] }}"></i></span>
+                    <span class="visually-hidden">{{ ('event_wizard.get_ready.state_' ~ state)|trans }}</span>
+                    <div class="mng-row-main">
+                        <div class="mng-row-title">{{ row.labelKey|trans(row.labelParameters) }}</div>
+                        {% if row.noteKey is not null %}<span class="mng-row-sub">{{ row.noteKey|trans(row.noteParameters) }}</span>{% endif %}
                         {% if row.copyRoute is not null %}
                             {#- A link to hand out (the join link): the address, Copy, and Share on phones - online-join-copy -#}
                             {%- set copy_url = url(row.copyRoute, row.copyRouteParameters) -%}
-                            <div class="d-flex flex-wrap align-items-center gap-2 my-1" data-get-ready-copy data-controller="online-join-copy" data-online-join-copy-url-value="{{ copy_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
-                                <code class="small text-break user-select-all" data-get-ready-copy-url>{{ copy_url }}</code>
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0" data-action="online-join-copy#copy" data-online-join-copy-target="label">
-                                    <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                            <div class="mng-copy" data-get-ready-copy data-controller="online-join-copy" data-online-join-copy-url-value="{{ copy_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                <code class="text-break user-select-all" data-get-ready-copy-url>{{ copy_url }}</code>
+                                <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label">
+                                    <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 d-md-none" data-action="online-join-copy#share">
-                                    <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
+                                <button type="button" class="mng-quiet d-md-none" data-action="online-join-copy#share">
+                                    <i class="bi bi-box-arrow-up" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
                                 </button>
                             </div>
                         {% endif %}
-                        {% if row.noteKey is not null %}
-                            <div class="small text-muted">{{ row.noteKey|trans(row.noteParameters) }}</div>
-                        {% endif %}
                     </div>
                     {% if row.route is not null and row.linkKey is not null %}
-                        <a href="{{ path(row.route, row.routeParameters|merge({return: path('edit_competition', {competitionId: checklist.competitionId}), return_title: 'competition.edit_event'|trans})) }}" class="btn btn-sm {{ row.done is same as(false) ? 'btn-outline-primary' : 'btn-link' }} text-nowrap flex-shrink-0">{{ row.linkKey|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                        <div class="mng-row-aside"><a href="{{ path(row.route, row.routeParameters|merge({return: path('manage_competition', {competitionId: checklist.competitionId}), return_title: 'event_manage.tabs.overview'|trans})) }}" class="{{ state == 'todo' ? (is_main|default(false) and first_open and first_open.key == row.key ? 'btn btn-primary' : 'btn btn-outline-primary') : 'mng-quiet' }}">{{ row.linkKey|trans }}<span class="visually-hidden">: {{ row.labelKey|trans(row.labelParameters) }}</span></a></div>
                     {% endif %}
                 </li>
             {% endfor %}

@@ -129,7 +129,7 @@ final class EventWizardBasicsController extends AbstractController
             $progress = $this->access->draft($competitionId, EventWizardStep::Basics);
 
             if ($progress === null) {
-                return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+                return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
             }
 
             $competition = $this->competitionRepository->get($competitionId);
@@ -202,7 +202,8 @@ final class EventWizardBasicsController extends AbstractController
             $form->get('partOfSeries')->setData($this->wizardAnswers->of($competition->id->toString(), self::PART_OF_SERIES));
         }
 
-        if ($round !== null) {
+        // Only the day is known (CompetitionRound::$startTimeKnown): the time is asked, never noon offered as if it was typed
+        if ($round !== null && $round->startTimeKnown) {
             $form->get('startTime')->setData(RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i'));
         }
 
@@ -276,6 +277,7 @@ final class EventWizardBasicsController extends AbstractController
                     // where it is when the other fields are saved
                     $roundMoved = $round !== null && (
                         $competition->dateFrom?->format('Y-m-d') !== $data->dateFrom->format('Y-m-d')
+                        || $round->startTimeKnown === false
                         || RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i') !== $startTime
                         || $timezone !== $round->displayTimezone()
                     );

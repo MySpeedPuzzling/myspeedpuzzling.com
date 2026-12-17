@@ -13,8 +13,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class DuplicateCompetitionFormData
 {
     public function __construct(
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 250)]
+        #[Assert\NotBlank(message: 'organizer_form.name_required')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $name = null,
         // Required - checked by the controller with its own message (event_duplicate.form.date_required)
         public null|DateTimeImmutable $dateFrom = null,

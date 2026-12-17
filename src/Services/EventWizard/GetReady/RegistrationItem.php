@@ -30,7 +30,7 @@ readonly final class RegistrationItem implements GetReadyItem
             done: true,
             route: 'manage_competition_registration',
             routeParameters: ['competitionId' => $facts->competitionId],
-            linkKey: 'event_wizard.get_ready.link.open',
+            linkKey: 'event_wizard.get_ready.link.manage',
             noteKey: $facts->capacity !== null ? 'event_wizard.get_ready.places_taken' : 'event_wizard.get_ready.registered',
             noteParameters: $facts->capacity !== null
                 ? ['%taken%' => $facts->participantsGoing, '%capacity%' => $facts->capacity]

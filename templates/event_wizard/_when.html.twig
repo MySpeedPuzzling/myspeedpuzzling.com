@@ -1,5 +1,0 @@
-{#- A start in the reader's words: "Sat, 20 Mar 2027, 10:30 New York Time". `round` (startsAt, displayTimezone,
-    timezoneAssumed) or `moment` + `round` for another moment of it, `zone` (default true: say the zone) -#}
-{%- set at = moment|default(round.startsAt) -%}
-{{- date(at, round.displayTimezone)|events_date('yMMMEd') }}, {{ at|date('H:i', round.displayTimezone) -}}
-{%- if zone ?? true %} {{ timezone_name(round.displayTimezone, round.timezoneAssumed) }}{% endif -%}

@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The frame of every page that sets up one series (docs/features/organizer-pages.md "A series"): crumbs, its head with
+    publishing and the ⋯ menu, the tabs Dates · Page content · Details. Never indexed; the viewer has COMPETITION_SERIES_EDIT.
+    Variables: series_id, page_title, active (dates|page|details|null), sub_page (true = a page opened from that tab, with its own last
+    crumb), crumbs (list of {label, url}), landing (the id a
+    refused save lands at). Block: event_content (the same as an event's frame, so one page serves both).
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set head = series_head(series_id) %}
+{% set series_name = head.name %}
+{% set series_home = path('manage_competition_series', {seriesId: series_id}) %}
+
+{% block title %}{{ page_title }} - {{ series_name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set may_delete = is_granted('COMPETITION_SERIES_DELETE', series_id) %}
+    {{ include('_breadcrumb.html.twig', {items: [{label: 'events_organizer.organize.title'|trans, url: path('organized_events')}]
+        |merge(active == 'dates' and not sub_page|default(false) ? [{label: series_name}] : [{label: series_name, url: series_home}]|merge(crumbs|default([]))|merge([{label: page_title}]))
+    }) }}
+    {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
+
+    <div class="mng pb-4" data-series-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
+        {% set badge = event_badge(head) %}
+        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} %}
+        {% set country = head.countryCode ? head.countryCode.localizedName(app.request.locale) : null %}
+        {% set city = head.location is not empty and (country is null or (country|lower) not in (head.location|lower)) ? head.location : null %}
+        {% set facts = ['events_organizer.type.series'|trans] %}
+        {% if head.isOnline %}{% set facts = facts|merge(['events_organizer.organize.online'|trans]) %}{% elseif city or country %}{% set facts = facts|merge([[city, country]|filter(part => part is not null)|join(', ')]) %}{% endif %}
+        {% if head.nextEditionDate %}{% set facts = facts|merge(['events_organizer.organize.next'|trans({'%date%': head.nextEditionDate|events_date('yMMMEd')})]) %}{% elseif head.lastEditionDate %}{% set facts = facts|merge(['events_organizer.organize.last'|trans({'%date%': head.lastEditionDate|events_date('yMMMEd')})]) %}{% endif %}
+        {# A draft organization's name is its team's #}
+        {% if head.organizationName and (head.organizationIsPublic or is_granted('ORGANIZATION_EDIT', head.organizationId)) %}
+            {% set facts = facts|merge([{label: head.organizationName, url: is_granted('ORGANIZATION_EDIT', head.organizationId) ? path('edit_organization', {organizationId: head.organizationId}) : null, attr: 'class="mng-from-md"'}]) %}
+        {% endif %}
+        {% embed 'organizer/_header.html.twig' with {
+            title: series_name,
+            pill: badge.value in ['draft', 'waiting_for_approval', 'rejected'] ? {label: badge.translationKey|trans, tone: tones[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null, attr: 'data-event-state="' ~ badge.value ~ '"'} : null,
+            facts: facts,
+        } %}
+            {% block actions %}
+                {% set reference = head.reference %}
+                {% set is_public = badge.value not in ['draft', 'waiting_for_approval', 'rejected'] %}
+                {% if reference.routeName %}
+                    <a href="{{ path(reference.routeName, reference.routeParameters) }}" class="btn btn-outline-secondary" data-series-public-link><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ (is_public ? 'event_manage.head.view' : 'event_manage.head.preview')|trans }}</a>
+                {% endif %}
+                {% if head.ownDraft and not head.isRejected %}
+                    {{ include('organizer/_publish.html.twig', {head: head, return: app.request.requestUri, button_class: 'btn btn-outline-primary', button_attr: 'data-publish-series'}, with_context: false) }}
+                {% endif %}
+                {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': series_name})} %}
+                    {% block items %}
+                        {# A rejected one taken back to draft: its page opens by its link again #}
+                        {% if head.ownDraft and head.isRejected %}<li>{{ include('organizer/_publish.html.twig', {head: head, return: series_home, button_class: 'mng-menu-item', in_menu: true}, with_context: false) }}</li>{% endif %}
+                        <li><a href="{{ path('event_wizard_series_next_dates', {seriesId: series_id}) }}" class="mng-menu-item"><i class="bi bi-calendar-plus" aria-hidden="true"></i>{{ 'event_wizard_series.next_dates.button'|trans }}</a></li>
+                        {% if not head.isDraft %}
+                            <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: series_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
+                        {% endif %}
+                        {% if may_delete %}<li>{{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}
+                    {% endblock %}
+                {% endembed %}
+            {% endblock %}
+        {% endembed %}
+
+        {% set tabs = [] %}
+        {% for tab in [
+            {key: 'dates', route: 'manage_competition_series', count: head.editionCount},
+            {key: 'page', route: 'manage_series_page'},
+            {key: 'details', route: 'edit_competition_series'},
+        ] %}
+            {% set tabs = tabs|merge([{label: ('series_manage.tabs.' ~ tab.key)|trans, url: path(tab.route, {seriesId: series_id}), active: active == tab.key, count: tab.count|default(0) > 0 ? tab.count : null, attr: 'data-series-tab="' ~ tab.key ~ '"'}]) %}
+        {% endfor %}
+        {{ include('organizer/_tabs.html.twig', {tabs: tabs, label: series_name}, with_context: false) }}
+
+        {% block event_content %}{% endblock %}
+
+        {{ include('organizer/_confirm_dialog.html.twig') }}
+    </div>
+{% endblock %}

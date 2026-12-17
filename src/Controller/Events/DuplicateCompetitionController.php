@@ -90,6 +90,7 @@ final class DuplicateCompetitionController extends AbstractController
         $source = $this->competitionRepository->get($competitionId);
         $sourceDay = $this->eventDateShift->firstDayOf($source);
         $seriesId = $source->series?->id->toString();
+        $seriesName = $source->series?->name;
 
         // The next edition of a series: the number in its name +1 and the date after the same gap as the one before it
         $proposedDay = null;
@@ -139,42 +140,37 @@ final class DuplicateCompetitionController extends AbstractController
                 dateFrom: $formData->dateFrom,
             ));
 
-            // A copy with rounds says to check them first - their page is where it lands
-            $this->addFlash('success', $this->translator->trans($rounds !== [] ? 'event_duplicate.flash_dated_rounds' : 'event_duplicate.flash_dated', [
+            // One message: what is left to do, each thing that did not come along once - the form listed them before
+            $said = [$this->translator->trans($rounds !== [] ? 'event_duplicate.flash_dated_rounds' : 'event_duplicate.flash_dated', [
                 '%date%' => $this->formatDay($formData->dateFrom, $request->getLocale()),
-            ]));
+            ])];
 
             if ($pickRounds !== []) {
-                $this->addFlash('warning', $this->translator->trans('event_duplicate.formats.flash', [
-                    '%rounds%' => implode('; ', array_map(fn (CompetitionRoundForManagement $round): string => $this->translator->trans('event_duplicate.formats.round', [
-                        '%round%' => $round->name,
-                        '%format%' => $this->formatName($round),
-                    ]), $pickRounds)),
-                ]));
+                $said[] = $this->translator->trans('event_duplicate.flash_formats');
             }
 
             if ($markedRounds !== []) {
-                $this->addFlash('warning', $this->translator->trans('event_duplicate.puzzle_marks.flash', [
-                    '%rounds%' => implode('; ', array_map($this->puzzleMarksLine(...), $markedRounds)),
-                ]));
+                $said[] = $this->translator->trans('event_duplicate.flash_marks');
             }
+
+            $this->addFlash('success', implode(' ', $said));
 
             // The copy's rounds moved by the same days - what is left to change is mostly a round's time or who competes
             // (solo → pairs), so a copy with rounds opens its rounds page (back to the series page for an edition);
-            // without rounds its edit page
+            // without rounds its Overview
             if ($rounds !== []) {
                 $parameters = ['competitionId' => $newCompetitionId->toString()];
 
                 if ($seriesId !== null && $this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
                     $parameters['return'] = $this->generateUrl('manage_competition_series', ['seriesId' => $seriesId]);
-                    $parameters['return_title'] = $this->translator->trans('series.manage');
+                    $parameters['return_title'] = $seriesName;
                 }
 
                 return $this->redirectToRoute('manage_competition_rounds', $parameters, Response::HTTP_SEE_OTHER);
             }
 
             return $this->redirectToRoute(
-                'edit_competition',
+                'manage_competition',
                 ['competitionId' => $newCompetitionId->toString()],
                 Response::HTTP_SEE_OTHER,
             );
@@ -210,20 +206,6 @@ final class DuplicateCompetitionController extends AbstractController
         }
 
         return $this->translator->trans('event_duplicate.puzzle_marks.round', ['%round%' => $round->name, '%marks%' => implode(', ', $marks)]);
-    }
-
-    /**
-     * The round's format as the round pages name it (competition_toolkit/_round_format_summary.html.twig)
-     */
-    private function formatName(CompetitionRoundForManagement $round): string
-    {
-        $toSolve = (int) $round->puzzlesToSolve;
-
-        if ($toSolve >= $round->puzzleCount) {
-            return $this->translator->trans('competition_toolkit.round_format.name.all', ['%count%' => $round->puzzleCount]);
-        }
-
-        return $this->translator->trans('competition_toolkit.round_format.name.pick', ['%count%' => $toSolve, '%puzzles%' => $round->puzzleCount]);
     }
 
     private function formatDay(DateTimeImmutable $day, string $locale): string

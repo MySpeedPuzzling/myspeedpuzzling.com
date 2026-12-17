@@ -69,7 +69,7 @@ readonly final class EventWizardExtras
 
         if ($isOnline) {
             foreach ($rounds as $round) {
-                if (OnlineTimingAvailability::of(true, $round->category, $round->puzzleFormat)->isAvailable()) {
+                if (OnlineTimingAvailability::of(true, $round->category, $round->puzzleFormat, $round->minutesLimit !== null)->isAvailable()) {
                     $onlineTimingRoundIds[] = $round->id;
                 }
             }

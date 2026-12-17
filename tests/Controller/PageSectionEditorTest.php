@@ -69,7 +69,7 @@ final class PageSectionEditorTest extends WebTestCase
         self::assertStringContainsString('private', $cacheControl);
         self::assertStringContainsString('no-store', $cacheControl);
         self::assertSelectorExists('[data-page-sections-empty]');
-        self::assertCount(7, $crawler->filter('.dropdown-menu a[href*="/add-page-section"]'));
+        self::assertCount(7, $crawler->filter('a.mng-kind-card[href*="/add-page-section"]'));
     }
 
     public function testAnOnlineEventIsNotOfferedAVenue(): void
@@ -78,8 +78,8 @@ final class PageSectionEditorTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/manage-event-page/' . self::OWN_ONLINE_EVENT);
         $this->assertResponseIsSuccessful();
-        self::assertCount(6, $crawler->filter('.dropdown-menu a[href*="/add-page-section"]'));
-        self::assertCount(0, $crawler->filter('.dropdown-menu a[href*="type=venue"]'));
+        self::assertCount(6, $crawler->filter('a.mng-kind-card[href*="/add-page-section"]'));
+        self::assertCount(0, $crawler->filter('a.mng-kind-card[href*="type=venue"]'));
 
         $this->browser->request('GET', '/en/add-page-section?competition=' . self::OWN_ONLINE_EVENT . '&type=venue');
         $this->assertResponseStatusCodeSame(404);
@@ -93,7 +93,7 @@ final class PageSectionEditorTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        $form = $crawler->filter('form[method="post"]');
+        $form = $crawler->filter('form[data-page-section-form]');
         self::assertSame($url, $form->attr('action'));
         // Every question and answer has its label (browser verification: placeholders only before)
         self::assertSame('Question', $crawler->filter('label[for="' . $crawler->filter('input[name="items[0][question]"]')->attr('id') . '"]')->text());
@@ -130,7 +130,7 @@ final class PageSectionEditorTest extends WebTestCase
             $crawler = $this->browser->request('GET', '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=' . $type->value);
             $this->assertResponseIsSuccessful();
             // The page's own form - the layout's modals (free trial) carry their own
-            self::assertCount(1, $crawler->filter('#main-content form[method="post"] input[name="_token"]'), $type->value);
+            self::assertCount(1, $crawler->filter('form[data-page-section-form] input[name="_token"]'), $type->value);
         }
 
         $photo = $owner->uploadDirectory() . '0199a1b2-0000-7000-8000-000000000001.jpg';
@@ -203,7 +203,7 @@ final class PageSectionEditorTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         // For photos from the event, the event's Photos page (galleries E1)
         self::assertSame('/en/event-photos/' . self::OWN_EVENT, $crawler->filter('[data-event-photos-hint] a')->attr('href'));
-        $token = $crawler->filter('input[name="_token"]')->attr('value');
+        $token = $crawler->filter('form[data-page-section-form] input[name="_token"]')->attr('value');
         $this->browser->request('POST', $url, ['_token' => $token, 'title' => 'Photos', 'images' => $photos]);
         $this->assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-page-section-errors]', 'at most ' . PageSectionContentSanitizer::MAX_IMAGES . ' pictures');
@@ -224,7 +224,7 @@ final class PageSectionEditorTest extends WebTestCase
 
         $this->browser->request('GET', '/en/manage-event-page/' . self::OWN_EVENT);
         self::assertSelectorExists('[data-page-sections-limit-reached]');
-        self::assertSelectorNotExists('.dropdown-menu a[href*="/add-page-section"]');
+        self::assertSelectorNotExists('a.mng-kind-card[href*="/add-page-section"]');
 
         $this->browser->request('GET', '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=faq');
         $this->assertResponseRedirects('/en/manage-event-page/' . self::OWN_EVENT);
@@ -279,7 +279,7 @@ final class PageSectionEditorTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $url = '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=links';
-        $form = $this->browser->request('GET', $url)->filter('form[method="post"]')->form();
+        $form = $this->browser->request('GET', $url)->filter('form[data-page-section-form]')->form();
 
         $this->browser->submit($form, ['links' => [['label' => 'Group', 'url' => 'javascript:alert(1)']]]);
 
@@ -316,7 +316,7 @@ final class PageSectionEditorTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/edit-page-section/' . $ownSection);
         $this->assertResponseIsSuccessful();
-        $this->browser->submit($crawler->filter('form[method="post"]')->form(), ['title' => 'Rules', 'html' => '<p>Updated <script>x</script></p>']);
+        $this->browser->submit($crawler->filter('form[data-page-section-form]')->form(), ['title' => 'Rules', 'html' => '<p>Updated <script>x</script></p>']);
         $this->assertResponseStatusCodeSame(303);
         self::assertSame('Rules', $this->database->fetchOne('SELECT title FROM competition_page_section WHERE id = :id', ['id' => $ownSection]));
         self::assertSame('<p>Updated </p>', $this->scalar("SELECT content->>'html' FROM competition_page_section WHERE id = :id", ['id' => $ownSection]));
@@ -440,10 +440,10 @@ final class PageSectionEditorTest extends WebTestCase
 
     private function token(string $competitionId): string
     {
-        $crawler = $this->browser->request('GET', '/en/manage-event-page/' . $competitionId);
+        $crawler = $this->browser->request('GET', '/en/add-page-section?competition=' . $competitionId . '&type=rich_text');
         self::assertResponseIsSuccessful();
 
-        return (string) $crawler->filter('[data-page-sections-list-token-value]')->attr('data-page-sections-list-token-value');
+        return (string) $crawler->filter('form[data-page-section-form] input[name="_token"]')->attr('value');
     }
 
     /**

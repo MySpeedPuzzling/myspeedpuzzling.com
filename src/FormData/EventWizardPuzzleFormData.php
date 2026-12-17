@@ -31,23 +31,23 @@ final class EventWizardPuzzleFormData
         public RoundCategory $category = RoundCategory::Solo,
         #[Assert\When(
             expression: 'this.category.value === "team"',
-            constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX)],
+            constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX, notInRangeMessage: 'organizer_form.number_range')],
         )]
         public null|int $teamSize = null,
-        #[Assert\NotBlank(message: 'league_wizard.minutes_required')]
-        #[Assert\Positive]
+        #[Assert\NotBlank(message: 'organizer_form.minutes_required')]
+        #[Assert\Positive(message: 'organizer_form.positive')]
         #[Assert\LessThanOrEqual(1440)]
         public null|int $minutesLimit = null,
         public null|string $brand = null,
         public null|string $puzzle = null,
-        #[Assert\Range(min: 1, max: 99999)]
+        #[Assert\Range(min: 1, max: 99999, notInRangeMessage: 'organizer_form.number_range')]
         public null|int $piecesCount = null,
         public null|UploadedFile $puzzlePhoto = null,
         #[Assert\Count(max: EanList::FORM_MAX_CODES)]
-        #[Assert\All([new Assert\Length(max: 30)])]
+        #[Assert\All([new Assert\Length(max: 30, maxMessage: 'organizer_form.too_long')])]
         public array $puzzleEans = [],
         #[Assert\Count(max: BrandCodeList::FORM_MAX_CODES)]
-        #[Assert\All([new Assert\Length(max: 50)])]
+        #[Assert\All([new Assert\Length(max: 50, maxMessage: 'organizer_form.too_long')])]
         public array $puzzleBrandCodes = [],
         public bool $hideUntilRoundStarts = false,
         public PuzzleHideMode $hideMode = PuzzleHideMode::Entirely,
@@ -56,7 +56,7 @@ final class EventWizardPuzzleFormData
         // Competition toolkit A2 - on the form only with several puzzles and for whom COMPETITION_TOOLKIT_MANAGE grants
         #[Assert\When(
             expression: 'this.puzzleFormatChoice === "pick"',
-            constraints: [new Assert\NotNull(), new Assert\Positive()],
+            constraints: [new Assert\NotNull(message: 'organizer_form.puzzles_to_solve_required'), new Assert\Positive(message: 'organizer_form.positive')],
         )]
         public null|int $puzzlesToSolve = null,
         // The three choices of the round edit form (reliability hardening T1) - CompetitionRoundFormData::FORMAT_CHOICE_*:
@@ -67,7 +67,7 @@ final class EventWizardPuzzleFormData
         #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
         public null|int $stopwatchRevealDelayMinutes = null,
         // The round's own name - none = the generated one, which follows who competes ("Solo", "Pairs", "Teams")
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $roundName = null,
     ) {
     }
@@ -106,11 +106,11 @@ final class EventWizardPuzzleFormData
     public function validatePuzzle(ExecutionContextInterface $context): void
     {
         if ($this->hasPuzzle() && $this->hasBrand() === false) {
-            $context->buildViolation('event_wizard_puzzle.brand_required')->atPath('brand')->addViolation();
+            $context->buildViolation('organizer_form.brand_required')->atPath('brand')->addViolation();
         }
 
         if ($this->hasBrand() && $this->hasPuzzle() === false) {
-            $context->buildViolation('event_wizard_puzzle.puzzle_required')->atPath('puzzle')->addViolation();
+            $context->buildViolation('organizer_form.puzzle_required')->atPath('puzzle')->addViolation();
         }
 
         if ($this->hasPuzzle() === false || Uuid::isValid((string) $this->puzzle)) {
@@ -118,7 +118,7 @@ final class EventWizardPuzzleFormData
         }
 
         if ($this->piecesCount === null) {
-            $context->buildViolation('event_wizard_puzzle.pieces_required')->atPath('piecesCount')->addViolation();
+            $context->buildViolation('organizer_form.pieces_required')->atPath('piecesCount')->addViolation();
         }
 
         EanList::addInputViolations($context, 'puzzleEans', $this->puzzleEans, null);

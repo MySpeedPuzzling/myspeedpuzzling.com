@@ -1,12 +1,13 @@
 {% extends 'base.html.twig' %}
 
 {#
-    "You organize", route organized_events (owner: workstream C, docs/features/events-page/README.md,
-    docs/features/organizations/README.md P9): the viewer's organizations first - each with its series and one-time
-    events listed under it - then every other event and series the viewer created or maintains, with its status and its
-    actions inline (the ⋯ menu's items).
+    "You organize", route organized_events (docs/features/events-page/README.md, docs/features/organizations/README.md P9):
+    a card for each of the viewer's organizations with its series and one-time events, then one for every other event and
+    series the viewer created or maintains. Within a card what needs attention and what comes next stand first, what is over
+    is folded. Every row: one way in (its organiser page) and everything else in its ⋯ menu.
     Variables: groups (list<{organization: OrganizedEvent, items: list<OrganizedEvent>}>), items (list<OrganizedEvent>,
-    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today, has_leagues (the viewer manages a league - "Your leagues")
+    the rest - both sorted by the controller), total (organizations + the rest = the header button's count), today, has_leagues (the viewer manages a league - "Your leagues"),
+    deletions (array<string, EventDeletionFacts> by event)
 #}
 
 {% block title %}{{ 'events_organizer.organize.title'|trans }}{% endblock %}
@@ -15,50 +16,38 @@
 
 {% block content %}
     {%- set title = 'events_organizer.organize.title'|trans -%}
-    {%- set locale = app.request.locale -%}
     {%- set back = {return: path('organized_events'), return_title: title} -%}
+    {%- set row = {today: today, return_title: title, deletions: deletions} -%}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events_page.title'|trans, url: path('events')},
         {label: title},
     ]}) }}
 
-    <div class="ev-organized-page">
-        <header class="ev-organized-head">
-            <h1 class="ev-organized-title">{{ title }}{% if total > 0 %} <span class="ev-organized-total">{{ total }}</span>{% endif %}</h1>
-            <p class="ev-organized-note">{{ 'organizer_tools.organize.note'|trans }}</p>
-            <div class="ev-organized-actions">
-                <a class="btn btn-sm btn-primary" href="{{ path('event_wizard') }}" data-add-event>+ {{ 'events_page.add_event'|trans }}</a>
-                <a class="btn btn-sm btn-outline-primary" href="{{ path('add_organization', back) }}" data-add-organization>+ {{ 'organizer_tools.organize.add_organization'|trans }}</a>
-                {% if has_leagues %}<a class="btn btn-sm btn-outline-primary" href="{{ path('league_list') }}" data-your-leagues><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_manage.list.title'|trans }}</a>{% endif %}
-                <a class="ev-organized-directory" href="{{ path('organizations') }}">{{ 'organizer_tools.organize.directory'|trans }}</a>
-            </div>
-        </header>
+    <div class="mng pb-4" data-organized-page data-controller="organizer-confirm">
+        {% embed 'organizer/_header.html.twig' with {title: title} %}
+            {% block actions %}
+                {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_manage.list.title'|trans }}</a>{% endif %}
+                {% if total > 0 %}<a class="btn btn-primary" href="{{ path('event_wizard') }}" data-add-event><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'events_page.add_event'|trans }}</a>{% endif %}
+            {% endblock %}
+        {% endembed %}
 
         {% if total == 0 %}
-            <div class="ev-organized-empty">
-                <p>{{ 'events_organizer.organize.empty'|trans }}</p>
-                <p class="ev-organized-empty-hint">{{ 'organizer_tools.organize.empty_hint'|trans }}</p>
-            </div>
-        {% else %}
-            <ul class="ev-organized">
-                {% for group in groups %}
-                    {%- set nested -%}
-                        {% if group.items is not empty %}
-                            <ul class="ev-organized ev-organized-nested" aria-label="{{ 'organizer_tools.organize.under'|trans({'%name%': group.organization.name}) }}">
-                                {% for item in group.items %}
-                                    {{ include('events/_organized_item.html.twig', {item: item, today: today, return_title: title, locale: locale}, with_context = false) }}
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
-                    {%- endset -%}
-                    {{ include('events/_organized_item.html.twig', {item: group.organization, today: today, return_title: title, locale: locale, nested: nested}, with_context = false) }}
-                {% endfor %}
-                {% for item in items %}
-                    {{ include('events/_organized_item.html.twig', {item: item, today: today, return_title: title, locale: locale}, with_context = false) }}
-                {% endfor %}
-            </ul>
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-event', title: 'events_organizer.organize.empty'|trans, text: 'organizer_tools.organize.empty_hint'|trans, attr: 'data-organized-empty'} %}
+                {% block actions %}<a class="btn btn-primary" href="{{ path('event_wizard') }}" data-add-event>{{ 'events_page.add_event'|trans }}</a>{% endblock %}
+            {% endembed %}
         {% endif %}
 
-        <p class="ev-organized-back web-back"><a href="{{ path('events') }}">{{ 'events_organizer.menu.back'|trans({'%title%': 'events_page.title'|trans}) }}</a></p>
+        {% for group in groups %}
+            {{ include('events/_organized_group.html.twig', {organization: group.organization, items: group.items}|merge(row), with_context = false) }}
+        {% endfor %}
+        {% if items is not empty %}
+            {{ include('events/_organized_group.html.twig', {organization: null, items: items, with_title: groups is not empty}|merge(row), with_context = false) }}
+        {% endif %}
+
+        <p class="mng-page-links">
+            <a class="mng-quiet" href="{{ path('add_organization', back) }}" data-add-organization><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'organizer_tools.organize.add_organization'|trans }}</a>
+            <a class="mng-quiet" href="{{ path('organizations') }}" data-organizations-directory>{{ 'organizer_tools.organize.directory'|trans }}</a>
+        </p>
+        {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>
 {% endblock %}

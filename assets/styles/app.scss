@@ -369,10 +369,12 @@ main {
     }
 }
 
-.lang-cs {
-    .form-label.required, h3.required {
-        &::after {
-            content: ' * Povinné';
+@each $locale, $text in (cs: 'Povinné', de: 'Pflichtfeld', es: 'Obligatorio', fr: 'Obligatoire', ja: '必須') {
+    .lang-#{$locale} {
+        .form-label.required, h3.required {
+            &::after {
+                content: ' * #{$text}';
+            }
         }
     }
 }

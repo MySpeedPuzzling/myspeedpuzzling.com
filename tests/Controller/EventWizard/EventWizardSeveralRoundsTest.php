@@ -302,6 +302,38 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
     }
 
     /**
+     * A copied past event: only the day of its rounds is known. Saving the table keeps it so, a time typed makes it known.
+     */
+    public function testARoundOfWhichOnlyTheDayIsKnownIsNeverSaidToStartAtNoon(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraftWithRounds(['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '0', 'teamsRounds' => '0']);
+        $ids = $this->roundIds($competitionId);
+        $this->database()->executeStatement("UPDATE competition_round SET start_time_known = false, starts_at = '2027-06-15 10:00:00' WHERE competition_id = :id", ['id' => $competitionId]);
+        $known = fn (): array => $this->database()->fetchFirstColumn('SELECT start_time_known FROM competition_round WHERE competition_id = :id ORDER BY id', ['id' => $competitionId]);
+
+        foreach (['puzzles', 'review'] as $step) {
+            $page = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/' . $step)->filter('.wz')->text();
+            self::assertStringContainsString('Tue, 15 Jun 2027', $page);
+            self::assertStringNotContainsString('12:00', $page);
+        }
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        self::assertCount(2, $crawler->filter('[data-start-unknown]'));
+        $form = $crawler->filter('form[name="event_wizard_schedule"]')->form();
+        $form['event_wizard_schedule[rows][' . $ids[0] . '][name]'] = 'Opening round';
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzles', 303);
+        self::assertSame([false, false], $known());
+
+        $form = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure')->filter('form[name="event_wizard_schedule"]')->form();
+        $form['event_wizard_schedule[rows][' . $ids[0] . '][start]'] = '2027-06-15T09:30';
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzles', 303);
+        self::assertSame([true, false], $known());
+    }
+
+    /**
      * A country with several clocks: Structure asks the zone the starts are typed in (Basics' list, the country's zones
      * first) on the start times and on the schedule table. An untouched re-save moves nothing - also a round given
      * another zone on its own page; a changed question moves every round to the same wall time there.

@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class EventWizardStandingRulesFormData
 {
-    #[Assert\Range(min: 0, max: StandingRules::PENALTY_MAX)]
+    #[Assert\Range(min: 0, max: StandingRules::PENALTY_MAX, notInRangeMessage: 'organizer_form.number_range')]
     public null|int $penaltySecondsPerPiece = 0;
 
     public bool $penaliseFinishedMissing = false;

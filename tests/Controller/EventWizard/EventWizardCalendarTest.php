@@ -90,7 +90,7 @@ final class EventWizardCalendarTest extends WebTestCase
 
         // Several rounds' steps are not this path's
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId);
 
         $this->browser->submit($crawler->selectButton('Publish')->form());
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
@@ -100,7 +100,7 @@ final class EventWizardCalendarTest extends WebTestCase
         $this->browser->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-wizard-done-thing]');
-        $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser->request('GET', '/en/manage-event/' . $competitionId);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-get-ready-row="details"]');
         self::assertSelectorNotExists('[data-get-ready-row="rounds"]');

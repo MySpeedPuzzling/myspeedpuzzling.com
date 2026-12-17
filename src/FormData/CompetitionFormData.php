@@ -19,27 +19,27 @@ final class CompetitionFormData
     private const int MAX_DURATION_DAYS = 92;
 
     public function __construct(
-        #[Assert\NotBlank(message: 'competition_name_required')]
-        #[Assert\Length(max: 250)]
+        #[Assert\NotBlank(message: 'organizer_form.name_required')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $name = null,
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $shortcut = null,
         public null|string $description = null,
-        #[Assert\Url]
-        #[Assert\Length(max: 250)]
+        #[Assert\Url(message: 'organizer_form.link_invalid')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $link = null,
-        #[Assert\Url]
-        #[Assert\Length(max: 250)]
+        #[Assert\Url(message: 'organizer_form.link_invalid')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $registrationLink = null,
-        #[Assert\Url]
-        #[Assert\Length(max: 250)]
+        #[Assert\Url(message: 'organizer_form.link_invalid')]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $resultsLink = null,
-        #[Assert\Length(max: 250)]
+        #[Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')]
         public null|string $location = null,
         public null|string $locationCountryCode = null,
         public null|DateTimeImmutable $dateFrom = null,
         public null|DateTimeImmutable $dateTo = null,
-        #[Assert\NotNull]
+        #[Assert\NotNull(message: 'organizer_form.online_required')]
         public null|bool $isOnline = null,
         public bool $isRecurring = false,
         public null|UploadedFile $logo = null,
@@ -50,13 +50,13 @@ final class CompetitionFormData
         // docs/features/organizations/README.md - the "Organization" select (one-time events and series only)
         public null|string $organizationId = null,
         // "Who can enter"
-        #[Assert\Length(max: 120)]
+        #[Assert\Length(max: 120, maxMessage: 'organizer_form.too_long')]
         public null|string $eligibility = null,
         // What kind of event - none = not set (EventTypesType)
         /** @var list<EventType> */
         public array $eventTypes = [],
         // "When it happens" (series only)
-        #[Assert\Length(max: 160)]
+        #[Assert\Length(max: 160, maxMessage: 'organizer_form.too_long')]
         public null|string $schedule = null,
         // "Move the rounds too" (edit form, `move_rounds_field`) - ticked by default where it is offered
         public bool $moveRoundsWithDate = false,
@@ -76,19 +76,19 @@ final class CompetitionFormData
         }
 
         if ($this->location === null || trim($this->location) === '') {
-            $context->buildViolation('competition_location_required')
+            $context->buildViolation('organizer_form.place_required')
                 ->atPath('location')
                 ->addViolation();
         }
 
         if ($this->dateFrom === null) {
-            $context->buildViolation('competition_date_required')
+            $context->buildViolation('organizer_form.first_day_required')
                 ->atPath('dateFrom')
                 ->addViolation();
         }
 
         if ($this->dateTo === null) {
-            $context->buildViolation('competition_date_required')
+            $context->buildViolation('organizer_form.last_day_required')
                 ->atPath('dateTo')
                 ->addViolation();
         }

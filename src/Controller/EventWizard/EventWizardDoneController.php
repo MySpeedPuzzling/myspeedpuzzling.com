@@ -71,7 +71,7 @@ final class EventWizardDoneController extends AbstractController
             $isPublic => WizardNextThing::share($request->getSchemeAndHttpHost() . $eventUrl),
             // A draft date of a series has no wizard any more: it is published on its own page
             $competition->isDraft => WizardNextThing::publish(
-                $competition->series === null ? EventWizardStep::Review->route() : 'edit_competition',
+                $competition->series === null ? EventWizardStep::Review->route() : 'manage_competition',
                 ['competitionId' => $competitionId],
             ),
             default => null,
@@ -87,7 +87,7 @@ final class EventWizardDoneController extends AbstractController
                 default => 'drafts_core.flash.published_waiting',
             },
             'things' => WizardNextThing::two($missing, $last),
-            'manage_url' => $this->generateUrl('edit_competition', ['competitionId' => $competitionId]),
+            'manage_url' => $this->generateUrl('manage_competition', ['competitionId' => $competitionId]),
             'manage_key' => 'event_wizard.done.manage_event',
             'page_url' => $eventUrl,
         ]);

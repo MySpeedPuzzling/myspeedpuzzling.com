@@ -163,7 +163,7 @@ class CompetitionRound implements EntityWithEvents
         public null|int $teamSize = null,
         // false = only the day is known (an event imported from an organizer's results sheet without a start time):
         // $startsAt is noon of that day in the round's zone, so it dates the round like any other, and pages show the
-        // day without a time. A start saved in the web form or the internal API is always known.
+        // day without a time. A time typed in the web form or sent to the internal API makes it known.
         #[Column(options: ['default' => true])]
         public bool $startTimeKnown = true,
         // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a

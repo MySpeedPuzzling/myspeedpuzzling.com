@@ -72,6 +72,15 @@ readonly final class OrganizedEvent
         // Organization: its results sources (docs/features/event-results-import/results-import-page.md) - "Results
         // import" in its menu only when it has one
         public int $resultsSourceCount = 0,
+        // An event or an edition: the name of the organization it is under, and whether everybody may know it
+        // (IsOrganizationPubliclyVisible) - a draft's name is its team's
+        public null|string $organizationName = null,
+        public bool $organizationIsPublic = false,
+        // An event or an edition: its own days as its organiser set them ($startDate is the next session's)
+        public null|DateTimeImmutable $dateFrom = null,
+        public null|DateTimeImmutable $dateTo = null,
+        // Series or organization: the leagues it is the home of - it can't be deleted before them
+        public int $leagueCount = 0,
     ) {
     }
 
@@ -81,11 +90,11 @@ readonly final class OrganizedEvent
     }
 
     /**
-     * Not empty: an organization with series or one-time events can't be deleted (OrganizationNotEmpty)
+     * Not empty: an organization with series, one-time events or leagues can't be deleted (OrganizationNotEmpty)
      */
     public function isEmptyOrganization(): bool
     {
-        return $this->isOrganization() && $this->seriesCount === 0 && $this->eventCount === 0;
+        return $this->isOrganization() && $this->seriesCount === 0 && $this->eventCount === 0 && $this->leagueCount === 0;
     }
 
     /**

@@ -19,12 +19,12 @@ final class RoundPuzzleFormData
      * @param array<int, null|string> $puzzleBrandCodes One input per brand code
      */
     public function __construct(
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'organizer_form.brand_required')]
         public null|string $brand = null,
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(message: 'organizer_form.puzzle_required')]
         public null|string $puzzle = null,
         public null|string $puzzleName = null,
-        #[Assert\Range(min: 1, max: 99999)]
+        #[Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: 1, max: 99999)]
         public null|int $piecesCount = null,
         public null|UploadedFile $puzzlePhoto = null,
         #[Assert\Count(max: EanList::FORM_MAX_CODES)]

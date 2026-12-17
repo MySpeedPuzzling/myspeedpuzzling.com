@@ -9,6 +9,7 @@
 {% set active = 'teams' %}
 
 {% block league_content %}
+    {{ include('league_wizard/_back_to_setup.html.twig', {league_id: league_id, head: head}, with_context: false) }}
     <div class="mng-narrow">
         {{ include('organizer/_section_head.html.twig', {title: 'league_roster.title'|trans, help: 'league_roster.intro'|trans}, with_context: false) }}
 

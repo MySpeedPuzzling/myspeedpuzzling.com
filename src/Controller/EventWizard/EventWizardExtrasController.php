@@ -119,7 +119,7 @@ final class EventWizardExtrasController extends AbstractController
         $progress = $this->access->draft($competitionId, EventWizardStep::Extras);
 
         if ($progress === null) {
-            return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
+            return $this->redirectToRoute('manage_competition', ['competitionId' => $competitionId]);
         }
 
         $state = $this->extras->of($competitionId, $this->isGranted(CompetitionToolkitVoter::COMPETITION_TOOLKIT_MANAGE, $competitionId));

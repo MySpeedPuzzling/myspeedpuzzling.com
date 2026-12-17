@@ -39,7 +39,7 @@ final class LeagueWizardBasicsFormType extends AbstractType
         $builder->add('name', TextType::class, [
             'label' => 'league_wizard.basics.name',
             'help' => 'league_wizard.basics.name_help',
-            'constraints' => [new NotBlank(message: 'league_wizard.name_required'), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [new NotBlank(message: 'organizer_form.name_required'), new Length(max: League::NAME_MAX_LENGTH, maxMessage: 'organizer_form.too_long')],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH, 'placeholder' => 'league_wizard.basics.name_placeholder'],
         ]);
 

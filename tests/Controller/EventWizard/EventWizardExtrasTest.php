@@ -117,7 +117,7 @@ final class EventWizardExtrasTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-event-wizard-extra="registration"]', 'Registration cannot close before it opens.');
-        self::assertSelectorTextContains('[data-event-wizard-extra="judges"]', 'Choose at least one judge');
+        self::assertSelectorTextContains('[data-event-wizard-extra="judges"]', 'Choose at least one referee');
         self::assertSame($before, $this->snapshot($competitionId));
 
         // Switched on without any link
@@ -222,7 +222,7 @@ final class EventWizardExtrasTest extends WebTestCase
         self::assertSelectorExists('[data-event-wizard-judges-removed]');
 
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertSelectorTextContains('[data-event-wizard-review-extra="judges"]', '2 judges');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="judges"]', '2 referees');
 
         // Continuing with the switch on and nobody new keeps them
         $this->submit($competitionId, []);
@@ -307,10 +307,10 @@ final class EventWizardExtrasTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
-        $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        $this->browser->request('GET', '/en/manage-event/' . $competitionId);
 
         self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
-        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Judge added (1)');
+        self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');
         self::assertSelectorTextContains('[data-get-ready-row="name_tags"]', 'Print name tags with QR codes');
         self::assertSelectorExists('[data-get-ready-row="timer_screen"]');
         self::assertSelectorExists('[data-get-ready-row="overlay"]');
@@ -409,7 +409,7 @@ final class EventWizardExtrasTest extends WebTestCase
         $this->database()->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $competitionId]);
 
         $this->browser->request('GET', $this->url($competitionId));
-        self::assertResponseRedirects('/en/edit-event/' . $competitionId, 302);
+        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 302);
     }
 
     /**

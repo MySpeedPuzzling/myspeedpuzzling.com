@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
 use SpeedPuzzling\Web\FormType\CompetitionRoundFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetEventWizardSeries;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
@@ -34,6 +36,7 @@ final class AddCompetitionRoundController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
+        private readonly GetEventWizardSeries $getEventWizardSeries,
         private readonly CompetitionRepository $competitionRepository,
         private readonly TranslatorInterface $translator,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
@@ -57,17 +60,18 @@ final class AddCompetitionRoundController extends AbstractController
         $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-
         $singleDay = $competition->singleDay();
 
-        // An organiser picks the zone once: a new round starts in the zone of the event's other rounds
+        // An organiser picks the zone once: a new round starts in the zone of the event's other rounds, the first round of a
+        // series' date in the zone of the series' latest one
         $otherRounds = $this->getCompetitionRoundsForManagement->ofCompetition($competitionId);
+        $series = $this->competitionRepository->get($competitionId)->series;
         $timezone = $otherRounds !== []
             ? $otherRounds[array_key_last($otherRounds)]->timezone
             : RoundTimezone::resolve(
-                null,
+                $series !== null ? $this->getEventWizardSeries->latestRoundTimezone($series->id->toString()) : null,
                 $competition->locationCountryCode?->name,
-                $this->competitionRepository->get($competitionId)->series?->locationCountryCode,
+                $series?->locationCountryCode,
             );
 
         $formData = CompetitionRoundFormData::forNewRound($timezone);
@@ -103,8 +107,10 @@ final class AddCompetitionRoundController extends AbstractController
                 ]);
             }
 
+            $roundId = Uuid::uuid7();
+
             $this->messageBus->dispatch(new AddCompetitionRound(
-                roundId: Uuid::uuid7(),
+                roundId: $roundId,
                 competitionId: $competitionId,
                 name: $data->name,
                 minutesLimit: $data->minutesLimit,
@@ -128,12 +134,16 @@ final class AddCompetitionRoundController extends AbstractController
 
             // Back where the organiser came from (the series page's "Add round", the rounds page) - as the edit form does
             $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+            $roundsUrl = $this->generateUrl('manage_competition_rounds', ['competitionId' => $competitionId]);
 
-            if ($returnUrl !== null) {
-                return $this->redirect($returnUrl->path);
+            if ($returnUrl === null || $returnUrl->path === $roundsUrl) {
+                // The list shows which row it is
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'round-' . $roundId->toString());
+
+                return $this->redirect($roundsUrl);
             }
 
-            return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
+            return $this->redirect($returnUrl->path);
         }
 
         return $this->render('add_competition_round.html.twig', [

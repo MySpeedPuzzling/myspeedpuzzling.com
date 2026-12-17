@@ -27,23 +27,23 @@ final class EventWizardExtrasFormData
     // clock in the event's zone (the registration page's rule), the zone itself is not asked
     public bool $registration = false;
 
-    #[Assert\When(expression: 'this.registration', constraints: [new Assert\Range(min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX)])]
+    #[Assert\When(expression: 'this.registration', constraints: [new Assert\Range(min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX, notInRangeMessage: 'organizer_form.number_range')])]
     public null|int $capacity = null;
 
     public null|DateTimeImmutable $opensAt = null;
 
     public null|DateTimeImmutable $closesAt = null;
 
-    #[Assert\When(expression: 'this.registration', constraints: [new Assert\Length(max: ChangeCompetitionRegistrationSettings::ENTRY_FEE_MAX_LENGTH)])]
+    #[Assert\When(expression: 'this.registration', constraints: [new Assert\Length(max: ChangeCompetitionRegistrationSettings::ENTRY_FEE_MAX_LENGTH, maxMessage: 'organizer_form.too_long')])]
     public null|string $entryFeeText = null;
 
     // Registration / results elsewhere (EditCompetition's links) - the classic form's constraints
     public bool $elsewhere = false;
 
-    #[Assert\When(expression: 'this.elsewhere', constraints: [new Assert\Url(requireTld: true), new Assert\Length(max: 250)])]
+    #[Assert\When(expression: 'this.elsewhere', constraints: [new Assert\Url(requireTld: true, message: 'organizer_form.link_invalid'), new Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')])]
     public null|string $registrationLink = null;
 
-    #[Assert\When(expression: 'this.elsewhere', constraints: [new Assert\Url(requireTld: true), new Assert\Length(max: 250)])]
+    #[Assert\When(expression: 'this.elsewhere', constraints: [new Assert\Url(requireTld: true, message: 'organizer_form.link_invalid'), new Assert\Length(max: 250, maxMessage: 'organizer_form.too_long')])]
     public null|string $resultsLink = null;
 
     // Judges enter results on their phones (AddCompetitionReferee × n) - the players to add; the event's judges are

@@ -143,9 +143,9 @@ The message is `HandledOutsideTransaction`: it reads the photo from the store fi
   follows through the unchanged edit message. Touched: it stays, and the player is told that the official time is another
   one. The link between the two is `online_profile_result` (entry, player, time id, seconds written).
 - **The official result taken away:** the profile's result stays. It is the player's.
-- **First try:** the window after Done asks "Was it your first time with this puzzle?" It is preset to yes only when the
-  puzzle was secret until the start and MySpeedPuzzling knows no earlier solve. The result goes to the profile with the
-  preset; another answer later changes it. `FirstTryAssessor` has the last word; a conflict adds the result without the mark.
+- **First try:** the window after Done asks "Was it your first time with this puzzle?" with Yes and No, **nothing
+  preselected, ever** (Jan, 2026-12-17). Until it is answered the result is saved without the mark; the answer is added
+  later, also from the result's own page. `FirstTryAssessor` has the last word; a conflict leaves the mark out and says why.
 - **What is changed in the window later** (photo, Remove, Show to others, first try, the switch turned off) goes to the
   result through the same messages its own edit page uses, as long as the player has not edited it there. Turning the switch
   off takes the result away again, after a question.
@@ -683,9 +683,20 @@ over.
 
 ### Who sees what
 
-- **Hosts** switch it on per round ("Can be solved in advance", with an earliest day) and **name the people** who may, on
-  the Online timing page at the personal links. Not everybody with a link can: each recording is work for a host.
-- **The person** sees on their personal link the card "Solve in advance, until the round starts". Anybody else sees
+- **Hosts** switch it on per round ("Can be solved in advance", with an earliest day) and choose **who may** (Jan,
+  2026-12-17):
+
+  | Who may | What it means |
+  |---|---|
+  | People I choose (preset) | ticked at the personal links on the Online timing page |
+  | Everybody who has the link | a private address of this round, `/{locale}/solve-ahead/{token}`, to send to whom the host likes; it can be renewed, the old one stops |
+  | Everybody in the event | each participant sees the card on their personal link |
+
+  The private address asks for the name and goes through the same check-in as the venue (matching, the host's yes where a name
+  is taken), so a recording always belongs to one participant. Beside the last two choices stands what they cost: "You check every
+  recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
+  has started.
+- **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
   nothing, also not that it exists.
 - **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`, in three lists: waiting,
   accepted (held until the end), refused; and a mail or notification when one is sent.
@@ -746,7 +757,8 @@ row): one full solve in each app before it is called done.
 
 ### Data, messages, files
 
-- `online_advance_permission` (round, participant, given by), `online_advance_run` (round, participant or team, code,
+- `online_round.advance_access` (off / chosen / link / everybody), its token and limit, `online_advance_permission` (round,
+  participant, given by), `online_advance_run` (round, participant or team, code,
   device, start and end moment, pieces, `status` running / left / sent / accepted / refused, decided by, reason,
   released at). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
   its chunks, so a Reset or the live run never mixes with it. **Every reader of an entry's media and events filters by
@@ -832,10 +844,19 @@ lines, never others. This does two jobs:
 ### People
 
 - The same MySpeedPuzzling account = the same person, always.
-- No account: the same name (`ParticipantNameKey`) = the same person, because asking the organiser about each one would
-  be hours of work. Each such person is marked "by name" on the settings page, with Merge, Split and Connect to an
-  account. Two accounts of one name are never merged. A name that fits an account's person **and** a nameless one is
-  listed to decide.
+- **Two people must not melt into one because of a name** (Jan, 2026-12-17: prevent name collisions). Two accounts are
+  never one person. The same name twice in one event is proof of two people: both become persons of their own and from then on
+  nothing is added to that name by itself. Another account, country, e-mail or ticket in the organiser's own data = not
+  joined; the same e-mail, ticket or code = joined.
+- Only a name and nothing against it: a full name (first name and surname or its initial) is joined, marked "by name" and
+  can be split again; a first name alone never is.
+- What is left waits in **"Who is who?"** on the settings page: the likely person, the reason, "Same person" / "Somebody
+  else", several rows at once; the answer is remembered. A waiting line counts for nobody, and the organiser sees how many wait.
+- Two people of one name are told apart in public by the flag when it differs, else "Anna K. (2)"; the organiser can set the
+  shown name. E-mails and tickets are compared only, never shown.
+- **It starts at the door:** a new person whose name is on the event's list already is asked for something more ("There is
+  already an Anna K. here. Add your surname or your city"), at check-in and when a host lets somebody in as a new person
+  (`venue-teams-check-in`).
 - An account linked later moves the lines to that person.
 
 ### Rules and edge cases
@@ -911,6 +932,8 @@ per round, under the event's lock:
   normal rule lets them in and their device becomes one of the entry (part C).
 - Both name each other at the same time: the lock takes one after the other; the second finds the pair made.
 - The first device is the captain (`claimOnlineCaptain`), only that person has the personal link, as with the join link.
+- **A name that is there already** (new person, guest): the form asks for something that tells the two apart (§8 "People")
+  before it makes a second one; a host who lets somebody in as a new person gets the same question.
 - "I'm playing instead of…" for a pair: the host's answer moves the place in the pair (part A does that already).
 - The host's answer is one for the whole team: Let in all / let in only Anna / Don't let in. "Take back" frees the person;
   a pair made by this check-in is dissolved while the round has not started.
@@ -1019,13 +1042,11 @@ Decided by Jan, 2026-12-17:
 - [x] The ranking is built on top of the leagues, as a second kind of league in their configurable system (§8)
 - [x] Nothing is dropped when time runs short; we build on by priority (§10)
 
-Built as proposed, Jan was told and may change them:
-
-- [ ] Solving in advance is only for people a host named (§7)
-- [ ] The first try of a result added by itself is asked in the window, preset to yes for a puzzle that was secret until the
-      start (§1)
-- [ ] The own video of a solve in advance may be downloaded before the event, with a sentence asking for silence (§7)
-- [ ] People without an account in the ranking: the same name = the same person, with merge and split (§8)
+- [x] Who may solve in advance is the host's choice: people they choose, everybody with a private link, or everybody in the
+      event (§7)
+- [x] The first try is asked in the window and **never preselected** (§1)
+- [x] The own video of a solve in advance may be downloaded as soon as it is ready (§7)
+- [x] Name collisions are prevented, in the ranking and at check-in (§8, §9)
 
 To try or measure, before the part starts:
 

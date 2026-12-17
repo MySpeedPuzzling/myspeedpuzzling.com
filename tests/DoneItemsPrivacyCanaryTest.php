@@ -167,16 +167,17 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
     }
 
     /**
-     * "2 puzzles" on the list's card of a library page, "2" in "Shared with you"
+     * The number on the list's row of a library page and in "Shared with you", for the eye and in words
      */
     private function countOnTheCard(KernelBrowser $browser, string $libraryUrl): int
     {
         $this->page($browser, $libraryUrl);
-        $card = $browser->getCrawler()->filter('.card:has(.card-title a[href="' . self::LIST_URL . '"]), .list-group-item[href="' . self::LIST_URL . '"]');
-        self::assertCount(1, $card, $libraryUrl);
-        self::assertSame(1, preg_match('/(\d+)(?: puzzles?\b|$)/', trim($card->text()), $matches), $card->text());
+        $row = $browser->getCrawler()->filter('.library-row:has(a[href="' . self::LIST_URL . '"])');
+        self::assertCount(1, $row, $libraryUrl);
+        $count = (int) $row->filter('.library-count [aria-hidden="true"]')->text();
+        self::assertStringStartsWith($count . ' puzzle', $row->filter('.library-count .visually-hidden')->text());
 
-        return (int) $matches[1];
+        return $count;
     }
 
     /**

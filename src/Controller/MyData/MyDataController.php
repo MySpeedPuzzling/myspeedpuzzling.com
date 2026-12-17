@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals;
 use SpeedPuzzling\Web\Services\MyData\OwnFieldsInMyData;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\MyDataCriteria;
 use SpeedPuzzling\Web\Value\MyDataTab;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -121,7 +122,7 @@ final class MyDataController extends AbstractController
 
             $parameters = [
                 'all_rows' => $tab === MyDataTab::Puzzles ? $facts['collectionItems'] : $facts['wishList'],
-                'collections' => $tab === MyDataTab::Puzzles ? $this->getExportableCollections->byPlayerId($player->playerId) : [],
+                'collections' => $tab === MyDataTab::Puzzles ? CollectionOrder::withMain($this->getExportableCollections->byPlayerId($player->playerId)) : [],
                 // The strip of totals: the Puzzles tab only, of the collection chosen (or all) - two statements
                 'totals' => $tab === MyDataTab::Puzzles && $facts['collectionItems'] > 0
                     ? $this->ownCollectionTotals->ofSignedInViewer($criteria->collectionId)

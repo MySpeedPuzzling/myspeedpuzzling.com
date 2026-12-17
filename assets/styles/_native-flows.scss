@@ -153,13 +153,3 @@ html.native-app {
         display: none;
     }
 }
-
-html.native-app {
-    // Library (R4-21, puzzle_library.html.twig): Add puzzle + Scan as full-size buttons, the rest behind ⋯
-    .native-library-toolbar .btn {
-        min-height: 2.75rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Psr\Clock\ClockInterface;
@@ -344,13 +345,11 @@ final class PuzzleAddController extends AbstractController
         $hasActiveMembership = $userProfile->activeMembership;
         $collections = [];
         $systemCollectionName = $this->translator->trans('collections.system_name');
-        $collections[$systemCollectionName] = Collection::SYSTEM_ID;
 
+        // In the library's order (null = the system collection)
         $playerCollections = $this->getPlayerCollections->byPlayerId($userProfile->playerId);
-        foreach ($playerCollections as $collection) {
-            if ($collection->collectionId !== null) {
-                $collections[$collection->name] = $collection->collectionId;
-            }
+        foreach (CollectionOrder::withMain($playerCollections) as $collection) {
+            $collections[$collection->name ?? $systemCollectionName] = $collection->collectionId ?? Collection::SYSTEM_ID;
         }
 
         // For non-members, force system collection

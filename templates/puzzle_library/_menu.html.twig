@@ -1,0 +1,9 @@
+{# The owner's ⋯ of a tile or a row of the library. Block `items` = its <li>s #}
+<div class="dropdown library-menu">
+    <button type="button" class="btn library-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ name }}">
+        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        {% block items %}{% endblock %}
+    </ul>
+</div>

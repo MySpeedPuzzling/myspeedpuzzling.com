@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\PuzzleListSelectionResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SelectedPuzzlesCollectionTarget;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\MultiscanAction;
@@ -78,10 +79,10 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
 
         $selection = PuzzleSelection::fromRequest($request);
 
-        $choices = [$this->translator->trans('collections.system_name') => Collection::SYSTEM_ID];
+        $choices = [];
         $collections = $this->getPlayerCollections->byPlayerId($player->playerId, true);
-        foreach ($collections as $collection) {
-            $choices[$collection->name] = $collection->collectionId;
+        foreach (CollectionOrder::withMain($collections) as $collection) {
+            $choices[$collection->name ?? $this->translator->trans('collections.system_name')] = $collection->collectionId ?? Collection::SYSTEM_ID;
         }
 
         // The member's default collection, else the system one (CollectionPreselection); a submitted value replaces it

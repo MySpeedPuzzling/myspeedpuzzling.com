@@ -3506,6 +3506,17 @@ badges:
   "no_activity": "Keine kürzlichen Aktivitäten"
   "title": "Kürzliche Aktivitäten"
 "collections":
+  library:
+    lists: "Listen"
+    mine: "Meine Sammlungen"
+    theirs: "Sammlungen"
+    reorder: "Sortieren"
+    done: "Fertig"
+    drag: "Zum Verschieben ziehen"
+    move_up: "Nach oben"
+    move_down: "Nach unten"
+    moved: "%name%: Platz %position% von %total%"
+    failed: "Die neue Reihenfolge konnte nicht gespeichert werden, deine Sammlungen stehen wieder wie vorher. Bitte versuch es noch einmal."
   done:
     mark: "Als erledigt markieren"
     marked: "Zu „Erledigt“ verschoben."
@@ -3623,11 +3634,6 @@ badges:
     "toast": "Das Erstellen von Sammlungen erfordert eine aktive Mitgliedschaft."
     "help_text": "Möchten Sie Puzzles in mehrere Sammlungen organisieren?"
     "unlock_link": "Mit Mitgliedschaft freischalten"
-  "empty":
-    "title": "Sie haben keine Sammlungen"
-    "message": "Erstellen Sie Ihre erste Sammlung und beginnen Sie, Ihre Lieblings-Puzzles zu organisieren."
-    "title_other": "Keine öffentlichen Sammlungen"
-    "message_other": "%name% hat keine öffentlichen Sammlungen."
   "visibility":
     "public": "Öffentlich"
     "private": "Privat"
@@ -3821,7 +3827,6 @@ badges:
     "title": "Verkauf/Tausch-Liste"
   "title": "Verkauf/Tausch-Liste"
   "title_other": "Verkauf/Tausch-Liste von %name%"
-  "description": "Puzzles zum Verkauf oder Tausch"
   "description_other": "Puzzles, die %name% verkauft oder tauscht"
   "items_count": "%count% Puzzles"
   "empty":
@@ -10262,8 +10267,8 @@ participants_sheet_people:
     "dates": "Termine"
     "place": "Ort"
     "website": "Website"
-    "times_online": "Die Zeiten sind in %zone% angegeben. Ihre eigene Uhrzeit steht bei jeder Runde daneben."
-    "times_in_person": "Die Zeiten sind in %zone% angegeben, wo die Veranstaltung stattfindet."
+    "times_online": "Alle Zeiten: %zone%. Ihre eigene Uhrzeit steht bei jeder Runde daneben."
+    "times_in_person": "Alle Zeiten am Ort der Veranstaltung: %zone%."
 "series_page":
   "facts":
     "editions": "%count% Ausgabe|%count% Ausgaben"
@@ -12005,7 +12010,7 @@ online_rounds:
         how: "So liest du das"
         everybody: "Alle in der Runde"
         source:
-            button: "Fertig-Tipp"
+            button: "Tipp"
             reviewer: "In der Prüfung gewählt"
             detection: "Erkennung"
         summary:
@@ -17281,7 +17286,7 @@ event_wizard:
         intro: "Schalte ein, was deine Veranstaltung braucht – alles ist optional. Nichts eingeschaltet? Einfach weiter."
         registration: "Registrierung auf MySpeedPuzzling"
         registration_help: "Puzzler registrieren sich hier; du siehst die Liste, die freien Plätze und wer bezahlt hat."
-        registration_zone: "Zeiten in %zone%."
+        registration_zone: "Beide Zeiten: %zone%."
         elsewhere: "Registrierung oder Ergebnisse anderswo"
         elsewhere_help: "Verlinke die Seite, auf der man sich registriert oder wo die Ergebnisse stehen."
         elsewhere_link_required: "Füge mindestens einen Link hinzu – oder schalte dies aus."
@@ -22238,8 +22243,8 @@ event_manage:
     rounds:
         empty_title: "Noch keine Runden"
         empty: "Eine Runde ist ein Puzzeln auf Zeit, mit eigenem Beginn, Zeitlimit und eigenen Puzzles."
-        zone: "Alle Zeiten in"
-        zone_mostly: "Zeiten in %zone%, wenn bei einer Runde nichts anderes steht."
+        zone: "Alle Zeiten: %zone%."
+        zone_mostly: "Alle Zeiten, sofern bei einer Runde nichts anderes steht: %zone%."
     round:
         limit: "%minutes% Min."
         screens: "Nachricht auf den Bildschirmen"

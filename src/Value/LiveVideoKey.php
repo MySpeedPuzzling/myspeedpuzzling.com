@@ -13,6 +13,9 @@ namespace SpeedPuzzling\Web\Value;
  *   itself), the `customParticipantId` everybody in the room sees, the room's scope, and who may be heard there now
  *   (LiveVideoVoices; `*` = everybody in the room).
  * Never a name: who is behind an identity the pages read from OnlinePeople.
+ *
+ * `hidden` (LiveKit, a participant's only, only when there is somebody): the identities of people they blocked, for the pages opened
+ * before 2026-12-18 - a page of today asks OnlinePeople and does not read it. Goes one release later (docs/TODO.md).
  */
 final readonly class LiveVideoKey
 {
@@ -26,7 +29,17 @@ final readonly class LiveVideoKey
         public string $url = '',
         /** @var list<string> */
         public array $voices = [],
+        /** @var list<string> */
+        public array $hidden = [],
     ) {
+    }
+
+    /**
+     * @param list<string> $hidden
+     */
+    public function hiding(array $hidden): self
+    {
+        return new self($this->provider, $this->token, $this->identity, $this->room, $this->expiresAtMs, $this->url, $this->voices, $hidden);
     }
 
     public static function fromLiveKit(LiveKitToken $token): self
@@ -53,6 +66,7 @@ final readonly class LiveVideoKey
                 'token' => $this->token,
                 'identity' => $this->identity,
                 'room' => $this->room,
+                ...($this->hidden === [] ? [] : ['hidden' => $this->hidden]),
             ];
         }
 

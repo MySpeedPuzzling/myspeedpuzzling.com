@@ -19,6 +19,7 @@
  */
 
 import { retryAfterMs } from '../official_results_api.js';
+import { noAnswer } from './people.js';
 
 export const REQUEST_TIMEOUT_MS = 15000;
 const RETRYABLE_STATUSES = [408, 425, 429];
@@ -191,7 +192,7 @@ export function createCompeteApi({
         },
 
         /**
-         * Who is who in the event, for the player of this link (people.js) - null when there is no answer
+         * Who is who in the event, for the player of this link (people.js) - noAnswer() when there is none
          */
         async people() {
             const answer = await call('people', urls.people ?? null, {
@@ -202,7 +203,7 @@ export function createCompeteApi({
                 redirect: 'manual',
             });
 
-            return answer.kind === 'ok' ? answer.data : null;
+            return answer.kind === 'ok' ? answer.data : noAnswer(answer.retryAfter ?? null);
         },
 
         /**

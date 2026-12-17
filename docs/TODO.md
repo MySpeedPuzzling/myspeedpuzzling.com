@@ -160,9 +160,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
       same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
-      (venue.md §2.7).
+      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
 - [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
+      `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
+      deploy read it; every page since asks `people`.
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
@@ -2213,8 +2216,14 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
-      borrow") are built. Left: tell the member who asked (MSP #691, follow-up F336), the library page with its order, and
-      adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+      borrow") are built, the library page with its own order too. Left: tell the member who asked (MSP #691, follow-up
+      F336), and adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+- [ ] Reordering collections in the apps, two things seen on 2026-12-17 and not explained or not fixed:
+      - iOS simulator on a very busy computer: 4 handle drags in the first three runs left the row where it was, all 10
+        in the last runs landed. Cause unknown (a save that failed would look the same; not reproduced in Chromium with
+        a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
+      - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
+        (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

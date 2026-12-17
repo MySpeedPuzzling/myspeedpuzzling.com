@@ -54,6 +54,16 @@ export function keyOptions(data) {
 }
 
 /**
+ * Would a page show or play this entry now, if it knew who it is?
+ */
+function isWaitedFor(entry, showsCameras) {
+    return entry.microphone !== null
+        || entry.screen !== null
+        || entry.heldBack?.microphone === true
+        || ((entry.camera !== null || entry.heldBack?.camera === true) && showsCameras());
+}
+
+/**
  * The people of a room as the pages show them - see above. `missed` is told about everybody the directory does not know.
  */
 export function withPeople(list, people, missed = () => {}) {
@@ -64,7 +74,7 @@ export function withPeople(list, people, missed = () => {}) {
             const person = people.person(entry.identity);
 
             if (person === null) {
-                missed(entry.identity);
+                missed(entry);
             } else {
                 shown.push({ ...entry, id: person.id, name: person.name, country: person.country ?? null, avatar: person.avatar ?? null });
             }
@@ -72,7 +82,7 @@ export function withPeople(list, people, missed = () => {}) {
             const host = people.host(entry.identity);
 
             if (host === null && entry.name === '') {
-                missed(entry.identity);
+                missed(entry);
             }
 
             shown.push(host === null ? entry : { ...entry, name: host.name ?? '' });
@@ -85,10 +95,11 @@ export function withPeople(list, people, missed = () => {}) {
 }
 
 /**
- * The session with the people of our server: its list is told again when they change
+ * The session with the people of our server: its list is told again when they change, and when the page shows more than
+ * before (lookAgain())
  */
-function sessionWithPeople(session, people) {
-    const missed = (identity) => people.missed(identity);
+function sessionWithPeople(session, people, showsCameras) {
+    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras) });
     const tell = new Set();
     // An answer that came while the room was being joined
     session.peopleChanged?.();
@@ -112,6 +123,9 @@ function sessionWithPeople(session, people) {
                 off();
             };
         },
+        lookAgain() {
+            [...tell].forEach((listener) => listener());
+        },
         leave() {
             offPeople();
             tell.clear();
@@ -124,11 +138,14 @@ function sessionWithPeople(session, people) {
 /**
  * @param {object} options  joinRoom() options of the adapter, plus `provider` (keyOptions())
  * @param {PeopleDirectory} options.people  who is who for this viewer (people.js)
+ * @param {function(): boolean} [options.showsCameras]  does the page show cameras now, and has it room for one more? Who it
+ *   would show is looked up at once, everybody else within 10-15 s (people.js missed())
  * @param {function(): Promise<object>} [options.loadRealtimeKitAdapter]  realtimekit_session.js - replaced in tests
  */
 export async function joinRoom({
     provider = PROVIDER_LIVEKIT,
     people,
+    showsCameras = () => true,
     loadRealtimeKitAdapter = () => import(/* webpackChunkName: "realtimekit-session" */ './realtimekit_session.js'),
     ...options
 }) {
@@ -142,12 +159,12 @@ export async function joinRoom({
             return sessionWithPeople(await adapter.joinRoom({
                 ...options,
                 isKnown: (identity) => people.person(identity) !== null || people.host(identity) !== null,
-            }), people);
+            }), people, showsCameras);
         }
 
         const { identity, voices, ...liveKitOptions } = options;
 
-        return sessionWithPeople(await joinLiveKit(liveKitOptions), people);
+        return sessionWithPeople(await joinLiveKit(liveKitOptions), people, showsCameras);
     } finally {
         off();
     }

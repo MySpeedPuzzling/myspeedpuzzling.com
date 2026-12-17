@@ -3572,6 +3572,17 @@ recap_progress:
 "navigation":
   "home": "Domů"
 "collections":
+  library:
+    lists: "Seznamy"
+    mine: "Moje sbírky"
+    theirs: "Sbírky"
+    reorder: "Změnit pořadí"
+    done: "Hotovo"
+    drag: "Přesuň tažením"
+    move_up: "Posunout nahoru"
+    move_down: "Posunout dolů"
+    moved: "%name%: %position%. místo z %total%"
+    failed: "Nové pořadí se nepodařilo uložit, sbírky jsou zpátky tam, kde byly. Zkus to prosím znovu."
   done:
     mark: "Označit jako hotové"
     marked: "Přesunuto mezi hotové."
@@ -3689,11 +3700,6 @@ recap_progress:
     "toast": "Vytváření sbírek vyžaduje aktivní členství."
     "help_text": "Chcete organizovat puzzle do více sbírek?"
     "unlock_link": "Odemknout s členstvím"
-  "empty":
-    "title": "Nemáte žádné sbírky"
-    "message": "Vytvořte svoji první sbírku a začněte organizovat vaše oblíbené puzzle."
-    "title_other": "Žádné veřejné sbírky"
-    "message_other": "%name% nemá žádné veřejné sbírky."
   "visibility":
     "public": "Veřejná"
     "private": "Soukromá"
@@ -3996,7 +4002,6 @@ recap_progress:
   "title": "Seznam k prodeji/výměně"
   "title_other": "Seznam k prodeji/výměně hráče %name%"
   "name": "Seznam k prodeji/výměně"
-  "description": "Puzzle k prodeji nebo výměně"
   "description_other": "Puzzle, která %name% prodává nebo vyměňuje"
   "items_count": "%count% puzzlí"
   "empty":
@@ -5511,7 +5516,7 @@ qr_code:
     "online_ready_checking": "Zjišťujeme, kdo je připravený…"
     "online_ready_lost": "Teď nevidíme, kdo je připravený"
     "start_at": "Spustit v určený čas"
-    "start_at_help": "Každé zařízení odpočítává samo a spustí stopky přesně v tu chvíli. Časové pásmo: %zone%."
+    "start_at_help": "Každé zařízení odpočítává samo a spustí stopky přesně v tu chvíli. Platí %zone%."
     "schedule": "Naplánovat start"
     "cancel_start": "Zrušit start"
     "flash":
@@ -10343,8 +10348,8 @@ participants_sheet_people:
     "dates": "Termíny"
     "place": "Místo"
     "website": "Web"
-    "times_online": "Časy jsou v pásmu %zone%. U každého kola vidíte i svůj vlastní čas."
-    "times_in_person": "Časy jsou v pásmu %zone%, kde se událost koná."
+    "times_online": "Pro všechna kola platí %zone%. U každého kola vidíte i svůj vlastní čas."
+    "times_in_person": "Pro všechna kola platí %zone% podle místa konání."
 "series_page":
   "facts":
     "editions": "%count% edice|%count% edice|%count% edic"
@@ -11744,7 +11749,7 @@ online_rounds:
         actions:
             start_in_10: "Spustit za 10 s"
             start_at_label: "Čas startu"
-            start_at_help: "V časovém pásmu kola (%zone%). Každý telefon k tomuto okamžiku odpočítává sám."
+            start_at_help: "Pro kolo platí %zone%. Každý telefon k tomuto okamžiku odpočítává sám."
             schedule: "Naplánovat"
             cancel: "Zrušit start"
             end: "Ukončit hned"
@@ -17279,7 +17284,7 @@ event_wizard:
         intro: "Zapni, co tvoje událost potřebuje – vše je volitelné. Nic nezapnuto? Prostě pokračuj."
         registration: "Registrace na MySpeedPuzzling"
         registration_help: "Puzzleři se registrují tady; ty vidíš seznam, volná místa a kdo zaplatil."
-        registration_zone: "Časy v pásmu %zone%."
+        registration_zone: "Pro oba časy platí %zone%."
         elsewhere: "Registrace nebo výsledky jinde"
         elsewhere_help: "Připoj odkaz na stránku, kde se lidé registrují nebo kde jsou výsledky."
         elsewhere_link_required: "Přidej alespoň jeden odkaz – nebo tuto volbu vypni."
@@ -22237,8 +22242,8 @@ event_manage:
     rounds:
         empty_title: "Zatím žádná kola"
         empty: "Kolo je jedno skládání na čas. Má svůj začátek, časový limit a puzzle."
-        zone: "Všechny časy jsou v zóně"
-        zone_mostly: "Časy jsou v zóně %zone%, pokud u kola není uvedena jiná."
+        zone: "Pro všechna kola platí %zone%."
+        zone_mostly: "Pokud u kola není uvedeno jinak, platí %zone%."
     round:
         limit: "%minutes% min"
         screens: "Zpráva na obrazovkách"

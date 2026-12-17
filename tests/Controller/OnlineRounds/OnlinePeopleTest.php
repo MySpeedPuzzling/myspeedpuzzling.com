@@ -13,9 +13,12 @@ use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Message\EditPlayerVisibility;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\RecordLiveVideoHost;
+use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Message\UnblockUser;
+use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
@@ -27,6 +30,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * Who is who in an online event (docs/features/online-competitions/venue-parts.md §0, §1; OnlinePeople): the holder of a
@@ -130,6 +134,106 @@ final class OnlinePeopleTest extends WebTestCase
         $his = self::people($this->askWho(OnlineRoundsFixture::TOKEN_ANONYMOUS));
         self::assertNull($his[self::OLIVIA]['avatar']);
         self::assertNotNull($his[self::ARTHUR]['avatar']);
+    }
+
+    /**
+     * A waitlisted person has no spot and no personal link: their name and picture are nobody's to see
+     */
+    public function testNobodyOfTheWaitlistIsInAnyAnswer(): void
+    {
+        $this->start();
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        self::bus()->dispatch(new InviteToStudio(self::EVENT, self::ROUND, self::ARTHUR, PlayerFixture::PLAYER_ADMIN));
+        $this->database->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = :id", ['id' => self::ARTHUR]);
+        $this->forget();
+
+        self::assertSame([self::OLIVIA, self::NORA], array_keys(self::people($this->asOlivia())));
+        self::assertSame([], $this->asSpectator()['people']);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/people.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame([self::OLIVIA, self::NORA], array_keys(self::people(self::answer($this->browser))));
+
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        self::assertSame([], $this->signals(), 'nobody shows them, so nobody has to read again');
+
+        // Promoted: there with the next read
+        $this->database->executeStatement("UPDATE competition_participant SET registration_status = 'reserved' WHERE id = :id", ['id' => self::ARTHUR]);
+        $this->forget();
+        self::assertArrayHasKey(self::ARTHUR, self::people($this->asOlivia()));
+    }
+
+    /**
+     * A round moves to another event and brings its studio along (MoveRoundToCompetitionHandler): whose room it once was
+     * says nothing about a participant, who belongs to one event
+     */
+    public function testANumberCountsWhicheverEventTheRoomCameFrom(): void
+    {
+        $this->useRealtimeKit();
+        $this->start();
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $number = self::string(self::json($this->browser)['identity']);
+        $this->database->executeStatement('UPDATE live_video_room SET competition_id = :other', ['other' => CompetitionFixture::COMPETITION_WJPC_2024]);
+        $this->forget();
+
+        self::assertSame($number, self::people($this->asOlivia())[self::ARTHUR]['video']);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertSame($number, self::json($this->browser)['identity']);
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+
+        $removal = self::bus()->dispatch(new RemoveFromLiveVideo(self::EVENT, [self::ARTHUR]))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(LiveVideoRemoval::class, $removal);
+        self::assertSame(1, $removal->removed, 'a ban finds them');
+    }
+
+    /**
+     * For the pages opened before they read the people themselves - goes one release after venue-names (docs/TODO.md)
+     */
+    public function testALiveKitKeyStillSaysWhomAnOldPageMustHide(): void
+    {
+        $this->start();
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertArrayNotHasKey('hidden', self::json($this->browser));
+        $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(['p:' . self::ARTHUR], self::json($this->browser)['hidden']);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertArrayNotHasKey('hidden', self::json($this->browser), 'the blocked one learns nothing');
+
+        $this->useRealtimeKit();
+        $this->start();
+        $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertArrayNotHasKey('hidden', self::json($this->browser), 'its ids are numbers, and no page is that old');
+    }
+
+    public function testManyViewersBehindOneAddressCountApartFromTheKeys(): void
+    {
+        $this->start();
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        $ip = '198.51.100.' . random_int(1, 254);
+        $read = function () use ($ip): int {
+            $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/watch/people', server: ['REMOTE_ADDR' => $ip]);
+
+            return $this->browser->getResponse()->getStatusCode();
+        };
+        $limiters = [];
+
+        try {
+            foreach (['online_watch_ip' => 200, 'online_watch_people_ip' => 429] as $name => $expected) {
+                $factory = $this->browser->getContainer()->get('online_rate_limiter.' . $name);
+                self::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
+                $limiter = $factory->create($ip);
+                $limiters[] = $limiter;
+                $limiter->consume($limiter->consume(0)->getRemainingTokens());
+                self::assertSame($expected, $read(), $name);
+            }
+
+            self::assertGreaterThanOrEqual(1, (int) $this->browser->getResponse()->headers->get('Retry-After'));
+        } finally {
+            foreach ($limiters as $limiter) {
+                $limiter->reset();
+            }
+        }
     }
 
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void

@@ -590,5 +590,18 @@ return App::config([
                 '$keyPrefix' => 'online_rate_limit:',
             ],
         ],
+        // Who is on air, for the same page (OnlineWatchPeopleController): every open page reads it once a minute and when a guest
+        // comes or goes, so a club watching behind one address needs many more than keys - 200 pages, ten times a minute
+        'online_rate_limiter.online_watch_people_ip' => [
+            'class' => \SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory::class,
+            'autowire' => true,
+            'arguments' => [
+                '$redis' => service('online_rate_limiter.redis'),
+                '$id' => 'online_watch_people_ip',
+                '$limit' => 2_000,
+                '$intervalSeconds' => 60,
+                '$keyPrefix' => 'online_rate_limit:',
+            ],
+        ],
     ],
 ]);

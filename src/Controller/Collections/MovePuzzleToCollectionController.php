@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -268,26 +269,15 @@ final class MovePuzzleToCollectionController extends AbstractController
     ): array {
         $choices = [];
 
-        // Add system collection if:
-        // - Puzzle is not already in it
-        // - It's not the source collection
-        if (
-            in_array(null, $existingCollectionIds, true) === false
-            && $sourceCollectionId !== null
-        ) {
-            $choices[$this->translator->trans('collections.system_name')] = Collection::SYSTEM_ID;
-        }
-
-        // Add regular collections that:
+        // In the library's order (null = the system collection), those that:
         // - Don't already contain the puzzle
         // - Are not the source collection
-        foreach ($collections as $collection) {
+        foreach (CollectionOrder::withMain($collections) as $collection) {
             if (
-                $collection->collectionId !== null
-                && !in_array($collection->collectionId, $existingCollectionIds, true)
-                && $collection->collectionId !== $sourceCollectionId
+                in_array($collection?->collectionId, $existingCollectionIds, true) === false
+                && $collection?->collectionId !== $sourceCollectionId
             ) {
-                $choices[$collection->name] = $collection->collectionId;
+                $choices[$collection->name ?? $this->translator->trans('collections.system_name')] = $collection->collectionId ?? Collection::SYSTEM_ID;
             }
         }
 

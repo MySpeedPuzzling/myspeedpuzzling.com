@@ -18,6 +18,13 @@ use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
  */
 readonly final class GetLiveVideoMeetings
 {
+    private const string NOT_ANOTHER_EVENTS_STUDIO = <<<SQL
+NOT EXISTS (
+    SELECT 1 FROM competition_round moved
+    WHERE live_video_room.scope = 'studio:' || moved.id AND moved.competition_id <> live_video_room.competition_id
+)
+SQL;
+
     public function __construct(
         private Connection $database,
         private RealtimeKitSettings $settings,
@@ -74,7 +81,9 @@ SQL;
     }
 
     /**
-     * Read before the event goes: its rooms go with it. Without an app there is nobody to ask, so nothing is read.
+     * Read before the event goes: its rooms go with it. Without an app there is nobody to ask, so nothing is read. A
+     * studio whose round belongs to another event now is not among them: that event's people may be in it
+     * (MoveRoundToCompetitionHandler moves the studio too - unless the room was being made at that moment).
      *
      * @return list<LiveVideoMeeting>
      */
@@ -85,7 +94,7 @@ SQL;
         }
 
         return $this->meetings(
-            'SELECT id, provider_meeting_id FROM live_video_room WHERE competition_id = :id AND provider_app_id = :appId',
+            'SELECT id, provider_meeting_id FROM live_video_room WHERE competition_id = :id AND provider_app_id = :appId AND ' . self::NOT_ANOTHER_EVENTS_STUDIO,
             ['id' => $competitionId, 'appId' => $this->settings->appId()],
         );
     }
@@ -103,7 +112,7 @@ SQL;
             'SELECT live_video_room.id, live_video_room.provider_meeting_id
              FROM live_video_room
              INNER JOIN competition ON competition.id = live_video_room.competition_id
-             WHERE competition.series_id = :id AND live_video_room.provider_app_id = :appId',
+             WHERE competition.series_id = :id AND live_video_room.provider_app_id = :appId AND ' . self::NOT_ANOTHER_EVENTS_STUDIO,
             ['id' => $seriesId, 'appId' => $this->settings->appId()],
         );
     }

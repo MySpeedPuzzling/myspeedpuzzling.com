@@ -313,9 +313,9 @@
                                 data-multiscan-picker-placeholder-value="{{ 'multiscan.field.collection_choose'|trans }}">
                             {# Move's "no target yet" (MultiscanTray::NO_TARGET): the picker shows the placeholder #}
                             <option value="" {% if this.collectionId == '' %}selected{% endif %}>{{ 'multiscan.field.collection_choose'|trans }}</option>
-                            <option value="{{ system_id }}" {% if this.collectionId == system_id %}selected{% endif %}>{{ 'collections.system_name'|trans }}</option>
-                            {% for collection in this.collectionOptions %}
-                                <option value="{{ collection.collectionId }}" {% if this.collectionId == collection.collectionId %}selected{% endif %}>{{ collection.name }}</option>
+                            {% for collection in this.targetOptions %}
+                                {% set option_id = collection ? collection.collectionId : system_id %}
+                                <option value="{{ option_id }}" {% if this.collectionId == option_id %}selected{% endif %}>{{ collection ? collection.name : 'collections.system_name'|trans }}</option>
                             {% endfor %}
                         </select>
                     </div>

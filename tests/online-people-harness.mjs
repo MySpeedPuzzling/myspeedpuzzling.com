@@ -1,10 +1,10 @@
 // Runs assets/online/people.js - who is who in an online event, read from our server - on a clock of its own: when it
 // reads (the first listener, an unknown camera, the server's signal, the slow net), never more often than once per 3 s,
-// what it keeps when a read fails, when it stops. Prints {scenario: "ok" | error} as JSON; tests/OnlinePeopleScriptTest.php
+// what it keeps when a read fails and how it backs off, when it stops. Prints {scenario: "ok" | error} as JSON; tests/OnlinePeopleScriptTest.php
 // asserts every one is "ok".
 
 import assert from 'node:assert/strict';
-import { MIN_BETWEEN_READS_MS, NET_MS, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES } from '../assets/online/people.js';
+import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS } from '../assets/online/people.js';
 
 const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
 const BOB = { id: 'bbbb-2', name: 'Bob', country: null, avatar: null, video: null };
@@ -193,19 +193,100 @@ const scenarios = {
             world.answer = odd;
             world.people.changed();
             const before = world.reads.length;
-            await world.pass(9000);
-            assert.equal(world.reads.length - before, 3);
+            await world.pass(NET_MS);
+            assert.ok(world.reads.length > before);
             assert.equal(world.people.person('p:aaaa').name, 'Ann');
         }
 
         world.answer = { people: [{ id: 5, name: 'Odd', video: 'p:odd' }, { id: 'x' }, null, ANN], hosts: [null, { name: 'x' }] };
-        await world.pass(3000);
+        await world.pass(NET_MS);
         assert.equal(world.people.person('p:odd'), null);
         assert.equal(world.people.person('p:aaaa').name, 'Ann');
         assert.equal(world.changes, 2);
+    },
+
+    async 'failed reads: 3 s doubling to a minute, whoever asks meanwhile - an answer ends it'() {
+        const world = directory({ answer: null });
+        world.listen();
+
+        for (let i = 0; i < 400; i++) {
+            world.people.changed();
+            world.people.missed('p:zzzz');
+            await world.pass(1000);
+        }
+
+        const waits = (list) => list.slice(1).map((at, i) => at - list[i]);
+        assert.deepEqual(waits(world.readsAt()).slice(0, 8), [3000, 6000, 12_000, 24_000, 48_000, 60_000, 60_000, 60_000]);
+
+        // An answer, then the next failure starts at 3 s again
+        world.answer = { people: [ANN], hosts: [] };
+        await world.pass(NET_MS);
+        world.answer = new Error('offline');
+        world.reads.length = 0;
+        world.people.changed();
+        await world.pass(NET_MS);
+        assert.deepEqual(waits(world.reads), [3000, 6000, 12_000, 24_000]);
+    },
+
+    async 'failed reads are spread: pages refused together do not come back together'() {
+        const firstRetry = async (random) => {
+            const world = directory({ answer: null, random: () => random });
+            world.listen();
+            await world.pass(10_000);
+
+            return world.readsAt()[1];
+        };
+        assert.equal(await firstRetry(0), 3000);
+        assert.equal(await firstRetry(1), 4500);
+    },
+
+    async 'Retry-After is waited for, whoever asks meanwhile - and only a sensible one'() {
+        const world = directory({ answer: noAnswer(45_000) });
+        world.listen();
+        await world.pass(0);
+        world.people.changed();
+        world.people.missed('p:zzzz');
+        await world.pass(44_999);
+        assert.equal(world.reads.length, 1);
+        await world.pass(1);
+        assert.equal(world.reads.length, 2);
+
+        world.answer = noAnswer(86_400_000);
+        await world.pass(45_000);
+        world.answer = { people: [ANN], hosts: [] };
+        await world.pass(10 * 60_000);
+        assert.equal(world.people.person('p:aaaa').name, 'Ann');
+    },
+
+    async 'people this page would not show yet: one read within 10-15 s for everybody who came, at once when it would show one'() {
+        const world = directory({ random: () => 1 });
+        world.listen();
+        await world.pass(NET_MS / 2);
+        const from = world.now;
+
+        // 10 people in 10 s
+        for (let i = 0; i < 10; i++) {
+            world.people.missed(`p:aaa${i}`, { soon: false });
+            await world.pass(1000);
+        }
+
+        assert.equal(world.reads.length, 1);
+        world.answer = { people: Array.from({ length: 10 }, (_, i) => ({ ...ANN, id: `x${i}`, video: `p:aaa${i}` })), hosts: [] };
+        await world.pass(UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS - 10_000);
+        assert.deepEqual(world.reads.slice(1), [from + UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS]);
+
+        // Nobody of ours: its next tries are as slow
+        world.people.missed('p:zzzz', { soon: false });
+        await world.pass(NET_MS * 2);
+        const slow = world.reads.slice(2, 5).map((at, i) => at - world.reads[i + 1]);
+        assert.deepEqual(slow, [15_000, 15_000, 15_000]);
+
+        // Their camera can be shown now
         const reads = world.reads.length;
-        await world.pass(NET_MS - 4000);
-        assert.equal(world.reads.length, reads);
+        world.people.missed('p:yyyy', { soon: false });
+        world.people.missed('p:yyyy', { soon: true });
+        await world.pass(MIN_BETWEEN_READS_MS);
+        assert.equal(world.reads.length, reads + 1);
     },
 
     async 'nobody listens any more: no reads; back within 3 s: not at once'() {
@@ -233,7 +314,8 @@ const scenarios = {
             return response;
         };
         assert.deepEqual(await readPeople('/people', { fetch: request({ ok: true, json: async () => ({ people: [] }) }) }), { people: [] });
-        assert.equal(await readPeople('/people', { fetch: request({ ok: false, type: 'opaqueredirect', status: 0 }) }), null);
+        assert.deepEqual(await readPeople('/people', { fetch: request({ ok: false, type: 'opaqueredirect', status: 0 }) }), noAnswer());
+        assert.deepEqual(await readPeople('/people', { fetch: request({ ok: false, status: 429, headers: new Headers({ 'Retry-After': '7' }) }) }), noAnswer(7000));
         assert.deepEqual(asked[0], ['/people', 'same-origin', 'manual', 'no-store']);
     },
 };

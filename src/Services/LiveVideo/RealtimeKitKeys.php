@@ -75,10 +75,9 @@ final readonly class RealtimeKitKeys
      */
     public function participantKey(CompetitionRound $round, LiveVideoScope $scope, string $participantId, array $voices): LiveVideoKey
     {
-        $competitionId = $round->competition->id->toString();
         $participantId = strtolower($participantId);
         $day = LiveVideoScope::day($round);
-        $number = $this->liveVideoMemberRepository->numberOf($competitionId, $participantId, new DateTimeImmutable($day));
+        $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day));
 
         if ($number !== null) {
             return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);
@@ -87,7 +86,7 @@ final readonly class RealtimeKitKeys
         $lock = $this->locks->take('participantNumber', 'number-' . $participantId . '-' . $day, LiveVideoLocks::SHORT_WAIT_TRIES);
 
         try {
-            $number = $this->liveVideoMemberRepository->numberOf($competitionId, $participantId, new DateTimeImmutable($day))
+            $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day))
                 ?? LiveVideoIdentity::newParticipant();
 
             return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);

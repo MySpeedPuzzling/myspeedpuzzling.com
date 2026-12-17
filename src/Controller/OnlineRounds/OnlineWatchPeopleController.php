@@ -23,15 +23,15 @@ use Symfony\Component\Routing\Attribute\Route;
  * OnlinePeople::forPublic() - what a signed-out visitor may see, whoever asks, of the studio's guests and hosts only.
  *
  * The same right as the page's video key (OnlineWatchTokenController): anybody for a public event, its editors for a
- * draft, 404 otherwise; per client IP as many reads as keys, counted on their own.
+ * draft, 404 otherwise; per client IP on a limit of its own, for a room full of people watching behind one address.
  */
 final class OnlineWatchPeopleController extends AbstractController
 {
     public function __construct(
         private readonly OnlineWatchGate $onlineWatchGate,
         private readonly OnlinePeople $onlinePeople,
-        #[Autowire(service: 'online_rate_limiter.online_watch_ip')]
-        private readonly RateLimiterFactoryInterface $onlineWatchIpLimiter,
+        #[Autowire(service: 'online_rate_limiter.online_watch_people_ip')]
+        private readonly RateLimiterFactoryInterface $onlineWatchPeopleIpLimiter,
     ) {
     }
 
@@ -50,8 +50,14 @@ final class OnlineWatchPeopleController extends AbstractController
     )]
     public function __invoke(Request $request, string $roundId): JsonResponse
     {
-        if ($this->onlineWatchIpLimiter->create('people-' . ($request->getClientIp() ?? 'unknown'))->consume()->isAccepted() === false) {
-            return OfficialResultsApi::error('rate_limited', JsonResponse::HTTP_TOO_MANY_REQUESTS);
+        $limit = $this->onlineWatchPeopleIpLimiter->create($request->getClientIp() ?? 'unknown')->consume();
+
+        if ($limit->isAccepted() === false) {
+            $refusal = OfficialResultsApi::error('rate_limited', JsonResponse::HTTP_TOO_MANY_REQUESTS);
+            // @phpstan-ignore clock.systemTime (rate-limiter retry-after: the limiter counts on the system clock)
+            $refusal->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
+
+            return $refusal;
         }
 
         try {

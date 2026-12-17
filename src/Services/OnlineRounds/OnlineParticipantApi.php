@@ -40,6 +40,8 @@ final readonly class OnlineParticipantApi
         private RateLimiterFactoryInterface $onlineParticipantLimiter,
         private RateLimiterFactoryInterface $onlineParticipantEventsLimiter,
         private RateLimiterFactoryInterface $onlineParticipantMediaLimiter,
+        private RateLimiterFactoryInterface $onlinePeopleIpLimiter,
+        private RateLimiterFactoryInterface $onlinePeopleLimiter,
         private ClockInterface $clock,
     ) {
     }
@@ -50,17 +52,15 @@ final readonly class OnlineParticipantApi
      */
     public function admit(Request $request, string $token): null|JsonResponse
     {
-        $refusal = $this->limit($this->onlineParticipantIpLimiter, $request->getClientIp() ?? 'unknown');
+        return $this->admitWithin($this->onlineParticipantIpLimiter, $this->onlineParticipantLimiter, $request, $token);
+    }
 
-        if ($refusal !== null) {
-            return $refusal;
-        }
-
-        if (OnlineToken::looksValid($token) === false) {
-            return $this->error('unknown_link', JsonResponse::HTTP_NOT_FOUND);
-        }
-
-        return $this->limit($this->onlineParticipantLimiter, $token);
+    /**
+     * admit() of the people read, on limits of its own: what it takes a heartbeat must never miss
+     */
+    public function admitPeople(Request $request, string $token): null|JsonResponse
+    {
+        return $this->admitWithin($this->onlinePeopleIpLimiter, $this->onlinePeopleLimiter, $request, $token);
     }
 
     /**
@@ -155,6 +155,25 @@ final readonly class OnlineParticipantApi
     public function nowMs(): int
     {
         return RoundClock::milliseconds($this->clock->now());
+    }
+
+    private function admitWithin(
+        RateLimiterFactoryInterface $ipLimiter,
+        RateLimiterFactoryInterface $linkLimiter,
+        Request $request,
+        string $token,
+    ): null|JsonResponse {
+        $refusal = $this->limit($ipLimiter, $request->getClientIp() ?? 'unknown');
+
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        if (OnlineToken::looksValid($token) === false) {
+            return $this->error('unknown_link', JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        return $this->limit($linkLimiter, $token);
     }
 
     private function limit(RateLimiterFactoryInterface $limiter, string $key): null|JsonResponse

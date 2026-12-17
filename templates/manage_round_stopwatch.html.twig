@@ -94,13 +94,12 @@
                 {% if online_timing %}
                     <div data-stopwatch-when="idle scheduled" {{ phase not in ['idle', 'scheduled'] ? 'hidden' }}>
                         {% set nobody = round_overview is not null and round_overview.entriesTotal == 0 %}
-                        {% set solo = round.category.value == 'solo' %}
                         <div class="round-clock-ready" data-controller="online-ready" data-online-ready-url-value="{{ path('online_live', {roundId: round.id}) }}" data-online-ready-text-value="{{ 'competition.stopwatch.online_ready'|trans({'%ready%': '%ready%', '%entered%': '%entered%'}) }}" data-online-ready-lost-value="{{ 'competition.stopwatch.online_ready_lost'|trans }}">
                             <span class="mng-needs-script" data-online-ready-target="count"{{ nobody ? ' hidden' }}>{{ 'competition.stopwatch.online_ready_checking'|trans }}</span>
                             <a href="{{ path('online_control_room', {roundId: round.id}|merge(back)) }}" class="mng-quiet" data-online-ready-target="missing" data-turbo="false" hidden>{{ 'competition.stopwatch.online_missing'|trans }}</a>
                             <span class="round-clock-nobody" data-online-ready-target="nobody"{{ nobody ? '' : ' hidden' }}>
                                 <span class="mng-fact-warn">{{ ('online_rounds.links.rounds.nobody.' ~ round.category.value)|trans }}</span>
-                                <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: solo ? 'people' : round.id}|merge(back)) }}" class="mng-quiet">{{ 'online_rounds.links.open_sheet'|trans }}</a>
+                                <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: round.id}|merge(back)) }}" class="mng-quiet">{{ 'online_rounds.links.open_sheet'|trans }}</a>
                             </span>
                         </div>
                     </div>

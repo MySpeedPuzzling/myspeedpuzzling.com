@@ -212,18 +212,53 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 ## The toolkit
 
 - **Competition toolkit** (`competition_toolkit`, `templates/competition_toolkit/hub.html.twig`): a list of tools in three groups
-  (people · screens and places · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
+  (people · screens and rankings · rounds and helpers). Each tool is a `_tool.html.twig` row: icon, name, one line what it is for,
   its state now ("Off", "On - One code per table", "None yet", a number). A setting opens on its own under its row (one at a time,
   `<details name>`) with **its own form and one Save** (`_tool_save.html.twig`); a tool with a page of its own is a link. A refused
   save answers 422 with its tool open, a saved one lands at it.
 - What a switch needs is asked only when it is on (CSS `:has()`), never removed from the form: what an open older page posts is the
   same. Something new (a display, a standing) opens from a button.
+- A switch that does nothing without another one turns that one on visibly (`needed_switch_controller.js`: time proposals and
+  live results switch the public competitor pages on, pages off switches both off); a post without it (no script, an old page)
+  is refused at the field (`Assert\Expression` in `CompetitorPageSettingsFormData`), never saved as nothing.
+- Saving one tool while another has unsaved changes names it: `organizer-edit-form`'s `other` value is the question when the
+  form submitted is another `organizer-edit-form` ("“Competitor pages & QR codes” has changes that are not saved. Save this and
+  lose them?"); a delete or a link keeps the usual leave question.
+- Page names (since 2026-12): "Screens & stream" (displays and overlays), "Who advances" (advancement steps) - texts only, routes
+  and keys keep `display`/`advancement_step`. A single one stays "a step".
+- A phone shows one line back to the page before ("‹ Standings") instead of the trail: `short_crumbs` of
+  `event_manage/_layout.html.twig` (the breadcrumb's `compact`).
 - **Displays** stand in the toolkit and on their own page from the same parts (`_displays_table`, `_display_add_form`): a row has
-  its two buttons, the rest is in ⋯.
+  its two buttons, the rest is in ⋯ (on a phone beside the name). With displays there, Live control comes first, then New display;
+  "For commentators" (analytics studio) is folded at the end. A display's settings: name and language, then the round it shows as
+  two option cards (the rounds of one hall as ticks inside "The current round", the one round inside "One round").
+- **Live control** (`competition_display_control`, hall tool, `compact`): "On the screens now" first - the message and the spotlight,
+  each with a one-tap "Take off" (outline, no question) - then a new message ("Show" is solid only while something is typed; the
+  last messages as chips), then "Who goes into the spotlight": the last finishers as 44 px chips with the table beside the name
+  that keep their places when somebody new finishes (`steadyFinishers()` in `assets/displays/control_picker.js`; untouched for 3 s
+  after a tap), everybody else only by the search (table number, name, a member). The picker is shared with the Round Stopwatch's
+  card. Without displays the page is its empty state. Today's waiting round on the Overview links to it ("Message on the screens").
+- **Display editor**: a head of one line (back, name, "Not saved", undo/redo, snap, Settings, Open display, Save - solid only with
+  something to save, `.is-dirty`), "Preview as…" folded above the canvas, panels 200/240 px beside it from 1200 px and two folds
+  under it below; a phone shows the preview with one sentence about the computer, Settings and Open display. The script is untouched.
+- **Divisions**: ONE form, as the league's Divisions - each division a row (name, short label, "2 rounds use it") opening for
+  changing, moving, removing (an empty name removes; entries that lose it are asked about by the answer); "Add a division" shows one
+  line, the next appears once it is typed (CSS `:placeholder-shown`); each round its divisions as ticks in a line.
+- **Who advances**: the path as a drawing per category (`_advancement_drawing.html.twig`, not the public bracket's partial): stages,
+  between two stages once "8 go on", each round a box (name with state, when - today in red - "4 come here") leading to its
+  Results desk; side by side from 992 px for up to three stages, else one column with a round a line. Then the steps as rows with
+  their sentence and ⋯ (Change, Delete with a question). The step form reads as one sentence: 1 from which rounds · 2 how many ·
+  3 where to, then how they are spread (the map inside "By the round they come from"), the country rule and the name folded.
 - **Standings** (`competition_standings_manage`): a card for each with its state, Publish (solid only on the first one that has
   results to show) or its public page, ⋯ for changing, taking it off and deleting. The table shows five places (ten when it is the
   only one) until "Show all"; without JavaScript it shows everybody. Below 992 px a row is a person, the total beside the name and
-  only the rounds that have something to say (`.mng-table--standing`).
+  only the rounds that have something to say (`.mng-table--standing`): the name gets the line the total in the corner leaves, the
+  breakdown ("01:22:51 + 00:00:10 penalty · 2 pieces missing") under it, each challenge on its own line. A long season keeps place
+  and name sticky with a shadow at the total (`is-wide`, from 992 px); the scroll box is a named region you can scroll by keys.
+  A standing by stages has its own organiser table (`_stages_preview.html.twig`: heading rows per stage, place - name - result on
+  a phone); the public one (`standing/_stages_table.html.twig`) is the public page's alone. What people see is said once when it
+  differs: "People see 1 of 2 rounds. Results not published: Group B" with the round's Results desk linked
+  (`_standing_seen.html.twig`).
 - **A standing's form**: what it ranks · how it is counted · the rare rules folded with what they say now. Only the rounds of the
   chosen category show, but one already ticked stays in sight with its category, so a refusal explains itself.
 - Styles of these pages: `assets/styles/_organizer-toolkit.scss`.

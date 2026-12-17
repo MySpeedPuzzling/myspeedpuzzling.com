@@ -5176,13 +5176,12 @@ competition:
       "timezone": "Fuseau horaire"
       "timezone_help": "Les heures seront affichées dans ce fuseau horaire."
       "timezone_assumed_help": "Aucun fuseau horaire n'est encore enregistré pour cette manche : son début est donc affiché à l'heure d'Europe centrale. Vérifiez l'heure de début, choisissez le fuseau horaire auquel elle correspond et enregistrez."
-      "badge_background_color": "Couleur du badge"
-      "badge_background_color_help": "Le nom de la manche s'affiche sur un badge de cette couleur partout où la manche apparaît. Si vous laissez le champ vide, chaque manche reçoit automatiquement sa propre couleur. La couleur du texte est toujours choisie automatiquement pour que le nom reste lisible."
+      "badge_background_color": "Couleur"
+      "badge_background_color_help": "Laissez vide et la manche aura sa propre couleur."
       "badge_preview": "Aperçu"
-      "badge_color_automatic": "Couleur choisie automatiquement – chaque manche de l'événement a la sienne."
+      "badge_color_automatic": "Choisie automatiquement - chaque manche a la sienne."
       "badge_color_clear": "Couleur automatique"
       "category": "Catégorie"
-      "category_help": "Solo — chaque participant résout seul. Duo — en binôme. Équipe — en groupe. Pour les manches duo et équipe, vous pourrez gérer l'attribution des équipes après la création de la manche."
       "results_link": "URL des résultats officiels"
       "results_link_help": "Lien vers les résultats de cette manche sur le site de l'organisateur, s'il publie les résultats par manche."
       "invalid_local_time": "Cette heure est sautée ou répétée lors du changement d’heure dans ce fuseau horaire – choisissez-en une autre."
@@ -15981,7 +15980,7 @@ competition_toolkit:
             choice_all: "{0}Assembler tous les puzzles de la manche - l'ordre dans lequel chaque concurrent les assemble est enregistré|{1}Assembler le puzzle de la manche|]1,Inf[Assembler les %count% - l'ordre dans lequel chaque concurrent les assemble est enregistré"
             choice_pick: "En choisir certains - chaque concurrent décide lesquels, dans n'importe quel ordre"
             to_solve: "Puzzles choisis par chaque concurrent"
-            to_solve_help: "{0}Uniquement pour « Choisir ». Ajoutez d'abord les puzzles de la manche.|{1}Uniquement pour « Choisir ». La manche a 1 puzzle.|]1,Inf[Uniquement pour « Choisir » : moins que les %count% puzzles de la manche (%count% = « Tout assembler »)."
+            to_solve_help: "{0}Ajoutez d'abord les puzzles de la manche.|{1}La manche a 1 puzzle.|]1,Inf[La manche a %count% puzzles."
         missing:
             mode_missing: "Manquantes"
             mode_placed: "Posées"
@@ -21864,3 +21863,26 @@ event_manage:
         online: "Liens personnels, lien pour rejoindre et qui a rejoint"
         displays: "1 écran ou habillage de stream|%count% écrans et habillages de stream"
         toolkit: "Écrans, habillages de stream, classements, badges"
+    round_form:
+        category:
+            solo: "Chacun pour soi"
+            duo: "Deux personnes ensemble"
+            team: "Trois personnes ou plus ensemble"
+        when: "Quand"
+        solved: "Comment on assemble"
+        format:
+            total:
+                title: "Un résultat pour la manche"
+                text: "Un seul temps à la fin, quel que soit le nombre de puzzles."
+            all:
+                title: "{0}Assembler tous les puzzles|{1}Assembler le puzzle|]1,Inf[Assembler les %count% puzzles"
+                text: "Le temps de chaque puzzle et l'ordre d'assemblage sont enregistrés."
+            pick:
+                title: "En choisir quelques-uns"
+                text: "Chacun choisit lesquels, dans l'ordre qu'il veut."
+        looks: "Apparence"
+        rare: "Plus d'options"
+        secret: "Puzzles secrets"
+        secret_now: "{0}Dévoilés au début de la manche|{1}Dévoilés 1 minute après le début|]1,Inf[Dévoilés %count% minutes après le début"
+        elsewhere: "Résultats sur un autre site"
+        elsewhere_none: "Aucun"

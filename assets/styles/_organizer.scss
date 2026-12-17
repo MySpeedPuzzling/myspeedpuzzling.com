@@ -1142,6 +1142,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+// Three short ones stand side by side
+.mng-options--three {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 .mng-option {
     position: relative;
     display: block;
@@ -1194,6 +1201,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 // What only the chosen option asks for
 .mng-option-more {
     padding: 0 .875rem .875rem 2.625rem;
+}
+
+// … and nothing of it while another one is chosen
+.mng-option:not(:has(> .mng-option-label input:checked)) > .mng-option-more:has(> .mng-when-chosen) {
+    display: none;
 }
 
 // "More options": the rare ones, with what is chosen now while it is closed
@@ -2741,4 +2753,83 @@ html:has(.has-bar) {
         background: $white;
         color: $mng-danger;
     }
+}
+
+// ---- A page about one round: which one it is (event_manage/_round_head.html.twig) ------------------------------------
+
+.mng-round-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    align-items: center;
+    margin: 1.75rem 0 1.5rem;
+
+    > .mng-row-main {
+        flex: 1 1 14rem;
+    }
+}
+
+.mng-round-title {
+    margin-bottom: .25rem;
+    font-size: 1.125rem;
+    line-height: 1.5;
+
+    .mng-round-name {
+        padding: .1875rem .625rem;
+        font-size: 1.125rem;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+}
+
+// What a page without a round's head is about
+.mng-page-title {
+    margin: 1.75rem 0 1.25rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.mng-round-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+// A fact among fields: nothing to type there
+.mng-form-fact {
+    display: inline-flex;
+    gap: .5rem;
+    align-items: center;
+    color: $mng-ink;
+    font-weight: 500;
+}
+
+.mng-input-short {
+    max-width: 10rem;
+}
+
+// Several "More options" in one card
+.mng-form-card--folds {
+    gap: 0;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+
+    > .mng-more {
+        padding: .25rem 0;
+
+        + .mng-more {
+            border-top: 1px solid $mng-line;
+        }
+
+        > .mng-form-card {
+            padding: .5rem 0 1rem;
+        }
+    }
+}
+
+// What a save waits for: a question, not an error
+.mng-card--ask {
+    border-color: $mng-warn;
 }

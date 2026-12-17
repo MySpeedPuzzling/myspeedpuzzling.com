@@ -5119,13 +5119,12 @@ qr_code:
       "timezone": "Zeitzone"
       "timezone_help": "Zeiten werden in dieser Zeitzone angezeigt."
       "timezone_assumed_help": "Für diese Runde ist noch keine Zeitzone gespeichert, daher wird ihr Beginn in Mitteleuropäischer Zeit angezeigt. Prüfen Sie die Startzeit, wählen Sie die Zeitzone, in der sie gilt, und speichern Sie."
-      "badge_background_color": "Abzeichenfarbe"
-      "badge_background_color_help": "Der Name der Runde wird überall, wo die Runde erscheint, auf einem Abzeichen in dieser Farbe angezeigt. Lassen Sie das Feld leer, bekommt jede Runde automatisch eine eigene Farbe. Die Textfarbe wird immer automatisch gewählt, damit der Name gut lesbar bleibt."
+      "badge_background_color": "Farbe"
+      "badge_background_color_help": "Lass das Feld leer, dann bekommt die Runde automatisch eine eigene Farbe."
       "badge_preview": "Vorschau"
-      "badge_color_automatic": "Farbe automatisch gewählt – jede Runde der Veranstaltung bekommt eine andere."
+      "badge_color_automatic": "Automatisch gewählt - jede Runde hat eine andere."
       "badge_color_clear": "Automatische Farbe"
       "category": "Kategorie"
-      "category_help": "Solo — jeder Teilnehmer puzzelt allein. Paar — zu zweit. Team — in Gruppen. Bei Paar- und Team-Runden können Sie nach dem Erstellen der Runde die Teamzuordnung verwalten."
       "results_link": "URL der offiziellen Ergebnisse"
       "results_link_help": "Link zu den Ergebnissen dieser Runde auf der Website des Veranstalters, falls dieser Ergebnisse pro Runde veröffentlicht."
       "invalid_local_time": "Diese Uhrzeit wird bei der Zeitumstellung in dieser Zeitzone übersprungen oder wiederholt – bitte wählen Sie eine andere."
@@ -15985,7 +15984,7 @@ competition_toolkit:
             choice_all: "{0}Alle Puzzles der Runde lösen – die Reihenfolge jedes Teilnehmers wird erfasst|{1}Das Puzzle der Runde lösen|]1,Inf[Alle %count% lösen – die Reihenfolge jedes Teilnehmers wird erfasst"
             choice_pick: "Einige davon wählen – jeder Teilnehmer entscheidet, welche, in beliebiger Reihenfolge"
             to_solve: "Puzzles, die jeder Teilnehmer wählt"
-            to_solve_help: "{0}Nur für „Wählen“. Fügen Sie zuerst die Puzzles der Runde hinzu.|{1}Nur für „Wählen“. Die Runde hat 1 Puzzle.|]1,Inf[Nur für „Wählen“: weniger als die %count% Puzzles der Runde (%count% = „Alle lösen“)."
+            to_solve_help: "{0}Füge zuerst die Puzzles der Runde hinzu.|{1}Die Runde hat 1 Puzzle.|]1,Inf[Die Runde hat %count% Puzzles."
         missing:
             mode_missing: "Fehlend"
             mode_placed: "Gelegt"
@@ -21868,3 +21867,26 @@ event_manage:
         online: "Persönliche Links, der Beitrittslink und wer dabei ist"
         displays: "1 Bildschirm oder Stream-Overlay|%count% Bildschirme und Stream-Overlays"
         toolkit: "Bildschirme, Stream-Overlays, Wertungen, Namensschilder"
+    round_form:
+        category:
+            solo: "Jeder für sich"
+            duo: "Zwei zusammen"
+            team: "Drei oder mehr zusammen"
+        when: "Wann"
+        solved: "Wie gepuzzelt wird"
+        format:
+            total:
+                title: "Ein Ergebnis für die Runde"
+                text: "Eine Zeit am Ende, egal wie viele Puzzles es sind."
+            all:
+                title: "{0}Alle Puzzles lösen|{1}Das Puzzle lösen|]1,Inf[Alle %count% Puzzles lösen"
+                text: "Die Zeit jedes Puzzles und die Reihenfolge werden erfasst."
+            pick:
+                title: "Einige davon auswählen"
+                text: "Alle wählen selbst, welche und in welcher Reihenfolge."
+        looks: "Aussehen"
+        rare: "Weitere Optionen"
+        secret: "Geheime Puzzles"
+        secret_now: "{0}Sichtbar ab Rundenbeginn|{1}Sichtbar 1 Minute nach dem Beginn|]1,Inf[Sichtbar %count% Minuten nach dem Beginn"
+        elsewhere: "Ergebnisse auf einer anderen Website"
+        elsewhere_none: "Keine"

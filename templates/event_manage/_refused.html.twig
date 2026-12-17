@@ -1,0 +1,6 @@
+{# A refused save of a long form says so on top, with the way to the first field it is about: `refused`, `landing` (its card's id) #}
+{% if refused %}
+    {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: 'event_manage.details.refused'|trans} %}
+        {% block actions %}{% if landing %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
+    {% endembed %}
+{% endif %}

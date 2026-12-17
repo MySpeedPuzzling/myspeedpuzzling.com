@@ -32,11 +32,11 @@ final class CompetitionRoundBadgeTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[name="competition_round_form[badgeTextColor]"]'));
         self::assertSame('', (string) $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
         self::assertStringContainsString(
-            'The text color is always chosen for you',
+            'the round gets a colour of its own',
             $crawler->filter('#competition_round_form_badgeBackgroundColor_help')->text(),
         );
 
-        $form = $crawler->filter('form[data-controller="round-badge-preview"]');
+        $form = $crawler->filter('form[data-controller~="round-badge-preview"]');
         self::assertCount(1, $form);
         // The event has no round yet: the new one gets the first palette colour
         self::assertSame(RoundBadgeColor::PALETTE[0], $form->attr('data-round-badge-preview-automatic-color-value'));
@@ -104,7 +104,7 @@ final class CompetitionRoundBadgeTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('[name="competition_round_form[badgeTextColor]"]'));
         self::assertSame('#ffc107', $crawler->filter('input[name="competition_round_form[badgeBackgroundColor]"]')->attr('value'));
-        self::assertSame(RoundBadgeColor::PALETTE[1], $crawler->filter('form[data-controller="round-badge-preview"]')->attr('data-round-badge-preview-automatic-color-value'));
+        self::assertSame(RoundBadgeColor::PALETTE[1], $crawler->filter('form[data-controller~="round-badge-preview"]')->attr('data-round-badge-preview-automatic-color-value'));
 
         $badge = $crawler->filter('[data-round-badge-preview-target="badge"]');
         self::assertSame('Final Round', $badge->text());

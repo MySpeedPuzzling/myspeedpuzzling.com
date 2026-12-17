@@ -140,7 +140,6 @@ final class CompetitionRoundFormType extends AbstractType
         $builder->add('category', EnumType::class, [
             'class' => RoundCategory::class,
             'label' => 'competition.round.form.category',
-            'help' => 'competition.round.form.category_help',
             'choice_label' => static fn(RoundCategory $category): string => match ($category) {
                 RoundCategory::Solo => 'competition.round.category.solo',
                 RoundCategory::Duo => 'competition.round.category.duo',

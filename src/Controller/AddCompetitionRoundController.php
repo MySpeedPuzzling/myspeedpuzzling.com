@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
 use SpeedPuzzling\Web\FormType\CompetitionRoundFormType;
@@ -103,8 +104,10 @@ final class AddCompetitionRoundController extends AbstractController
                 ]);
             }
 
+            $roundId = Uuid::uuid7();
+
             $this->messageBus->dispatch(new AddCompetitionRound(
-                roundId: Uuid::uuid7(),
+                roundId: $roundId,
                 competitionId: $competitionId,
                 name: $data->name,
                 minutesLimit: $data->minutesLimit,
@@ -128,12 +131,16 @@ final class AddCompetitionRoundController extends AbstractController
 
             // Back where the organiser came from (the series page's "Add round", the rounds page) - as the edit form does
             $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+            $roundsUrl = $this->generateUrl('manage_competition_rounds', ['competitionId' => $competitionId]);
 
-            if ($returnUrl !== null) {
-                return $this->redirect($returnUrl->path);
+            if ($returnUrl === null || $returnUrl->path === $roundsUrl) {
+                // The list shows which row it is
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'round-' . $roundId->toString());
+
+                return $this->redirect($roundsUrl);
             }
 
-            return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
+            return $this->redirect($returnUrl->path);
         }
 
         return $this->render('add_competition_round.html.twig', [

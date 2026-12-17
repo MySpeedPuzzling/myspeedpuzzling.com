@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
@@ -229,12 +230,16 @@ final class EditCompetitionRoundController extends AbstractController
 
                     // Back where the organiser came from - the round's puzzles page links to the reveal minutes
                     $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+                    $roundsUrl = $this->generateUrl('manage_competition_rounds', ['competitionId' => $competitionId]);
 
-                    if ($returnUrl !== null) {
-                        return $this->redirect($returnUrl->path);
+                    if ($returnUrl === null || $returnUrl->path === $roundsUrl) {
+                        // The list shows which row it is
+                        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'round-' . $roundId);
+
+                        return $this->redirect($roundsUrl);
                     }
 
-                    return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
+                    return $this->redirect($returnUrl->path);
                 } catch (SecretPuzzlesWouldBeRevealed $changed) {
                     // Something changed between the form and the save: the new list, confirmed anew - "not what you
                     // confirmed" only when there was a yes (an unticked save whose list appeared meanwhile is asked

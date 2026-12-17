@@ -17,24 +17,19 @@
     'event-team': ['organizationId', 'maintainers'],
     'event-address': ['slug', 'shortcut'],
 } %}
-{% set landing = null %}
-{% if refused %}{% for id, fields in cards %}{% if landing is null and fields|filter(field => form[field] is defined and not form[field].vars.valid) is not empty %}{% set landing = id %}{% endif %}{% endfor %}{% endif %}
+{% set landing = refused ? form_landing(form, cards) : null %}
 
 {% block event_content %}
     {{ include('event_manage/_state_notice.html.twig', {competition: competition}, with_context: false) }}
-    {% if refused %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: 'event_manage.details.refused'|trans} %}
-            {% block actions %}{% if landing %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
-        {% endembed %}
-    {% endif %}
+    {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
     {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
     <div data-controller="competition-form">
         {{ form_errors(form) }}
 
-        <section class="mng-form-section" id="event-basics">
+        <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
-            <div class="mng-card mng-form-card">
+            <div class="mng-card mng-form-card" id="event-basics">
                 <div class="required">{{ form_row(form.name) }}</div>
                 {{ form_row(form.description) }}
                 {# An edition without its own shows its series' #}
@@ -48,9 +43,9 @@
             </div>
         </section>
 
-        <section class="mng-form-section" id="event-when">
+        <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.when_where'|trans}, with_context: false) }}
-            <div class="mng-card mng-form-card">
+            <div class="mng-card mng-form-card" id="event-when">
                 <fieldset data-action="change->competition-form#toggle">
                     <legend class="form-label">{{ 'competition.form.event_type'|trans }}</legend>
                     <div class="mng-options mng-options--cards">
@@ -102,9 +97,9 @@
             </div>
         </section>
 
-        <section class="mng-form-section" id="event-links">
+        <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.links'|trans, help: 'event_manage.details.links_help'|trans}, with_context: false) }}
-            <div class="mng-card mng-form-card">
+            <div class="mng-card mng-form-card" id="event-links">
                 <div class="mng-fields">
                     {{ form_row(form.link) }}
                     {{ form_row(form.registrationLink) }}
@@ -113,9 +108,9 @@
             </div>
         </section>
 
-        <section class="mng-form-section" id="event-team">
+        <section class="mng-form-section">
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.team'|trans, help: 'event_manage.details.team_help'|trans}, with_context: false) }}
-            <div class="mng-card mng-form-card">
+            <div class="mng-card mng-form-card" id="event-team">
                 {% if form.organizationId is defined %}
                     {{ form_row(form.organizationId) }}
                 {% elseif series_organization and (series_organization.isPublic or is_granted('ORGANIZATION_EDIT', series_organization.id)) %}
@@ -133,8 +128,8 @@
         </section>
 
         {# Rarely touched: the page's address and the short name #}
-        <section class="mng-form-section" id="event-address">
-            <details class="mng-card mng-card--fold mng-more"{{ landing == 'event-address' ? ' open' }}>
+        <section class="mng-form-section">
+            <details class="mng-card mng-card--fold mng-more" id="event-address"{{ landing == 'event-address' ? ' open' }}>
                 <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
                 <div class="mng-form-card">
                     <div>

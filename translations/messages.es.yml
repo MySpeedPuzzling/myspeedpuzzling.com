@@ -5120,13 +5120,12 @@ fair_use_policy:
       "timezone": "Zona horaria"
       "timezone_help": "Los tiempos se mostrarán en esta zona horaria."
       "timezone_assumed_help": "Esta ronda aún no tiene guardada una zona horaria, así que su inicio se muestra en la hora de Europa central. Revisa la hora de inicio, elige la zona horaria a la que corresponde y guarda."
-      "badge_background_color": "Color de la insignia"
-      "badge_background_color_help": "El nombre de la ronda se muestra en una insignia de este color en todos los lugares donde aparece la ronda. Si lo dejas vacío, cada ronda recibe automáticamente su propio color. El color del texto se elige siempre automáticamente para que el nombre se lea bien."
+      "badge_background_color": "Color"
+      "badge_background_color_help": "Déjalo vacío y la ronda tendrá su propio color."
       "badge_preview": "Vista previa"
-      "badge_color_automatic": "Color elegido automáticamente: cada ronda del evento tiene uno distinto."
+      "badge_color_automatic": "Elegido automáticamente: cada ronda tiene uno distinto."
       "badge_color_clear": "Color automático"
       "category": "Categoría"
-      "category_help": "Solo — cada participante resuelve individualmente. Pareja — dos personas juntas. Equipo — en grupos. Para rondas de pareja y equipo, puedes gestionar la asignación de equipos después de crear la ronda."
       "results_link": "URL de resultados oficiales"
       "results_link_help": "Enlace a los resultados de esta ronda en el sitio web del organizador, si publica resultados por ronda."
       "invalid_local_time": "Esta hora se salta o se repite cuando cambia la hora en esta zona horaria: elige otra, por favor."
@@ -15988,7 +15987,7 @@ competition_toolkit:
             choice_all: "{0}Resolver todos los puzzles de la ronda: se registra el orden en que los resuelve cada participante|{1}Resolver el puzzle de la ronda|]1,Inf[Resolver los %count%: se registra el orden en que los resuelve cada participante"
             choice_pick: "Elegir algunos: cada participante decide cuáles, en cualquier orden"
             to_solve: "Puzzles que elige cada participante"
-            to_solve_help: "{0}Solo para «Elegir». Añade primero los puzzles de la ronda.|{1}Solo para «Elegir». La ronda tiene 1 puzzle.|]1,Inf[Solo para «Elegir»: menos que los %count% puzzles de la ronda (%count% = «Resolver todos»)."
+            to_solve_help: "{0}Añade primero los puzzles de la ronda.|{1}La ronda tiene 1 puzzle.|]1,Inf[La ronda tiene %count% puzzles."
         missing:
             mode_missing: "Faltan"
             mode_placed: "Colocadas"
@@ -21871,3 +21870,26 @@ event_manage:
         online: "Enlaces personales, el enlace para unirse y quién se ha unido"
         displays: "1 pantalla o capa para la retransmisión|%count% pantallas y capas para la retransmisión"
         toolkit: "Pantallas, capas para la retransmisión, clasificaciones, credenciales"
+    round_form:
+        category:
+            solo: "Cada uno por su cuenta"
+            duo: "Dos personas juntas"
+            team: "Tres o más juntos"
+        when: "Cuándo"
+        solved: "Cómo se resuelve"
+        format:
+            total:
+                title: "Un resultado para la ronda"
+                text: "Un solo tiempo al final, haya los puzzles que haya."
+            all:
+                title: "{0}Resolver todos los puzzles|{1}Resolver el puzzle|]1,Inf[Resolver los %count% puzzles"
+                text: "Se registran el tiempo de cada puzzle y el orden en que se resolvió."
+            pick:
+                title: "Elegir algunos"
+                text: "Cada uno elige cuáles y en qué orden."
+        looks: "Aspecto"
+        rare: "Más opciones"
+        secret: "Puzzles secretos"
+        secret_now: "{0}Se muestran al empezar la ronda|{1}Se muestran 1 minuto después del inicio|]1,Inf[Se muestran %count% minutos después del inicio"
+        elsewhere: "Resultados en otra web"
+        elsewhere_none: "Ninguno"

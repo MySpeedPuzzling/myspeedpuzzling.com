@@ -5185,13 +5185,12 @@ qr_code:
       "timezone": "Časové pásmo"
       "timezone_help": "Časy budou zobrazeny v tomto časovém pásmu."
       "timezone_assumed_help": "U tohoto kola zatím není uložené časové pásmo, proto se jeho začátek zobrazuje ve středoevropském čase. Zkontrolujte čas začátku, vyberte časové pásmo, ve kterém platí, a uložte."
-      "badge_background_color": "Barva odznaku"
-      "badge_background_color_help": "Název kola se zobrazuje na odznaku v této barvě všude, kde se kolo objeví. Když pole necháte prázdné, dostane každé kolo vlastní barvu automaticky. Barva textu se volí vždy automaticky, aby byl název dobře čitelný."
+      "badge_background_color": "Barva"
+      "badge_background_color_help": "Nech prázdné a kolo dostane vlastní barvu samo."
       "badge_preview": "Náhled"
-      "badge_color_automatic": "Barva zvolená automaticky – každé kolo události má jinou."
+      "badge_color_automatic": "Zvoleno automaticky - každé kolo má jinou."
       "badge_color_clear": "Automatická barva"
       "category": "Kategorie"
-      "category_help": "Sólo — každý účastník skládá sám. Dvojice — po dvou. Tým — ve skupinách. U kol pro dvojice a týmy můžete spravovat přiřazení do týmů po vytvoření kola."
       "results_link": "URL oficiálních výsledků"
       "results_link_help": "Odkaz na výsledky tohoto kola na webu pořadatele, pokud zveřejňuje výsledky po jednotlivých kolech."
       "invalid_local_time": "Tento čas se v tomto časovém pásmu při změně času přeskočí nebo zopakuje – zvolte prosím jiný."
@@ -15983,7 +15982,7 @@ competition_toolkit:
             choice_all: "{0}Složit všechna puzzle kola - zaznamená se pořadí, v jakém je každý soutěžící složí|{1}Složit puzzle kola|[2,4]Složit všechna %count% - zaznamená se pořadí, v jakém je každý soutěžící složí|[5,Inf[Složit všech %count% - zaznamená se pořadí, v jakém je každý soutěžící složí"
             choice_pick: "Vybrat některá z nich - každý soutěžící si zvolí která, v libovolném pořadí"
             to_solve: "Puzzle, která si vybere každý soutěžící"
-            to_solve_help: "{0}Jen pro „Vybrat“. Nejdřív přidejte puzzle kola.|{1}Jen pro „Vybrat“. Kolo má 1 puzzle.|[2,4]Jen pro „Vybrat“: méně než %count% puzzle kola (%count% = „Složit všechna“).|[5,Inf[Jen pro „Vybrat“: méně než %count% puzzlí kola (%count% = „Složit všechna“)."
+            to_solve_help: "{0}Nejdřív přidej puzzle kola.|{1}Kolo má 1 puzzle.|[2,4]Kolo má %count% puzzle.|[5,Inf[Kolo má %count% puzzlí."
         missing:
             mode_missing: "Chybějící"
             mode_placed: "Položené"
@@ -21867,3 +21866,26 @@ event_manage:
         online: "Osobní odkazy, odkaz pro připojení a kdo se připojil"
         displays: "1 obrazovka nebo grafika pro stream|%count% obrazovky a grafiky pro stream|%count% obrazovek a grafik pro stream"
         toolkit: "Obrazovky, grafika pro stream, pořadí, jmenovky"
+    round_form:
+        category:
+            solo: "Každý sám za sebe"
+            duo: "Dva lidé spolu"
+            team: "Tři a více lidí spolu"
+        when: "Kdy"
+        solved: "Jak se skládá"
+        format:
+            total:
+                title: "Jeden výsledek za kolo"
+                text: "Jeden čas na konci, ať je puzzlí kolik chce."
+            all:
+                title: "{0}Složit všechna puzzle|{1}Složit puzzle|[2,4]Složit všechna %count% puzzle|[5,Inf[Složit všech %count% puzzlí"
+                text: "Zaznamená se čas každého puzzle i pořadí, v jakém bylo složené."
+            pick:
+                title: "Vybrat si jen některá"
+                text: "Každý si vybere která a v jakém pořadí."
+        looks: "Jak vypadá"
+        rare: "Další možnosti"
+        secret: "Tajná puzzle"
+        secret_now: "{0}Ukážou se na začátku kola|{1}Ukážou se 1 minutu po začátku|[2,4]Ukážou se %count% minuty po začátku|[5,Inf[Ukážou se %count% minut po začátku"
+        elsewhere: "Výsledky na jiném webu"
+        elsewhere_none: "Žádné"

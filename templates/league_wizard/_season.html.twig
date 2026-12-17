@@ -9,11 +9,11 @@
 {%- set days = data.seasonDays -%}
 <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\LeagueWizard\\LeagueWizardPlacesController::SEASON_FRAME') }}" class="d-block" data-league-places-target="season">
     {% if days is not null %}
-        <fieldset class="mb-3" data-league-wizard-season data-awards-default="{{ data.defaultAwardsDate|date('Y-m-d') }}">
-            <legend class="form-label mb-1">
-                <span class="fw-semibold">{{ 'league_wizard.summary.weeks'|trans({'%count%': data.weeks}) }}</span> · {{ days.first|events_date('yMMMEd') }} – {{ days.last|events_date('yMMMEd') }}
+        <fieldset class="wz-part" data-league-wizard-season data-awards-default="{{ data.defaultAwardsDate|date('Y-m-d') }}">
+            <legend class="wz-season-title">
+                <b>{{ 'league_wizard.summary.weeks'|trans({'%count%': data.weeks}) }}</b> · {{ days.first|events_date('yMMMEd') }} – {{ days.last|events_date('yMMMEd') }}
             </legend>
-            <p class="small text-muted mb-2">{{ 'league_wizard.places.skip_help'|trans }}</p>
+            <p class="form-text mt-0 mb-2">{{ 'league_wizard.places.skip_help'|trans }}</p>
             <div class="lw-weeks">
                 {% for week in calendar %}
                     {%- set day = week.startsOn|date('Y-m-d') -%}

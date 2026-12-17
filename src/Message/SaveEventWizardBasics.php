@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\OrganizationItemKind;
 
 /**
  * The event creation wizard's Basics saved again (W-creation-wizard-research.md §3.3): the event's details and its
@@ -25,6 +26,8 @@ readonly final class SaveEventWizardBasics implements SerializedByLock
         public EditCompetition $competition,
         public null|EditCompetitionRound $roundEdit = null,
         public null|AddCompetitionRound $newRound = null,
+        // Into another organization, or out of one
+        public null|AssignEventToOrganization $organization = null,
     ) {
         if ($competition->competitionId !== $competitionId) {
             throw new \InvalidArgumentException('The event edited must be the one locked.');
@@ -36,6 +39,10 @@ readonly final class SaveEventWizardBasics implements SerializedByLock
 
         if ($newRound !== null && $newRound->competitionId !== $competitionId) {
             throw new \InvalidArgumentException('The new round must belong to the event.');
+        }
+
+        if ($organization !== null && ($organization->kind !== OrganizationItemKind::Competition || $organization->itemId !== $competitionId)) {
+            throw new \InvalidArgumentException('The organization is the event\'s.');
         }
     }
 

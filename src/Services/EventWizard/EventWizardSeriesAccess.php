@@ -25,6 +25,7 @@ readonly final class EventWizardSeriesAccess
         private Security $security,
         private GetEventWizardSeries $getEventWizardSeries,
         private EventWizardSteps $eventWizardSteps,
+        private UnfinishedWizards $unfinishedWizards,
     ) {
     }
 
@@ -41,6 +42,15 @@ readonly final class EventWizardSeriesAccess
         }
 
         return $this->getEventWizardSeries->state($seriesId);
+    }
+
+    /**
+     * The draft series is the home of a league not published yet: the league wizard goes on with it, not this path - its
+     * nights are the league's, the dates step would add others
+     */
+    public function unfinishedLeague(EventWizardSeriesState $state): null|string
+    {
+        return $state->isDraft ? $this->unfinishedWizards->leagueOfSeries($this->access->player(), $state->seriesId) : null;
     }
 
     /**

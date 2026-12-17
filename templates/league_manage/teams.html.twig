@@ -13,6 +13,7 @@
 {% set landing = error ? 'add-team' : '' %}
 
 {% block league_content %}
+    {{ include('league_wizard/_back_to_setup.html.twig', {league_id: league_id, head: head}, with_context: false) }}
     {% set division_names = {} %}
     {% for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor %}
     {% set side_names = {} %}

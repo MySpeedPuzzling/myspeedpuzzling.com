@@ -38,8 +38,8 @@ final class EventWizardBackfillTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'What do you want to add?');
         self::assertSame('past', $crawler->filter('[data-event-wizard-past-choice] input')->attr('value'));
-        // The organiser's answer stays the preselected one
-        self::assertNotNull($crawler->filter('#event-wizard-kind-one_round')->attr('checked'));
+        // Nothing is answered for anybody
+        self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
 
         $this->browser->request('GET', '/en/new-event?kind=past');
         self::assertResponseRedirects('/en/new-event/past');

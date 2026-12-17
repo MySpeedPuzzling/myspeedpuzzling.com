@@ -1,0 +1,28 @@
+{#
+    Who runs it, on Basics: the organization, and whether it is a date of one of the organiser's series (its organization,
+    place and visibility are then the series' - no organization is asked). Nothing for somebody without either. `form`
+#}
+{%- set organization = form.organizationId ?? null -%}
+{%- set series = form.partOfSeries ?? null -%}
+{% if organization is not null or series is not null %}
+    <section class="mng-card wz-q" data-event-wizard-belongs>
+        <div class="wz-q-head">
+            <h2 class="wz-q-title">{{ 'event_wizard.basics.belongs'|trans }}</h2>
+            {% if series is null %}<p class="wz-q-help">{{ 'organizer_tools.form.organization_help'|trans }}</p>{% endif %}
+        </div>
+        <div class="wz-q-body">
+            {% if series is not null %}
+                <div class="mng-field-narrow" data-event-wizard-series>
+                    {{ form_row(series, {row_attr: {class: 'mb-0'}, help: false}) }}
+                    <div class="form-text">{{ 'event_wizard.review.series_help'|trans }}
+                        <span data-organizer-form-target="part" data-show-field="partOfSeries" data-show-values="*"{{ series.vars.value is empty ? ' hidden' }}>{{ 'restructure.move_event.fact_format'|trans }}</span></div>
+                </div>
+            {% endif %}
+            {% if organization is not null %}
+                <div class="mng-field-narrow{{ series is not null ? ' wz-part' }}" data-event-wizard-organization-field{% if series is not null %} data-organizer-form-target="part" data-show-field="partOfSeries" data-show-values=""{{ series.vars.value is empty ? '' : ' hidden' }}{% endif %}>
+                    {{ form_row(organization, {row_attr: {class: 'mb-0'}, help: series is null ? false : 'organizer_tools.form.organization_help'}) }}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endif %}

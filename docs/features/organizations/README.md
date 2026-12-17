@@ -419,8 +419,9 @@ cannot open.
 
 - The page of a draft renders for its team with the banner and `noindex, nofollow`; nothing that needs a public page
   (follow star, "I'm going", Add my time, Results links, page sections) shows on it - the existing "not public" rules.
-- Publishing says what happens next: "Published - everyone can see it now.", "Published - everyone can see it once an
-  admin approves it." or, for an edition whose series is still a draft, "Published - visible once the series is
+- Publishing says what happens next: "Published - everyone can see it now.", "Published. It shows in our lists once an
+  admin approves it, usually within a day - until then whoever has the link can open it." (only a draft is for the team
+  alone - never write that something waiting for approval is private) or, for an edition whose series is still a draft, "Published - visible once the series is
   published too." Unpublish says "Back to draft - only you and your team can see it." or why it cannot ("It cannot go
   back to draft: people have joined it, it has official results." - the reasons joined by a translated separator).
 - Publishing an event whose official results were published while it was not public tells the players then (as

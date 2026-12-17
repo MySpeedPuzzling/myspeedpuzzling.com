@@ -1,0 +1,50 @@
+{#
+    "All set": the end of both wizards (creation-wizard.md "All set") - what exists now and who sees it, then the one or two
+    things still missing, the first of them as the page's main button.
+    Variables: name, is_public, status_key, things (list<WizardNextThing>), manage_url, manage_key, page_url (null = none)
+#}
+{% extends 'event_wizard/_page.html.twig' %}
+
+{% set wizard_name = name %}
+
+{% block title %}{{ 'event_wizard_backfill.done.title'|trans }} - {{ name }}{% endblock %}
+
+{% block wizard_title %}{{ 'event_wizard_backfill.done.title'|trans }}{% endblock %}
+
+{% block wizard_main_attr %}{% if manage_key == 'event_wizard.done.manage_league' %} data-league-wizard-page{% endif %}{% endblock %}
+
+{% block wizard_content %}
+    <section class="mng-card mng-card--list wz-done" data-wizard-done>
+        <div class="wz-done-head">
+            <span class="wz-done-mark{{ is_public ? ' is-public' }}" aria-hidden="true"><i class="bi {{ is_public ? 'bi-check-lg' : 'bi-clock' }}"></i></span>
+            <div>
+                <h2 class="mng-card-title">{{ name }}</h2>
+                <p data-wizard-done-status>{{ status_key|trans }}</p>
+            </div>
+        </div>
+        {% if things is not empty %}
+            <ul class="wz-done-things">
+                {% for thing in things %}
+                    {%- set button_class = 'btn ' ~ (loop.first ? 'btn-primary' : 'btn-outline-primary') -%}
+                    <li data-wizard-done-thing="{{ thing.key }}">
+                        <span class="wz-icon" aria-hidden="true"><i class="bi {{ thing.icon }}"></i></span>
+                        <div class="wz-done-what">
+                            <h3 class="mng-row-title">{{ thing.titleKey|trans }}</h3>
+                            <p>{{ thing.helpKey|trans }}</p>
+                        </div>
+                        {% if thing.shareUrl is not null %}
+                            {{ include('_share_link_button.html.twig', {url: thing.shareUrl, title: name, label: thing.buttonKey|trans, class: button_class}, with_context = false) }}
+                        {% else %}
+                            <a class="{{ button_class }}" href="{{ path(thing.route, thing.routeParameters) }}">{{ thing.buttonKey|trans }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    <div class="wz-actions">
+        <a class="btn {{ things is empty ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>
+        {% if page_url is not null %}<a class="btn btn-outline-secondary" href="{{ page_url }}" data-wizard-done-open>{{ 'event_wizard.done.open_page'|trans }}</a>{% endif %}
+    </div>
+{% endblock %}

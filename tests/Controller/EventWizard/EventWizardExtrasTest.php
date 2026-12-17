@@ -57,7 +57,7 @@ final class EventWizardExtrasTest extends WebTestCase
 
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertSelectorExists('[data-event-wizard-review-extra="none"]');
-        self::assertStringEndsWith('/extras', (string) $this->browser->getCrawler()->filter('[data-event-wizard-review-extras] a')->attr('href'));
+        self::assertStringEndsWith('/extras?from=review', (string) $this->browser->getCrawler()->filter('[data-event-wizard-review-extras] a')->attr('href'));
     }
 
     public function testRegistrationOnSavesItsSettingsAndOffKeepsThem(): void
@@ -117,7 +117,7 @@ final class EventWizardExtrasTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-event-wizard-extra="registration"]', 'Registration cannot close before it opens.');
-        self::assertSelectorTextContains('[data-event-wizard-extra="judges"]', 'Choose at least one judge');
+        self::assertSelectorTextContains('[data-event-wizard-extra="judges"]', 'Choose at least one referee');
         self::assertSame($before, $this->snapshot($competitionId));
 
         // Switched on without any link
@@ -222,7 +222,7 @@ final class EventWizardExtrasTest extends WebTestCase
         self::assertSelectorExists('[data-event-wizard-judges-removed]');
 
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertSelectorTextContains('[data-event-wizard-review-extra="judges"]', '2 judges');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="judges"]', '2 referees');
 
         // Continuing with the switch on and nobody new keeps them
         $this->submit($competitionId, []);
@@ -306,8 +306,8 @@ final class EventWizardExtrasTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         $this->browser->submit($crawler->selectButton('Publish')->form());
-        self::assertResponseRedirects('/en/manage-event/' . $competitionId, 303);
-        $this->browser->followRedirect();
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
+        $this->browser->request('GET', '/en/manage-event/' . $competitionId);
 
         self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
         self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
+use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\EventType;
@@ -73,7 +74,7 @@ final class EventWizardBasicsFormType extends AbstractType
                 'label' => 'event_wizard.basics.start_time',
                 'mapped' => false,
                 'required' => true,
-                'constraints' => [new NotBlank()],
+                'constraints' => [new NotBlank(message: 'organizer_form.start_time_required')],
                 // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
                 'attr' => [
                     'placeholder' => '10:00',
@@ -109,6 +110,33 @@ final class EventWizardBasicsFormType extends AbstractType
             'required' => false,
         ]);
 
+        /** @var list<ManagedSeries> $seriesChoices */
+        $seriesChoices = $options['series_choices'];
+
+        // "Part of one of your series?" - applied when the event is published or kept as a draft (WizardAnswers)
+        if ($seriesChoices !== []) {
+            $names = [];
+
+            foreach ($seriesChoices as $series) {
+                $names[$series->id] = $series->name . match (true) {
+                    $series->isDraft => ' (' . $this->translator->trans('restructure.draft_mark') . ')',
+                    $series->isApproved === false => ' (' . $this->translator->trans('restructure.pending_mark') . ')',
+                    default => '',
+                };
+            }
+
+            $builder->add('partOfSeries', ChoiceType::class, [
+                'label' => 'event_wizard.review.series',
+                'help' => 'event_wizard.review.series_help',
+                'mapped' => false,
+                'required' => false,
+                'placeholder' => 'event_wizard.review.series_none',
+                'choices' => array_keys($names),
+                'choice_label' => static fn (string $id): string => $names[$id] ?? $id,
+                'choice_translation_domain' => false,
+            ]);
+        }
+
         // A new event's id, made when the page is shown: a second submit of the same page (a double click, a resend)
         // finds the draft the first one created instead of creating another. Anything but a uuid is replaced by a fresh
         // id (EventWizardBasicsController)
@@ -130,6 +158,11 @@ final class EventWizardBasicsFormType extends AbstractType
 
             if (is_array($submitted) === false) {
                 return;
+            }
+
+            // A page opened before the question was asked here: what the event has stays
+            if ($event->getForm()->has('organizationId') && array_key_exists('organizationId', $submitted) === false) {
+                $submitted['organizationId'] = $event->getForm()->get('organizationId')->getData();
             }
 
             if (($submitted['multiDay'] ?? '') === '') {
@@ -184,7 +217,9 @@ final class EventWizardBasicsFormType extends AbstractType
         // false: no start time - several rounds have their starts typed per round on the Structure step (W5)
         // true: the calendar path ("Something else") - see the class comment
         // country: the lower-case code the page is built for - its zones come first in the time zone list
-        $resolver->setDefaults(['start_time' => true, 'calendar' => false, 'country' => null]);
+        // series_choices: the organiser's series "Part of one of your series?" offers (none: not asked)
+        $resolver->setDefaults(['start_time' => true, 'calendar' => false, 'country' => null, 'series_choices' => []]);
+        $resolver->setAllowedTypes('series_choices', 'array');
         $resolver->setAllowedTypes('start_time', 'bool');
         $resolver->setAllowedTypes('country', ['null', 'string']);
         $resolver->setAllowedTypes('calendar', 'bool');

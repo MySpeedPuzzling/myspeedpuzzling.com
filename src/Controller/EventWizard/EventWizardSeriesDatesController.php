@@ -105,6 +105,13 @@ final class EventWizardSeriesDatesController extends AbstractController
     {
         $inWizard = $request->attributes->get('_route') === 'event_wizard_series_dates';
 
+        // "Add the next dates" of its pages and menus too: what the league still needs is asked by its own wizard
+        $leagueId = $this->seriesAccess->unfinishedLeague($this->seriesAccess->state($seriesId));
+
+        if ($leagueId !== null) {
+            return $this->redirectToRoute('league_wizard_continue', ['leagueId' => $leagueId]);
+        }
+
         if ($inWizard) {
             $progress = $this->seriesAccess->draft($seriesId, EventWizardStep::Dates);
 
@@ -113,7 +120,6 @@ final class EventWizardSeriesDatesController extends AbstractController
                 return $this->redirectToRoute('event_wizard_series_next_dates', ['seriesId' => $seriesId]);
             }
         } else {
-            $this->seriesAccess->state($seriesId);
             $progress = null;
         }
 
@@ -126,7 +132,13 @@ final class EventWizardSeriesDatesController extends AbstractController
             starting: $today,
             namePattern: AddEditionsFormData::defaultNamePattern($series->name),
         );
-        EventWizardDatesPrefill::apply($data, $editions);
+        $roundsLike = EventWizardDatesPrefill::apply($data, $editions);
+
+        // The next dates are never in the past, however long ago the last one was
+        if ($data->starting === null || $data->starting->format('Y-m-d') < $today->format('Y-m-d')) {
+            $data->starting = $today;
+        }
+
         $country = $series->locationCountryCode?->name;
         $seriesZone = $this->timezone($series, $editions);
         $data->timezone = in_array($seriesZone, LeagueWizardTimezones::ofCountry($country), true) ? $seriesZone : LeagueWizardTimezones::defaultOf($country);
@@ -146,12 +158,13 @@ final class EventWizardSeriesDatesController extends AbstractController
             $form->handleRequest($request);
         }
 
+        $kept = self::kept($request);
         $postedIds = $isPost ? $request->request->all('ids') : [];
-        $preview = $form->isSubmitted() && $form->isValid() ? $this->editionsPreview->of($form->getData(), $seriesId, $request->getLocale(), $postedIds, $isPost ? $request->request->all('names') : []) : null;
+        $preview = $form->isSubmitted() && $form->isValid() ? $this->editionsPreview->of($form->getData(), $seriesId, $request->getLocale(), $postedIds, $isPost ? $request->request->all('names') : $kept['names']) : null;
         $selected = $isPost ? array_values(array_filter($request->request->all('selected'), is_string(...))) : null;
         $selectionError = null;
         // Each date's rounds: the template's, or - once the list was sent - what the organiser made of them
-        $dateRows = $preview !== null ? $this->dateRows($form->getData(), $preview, $isPost ? $request : null) : [];
+        $dateRows = $preview !== null ? $this->dateRows($form->getData(), $preview, $isPost ? $request : null, $kept['rounds']) : [];
         $rowErrors = [];
 
         if ($selected !== null && $preview !== null) {
@@ -211,13 +224,17 @@ final class EventWizardSeriesDatesController extends AbstractController
             'progress' => $progress,
             'step' => EventWizardStep::Dates,
             'preview' => $preview,
-            'selected' => $selected,
+            'selected' => $selected ?? self::ticked($preview ?? [], $kept['ticks']),
+            // The days whose rounds are not the template's any more: "Update the list" keeps them
+            'own_rounds' => array_keys(array_filter($dateRows, static fn (array $rows): bool => $rows != $form->getData()->templateRows())),
             'selection_error' => $selectionError,
             'date_rows' => $dateRows,
             'row_errors' => $rowErrors,
             'max_rounds_per_date' => DateRoundRow::MAX_PER_DATE,
             'csrf_token_id' => self::CSRF_TOKEN_PREFIX . $seriesId,
             'existing_count' => count($editions),
+            // The date whose rounds are filled in - said until the form is sent
+            'rounds_like' => $form->isSubmitted() ? null : $roundsLike,
             'name_example' => $this->nameExample($form, $preview, $request->getLocale()),
             'timezone' => $seriesZone,
             'timezone_assumed' => RoundTimezone::isAssumed(null, $series->locationCountryCode?->name),
@@ -232,13 +249,44 @@ final class EventWizardSeriesDatesController extends AbstractController
     }
 
     /**
-     * Each previewed date's rounds: the template's rows (EventWizardDatesFormData::templateRows()) on the first look, and
-     * what the list posted once it was sent - a list sent by an older page (no `date_rounds_sent`) keeps the template
+     * What the organiser had changed by hand on the list before "Update the list of dates" (stale_preview_controller.js):
+     * names, ticks and rounds by day, next to the rule - each is kept for a day that is on the new list too
      *
-     * @param list<array{date: DateTimeImmutable, value: string, name: string, taken: bool, id: string}> $preview
+     * @return array{names: array<mixed>, ticks: array<mixed>, rounds: array<mixed>}
+     */
+    private static function kept(Request $request): array
+    {
+        $kept = $request->query->all()['kept'] ?? [];
+        $of = static fn (string $what): array => is_array($kept) && is_array($kept[$what] ?? null) ? $kept[$what] : [];
+
+        return ['names' => $of('names'), 'ticks' => $of('ticks'), 'rounds' => $of('rounds')];
+    }
+
+    /**
+     * The days ticked on a new list: every one the series has no date on yet, but for those the organiser had set otherwise
+     *
+     * @param list<array{date: DateTimeImmutable, value: string, name: string, patternName: string, taken: bool, id: string}> $preview
+     * @param array<mixed> $ticks
+     * @return list<string>
+     */
+    private static function ticked(array $preview, array $ticks): array
+    {
+        return array_values(array_map(
+            static fn (array $item): string => $item['value'],
+            array_filter($preview, static fn (array $item): bool => isset($ticks[$item['value']]) ? $ticks[$item['value']] === '1' : $item['taken'] === false),
+        ));
+    }
+
+    /**
+     * Each previewed date's rounds: the template's rows (EventWizardDatesFormData::templateRows()) on the first look, and
+     * what the list posted once it was sent - a list sent by an older page (no `date_rounds_sent`) keeps the template, and
+     * a list made again the rounds changed by hand ($kept, by day)
+     *
+     * @param list<array{date: DateTimeImmutable, value: string, name: string, patternName: string, taken: bool, id: string}> $preview
+     * @param array<mixed> $kept
      * @return array<string, list<DateRoundRow>> by the date's value (Y-m-d)
      */
-    private function dateRows(EventWizardDatesFormData $data, array $preview, null|Request $post): array
+    private function dateRows(EventWizardDatesFormData $data, array $preview, null|Request $post, array $kept): array
     {
         $template = $data->templateRows();
         $posted = $post !== null && $post->request->has(self::DATE_ROUNDS_SENT) ? $post->request->all(self::DATE_ROUNDS) : null;
@@ -246,7 +294,10 @@ final class EventWizardSeriesDatesController extends AbstractController
 
         foreach ($preview as $item) {
             if ($posted === null) {
-                $rows[$item['value']] = $template;
+                $ofDay = $kept[$item['value']] ?? null;
+                $rows[$item['value']] = array_key_exists($item['value'], $kept)
+                    ? array_map(DateRoundRow::fromPosted(...), is_array($ofDay) ? array_slice(array_values($ofDay), 0, DateRoundRow::MAX_PER_DATE) : [])
+                    : $template;
 
                 continue;
             }
@@ -372,7 +423,7 @@ final class EventWizardSeriesDatesController extends AbstractController
      * What the name pattern makes of the first date ("Cup 16 January 2027")
      *
      * @param FormInterface<EventWizardDatesFormData> $form
-     * @param null|list<array{date: DateTimeImmutable, value: string, name: string, taken: bool, id: string}> $preview
+     * @param null|list<array{date: DateTimeImmutable, value: string, name: string, patternName: string, taken: bool, id: string}> $preview
      */
     private function nameExample(FormInterface $form, null|array $preview, string $locale): string
     {

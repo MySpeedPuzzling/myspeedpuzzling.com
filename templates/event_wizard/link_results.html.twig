@@ -4,67 +4,68 @@
 
 {% block wizard_title %}{{ 'event_wizard_backfill.link.title'|trans }}{% endblock %}
 
-{% block wizard_content %}
+{% block wizard_intro %}
     {%- set target_name = competition is not null ? ((competition.series is not null ? competition.series.name ~ ' · ' : '') ~ competition.name) : series.name -%}
-    <p class="mb-1" data-event-wizard-link-target>
-        <span class="fw-semibold">{{ target_name }}</span>
-        {% if day_from is not null %}<span class="text-muted small ms-1">{{ events_date_range(day_from, day_to, 'yMMMd') }}</span>{% endif %}
-    </p>
-    <p class="small text-muted">{{ (series is not null ? 'event_wizard_backfill.link.help_series' : 'event_wizard_backfill.link.help')|trans }}</p>
+    <span class="d-block" data-event-wizard-link-target>
+        <b>{{ target_name }}</b>{% if day_from is not null %} · {{ events_date_range(day_from, day_to, 'yMMMd') }}{% endif %}
+    </span>
+    {{ (series is not null ? 'event_wizard_backfill.link.help_series' : 'event_wizard_backfill.link.help')|trans }}
+{% endblock %}
 
-    {% if waits %}
-        <div class="alert alert-info small" data-event-wizard-link-waits>
-            <i class="ci-time me-1"></i>{{ 'event_wizard_backfill.link.waits'|trans }}
-        </div>
-    {% endif %}
+{% block wizard_content %}
+    {% if waits %}{{ include('organizer/_notice.html.twig', {title: 'event_wizard_backfill.link.waits'|trans, icon: 'bi-clock', attr: 'data-event-wizard-link-waits'}, with_context = false) }}{% endif %}
 
     {{ form_start(form) }}
     {{ form_errors(form) }}
     {% if times is empty %}
-        <div class="alert alert-light border" data-event-wizard-link-empty>
-            {{ 'event_wizard_backfill.link.none'|trans }}
-            <a href="{{ path('puzzle_add') }}">{{ 'event_wizard_backfill.link.add_result'|trans }}</a>
+        <div class="mng-card mng-empty" data-event-wizard-link-empty>
+            <p class="mng-empty-text">{{ 'event_wizard_backfill.link.none'|trans }}</p>
+            <div class="mng-empty-actions"><a class="btn btn-outline-secondary" href="{{ path('puzzle_add') }}">{{ 'event_wizard_backfill.link.add_result'|trans }}</a></div>
         </div>
     {% else %}
-        <ul class="list-group mb-3" data-event-wizard-link-times>
-            {% for time in times %}
-                <li class="list-group-item d-flex align-items-start gap-2 py-2" data-time-id="{{ time.timeId }}">
-                    {% if time.isLinkedHere %}
-                        <i class="ci-check-circle text-success mt-1" aria-hidden="true"></i>
-                    {% else %}
-                        {#- Only the box - the row itself is its label -#}
-                        {%- set choice = form.times[time.timeId] -%}
-                        <input type="checkbox" class="form-check-input mt-1 flex-shrink-0" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
-                    {% endif %}
-                    <label class="flex-grow-1" style="min-width: 0;"{% if not time.isLinkedHere %} for="{{ form.times[time.timeId].vars.id }}"{% endif %}>
-                        <span class="d-block text-truncate fw-semibold">{{ time.puzzleName }}</span>
-                        <span class="d-block small text-muted">
-                            {{ time.brandName }}{{ time.brandName is not null ? ' · ' : '' }}{{ time.piecesCount }} · {{ time.solvedAt|events_date('yMMMd') }}
-                            · {{ (time.puzzlingType.value == 'solo' ? 'competition.round.category.solo' : (time.puzzlingType.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans }}
-                            {% if time.seconds is not null %}· <span class="fw-semibold text-body">{{ time.seconds|puzzlingTime }}</span>{% endif %}
-                        </span>
-                        {% if time.isLinkedHere %}
-                            <span class="d-block small text-success">{{ 'event_wizard_backfill.link.linked_here'|trans }}</span>
-                        {% elseif waiting[time.timeId] is defined %}
-                            <span class="d-block small text-muted" data-waiting><i class="ci-time me-1"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting[time.timeId]}) }}</span>
-                        {% elseif time.currentEventName is not null %}
-                            <span class="d-block small text-warning-emphasis" data-linked-elsewhere>{{ 'event_wizard_backfill.link.linked_elsewhere'|trans({'%event%': time.currentEventName}) }}</span>
-                        {% endif %}
-                    </label>
-                </li>
-            {% endfor %}
-        </ul>
+        <div class="mng-card mng-card--list">
+            <ul class="wz-times" data-event-wizard-link-times>
+                {% for time in times %}
+                    <li data-time-id="{{ time.timeId }}">
+                        <label{% if not time.isLinkedHere %} for="{{ form.times[time.timeId].vars.id }}"{% endif %}>
+                            {% if time.isLinkedHere %}
+                                <i class="bi bi-check-circle-fill wz-ok" aria-hidden="true"></i>
+                            {% else %}
+                                {#- Only the box - the row itself is its label -#}
+                                {%- set choice = form.times[time.timeId] -%}
+                                <input type="checkbox" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
+                            {% endif %}
+                            <span class="wz-time-what">
+                                <span class="mng-row-title d-block">{{ time.puzzleName }}</span>
+                                <span class="mng-row-sub">
+                                    {{ time.brandName }}{{ time.brandName is not null ? ' · ' : '' }}{{ time.piecesCount }} · {{ time.solvedAt|events_date('yMMMd') }}
+                                    · {{ (time.puzzlingType.value == 'solo' ? 'competition.round.category.solo' : (time.puzzlingType.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans }}
+                                </span>
+                                {% if time.isLinkedHere %}
+                                    <span class="mng-row-sub wz-ok">{{ 'event_wizard_backfill.link.linked_here'|trans }}</span>
+                                {% elseif waiting[time.timeId] is defined %}
+                                    <span class="mng-row-sub" data-waiting><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting[time.timeId]}) }}</span>
+                                {% elseif time.currentEventName is not null %}
+                                    <span class="mng-row-sub wz-warn-text" data-linked-elsewhere>{{ 'event_wizard_backfill.link.linked_elsewhere'|trans({'%event%': time.currentEventName}) }}</span>
+                                {% endif %}
+                            </span>
+                            {% if time.seconds is not null %}<b class="wz-time">{{ time.seconds|puzzlingTime }}</b>{% endif %}
+                        </label>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     {% endif %}
     {% do form.times.setRendered %}
 
-    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <button type="submit" class="btn btn-primary" data-event-wizard-link-submit>{{ 'event_wizard_backfill.link.submit'|trans }} <i class="ci-arrow-right ms-1"></i></button>
+    <div class="wz-bar">
         {% if progress is not null %}
-            <a href="{{ path('event_wizard_past_puzzles', {competitionId: competition.id.toString}) }}" class="btn btn-link">{{ 'event_wizard.back'|trans }}</a>
+            <a href="{{ path('event_wizard_past_puzzles', {competitionId: competition.id.toString}) }}" class="btn btn-outline-secondary" data-wizard-back><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'event_wizard.back'|trans }}</a>
         {% endif %}
         {% if back_to_event|default(null) is not null %}
-            <a href="{{ back_to_event }}" class="btn btn-link" data-event-wizard-link-back-to-event>{{ 'event_wizard_backfill.link.back_to_event'|trans }}</a>
+            <a href="{{ back_to_event }}" class="btn btn-outline-secondary" data-event-wizard-link-back-to-event>{{ 'event_wizard_backfill.link.back_to_event'|trans }}</a>
         {% endif %}
+        <button type="submit" class="btn btn-primary" data-event-wizard-link-submit>{{ 'event_wizard_backfill.link.submit'|trans }}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
     </div>
     {{ form_end(form) }}
 {% endblock %}

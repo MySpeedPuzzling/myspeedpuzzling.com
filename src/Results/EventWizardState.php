@@ -29,6 +29,8 @@ readonly final class EventWizardState
         // Its event types are set and "Competition" is not one of them - without a round it is on the calendar path
         // ("Something else", EventWizardPath::of())
         public bool $calendarEvent = false,
+        // What is being set up - above the steps
+        public null|string $name = null,
     ) {
     }
 }

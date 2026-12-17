@@ -26,6 +26,10 @@ readonly final class SaveEventWizardBasicsHandler
     {
         $this->messageBus->dispatch($message->competition);
 
+        if ($message->organization !== null) {
+            $this->messageBus->dispatch($message->organization);
+        }
+
         if ($message->roundEdit !== null) {
             $this->messageBus->dispatch($message->roundEdit);
         }

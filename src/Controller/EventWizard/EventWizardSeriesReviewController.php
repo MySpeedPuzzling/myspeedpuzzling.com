@@ -24,7 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The series path's "Review" (W-creation-wizard-research.md §3.9, W3): the series and the list of its dates with their
  * round (start in its zone, who competes, the time limit), then **Publish** (PublishEventWizardSeries - the series and
- * the draft dates it was set up with) → the series' management page, or **Keep as draft** → the series' page.
+ * the draft dates it was set up with), or **Keep as draft** - both end on "All set" (EventWizardSeriesDoneController).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EventWizardSeriesReviewController extends AbstractController
@@ -61,20 +61,9 @@ final class EventWizardSeriesReviewController extends AbstractController
             if ($request->request->getString('action') === 'publish') {
                 // An admin's own publish puts nothing in front of the admins
                 $this->messageBus->dispatch(new PublishEventWizardSeries($seriesId, notifyAdmin: $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) === false));
-
-                $series = $this->seriesRepository->get($seriesId);
-                $approved = $series->isApproved() && $series->isRejected() === false;
-                $this->addFlash('success', $this->translator->trans($approved ? 'drafts_core.flash.published' : 'drafts_core.flash.published_waiting'));
-
-                return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
             }
 
-            $this->addFlash('success', $this->translator->trans('organizer_tools.flash.saved_as_draft'));
-            $slug = $this->seriesRepository->get($seriesId)->slug;
-
-            return $slug !== null
-                ? $this->redirectToRoute('competition_series_detail', ['slug' => $slug], Response::HTTP_SEE_OTHER)
-                : $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('event_wizard_series_done', ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
         }
 
         return $this->page($progress, $seriesId);

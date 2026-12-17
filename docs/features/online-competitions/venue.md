@@ -381,9 +381,11 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   made on it before it heard of that (it was offline) counts - the moment of a real Done is never lost (coordinator's
   decision, 2026-12-17) - and its page then says so with the time (`ownTapMoment()`) instead of "records nothing any more".
   The device that stays says in its row that it films (its `device.ready` without a pairing), so a phone paired later finds
-  a device that films. The device let go while offline, once back, may still take itself for the Done button of two and
-  say so (`device.ready` with `paired` and no camera): such a ready never takes the entry from the device the person kept
-  - only "Use this device instead" does (`RecordOnlineEntryEventsHandler`; before, both devices ended up locked out). "Connect
+  a device that films. The device let go while offline, once back, may still take itself for one of two and say so: a
+  `device.ready` with `paired` from a device no code pairs with anybody (let go, or never paired) never takes the entry
+  from the device that holds it, whatever roles it names (none too) - only a choice of the person does, sent with
+  `takeover` ("Use this device instead", "Film with this device", "Use only this device"; `RecordOnlineEntryEventsHandler`;
+  before, both devices ended up locked out). "Connect
   the two devices" (a second browser on the link that was never paired) leads to `/pair`.
 - **The photos are agreed to where one stands.** A Done-button device that never agreed is asked in a panel under the
   screen it is on (`filmConsent`, the same text as the welcome, no QR code) - Finished stays above it, and it stays the
@@ -441,7 +443,13 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)
-    = theirs, not reopened.
+    = theirs, not reopened. One rule says it: `OnlineReviewAssessment::decidedByPerson()`, beside
+    `automaticResultTakenBack()` - the withdrawal asks it, and so does the state (`entry.decidedByPerson`, below).
+    Publishing and unpublishing a round's results take the participants lock (`PublishRoundResults`,
+    `UnpublishRoundResults` are `SerializedByLock`), so a publish never lands between the withdrawal's read and its write.
+    A person who types at the desk the very result the automatic confirmation wrote makes it theirs: that write is
+    applied (`resultEnteredBy` = them), not "unchanged" (`RecordRoundResultsHandler`: a result change by a person over a
+    result nobody entered), so a later "Keep puzzling" does not take it back.
   - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
     is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
     finish or pieces, the old tap is the suggestion again - a person decides.
@@ -452,6 +460,18 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the state says confirmed - or `entry.decided`, a result typed past the review -, "waits for the organiser" as soon as that
   is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
   minutes every 30 s (`confirmationPollMs()`).
+- **A result a person decided is final on the puzzler's page** (Jan's decision, 2026-12-17): the state carries
+  `entry.decidedByPerson` = the official result (`{seconds}` / `{piecesPlaced}` / `{didNotStart}`) whenever
+  `decidedByPerson()` says so - in a round the organiser reviews too. The page reads it, never a rule of its own
+  (`personDecision()`): the finished screen (or the end screen) shows that time with "The organiser confirmed your time"
+  (pieces: "The organiser confirmed your result" + "Pieces placed: N") under the time - the title above it stays -, and under it, quietly, "Something wrong? Tell the
+  organiser." No undo, no "Keep puzzling", nothing "saved", "waiting" or "being verified", no pieces question at time
+  up; a page still on the Finished button switches to that screen. The texts take the places of the captions they
+  replace, so nothing above them moves when the decision comes in. A tap that still arrives (an offline phone) is
+  recorded as it is (the review sees it as a later tap) and changes nothing; the let-go device's page then says "records
+  nothing any more", never "saved". The page learns of it with its next state: the confirmation polls of an automatic
+  round, the 30 s poll of a result waiting for the organiser, a push or a reload - a round the organiser reviews has no
+  poll of its own after the finish (unchanged).
 - **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
   page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
   `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and

@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict';
 import {
+    personDecision,
     answerReach,
     autoConfirmOf,
     buildEvent,
@@ -1294,6 +1295,34 @@ Object.assign(scenarios, {
         assert.equal(caption({ settled: true, waiting: true }), 'recorded', 'decided meanwhile');
         assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'verifying', 'it should have come by itself: a person looks');
         assert.equal(caption({ ageMs: Infinity }), 'verifying', 'nothing reported here');
+    },
+
+    async 'a person decided the result: final on every screen, no Keep puzzling, no pieces question'() {
+        const decided = (decidedByPerson, more = {}) => state({ startedAtMs: START, round: { status: 'running', settings: { autoConfirm: true } }, entry: { decidedByPerson, ...more } });
+        const running = START + 120_000;
+
+        assert.equal(personDecision(state()), null);
+        assert.equal(personDecision(decided({ seconds: 754 })).seconds, 754);
+        assert.equal(personDecision(decided({ piecesPlaced: 412 })).piecesPlaced, 412);
+        assert.equal(personDecision(decided({ didNotStart: true })).didNotStart, true);
+        assert.equal(personDecision(decided(null)), null);
+        assert.equal(personDecision(decided({ seconds: 'x' })), null, 'nothing readable: nothing decided');
+
+        // The result screen - also when it came while they were still on the Finished button
+        assert.equal(screenAt(decided({ seconds: 754 }), running, { finishes: [] }), 'finished');
+        assert.equal(screenAt(state({ startedAtMs: START, round: { status: 'running' } }), running), 'running', 'nothing decided: the round goes on');
+        // Time up: no pieces question over a person's result
+        const ended = (entry) => state({ startedAtMs: START, stoppedAtMs: START + 3_600_000, round: { status: 'ended' }, entry });
+        assert.equal(screenAt(ended({}), START + 3_700_000), 'timeup');
+        assert.equal(screenAt(ended({ decidedByPerson: { piecesPlaced: 412 } }), START + 3_700_000), 'after');
+
+        // What it says: the person's word first - before the undo, the wait, the review's "being verified"
+        const caption = (more = {}) => finishCaption({ decided: true, autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+        assert.equal(caption(), 'decided');
+        assert.equal(caption({ undoLeft: 5_000, waiting: true }), 'decided', 'a tap that came after it changes nothing');
+        assert.equal(caption({ autoConfirm: false }), 'decided', 'a round the organiser reviews too');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'decided', 'never "being verified" for good');
+        assert.equal(caption({ decided: false }), 'saved');
     },
 
     async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {

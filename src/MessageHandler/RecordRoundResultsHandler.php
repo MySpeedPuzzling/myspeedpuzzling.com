@@ -374,9 +374,18 @@ readonly final class RecordRoundResultsHandler
                 continue;
             }
 
-            if (self::same($change->field, $current, $change->to)) {
+            $sameAsNow = self::same($change->field, $current, $change->to);
+            // A person types the very result that was entered by itself (the online automatic confirmation, nobody's): it is
+            // theirs from now on - "Keep puzzling" never takes back what an organiser typed (venue.md §4)
+            $adopts = $sameAsNow
+                && $change->field === RoundResultField::Result
+                && $message->enteredAutomatically === false
+                && $state[$refString]['enteredById'] === null
+                && $state[$refString]['result']->isNone() === false;
+
+            if ($sameAsNow && $adopts === false) {
                 $outcomes[] = self::outcome($change, RoundResultChangeStatus::Unchanged, null, $current, $state[$refString]);
-            } elseif (self::same($change->field, $current, $change->from)) {
+            } elseif ($adopts || self::same($change->field, $current, $change->from)) {
                 $state[$refString] = self::withValue($state[$refString], $change->field, $change->to, $message->enteredAutomatically ? null : $actor, $now);
                 $applied[] = $index;
 

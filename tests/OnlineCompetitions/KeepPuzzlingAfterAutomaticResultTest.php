@@ -88,6 +88,7 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
 
         $first = $this->recordedByItself();
         self::assertNotNull($this->review()->autoConfirmedAtMs);
+        self::assertArrayNotHasKey('decidedByPerson', $this->state(), 'recorded by itself: "Keep puzzling" stays');
 
         // They puzzle on: nothing is official, nothing is offered to confirm, nobody shows them as finished
         $this->keepPuzzling($second, $first);
@@ -208,18 +209,25 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
             'confirmed' => $this->confirmAsAHost($this->startMs + 20_000, RoundEntryResult::finished(20)),
             'typed' => $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(33)),
             'typed back' => $this->typedAndTypedBack(),
+            'typed the same' => $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(20)),
             'qualified' => $this->atTheDesk(RoundResultField::Qualified, false, true),
             'published' => $this->publish(),
             default => $this->atTheDesk(RoundResultField::MissingPieces, null, 1),
         };
 
+        // The puzzler's page shows the person's result as final - the same rule that keeps a tap from reopening it
+        self::assertSame(['seconds' => $seconds], $this->state()['decidedByPerson'] ?? null);
+
+        // A tap that still comes (an offline phone) is recorded as it is now - the official result does not change
         $this->keepPuzzling(self::PHONE, $first);
-        $this->tap(self::PHONE, $this->startMs + 160_000);
+        $late = $this->tap(self::PHONE, $this->startMs + 160_000);
         $this->confirm();
         $this->confirmRound();
 
         self::assertSame($seconds, $this->officialSeconds());
         self::assertSame(OnlineReviewAssessment::STATUS_CONFIRMED, $this->review()->status);
+        self::assertContains($late, array_column($this->state()['runTaps'], 'eventId'), 'the review sees it as a later tap');
+        self::assertSame(['seconds' => $seconds], $this->state()['decidedByPerson'] ?? null);
     }
 
     /**
@@ -230,6 +238,7 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         yield 'confirmed the same moment' => ['confirmed', 20];
         yield 'typed another time' => ['typed', 33];
         yield 'typed the same time again' => ['typed back', 20];
+        yield 'typed the very time it had' => ['typed the same', 20];
         yield 'noted a missing piece' => ['missing pieces', 20];
         yield 'marked them qualified' => ['qualified', 20];
         yield 'published the results' => ['published', 20];
@@ -239,11 +248,11 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     {
         $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
         $this->tap(self::PHONE, $this->startMs + 160_000, 100_000);
-        self::assertArrayNotHasKey('decided', $this->state());
+        self::assertArrayNotHasKey('decidedByPerson', $this->state());
         $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
 
         $state = $this->state();
-        self::assertTrue($state['decided'] ?? null);
+        self::assertSame(['seconds' => 160], $state['decidedByPerson'] ?? null);
         self::assertArrayNotHasKey('waitsForHost', $state);
     }
 
@@ -362,6 +371,18 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     {
         $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(33));
         $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(33), RoundEntryResult::finished(20));
+    }
+
+    public function testAReviewRoundsConfirmationAndAnUnfinishedResultAreFinalToo(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Review);
+        $this->tap(self::PHONE, $this->startMs + 20_000);
+        self::assertArrayNotHasKey('decidedByPerson', $this->state(), 'nothing decided yet');
+        $this->confirmAsAHost($this->startMs + 20_000);
+        self::assertSame(['seconds' => 20], $this->state()['decidedByPerson'] ?? null);
+
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::unfinished(412));
+        self::assertSame(['piecesPlaced' => 412], $this->state()['decidedByPerson'] ?? null);
     }
 
     private function publish(): void

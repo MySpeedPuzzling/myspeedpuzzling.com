@@ -22740,6 +22740,11 @@ online_devices:
         pictures: "Votre temps est bien reçu, nous vérifions les photos."
         time: "Votre temps est bien reçu."
         pieces: "Votre résultat est bien reçu."
+    decided:
+        time: "L'organisateur a confirmé votre temps"
+        result: "L'organisateur a confirmé votre résultat"
+        did_not_start: "Enregistré : n'a pas pris le départ"
+        help: "Un problème ? Prévenez l'organisateur."
     pictures:
         waiting: "Votre résultat est enregistré et attend l'organisateur : aucune photo de votre puzzle autour de votre arrivée ne nous est parvenue. Dès qu'elles arrivent, il est validé tout seul. Votre temps ne change pas."
         control: "Vous attend dans la vérification : pas de photos autour de l'arrivée"

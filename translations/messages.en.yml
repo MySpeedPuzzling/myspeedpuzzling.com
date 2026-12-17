@@ -23005,6 +23005,11 @@ online_devices:
         pictures: "Your time is saved, checking the pictures."
         time: "Your time is saved."
         pieces: "Your result is saved."
+    decided:
+        time: "The organiser confirmed your time"
+        result: "The organiser confirmed your result"
+        did_not_start: "Recorded as: did not start"
+        help: "Something wrong? Tell the organiser."
     pictures:
         waiting: "Your result is saved and waits for the organiser: no pictures of your puzzle reached us from around your finish. When they come, it is recorded by itself. Your time does not change."
         control: "Waits for you in the review: no pictures around the finish"

@@ -57,6 +57,13 @@
     <p class="compete-clock-caption" data-compete-show="finishWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishWaitingPictures" hidden>{{ 'online_devices.pictures.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishElsewhere" hidden>{{ 'online_devices.finish.elsewhere'|trans }}</p>
+    {# A person decided (compete_flow.js personDecision()): their result, final - in the place of the captions above, so
+       nothing above moves when it comes in #}
+    <p class="compete-clock-caption" data-compete-show="finishDecidedTime" hidden>{{ 'online_devices.decided.time'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishDecidedResult" hidden>{{ 'online_devices.decided.result'|trans }}</p>
+    <p class="compete-reported" data-compete-show="finishDecidedPieces" data-compete-field="decidedPieces" hidden></p>
+    <p class="compete-clock-caption" data-compete-show="finishDecidedDidNotStart" hidden>{{ 'online_devices.decided.did_not_start'|trans }}</p>
+    <p class="compete-clock-caption small text-muted" data-compete-show="finishDecidedHelp" hidden>{{ 'online_devices.decided.help'|trans }}</p>
 
     <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-compete-show="undo" data-action="compete#undoFinish" hidden>
         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-compete-field="undoLabel"></span>
@@ -100,6 +107,11 @@
         <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
     </div>
     <p class="compete-reported" data-compete-show="afterPieces" data-compete-field="piecesReported" hidden></p>
+    <p data-compete-show="afterDecidedTime" hidden>{{ 'online_devices.decided.time'|trans }}</p>
+    <p data-compete-show="afterDecidedResult" hidden>{{ 'online_devices.decided.result'|trans }}</p>
+    <p class="compete-reported" data-compete-show="afterDecidedPieces" data-compete-field="decidedPieces" hidden></p>
+    <p data-compete-show="afterDecidedDidNotStart" hidden>{{ 'online_devices.decided.did_not_start'|trans }}</p>
+    <p class="small text-muted" data-compete-show="afterDecidedHelp" hidden>{{ 'online_devices.decided.help'|trans }}</p>
 
     <p data-compete-show="afterVerifying">{{ 'compete.timeup.after_text'|trans }}</p>
     <p data-compete-show="afterRecorded" hidden>{{ 'compete.timeup.after_text_recorded'|trans }}</p>

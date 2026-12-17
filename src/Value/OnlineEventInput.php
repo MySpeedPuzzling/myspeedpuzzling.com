@@ -161,6 +161,15 @@ final readonly class OnlineEventInput
     }
 
     /**
+     * `device.ready`: the person chose this device ("Use this device instead", "Film with this device", "Use only this
+     * device") - not a page telling by itself what it is
+     */
+    public function takesOver(): bool
+    {
+        return ($this->data['takeover'] ?? false) === true;
+    }
+
+    /**
      * `media.uploaded`: the uploaded media (lower case)
      */
     public function mediaId(): null|string

@@ -433,9 +433,12 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     const reported = (progress?.pieces !== null && progress?.pieces !== undefined)
         || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined);
 
+    // A person decided the result (personDecision()): it is shown as final - no pieces question, no Finished button
+    const decided = personDecision(state) !== null;
+
     if (view?.screen === 'ended') {
         // Still puzzling when the time ran out: the pieces question - for a page that took part in the round
-        return ready && consent && !finished && !reported ? 'timeup' : 'after';
+        return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
     }
 
     // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4)
@@ -459,7 +462,7 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
                 return 'countdown';
             }
 
-            return finished ? 'finished' : 'running';
+            return finished || decided ? 'finished' : 'running';
         default:
             return 'waiting';
     }
@@ -1041,15 +1044,37 @@ function plannedPollMs({ pairing, serverNowMs, paired, running, waitsForCamera, 
 }
 
 /**
- * Did the server settle the result this page shows? Confirmed - by itself or by the organiser - or entered at the results
- * desk (`decided`). Not while what it confirmed is a tap its puzzler took back since ("Keep puzzling"): that result goes.
+ * The official result a person decided, as the state says it (`entry.decidedByPerson`, the server's
+ * OnlineReviewAssessment::decidedByPerson() - confirmed in the review, typed, qualified, published): final on the page,
+ * no "Keep puzzling". `{seconds}`, `{piecesPlaced}` or `{didNotStart}` - null: nobody decided (or only the automatic
+ * confirmation did).
+ *
+ * @returns {{seconds?: number, piecesPlaced?: number, didNotStart?: boolean}|null}
+ */
+export function personDecision(state) {
+    const decided = state?.entry?.decidedByPerson;
+
+    if (decided === null || typeof decided !== 'object') {
+        return null;
+    }
+
+    if (Number.isFinite(decided.seconds) || Number.isFinite(decided.piecesPlaced) || decided.didNotStart === true) {
+        return decided;
+    }
+
+    return null;
+}
+
+/**
+ * Did the server settle the result this page shows? A person decided it (personDecision()), or it was confirmed by
+ * itself - not while what it confirmed is a tap its puzzler took back since ("Keep puzzling"): that result goes.
  *
  * @param {FinishTap[]|null} taps   mergeFinishTaps()
  */
 export function resultSettled(state, taps) {
     const entry = state?.entry;
 
-    if (entry?.decided === true) {
+    if (personDecision(state) !== null) {
         return true;
     }
 
@@ -1184,7 +1209,8 @@ export function autoConfirmOf(state) {
  * decides ("being verified"), also when a result that should come by itself did not for CONFIRM_LONG_MS; `undo` -
  * automatic, the tap may still be taken back (nothing more under the time, the undo button counts down); `saved` - on the
  * server, not recorded yet ("checking the pictures" in a camera round); `recorded` - the server recorded it; `waiting` -
- * it can not be recorded by itself (waitsForHost()). Nothing final before the server's word.
+ * it can not be recorded by itself (waitsForHost()); `decided` - a person decided it (personDecision()): final. Nothing
+ * final before the server's word.
  *
  * @param {object} input
  * @param {boolean} input.autoConfirm   autoConfirmOf()
@@ -1192,9 +1218,15 @@ export function autoConfirmOf(state) {
  * @param {boolean} input.waiting       waitsForHost()
  * @param {boolean} input.settled       resultSettled()
  * @param {number} input.ageMs          since the finish (or the pieces) shown
- * @returns {'verifying'|'undo'|'saved'|'recorded'|'waiting'}
+ * @param {boolean} [input.decided]    personDecision() !== null
+ * @returns {'decided'|'verifying'|'undo'|'saved'|'recorded'|'waiting'}
  */
-export function finishCaption({ autoConfirm, undoLeft = 0, waiting, settled, ageMs }) {
+export function finishCaption({ decided = false, autoConfirm, undoLeft = 0, waiting, settled, ageMs }) {
+    // A person decided: their result, final - in a round the organiser reviews too
+    if (decided) {
+        return 'decided';
+    }
+
     if (!autoConfirm) {
         return 'verifying';
     }

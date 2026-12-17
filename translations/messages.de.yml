@@ -22744,6 +22744,11 @@ online_devices:
         pictures: "Ihre Zeit ist gespeichert, die Fotos werden geprüft."
         time: "Ihre Zeit ist gespeichert."
         pieces: "Ihr Ergebnis ist gespeichert."
+    decided:
+        time: "Der Veranstalter hat Ihre Zeit bestätigt"
+        result: "Der Veranstalter hat Ihr Ergebnis bestätigt"
+        did_not_start: "Eingetragen: nicht gestartet"
+        help: "Stimmt etwas nicht? Sagen Sie es dem Veranstalter."
     pictures:
         waiting: "Ihr Ergebnis ist gespeichert und wartet auf den Veranstalter: Aus der Zeit um Ihr Ziel sind keine Fotos Ihres Puzzles bei uns angekommen. Sobald sie da sind, wird es von selbst erfasst. Ihre Zeit ändert sich nicht."
         control: "Wartet in der Prüfung auf Sie: keine Fotos um das Ziel"

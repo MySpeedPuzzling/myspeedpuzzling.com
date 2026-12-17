@@ -91,6 +91,7 @@ import {
     mergeFinishTaps,
     ownTapMoment,
     resultSettled,
+    personDecision,
     controlsOffer,
     deviceLook,
     devicePlan,
@@ -2841,16 +2842,33 @@ export default class extends Controller {
         // `on` mode: a detected finish is the time shown after the round when no Finished tap stands
         const detectedMs = finish === null ? this.detectionMoment() : null;
         const momentMs = finish !== null ? finish.momentMs : detectedMs;
-        const seconds = momentMs !== null ? resultSeconds(momentMs, startedAtMs) : null;
+        // A person decided (the state's word - OnlineReviewAssessment::decidedByPerson()): their result is the one shown,
+        // final - no undo, no "Keep puzzling", nothing "saved"; a tap that still came changes nothing of it
+        const decision = personDecision(this.state);
+        const decided = decision !== null;
+        const seconds = decided
+            ? (Number.isFinite(decision.seconds) ? decision.seconds : null)
+            : (momentMs !== null ? resultSeconds(momentMs, startedAtMs) : null);
 
         this.setField('finishTime', seconds === null ? '' : clockText(seconds * 1000, { limitMs: view.limitMs }));
         this.setShown('afterTime', screen === 'after' && seconds !== null);
+        this.setField('decidedPieces', decided && Number.isFinite(decision.piecesPlaced) ? this.t('pieces_reported_placed', { count: decision.piecesPlaced }) : '');
+        this.setShown('finishDecidedTime', decided && seconds !== null);
+        this.setShown('finishDecidedResult', decided && seconds === null);
+        this.setShown('afterDecidedTime', decided && seconds !== null);
+        this.setShown('finishDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
+        this.setShown('finishDecidedDidNotStart', decided && decision.didNotStart === true);
+        this.setShown('finishDecidedHelp', decided);
+        this.setShown('afterDecidedResult', decided && seconds === null);
+        this.setShown('afterDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
+        this.setShown('afterDecidedDidNotStart', decided && decision.didNotStart === true);
+        this.setShown('afterDecidedHelp', decided);
 
         // The undo window of the finish's last tap (another device's may be part of it) - on every device of a pairing
-        const undoLeft = finish === null ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
+        const undoLeft = finish === null || decided ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
-        this.setShown('keepPuzzling', screen === 'finished' && undoLeft <= 0 && view.screen === 'running');
-        this.setShown('finishElsewhere', screen === 'finished' && finish !== null && !finish.own);
+        this.setShown('keepPuzzling', screen === 'finished' && !decided && undoLeft <= 0 && view.screen === 'running');
+        this.setShown('finishElsewhere', screen === 'finished' && !decided && finish !== null && !finish.own);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
 
         // Automatic confirmation (join-link.md §3.2, venue.md §4): "Your time is recorded" once the server recorded it -
@@ -2858,6 +2876,7 @@ export default class extends Controller {
         this.watchLateReport();
         const report = resultReport(finish, this.progress);
         const result = {
+            decided,
             autoConfirm: autoConfirmOf(this.state),
             waiting: this.isWaitingForHost(serverNow),
             settled: this.isSettled(),
@@ -2900,7 +2919,8 @@ export default class extends Controller {
         this.setShown('takenOverElsewhere', !this.unpaired);
         this.setShown('takenOverUnpaired', this.unpaired);
         // ... but a Done tapped here counts all the same (a tap made offline, after it was let go)
-        const tappedHere = this.unpaired ? ownTapMoment(mergeFinishTaps(this.state, this.progress, this.deviceId), this.deviceId) : null;
+        // Never "saved" for a tap once a person decided the result - their result stands
+        const tappedHere = this.unpaired && personDecision(this.state) === null ? ownTapMoment(mergeFinishTaps(this.state, this.progress, this.deviceId), this.deviceId) : null;
         this.setShown('unpairedNothing', tappedHere === null);
         this.setShown('unpairedTapped', tappedHere !== null);
         this.setField('unpairedTapped', tappedHere === null || !Number.isFinite(view.startedAtMs)
@@ -3125,7 +3145,8 @@ export default class extends Controller {
             ? ''
             : this.t(reported.measure === 'placed' ? 'pieces_reported_placed' : 'pieces_reported_left', { count: reported.pieces }));
         // "My puzzle is complete" after a detected finish: the time says it, not "0 pieces left"
-        this.setShown('afterPieces', reported !== null && !(reported.pieces === 0 && this.detectionMoment() !== null));
+        // A person's decision says the result instead (paintFinish())
+        this.setShown('afterPieces', reported !== null && personDecision(this.state) === null && !(reported.pieces === 0 && this.detectionMoment() !== null));
     }
 
     paintPractice(serverNow) {

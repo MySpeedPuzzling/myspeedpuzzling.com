@@ -623,8 +623,13 @@ scenario('a result is settled only by the server - and never by a tap its puzzle
     assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap()]), true);
     assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 921_500 }), [tap()]), true, 'the organiser moved it');
     assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: null }), []), true, 'the pieces');
-    assert.equal(resultSettled(entry({ decided: true }), [tap()]), true, 'typed at the results desk');
+    assert.equal(resultSettled(entry({ decidedByPerson: { seconds: 920 } }), [tap()]), true, 'typed at the results desk');
     assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap({ continued: true }), second]), false, 'the old result goes');
+    // A person decided - published, qualified, typed the same: settled whatever was tapped since, nothing polled for it
+    const person = entry({ review: 'confirmed', confirmedMomentMs: 920_000, decidedByPerson: { seconds: 20 } });
+    assert.equal(resultSettled(person, [tap({ continued: true }), second]), true, 'a person\'s result is never "saved" again');
+    assert.equal(resultSettled(entry({ decidedByPerson: { piecesPlaced: 412 } }), []), true);
+    assert.equal(resultSettled(entry({ decidedByPerson: {} }), [tap()]), false, 'nothing readable: not decided');
     assert.equal(resultSettled(entry({ review: 'confirmed', confirmedMomentMs: 920_000 }), [tap({ undone: true })]), false);
     assert.equal(resultSettled(null, null), false);
 });

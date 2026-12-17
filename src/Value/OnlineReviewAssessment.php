@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewFlag;
 use SpeedPuzzling\Web\Results\OnlineReviewNote;
@@ -795,6 +797,31 @@ final readonly class OnlineReviewAssessment
         return $automaticMomentMs !== null
             && in_array($automaticMomentMs, $takenBackMomentsMs, true)
             && $official->equals(RoundEntryResult::finished(intdiv($automaticMomentMs - $startedAtMs, 1000)));
+    }
+
+    /**
+     * The other half of that rule (venue.md §4): the official result is a person's - confirmed in the review, typed at the
+     * desk (typed back too), completed there (missing pieces, solved puzzles), marked qualified, or the round's results are
+     * published. Not what the automatic confirmation wrote and nobody touched since. Such a result is final: no tap reopens
+     * it (OnlineAutoConfirmation), and the puzzler's page shows it as the organiser's (OnlineRoundState
+     * `entry.decidedByPerson`) - with no "Keep puzzling".
+     *
+     * @param bool $recordedAutomatically the online entry was confirmed by itself (OnlineEntry::$autoConfirmedAt)
+     */
+    public static function decidedByPerson(CompetitionParticipantRound|CompetitionTeam $officialEntry, bool $recordedAutomatically): bool
+    {
+        if ($officialEntry->officialResult()->isNone()) {
+            return false;
+        }
+
+        if ($officialEntry->isQualified() || $officialEntry->round->areResultsPublished()) {
+            return true;
+        }
+
+        return !($recordedAutomatically
+            && $officialEntry->resultEnteredBy === null
+            && $officialEntry->resultMissingPieces === null
+            && $officialEntry->resultPuzzles === null);
     }
 
     /**

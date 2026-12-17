@@ -228,19 +228,29 @@ final class TwoDevicesTest extends KernelTestCase
         $this->pair(self::CAMERA, self::NOTEBOOK);
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($startMs - 4_000, camera: false, controls: true, sound: true)]);
+        // After the pairing (an unpair told late never ends a newer one)
+        $atMs = max($startMs, TestClock::milliseconds()) + 1_000;
         $this->record(self::NOTEBOOK, [
-            self::event('device.unpaired', $startMs + 60_000),
-            self::ready($startMs + 60_500, camera: true, controls: true, sound: true, paired: false),
+            self::event('device.unpaired', $atMs),
+            self::ready($atMs + 500, camera: true, controls: true, sound: true, takeover: true),
         ]);
+        self::assertSame([], $this->pairs() ?? [], 'the pairing ended');
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
 
         // Back online, its page knows only that the other device holds the link and calls itself the Done button of the two
-        $tap = self::event('finish.button', $startMs + 70_000);
-        $this->record(self::CAMERA, [$tap, self::ready($startMs + 80_000, camera: false, controls: true, sound: false)]);
+        $tap = self::event('finish.button', $atMs + 10_000);
+        $this->record(self::CAMERA, [$tap, self::ready($atMs + 20_000, camera: false, controls: true, sound: false)]);
         self::assertSame(self::NOTEBOOK, $this->activeDevice(), 'the device the person kept keeps the entry');
         self::assertSame($tap['id'], $this->stateOf(OnlineRoundsFixture::TOKEN_CONNECTED)['entry']['finish']['eventId'] ?? null, 'a real Done is never lost');
 
+        // Whatever it says it is: still the camera, or no roles at all (an older page)
+        $this->record(self::CAMERA, [self::ready($atMs + 22_000, camera: true, controls: true, sound: false)]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+        $this->record(self::CAMERA, [self::event('device.ready', $atMs + 24_000, ['paired' => true])]);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+
         // "Use this device instead" is a choice
-        $this->record(self::CAMERA, [self::ready($startMs + 90_000, camera: true, controls: true, sound: true)]);
+        $this->record(self::CAMERA, [self::ready($atMs + 30_000, camera: true, controls: true, sound: true, takeover: true)]);
         self::assertSame(self::CAMERA, $this->activeDevice());
     }
 
@@ -322,17 +332,23 @@ final class TwoDevicesTest extends KernelTestCase
         $this->assertNotUsable('ABCDE', 'not a code');
     }
 
-    public function testADeviceThatWasNeverPairedWithACodeIsATakeoverWhateverItSays(): void
+    public function testADeviceThatWasNeverPairedWithACodeTakesTheEntryOnlyByTheChoiceOfThePerson(): void
     {
         $startMs = $this->startOnlineRound();
         $this->record(self::CAMERA, [self::ready($startMs - 5_000, camera: true, controls: true, sound: true)]);
-        // Claims to be the Done button of a pair - nobody showed it a code
+        // Claims to be one of two - nobody showed it a code: it does not push the device that films aside
         $claimed = $this->record(self::NOTEBOOK, [self::ready($startMs + 60_000, camera: false, controls: true, sound: true)]);
 
-        self::assertTrue($claimed->activeDeviceChanged, 'it takes the entry, as it always did');
-        self::assertSame(self::NOTEBOOK, $this->activeDevice());
+        self::assertFalse($claimed->activeDeviceChanged);
+        self::assertSame(self::CAMERA, $this->activeDevice());
         self::assertSame([], $this->devices());
+        // It is still another device of the link in the run - the review says so
         self::assertContains(OnlineReviewFlag::TAKEOVER, $this->reviewCodes());
+
+        // "Use this device instead" takes it, as it always did
+        $chosen = $this->record(self::NOTEBOOK, [self::ready($startMs + 70_000, camera: true, controls: true, sound: true, takeover: true)]);
+        self::assertTrue($chosen->activeDeviceChanged);
+        self::assertSame(self::NOTEBOOK, $this->activeDevice());
         self::assertSame([], $this->reviewRow()->notes);
     }
 
@@ -511,9 +527,10 @@ final class TwoDevicesTest extends KernelTestCase
         $this->record(self::CAMERA, [self::ready($nowMs + 1_000, camera: true, controls: false, sound: false)]);
         $this->record(self::NOTEBOOK, [self::ready($nowMs + 2_000, camera: false, controls: true, sound: true)]);
 
+        // As the page does it (compete_controller.js filmHere('alone')): the pairing ends, then a ready the person chose
         $alone = $this->record(self::NOTEBOOK, [
             self::event('device.unpaired', $nowMs + 3_000),
-            self::ready($nowMs + 3_000, camera: true, controls: true, sound: true),
+            self::ready($nowMs + 3_000, camera: true, controls: true, sound: true, takeover: true),
         ]);
 
         self::assertSame([OnlineRoundsFixture::ENTRY_CONNECTED], $alone->signalEntries, 'the other device hears of it');
@@ -522,7 +539,7 @@ final class TwoDevicesTest extends KernelTestCase
         self::assertCount(2, $this->devices());
 
         // The other one is a stranger now: it takes the entry only as any device would - by being used instead
-        $instead = $this->record(self::CAMERA, [self::ready($nowMs + 4_000, camera: true, controls: true, sound: true)]);
+        $instead = $this->record(self::CAMERA, [self::ready($nowMs + 4_000, camera: true, controls: true, sound: true, takeover: true)]);
         self::assertTrue($instead->activeDeviceChanged);
         self::assertSame(self::CAMERA, $this->activeDevice());
     }
@@ -626,9 +643,9 @@ final class TwoDevicesTest extends KernelTestCase
     /**
      * @return array<string, mixed>
      */
-    private static function ready(int $clientMs, bool $camera, bool $controls, bool $sound, bool $paired = true): array
+    private static function ready(int $clientMs, bool $camera, bool $controls, bool $sound, bool $paired = true, bool $takeover = false): array
     {
-        return self::event('device.ready', $clientMs, ['paired' => $paired, 'roles' => ['camera' => $camera, 'controls' => $controls, 'sound' => $sound]]);
+        return self::event('device.ready', $clientMs, ['takeover' => $takeover, 'paired' => $paired, 'roles' => ['camera' => $camera, 'controls' => $controls, 'sound' => $sound]]);
     }
 
     /**

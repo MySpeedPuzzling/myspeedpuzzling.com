@@ -22747,6 +22747,11 @@ online_devices:
         pictures: "Tu tiempo está guardado, estamos comprobando las fotos."
         time: "Tu tiempo está guardado."
         pieces: "Tu resultado está guardado."
+    decided:
+        time: "El organizador confirmó tu tiempo"
+        result: "El organizador confirmó tu resultado"
+        did_not_start: "Registrado: no empezó"
+        help: "¿Algo no cuadra? Díselo al organizador."
     pictures:
         waiting: "Tu resultado está guardado y espera al organizador: no nos ha llegado ninguna foto de tu puzzle de alrededor de tu final. Cuando lleguen, se registrará solo. Tu tiempo no cambia."
         control: "Te espera en la revisión: no hay fotos de alrededor del final"

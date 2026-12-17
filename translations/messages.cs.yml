@@ -22743,6 +22743,11 @@ online_devices:
         pictures: "Váš čas je uložený, kontrolujeme fotky."
         time: "Váš čas je uložený."
         pieces: "Váš výsledek je uložený."
+    decided:
+        time: "Organizátor potvrdil váš čas"
+        result: "Organizátor potvrdil váš výsledek"
+        did_not_start: "Zapsáno: bez startu"
+        help: "Něco nesedí? Dejte vědět organizátorovi."
     pictures:
         waiting: "Váš výsledek je uložený a čeká na organizátora: z doby kolem dokončení k nám nedorazily žádné fotky vašeho puzzle. Až dorazí, výsledek se zapíše sám. Váš čas se nemění."
         control: "Čeká na vás v kontrole: kolem dokončení nejsou fotky"

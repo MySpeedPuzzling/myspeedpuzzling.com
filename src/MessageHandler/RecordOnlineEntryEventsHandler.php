@@ -216,9 +216,10 @@ readonly final class RecordOnlineEntryEventsHandler
                 }
 
                 $hasRow = array_any($devices[$entryId], static fn (OnlineEntryDevice $device): bool => $device->deviceId === $message->deviceId);
-                // A device let go while it was offline still takes itself for the Done button of two, and says so as soon as it
-                // is back: the device the person kept keeps the entry (one that is chosen says it films)
-                $letGo = $hasRow && $input->paired() && ($input->roles()['camera'] ?? true) === false && $pairs->partnersOf($message->deviceId) === [];
+                // Says it is one of two while no code pairs it with anybody: let go while it was offline (or never paired) -
+                // whatever it says it is, it never takes the entry from the device that holds it; only a choice of the
+                // person does ("Use this device instead", `takeover`)
+                $letGo = $input->paired() && !$input->takesOver() && $pairs->partnersOf($message->deviceId) === [];
 
                 if (($letGo && $onlineEntry->activeDeviceId !== null) === false && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
                     $activeDeviceChanged = true;

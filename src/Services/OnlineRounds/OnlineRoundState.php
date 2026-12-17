@@ -73,8 +73,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone. `waitsForHost: true`, only then: in
  *   a round that confirms by itself, the finish (or the pieces) came too late after its own moment to be confirmed so
  *   (OnlineLateReport) and nobody decided yet. `waitsForPictures: true` besides it when the reason is a camera round without
- *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn. `decided: true`, only then: in
- *   such a round an official result was entered past the review (the results desk) - no confirmation will come.
+ *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn. `decidedByPerson`, only then: the
+ *   official result a person decided (OnlineReviewAssessment::decidedByPerson() - confirmed, typed, qualified, published),
+ *   as RoundEntryResult::toWire() - the page shows it as final.
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
@@ -110,7 +111,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     pairs: list<array{string, string}>,
  *     waitsForHost?: bool,
  *     waitsForPictures?: bool,
- *     decided?: bool,
+ *     decidedByPerson?: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true},
  * }
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
@@ -285,9 +286,11 @@ readonly final class OnlineRoundState
             $data['waitsForHost'] = true;
         }
 
-        // Entered at the results desk, past the review: the page need not wait for a confirmation that never comes
-        if ($confirmed === false && $context->onlineRound?->confirmsAutomatically() === true && ($context->team ?? $context->entry)->officialResult()->isNone() === false) {
-            $data['decided'] = true;
+        // A person decided (OnlineReviewAssessment::decidedByPerson()): the page shows it as final, no "Keep puzzling"
+        $resultHolder = $context->team ?? $context->entry;
+
+        if ($resultHolder !== null && OnlineReviewAssessment::decidedByPerson($resultHolder, $onlineEntry?->autoConfirmedAt !== null)) {
+            $data['decidedByPerson'] = $resultHolder->officialResult()->toWire();
         }
 
         if ($waitsFor === self::WAITS_FOR_PICTURES) {

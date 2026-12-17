@@ -195,12 +195,8 @@ readonly final class OnlineAutoConfirmation
             return false;
         }
 
-        $participantRound = $this->participantRoundRepository->get($entry->entryId);
-        $officialEntry = OnlineResultConfirmation::entryOf($participantRound);
-
-        // A person's: typed, completed at the desk, qualified - or published, a "Keep puzzling" from a phone offline till then
-        return $officialEntry->resultEnteredBy === null && $officialEntry->resultMissingPieces === null && $officialEntry->resultPuzzles === null
-            && !$officialEntry->isQualified() && !$participantRound->round->areResultsPublished();
+        // A person's (published too - a "Keep puzzling" from a phone offline till then) is never reopened
+        return !OnlineReviewAssessment::decidedByPerson(OnlineResultConfirmation::entryOf($this->participantRoundRepository->get($entry->entryId)), recordedAutomatically: true);
     }
 
     /**

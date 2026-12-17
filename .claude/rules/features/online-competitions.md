@@ -71,7 +71,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
   automatic result of it is **withdrawn** at once - official result cleared, entry pending again, so every page is right
   without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
-  still exactly what the automatic confirmation wrote and nobody touched it - not qualified, results not published (venue.md §4). Never add "confirmed, but…"
+  still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule. Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
@@ -126,8 +126,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
   full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
   `silentSinceMs`, `gone` = the one warning that fits); warning, panel line and Finished's size read it, never their own rule. "Use only this device" = event `device.unpaired` (codes
-  deleted); a let-go device's late `device.ready` as the Done button of two never takes the entry back (only "Use this
-  device instead"). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
+  deleted); a `device.ready` with `paired` from a device no code pairs never takes the entry, whatever its roles (only a ready
+  with `takeover` - the person's choice). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
 - **Automatic confirmation in a camera round needs pictures around the finish** (`OnlineFinishPictures`, one device too):
   a verified photo/burst of its tap or a periodic one ≤ 90 s before it; else flag `no_finish_pictures` + `waitsForPictures`,
   re-asked when a picture is verified (`OnlineFinishPictureArrived`) and at the round's end. A test that expects an

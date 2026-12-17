@@ -12,7 +12,7 @@
         icon: 'bi-person-check',
         name: 'participant_linking.hub.title'|trans,
         text: 'competition_toolkit.tools.participant_links'|trans,
-        state: link_summary.people == 0 ? 'event_manage.overview.nobody'|trans : 'competition_toolkit.tools.linked'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}),
+        state: link_summary.people == 0 ? 'competition_toolkit.tools.nobody_linked'|trans : 'competition_toolkit.tools.linked'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}),
         unset: link_summary.linked == 0,
         ask: link_summary.requests > 0 ? 'competition_toolkit.tools.requests'|trans({'%count%': link_summary.requests}) : null,
         open: claim_policy_refused,
@@ -22,7 +22,7 @@
                 {% if link_summary.requests > 0 %}
                     <li><a href="{{ sheet_url }}?tab=people&amp;filter=asks" data-counter="requests"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ 'participant_linking.hub.waiting'|trans({'%count%': link_summary.requests}) }}</a></li>
                 {% endif %}
-                <li><a href="{{ sheet_url }}?tab=people&amp;filter=not_linked" data-counter="linked"><i class="bi bi-person-check" aria-hidden="true"></i>{{ link_summary.people == 0 ? 'event_manage.overview.nobody'|trans : 'participant_linking.hub.linked_of'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}) }}</a></li>
+                <li><a href="{{ sheet_url }}?tab=people&amp;filter=not_linked" data-counter="linked"><i class="bi bi-person-check" aria-hidden="true"></i>{{ link_summary.people == 0 ? 'competition_toolkit.tools.open_people'|trans : 'participant_linking.hub.linked_of'|trans({'%linked%': link_summary.linked, '%people%': link_summary.people}) }}</a></li>
                 {# Link suggestions (§7.5, package L5): the people GetParticipantLinkSuggestions has a candidate for #}
                 {% if link_summary.suggestions > 0 %}
                     <li><a href="{{ sheet_url }}?tab=people&amp;filter=suggestions" data-counter="suggestions"><i class="bi bi-lightbulb" aria-hidden="true"></i>{{ 'participant_link_suggestions.hub.count'|trans({'%count%': link_summary.suggestions}) }}</a></li>
@@ -84,7 +84,7 @@
 
             {% set form = claim_policy_form %}
             <section class="mng-tool-part" id="claim-policy">
-                {{ form_start(form, {attr: {'data-claim-policy-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': claim_policy_refused ? 'true' : 'false'}}) }}
+                {{ form_start(form, {attr: {'data-claim-policy-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': 'participant_linking.hub.title'|trans}), 'data-organizer-edit-form-refused-value': claim_policy_refused ? 'true' : 'false'}}) }}
                     {{ form_errors(form) }}
                     <fieldset>
                         <legend class="mng-tool-part-title">{{ 'participant_linking.hub.policy_label'|trans }}</legend>
@@ -110,9 +110,9 @@
             </section>
 
             {# Names in public results (participant-names-privacy.md) - its own page, with a preview of the event's names #}
-            <p class="mng-tool-part mb-0">
-                <a href="{{ path('participant_names_settings', {competitionId: competition.id}|merge(toolkit_return)) }}" data-participant-names-link><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}</a>
-            </p>
+            <ul class="mng-tool-part mng-links">
+                <li><a href="{{ path('participant_names_settings', {competitionId: competition.id}|merge(toolkit_return)) }}" data-participant-names-link><i class="bi bi-incognito" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}</a></li>
+            </ul>
         {% endblock %}
     {% endembed %}
 </li>

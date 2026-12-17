@@ -18,6 +18,7 @@
     {% if table.lineupsInSomeRounds > 0 %}{% set look = look|merge([{attr: 'data-standing-substitutes="' ~ table.lineupsInSomeRounds ~ '"', text: 'competition_toolkit.standings.substitutes_warning'|trans({'%count%': table.lineupsInSomeRounds})}]) %}{% endif %}
     {% if table.noShowsWaitForPublishing %}{% set look = look|merge([{attr: 'data-standing-no-shows-wait', quiet: true, text: 'competition_toolkit.standings.no_shows_wait'|trans}]) %}{% endif %}
     {% for round in table.roundsWithoutPieces %}{% set look = look|merge([{attr: 'data-standing-no-pieces', text: 'competition_standing.preview.no_pieces'|trans({'%round%': round.name})}]) %}{% endfor %}
+    {{ include('competition_toolkit/_standing_seen.html.twig', {table: table}, with_context: false) }}
     {% for line in look %}
         <p class="mng-table-note mng-standing-look" {{ line.attr|raw }}>{% if line.quiet is not defined %}<i class="bi bi-exclamation-circle" aria-hidden="true"></i>{% endif %}<span>{{ line.text }}</span></p>
     {% endfor %}
@@ -28,14 +29,16 @@
         <p class="mng-table-note" data-standing-empty>{{ 'competition_standing.preview.no_results'|trans }}</p>
     {% else %}
         {% set shown = shown|default(null) %}
-        <div class="mng-table-scroll">
-            <table class="mng-table mng-table--standing" data-standing-table>
+        <div class="mng-table-scroll mng-standing-scroll" tabindex="0" role="region" aria-label="{{ table.standing.name }}">
+            <table class="mng-table mng-table--standing{{ table.rounds|length > 4 ? ' is-wide' }}" data-standing-table>
                 <thead>
                     <tr>
                         <th scope="col" class="is-rank"><span class="visually-hidden">{{ 'public_standing.rank'|trans }}</span><span aria-hidden="true">#</span></th>
                         <th scope="col">{{ 'competition_standing.preview.entrant'|trans }}</th>
                         {% for round in table.rounds %}
-                            <th scope="col" class="is-number">{{ round.name }}{% if not round.published %} <i class="bi bi-eye-slash" title="{{ 'competition_standing.preview.unpublished_round'|trans }}" aria-label="{{ 'competition_standing.preview.unpublished_round'|trans }}"></i>{% endif %}</th>
+                            {# A dash stays with the word before it, the eye with the last word #}
+                            {% set words = round.name|replace({' - ': "\xC2\xA0- "})|split(' ') %}
+                            <th scope="col" class="is-number">{{ words|slice(0, words|length - 1)|join(' ') }} <span class="text-nowrap">{{ words|last }}{% if not round.published %} <i class="bi bi-eye-slash" title="{{ 'competition_standing.preview.unpublished_round'|trans }}" aria-label="{{ 'competition_standing.preview.unpublished_round'|trans }}"></i>{% endif %}</span></th>
                         {% endfor %}
                         <th scope="col" class="is-number is-total">{{ 'competition_standing.preview.total'|trans }}</th>
                     </tr>
@@ -53,31 +56,17 @@
                                 {% if not row.complete %}
                                     <span class="mng-table-small" data-standing-incomplete>{{ 'competition_standing.preview.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsRequired}) }}</span>
                                 {% endif %}
+                                {# How the total came about: under the total from 992 px, below it over the whole width #}
+                                {{- include('standing/_breakdown.html.twig', {class: 'mng-table-small d-lg-none', attribute: 'data-standing-breakdown-phone'}) -}}
                             </td>
                             {% for round in table.rounds %}
                                 {% set score = row.perRound[round.id] %}
                                 {% set timeless = score.timeSeconds is null %}
                                 <td class="is-number is-week{{ timeless ? ' is-waiting' }}{{ score.status.value == 'not_counted' ? ' is-none' }}" data-label="{{ round.name }}" data-standing-score="{{ score.status.value }}">
-                                    {#- Count the best N: not among the best N - struck through, not in the total #}
-                                    {%- if score.dropped %}<s class="is-dropped" data-standing-dropped title="{{ 'competition_standing.dropped'|trans({'%count%': table.roundsRequired}) }}">{% endif %}
-                                    {% if score.status.value == 'finished' %}
-                                        {{ score.timeSeconds|puzzlingTime }}
-                                    {% elseif score.status.value == 'unfinished' %}
-                                        <span title="{{ 'competition_standing.status.unfinished_help'|trans({'%pieces%': score.result.piecesPlaced}) }}">{{ score.timeSeconds|puzzlingTime }}*</span>
-                                    {% elseif score.status.value == 'no_show' %}
-                                        <span data-standing-no-show>{{ 'competition_toolkit.standings.no_show'|trans }}</span> {{ score.timeSeconds|puzzlingTime }}
-                                    {% elseif score.status.value == 'not_counted' %}
-                                        –
-                                    {% else %}
-                                        {{ ('competition_standing.status.' ~ score.status.value)|trans }}
-                                    {% endif %}
-                                    {%- if score.dropped %}</s>{% endif %}
-                                    {% if score.rank is not null %}<span class="mng-standing-place">({{ score.rank }}.)</span>{% endif %}
-                                    {% if score.missingPieces > 0 %}<span class="mng-table-small" data-standing-missing="{{ score.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': score.missingPieces}) }}</span>{% endif %}
-                                    {% if score.challengeTimes is not empty %}<span class="mng-table-small" data-standing-challenges>{% for time in score.challengeTimes %}{{ not loop.first ? ' · ' }}<span class="text-nowrap">{{ 'competition_standing.challenge_time'|trans({'%label%': time.label, '%time%': time.seconds|puzzlingTime}) }}</span>{% endfor %}</span>{% endif %}
+                                    {{- include('competition_toolkit/_standing_score.html.twig', {score: score, required: table.roundsRequired}, with_context: false) -}}
                                 </td>
                             {% endfor %}
-                            <td class="is-number is-total">{{ include('standing/_total.html.twig') }}</td>
+                            <td class="is-number is-total">{{ include('standing/_total.html.twig', {breakdown_class: 'd-none d-lg-block'}) }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

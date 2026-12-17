@@ -5,6 +5,11 @@
 #}
 {% set form = add_display_form %}
 <div class="mng-display-adds">
+    {#- In the hall the live control is the day's button, a new display comes before -#}
+    {% if displays is not empty %}
+        {#- The live control: message + spotlight on every display at once (competition toolkit v2 L1/L2) -#}
+        <a href="{{ path('competition_display_control', {competitionId: displays|first.competitionId}) }}" class="btn btn-outline-primary" data-display-control-link><i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'competition_display.list.live_control'|trans }}</a>
+    {% endif %}
     {% if displays|length >= constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION') %}
         <p class="mng-panel-help" data-displays-limit>{{ 'competition_display.list.limit'|trans({'%max%': constant('SpeedPuzzling\\Web\\Entity\\CompetitionDisplay::MAX_PER_COMPETITION')}) }}</p>
     {% else %}
@@ -29,9 +34,5 @@
                 {{ form_end(form) }}
             </div>
         </details>
-    {% endif %}
-    {% if displays is not empty %}
-        {#- The live control: message + spotlight on every display at once (competition toolkit v2 L1/L2) -#}
-        <a href="{{ path('competition_display_control', {competitionId: displays|first.competitionId}) }}" class="btn btn-outline-primary" data-display-control-link><i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'competition_display.list.live_control'|trans }}</a>
     {% endif %}
 </div>

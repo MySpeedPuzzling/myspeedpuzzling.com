@@ -4,13 +4,15 @@ import { askBeforeBack } from './back_question.js';
  * Asks before something typed on an organiser page is lost (docs/features/organizer-pages.md "Leaving"): a link (a Turbo
  * visit), Back and Forward, another form of the page, and - in the browser's own words - closing the tab, a reload and a
  * full page load. `isUnsaved()` decides, `question` is what is asked. Our shells ask the `beforeunload` listener as the
- * Me tab is left (native_unsaved_work.js).
+ * Me tab is left (native_unsaved_work.js). `otherQuestion` is asked instead when another long form of the page is saved:
+ * "Leave anyway?" makes no sense to somebody who has just pressed Save.
  */
 export class LeaveGuard {
-    constructor(form, isUnsaved, question, win = window) {
+    constructor(form, isUnsaved, question, win = window, otherQuestion = '') {
         this.form = form;
         this.isUnsaved = isUnsaved;
         this.question = question;
+        this.otherQuestion = otherQuestion || question;
         this.win = win;
         // This form is on its way, or the reader said yes: asked once only
         this.leaving = false;
@@ -37,7 +39,9 @@ export class LeaveGuard {
         this.onSubmit = event => {
             if (event.target === form) {
                 this.leaving = !event.defaultPrevented;
-            } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave()) {
+                // Another form of the page may still say no to it
+                win.setTimeout(() => { this.leaving &&= !event.defaultPrevented; });
+            } else if (!event.defaultPrevented && !event.target.closest('turbo-frame') && !this.mayLeave(this.questionFor(event.target))) {
                 event.preventDefault();
             }
         };
@@ -76,8 +80,12 @@ export class LeaveGuard {
         return !this.leaving && this.isUnsaved();
     }
 
-    mayLeave() {
-        if (this.unsaved() && !this.win.confirm(this.question)) {
+    questionFor(form) {
+        return form.matches('[data-controller~="organizer-edit-form"]') ? this.otherQuestion : this.question;
+    }
+
+    mayLeave(question = this.question) {
+        if (this.unsaved() && !this.win.confirm(question)) {
             return false;
         }
 

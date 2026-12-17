@@ -14,7 +14,9 @@
         {% block panel %}
             {{ include('competition_toolkit/_displays_table.html.twig') }}
             {{ include('competition_toolkit/_display_add_form.html.twig') }}
-            <p class="mng-tool-part mb-0"><a href="{{ path('competition_displays', {competitionId: competition.id}) }}" data-displays-page-link>{{ 'competition_display.list.all'|trans }}</a></p>
+            {% if displays is not empty %}
+                <ul class="mng-tool-part mng-links"><li><a href="{{ path('competition_displays', {competitionId: competition.id}) }}" data-displays-page-link>{{ 'competition_display.list.all'|trans }}</a></li></ul>
+            {% endif %}
         {% endblock %}
     {% endembed %}
 </li>

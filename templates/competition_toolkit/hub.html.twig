@@ -9,6 +9,7 @@
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
+{% set short_crumbs = true %}
 {% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
 {% set page_title = 'competition_toolkit.title'|trans %}
 {% set claim_policy_refused = claim_policy_form.vars.submitted and not claim_policy_form.vars.valid %}

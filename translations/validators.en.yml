@@ -84,4 +84,8 @@ organizer_form:
 
 competition_standing:
     refused:
+        no_name: "Give it a name."
         no_rounds: "Choose at least one round."
+
+competitor_page:
+    needs_pages: "This works only with public competitor pages. Switch them on too."

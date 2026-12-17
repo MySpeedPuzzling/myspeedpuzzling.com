@@ -10,6 +10,7 @@
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
+{% set short_crumbs = true %}
 {% set standings_url = path('competition_standings_manage', {competitionId: competition.id}) %}
 {% set crumbs = [
     {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},

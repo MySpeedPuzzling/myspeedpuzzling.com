@@ -84,4 +84,8 @@ organizer_form:
 
 competition_standing:
     refused:
+        no_name: "Ponle un nombre."
         no_rounds: "Elige al menos una ronda."
+
+competitor_page:
+    needs_pages: "Esto solo funciona con las páginas públicas de participantes. Actívalas también."

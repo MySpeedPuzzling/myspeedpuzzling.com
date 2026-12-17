@@ -84,4 +84,8 @@ organizer_form:
 
 competition_standing:
     refused:
+        no_name: "Pojmenuj ho."
         no_rounds: "Vyber alespoň jedno kolo."
+
+competitor_page:
+    needs_pages: "Tohle funguje jen s veřejnými stránkami soutěžících. Zapni je také."

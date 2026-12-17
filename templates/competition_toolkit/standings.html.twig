@@ -10,6 +10,7 @@
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
+{% set short_crumbs = true %}
 {% set crumbs = [
     {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})},
     {label: 'competition_toolkit.title'|trans, url: path('competition_toolkit', {competitionId: competition.id})},
@@ -43,7 +44,8 @@
                         {% if missing_categories is not empty %}
                             <form method="post" action="{{ per_category_url }}" data-standings-per-category>
                                 <input type="hidden" name="_token" value="{{ csrf_token('standings-per-category-' ~ competition.id) }}">
-                                <button type="submit" class="btn btn-primary">{{ 'competition_toolkit.standings_page.for_each_category'|trans({'%categories%': missing_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ')}) }}</button>
+                                <button type="submit" class="btn btn-primary">{{ 'competition_toolkit.standings_page.for_each_category'|trans }}</button>
+                                <p class="mng-row-sub mb-0">{{ missing_categories|map(c => ('competition.round.category.' ~ c.value)|trans)|join(', ') }}</p>
                             </form>
                         {% endif %}
                         {% if missing_divisions is not empty %}
@@ -100,7 +102,7 @@
                                 {% endif %}
                                 <li>
                                     <form method="post" action="{{ path('delete_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}"
-                                          data-mng-confirm="{{ 'competition_toolkit.tools.delete_question'|trans({'%name%': standing.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.standings_page.delete_text'|trans }}" data-mng-confirm-yes="{{ 'competition_standing.list.delete'|trans }}" data-mng-confirm-danger>
+                                          data-mng-confirm="{{ 'competition_toolkit.tools.delete_question'|trans({'%name%': standing.name}) }}" data-mng-confirm-text="{{ ('competition_toolkit.standings_page.' ~ (public ? 'delete_public_text' : 'delete_text'))|trans }}" data-mng-confirm-yes="{{ 'competition_standing.list.delete'|trans }}" data-mng-confirm-danger>
                                         <input type="hidden" name="_token" value="{{ csrf_token('delete-standing-' ~ standing.id) }}">
                                         <button type="submit" class="mng-menu-item mng-menu-item--danger" data-standing-delete><i class="bi bi-trash" aria-hidden="true"></i>{{ 'competition_standing.list.delete'|trans }}</button>
                                     </form>

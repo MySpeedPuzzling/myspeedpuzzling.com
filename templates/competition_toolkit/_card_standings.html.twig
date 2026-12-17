@@ -4,38 +4,18 @@
     (list<AdvancementStepOverview>).
 #}
 {% set not_public = standings|filter(s => s.publishedAt is null)|length %}
-{% set standings_url = path('competition_standings_manage', {competitionId: competition.id}) %}
 <li data-toolkit-card="standings">
-    {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
+    {{ include('competition_toolkit/_tool.html.twig', {tool: {
         id: 'tool-standings',
         icon: 'bi-trophy',
         name: 'competition_standing.list.title'|trans,
         text: 'competition_toolkit.tools.standings_help'|trans,
         state: standings is empty ? 'competition_toolkit.tools.none'|trans : 'competition_toolkit.tools.standings'|trans({'%count%': standings|length}) ~ (not_public > 0 ? ' · ' ~ 'competition_toolkit.tools.not_public'|trans({'%count%': not_public}) : ''),
         unset: standings is empty,
-    }} %}
-        {% block panel %}
-            {% if standings is empty %}
-                <p class="mng-panel-help" data-toolkit-standings-empty>{{ 'competition_standing.card.none'|trans }}</p>
-            {% else %}
-                <ul class="mng-tool-list" data-toolkit-standings>
-                    {% for standing in standings %}
-                        <li data-toolkit-standing="{{ standing.id }}">
-                            <a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}">{{ standing.name }}</a>
-                            <ul class="mng-facts mng-facts--small">
-                                <li>{{ ('competition.round.category.' ~ standing.category.value)|trans }}</li>
-                                <li>{{ standing.isStages ? 'competition_toolkit.standings.mode.stages'|trans : 'competition_standing.rounds_count'|trans({'%count%': standing.roundIds|length}) }}</li>
-                                {% if standing.publishedAt is null %}<li>{{ 'public_standing.organiser.not_published'|trans }}</li>{% endif %}
-                            </ul>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-            <div class="mng-card-links"><a href="{{ standings_url }}" class="btn btn-outline-primary" data-toolkit-standings-link>{{ 'competition_toolkit.tools.open_standings'|trans }}</a></div>
-        {% endblock %}
-    {% endembed %}
-
-    {# Advancement steps (A8): the qualification path groups → semifinals → final #}
+        state_attr: standings is empty ? 'data-toolkit-standings-empty' : 'data-toolkit-standings',
+        url: path('competition_standings_manage', {competitionId: competition.id}),
+        attr: 'data-toolkit-standings-link',
+    }}, with_context: false) }}
     {{ include('competition_toolkit/_tool.html.twig', {tool: {
         id: 'tool-advancement',
         icon: 'bi-diagram-3',

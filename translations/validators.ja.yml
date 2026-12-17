@@ -84,4 +84,8 @@ organizer_form:
 
 competition_standing:
     refused:
+        no_name: "名前を入力してください。"
         no_rounds: "ラウンドを少なくとも1つ選んでください。"
+
+competitor_page:
+    needs_pages: "参加者の公開ページが必要です。そちらもオンにしてください。"

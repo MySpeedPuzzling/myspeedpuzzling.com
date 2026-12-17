@@ -9,6 +9,7 @@
     {# What is saved: a refused form shows what was typed, its line only "not saved" #}
     {% for choice in form.qrTagMode|filter(c => c.vars.checked and c.vars.value != '') %}{% set on = on|merge([choice.vars.label|trans]) %}{% endfor %}
     {% if form.competitorPages.vars.checked %}{% set on = on|merge(['competition_toolkit.tools.public_pages'|trans]) %}{% endif %}
+    {% if form.timeProposals.vars.checked %}{% set on = on|merge(['competition_toolkit.tools.time_proposals'|trans]) %}{% endif %}
 {% endif %}
 <li data-toolkit-card="competitor-pages">
     {% embed 'competition_toolkit/_tool.html.twig' with {tool: {
@@ -24,7 +25,7 @@
             {% if form is null %}
                 <p class="mb-0" data-competitor-pages-online>{{ 'competitor_page.settings.in_person_only'|trans }}</p>
             {% else %}
-                {{ form_start(form, {attr: {'data-competitor-pages-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-refused-value': competitor_pages_refused ? 'true' : 'false'}}) }}
+                {{ form_start(form, {attr: {'data-competitor-pages-settings': '', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans, 'data-organizer-edit-form-other-value': 'organizer.lose_other'|trans({'%name%': 'competition_toolkit.cards.competitor_pages.title'|trans}), 'data-organizer-edit-form-refused-value': competitor_pages_refused ? 'true' : 'false'}}) }}
                     {{ form_errors(form) }}
                     <fieldset>
                         <legend class="mng-tool-part-title">{{ form.qrTagMode.vars.label|trans }}</legend>
@@ -39,11 +40,12 @@
                         {% do form.qrTagMode.setRendered %}
                     </fieldset>
 
-                    <div class="mng-tool-part mng-switch-lines">
-                        {# Both others need the public pages - time proposals are switched off with them when saved #}
+                    {# Both others need the public pages: switching one on switches those on, switching those off both off
+                       (needed_switch_controller.js); without a script the save is refused at the field #}
+                    <div class="mng-tool-part mng-switch-lines" data-controller="needed-switch" data-action="change->needed-switch#sync">
                         {% for field, text in {competitorPages: 'pages', liveResultsBeforePublishing: 'live_results', timeProposals: 'time_proposals'} %}
                             <label class="mng-switch-line{{ field != 'competitorPages' ? ' mng-switch-line--under' }}">
-                                {{ form_widget(form[field], {label: false, attr: {class: 'mng-switch-input', role: 'switch', 'aria-describedby': form[field].vars.id ~ '_text'}}) }}
+                                {{ form_widget(form[field], {label: false, attr: {('data-needed-switch-target'): field == 'competitorPages' ? 'needed' : 'needing', class: 'mng-switch-input', role: 'switch', 'aria-describedby': form[field].vars.id ~ '_text'}}) }}
                                 <span>
                                     <span class="mng-option-title">{{ ('competitor_page.settings.' ~ text)|trans }}</span>
                                     <span class="mng-option-text" id="{{ form[field].vars.id }}_text">{{ ('competitor_page.settings.' ~ text ~ '_help')|trans }}</span>
@@ -61,7 +63,7 @@
                     <h4 class="mng-tool-part-title">{{ 'name_tags.toolkit.print_tags'|trans }}</h4>
                     <div class="mng-card-links">
                         {% for print_kind in [print_tags_kind]|merge(['people', 'lineups', 'tables', 'entries']|filter(k => k != print_tags_kind)) %}
-                            <a class="btn {{ print_kind == print_tags_kind ? 'btn-outline-primary' : 'btn-outline-secondary' }}" href="{{ path('competition_name_tags', {competitionId: competition.id, kind: print_kind}) }}" data-print-tags-kind="{{ print_kind }}">{{ ('name_tags.toolkit.kinds.' ~ print_kind)|trans }}</a>
+                            <a class="btn btn-outline-secondary" href="{{ path('competition_name_tags', {competitionId: competition.id, kind: print_kind}) }}" data-print-tags-kind="{{ print_kind }}">{{ ('name_tags.toolkit.kinds.' ~ print_kind)|trans }}</a>
                         {% endfor %}
                     </div>
                 </section>

@@ -64,15 +64,14 @@ final class CompetitionStandingsPagesTest extends WebTestCase
 
     public function testTheHubCardListsTheStandings(): void
     {
-        $standingId = $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds);
+        $this->create('World Series - Solo', RoundCategory::Solo, $this->soloRounds);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $this->browser->request('GET', '/en/manage-event-toolkit/' . self::WS_COMPETITION);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-toolkit-card="standings"] [data-toolkit-placeholder]');
-        self::assertSelectorTextContains('[data-toolkit-standing="' . $standingId . '"]', 'World Series - Solo');
-        self::assertStringContainsString('6 rounds', $crawler->filter('[data-toolkit-standing="' . $standingId . '"]')->text());
+        self::assertSame('1 standing · 1 not public', $crawler->filter('[data-toolkit-standings]')->text());
         self::assertSelectorExists('[data-toolkit-card="standings"] a[href="/en/manage-event-standings/' . self::WS_COMPETITION . '"]');
     }
 

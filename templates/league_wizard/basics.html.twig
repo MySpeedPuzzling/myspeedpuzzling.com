@@ -53,18 +53,20 @@
                     <h2 class="wz-q-title" id="league-wizard-home">{{ 'league_wizard.basics.home'|trans }}</h2>
                     <p class="wz-q-help">{{ 'league_wizard.basics.home_help'|trans }}</p>
                 </div>
-                <div class="wz-q-body" role="radiogroup" aria-labelledby="league-wizard-home">
+                <div class="wz-q-body" role="radiogroup" aria-labelledby="league-wizard-home" data-controller="wizard-fold" data-action="change->wizard-fold#picked">
                     <div class="wz-choices wz-choices--names">
                         {{ _self.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans) }}
                         {% for home in homes|filter(home => home.value in first_homes) %}
                             {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
                         {% endfor %}
                     </div>
-                    {#- The rest of a long list, found by typing - the same field, so one answer and no script needed -#}
+                    {#- The rest of a long list, found by typing - the same field, so one answer and no script needed. The closed
+                        line says what is chosen in it; the search finds the cards above too (a label of the card's own choice) -#}
                     {%- set rest = homes|filter(home => home.value not in first_homes) -%}
+                    {%- set chosen = rest|filter(home => views[home.value].vars.checked)|first -%}
                     {% if rest is not empty %}
-                        <details class="mng-more wz-rest"{% if rest|filter(home => views[home.value].vars.checked) is not empty %} open{% endif %} data-controller="organizer-filter" data-league-wizard-more-homes>
-                            <summary>{{ 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}) }}</summary>
+                        <details class="mng-more wz-rest"{% if chosen is not empty %} open{% endif %} data-controller="organizer-filter" data-wizard-fold-target="list" data-league-wizard-more-homes>
+                            <summary><span class="wz-rest-words"><span class="wz-rest-now" data-wizard-fold-target="now">{% if chosen is not empty %}{{ chosen.name }} · {{ _self.home(chosen) }}{% endif %}</span><span class="wz-rest-all">{{ 'league_wizard.basics.home_rest'|trans({'%count%': rest|length}) }}</span></span></summary>
                             <div class="wz-rest-find">
                                 <div class="mng-search">
                                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -72,12 +74,21 @@
                                 </div>
                             </div>
                             <ul class="wz-rest-list">
+                                {% for home in homes|filter(home => home.value in first_homes) %}
+                                    <li class="wz-again" data-organizer-filter-target="item" data-organizer-filter-text="{{ home.name }}">
+                                        <label for="{{ views[home.value].vars.id }}">
+                                            <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                                            <span class="wz-rest-name">{{ home.name }}</span>
+                                            <span class="wz-rest-kind">{{ _self.home(home) }}</span>
+                                        </label>
+                                    </li>
+                                {% endfor %}
                                 {% for home in rest %}
                                     {%- set view = views[home.value].vars -%}
                                     <li data-organizer-filter-target="item" data-organizer-filter-text="{{ home.name }}">
-                                        <label for="{{ view.id }}">
+                                        <label for="{{ view.id }}" data-wizard-fold-text="{{ home.name }} · {{ _self.home(home) }}">
                                             <input type="radio" class="form-check-input" id="{{ view.id }}" name="{{ view.full_name }}" value="{{ view.value }}"{{ view.checked ? ' checked' }} required>
-                                            <span>{{ home.name }}</span>
+                                            <span class="wz-rest-name">{{ home.name }}</span>
                                             <span class="wz-rest-kind">{{ _self.home(home) }}</span>
                                         </label>
                                         {% do views[home.value].setRendered %}
@@ -91,7 +102,7 @@
                     {{ form_errors(form.home) }}
 
                     {#- The country of a new page (its nights' time zone) -#}
-                    <div class="wz-part mng-field-narrow" data-organizer-form-target="part" data-show-field="home" data-show-values="new">
+                    <div class="wz-part mng-field-country" data-organizer-form-target="part" data-show-field="home" data-show-values="new">
                         {{ form_row(form.country, {row_attr: {class: 'mb-0'}}) }}
                     </div>
                 </div>

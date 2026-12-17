@@ -689,7 +689,7 @@ SQL, ['player' => self::ORGANISER]);
         $leagueId = $this->startLeague('Willow Lane Draft League', RoundCategory::Solo);
 
         $crawler = $this->browser->request('GET', '/en/new-event');
-        self::assertStringContainsString('Willow Lane Draft League', $crawler->filter('[data-event-wizard-leagues-to-continue]')->text());
+        self::assertStringContainsString('Willow Lane Draft League', $crawler->filter('[data-event-wizard-unfinished] [data-unfinished=league]')->text());
 
         $this->browser->request('GET', '/en/league-wizard/' . $leagueId);
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/places');

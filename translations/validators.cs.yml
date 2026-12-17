@@ -48,3 +48,6 @@ auth:
     password_required: "Zadejte heslo."
     password_too_short: "Použijte alespoň {{ limit }} znaků."
     current_password_required: "Zadejte své současné heslo."
+league_wizard:
+    name_required: "Pojmenuj ligu."
+    category_required: "Vyber, kdo hraje."

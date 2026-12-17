@@ -16949,6 +16949,11 @@ event_wizard:
         qualify_empty: "まだ決めていない"
         qualify_empty_help: "ラウンドなしで始めて、1つずつ追加します。"
         series_new: "新しい定期シリーズ"
+        unfinished_title: "作成途中のものを続ける"
+        unfinished_kind:
+            event: "イベント"
+            series: "定期シリーズ"
+            league: "リーグ"
         your_series_title: "自分のシリーズに新しい日程を追加しますか？"
         your_series_dates: "{0}日程はまだありません|[1,Inf[日程%count%件"
         your_series_all: "すべて表示（あと%count%件）"

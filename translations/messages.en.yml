@@ -17202,6 +17202,11 @@ event_wizard:
         qualify_empty: "Not sure yet"
         qualify_empty_help: "Start with no rounds and add them one by one."
         series_new: "A new regular series"
+        unfinished_title: "Continue where you left off"
+        unfinished_kind:
+            event: "Event"
+            series: "Regular series"
+            league: "League"
         your_series_title: "New dates for one of your series?"
         your_series_dates: "{0}No dates yet|{1}1 date|[2,Inf[%count% dates"
         your_series_all: "Show all (%count% more)"

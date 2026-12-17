@@ -1,6 +1,6 @@
 {#
     The event wizard's steps (_steps.html.twig): a step links back once the draft exists and it is done or behind this one.
-    Required: progress - EventWizardProgress, step - the EventWizardStep shown; name - the draft's
+    Required: progress - EventWizardProgress, step - the EventWizardStep shown; name - the draft's, part: progress | list
 #}
 {%- set position = progress.position(step) -%}
 {%- set items = [] -%}
@@ -8,4 +8,4 @@
     {%- set linked = progress.routeParameters is not empty and (progress.isDone(item) or progress.position(item) < position) -%}
     {%- set items = items|merge([{label: item.labelKey|trans, done: progress.isDone(item), url: linked ? path(item.route, progress.routeParameters) : null}]) -%}
 {%- endfor -%}
-{{ include('event_wizard/_steps.html.twig', {items: items, position: position, hook: 'event-wizard', name: name|default(null)}, with_context = false) }}
+{{ include('event_wizard/_steps.html.twig', {items: items, position: position, hook: 'event-wizard', name: name|default(null), part: part}, with_context = false) }}

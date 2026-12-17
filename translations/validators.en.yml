@@ -48,3 +48,6 @@ auth:
     password_required: "Enter a password."
     password_too_short: "Use at least {{ limit }} characters."
     current_password_required: "Enter your current password."
+league_wizard:
+    name_required: "Give the league a name."
+    category_required: "Choose who plays."

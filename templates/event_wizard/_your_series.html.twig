@@ -1,11 +1,15 @@
 {#
     The organiser's series on the creation wizard's entry - each leads to its next dates (event_wizard_series_next_dates).
-    Variables: series (list<ManagedSeries>), filter (true = found by typing, organizer-filter)
+    Variables: series (list<ManagedSeries>), filter (true = found by typing, organizer-filter), first_phone (so many stand
+    there on a phone), with `filter` also first (so many on a wider screen): the list holds them all, those that already
+    stand above only while something is typed
 #}
 <ul class="wz-series">
     {% for item in series %}
-        <li{% if filter|default(false) %} data-organizer-filter-target="item"{% endif %}>
-            <a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="wz-series-link" data-your-series="{{ item.id }}">
+        {%- set search = filter|default(false) -%}
+        {%- set class = search ? (loop.index <= first_phone ? 'wz-again' : (loop.index <= first ? 'wz-again wz-again--md')) : (loop.index > first_phone ? 'mng-from-md') -%}
+        <li{% if class is not empty %} class="{{ class }}"{% endif %}{% if search %} data-organizer-filter-target="item"{% endif %}>
+            <a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="wz-series-link"{% if not search or loop.index > first %} data-your-series="{{ item.id }}"{% endif %}>
                 <span class="flex-grow-1" style="min-width: 0;">
                     <span class="wz-series-name">{{ item.name }}</span>
                     <span class="wz-series-facts">

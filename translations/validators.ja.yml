@@ -48,3 +48,6 @@ auth:
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
     current_password_required: "現在のパスワードを入力してください。"
+league_wizard:
+    name_required: "リーグの名前を入力してください。"
+    category_required: "参加する形を選んでください。"

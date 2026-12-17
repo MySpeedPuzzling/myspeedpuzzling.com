@@ -39,7 +39,7 @@ final class LeagueWizardBasicsFormType extends AbstractType
         $builder->add('name', TextType::class, [
             'label' => 'league_wizard.basics.name',
             'help' => 'league_wizard.basics.name_help',
-            'constraints' => [new NotBlank(), new Length(max: League::NAME_MAX_LENGTH)],
+            'constraints' => [new NotBlank(message: 'league_wizard.name_required'), new Length(max: League::NAME_MAX_LENGTH)],
             'attr' => ['maxlength' => League::NAME_MAX_LENGTH, 'placeholder' => 'league_wizard.basics.name_placeholder'],
         ]);
 
@@ -50,7 +50,7 @@ final class LeagueWizardBasicsFormType extends AbstractType
             'help' => $options['category_locked'] === true ? 'league_wizard.basics.category_locked' : null,
             'disabled' => $options['category_locked'] === true,
             'choice_label' => static fn (RoundCategory $category): string => 'league_wizard.basics.category_choice.' . $category->value,
-            'constraints' => [new NotBlank()],
+            'constraints' => [new NotBlank(message: 'league_wizard.category_required')],
         ]);
 
         if ($options['existing'] === true) {

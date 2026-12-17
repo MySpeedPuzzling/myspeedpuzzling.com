@@ -4,6 +4,8 @@
 #}
 {% extends 'event_wizard/_page.html.twig' %}
 
+{% set wizard_name = state is not null ? state.name : null %}
+
 {% block title %}{{ step.labelKey(state is not null ? state.category : null)|trans }} - {{ 'league_wizard.title'|trans }}{% endblock %}
 
 {% block wizard_crumbs %}
@@ -14,6 +16,6 @@
     ]}) }}
 {% endblock %}
 
-{% block wizard_steps %}{{ include('league_wizard/_rail.html.twig', {state: state, step: step}, with_context = false) }}{% endblock %}
+{% block wizard_steps %}{{ include('league_wizard/_rail.html.twig', {state: state, step: step, part: steps_part}, with_context = false) }}{% endblock %}
 
 {% block wizard_main_attr %} data-league-wizard-page{% endblock %}

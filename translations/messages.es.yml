@@ -16960,6 +16960,11 @@ event_wizard:
         qualify_empty: "Aún no lo sé"
         qualify_empty_help: "Empieza sin rondas y añádelas una a una."
         series_new: "Una nueva serie regular"
+        unfinished_title: "Continúa donde lo dejaste"
+        unfinished_kind:
+            event: "Evento"
+            series: "Serie periódica"
+            league: "Liga"
         your_series_title: "¿Nuevas fechas para una de tus series?"
         your_series_dates: "{0}Aún sin fechas|{1}1 fecha|[2,Inf[%count% fechas"
         your_series_all: "Mostrar todas (%count% más)"

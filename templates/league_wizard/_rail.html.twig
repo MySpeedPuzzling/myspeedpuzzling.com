@@ -1,7 +1,7 @@
 {#
     The league wizard's steps (event_wizard/_steps.html.twig): a step links once the league exists and the step can be
     opened (LeagueWizardStep::reachable()); done ones carry a tick (LeagueWizardStep::done()).
-    Required: state (LeagueWizardState or null), step (the LeagueWizardStep shown)
+    Required: state (LeagueWizardState or null), step (the LeagueWizardStep shown), part: progress | list
 #}
 {%- set items = [] -%}
 {%- set position = 1 -%}
@@ -13,4 +13,4 @@
     {%- endif -%}
     {%- set items = items|merge([{label: item.labelKey(state is not null ? state.category : null)|trans, done: item.done(state), url: url}]) -%}
 {%- endfor -%}
-{{ include('event_wizard/_steps.html.twig', {items: items, position: position, hook: 'league-wizard', name: state is not null ? state.name : null}, with_context = false) }}
+{{ include('event_wizard/_steps.html.twig', {items: items, position: position, hook: 'league-wizard', name: state is not null ? state.name : null, part: part}, with_context = false) }}

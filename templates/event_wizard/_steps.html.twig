@@ -1,18 +1,20 @@
 {#
     Where one is in a wizard: the steps on the left from 992 px, "Step 2 of 6" with a bar below it. A step that can be opened
     is a link. `items` (list of {label, url|null, done}), `position` (1-based), `hook` (the data-* prefix), `name` (what is
-    being set up, null before it exists)
+    being set up, null before it exists; only the bar says it, the breadcrumb does on a wide screen), `part` (progress | list)
 #}
 {%- set total = items|length -%}
 {%- set step_of = 'event_wizard.step_of'|trans({'%position%': position, '%total%': total}) -%}
+{%- if part == 'progress' -%}
 <div class="wz-progress" data-{{ hook }}-bar>
+    {% if name|default is not empty %}<div class="wz-progress-name">{{ name }}</div>{% endif %}
     <div class="wz-progress-line"><span>{{ step_of }}</span><span>{{ items[position - 1].label|default('') }}</span></div>
     <div class="wz-progress-bar" role="progressbar" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ total }}" aria-label="{{ step_of }}">
         {% for item in items %}<span{{ loop.index <= position ? ' class="is-done"' }}></span>{% endfor %}
     </div>
 </div>
+{%- else -%}
 <nav class="wz-steps" aria-label="{{ 'event_wizard.steps'|trans }}" data-{{ hook }}-rail>
-    {% if name|default is not empty %}<div class="wz-steps-name">{{ name }}</div>{% endif %}
     <ol>
         {% for item in items %}
             {%- set current = loop.index == position -%}
@@ -26,3 +28,4 @@
         {% endfor %}
     </ol>
 </nav>
+{%- endif -%}

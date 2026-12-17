@@ -48,3 +48,6 @@ auth:
     password_required: "Saisissez un mot de passe."
     password_too_short: "Utilisez au moins {{ limit }} caractères."
     current_password_required: "Saisissez votre mot de passe actuel."
+league_wizard:
+    name_required: "Donnez un nom à la ligue."
+    category_required: "Choisissez qui joue."

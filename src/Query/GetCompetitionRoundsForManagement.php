@@ -30,6 +30,7 @@ SELECT
     cr.name,
     cr.minutes_limit,
     cr.starts_at,
+    cr.start_time_known,
     cr.badge_background_color,
     cr.badge_text_color,
     cr.category,
@@ -73,6 +74,7 @@ SQL;
              *     name: string,
              *     minutes_limit: null|int|string,
              *     starts_at: string,
+             *     start_time_known: bool,
              *     badge_background_color: null|string,
              *     badge_text_color: null|string,
              *     category: string,
@@ -123,6 +125,7 @@ SQL;
                 firstTableLabel: $row['first_table_label'],
                 lastTableLabel: $row['last_table_label'],
                 labelledPuzzleCount: (int) $row['labelled_puzzle_count'],
+                startTimeKnown: $row['start_time_known'],
             );
         }, $data, array_keys($data));
     }

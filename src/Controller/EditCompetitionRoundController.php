@@ -106,6 +106,7 @@ final class EditCompetitionRoundController extends AbstractController
         $formData = CompetitionRoundFormData::fromCompetitionRound($round);
         $form = $this->createForm(CompetitionRoundFormType::class, $formData, [
             'single_day' => $singleDay !== null,
+            'start_time_known' => $round->startTimeKnown,
             'timezone_offset_at' => $round->startsAt,
             'reveal_confirmation' => $hasSecretPuzzles,
             'timezone_assumed' => $round->isTimezoneNeverSaved(),
@@ -187,6 +188,7 @@ final class EditCompetitionRoundController extends AbstractController
                         puzzlesToSolve: $form->has('puzzleFormat') && $data->puzzleFormat === RoundPuzzleFormat::Pick ? $data->puzzlesToSolve : null,
                         // Read by the next stopwatch start only - no confirmation (that start's own names the delay)
                         stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
+                        startTimeKnown: $data->isStartTimeKnown($singleDay),
                     ));
 
                     // The handler worked on freshly read rows - read the round again for the flash

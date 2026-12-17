@@ -21755,6 +21755,7 @@ event_manage:
         button: "In eine Serie umwandeln"
         question: "„%name%“ in eine Serie umwandeln?"
         text: "Diese Veranstaltung wird der erste Termin der neuen Serie, mit allen Runden, Teilnehmern und Ergebnissen. Das lässt sich nicht rückgängig machen."
+        expired: "Die Seite war zu lange geöffnet, es wurde nichts geändert. Bitte versuche es noch einmal."
     delete:
         question: "„%name%“ löschen?"
         goes: "Damit verschwinden auch: %what%."
@@ -21873,6 +21874,8 @@ event_manage:
         secret_now: "{0}Sichtbar ab Rundenbeginn|{1}Sichtbar 1 Minute nach dem Beginn|]1,Inf[Sichtbar %count% Minuten nach dem Beginn"
         elsewhere: "Ergebnisse auf einer anderen Website"
         elsewhere_none: "Keine"
+        start_unknown: "Bisher steht nur der Tag fest. Trage die Uhrzeit ein, sobald du sie kennst."
+        start_unknown_noon: "Bisher steht nur der Tag fest, 12:00 ist nur ein Platzhalter. Ändere die Uhrzeit, sobald du sie kennst."
     puzzles:
         empty_title: "Noch keine Puzzles"
         empty: "Füge die Puzzles dieser Runde hinzu. Bis zum Start der Runde kannst du sie geheim halten."

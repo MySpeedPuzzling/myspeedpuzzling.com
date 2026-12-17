@@ -21754,6 +21754,7 @@ event_manage:
         button: "Změnit na sérii"
         question: "Změnit „%name%“ na sérii?"
         text: "Tato událost se stane prvním termínem nové série i se všemi koly, účastníky a výsledky. Zpátky už to změnit nejde."
+        expired: "Stránka byla otevřená příliš dlouho, nic se nezměnilo. Zkus to prosím znovu."
     delete:
         question: "Smazat „%name%“?"
         goes: "Zmizí s ní: %what%."
@@ -21872,6 +21873,8 @@ event_manage:
         secret_now: "{0}Ukážou se na začátku kola|{1}Ukážou se 1 minutu po začátku|[2,4]Ukážou se %count% minuty po začátku|[5,Inf[Ukážou se %count% minut po začátku"
         elsewhere: "Výsledky na jiném webu"
         elsewhere_none: "Žádné"
+        start_unknown: "Zatím je známý jen den. Čas doplň, až ho budeš znát."
+        start_unknown_noon: "Zatím je známý jen den, 12:00 jen drží místo. Čas změň, až ho budeš znát."
     puzzles:
         empty_title: "Zatím žádná puzzle"
         empty: "Přidej puzzle tohoto kola. Do začátku kola je můžeš nechat tajná."

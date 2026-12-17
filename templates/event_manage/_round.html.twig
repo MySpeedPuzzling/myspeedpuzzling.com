@@ -24,7 +24,7 @@
             {% if item.today and state != 'published' %}<span class="mng-pill mng-pill--today mng-below-lg">{{ 'organizer.today'|trans }}</span>{% endif %}
         </div>
         <ul class="mng-facts mng-facts--small">
-            <li>{{ event_time_parts(item.time).time }}{% if show_zone %} <span data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}</li>
+            {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }}{% if show_zone %} <span data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}</li>{% endif %}
             <li data-round-category>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
             {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
             {% if round.puzzleCount > 0 %}<li><a href="{{ path('manage_round_puzzles', own) }}">{{ 'event_manage.round.puzzles'|trans({'%count%': round.puzzleCount}) }}</a></li>{% elseif not no_puzzles %}<li>{{ 'event_manage.round.no_puzzles'|trans }}</li>{% endif %}

@@ -62,8 +62,9 @@ final class CompetitionRoundFormType extends AbstractType
         if ($isSingleDay) {
             $builder->add('startsAtTime', TextType::class, [
                 'label' => 'competition.round.form.starts_at_time',
+                'required' => $options['start_time_known'] === true,
                 'constraints' => [
-                    new Assert\NotBlank(),
+                    ...($options['start_time_known'] === true ? [new Assert\NotBlank()] : []),
                     new Assert\Regex(pattern: '/^([01]?\d|2[0-3]):[0-5]\d$/'),
                 ],
             ]);
@@ -249,6 +250,8 @@ final class CompetitionRoundFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => CompetitionRoundFormData::class,
             'single_day' => false,
+            // false = a saved round of which only the day is known - its time may stay empty
+            'start_time_known' => true,
             'timezone_offset_at' => null,
             'reveal_confirmation' => false,
             'timezone_assumed' => false,

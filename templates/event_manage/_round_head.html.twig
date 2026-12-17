@@ -11,7 +11,7 @@
     <div class="mng-row-main">
         <h2 class="mng-round-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></h2>
         <ul class="mng-facts mng-facts--small">
-            <li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})</li>
+            {% if item.time %}<li data-round-start>{{ event_time_parts(item.time).time }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})</li>{% endif %}
             <li>{{ ('competition.round.category.' ~ round.category.value)|trans }}</li>
             {% if round.minutesLimit is not null %}<li>{{ 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) }}</li>{% endif %}
             {% if item.entries > 0 %}<li><a href="{{ path('participants_sheet', {competitionId: competition.id, tab: round.id}|merge(back)) }}">{{ ('event_manage.round.entries.' ~ round.category.value)|trans({'%count%': item.entries}) }}</a></li>{% endif %}

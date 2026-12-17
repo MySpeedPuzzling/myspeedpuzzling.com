@@ -50,7 +50,7 @@ readonly final class EventRounds
                 round: $round,
                 results: $results,
                 day: new DateTimeImmutable($day, new DateTimeZone('UTC')),
-                time: new EventTime($round->startsAt, $round->timezone, $round->timezoneAssumed),
+                time: $round->startTimeKnown ? new EventTime($round->startsAt, $round->timezone, $round->timezoneAssumed) : null,
                 today: $day === $today,
                 toCome: $day > $today,
                 otherYear: substr($day, 0, 4) !== substr($today, 0, 4),

@@ -22016,6 +22016,7 @@ event_manage:
         button: "Turn into a series"
         question: "Turn “%name%” into a series?"
         text: "This event becomes the first date of the new series, with all its rounds, participants and results. It can't be turned back."
+        expired: "The page was open too long - nothing changed. Please try again."
     delete:
         question: "Delete “%name%”?"
         goes: "Deleted with it: %what%."
@@ -22134,6 +22135,8 @@ event_manage:
         secret_now: "{0}Shown when the round starts|{1}Shown 1 minute after the start|]1,Inf[Shown %count% minutes after the start"
         elsewhere: "Results on another website"
         elsewhere_none: "None"
+        start_unknown: "Only the day is known so far. Enter the time when you have it."
+        start_unknown_noon: "Only the day is known so far, 12:00 just holds the place. Change the time when you have it."
     puzzles:
         empty_title: "No puzzles yet"
         empty: "Add the puzzles of this round. You can keep them secret until the round starts."

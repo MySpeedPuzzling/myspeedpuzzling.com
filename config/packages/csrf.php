@@ -78,6 +78,8 @@ return App::config([
                 // "Duplicate" of an event (DuplicateCompetitionController): in every ⋯ menu, on "You organize" and the
                 // edit page
                 'competition_duplicate',
+                // "Turn into a series" (ConvertCompetitionToSeriesController): in the ⋯ menu of every page of an event
+                'competition_convert',
                 // Partner finder (docs/features/partner-finder.md): "List me" / "Found my partner" and "I'd like to puzzle
                 // with you" sit on every row of a finder page and on the event pages
                 'partner_listing',

@@ -21751,6 +21751,7 @@ event_manage:
         button: "Transformer en série"
         question: "Transformer « %name% » en série ?"
         text: "Cet événement devient la première date de la nouvelle série, avec toutes ses manches, participants et résultats. C'est irréversible."
+        expired: "La page est restée ouverte trop longtemps, rien n’a été modifié. Veuillez réessayer."
     delete:
         question: "Supprimer « %name% » ?"
         goes: "Disparaissent avec lui : %what%."
@@ -21869,6 +21870,8 @@ event_manage:
         secret_now: "{0}Dévoilés au début de la manche|{1}Dévoilés 1 minute après le début|]1,Inf[Dévoilés %count% minutes après le début"
         elsewhere: "Résultats sur un autre site"
         elsewhere_none: "Aucun"
+        start_unknown: "Pour l’instant, seul le jour est connu. Ajoutez l’heure dès que vous l’avez."
+        start_unknown_noon: "Pour l’instant, seul le jour est connu ; 12:00 est provisoire. Modifiez l’heure dès que vous l’avez."
     puzzles:
         empty_title: "Pas encore de puzzle"
         empty: "Ajoutez les puzzles de cette manche. Vous pouvez les garder secrets jusqu'au début."

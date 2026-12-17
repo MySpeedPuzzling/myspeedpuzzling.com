@@ -12,7 +12,8 @@ use Twig\TwigFunction;
 /**
  * `zoned_datetime(moment, timezone, assumed = false)` and `timezone_name(timezone, assumed = false)` - see
  * ZonedDateTimeFormatter (`assumed`: the read model's `timezoneAssumed`, RoundTimezone::isAssumed()).
- * `organizer_moment(moment, timezone, assumed = false)` - the same moment on an organiser page (OrganizerMoment).
+ * `organizer_moment(moment, timezone, assumed = false, timeKnown = true)` - the same moment on an organiser page
+ * (OrganizerMoment).
  */
 final class ZonedDateTimeTwigExtension extends AbstractExtension
 {

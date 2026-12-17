@@ -48,8 +48,9 @@
             {% if puzzle.hideUntilRoundStarts and puzzle.hidden and (puzzle.revealMode.value != 'automatic') %}
                 <p class="mng-row-sub mb-0">
                     {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}
-                    {% if puzzle.revealsAt is not null and puzzle.revealsAt < round.startsAt %}
-                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': organizer_moment(round.startsAt, timezone, timezone_assumed)}) }}</span>
+                    {# Only the round's day is known: before that day #}
+                    {% if puzzle.revealsAt is not null and (round.startTimeKnown ? puzzle.revealsAt < round.startsAt : puzzle.revealsAt|date('Y-m-d', timezone) < round.startsAt|date('Y-m-d', timezone)) %}
+                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': organizer_moment(round.startsAt, timezone, timezone_assumed, round.startTimeKnown)}) }}</span>
                     {% endif %}
                 </p>
             {% endif %}

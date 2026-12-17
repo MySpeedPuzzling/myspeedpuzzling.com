@@ -19,7 +19,8 @@ readonly final class EventRound implements RoundToWorkOn
         public RoundResultsOverview $results,
         // Its local day (midnight UTC)
         public DateTimeImmutable $day,
-        public EventTime $time,
+        // Null = only its day is known
+        public null|EventTime $time,
         public bool $today,
         public bool $toCome,
         // Played in another year than now - its day alone would not say which

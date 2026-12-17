@@ -1881,8 +1881,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
       organization facts and the cards were fixed); "Save as draft" stays enabled on "Add several dates" while no date is
       checked (the server refuses); on "Move to another series" the address prefix sits above the label and the
       taken-address error still says "type another one" while a free suggestion is filled in; the "by <organization>"
-      link on series directory lines is 14 px tall; required-field markers read "* Required" in English on de/ja forms
-      (older than this feature).
+      link on series directory lines is 14 px tall.
 - [ ] The `competitionId` branch of `AddPuzzleSolvingTimeHandler` does not re-check visibility (the forms validate the
       picker's set and API v1 checks rounds, but the handler itself would link a time to a draft).
 - [ ] Anonymous pages are shared-cached for 60 s, so an unpublished (or newly hidden) item can linger that long on

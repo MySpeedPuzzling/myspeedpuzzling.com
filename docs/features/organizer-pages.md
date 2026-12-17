@@ -133,6 +133,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   Events, editions, series and organizations: `organizer/_delete.html.twig`.
 - A moment in a sentence (a puzzle's reveal) is `organizer_moment(moment, timezone, assumed)`: day, 24-hour time and zone as the
   round's head writes them. `zoned_datetime()` is for players' pages and e-mails.
+- **A round of which only the day is known** (`competition_round.start_time_known = false`, its start is noon of the day) shows no
+  time: `EventRound::$time` is null, `organizer_moment(…, timeKnown)` writes the day. In its form a time typed makes it known;
+  another name, day or zone alone does not. Where the field holds day and time together, 12:00 stays "not known".
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window.
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
@@ -188,3 +191,10 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`).
 - **Pages that move things** (`templates/restructure/`): the choice, "What happens" (`_facts.html.twig`), the button.
+
+## Left for the next package
+
+- Results overview, Results desk, the online timing pages and the wizard still show 12:00 for a round of which only the day is
+  known, and write times with `format_datetime` / `zoned_datetime` (the Round Stopwatch page too).
+- The toolkit says "Judges" where the event's pages say "Referees".
+- The pages a referee reaches from the referee link.

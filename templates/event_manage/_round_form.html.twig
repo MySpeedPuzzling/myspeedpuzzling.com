@@ -105,6 +105,8 @@
                         {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}}) }}
                         {{ form_errors(start) }}
                         {{ start_time_hint.help(start_zone_label) }}
+                        {# Only the round's day is known (CompetitionRound::$startTimeKnown) #}
+                        {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
                     </div>
                     {{ form_row(form.timezone) }}
                 </div>

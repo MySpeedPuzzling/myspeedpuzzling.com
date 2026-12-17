@@ -73,6 +73,9 @@ final class CompetitionRoundFormData
         // What the form offers (reliability hardening T1): "total", "all" (= `pick` with K = the round's puzzles, read
         // back as "all" whenever K = N) or "pick" - CompetitionRoundFormType turns it into the two fields above on submit
         public string $puzzleFormatChoice = self::FORMAT_CHOICE_TOTAL,
+        // A saved round of which only the day is known (CompetitionRound::$startTimeKnown = false): the "H:i" that holds its
+        // place (noon). Null = the start is known
+        public null|string $unknownStartTime = null,
     ) {
     }
 
@@ -95,7 +98,9 @@ final class CompetitionRoundFormData
         $data->timezone = $timezone;
         // DateTimeType shows a value in the server's zone - hand it the local wall clock in that zone, untouched
         $data->startsAt = new DateTimeImmutable($localStart->format('Y-m-d H:i:s'));
-        $data->startsAtTime = $localStart->format('H:i');
+        $data->unknownStartTime = $round->startTimeKnown ? null : $localStart->format('H:i');
+        // A time field alone stays empty while nobody knows the time
+        $data->startsAtTime = $round->startTimeKnown ? $localStart->format('H:i') : null;
         // The old form default and garbage mean "automatic" - the form shows them as no colour (RoundBadgeColor::chosen())
         $data->badgeBackgroundColor = RoundBadgeColor::chosen($round->badgeBackgroundColor);
         $data->badgeTextColor = $round->badgeTextColor;
@@ -129,8 +134,9 @@ final class CompetitionRoundFormData
         assert($this->timezone !== null);
 
         if ($eventDay !== null) {
-            assert($this->startsAtTime !== null);
-            [$hours, $minutes] = array_map(intval(...), explode(':', $this->startsAtTime) + [1 => '0']);
+            $time = $this->startsAtTime ?? $this->unknownStartTime;
+            assert($time !== null);
+            [$hours, $minutes] = array_map(intval(...), explode(':', $time) + [1 => '0']);
 
             return RoundTimezone::toInstant(
                 sprintf('%s %02d:%02d', $eventDay->format('Y-m-d'), $hours, $minutes),
@@ -141,5 +147,22 @@ final class CompetitionRoundFormData
         assert($this->startsAt !== null);
 
         return RoundTimezone::toInstant($this->startsAt->format('Y-m-d H:i'), $this->timezone);
+    }
+
+    /**
+     * Whether the organiser knows the start: a round of which only the day was known stays like that until a time is
+     * typed - another day or zone alone does not make one up.
+     *
+     * @param null|DateTimeImmutable $eventDay as for startsAtInstant()
+     */
+    public function isStartTimeKnown(null|DateTimeImmutable $eventDay): bool
+    {
+        if ($this->unknownStartTime === null) {
+            return true;
+        }
+
+        return $eventDay !== null
+            ? $this->startsAtTime !== null
+            : $this->startsAt?->format('H:i') !== $this->unknownStartTime;
     }
 }

@@ -37,7 +37,7 @@
 
     {# While the wizard goes on, the checklist above says what its round misses #}
     {% if shown is not empty and not wizard_continue %}
-        {% set zones = shown|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
+        {% set zones = shown|filter(item => item.time)|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
         {% set zone %}{% if zones|length == 1 %}{{ 'event_manage.rounds.zone'|trans }} {{ zones|first }}.{% endif %}{% endset %}
         {{ include('organizer/_section_head.html.twig', {title: (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do')|trans, help: zone}, with_context: false) }}
         <div class="mng-card mng-card--list" data-event-now>

@@ -45,7 +45,7 @@ final class PlannedPuzzlesInEntryTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         // Birch Street is not planned, so nothing is said of it
-        $this->assertPlannedOnEveryEntryPage($season, $night, [$owls => $slots[self::PUZZLES[1]]]);
+        $this->assertPlannedOnEveryEntryPage($season, $night, [$night => [$owls => $slots[self::PUZZLES[1]]]]);
 
         // The night nobody planned, and one where everybody solves all the puzzles, keep their shape
         self::assertArrayNotHasKey('plannedPuzzles', $this->json('/en/official-results/rounds/' . $season->rounds['Monday'][2]));
@@ -59,13 +59,16 @@ final class PlannedPuzzlesInEntryTest extends WebTestCase
         $makeUp = $season->addNight('Monday', 10, [['week' => 1]], ['Amber Owls', 'Birch Street'], self::PUZZLES);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $owls = ['team:' . $season->entries['Amber Owls'][10] => $this->roundPuzzles($makeUp)[self::PUZZLES[1]]];
-        $this->assertPlannedOnEveryEntryPage($season, $makeUp, $owls);
+        $regular = $season->rounds['Monday'][1];
+        $this->assertPlannedOnEveryEntryPage($season, $makeUp, [
+            $regular => ['team:' . $season->entries['Amber Owls'][1] => $this->roundPuzzles($regular)[self::PUZZLES[1]]],
+            $makeUp => ['team:' . $season->entries['Amber Owls'][10] => $this->roundPuzzles($makeUp)[self::PUZZLES[1]]],
+        ]);
 
         // Played after all: the regular night tells its plan as before, the make-up nothing
         $season->record('Amber Owls', 1, self::PUZZLES[0], RoundEntryResult::finished(3000));
         self::assertArrayNotHasKey('plannedPuzzles', $this->json('/en/official-results/rounds/' . $makeUp));
-        self::assertArrayHasKey('plannedPuzzles', $this->json('/en/official-results/rounds/' . $season->rounds['Monday'][1]));
+        self::assertArrayHasKey('plannedPuzzles', $this->json('/en/official-results/rounds/' . $regular));
     }
 
     /**
@@ -114,23 +117,23 @@ final class PlannedPuzzlesInEntryTest extends WebTestCase
     }
 
     /**
-     * The live entry's state, the results desk and the participants sheet.
+     * The live entry's state and the results desk of the night, and the participants sheet with every night of the event.
      *
-     * @param array<string, string> $expected entry ref => round puzzle id
+     * @param array<string, array<string, string>> $expected round id => entry ref => round puzzle id
      */
     private function assertPlannedOnEveryEntryPage(PuzzlePlanSeason $season, string $night, array $expected): void
     {
-        self::assertSame($expected, $this->json('/en/official-results/rounds/' . $night)['plannedPuzzles'] ?? null);
+        self::assertSame($expected[$night], $this->json('/en/official-results/rounds/' . $night)['plannedPuzzles'] ?? null);
 
         $desk = $this->browser->request('GET', '/en/manage-round-results/' . $night);
         self::assertResponseIsSuccessful();
         $state = json_decode((string) $desk->filter('[data-results-desk-state-value]')->attr('data-results-desk-state-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($state);
-        self::assertSame($expected, $state['plannedPuzzles'] ?? null);
+        self::assertSame($expected[$night], $state['plannedPuzzles'] ?? null);
 
         $rounds = $this->json('/en/participants-sheet-api/' . $season->events['Monday'] . '/state')['rounds'] ?? null;
         self::assertIsArray($rounds);
-        self::assertSame($expected, array_column($rounds, 'plannedPuzzles', 'id')[$night] ?? null);
+        self::assertEquals($expected, array_filter(array_column($rounds, 'plannedPuzzles', 'id')));
     }
 
     private function season(bool $onEveryNight = true): PuzzlePlanSeason

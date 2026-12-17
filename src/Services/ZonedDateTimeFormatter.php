@@ -45,10 +45,13 @@ readonly final class ZonedDateTimeFormatter
 
     public function timezoneName(string $timezone, bool $assumed = false): string
     {
-        return IntlTimeZone::createTimeZone($timezone)->getDisplayName(
+        $name = IntlTimeZone::createTimeZone($timezone)->getDisplayName(
             false,
             $assumed ? IntlTimeZone::DISPLAY_LONG_GENERIC : IntlTimeZone::DISPLAY_GENERIC_LOCATION,
             $this->localeSwitcher->getLocale(),
         );
+
+        // German "New York (Ortszeit)": most pages put the name in brackets themselves
+        return (string) preg_replace('/^(.+) \(Ortszeit\)$/u', 'Ortszeit $1', $name);
     }
 }

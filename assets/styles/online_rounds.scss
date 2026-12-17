@@ -551,11 +551,19 @@
     }
 }
 
-// A status or a source is a word or two: the name takes what is left
+// A status is a word or two, a source may take two lines: the name is never broken inside a word
 @media (min-width: 992px) {
-    .online-accuracy-table .is-word,
-    .online-accuracy-table [data-accuracy-source] {
+    .online-accuracy-table .is-word {
         white-space: nowrap;
+    }
+
+    .online-accuracy-table [data-accuracy-source] {
+        white-space: normal;
+    }
+
+    .mng-table.online-accuracy-table .is-name {
+        min-width: 10rem;
+        overflow-wrap: break-word;
     }
 
     // Heads take two lines rather than the names three ("Offizielles Ergebnis")

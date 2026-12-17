@@ -2,6 +2,6 @@
 <form method="post" action="{{ path('make_default_collection', {collectionId: collection_id, return: return_path}) }}" class="{{ form_class|default('') }}">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MakeDefaultCollectionController::CSRF_TOKEN_ID')) }}">
     <button type="submit" class="{{ button_class|default('dropdown-item') }}" data-testid="make-default-collection">
-        <i class="bi bi-star me-1"></i>{{ 'collections.default.make'|trans }}
+        <i class="bi bi-star {{ icon_class|default('me-1') }}"></i>{{ 'collections.default.make'|trans }}
     </button>
 </form>

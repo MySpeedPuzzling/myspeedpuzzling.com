@@ -37,7 +37,7 @@ choose" brings the same people back. Blocks never delete rows either; unblocking
 | Surface | How |
 |---|---|
 | `collection_detail`, `system_collection_detail` | `canView()`; otherwise the "Private collection" page |
-| Library overview (`puzzle_library`) | custom cards: `GetPlayerCollectionsWithCounts::byPlayerIdForViewer()` (fragment inside the existing statement); main card: `canView()` |
+| Library overview (`puzzle_library`) | custom rows: `GetPlayerCollectionsWithCounts::byPlayerIdForViewer()` (fragment inside the existing statement); main card: `canView()` |
 | `GetPlayerCollections::byPlayerIdForViewer()` | the same fragment |
 | Borrow candidates (`GetBorrowCandidates`) | a shared main or custom collection counts for a chosen asker |
 | API v1 library / collections / collection items | `PuzzleLibraryVisibility::isCollectionVisibleToTokenOwner()` (a private profile is still zeroed first) and `byPlayerIdForViewer()` |

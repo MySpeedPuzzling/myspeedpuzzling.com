@@ -24,6 +24,8 @@ readonly final class CollectionOverview
         // Null = what the type brings (look())
         public null|CollectionIcon $icon = null,
         public null|CollectionColor $color = null,
+        // Stands above the main collection (CollectionOrder)
+        public bool $beforeMain = false,
     ) {
     }
 

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions;
 use SpeedPuzzling\Web\Services\CustomFields\SubmittedCustomValues;
 use SpeedPuzzling\Web\Services\MyData\CustomFieldsOfMyDataRow;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionOrder;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -114,12 +115,8 @@ final class MyDataPuzzleRowController extends AbstractController
         $collections = [];
 
         if ($viewer->activeMembership) {
-            $collections[self::MAIN_COLLECTION] = $this->translator->trans('my_data.main_collection');
-
-            foreach ($this->getPlayerCollections->byPlayerId($viewer->playerId, true) as $collection) {
-                if ($collection->collectionId !== null) {
-                    $collections[$collection->collectionId] = $collection->name;
-                }
+            foreach (CollectionOrder::withMain($this->getPlayerCollections->byPlayerId($viewer->playerId, true)) as $collection) {
+                $collections[$collection->collectionId ?? self::MAIN_COLLECTION] = $collection->name ?? $this->translator->trans('my_data.main_collection');
             }
         }
 

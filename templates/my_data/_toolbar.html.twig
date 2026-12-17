@@ -55,9 +55,10 @@
                 <label class="form-label fs-sm mb-1" for="my-data-collection">{{ 'my_data.filter.collection'|trans }}</label>
                 <select class="form-select" id="my-data-collection" name="collection">
                     <option value="">{{ 'my_data.filter.any'|trans }}</option>
-                    <option value="main" {{ criteria.collectionParam == 'main' ? 'selected' }}>{{ 'my_data.main_collection'|trans }}</option>
+                    {# In the library's order, null = the main one (CollectionOrder) #}
                     {% for collection in collections %}
-                        <option value="{{ collection.collectionId }}" {{ criteria.collectionParam == collection.collectionId ? 'selected' }}>{{ collection.name }}</option>
+                        {% set option_id = collection ? collection.collectionId : 'main' %}
+                        <option value="{{ option_id }}" {{ criteria.collectionParam == option_id ? 'selected' }}>{{ collection ? collection.name : 'my_data.main_collection'|trans }}</option>
                     {% endfor %}
                 </select>
             </div>

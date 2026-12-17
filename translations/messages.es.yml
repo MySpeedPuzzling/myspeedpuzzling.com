@@ -3479,6 +3479,17 @@ badges:
       \ fail2ban no estaba configurado apropiadamente (se dejó en su configuración predeterminada), y combinado con UFW, de alguna manera misteriosamente bloqueó todo el tráfico en los puertos 22, 80 y 443—aunque todavía no entendemos completamente por qué pasó de esa manera.</p>\n<p>Una vez que supe la causa, la solución final no tomó mucho tiempo—rápidamente desinstalar el servidor de correo (incluyendo UFW), limpiar iptables, re-añadir las reglas de red de Docker, \"rebotar\" todo unas pocas veces, desconectar el sistema de rescate, reiniciar todo, y… finalmente, después de cinco horas agonizantes maldiciendo al monitor, MSP estaba de vuelta a la normalidad…</p>\n<p>Salté algunos detalles innecesarios—como cómo cambié DNS a un proxy de CloudFlare en cinco minutos mientras tanto y configuré un worker de Node.js para mostrar un mensaje sobre la interrupción—solo para que no hubiera una página en blanco…</p>\n<p>Por ahora, estoy dejando el trabajo del servidor de correo a un lado, y sé que\
       \ estará \"a un lado,\" en un servidor separado, lejos de MSP. Por un lado, fue interesante probar nuestro proceso de \"recuperación de desastres\"—en un punto estaba tan desesperado que estaba listo para dejar que este servidor se quemara en el infierno, girar todo en uno nuevo, y solo actualizar los registros DNS… Afortunadamente, eso resultó innecesario al final.</p>\n<p>PS. Realmente se rompió \"por sí solo\", gracias al servidor de correo, después de una semana sin ninguna intervención humana… Eso es bastante algo…</p>\n<p>PS2. Eres valiente si has leído hasta el final :-).</p>\n"
 "collections":
+  library:
+    lists: "Listas"
+    mine: "Mis colecciones"
+    theirs: "Colecciones"
+    reorder: "Ordenar"
+    done: "Listo"
+    drag: "Arrastra para mover"
+    move_up: "Subir"
+    move_down: "Bajar"
+    moved: "%name%: puesto %position% de %total%"
+    failed: "No se pudo guardar el nuevo orden y tus colecciones están como antes. Inténtalo de nuevo."
   done:
     mark: "Marcar como hecho"
     marked: "Movido a «Hecho»."
@@ -3580,11 +3591,6 @@ badges:
       "title": "Editar colección de puzzles"
     "submit": "Guardar cambios"
     "title": "Editar colección de puzzles"
-  "empty":
-    "message": "Crea tu primera colección y comienza a organizar tus puzzles favoritos."
-    "message_other": "%name% no tiene colecciones públicas."
-    "title": "No tienes colecciones"
-    "title_other": "Sin colecciones públicas"
   "flash":
     "default_changed": "Colección predeterminada cambiada."
     "puzzle_added_to": "Puzzle añadido a %collection%."
@@ -3794,7 +3800,6 @@ badges:
     "title": "Lista de Venta/Intercambio"
   "title": "Lista de Venta/Intercambio"
   "title_other": "Lista de Venta/Intercambio de %name%"
-  "description": "Puzzles en venta o para intercambio"
   "description_other": "Puzzles que %name% está vendiendo o intercambiando"
   "not_in_collection": "Añadir a la colección primero"
   "items_count": "%count% puzzles"
@@ -10237,8 +10242,8 @@ participants_sheet_people:
     "dates": "Fechas"
     "place": "Lugar"
     "website": "Sitio web"
-    "times_online": "Las horas están en %zone%. Junto a cada ronda verás también tu propia hora."
-    "times_in_person": "Las horas están en %zone%, donde se celebra el evento."
+    "times_online": "Para todas las rondas: %zone%. Junto a cada ronda verás también tu propia hora."
+    "times_in_person": "Para todas las rondas, según el lugar del evento: %zone%."
 "series_page":
   "facts":
     "editions": "%count% edición|%count% ediciones"
@@ -17245,7 +17250,7 @@ event_wizard:
         intro: "Activa lo que necesite tu evento: todo es opcional. ¿Nada activado? Simplemente continúa."
         registration: "Inscripción en MySpeedPuzzling"
         registration_help: "Los puzzleros se inscriben aquí; tú ves la lista, las plazas libres y quién ha pagado."
-        registration_zone: "Horas en %zone%."
+        registration_zone: "Para las dos fechas: %zone%."
         elsewhere: "Inscripción o resultados en otro sitio"
         elsewhere_help: "Enlaza la página donde la gente se inscribe o donde están los resultados."
         elsewhere_link_required: "Añade al menos un enlace, o desactiva esta opción."
@@ -22202,8 +22207,8 @@ event_manage:
     rounds:
         empty_title: "Aún no hay rondas"
         empty: "Una ronda es un montaje contrarreloj, con su propio inicio, límite de tiempo y puzzles."
-        zone: "Todas las horas son en"
-        zone_mostly: "Las horas son en %zone%, salvo que una ronda indique otra zona."
+        zone: "Para todas las rondas: %zone%."
+        zone_mostly: "Salvo que una ronda indique otra zona: %zone%."
     round:
         limit: "%minutes% min"
         screens: "Mensaje en las pantallas"

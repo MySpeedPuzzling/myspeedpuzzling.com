@@ -211,9 +211,10 @@ and `Version20261202131104` (ledger owner history, warn-once, longer store keys,
 
 ## 3. Where to look
 
-- `/admin/store-subscriptions` (admin menu "Store subscriptions"): counts per store × environment × state (sandbox
-  greyed), rows with player, state, plan, renewal, expiry, conflict, "not acknowledged" (Google), last notification;
-  filters conflict / production / sandbox. A row's page: all fields, its notifications with outcomes, the last raw
+- `/admin/store-subscriptions` (admin menu "Store subscriptions"): counts per store × state, rows
+  with player, state, plan, renewal, expiry, conflict, "not acknowledged" (Google), last notification; filter conflict.
+  Real purchases only - test ones (environment `sandbox`) are neither counted nor listed there, but under their own
+  button **Test purchases (N)** (a warning about a paid subscription without a player may point to one). A row's page: all fields, its notifications with outcomes, the last raw
   store snapshot, **Re-sync now** (reads the store's API again through the same path as a notification).
 - Sentry warnings (H §12.8): two paid sources (Stripe + store), Google purchase unacknowledged after 48 h (Google
   refunds after 3 days), a Google acknowledge / revoke that failed for now (the next sync retries it - check that the

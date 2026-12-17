@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\TableLabels;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The rounds of an event with their official results progress - entries, table numbers, results, qualified marks
@@ -36,6 +37,9 @@ SELECT
     cr.name,
     cr.category,
     cr.starts_at,
+    cr.timezone,
+    c.location_country_code,
+    cs.location_country_code AS series_country_code,
     cr.minutes_limit,
     cr.slug,
     cr.stopwatch_status,
@@ -60,6 +64,7 @@ SELECT
     %leagueNight% AS is_league_night
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
 LEFT JOIN LATERAL (
     SELECT
         COUNT(*) AS puzzles_count,
@@ -186,7 +191,7 @@ SQL;
      */
     private function hydrate(array $row, DateTimeImmutable $now): RoundResultsOverview
     {
-        /** @var array{id: string, name: string, category: string, starts_at: string, minutes_limit: null|int, slug: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, results_first_published_at: null|string, table_numbers_off: bool, table_labels: null|string, puzzle_format: string, puzzles_to_solve: null|int, is_online: bool, puzzles_count: int, pieces_count: null|int, stopwatch_reveal_left: null|int, total: int, with_table_number: int, with_result: int, qualified: int, on_waitlist: int, divisions: null|string, is_league_night: bool} $row */
+        /** @var array{id: string, name: string, category: string, starts_at: string, timezone: null|string, location_country_code: null|string, series_country_code: null|string, minutes_limit: null|int, slug: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, results_first_published_at: null|string, table_numbers_off: bool, table_labels: null|string, puzzle_format: string, puzzles_to_solve: null|int, is_online: bool, puzzles_count: int, pieces_count: null|int, stopwatch_reveal_left: null|int, total: int, with_table_number: int, with_result: int, qualified: int, on_waitlist: int, divisions: null|string, is_league_night: bool} $row */
         $date = static fn (null|string $value): null|DateTimeImmutable => $value !== null ? new DateTimeImmutable($value) : null;
         $startsAt = new DateTimeImmutable($row['starts_at']);
         $stopwatchStartedAt = $date($row['stopwatch_started_at']);
@@ -219,6 +224,7 @@ SQL;
             divisions: RoundDivision::listFromJson($row['divisions']),
             tableLabels: TableLabels::fromStored($row['table_labels']),
             isLeagueNight: $row['is_league_night'],
+            timezone: RoundTimezone::resolve($row['timezone'], $row['location_country_code'], $row['series_country_code']),
             showsTablesReadiness: SeatingReadiness::isShown(
                 $row['is_online'],
                 $row['table_numbers_off'],

@@ -219,6 +219,12 @@ scenario('the round picker says the day and how many results a round has', () =>
     const rounds = [week(1, '2026-03-03T12:00:00Z', 21), week(3, '2026-03-17T12:00:00Z', 0, { stopwatch: { status: 'running' } })];
     assert.deepEqual(roundOptions(rounds, 'week-3', 'Running', (round) => [roundDay(round.startsAt, 'en', NOW), `${round.entries.withResult}/${round.entries.total}`, '']).map((option) => option.label.replace(/,/g, '')), ['Week 1 · Tue 3 Mar · 21/21', 'Week 3 · Tue 17 Mar · 0/21 · Running']);
     assert.equal(roundDay('2025-03-04T12:00:00Z', 'en', NOW).replace(/,/g, ''), 'Tue 4 Mar 2025');
+    // The day at the venue, whatever zone the device is in (18:00 in Chicago is the next day in UTC and in Europe)
+    const evening = (zone) => roundDay('2026-03-04T00:00:00Z', 'en', NOW, zone).replace(/,/g, '');
+    assert.equal(evening('America/Chicago'), 'Tue 3 Mar');
+    assert.equal(evening('Europe/Prague'), 'Wed 4 Mar');
+    assert.equal(roundDay('2026-01-01T00:30:00Z', 'en', NOW, 'America/Denver').replace(/,/g, ''), 'Wed 31 Dec 2025');
+    assert.equal(evening('Not/AZone'), evening(undefined), 'an unknown zone = the device\'s');
     assert.equal(roundDay(null, 'en', NOW), '');
     assert.equal(roundDay('', 'en', NOW), '');
 });

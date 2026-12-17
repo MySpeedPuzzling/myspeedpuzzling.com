@@ -1,8 +1,8 @@
 // The live bell in the browser (assets/controllers/notifications_dropdown_controller.js, the real Stimulus in jsdom) for
 // tests/NotificationsLiveBadgeScriptTest.php - docs/features/notifications.md "Live badge": the page's own count is
 // never redrawn on connect; a count the Mercure stream puts in place (the hidden <data> replaced, as Turbo's `replace`
-// does) redraws the badge, its colours and the bell's label; a count above 0 drops a loaded list's src (stale), a 0
-// keeps it. Prints the observed facts as JSON.
+// does) redraws the badge, its colours and the bell's label; every
+// opening loads the list, what was seen loses its marks, "Show new" and missed pushes. Prints the observed facts as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -26,17 +26,17 @@ registerHooks({
 // with 3, so a redraw on connect would show
 const unread = (count) => `<data hidden id="notifications-unread-count" value="${count}" data-notifications-dropdown-target="unread"></data>`;
 const html = '<!doctype html><html><body>'
-    + '<div class="navbar-tool dropdown" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-label-value="Notifications (__COUNT__)">'
+    + '<div class="navbar-tool dropdown" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-counts-url-value="/native/unread-counts" data-notifications-dropdown-label-value="Notifications (__COUNT__)">'
     + unread(7)
     + '<a class="navbar-tool" href="/en/notifications" aria-label="Notifications (3)" data-notifications-dropdown-target="toggle">'
     + '<div class="navbar-tool-icon-box bg-secondary" data-notifications-dropdown-target="box">'
     + '<span class="navbar-tool-label " aria-hidden="true" data-notifications-dropdown-target="count">3</span>'
     + '</div></a>'
-    + '<div class="dropdown-menu"><turbo-frame id="notifications-dropdown" data-notifications-dropdown-target="frame"></turbo-frame></div>'
+    + '<div class="dropdown-menu"><button data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>Show new</button><turbo-frame id="notifications-dropdown" data-notifications-dropdown-target="frame"></turbo-frame></div>'
     + '</div></body></html>';
 const dom = new JSDOM(html, { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
@@ -66,16 +66,125 @@ const push = async (count) => {
     return state();
 };
 
+// Turbo, as far as the controller sees it: a new `src` is a request; its answer puts the rows in and says frame-load
+let loads = 0;
+const setAttribute = frame().setAttribute.bind(frame());
+frame().setAttribute = (name, value) => {
+    loads += name === 'src' ? 1 : 0;
+    setAttribute(name, value);
+};
+const requests = () => loads;
+const answer = async (newRows, lookedAt) => {
+    frame().innerHTML = `<data hidden data-looked-at="${lookedAt}"></data><table><tbody>`
+        + '<tr class="table-active-player" data-new></tr>'.repeat(newRows) + '<tr></tr></tbody></table>';
+    frame().dispatchEvent(new window.Event('turbo:frame-load', { bubbles: true }));
+    await wait(20);
+
+    return list();
+};
+const list = () => ({
+    bell: $('[data-notifications-dropdown-target="count"]').textContent,
+    marked: frame().querySelectorAll('tr.table-active-player[data-new]').length,
+    showNew: !$('[data-notifications-dropdown-target="fresh"]').hidden,
+    requests: requests(),
+    src: frame().getAttribute('src'),
+});
+const bell = async (name) => {
+    $('[data-notifications-dropdown-target="toggle"]').dispatchEvent(new window.Event(`${name}.bs.dropdown`, { bubbles: true }));
+    await wait(20);
+
+    return list();
+};
+
 await wait(20);
 const result = { onConnect: state() };
 
-// The list was loaded before (the dropdown opened once)
-frame().setAttribute('src', '/en/notifications-dropdown');
 result.pushedFive = await push(5);
-
-frame().setAttribute('src', '/en/notifications-dropdown');
 result.pushedZero = await push(0);
-
 result.pushedMany = await push(120);
+
+// Opening, closing, reopening: every opening asks, what was seen is no longer marked
+result.opening = await bell('show');
+result.opened = await answer(2, 100);
+result.closed = await bell('hidden');
+result.reopening = await bell('show');
+result.reopened = await answer(0, 200);
+
+// Something arrives over the open list, "Show new" keeps the look (since)
+await push(1);
+result.arrivedOpen = list();
+$('[data-notifications-dropdown-target="fresh"]').click();
+await wait(20);
+result.showNew = list();
+// ... and one more while that loads: the load is never dropped, only repeated
+await push(1);
+result.arrivedLoading = list();
+result.loadedOnce = await answer(1, 200);
+result.loadedTwice = await answer(2, 200);
+
+// Closed before the list arrived: nobody saw it, so the next opening still marks it
+await bell('hidden');
+await bell('show');
+await bell('hidden');
+await answer(3, 300);
+result.unseen = await bell('show');
+await answer(3, 300);
+
+// Closed while "Show new" loads: the rows of this look were seen already - and what is pushed meanwhile stays on the bell
+await push(1);
+$('[data-notifications-dropdown-target="fresh"]').click();
+await wait(20);
+await bell('hidden');
+await push(2);
+result.closedWhileShowingNew = await answer(1, 300);
+result.openedAfterIt = await bell('show');
+await answer(0, 350);
+
+// A failed load keeps the rows and is tried again at the next opening
+await bell('hidden');
+await bell('show');
+frame().dispatchEvent(new window.Event('turbo:fetch-request-error', { bubbles: true }));
+result.failed = list();
+await bell('hidden');
+result.afterFailure = await bell('show');
+await answer(0, 400);
+await bell('hidden');
+
+// The page shown again after a while asks for the count (a push can be missed), after a moment it does not
+let asked = 0;
+globalThis.fetch = async () => {
+    asked++;
+
+    return { status: 200, json: async () => ({ messages: 0, notifications: 4 }) };
+};
+const realNow = Date.now;
+const away = async (ms) => {
+    Object.defineProperty(window.document, 'visibilityState', { value: 'hidden', configurable: true });
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    const now = realNow() + ms;
+    Date.now = () => now;
+    Object.defineProperty(window.document, 'visibilityState', { value: 'visible', configurable: true });
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    await wait(20);
+    Date.now = realNow;
+
+    return { asked, ...list() };
+};
+result.backAfterAMoment = await away(5000);
+result.backAfterAWhile = await away(60000);
+
+// Before the first list: "Try again" in place of the spinner; with rows there the rows stay and "Show new" is the retry
+frame().innerHTML = '<div id="spinner"></div><div id="failed" data-notifications-dropdown-target="failed" hidden></div>';
+await wait(20);
+const placeholder = () => ({ spinner: !$('#spinner').hidden, tryAgain: !$('#failed').hidden });
+await bell('show');
+result.firstLoading = placeholder();
+frame().dispatchEvent(new window.Event('turbo:fetch-request-error', { bubbles: true }));
+result.firstFailed = placeholder();
+
+// Signed out meanwhile: the answer has no frame, Turbo's own "Content missing" never shows
+const missing = new window.CustomEvent('turbo:frame-missing', { bubbles: true, cancelable: true, detail: { response: { redirected: false } } });
+frame().dispatchEvent(missing);
+result.missing = { prevented: missing.defaultPrevented };
 
 process.stdout.write(JSON.stringify(result));

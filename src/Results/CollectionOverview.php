@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
@@ -18,6 +21,9 @@ readonly final class CollectionOverview
         public CollectionVisibility $visibility,
         // Null = the main collection or another built-in list
         public null|CollectionType $type = null,
+        // Null = what the type brings (look())
+        public null|CollectionIcon $icon = null,
+        public null|CollectionColor $color = null,
     ) {
     }
 
@@ -25,6 +31,11 @@ readonly final class CollectionOverview
      * Does it hold the player's own puzzles (OwnedCollectionItem)? Only those have copies, photos of them and labels,
      * and can be lent or sold from here.
      */
+    public function look(): CollectionLook
+    {
+        return CollectionLook::of($this->type ?? CollectionType::Owned, $this->icon, $this->color);
+    }
+
     public function countsAsOwned(): bool
     {
         return OwnedCollectionItem::in($this->type);

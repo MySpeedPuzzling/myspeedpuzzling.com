@@ -56,6 +56,7 @@ use SpeedPuzzling\Web\Message\SendPartnerTeamedUpEmail;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendPlayerContentDigest;
 use SpeedPuzzling\Web\Message\SettleToDoItems;
+use SpeedPuzzling\Web\Message\SettleToDoList;
 use SpeedPuzzling\Web\Message\SettleXpBonuses;
 use SpeedPuzzling\Web\Message\StartImportFromGoogleSheet;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
@@ -229,6 +230,8 @@ return App::config([
                 // The To do lists a result finishes or opens again (docs/features/collections/types-and-look.md) - queued
                 // by the sync result events like the feed, never worked out in the request that saves the result
                 SettleToDoItems::class => 'async',
+                // Old results on a list switched to To do or filled (the same doc)
+                SettleToDoList::class => 'async',
                 // Reading an uploaded spreadsheet into the import's tables: downloads and parses the file outside a
                 // transaction (HandledOutsideTransaction), writes through small messages of its own - not routed:
                 // handled at once, each in its transaction (docs/features/data-import/reading.md)

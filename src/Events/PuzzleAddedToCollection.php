@@ -14,6 +14,8 @@ readonly final class PuzzleAddedToCollection
         public string $puzzleId,
         // Into the player's own puzzles, or onto a list that says nothing about what they have (OwnedCollectionItem)
         public bool $countsAsOwned,
+        // Onto a list that a result finishes (CollectionType::finishesWhenSolved()) - its id
+        public null|string $toDoListId = null,
     ) {
     }
 }

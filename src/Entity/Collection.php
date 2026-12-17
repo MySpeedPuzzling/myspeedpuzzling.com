@@ -14,6 +14,9 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
@@ -21,6 +24,15 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
 class Collection
 {
     public const string SYSTEM_ID = '__system_collection__';
+
+    // Null = what the type brings (CollectionLook); set through changeLook()
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, nullable: true, enumType: CollectionIcon::class)]
+    public null|CollectionIcon $icon = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, nullable: true, enumType: CollectionColor::class)]
+    public null|CollectionColor $color = null;
 
     public function __construct(
         #[Id]
@@ -77,6 +89,14 @@ class Collection
      * Nothing of the items changes - comments, copies, photos and own fields stay and are back when the type is. A
      * collection that stops counting as owned can not stay the player's default: the pickers fall back to the main one.
      */
+    /**
+     * Call after changeType(): what equals the type's default is stored as null (CollectionLook::stored())
+     */
+    public function changeLook(null|CollectionIcon $icon, null|CollectionColor $color): void
+    {
+        [$this->icon, $this->color] = CollectionLook::stored($this->type, $icon, $color);
+    }
+
     public function changeType(CollectionType $type): void
     {
         $this->type = $type;

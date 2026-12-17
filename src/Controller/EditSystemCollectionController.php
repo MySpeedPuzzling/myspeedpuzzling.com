@@ -62,9 +62,10 @@ final class EditSystemCollectionController extends AbstractController
 
         $player = $this->getPlayerProfile->byId($playerId);
 
-        $formData = EditSystemCollectionFormData::fromVisibility($player->puzzleCollectionVisibility);
+        $formData = EditSystemCollectionFormData::fromVisibility($player->puzzleCollectionVisibility, $player->collectionIcon, $player->collectionColor);
 
-        $form = $this->createForm(EditSystemCollectionFormType::class, $formData);
+        // Restyling needs a membership; a lapsed one keeps the look (docs/features/collections/types-and-look.md "Look")
+        $form = $this->createForm(EditSystemCollectionFormType::class, $formData, ['with_look' => $loggedPlayer->activeMembership]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -72,6 +73,8 @@ final class EditSystemCollectionController extends AbstractController
                 new EditSystemCollection(
                     playerId: $playerId,
                     visibility: $formData->visibility ?? CollectionVisibility::Private,
+                    icon: $formData->icon,
+                    color: $formData->color,
                 ),
             );
 

@@ -21,14 +21,18 @@ final class EditSystemCollectionFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        if ($options['with_look'] === true) {
+            CollectionFormType::addLook($builder);
+        }
+
         $builder->add('visibility', ChoiceType::class, [
             'label' => 'form.visibility',
             'required' => true,
             'expanded' => true,
             'choices' => [
-                'form.visibility_public' => CollectionVisibility::Public,
-                'form.visibility_private' => CollectionVisibility::Private,
-                'collection_sharing.visibility_shared' => CollectionVisibility::Shared,
+                'collections.form.visibility.private' => CollectionVisibility::Private,
+                'collections.form.visibility.shared' => CollectionVisibility::Shared,
+                'collections.form.visibility.public' => CollectionVisibility::Public,
             ],
         ]);
     }
@@ -37,6 +41,8 @@ final class EditSystemCollectionFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EditSystemCollectionFormData::class,
+            'with_look' => false,
         ]);
+        $resolver->setAllowedTypes('with_look', 'bool');
     }
 }

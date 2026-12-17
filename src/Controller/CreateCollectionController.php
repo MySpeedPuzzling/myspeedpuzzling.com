@@ -12,7 +12,10 @@ use SpeedPuzzling\Web\FormType\CollectionFormType;
 use SpeedPuzzling\Web\Message\ChangeDefaultCollection;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Entity\CollectionViewer;
+use SpeedPuzzling\Web\Services\CollectionPeople;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +32,7 @@ final class CreateCollectionController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private CollectionPeople $collectionPeople,
     ) {
     }
 
@@ -65,7 +69,13 @@ final class CreateCollectionController extends AbstractController
         $playerEntity = $this->playerRepository->getByUserIdCreateIfNotExists($user->getUserIdentifier());
         $formData = new CollectionFormData();
 
-        $form = $this->createForm(CollectionFormType::class, $formData, ['with_default' => true]);
+        $form = $this->createForm(CollectionFormType::class, $formData, [
+            'with_default' => true,
+            'with_look' => true,
+            'with_people' => true,
+            'people_placeholder' => $this->translator->trans('collections.form.people_placeholder'),
+            'action' => $this->generateUrl('create_collection'),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -78,18 +88,20 @@ final class CreateCollectionController extends AbstractController
                     name: $formData->name ?? '',
                     description: $formData->description,
                     visibility: $formData->visibility,
+                    type: $formData->type ?? CollectionType::Owned,
+                    icon: $formData->icon,
+                    color: $formData->color,
                 ),
             );
 
-            if ($formData->isDefault) {
+            // Only a collection of own puzzles can be the default (docs/features/collections/default-collection.md)
+            if ($formData->isDefault && ($formData->type ?? CollectionType::Owned)->countsAsOwned()) {
                 $this->messageBus->dispatch(new ChangeDefaultCollection(playerId: $playerEntity->id->toString(), collectionId: $collectionId));
             }
 
-            // "Only people I choose": straight on to choosing them
-            if ($formData->visibility === CollectionVisibility::Shared) {
-                $this->addFlash('success', $this->translator->trans('collection_sharing.now_choose'));
-
-                return $this->redirectToRoute('collection_sharing', ['collectionId' => $collectionId]);
+            // "Only people I choose": the people picked in the same form
+            if ($formData->visibility === CollectionVisibility::Shared && self::peopleSent($request, $form->getName()) && $this->collectionPeople->save($playerEntity->id->toString(), $collectionId, $formData->players) === false) {
+                $this->addFlash('warning', $this->translator->trans('collection_sharing.limit_reached', ['%limit%' => CollectionViewer::MAX_PER_COLLECTION]));
             }
 
             $this->addFlash('success', $this->translator->trans('collections.flash.created'));
@@ -97,10 +109,22 @@ final class CreateCollectionController extends AbstractController
             return $this->redirectToRoute('puzzle_library', ['playerId' => $player->playerId]);
         }
 
-        return $this->render('collections/create.html.twig', [
+        $template = $request->headers->get('Turbo-Frame') === 'modal-frame'
+            ? 'collections/_create_modal.html.twig'
+            : 'collections/create.html.twig';
+
+        return $this->render($template, [
             'form' => $form,
             'player' => $player,
             'cancelUrl' => $this->generateUrl('puzzle_library', ['playerId' => $player->playerId]),
         ]);
+    }
+
+    /**
+     * The people field is drawn only once "Only people I choose" is picked - absent = leave the people as they are
+     */
+    public static function peopleSent(Request $request, string $formName): bool
+    {
+        return array_key_exists('players', $request->request->all($formName));
     }
 }

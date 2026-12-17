@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Query\GetSolvesOfPuzzles;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
@@ -70,6 +71,14 @@ readonly final class ToDoItems
         $puzzleIds = array_values(array_unique(array_filter($puzzleIds, Uuid::isValid(...))));
 
         $this->settle($this->onToDoListsOf($playerId, $puzzleIds));
+    }
+
+    /**
+     * Every item of one list - switched to To do (SettleToDoList)
+     */
+    public function settleList(Collection $list): void
+    {
+        $this->settle(array_values($this->collectionItemRepository->findByCollectionAndPlayer($list, $list->player)));
     }
 
     /**

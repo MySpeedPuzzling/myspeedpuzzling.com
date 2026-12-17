@@ -111,6 +111,8 @@ final class CollectionDetailController extends AbstractController
             description: $collection->description,
             visibility: $collection->visibility,
             type: $collection->type,
+            icon: $collection->icon,
+            color: $collection->color,
         );
 
         // Practice: the owner's best time and attempts, for them alone - "My times" tells it already when it is on

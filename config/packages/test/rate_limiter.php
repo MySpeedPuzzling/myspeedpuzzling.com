@@ -39,7 +39,7 @@ return App::config([
                 'interval' => '10 minutes',
             ],
             'online_venue_venue' => [
-                'policy' => 'sliding_window',
+                'policy' => 'fixed_window',
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],

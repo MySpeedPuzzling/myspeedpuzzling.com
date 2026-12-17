@@ -51,9 +51,10 @@ return App::config([
                 'limit' => 300,
                 'interval' => '10 minutes',
             ],
-            // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning
+            // Wrong passcodes per venue, from any address: refuses nobody, running out is logged as a warning. A fixed window
+            // runs out once; a sliding one hands attempts back one by one, so a long guessing run would warn for each
             'online_venue_venue' => [
-                'policy' => 'sliding_window',
+                'policy' => 'fixed_window',
                 'limit' => 1500,
                 'interval' => '10 minutes',
             ],

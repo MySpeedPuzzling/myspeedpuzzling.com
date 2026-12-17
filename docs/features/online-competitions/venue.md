@@ -347,7 +347,7 @@ answer reloads the page, a yes sends it to the link). A no shows the form again 
 - **Limits** (`OnlineVenueAttempts`; an address = the IP, of IPv6 its /64): `online_venue_wrong` 30 wrong passcodes / 10 min
   per address, then also the right one waits (otherwise the answer would tell a guesser they found it); `online_venue_ip`
   300 other attempts / 10 min per address, a hall behind one connection; `online_venue_venue` 1,500 wrong ones / 10 min per
-  venue refuses nobody and logs one warning. A closed venue and a wrong passcode get the same 422 and words; at a closed
+  venue refuses nobody and logs one warning per window (fixed, so a long run never floods Sentry). A closed venue and a wrong passcode get the same 422 and words; at a closed
   venue nothing counts as wrong, so the limit tells nothing about the passcode and early birds are not locked out.
 - **Nothing typed here goes to Sentry** (`OnlineVenueSentryScrubber`): on every `online_venue*` address, the settings form
   included, the request's body and the frames' arguments are withheld; the messages lose the same in

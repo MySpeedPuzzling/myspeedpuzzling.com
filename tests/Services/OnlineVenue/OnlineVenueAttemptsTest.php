@@ -114,15 +114,27 @@ final class OnlineVenueAttemptsTest extends TestCase
         self::assertSame('unknown', OnlineVenueAttempts::addressOf(null));
     }
 
+    /**
+     * The policy production uses - the warning is said once per window only with a fixed one
+     */
+    private function policyOf(string $limiter): string
+    {
+        $config = (string) file_get_contents(__DIR__ . '/../../../config/packages/rate_limiter.php');
+        self::assertSame(1, preg_match("/'{$limiter}' => \\[\\s*'policy' => '(\\w+)'/", $config, $matches));
+        self::assertSame('fixed_window', $matches[1]);
+
+        return $matches[1];
+    }
+
     private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null): OnlineVenueAttempts
     {
         $storage = new InMemoryStorage();
-        $factory = static fn (string $id, int $limit): RateLimiterFactory => new RateLimiterFactory(
-            ['id' => $id, 'policy' => 'sliding_window', 'limit' => $limit, 'interval' => '10 minutes'],
+        $factory = static fn (string $id, int $limit, string $policy = 'sliding_window'): RateLimiterFactory => new RateLimiterFactory(
+            ['id' => $id, 'policy' => $policy, 'limit' => $limit, 'interval' => '10 minutes'],
             $storage,
         );
 
-        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue), $logger ?? new NullLogger());
+        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue, $this->policyOf('online_venue_venue')), $logger ?? new NullLogger());
     }
 
     private function venue(bool $open = true): OnlineVenue

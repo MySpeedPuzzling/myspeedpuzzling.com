@@ -17,7 +17,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * - **Everything else per address** (`online_venue_ip`, wide): a hall of people behind one connection checks in within
  *   minutes before the start.
  * - **Wrong passcodes per venue** (`online_venue_venue`): never refuses anybody - guessing from many addresses must not
- *   lock a hall out - but it is worth a person's look, so running out is logged once as a warning.
+ *   lock a hall out - but it is worth a person's look, so running out is logged as a warning, once per
+ *   window (a fixed one - see config/packages/rate_limiter.php).
  * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
  *
  * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the

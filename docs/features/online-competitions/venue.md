@@ -161,7 +161,8 @@ camera in the app for 30 minutes.
 **Data.** `online_venue` (organisation unique, `slug` unique, `passcode`, `is_open`, `passcode_changed_at`) and
 `online_check_in_request` (venue, competition, `typed_name`, player, participant, `instead_of_name` + `replaces`,
 `status` pending | admitted | accepted | declined | taken_back | withdrawn, `decided_by` / `decided_at`, `wait_token`,
-`created_participant`, `linked_account` = the yes linked the player to a row linked to nobody). Every check-in is a row: an automatic one is `admitted`, so attendance and take-backs have a
+`created_participant`, `linked_account` = the yes linked the player to a row linked to nobody; `replaces` once accepted =
+who was really replaced). Every check-in is a row: an automatic one is `admitted`, so attendance and take-backs have a
 history. One generated, additive migration.
 
 **Organisers** (`online_venue_settings`, `/en/organization-online-venue/{organizationId}`, ORGANIZATION_EDIT; a card on
@@ -182,7 +183,8 @@ back to the page, which waits (Mercure topic `/online-venue/check-in/{id}`, a da
 `online_venue_status` every 5 s; the answer reloads the page, a yes sends it to the link). A no shows the form again with
 one neutral line. The waiting secret is no standing key: a yes sends the browser to the link only within
 `ANSWER_OPENS_MINUTES` (60) of the answer and only while the row is still what the host let them in as (a guest's row
-linked to no account, a player's row still theirs) - a later "New link" or account link closes it. "Start over" while
+linked to no account, a player's row still theirs, no newer link than the answer) - a later "New link" or account link
+closes it. "Start over" while
 waiting withdraws the check-in (`WithdrawVenueCheckIn`, `withdrawn`), so no later yes makes a row nobody holds.
 
 **The rules of `CheckInToVenue`** (under the event's participants lock, every check before the first write):
@@ -216,7 +218,7 @@ that made the row), missing; "Take back" on every arrival. Organiser names only,
 | Yes as a participant | a guest never onto a row linked to an account (refused), a player never onto another's; a player onto an unlinked row is linked (`ParticipantLinks`, `organiser`); waitlisted → promoted; link given if missing, `checkedInAt` |
 | Yes as a new person | guest: new row `source = manual`; player: their own row (`CompetitionSelfJoin`); entered in every solo online round not ended |
 | Yes to a substitution | a **new** row takes the original's entries in online rounds not ended, without an online entry or official data (team, captaincy, division, table go with the entry - `CompetitionParticipantRound::handOverTo()`); the original keeps their row and account link, gets a new personal link; nothing to hand over = refused |
-| Take back | new link (old one dead, its cached heartbeat lookup forgotten after the commit), `checkedInAt` empty, the check-ins `taken_back` (one recorded when checked in another way); an account link the yes made (`linked_account`) is undone (`ParticipantLinks::unlink()`), an older one stays - but that player's next tap is a request until a host lets them in again |
+| Take back | new link (old one dead, its cached heartbeat lookup forgotten after the commit), `checkedInAt` empty, the check-ins `taken_back` (one recorded when checked in another way); an account link the yes made (`linked_account`) is undone (`ParticipantLinks::unlink()`), an older one stays but is no longer confirmed (the event page stops handing the player the link) and that player's next tap is a request until a host lets them in again. Removing an account's own row from the event stays the participants sheet's job |
 
 **Cookies** (`OnlineVenueCookie`): `msp_venue` = a guest's personal-link token (never an account's row), HttpOnly,
 Secure, Lax, 60 days, paths = the venue page in all six languages, `/play/{slug}` and `/pair`; `OnlineVenueCookie::read()`

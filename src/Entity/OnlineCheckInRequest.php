@@ -25,7 +25,8 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * host may take a check-in back (`taken_back`, TakeBackVenueCheckIn) - the participant then needs a host the next time.
  *
  * - `typedName`: what the guest typed (a signed-in player's name for a player); `insteadOfName` what they typed for
- *   "I'm playing instead of …" - `replaces` the participant it matched, when exactly one did.
+ *   "I'm playing instead of …" - `replaces` the participant it matched, when exactly one did; once accepted, the one
+ *   really replaced (null when the host let them in as a new person).
  * - `participant`: the one it matched (a request with exactly one candidate), and once in, the one it let in.
  * - `waitToken`: the waiting browser's secret (OnlineVenueCookie, never in a URL) - the yes hands that browser the link.
  * - `createdParticipant`: the check-in made the participant - "not on the list" in the attendance view.
@@ -127,7 +128,8 @@ class OnlineCheckInRequest
         $this->decidedBy = $by;
         $this->decidedAt = $at;
         $this->createdParticipant = $created;
-        $this->replaces = $replaced ?? $this->replaces;
+        // Once answered: who was really replaced - nobody when the host let a would-be substitute in as a new person
+        $this->replaces = $replaced;
     }
 
     public function decline(null|Player $by, DateTimeImmutable $at): void

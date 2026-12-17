@@ -308,6 +308,8 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertTrue($olivia->isIn());
         $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, self::OLIVIA, PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->participant(self::OLIVIA)['player_id']);
+        // Not confirmed any more: the event page stops handing her the new link (GetEventAttendance)
+        self::assertNull($this->participant(self::OLIVIA)['online_link_confirmed_at']);
 
         $oliviaAgain = $this->checkIn(playerId: PlayerFixture::PLAYER_REGULAR);
         self::assertFalse($oliviaAgain->isIn());
@@ -328,6 +330,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame('Sam Stand-in', $row['name']);
         self::assertSame('manual', $row['source']);
         self::assertSame([], $answer->replacedTokens);
+        self::assertNull($this->database->fetchOne('SELECT replaces_id FROM online_check_in_request WHERE id = :id', ['id' => $outcome->checkInId]));
         self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->participant(self::OLIVIA)['online_token']);
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM competition_participant_round WHERE participant_id = :id AND round_id = :round', ['id' => $answer->participantId, 'round' => OnlineVenueScene::SOLO]));
 

@@ -195,8 +195,16 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-venue-notice]'));
         self::assertCount(1, $crawler->filter('input[name="passcode"]'));
 
-        // ... and only while the guest's row is linked to no account
+        // ... not to a link made after it ("New link") ...
         $this->database->executeStatement('UPDATE online_check_in_request SET decided_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $requestId]);
+        $later = (new DateTimeImmutable(TestClock::FROZEN_NOW))->modify('+1 minutes');
+        $this->database->executeStatement('UPDATE competition_participant SET online_token_created_at = :at WHERE id = (SELECT participant_id FROM online_check_in_request WHERE id = :id)', ['at' => $later->format('Y-m-d H:i:s'), 'id' => $requestId]);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $this->browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+
+        // ... and only while the guest's row is linked to no account
+        $this->database->executeStatement('UPDATE competition_participant SET online_token_created_at = ' . TestClock::SQL_NOW . ' WHERE id = (SELECT participant_id FROM online_check_in_request WHERE id = :id)', ['id' => $requestId]);
         $this->database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = (SELECT participant_id FROM online_check_in_request WHERE id = :id)', ['player' => PlayerFixture::PLAYER_ADMIN, 'id' => $requestId]);
         $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
         $this->browser->request('GET', self::PAGE);

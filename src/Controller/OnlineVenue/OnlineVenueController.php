@@ -373,6 +373,11 @@ final class OnlineVenueController extends AbstractController
             return false;
         }
 
+        // A "New link" since the answer: that link is not the one the host handed over
+        if ($participant->onlineTokenCreatedAt !== null && $participant->onlineTokenCreatedAt > $waiting->decidedAt) {
+            return false;
+        }
+
         return $waiting->player === null ? $participant->player === null : $participant->isConnectedTo($waiting->player);
     }
 

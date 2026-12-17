@@ -404,6 +404,15 @@ class CompetitionParticipant
     }
 
     /**
+     * A host took the online venue's check-in back (TakeBackVenueCheckInHandler): the connected player no longer counts
+     * as holding the personal link - the event page stops handing it to them until they confirm it again
+     */
+    public function forgetOnlineLinkConfirmation(): void
+    {
+        $this->onlineLinkConfirmedAt = null;
+    }
+
+    /**
      * No more evidence photos of this entry (see $onlineMediaConsentWithdrawnAt) - again = no change
      */
     public function withdrawOnlineMediaConsent(DateTimeImmutable $at): void

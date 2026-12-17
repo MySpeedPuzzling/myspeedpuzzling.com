@@ -25,7 +25,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * `taken_back` - one is recorded when the participant was checked in another way - so the next check-in with their
  * name needs a host (GetVenueNameCandidates), and so does the next tap of a player linked to them (CheckInToVenueHandler).
  * An account link the host's yes made is undone (`linkedAccount`, ParticipantLinks); one the participant had before
- * stays - the participants sheet changes it.
+ * stays - the participants sheet changes it - but no longer counts as confirmed, so the event page stops handing that
+ * player the new link (the venue's next tap, a host's yes or opening the link signed in confirms it again).
  * Returns the token it replaced: the caller forgets its cached heartbeat lookup once committed.
  */
 #[AsMessageHandler]
@@ -58,6 +59,8 @@ readonly final class TakeBackVenueCheckInHandler
         }
 
         $participant->undoCheckIn();
+        // The event page hands a linked player the link only while it is confirmed (GetEventAttendance)
+        $participant->forgetOnlineLinkConfirmation();
         $records = $this->requestRepository->inOfParticipant($participant->id->toString());
 
         foreach ($records as $record) {

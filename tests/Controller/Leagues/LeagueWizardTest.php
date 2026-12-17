@@ -337,7 +337,11 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', $review);
         self::assertResponseIsSuccessful();
         $this->assertNoInternalWords($crawler);
-        self::assertStringContainsString('Puzzles set for 36 of 36 nights', $crawler->filter('[data-league-wizard-review]')->text());
+        // Counted as the nights below are: each group plays on all 18, never "36 nights" (its rounds)
+        self::assertSame(
+            ['Competitive Puzzles set for 18 of 18 nights', 'Development Puzzles set for 18 of 18 nights'],
+            $crawler->filter('[data-league-wizard-puzzle-nights] li')->each(static fn (Crawler $line): string => $line->text()),
+        );
         // A night = a day at a place: two places on the same Tuesday are two nights, the two groups of one evening one
         // (3 places × 6 weeks)
         self::assertStringContainsString('18 nights', $crawler->filter('[data-league-wizard-nights]')->text());

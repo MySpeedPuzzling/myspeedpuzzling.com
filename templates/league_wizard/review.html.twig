@@ -43,7 +43,16 @@
                 </div>
                 <div>
                     <dt>{{ 'league_wizard.review.puzzles'|trans }}</dt>
-                    <dd>{{ 'league_wizard.review.puzzles_count'|trans({'%count%': state.nightsWithPuzzles, '%total%': state.editableNights|length}) }}{% if pool_waiting %}<small class="d-block" data-league-wizard-pool-waiting>{{ 'league_wizard.review.pool_waiting'|trans }}</small>{% endif %}</dd>
+                    <dd>
+                        <ul class="list-unstyled mb-0" data-league-wizard-puzzle-nights>
+                            {% for line in state.puzzleNights %}
+                                <li>{% if line.group is not null %}{{ line.group }} <small class="d-block">{% endif %}{{ 'league_wizard.review.puzzles_count'|trans({'%count%': line.ready, '%total%': line.nights}) }}{% if line.group is not null %}</small>{% endif %}</li>
+                            {% else %}
+                                <li>{{ 'league_wizard.review.puzzles_count'|trans({'%count%': 0, '%total%': 0}) }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if pool_waiting %}<small class="d-block" data-league-wizard-pool-waiting>{{ 'league_wizard.review.pool_waiting'|trans }}</small>{% endif %}
+                    </dd>
                     <dd class="wz-facts-do">{{ _self.edit('league_wizard_puzzles', {leagueId: state.leagueId}, 'league_wizard.review.puzzles'|trans) }}</dd>
                 </div>
                 <div>

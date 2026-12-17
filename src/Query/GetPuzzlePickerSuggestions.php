@@ -82,8 +82,17 @@ readonly final class GetPuzzlePickerSuggestions
         return $solving !== null && self::budgetPredictionSql($solving) === self::budgetPredictionSql(null);
     }
 
-    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0, null|LineUp $solving = null): PuzzlePickerPick
+    /**
+     * @param null|list<string> $onlyPuzzleIds the whole pool: the puzzles people bring to an event
+     *     (docs/features/collections/event-collections.md, GetEventCollectionPuzzles::idsOf()) - also one that waits for
+     *     approval, it stands on the table. Null = the source of the criteria
+     */
+    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0, null|LineUp $solving = null, null|array $onlyPuzzleIds = null): PuzzlePickerPick
     {
+        if ($onlyPuzzleIds === []) {
+            return new PuzzlePickerPick([], 0);
+        }
+
         $now = $this->clock->now();
         $params = [
             'now' => $now->format('Y-m-d H:i:s'),
@@ -102,6 +111,15 @@ readonly final class GetPuzzlePickerSuggestions
             'offset' => $offset,
         ];
         $types = [];
+        $poolCondition = 'p.approved = true';
+
+        if ($onlyPuzzleIds !== null) {
+            $poolCondition = 'p.id IN (:onlyPuzzleIds)';
+            $params['onlyPuzzleIds'] = $onlyPuzzleIds;
+            $types['onlyPuzzleIds'] = ArrayParameterType::STRING;
+            // Somebody brings it - that I lent my own copy out does not matter
+            $params['includeLentOut'] = 1;
+        }
 
         // --- Free precision filters: my times, my collections, community results ---
 
@@ -339,7 +357,7 @@ picked AS (
     LEFT JOIN my_items mi ON mi.puzzle_id = p.id
     LEFT JOIN lent_out lo ON lo.puzzle_id = p.id
     LEFT JOIN borrowed b ON b.puzzle_id = p.id{$insightsJoins}
-    WHERE p.approved = true
+    WHERE {$poolCondition}
         AND (p.hide_until IS NULL OR p.hide_until < :now::timestamp)
         AND (
             :source = 'any'

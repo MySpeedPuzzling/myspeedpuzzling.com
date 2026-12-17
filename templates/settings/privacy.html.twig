@@ -39,10 +39,8 @@
                                 </span>
                             </div>
                         {% endif %}
-                        {# The list is a members' page, like the private profile itself (PrivateProfileViewersController) #}
-                        {% if can_turn_private %}
-                            {{ rows.open(path('private_profile_viewers'), 'private_profile_viewers.title'|trans, {help: 'settings.privacy.viewers_help'|trans, value: viewers_count > 0 ? viewers_count : 'settings.privacy.nobody'|trans, testid: 'settings-viewers'}) }}
-                        {% endif %}
+                        {# Also after the membership has ended: people can always be taken off the list (PrivateProfileViewersController) #}
+                        {{ rows.open(path('private_profile_viewers'), 'private_profile_viewers.title'|trans, {help: 'settings.privacy.viewers_help'|trans, value: viewers_count > 0 ? viewers_count : 'settings.privacy.nobody'|trans, testid: 'settings-viewers'}) }}
                         {% if unconfirmed_gallery_links > 0 %}
                             {{ rows.open(path('my_galleries'), 'settings.privacy.links_paused'|trans({'%count%': unconfirmed_gallery_links}), {help: 'settings.privacy.links_paused_help'|trans({'%count%': unconfirmed_gallery_links}), testid: 'settings-gallery-links'}) }}
                         {% endif %}

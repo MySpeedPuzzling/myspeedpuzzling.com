@@ -111,8 +111,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
-- Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live
-  video on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
+- Control room `online_control_room`, accuracy report `online_accuracy`. **Live video moves to Cloudflare RealtimeKit, the venue's
+  files to Cloudflare R2** (Jan, 2026-12-17 - replaces "open source + self-hosted only" for these two; plan:
+  `docs/features/online-competitions/venue.md`, read it before any work on the venue). Until then live
+  video runs on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
   `video`, `StudioInvite`; after `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the
   video server" + Try again and keeps trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →

@@ -24,6 +24,8 @@ Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this
 - "It arrived" of a list of ordered puzzles opens as a sheet, as the other collection forms. The server's rules bring it to
   every installed version; the copy inside the app is in this one *(both)* -
   [types-and-look.md](../collections/types-and-look.md)
+- Adding puzzles to an event and the organiser's settings of its list do not reload when pulled down. The server's rules bring it to every
+  installed version; the copy inside the app is in this one *(both)* - [event-collections.md](../collections/event-collections.md)
 
 - A page that iOS ends again right after it came back no longer loads in a loop: after the second time within 30 seconds the
   error screen says so, with Try again. Hidden tabs iOS ended load when they are opened, not all at once *(iOS)* -

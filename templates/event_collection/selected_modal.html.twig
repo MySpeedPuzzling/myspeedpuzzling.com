@@ -1,0 +1,30 @@
+{# "Add to event…" for the puzzles ticked on an own collection (AddSelectedPuzzlesToEventController). Variables: selection, collections (list<EventCollectionView>), chosen_id, error, is_private #}
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'event_collection.selected.title'|trans({'%count%': selection.puzzleIds|length}) }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">
+        {% if selection.puzzleIds is empty %}
+            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+        {% elseif collections is empty %}
+            <p class="mb-0" data-no-event-collection>{{ 'event_collection.selected.none'|trans }}</p>
+        {% else %}
+            <form method="post" action="{{ path('selected_puzzles_add_to_event') }}" data-turbo-frame="modal-frame" data-collection-selection-form>
+                {{ include('puzzle_selection/_hidden_inputs.html.twig', {selection: selection}, with_context: false) }}
+                <input type="hidden" name="confirmed" value="1">
+                {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                <fieldset class="ec-choices">
+                    <legend class="visually-hidden">{{ 'event_collection.selected.choose'|trans }}</legend>
+                    {% for collection in collections %}
+                        <label class="ec-choice"><input type="radio" class="form-check-input" name="eventCollection" value="{{ collection.collectionId }}" required{{ collection.collectionId == chosen_id ? ' checked' }}><span>{{ collection.home.displayName }}</span></label>
+                    {% endfor %}
+                </fieldset>
+                <p class="text-muted small">{{ 'event_collection.selected.help'|trans }}</p>
+                {% if is_private %}{{ include('event_collection/_private_note.html.twig', {collection: collections|length == 1 ? collections|first : null}, with_context: false) }}{% endif %}
+                <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">{{ 'event_collection.selected.submit'|trans({'%count%': selection.puzzleIds|length}) }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            </form>
+        {% endif %}
+    </div>
+</turbo-frame>

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Collection;
+use SpeedPuzzling\Web\Query\GetEventCollectionPuzzles;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPuzzlePickerSuggestions;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzlePickerSuggestion;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -48,6 +50,8 @@ final class PuzzlePickerController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private ResolveListEstimates $resolveListEstimates,
         readonly private ViewerLineUps $viewerLineUps,
+        readonly private EventCollectionAccess $eventCollectionAccess,
+        readonly private GetEventCollectionPuzzles $getEventCollectionPuzzles,
     ) {
     }
 
@@ -82,6 +86,12 @@ final class PuzzlePickerController extends AbstractController
             return $this->redirectToRoute('puzzle_picker', $criteria->toQueryParams(self::generateSeed()));
         }
 
+        // "Pick one for us" (docs/features/collections/event-collections.md): for whoever may see the list, free - for anybody
+        // else it is not there, like the list itself
+        $eventCollection = $criteria->eventCollectionId !== null
+            ? $this->eventCollectionAccess->get($criteria->eventCollectionId, $profile?->playerId)
+            : null;
+
         $seed = $criteria->seed ?? self::generateSeed();
 
         // A signed-in player's bare visit is the intro: no draw yet, just the presets, the
@@ -107,6 +117,7 @@ final class PuzzlePickerController extends AbstractController
             $profile?->playerId,
             PuzzlePickerCriteria::PICK_SIZE,
             solving: $solving,
+            onlyPuzzleIds: $eventCollection !== null ? $this->getEventCollectionPuzzles->idsOf($eventCollection) : null,
         );
 
         // The card carries the personal estimate of the picked puzzles only (docs/features/insights/estimates.md) -
@@ -122,11 +133,15 @@ final class PuzzlePickerController extends AbstractController
             $collectionNames[$collection['id']] = $collection['name'];
         }
 
-        return $this->render($profile !== null ? 'puzzle_picker/index.html.twig' : 'puzzle_picker/landing.html.twig', [
+        // The landing page explains the picker to a guest - not to one who came to pick from what people bring
+        return $this->render($profile !== null || $eventCollection !== null ? 'puzzle_picker/index.html.twig' : 'puzzle_picker/landing.html.twig', [
             'criteria' => $criteria,
             'seed' => $seed,
             'next_seed' => self::generateSeed(),
             'intro' => $intro,
+            'event_collection' => $eventCollection,
+            // Who to ask for the puzzle
+            'event_bringers' => $eventCollection !== null ? $this->getEventCollectionPuzzles->bringersOf($eventCollection, $pickedIds) : [],
             'play_draw' => $profile !== null && $intro === false,
             'draw_duration_ms' => self::DRAW_DURATION_MS,
             'pick' => $pick,

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Export;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
+use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -37,7 +40,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(
-            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments', 'puzzle_qa', 'puzzle_qa_helpful', 'hidden_results'],
+            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'event_puzzles', 'reactions', 'comments', 'puzzle_qa', 'puzzle_qa_helpful', 'hidden_results'],
             array_map(static fn (ExportSection $section): string => $section->name, $document->sections),
         );
 
@@ -300,6 +303,28 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertTrue($section->rows[0]['hidden_by_event']);
         self::assertIsString($section->rows[0]['photo_url']);
         self::assertStringEndsWith('/original/' . $path, $section->rows[0]['photo_url']);
+    }
+
+    /**
+     * The puzzles the player added to events (docs/features/collections/event-collections.md) - their own entries, also to
+     * a series' list and to one that is turned off; never who else brings the puzzle
+     */
+    public function testEventPuzzlesHoldThePlayersOwnEntries(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(Connection::class);
+        $ofEvent = EventCollectionSeeding::ofEvent($connection, MarketplaceEventFixture::COMPETITION_SWAP_FAIR, enabled: false);
+        $ofSeries = EventCollectionSeeding::ofSeries($connection, CompetitionSeriesFixture::SERIES_OFFLINE);
+        $first = EventCollectionSeeding::entry($connection, $ofEvent, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::PUZZLE_500_01, 200);
+        $second = EventCollectionSeeding::entry($connection, $ofSeries, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::PUZZLE_500_02, 100);
+        EventCollectionSeeding::entry($connection, $ofEvent, PlayerFixture::PLAYER_ADMIN, PuzzleFixture::PUZZLE_500_01);
+
+        $rows = $this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'event_puzzles')->rows;
+
+        self::assertSame([$first, $second], array_column($rows, 'event_puzzle_id'));
+        self::assertSame([MarketplaceEventFixture::COMPETITION_SWAP_FAIR, null], array_column($rows, 'event_id'));
+        self::assertSame([null, CompetitionSeriesFixture::SERIES_OFFLINE], array_column($rows, 'event_series_id'));
+        self::assertSame([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02], array_column($rows, 'puzzle_id'));
     }
 
     /**

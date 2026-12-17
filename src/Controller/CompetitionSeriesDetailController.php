@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventsPage\ManageRef;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
+use SpeedPuzzling\Web\Services\EventCollection\EventCollectionOnPage;
 use SpeedPuzzling\Web\Services\EventDetail\SeriesPageBuilder;
 use SpeedPuzzling\Web\Services\EventDetail\SeriesPodiumResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -43,6 +44,7 @@ final class CompetitionSeriesDetailController extends AbstractController
         readonly private SeriesPageBuilder $seriesPageBuilder,
         readonly private ClockInterface $clock,
         readonly private SeriesPodiumResolver $seriesPodiumResolver,
+        readonly private EventCollectionOnPage $eventCollectionOnPage,
     ) {
     }
 
@@ -99,6 +101,8 @@ final class CompetitionSeriesDetailController extends AbstractController
             'page_sections' => $series->hasPageSections && $series->isPubliclyVisible()
                 ? $this->getCompetitionPageSections->forSeriesPage($series->id)
                 : [],
+            // "Puzzles people bring": no statement on a series without a collection, two on one with it
+            'event_collection' => $this->eventCollectionOnPage->ofSeries($series, $profile?->playerId),
             'series_publicly_visible' => $series->isPubliclyVisible(),
             // The latest finished edition's top 3 on top (detail-pages.md "Results on the event page") - nothing is read
             // while no past edition has results

@@ -112,7 +112,8 @@ final class ExportPuzzleLibraryDownloadControllerTest extends WebTestCase
         self::assertSame($small, $large, 'A larger library must not cost more queries.');
         // + 2 since 2026-12-11: the puzzle_qa and puzzle_qa_helpful sections, one statement each
         // + 1 since 2026-12-11: the hidden_results section (docs/features/hidden-results.md), one statement
-        self::assertLessThanOrEqual(27, $large);
+        // + 1 since 2026-12-17: the event_puzzles section (docs/features/collections/event-collections.md), one statement
+        self::assertLessThanOrEqual(28, $large);
     }
 
     private function countExportQueries(string $playerId): int

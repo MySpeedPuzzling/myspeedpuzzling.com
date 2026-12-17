@@ -21,33 +21,41 @@
     </div>
 {% endif %}
 
-<div class="card card-body shadow-sm mb-4">
-    <h2 class="h5">{{ 'private_profile_viewers.add_title'|trans }}</h2>
+{# No form = the membership has ended: people can still be taken off the list, only adding is for members #}
+{% if form is null %}
+    <div class="card card-body shadow-sm mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" data-testid="private-profile-viewers-ended">
+        <p class="mb-0">{{ 'private_profile_viewers.membership_ended'|trans }}</p>
+        {{ include('settings/_members_button.html.twig', with_context = false) }}
+    </div>
+{% else %}
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5">{{ 'private_profile_viewers.add_title'|trans }}</h2>
 
-    {{ form_start(form, {action: path('private_profile_viewers')}) }}
-        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-            {{ form_row(form.players) }}
-        </div>
+        {{ form_start(form, {action: path('private_profile_viewers')}) }}
+            <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                {{ form_row(form.players) }}
+            </div>
 
-        <button type="submit" class="btn btn-primary">{{ 'private_profile_viewers.add_submit'|trans }}</button>
-    {{ form_end(form) }}
+            <button type="submit" class="btn btn-primary">{{ 'private_profile_viewers.add_submit'|trans }}</button>
+        {{ form_end(form) }}
 
-    {% if suggestions is not empty %}
-        <hr>
-        <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
-        <div class="d-flex flex-wrap gap-2">
-            {% for suggestion in suggestions %}
-                <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
-                    <input type="hidden" name="_token" value="{{ csrf }}">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-plus-lg"></i>
-                        {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
-                    </button>
-                </form>
-            {% endfor %}
-        </div>
-    {% endif %}
-</div>
+        {% if suggestions is not empty %}
+            <hr>
+            <p class="fs-sm text-muted mb-2">{{ 'private_profile_viewers.suggestions'|trans }}</p>
+            <div class="d-flex flex-wrap gap-2">
+                {% for suggestion in suggestions %}
+                    <form action="{{ path('private_profile_viewer_allow', {playerId: suggestion.playerId}) }}" method="post">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-lg"></i>
+                            {{ player_display_name(suggestion.playerName, suggestion.playerCode) }}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
 
 <h2 class="h5">{{ 'private_profile_viewers.list_title'|trans({'%count%': viewers|length}) }}</h2>
 

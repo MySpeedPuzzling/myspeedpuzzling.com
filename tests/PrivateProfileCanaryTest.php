@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
@@ -3227,5 +3228,51 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::OWNER_NAME, $html);
             self::assertStringNotContainsString(self::OWNER, $html);
         }
+    }
+
+    /**
+     * Puzzles people bring to an event (docs/features/collections/event-collections.md): hers are there, added by a "Hidden
+     * Puzzler" - no name, no code, no id anywhere on the event's page, the whole list, "Pick one for us" or the report form,
+     * for the event's team neither (the admin). Once her name is on the event's public list of participants anyway, it
+     * stands here too. Her friend sees her.
+     */
+    public function testHerPuzzlesAtAnEventCarryNothingOfHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = MarketplaceEventFixture::COMPETITION_SWAP_FAIR;
+        $collectionId = EventCollectionSeeding::ofEvent($connection, $event, 'everybody', 'everybody');
+        $entryId = EventCollectionSeeding::entry($connection, $collectionId, self::OWNER, PuzzleFixture::PUZZLE_9000);
+        // PLAYER_REGULAR and she are in a block relation (UserBlockFixture) - he would see nothing at all
+        $connection->executeStatement('DELETE FROM user_block');
+        $code = $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $urls = [
+            '/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR_SLUG,
+            '/en/event-puzzles/' . $collectionId,
+            '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234',
+        ];
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            foreach ([...$urls, ...($viewerId !== null ? ['/en/report/event_puzzle/' . $entryId] : [])] as $url) {
+                $content = $this->get($browser, $url);
+                self::assertStringContainsString(str_contains($url, '/report/') ? 'Report this puzzle' : 'data-masked-bringer', $content, 'No canary: ' . $url);
+
+                foreach ([self::OWNER, self::OWNER_NAME, 'player/' . $code, '#' . strtoupper($code)] as $trace) {
+                    self::assertStringNotContainsString($trace, $content, $url . ' for ' . ($viewerId ?? 'a guest'));
+                }
+            }
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $urls[1]));
+
+        EventCollectionSeeding::going($connection, $event, self::OWNER);
+        $browser->getCookieJar()->clear();
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $urls[1]), 'The list of participants names her already');
     }
 }

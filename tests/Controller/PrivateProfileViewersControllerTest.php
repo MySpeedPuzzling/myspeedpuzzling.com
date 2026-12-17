@@ -99,6 +99,43 @@ final class PrivateProfileViewersControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/settings/privacy');
     }
 
+    public function testAfterTheMembershipEndedPeopleCanBeTakenOffTheListButNobodyAdded(): void
+    {
+        // Still private, one friend on the list, no membership any more
+        $browser = self::createClient();
+        $allowed = static fn (): array => $browser->getContainer()->get(Connection::class)
+            ->executeQuery('SELECT viewer_id FROM private_profile_viewer WHERE owner_id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE])
+            ->fetchFirstColumn();
+        self::assertStringContainsString('Jane Smith', $this->profileAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        self::assertCount(1, $browser->request('GET', '/en/settings/privacy')->filter('[data-testid="settings-viewers"]'));
+
+        $crawler = $browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="private-profile-viewers-ended"]'));
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal'), 'what the Members button opens');
+        self::assertCount(0, $crawler->filter('form[name="allow_private_profile_viewers_form"]'));
+        self::assertCount(0, $crawler->filter('form[action$="/allow"]'));
+        $removeForm = $crawler->filter('form[action$="/' . PlayerFixture::PLAYER_WITH_FAVORITES . '/remove"]')->form();
+
+        // A page opened while the membership ran: neither its form nor a suggestion adds anybody
+        $browser->request('POST', self::URL, ['allow_private_profile_viewers_form' => ['players' => PlayerFixture::PLAYER_WITH_STRIPE]]);
+        self::assertResponseRedirects(self::URL);
+        $browser->request('POST', self::URL . '/' . PlayerFixture::PLAYER_WITH_STRIPE . '/allow', ['_token' => $removeForm->getPhpValues()['_token'] ?? null]);
+        self::assertResponseRedirects(self::URL);
+        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES], $allowed());
+
+        $browser->submit($removeForm);
+        self::assertResponseRedirects(self::URL);
+        self::assertSame([], $allowed());
+
+        // The emptied list still opens
+        $browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Jane Smith', $this->profileAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES));
+    }
+
     public function testASolvedPuzzleNotificationNamesThePrivatePlayerForTheFriendOnlyWhileTheyAreAllowed(): void
     {
         $browser = self::createClient();

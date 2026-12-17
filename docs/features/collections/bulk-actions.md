@@ -86,6 +86,13 @@ Two more actions of the collection pages' bar, **behind ⋯ on every screen** (`
 Details: `docs/features/collections/home-collection/README.md` "Owner tools". Tests:
 `tests/Controller/Collections/SetFieldOnSelectedPuzzlesTest.php`, `tests/Controller/Collections/CollectionLabelsTest.php`.
 
+## "Add to event…" (2026-12-17)
+
+`AddSelectedPuzzlesToEventController` (`selected_puzzles_add_to_event`, docs/features/collections/event-collections.md): the
+ticked puzzles are named at an event the player can add to; the collection does not change. The one action that is **free**:
+on their own collection pages a player without a membership gets the checkboxes and this single action, and only while an
+event takes their puzzles (`offers_events`). Not on the wishlist, unsolved or sell/swap pages.
+
 ## Other lists: wishlist, sell/swap, unsolved, lend/borrow (shipped 2026-10-08)
 
 Jan's calls: all four lists, the fuller set of actions, members only (owner of the list with an active membership).

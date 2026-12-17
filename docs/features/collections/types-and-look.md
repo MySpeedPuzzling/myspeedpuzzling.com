@@ -201,6 +201,6 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 1b part A: what each type does | built 2026-12-17 (#993): Done, "It arrived", Practice, the Sold list, no tools of own puzzles on other lists - no form offers a type yet |
 | 1b part B: form, icon, colour, player search | |
 | 2 library page, order | |
-| 3 event collections (`event-collections.md`) | |
+| 3 event collections (`event-collections.md`) | built 2026-12-17 |
 | 4 adding together | |
 | 1c Wishlist type | |

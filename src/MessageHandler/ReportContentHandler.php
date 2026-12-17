@@ -22,10 +22,12 @@ use SpeedPuzzling\Web\Repository\PuzzleQaEntryRepository;
 use SpeedPuzzling\Web\Repository\ResultCommentRepository;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
+use SpeedPuzzling\Web\Repository\EventCollectionEntryRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\EventCollection\ReportableEventPuzzle;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -67,6 +69,8 @@ readonly final class ReportContentHandler
         private ResultCommentRepository $resultCommentRepository,
         private GetPuzzleQa $getPuzzleQa,
         private PuzzleQaEntryRepository $puzzleQaEntryRepository,
+        private ReportableEventPuzzle $reportableEventPuzzle,
+        private EventCollectionEntryRepository $eventCollectionEntryRepository,
     ) {
     }
 
@@ -147,6 +151,7 @@ readonly final class ReportContentHandler
                 ReportedContentType::EventPhoto => $this->eventPhoto($subjectId, $reporter),
                 ReportedContentType::ResultComment => [...$this->resultComment($subjectId, $reporter), null],
                 ReportedContentType::PuzzleQaEntry => [...$this->puzzleQaEntry($subjectId, $reporter), null],
+                ReportedContentType::EventPuzzle => [...$this->eventPuzzle($subjectId, $reporter), null],
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -350,6 +355,30 @@ readonly final class ReportContentHandler
             'Question' => $entry->question?->content,
             'Entry' => $entry->id->toString(),
             'Puzzle' => sprintf('%s (%d pieces, %s)', $entry->puzzle->name, $entry->puzzle->piecesCount, $entry->puzzle->id->toString()),
+        ])];
+    }
+
+    /**
+     * A puzzle somebody added to an event's collection (docs/features/collections/event-collections.md): only one the
+     * reporter is shown, never their own. The reported player is who added it, also when the reporter saw them masked.
+     *
+     * @return array{Player, string}
+     */
+    private function eventPuzzle(string $entryId, Player $reporter): array
+    {
+        if ($this->reportableEventPuzzle->isReportableBy($entryId, $reporter->id->toString()) === false) {
+            throw new ReportedContentNotFound();
+        }
+
+        $entry = $this->eventCollectionEntryRepository->get($entryId);
+        $collection = $entry->collection;
+
+        return [$entry->player, self::lines([
+            'Added by' => self::playerLabel($entry->player),
+            'Puzzle' => sprintf('%s (%d pieces, %s)', $entry->puzzle->name, $entry->puzzle->piecesCount, $entry->puzzle->id->toString()),
+            'Event' => $collection->competition !== null ? sprintf('%s (%s)', $collection->competition->name, $collection->competition->id->toString()) : null,
+            'Series' => $collection->series !== null ? sprintf('%s (%s)', $collection->series->name, $collection->series->id->toString()) : null,
+            'List' => $this->urlGenerator->generate('event_collection', ['collectionId' => $collection->id->toString()], UrlGeneratorInterface::ABSOLUTE_URL),
         ])];
     }
 

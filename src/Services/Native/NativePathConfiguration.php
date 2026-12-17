@@ -213,6 +213,10 @@ final readonly class NativePathConfiguration
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace
+        // Puzzles people bring to an event: the search of the adding page, the organiser's settings
+        'event_collection_add',
+        'manage_event_collection',
+        'manage_series_collection',
         'create_collection',
         'edit_collection',
         'edit_system_collection',

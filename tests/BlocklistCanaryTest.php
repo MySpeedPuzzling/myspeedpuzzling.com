@@ -3027,4 +3027,55 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
         self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
     }
+
+    /**
+     * Puzzles people bring to an event (docs/features/collections/event-collections.md): the blocked player's puzzle is on
+     * the event's page, the whole list and "Pick one for us" for a bystander, on none of them for a player in a block
+     * relation with him - either way -, and the event's team sees it without a name or an id. (The picker shows three
+     * puzzles at most, so his is the only one there.)
+     */
+    public function testABlockedPlayersPuzzlesAtAnEventAreNowhereEitherWayAndMaskedForTheTeam(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $collectionId = EventCollectionSeeding::ofEvent($connection, MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
+        EventCollectionSeeding::entry($connection, $collectionId, self::BLOCKED, PuzzleFixture::PUZZLE_9000);
+        $parts = [
+            '/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR_SLUG => '[data-event-collection]',
+            '/en/event-puzzles/' . $collectionId => '[data-event-collection-page]',
+            '/en/what-to-solve-next?event_collection=' . $collectionId . '&seed=abcd1234' => '.puzzle-picker-card, .card',
+        ];
+        $read = function (string $url, string $part) use ($browser): string {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+
+            return implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
+        };
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        foreach ($parts as $url => $part) {
+            $content = $read($url, $part);
+            self::assertStringContainsString(PuzzleFixture::PUZZLE_9000, $content, 'No canary: ' . $url);
+            self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: ' . $url);
+        }
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        foreach ([[self::BLOCKER, self::BLOCKED], [self::BLOCKED, self::BLOCKER]] as [$who, $whom]) {
+            $connection->executeStatement('DELETE FROM user_block');
+            EventPhotoSeeding::block($connection, $who, $whom);
+
+            foreach ($parts as $url => $part) {
+                $content = $read($url, $part);
+                self::assertStringNotContainsString(PuzzleFixture::PUZZLE_9000, $content, $url);
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $url);
+            }
+        }
+
+        EventPhotoSeeding::block($connection, self::BYSTANDER, self::BLOCKED);
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $content = $read('/en/event-puzzles/' . $collectionId, '[data-event-collection-page]');
+        self::assertStringContainsString('data-masked-bringer', $content);
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
 }

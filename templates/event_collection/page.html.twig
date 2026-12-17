@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Every puzzle people bring to an event or a series (EventCollectionController,
+    docs/features/collections/event-collections.md). Never indexed: who sees what depends on who looks.
+    Variables: collection (EventCollectionView), puzzles (EventCollectionPuzzles), from (how many puzzles were shown before
+    this step), next_from, frame (the Turbo Frame's id without its number).
+#}
+
+{% set event_name = collection.home.displayName %}
+{% set heading = (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans %}
+{% set event_url = collection.home.routeName ? path(collection.home.routeName, collection.home.routeParameters) : path('events') %}
+
+{% block title %}{{ heading }} - {{ event_name }}{% endblock %}
+{% block native_title %}{{ 'event_collection.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="ec-page" data-event-collection-page>
+        <div class="web-back">{{ include('event_parts/_crumbs.html.twig', {items: [{label: 'events.title'|trans, url: path('events')}, {label: event_name, url: event_url}]}, with_context: false) }}</div>
+
+        <header class="ep-head">
+            <div class="ep-head-text">
+                <h1 class="ep-title">{{ heading }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}</h1>
+                <p class="ep-lead"><a href="{{ event_url }}">{{ event_name }}</a></p>
+            </div>
+            <div class="ec-actions">{{ include('event_collection/_actions.html.twig', {collection: collection, total: puzzles.total}, with_context: false) }}</div>
+        </header>
+
+        {% if collection.isOver %}
+            <p class="ec-note" data-event-collection-over><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'event_collection.over'|trans }}</span></p>
+        {% endif %}
+        {% if collection.hasLeft %}
+            <p class="ec-note" data-event-collection-left><i class="bi bi-eye-slash" aria-hidden="true"></i><span>{{ 'event_collection.left'|trans }}</span></p>
+        {% endif %}
+
+        {% if puzzles.total > 0 %}
+            {{ include('event_collection/_cards.html.twig') }}
+        {% else %}
+            <p class="ec-empty">{{ (collection.canAdd ? (collection.isOnline ? 'event_collection.empty_online' : 'event_collection.empty') : (collection.canAddOnceGoing ? 'event_collection.empty_join' : 'event_collection.empty_yet'))|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

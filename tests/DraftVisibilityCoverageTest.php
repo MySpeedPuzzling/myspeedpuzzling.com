@@ -56,6 +56,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetCompetitionDisplayState.php' => 'A competition display is found by its token only (the organiser\'s capability URL, D-displays-overlays.md §2): it works for a draft on purpose - a rehearsal before publishing - and is never listed anywhere.',
         'Query/GetContentReports.php' => 'The admins\' moderation dashboard (docs/features/content-reports.md): names the event of a reported event photo (docs/features/galleries.md §7) - admin tooling sees every event, a draft\'s too.',
         'Query/GetExportableEventPhotos.php' => self::OWN . ' The player\'s own uploads to events\' Community photos in their own data export (docs/features/galleries.md §4.7) - every one of them, a draft\'s included: their own files.',
+        'Query/GetExportableEventPuzzles.php' => self::OWN . ' The puzzles the player added to events in their own data export (docs/features/collections/event-collections.md) - a draft\'s included: their own entries.',
         'Query/GetCompetitionDisplayImagePaths.php' => 'Storage clean-up: the uploaded display pictures of an event or series being deleted - nothing is shown to anybody.',
         'Query/GetCompetitionPermissions.php' => self::ORGANISER,
         'Query/GetCompetitionOrganisers.php' => self::ORGANISER . ' Who organises one event, to tell them people wait for them (participant-linking.md D16) - no event is shown; claims (and so requests) are taken only on a publicly visible event.',

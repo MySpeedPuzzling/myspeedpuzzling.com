@@ -50,9 +50,25 @@ final class PrivateProfileViewersController extends AbstractController
         $owner = $this->retrieveLoggedUserProfile->getProfile();
         assert($owner !== null);
 
-        // The private profile itself is members-exclusive, and so is its allow list
+        $viewers = $this->getPrivateProfileViewers->ofOwner($owner->playerId);
+
+        // The private profile itself is members-exclusive, and so is adding to its allow list. After a membership has
+        // ended the list still counts, so its owner can always look at it and take people off
         if ($owner->activeMembership === false) {
-            return $this->redirectToRoute('settings_privacy');
+            if ($owner->isPrivate === false && $viewers === []) {
+                return $this->redirectToRoute('settings_privacy');
+            }
+
+            if ($request->isMethod('POST')) {
+                return $this->redirectToRoute('private_profile_viewers', status: Response::HTTP_SEE_OTHER);
+            }
+
+            return $this->render('private_profile/viewers.html.twig', [
+                'owner' => $owner,
+                'viewers' => $viewers,
+                'suggestions' => [],
+                'form' => null,
+            ]);
         }
 
         $data = new AllowPrivateProfileViewersFormData();
@@ -79,7 +95,6 @@ final class PrivateProfileViewersController extends AbstractController
             return $this->redirectToRoute('private_profile_viewers');
         }
 
-        $viewers = $this->getPrivateProfileViewers->ofOwner($owner->playerId);
         $allowedIds = array_map(static fn (PlayerIdentification $viewer): string => $viewer->playerId, $viewers);
 
         return $this->render('private_profile/viewers.html.twig', [

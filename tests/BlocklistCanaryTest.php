@@ -3080,11 +3080,11 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * The live video rooms of an online round (docs/features/online-competitions/venue.md §2.6): the cameras come from the
-     * video server, so a participant's key names the people their player blocked for the page to leave out - with our own
-     * LiveKit too (RealtimeKit: RealtimeKitKeysTest). For the blocker only: the blocked one is never told.
+     * The live video rooms of an online round (docs/features/online-competitions/venue-parts.md §0, §1): a camera is a
+     * number, who it is says the `people` answer - the blocked one is missing there, so the page draws no camera, voice
+     * or name of theirs (assets/online/live_session.js). For the blocker only: the blocked one is never told.
      */
-    public function testAParticipantsVideoKeyNamesTheBlockedPeopleToTheBlockerOnly(): void
+    public function testThePeopleOfAnOnlineRoundLeaveTheBlockedOneOutForTheBlockerOnly(): void
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
@@ -3094,23 +3094,20 @@ final class BlocklistCanaryTest extends WebTestCase
             'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
         ]);
         // The fixture participant with the link is PLAYER_REGULAR
-        $hidden = function () use ($browser): mixed {
-            $browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/video-token', server: [
-                'CONTENT_TYPE' => 'application/json',
-            ], content: (string) json_encode(['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']));
+        $people = function () use ($browser): string {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
             self::assertResponseIsSuccessful();
-            $answer = json_decode((string) $browser->getResponse()->getContent(), true);
-            self::assertIsArray($answer);
-            self::assertSame('livekit', $answer['provider']);
 
-            return $answer['hidden'] ?? null;
+            return (string) $browser->getResponse()->getContent();
         };
 
         $connection->executeStatement('DELETE FROM user_block');
         EventPhotoSeeding::block($connection, self::BLOCKED, PlayerFixture::PLAYER_REGULAR);
-        self::assertNull($hidden(), 'the blocked one is never told');
+        self::assertStringContainsString('Arthur Anonymous', $people(), 'the blocked one is never told');
 
         EventPhotoSeeding::block($connection, PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
-        self::assertSame(['p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS], $hidden());
+        $content = $people();
+        self::assertStringNotContainsString('Arthur Anonymous', $content);
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
     }
 }

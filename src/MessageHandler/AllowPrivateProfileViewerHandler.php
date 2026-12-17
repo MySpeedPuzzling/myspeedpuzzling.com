@@ -10,9 +10,12 @@ use SpeedPuzzling\Web\Entity\PrivateProfileViewer;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PrivateProfileViewersLimitReached;
 use SpeedPuzzling\Web\Message\AllowPrivateProfileViewer;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PrivateProfileViewerRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class AllowPrivateProfileViewerHandler
@@ -23,6 +26,7 @@ readonly final class AllowPrivateProfileViewerHandler
         private PlayerRepository $playerRepository,
         private PrivateProfileViewerRepository $privateProfileViewerRepository,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -57,5 +61,8 @@ readonly final class AllowPrivateProfileViewerHandler
             viewer: $viewer,
             addedAt: $this->clock->now(),
         ));
+
+        // An online event's open pages
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($owner->id->toString()), [new DispatchAfterCurrentBusStamp()]);
     }
 }

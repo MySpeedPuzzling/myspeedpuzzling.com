@@ -19,9 +19,12 @@ use Ramsey\Uuid\UuidInterface;
 /**
  * Somebody's participant in a live video room at RealtimeKit (docs/features/online-competitions/venue.md §2.3): one
  * per person and room, one key per device (RealtimeKitKeys). `customParticipantId` is what every device in the room
- * sees: `p:{participant id}` for a puzzler, `h:{random id of LiveVideoHost}` for a host, `s:{random}` for a hidden
- * viewer - never a player's id. Kept so another device gets a key of the same participant and a ban can delete it
- * (RemoveFromLiveVideo) - deleting it at RealtimeKit is the only way to take somebody out for good (§2.1).
+ * sees: a random number (LiveVideoIdentity) - `p:{random}` for a puzzler, one per person and event day, `h:{random id
+ * of LiveVideoHost}` for a host, `s:{random}` for a hidden viewer. Who a puzzler's number is, only this row knows:
+ * `participant` and `day`, the event day the number is for (RealtimeKitKeys::participantKey(), OnlinePeople). Kept so
+ * another device gets a key of the same participant and a ban can delete it (RemoveFromLiveVideo) - deleting it at
+ * RealtimeKit is the only way to take somebody out for good (§2.1). RealtimeKit shows every participant as `Guest`
+ * (RealtimeKitApi::NEUTRAL_NAME); a name never leaves us.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['room_id', 'custom_participant_id'])]
@@ -46,30 +49,23 @@ class LiveVideoMember
         #[Immutable]
         #[Column(length: 16)]
         public string $role,
-        // Which name RealtimeKit has (nameHash(), not the name itself): another one now is sent before the next key
+        // Left over from when RealtimeKit got names: the hash of RealtimeKitApi::NEUTRAL_NAME for every row now, dropped in
+        // a later release (blue-green, docs/TODO.md)
+        #[Immutable]
         #[Column(length: 32)]
         public string $nameHash,
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
+        // Who a puzzler's number is - null for a host, a viewer and a row of an older release
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|CompetitionParticipant $participant = null,
+        // The event day the number is for (LiveVideoScope::day()), with $participant
+        #[Immutable]
+        #[Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $day = null,
     ) {
-    }
-
-    public static function nameHash(string $name): string
-    {
-        return hash('xxh128', $name);
-    }
-
-    public function isNamed(string $name): bool
-    {
-        return $this->nameHash === self::nameHash($name);
-    }
-
-    /**
-     * RealtimeKit has the new name
-     */
-    public function renamed(string $name): void
-    {
-        $this->nameHash = self::nameHash($name);
     }
 }

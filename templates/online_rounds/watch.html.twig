@@ -42,6 +42,7 @@
          data-live="false"
          data-online-watch-urls-value="{{ {
              token: path('online_watch_token', {roundId: round_id}),
+             people: path('online_watch_people', {roundId: round_id}),
              time: path('online_time'),
              state: path('round_stopwatch_state', {roundId: round_id}),
          }|json_encode|e('html_attr') }}"

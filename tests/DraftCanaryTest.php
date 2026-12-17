@@ -633,8 +633,8 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
-     * The watch page of an online round's studio and its token (docs/features/online-competitions/contracts/phase-1b.md
-     * §5 `online_watch`, `online_watch_token`) - a page of an event's own, so not a list: open to anybody once the event
+     * The watch page of an online round's studio and its token and people (docs/features/online-competitions/contracts/
+     * phase-1b.md §5 `online_watch`, `online_watch_token`, `online_watch_people`) - a page of an event's own, so not a list: open to anybody once the event
      * is published, a 404 for a guest and a player off its team while it is a draft (or its series is). Both items get
      * online timing with live video by SQL.
      */
@@ -664,6 +664,8 @@ final class DraftCanaryTest extends WebTestCase
             self::assertStringContainsString($name, $this->surface($browser, $page, null), 'No canary: the published event\'s watch page does not show it.');
             $browser->request('POST', $page . '/token');
             self::assertResponseIsSuccessful();
+            $browser->request('GET', $page . '/people');
+            self::assertResponseIsSuccessful();
 
             $this->setDraft($table, $id, true);
 
@@ -678,6 +680,9 @@ final class DraftCanaryTest extends WebTestCase
 
                 $browser->request('POST', $page . '/token');
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s studio hands out tokens.');
+
+                $browser->request('GET', $page . '/people');
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft says who is in its studio.');
             }
 
             // A guest again for the next item

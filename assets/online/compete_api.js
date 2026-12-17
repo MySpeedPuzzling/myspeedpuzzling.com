@@ -83,7 +83,7 @@ export function isDeadLink(answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -188,6 +188,21 @@ export function createCompeteApi({
          */
         videoToken(body) {
             return json('videoToken', urls.videoToken ?? null, body);
+        },
+
+        /**
+         * Who is who in the event, for the player of this link (people.js) - null when there is no answer
+         */
+        async people() {
+            const answer = await call('people', urls.people ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+
+            return answer.kind === 'ok' ? answer.data : null;
         },
 
         /**

@@ -21,6 +21,7 @@ import {
     trackPermissions,
 } from '../assets/online/livekit_session.js';
 import { joinRoom as joinLive, keyOptions } from '../assets/online/live_session.js';
+import { PeopleDirectory } from '../assets/online/people.js';
 
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000201';
 const OTHER_PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -287,27 +288,36 @@ async function joined({ client = fakeClient(), camera = new FakeMediaStreamTrack
 }
 
 const scenarios = {
-    async 'live_session.js: the people the viewer blocked are nowhere in a LiveKit room, the rest of the session stays'() {
+    async 'live_session.js: our server says who is who in a LiveKit room too - who is missing there is nowhere, a host keeps the token\'s name'() {
         const client = fakeClient();
-        const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1', hidden: ['p:' + OTHER_PARTICIPANT] });
+        const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1' });
         const camera = new FakeMediaStreamTrack();
+        let answer = { people: [{ id: PARTICIPANT, name: 'Ann', country: 'gb', avatar: null, video: 'p:' + PARTICIPANT }], hosts: [] };
+        const people = new PeopleDirectory({ load: async () => answer, random: () => 0, now: () => 0, timers: { set: (task) => setImmediate(task), clear: clearImmediate } });
         const session = await joinLive({
             ...key,
+            people,
             publishTrack: camera,
             loadClient: async () => client,
             window: new FakeEventTarget(),
             document: new FakeEventTarget({ visibilityState: 'visible' }),
         });
         const seen = [];
-        const off = session.onParticipants((list) => seen.push(list.map((entry) => entry.identity)));
+        const off = session.onParticipants((list) => seen.push(list.map((entry) => [entry.identity, entry.id, entry.name])));
 
         client.rooms[0].join('p:' + OTHER_PARTICIPANT, ['camera']);
         client.rooms[0].join('p:' + OTHER_PARTICIPANT + ':screen');
+        client.rooms[0].join('p:' + PARTICIPANT + ':screen', ['camera']);
         client.rooms[0].join('m:' + PLAYER, ['camera']);
         await settle();
 
-        assert.deepEqual(seen.at(-1), ['m:' + PLAYER]);
-        assert.ok(seen.every((list) => !list.some((identity) => identity.includes(OTHER_PARTICIPANT))), 'never, not for a moment');
+        assert.deepEqual(seen.at(-1), [['m:' + PLAYER, PLAYER, ('m:' + PLAYER).toUpperCase()], ['p:' + PARTICIPANT + ':screen', PARTICIPANT, 'Ann']]);
+        assert.ok(seen.every((list) => !list.some(([identity]) => identity.includes(OTHER_PARTICIPANT))), 'never, not for a moment');
+
+        answer = { people: [...answer.people, { id: OTHER_PARTICIPANT, name: 'Bob', country: null, avatar: null, video: 'p:' + OTHER_PARTICIPANT }], hosts: [] };
+        people.changed();
+        await settle();
+        assert.deepEqual(seen.at(-1).map(([, , name]) => name), [('m:' + PLAYER).toUpperCase(), 'Ann', 'Bob', 'Bob']);
 
         off();
         await session.leave();

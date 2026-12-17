@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\LiveVideo;
 
-use Doctrine\DBAL\ArrayParameterType;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -24,13 +24,13 @@ use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
-use SpeedPuzzling\Web\Value\LiveVideoRole;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -40,11 +40,12 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * - a participant's devices share one participant per room (made once, then a key per device), the hall of the event
  *   day, keys that always expire, `voices` naming who may be heard;
  * - hosts carry a random `h:` id, a spectator the hidden `viewer` role;
- * - nothing RealtimeKit is sent carries a player's id or a private player's name;
+ * - a participant is a random number there, one per event day, the same in the hall and the studio, and everybody is
+ *   called `Guest` (what no request may carry: RealtimeKitRequestsCarryNothingOfOursTest);
  * - a ban refuses every key and deletes the participant at RealtimeKit - also one made in the same moment -, and says
  *   when RealtimeKit did not delete them; a guest thanked while their key was being made never gets it;
  * - what RealtimeKit no longer knows is made anew, once, and never because a role is missing; nobody waits for a slow
- *   API; another name goes out before the next key; people the participant blocked are named in the key.
+ *   API.
  */
 final class RealtimeKitKeysTest extends WebTestCase
 {
@@ -81,7 +82,9 @@ final class RealtimeKitKeysTest extends WebTestCase
         $answer = self::json($this->browser);
         self::assertSame(['serverNowMs', 'provider', 'token', 'identity', 'room', 'voices'], array_keys($answer));
         self::assertSame('realtimekit', $answer['provider']);
-        self::assertSame('p:' . self::OLIVIA, $answer['identity']);
+        $number = $answer['identity'];
+        self::assertIsString($number);
+        self::assertMatchesRegularExpression('/^p:[0-9a-f]{16}$/', $number);
         self::assertIsString($answer['room']);
         self::assertMatchesRegularExpression('/^hall:' . self::COMPETITION . ':\d{4}-\d{2}-\d{2}$/', $answer['room']);
         self::assertSame(['h:*'], $answer['voices']);
@@ -94,8 +97,8 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertFalse($requests[0]['body']['record_on_start']);
         self::assertStringEndsWith('/meetings/meeting-1/participants', $requests[1]['url']);
         self::assertSame('puzzler', $requests[1]['body']['preset_name']);
-        self::assertSame('p:' . self::OLIVIA, $requests[1]['body']['custom_participant_id']);
-        self::assertSame('Olivia Online', $requests[1]['body']['name']);
+        self::assertSame($number, $requests[1]['body']['custom_participant_id']);
+        self::assertSame('Guest', $requests[1]['body']['name']);
         $token = $requests[1]['body']['token'];
         self::assertIsArray($token);
         self::assertIsString($token['expires_on']);
@@ -105,7 +108,7 @@ final class RealtimeKitKeysTest extends WebTestCase
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'screen']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame('p:' . self::OLIVIA, self::json($this->browser)['identity']);
+        self::assertSame($number, self::json($this->browser)['identity']);
         $requests = RealtimeKitHttpMock::requests();
         self::assertCount(3, $requests);
         self::assertStringEndsWith('/meetings/meeting-1/participants/participant-2/token', $requests[2]['url']);
@@ -123,16 +126,44 @@ final class RealtimeKitKeysTest extends WebTestCase
         $this->assertNoPlayerIdWasSent();
     }
 
-    public function testAPrivatePlayersNameNeverReachesRealtimeKit(): void
+    public function testANumberIsForOneEventDayInEveryRoomOfIt(): void
     {
-        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = (SELECT player_id FROM competition_participant WHERE id = :id)', ['id' => self::OLIVIA]);
+        $this->askForTheHall();
+        $number = self::json($this->browser)['identity'];
+        $invite = $this->bus()->dispatch(new InviteToStudio(self::COMPETITION, self::ROUND, self::OLIVIA, PlayerFixture::PLAYER_ADMIN))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(StudioInvite::class, $invite);
+        $this->bus()->dispatch(new AnswerStudioInvite($invite->id->toString(), self::OLIVIA, StudioInviteAnswer::Join));
 
-        $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
-
+        $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio']);
         self::assertResponseIsSuccessful();
-        $sent = (string) json_encode(RealtimeKitHttpMock::requests());
-        self::assertStringNotContainsString('Olivia', $sent);
-        self::assertSame('Hidden Puzzler', RealtimeKitHttpMock::requests()[1]['body']['name']);
+        self::assertSame($number, self::json($this->browser)['identity']);
+
+        // The round moved to the next day: another number, and the first one still belongs to her (a ban finds both)
+        $this->connection()->executeStatement("UPDATE competition_round SET starts_at = starts_at + INTERVAL '1 day' WHERE id = :id", ['id' => self::ROUND]);
+        $this->askForTheHall();
+        self::assertResponseIsSuccessful();
+        self::assertNotSame($number, self::json($this->browser)['identity']);
+        self::assertSame([self::OLIVIA], $this->column('SELECT DISTINCT participant_id FROM live_video_member'));
+        self::assertCount(2, $this->column('SELECT DISTINCT custom_participant_id FROM live_video_member'));
+    }
+
+    public function testTwoFirstKeysOfOneMomentNeverGiveOnePersonTwoNumbers(): void
+    {
+        $day = $this->column("SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM competition_round WHERE id = ?", [self::ROUND])[0];
+        self::assertIsString($day);
+        $locks = $this->browser->getContainer()->get(LockFactory::class);
+        // The round's zone may be a day off UTC: both
+        $held = array_map(static fn (string $modify): LockInterface => $locks->createLock('live-video-number-' . self::OLIVIA . '-' . new DateTimeImmutable($day . $modify)->format('Y-m-d')), ['', ' -1 day', ' +1 day']);
+        array_map(static fn (LockInterface $lock): bool => $lock->acquire(), $held);
+
+        // The other request still makes the number: refused for now
+        $this->askForTheHall();
+        self::assertRefused($this->browser, 503, 'video_unreachable');
+        self::assertSame([], RealtimeKitHttpMock::requests());
+
+        array_map(static fn (LockInterface $lock) => $lock->release(), $held);
+        $this->askForTheHall();
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheStudioKeyPutsAJoinedGuestOnAirAndEverybodyThereMayBeHeard(): void
@@ -232,15 +263,24 @@ final class RealtimeKitKeysTest extends WebTestCase
     {
         $host = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
 
+        // Nobody in the room yet, nobody to be heard
+        $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => true]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('participant_not_in_room', $this->organiserJson($host)['error']);
+
+        $this->askAsParticipant(OnlineRoundsFixture::TOKEN_ANONYMOUS, ['deviceId' => 'phone-a', 'room' => 'hall', 'role' => 'screen']);
+        $arthur = self::json($this->browser)['identity'];
+        self::assertIsString($arthur);
+
         $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => true]);
         self::assertResponseIsSuccessful();
-        self::assertSame(['voices' => ['h:*', 'p:' . self::ARTHUR]], $this->organiserJson($host));
+        self::assertSame(['voices' => ['h:*', $arthur]], $this->organiserJson($host));
 
         $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => true]);
-        self::assertSame(['voices' => ['h:*', 'p:' . self::ARTHUR]], $this->organiserJson($host), 'allowed twice = once');
+        self::assertSame(['voices' => ['h:*', $arthur]], $this->organiserJson($host), 'allowed twice = once');
 
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
-        self::assertSame(['h:*', 'p:' . self::ARTHUR], self::json($this->browser)['voices']);
+        self::assertSame(['h:*', $arthur], self::json($this->browser)['voices']);
 
         $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => false]);
         self::assertSame(['voices' => ['h:*']], $this->organiserJson($host));
@@ -364,27 +404,17 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertSame(['participant-4'], $this->column('SELECT provider_participant_id FROM live_video_member'));
     }
 
-    public function testAPlayerWhoTurnsPrivateIsRenamedBeforeTheNextKey(): void
+    public function testAChangeOfTheProfileIsNothingToRealtimeKit(): void
     {
         $this->askForTheHall();
-        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = (SELECT player_id FROM competition_participant WHERE id = :id)', ['id' => self::OLIVIA]);
-
-        // Not renamed = no key with the old name
-        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
-        $this->askForTheHall();
-        self::assertRefused($this->browser, 503, 'video_unreachable');
-
-        $this->askForTheHall();
-        self::assertResponseIsSuccessful();
-        [$rename, $refresh] = array_slice(RealtimeKitHttpMock::requests(), -2);
-        self::assertSame(['PATCH', ['name' => 'Hidden Puzzler']], [$rename['method'], $rename['body']]);
-        self::assertStringEndsWith('/meetings/meeting-1/participants/participant-2', $rename['url']);
-        self::assertStringEndsWith('/participants/participant-2/token', $refresh['url']);
-
-        // Once
+        $this->connection()->executeStatement("UPDATE player SET is_private = true, name = 'Somebody Else' WHERE id = (SELECT player_id FROM competition_participant WHERE id = :id)", ['id' => self::OLIVIA]);
         $asked = count(RealtimeKitHttpMock::requests());
+
         $this->askForTheHall();
+
+        self::assertResponseIsSuccessful();
         self::assertCount($asked + 1, RealtimeKitHttpMock::requests());
+        self::assertStringEndsWith('/participants/participant-2/token', self::lastRequest()['url']);
     }
 
     public function testAGuestThankedWhileTheirKeyWasMadeNeverGetsIt(): void
@@ -451,50 +481,6 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertSame([$first, $first], [$first, $second]);
     }
 
-    public function testTheKeyNamesWhomTheParticipantBlocked(): void
-    {
-        $viewer = $this->column('SELECT player_id FROM competition_participant WHERE id = ?', [self::OLIVIA])[0];
-        $this->connection()->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => self::ARTHUR]);
-        $block = fn (string $blocker, string $blocked): int|string => $this->connection()->executeStatement(
-            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, '2026-01-01', 'admin')",
-            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
-        );
-        self::assertIsString($viewer);
-        $this->connection()->executeStatement('DELETE FROM user_block');
-
-        // One direction: whom Arthur blocked is nothing to Olivia's page
-        $block(PlayerFixture::PLAYER_WITH_STRIPE, $viewer);
-        $this->askForTheHall();
-        self::assertArrayNotHasKey('hidden', self::json($this->browser));
-
-        $block($viewer, PlayerFixture::PLAYER_WITH_STRIPE);
-        $block($viewer, PlayerFixture::PLAYER_ADMIN);
-        $host = $this->bus()->dispatch(new RecordLiveVideoHost(Uuid::uuid7()->toString(), self::COMPETITION, PlayerFixture::PLAYER_ADMIN, 'abcdef0123456789'))->last(HandledStamp::class)?->getResult();
-        self::assertSame('abcdef0123456789', $host);
-
-        $this->askForTheHall();
-        self::assertSame(['h:abcdef0123456789', 'p:' . self::ARTHUR], self::json($this->browser)['hidden']);
-
-        // A pair of the round: one camera shows both, so the blocked one's partner goes too
-        $partner = '018d0050-0000-0000-0000-000000000203';
-        $pair = Uuid::uuid7()->toString();
-        $this->connection()->executeStatement('INSERT INTO competition_team (id, round_id) VALUES (?, ?)', [$pair, self::ROUND]);
-        $this->connection()->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (?, ?, ?)', [Uuid::uuid7()->toString(), $partner, self::ROUND]);
-        $inThePair = fn (string ...$participants): int|string => $this->connection()->executeStatement(
-            'UPDATE competition_participant_round SET team_id = CASE WHEN participant_id IN (:people) THEN CAST(:pair AS uuid) END WHERE round_id = :round',
-            ['people' => $participants, 'pair' => $pair, 'round' => self::ROUND],
-            ['people' => ArrayParameterType::STRING],
-        );
-        $inThePair(self::ARTHUR, $partner);
-        $this->askForTheHall();
-        self::assertSame(['h:abcdef0123456789', 'p:' . self::ARTHUR, 'p:' . $partner], self::json($this->browser)['hidden']);
-
-        // Her own pair stays, whoever is in it
-        $inThePair(self::ARTHUR, self::OLIVIA);
-        $this->askForTheHall();
-        self::assertSame(['h:abcdef0123456789'], self::json($this->browser)['hidden']);
-    }
-
     private function askForTheHall(): void
     {
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
@@ -505,12 +491,10 @@ final class RealtimeKitKeysTest extends WebTestCase
         $container = $this->browser->getContainer();
         $round = $container->get(CompetitionRoundRepository::class)->get(self::ROUND);
 
-        return $container->get(RealtimeKitKeys::class)->key(
+        return $container->get(RealtimeKitKeys::class)->participantKey(
             $round,
             LiveVideoScope::of(LiveKitRoomKind::Hall, $round),
-            'p:' . self::OLIVIA,
-            LiveVideoRole::Puzzler,
-            'Olivia Online',
+            self::OLIVIA,
             ['h:*'],
         );
     }

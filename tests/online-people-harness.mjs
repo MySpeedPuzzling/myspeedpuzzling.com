@@ -1,0 +1,236 @@
+// Runs assets/online/people.js - who is who in an online event, read from our server - on a clock of its own: when it
+// reads (the first listener, an unknown camera, the server's signal, the slow net), never more often than once per 3 s,
+// what it keeps when a read fails, when it stops. Prints {scenario: "ok" | error} as JSON; tests/OnlinePeopleScriptTest.php
+// asserts every one is "ok".
+
+import assert from 'node:assert/strict';
+import { MIN_BETWEEN_READS_MS, NET_MS, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES } from '../assets/online/people.js';
+
+const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
+const BOB = { id: 'bbbb-2', name: 'Bob', country: null, avatar: null, video: null };
+
+/** A directory on a clock the test turns */
+function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 0 } = {}) {
+    const world = { now: 1_000_000, answer, reads: [], tasks: new Map(), next: 1, changes: 0 };
+    world.people = new PeopleDirectory({
+        load: async () => {
+            world.reads.push(world.now);
+
+            if (world.hold) {
+                await world.hold;
+            }
+
+            if (world.answer instanceof Error) {
+                throw world.answer;
+            }
+
+            return world.answer;
+        },
+        now: () => world.now,
+        random,
+        timers: {
+            set: (task, ms) => {
+                world.tasks.set(world.next, { task, at: world.now + ms });
+
+                return world.next++;
+            },
+            clear: (timer) => world.tasks.delete(timer),
+        },
+    });
+    world.settle = async () => {
+        for (let i = 0; i < 5; i++) {
+            await new Promise((resolve) => setImmediate(resolve));
+        }
+    };
+    world.pass = async (ms) => {
+        const until = world.now + ms;
+
+        for (;;) {
+            const due = [...world.tasks.entries()].filter(([, { at }]) => at <= until).sort(([, a], [, b]) => a.at - b.at)[0];
+
+            if (!due) {
+                break;
+            }
+
+            world.tasks.delete(due[0]);
+            world.now = Math.max(world.now, due[1].at);
+            due[1].task();
+            await world.settle();
+        }
+
+        world.now = until;
+    };
+    world.listen = () => world.people.onChange(() => {
+        world.changes += 1;
+    });
+    // ms from the first read
+    world.readsAt = () => world.reads.map((at) => at - world.reads[0]);
+
+    return world;
+}
+
+const scenarios = {
+    async 'read once somebody listens: people by their video id, whatever the case or the device, and by their id'() {
+        const world = directory();
+        await world.pass(10_000);
+        assert.equal(world.reads.length, 0);
+        assert.equal(world.people.person('p:aaaa'), null);
+
+        world.listen();
+        await world.pass(0);
+        assert.equal(world.reads.length, 1);
+        assert.equal(world.changes, 1);
+        assert.equal(world.people.person('p:AAAA').name, 'Ann');
+        assert.equal(world.people.person('p:aaaa:screen').name, 'Ann');
+        assert.equal(world.people.personById('aaaa-1').name, 'Ann');
+        assert.equal(world.people.personById('bbbb-2').name, 'Bob', 'before their first key');
+        assert.equal(world.people.person('p:bbbb'), null);
+        assert.equal(world.people.host('h:1'), null);
+    },
+
+    async 'somebody unknown is looked up, at most once per 3 s, and given up after a few reads - left to the slow net'() {
+        const world = directory();
+        world.listen();
+        await world.pass(0);
+
+        // Every render asks again
+        for (let i = 0; i < 100; i++) {
+            world.people.missed('p:zzzz');
+            await world.pass(300);
+        }
+
+        assert.deepEqual(world.readsAt(), [0, ...Array.from({ length: UNKNOWN_TRIES }, (_, i) => (i + 1) * MIN_BETWEEN_READS_MS)]);
+        assert.equal(world.changes, 1, 'the same answer is no news');
+
+        // The net finds them
+        world.answer = { people: [ANN, { ...BOB, video: 'p:zzzz' }], hosts: [] };
+        await world.pass(NET_MS);
+        assert.equal(world.reads.length, UNKNOWN_TRIES + 2);
+        assert.equal(world.people.person('p:zzzz').name, 'Bob');
+        assert.equal(world.changes, 2);
+    },
+
+    async 'a newcomer is known with the next read; the next one gets tries of their own'() {
+        const world = directory();
+        world.listen();
+        await world.pass(20_000);
+        world.answer = { people: [ANN, { ...BOB, video: 'p:bbbb' }], hosts: [{ video: 'h:1', name: 'Paul' }] };
+        world.people.missed('p:bbbb');
+        await world.pass(0);
+        assert.equal(world.people.person('p:bbbb').name, 'Bob');
+        assert.equal(world.people.host('h:1').name, 'Paul');
+        await world.pass(10_000);
+        assert.equal(world.reads.length, 2);
+
+        world.people.missed('p:cccc');
+        await world.pass(0);
+        assert.equal(world.reads.length, 3);
+    },
+
+    async 'a signal: read again within two seconds, spread; a burst of signals is one read per 3 s'() {
+        const world = directory({ random: () => 0.5 });
+        world.listen();
+        await world.pass(10_000);
+        world.answer = { people: [ANN], hosts: [] };
+        world.people.changed();
+        world.people.changed();
+        await world.pass(SPREAD_MS / 2 - 1);
+        assert.equal(world.reads.length, 1);
+        await world.pass(1);
+        assert.equal(world.reads.length, 2);
+        assert.equal(world.people.personById(BOB.id), null);
+
+        for (let i = 0; i < 60; i++) {
+            world.people.changed();
+            await world.pass(100);
+        }
+
+        assert.equal(world.reads.length, 4, '6 s of signals');
+    },
+
+    async 'a signal during a read: that answer may be older than the change - read once more'() {
+        const world = directory();
+        let release;
+        world.hold = new Promise((resolve) => {
+            release = resolve;
+        });
+        world.listen();
+        await world.pass(0);
+        world.people.changed();
+        await world.pass(5000);
+        assert.equal(world.reads.length, 1, 'never two at once');
+        world.hold = null;
+        release();
+        await world.settle();
+        await world.pass(0);
+        assert.equal(world.reads.length, 2);
+        await world.pass(NET_MS - 1);
+        assert.equal(world.reads.length, 2);
+    },
+
+    async 'a failed read, a refusal or an odd answer keeps what was known and is tried again'() {
+        const world = directory();
+        world.listen();
+        await world.pass(0);
+
+        for (const odd of [new Error('offline'), null, 'text', { people: 'x' }]) {
+            world.answer = odd;
+            world.people.changed();
+            const before = world.reads.length;
+            await world.pass(9000);
+            assert.equal(world.reads.length - before, 3);
+            assert.equal(world.people.person('p:aaaa').name, 'Ann');
+        }
+
+        world.answer = { people: [{ id: 5, name: 'Odd', video: 'p:odd' }, { id: 'x' }, null, ANN], hosts: [null, { name: 'x' }] };
+        await world.pass(3000);
+        assert.equal(world.people.person('p:odd'), null);
+        assert.equal(world.people.person('p:aaaa').name, 'Ann');
+        assert.equal(world.changes, 2);
+        const reads = world.reads.length;
+        await world.pass(NET_MS - 4000);
+        assert.equal(world.reads.length, reads);
+    },
+
+    async 'nobody listens any more: no reads; back within 3 s: not at once'() {
+        const world = directory();
+        const off = world.listen();
+        await world.pass(0);
+        off();
+        world.people.missed('p:zzzz');
+        world.people.changed();
+        await world.pass(1000);
+        assert.equal(world.tasks.size, 0);
+        world.listen();
+        assert.equal(world.people.person('p:aaaa').name, 'Ann', 'kept for the room joined again');
+        await world.pass(1999);
+        assert.equal(world.reads.length, 1);
+        await world.pass(1);
+        assert.equal(world.reads.length, 2);
+    },
+
+    async 'readPeople: JSON of a 2xx, nothing for a redirect to the sign-in page'() {
+        const asked = [];
+        const request = (response) => async (url, init) => {
+            asked.push([url, init.credentials, init.redirect, init.cache]);
+
+            return response;
+        };
+        assert.deepEqual(await readPeople('/people', { fetch: request({ ok: true, json: async () => ({ people: [] }) }) }), { people: [] });
+        assert.equal(await readPeople('/people', { fetch: request({ ok: false, type: 'opaqueredirect', status: 0 }) }), null);
+        assert.deepEqual(asked[0], ['/people', 'same-origin', 'manual', 'no-store']);
+    },
+};
+
+const results = {};
+
+for (const [name, run] of Object.entries(scenarios)) {
+    try {
+        await run();
+        results[name] = 'ok';
+    } catch (error) {
+        results[name] = String(error?.stack ?? error);
+    }
+}
+
+process.stdout.write(JSON.stringify(results));

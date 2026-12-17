@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
-use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
@@ -146,7 +145,7 @@ final class ApiVideoTokenController extends AbstractController
         ) {
             $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $access->competition->id->toString(),
-                customParticipantIds: [LiveVideoIdentity::participant($access->participant->id->toString())],
+                participantIds: [$access->participant->id->toString()],
                 scope: LiveVideoScope::studio($round->id->toString())->value,
             ));
 

@@ -363,7 +363,8 @@ export class ParticipantVideo {
     /**
      * @param {object} options
      * @param {function(string, string): Promise<object>} options.requestToken  (room, role) → compete_api.js answer
-     * @param {function(object): Promise<object>} [options.join]                 livekit_session.js joinRoom
+     * @param {PeopleDirectory} options.people    who is who (people.js), for joinRoom()
+     * @param {function(object): Promise<object>} [options.join]                 live_session.js joinRoom
      * @param {AudioContext|null} [options.audioContext]   the page's voice context (unlocked by its taps)
      * @param {function(): Promise<MediaStream>} [options.getMicrophone]
      * @param {{audio?: Element, strip?: Element, host?: Element, studio?: Element}} [options.containers]
@@ -377,6 +378,7 @@ export class ParticipantVideo {
      */
     constructor({
         requestToken,
+        people = null,
         join = joinRoom,
         audioContext = null,
         getMicrophone = () => globalThis.navigator.mediaDevices.getUserMedia({ audio: MICROPHONE_CONSTRAINTS, video: false }),
@@ -390,6 +392,7 @@ export class ParticipantVideo {
         onStudio = () => {},
     }) {
         this.requestToken = requestToken;
+        this.people = people;
         this.join = join;
         this.audioContext = audioContext;
         this.getMicrophone = getMicrophone;
@@ -521,6 +524,7 @@ export class ParticipantVideo {
             retryOn: ['not_active_device'],
             join: this.join,
             joinOptions: () => ({
+                people: this.people,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 roomOptions: this.roomOptions(),
@@ -828,7 +832,7 @@ export class ParticipantVideo {
                 // Its token lives two minutes: asked for right before each try, never ahead
                 requestToken: () => this.requestToken('studio', 'camera'),
                 join: this.join,
-                joinOptions: () => ({ allowSubscribers: 'all', roomOptions: this.roomOptions() }),
+                joinOptions: () => ({ people: this.people, allowSubscribers: 'all', roomOptions: this.roomOptions() }),
                 onSession: (session) => this.studioJoined(studio, session),
                 onLost: () => this.studioLost(studio),
                 onStatus: (status) => {

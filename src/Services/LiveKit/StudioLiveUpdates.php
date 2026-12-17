@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Exceptions\LiveKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -214,7 +213,7 @@ final readonly class StudioLiveUpdates
         try {
             $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $invite->round->competition->id->toString(),
-                customParticipantIds: [LiveVideoIdentity::participant($invite->participant->id->toString())],
+                participantIds: [$invite->participant->id->toString()],
                 scope: LiveVideoScope::studio($roundId)->value,
             ));
         } catch (\Throwable $e) {

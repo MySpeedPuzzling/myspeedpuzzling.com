@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\LiveVideo;
 
+use DateTimeImmutable;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\LiveVideoBanned;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
-use SpeedPuzzling\Web\Query\GetLiveVideoHiddenIdentities;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
+use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
-use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoRole;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -26,11 +27,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * The keys of the live video rooms, whoever carries the video (LiveVideoSettings, docs/features/online-competitions/
  * venue.md §2.3-2.4) - what the key endpoints call once they checked the right to a key:
  * - LiveKit: LiveKitTokens' JWTs, as before (rooms per round, identities `p:` / `p:…:screen` / `m:` / `s:`);
- * - RealtimeKit: RealtimeKitKeys - the hall of the event day, the round's studio, `p:` for every device of a
- *   participant (the page tells the camera device by what it publishes), `h:{random}` for hosts, `s:` for viewers.
+ * - RealtimeKit: RealtimeKitKeys - the hall of the event day, the round's studio, `p:{random}` for every device of a
+ *   participant (the page tells the camera device by what it publishes), `h:{random}` for hosts, `s:` for viewers. No
+ *   name goes there.
  * A participant a host kept out (LiveVideoBan) gets no key from either. With RealtimeKit the ban is looked at once more
  * when the key is made: a ban of the same moment deleted the participants it knew, not the one this request was making.
- * A participant's key names the people they blocked (`hidden`) - the hosts see everybody, they run the event.
+ * Who is behind an id - a name, or nobody for somebody the viewer blocked - the pages read from us (OnlinePeople).
  */
 final readonly class LiveVideoKeys
 {
@@ -40,7 +42,7 @@ final readonly class LiveVideoKeys
         private RealtimeKitKeys $realtimeKitKeys,
         private LiveVideoVoices $liveVideoVoices,
         private LiveVideoBanRepository $liveVideoBanRepository,
-        private GetLiveVideoHiddenIdentities $getLiveVideoHiddenIdentities,
+        private LiveVideoMemberRepository $liveVideoMemberRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -63,38 +65,40 @@ final readonly class LiveVideoKeys
             throw new LiveVideoBanned();
         }
 
-        $hidden = $participant->player === null ? [] : $this->getLiveVideoHiddenIdentities->forPlayer(
-            $context->competition->id->toString(),
-            $round->id->toString(),
-            $participant->player->id->toString(),
-        );
-
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role))->hiding($hidden);
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role));
         }
 
         $scope = LiveVideoScope::of($room, $round);
-        $identity = LiveVideoIdentity::participant($participant->id->toString());
-
-        $key = $this->realtimeKitKeys->key(
-            $round,
-            $scope,
-            $identity,
-            LiveVideoRole::Puzzler,
-            LiveVideoNames::participant($participant),
-            $this->liveVideoVoices->of($scope),
-        );
+        $key = $this->realtimeKitKeys->participantKey($round, $scope, $participant->id->toString(), $this->liveVideoVoices->of($scope));
 
         if ($this->isBanned($context)) {
             $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $context->competition->id->toString(),
-                customParticipantIds: [$identity],
+                participantIds: [$participant->id->toString()],
             ));
 
             throw new LiveVideoBanned();
         }
 
-        return $key->hiding($hidden);
+        return $key;
+    }
+
+    /**
+     * The id a participant of the round carries in the video rooms of its day (a voice is allowed by it) - null before
+     * their first key: nobody is there to be heard yet
+     */
+    public function identityOf(CompetitionRound $round, string $participantId): null|string
+    {
+        if ($this->settings->isRealtimeKit() === false) {
+            return LiveKitIdentity::participant($participantId);
+        }
+
+        return $this->liveVideoMemberRepository->numberOf(
+            $round->competition->id->toString(),
+            $participantId,
+            new DateTimeImmutable(LiveVideoScope::day($round)),
+        );
     }
 
     /**
@@ -115,7 +119,7 @@ final readonly class LiveVideoKeys
     /**
      * @throws RealtimeKitRequestFailed
      */
-    public function moderator(string $playerId, CompetitionRound $round, LiveKitRoomKind $room, null|string $name, bool $isPrivate): LiveVideoKey
+    public function moderator(string $playerId, CompetitionRound $round, LiveKitRoomKind $room, null|string $name): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
             return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name));
@@ -128,7 +132,6 @@ final readonly class LiveVideoKeys
             $scope,
             $this->realtimeKitKeys->hostIdentity($round->competition, $playerId),
             LiveVideoRole::Host,
-            LiveVideoNames::host($name, $isPrivate),
             $this->liveVideoVoices->of($scope),
         );
     }

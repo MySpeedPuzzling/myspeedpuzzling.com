@@ -204,11 +204,15 @@ live_refresh:
     round_result: "Kolo: %rank%. · %result%"
   division:
     filter_label: "Divize"
-    all: "Vše"
     place: "%division% · %place%"
     ranked: "{0}%count% v pořadí v divizi %division%|{1}%count% v pořadí v divizi %division%|[2,Inf[%count% v pořadí v divizi %division%"
     overall: "%rank% celkově"
     overall_title: "Oficiální umístění mezi všemi záznamy kola"
+    by_division: "Podle divizí"
+    all_together: "Všichni dohromady"
+    all_together_note: "Všechny divize v jednom seznamu - u každého řádku je jeho pořadí v jeho divizi."
+    caption: "Oficiální výsledky – %round% – %division%"
+    without: "Bez divize"
 "badge":
   "relax": "Relax"
   "suspicious": "Vyžaduje ověření"
@@ -6575,6 +6579,10 @@ results_desk:
     save: "Uložit"
     cancel: "Zrušit"
     error_time_one: "Zadej čas, např. 4110 = 41:10."
+    count_switch: "Počítat chybějící nebo položené dílky"
+    preview_unfinished: "chybí %missing% → položeno %placed% z %pieces%"
+    league_counts: "v lize se počítá jako %time%"
+    league_counts_in: "v lize %league% se počítá jako %time%"
   status:
     saving: "Ukládání…"
     waiting: "Zatím neuloženo - čeká na připojení"
@@ -6880,6 +6888,8 @@ official_results:
     pieces_placed: "%placed% dílků"
     pieces_placed_of: "%placed% / %pieces% dílků"
     did_not_start: "Bez startu"
+    unfinished_of: "%placed% z %pieces% dílků"
+    unfinished_missing: "chybí %missing%"
   reason:
     invalid_change: "Tuto změnu se nepodařilo přečíst."
     entry_not_found: "Tento soutěžící už v kole není (nebo nebyl)."
@@ -16153,7 +16163,6 @@ competition_toolkit:
             not_finished: "Nedokončeno - klepněte, pokud dokončeno"
             total: "Položeno celkem dílků: %placed%"
             type_all: "Zadejte počet u každého nedokončeného puzzle."
-            desk_mode: "Nedokončeno (chybějící dílky)"
             desk_row_invalid: "Puzzle %position%: zadejte 0 až %max% chybějících dílků."
     round_page:
         puzzles: "Puzzle, která tento soutěžící složil, v pořadí"

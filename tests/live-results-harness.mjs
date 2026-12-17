@@ -51,6 +51,7 @@ import { isMine, parseTables, recentMine, splitMine, todo } from '../assets/live
 import { ageOf, applyOutcome, choiceAfterProposal, confirmFields, decisionOnDevice, mergeProposals, proposalAlternative, proposalChoiceLabels, proposalChoiceNote, proposalChoiceUntouched, proposalNotes, proposalOfEntry, proposalPanel, proposalTiming, proposalValue, proposerName, rejectionChange, waitingNote, waitingProposals } from '../assets/live_entry_proposals.js';
 import { validate } from '../assets/official_results_puzzles.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../assets/official_results_finished_missing.js';
+import { entryPieces, leagueTimes, shownCount } from '../assets/official_results_desk_unfinished.js';
 import { convertTyped, count, MISSING, openAfterPick, openFor, opensUnfinished, openOfRecord, PLACED, pickUnfinished, piecesMode, timesUp, toggleOpen, typedPieces } from '../assets/official_results_missing.js';
 
 const ROUND_A = '018d0020-0000-0000-0000-000000000101';
@@ -2059,6 +2060,31 @@ const scenarios = {
         assert.equal(convertTyped('37', MISSING, MISSING, 1000), '37');
         assert.equal(count('0042'), 42);
         assert.equal(count('1234567'), null);
+    },
+
+    "results desk's Didn't finish: a saved count shown in the switch's mode, the entry's pieces, the league's time"() {
+        // A saved 457 placed of 500 opens as 43 missing in Missing, as 457 in Placed - never 457 read as missing
+        assert.equal(shownCount(457, MISSING, 500), '43');
+        assert.equal(shownCount(457, PLACED, 500), '457');
+        assert.equal(shownCount(457, MISSING, null), '457', 'pieces unknown: what is stored');
+        assert.equal(shownCount(null, MISSING, 500), '');
+
+        // The pieces it is counted against: the round's one puzzle, or a pick entry's chosen puzzles once all are chosen
+        const format = { mode: 'pick', toSolve: 1, puzzles: [{ roundPuzzleId: 'A1', piecesCount: 500 }, { roundPuzzleId: 'B2', piecesCount: 300 }, { roundPuzzleId: 'C3', piecesCount: null }] };
+        assert.equal(entryPieces(null, 500, null), 500);
+        assert.equal(entryPieces(null, null, null), null);
+        assert.equal(entryPieces(format, null, [{ roundPuzzleId: 'b2', done: false, piecesPlaced: 250 }]), 300);
+        assert.equal(entryPieces(format, null, []), null, 'no choice yet: not known');
+        assert.equal(entryPieces(format, null, [{ roundPuzzleId: 'C3', done: false }]), null, 'a puzzle without a piece count');
+        assert.equal(entryPieces({ ...format, toSolve: 2 }, null, [{ roundPuzzleId: 'A1', done: true }, { roundPuzzleId: 'B2', done: false }]), 800);
+
+        // The league's line (LeagueUnfinishedTimes): 21 minutes + 10 s per missing piece - 457 missing = 1:37:10
+        const leagues = [{ name: 'Winter Pairs', baseSeconds: 1260, secondsPerPiece: 10 }];
+        assert.deepEqual(leagueTimes(leagues, 457), [{ name: 'Winter Pairs', seconds: 5830 }]);
+        assert.deepEqual(leagueTimes(leagues, null), [], 'missing not known: nothing said');
+        assert.deepEqual(leagueTimes(leagues, 0), []);
+        assert.deepEqual(leagueTimes([], 43), []);
+        assert.deepEqual(leagueTimes([...leagues, { name: 'Spring Cup', baseSeconds: 1800, secondsPerPiece: 30 }], 2).map((one) => one.seconds), [1280, 1860]);
     },
 
     "time's up: a limit reached while running or stopped after it - never before it, never without a limit (T1)"() {

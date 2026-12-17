@@ -88,9 +88,26 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   module against the PHP implementation). Ranks follow what the desk shows, i.e. unsaved values too (they are
   marked).
 - **Inline edits**: result (Finished = the shared time parser `official_results_time.js` with a live preview,
-  Didn't finish = pieces placed 1..pieces−1, Did not start, No result) and table number (1..9999, empty = none).
+  Didn't finish, Did not start, No result) and table number (1..9999, empty = none).
   Enter saves, Escape cancels; while an editor is open the row order is frozen and that row is never re-rendered
   (typing is never wiped); focus is restored after every re-render.
+- **Didn't finish** (2026-12-18, an organiser typed 43 meaning *missing* into the old "pieces placed" option and the
+  league added 457 × 10 s): ONE option "Didn't finish" with a **Missing | Placed** switch beside it, like the live
+  entry's (`assets/official_results_desk_unfinished.js` + `official_results_missing.js`): default Missing, the choice
+  kept per device in the live entry's own preference (`msp.liveResults.prefs` `piecesMode` - one switch for both
+  pages), Placed only where the puzzle's piece count is not known. A saved result opens converted into the mode
+  (`shownCount()`: 457 placed of 500 opens as 43 in Missing); switching converts what was typed; the per-puzzle editor
+  of pick rounds does the same per puzzle (placeholder "Missing of 500" / "Placed of 300"). The preview always says
+  both - "43 missing → 457 placed of 500" -, a saved row "457 of 500 pieces · 43 missing". The old separate "Didn't
+  finish (missing pieces)" option is gone. Saving is unchanged: `piecesPlaced`.
+- **What it counts as in the league** (a league night, `leagueUnfinished` in the page's state - absent otherwise):
+  "counts as 1:37:10 in the league" after the preview and under a saved unfinished result; on a night of several such
+  leagues one line each, named. `LeagueUnfinishedTimes` asks the league's own code (`StandingCalculator::scoreOf()` +
+  the scoring mode's `weekValue()`) for one and two pieces missing - only leagues whose mode adds up times
+  (`LeagueValueFormat::Seconds`, not compared in the field) with a penalty per missing piece, on a round with a limit;
+  the script extends that line to the count typed (`leagueTimes()`), `LeagueUnfinishedTimesTest` pins line = scoreOf
+  for every registered mode. Said only when the pieces missing are known exactly (`entryPieces()`: the round's one
+  puzzle, or a pick entry's full choice - the league's `LeaguePieces::ofEntry()`).
 - **Unsaved changes** (`assets/official_results_pending_changes.js`, `PendingChanges`): one cell per entry field;
   `from` = the value the organiser saw when they started changing it, so a value somebody else saved meanwhile comes
   back as a conflict. For an inline editor that is the value shown when it **opened** (`openEditor()` - never the

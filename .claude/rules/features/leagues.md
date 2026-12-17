@@ -185,6 +185,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   weeks page (a link per event) count the nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
 - A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+- The results desk says what a result that did not finish counts as in the league (`LeagueUnfinishedTimes`: `scoreOf()` +
+  `weekValue()` for 1 and 2 missing, the script extends the line - never a formula of its own; results-desk.md).
 
 ## Puzzle plan (2026-12) - as built
 - Organiser tab "Puzzle plan" (`league_puzzle_plan`, `docs/features/leagues/puzzle-plan.md`): sets with copies

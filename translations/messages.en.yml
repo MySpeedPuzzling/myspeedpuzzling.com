@@ -207,11 +207,15 @@ round_results:
         round_result: "Round: %rank%. · %result%"
     division:
         filter_label: "Divisions"
-        all: "All"
         place: "%division% · %place%"
         ranked: "%count% ranked in %division%|%count% ranked in %division%"
         overall: "%rank% overall"
         overall_title: "Official place among all entries of the round"
+        by_division: "By division"
+        all_together: "All together"
+        all_together_note: "All divisions in one list - each row says its place in its own division."
+        caption: "Official results of %round% - %division%"
+        without: "Not in a division"
 
 badge:
     relax: "Relax"
@@ -7083,6 +7087,10 @@ results_desk:
         save: "Save"
         cancel: "Cancel"
         error_time_one: "Type the time, e.g. 4110 = 41:10."
+        count_switch: "Count the pieces missing or placed"
+        preview_unfinished: "%missing% missing → %placed% placed of %pieces%"
+        league_counts: "counts as %time% in the league"
+        league_counts_in: "counts as %time% in %league%"
     status:
         saving: "Saving…"
         waiting: "Not saved yet - waiting for the connection"
@@ -9422,6 +9430,8 @@ official_results:
         pieces_placed: "%placed% pcs"
         pieces_placed_of: "%placed% / %pieces% pcs"
         did_not_start: "Did not start"
+        unfinished_of: "%placed% of %pieces% pieces"
+        unfinished_missing: "%missing% missing"
     reason:
         invalid_change: "This change could not be read."
         results_only: "Referees enter results only - table numbers and qualification are up to the organisers."
@@ -16404,7 +16414,6 @@ competition_toolkit:
             not_finished: "Not finished - tap if finished"
             total: "Placed %placed% pieces in all"
             type_all: "Type a count for every puzzle not finished."
-            desk_mode: "Didn't finish (missing pieces)"
             desk_row_invalid: "Puzzle %position%: type 0 to %max% missing pieces."
     round_page:
         puzzles: "Puzzles this entry solved, in order"

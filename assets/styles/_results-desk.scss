@@ -212,6 +212,23 @@
   font-weight: 500;
 }
 
+// Under a saved result that did not finish: what it counts as in the league (results-desk.md "Didn't finish")
+.results-desk-league {
+  padding: 0 .5rem;
+  color: $gray-700;
+  font-size: .8125rem;
+}
+
+// "Didn't finish": count the pieces missing or placed - beside the outcome, like the live entry's switch
+.results-desk-count-switch .btn {
+  min-width: 4.5rem;
+}
+
+// A finished time's "pieces missing" row is a flex label: d-flex would keep it shown under Didn't finish
+[data-editor-missing-row][hidden] {
+  display: none !important;
+}
+
 .results-desk-partner {
   color: #7a4b00;
   font-size: .875rem;

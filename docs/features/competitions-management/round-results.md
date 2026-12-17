@@ -184,6 +184,30 @@ A round that uses divisions (St. Paul's Regular / Senior 55+ / Junior) adds divi
 results and filters them with `?division=<id, short label or name>` - one division's entries, its ranks and its ranked
 count; see [shared-puzzles-and-divisions.md "As built: D5"](shared-puzzles-and-divisions.md#as-built-d5-public-round-page-competitor-page-name-tags---2026-11-18).
 
+### Divisions (2026-12-18)
+
+A league night with a Competitive and a Development division in one round opened on one mixed ranking - places 1-3
+overall were Development pairs, and people had to read the "Dev · 1st" chips to find who won. Now **the page opens on
+each division's own ranking** (`PublishedRoundResults::rankingGroups()`): a heading with the division's name, then its
+table with its own 1st, 2nd and 3rd (the division rank big, podium colours by it, no division chip), in the event's
+order of divisions; a division nobody is ranked in is left out; entries no division holds come last under "Not in a
+division" with their overall places. Chosen over "the first division's tab first" because nobody has to tap to find
+their own division's podium - at 375 px the sections simply follow each other, on a desktop both podiums are on one
+screen. Chips: **By division** (the bare URL, default) · each division (`?division=`, as before - old links keep
+working) · **All together** (`?division=all`, the one ranking with the "Dev · 1st" chips, unless a division is called
+"all"). A challenge view (`?challenge=`) is unchanged. A round without divisions renders exactly as before
+(`OfficialRoundResultsGoldenTest`). The event and series page's "Latest results" show the **top 3 of each division**
+under its name (`RoundResultsPreview::$officialRankings`, every division the round ranks). Other public places that
+show a round's places already go by division or by their own setting: the competitor page ("Senior 55+ · 1st"),
+displays (the organiser picks a division per leaderboard), standings (their own ranking over rounds) - unchanged.
+
+An unfinished official result reads **"457 of 500 pieces · 43 missing"** wherever the pieces are known (the round's one
+puzzle, a pick entry's chosen puzzles; `official_results/_result.html.twig`: the round page, the event page's top 3, the
+competitor page, the challenge table), "43 missing" on a small line of its own. What it counts as in a league is **not**
+shown on the public round page: the round page is the event's ranking (by pieces placed), a round may be a night of
+several leagues with different rules (or of an unpublished league whose rules are not public), and the league's own
+page shows its value. The results desk says it to the organiser (results-desk.md "What it counts as in the league").
+
 ### URLs
 
 - Standalone: `/en/events/{eventSlug}/results/{roundSlug}` (route `event_round_results`)

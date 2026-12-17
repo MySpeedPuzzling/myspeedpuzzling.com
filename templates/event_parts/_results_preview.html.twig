@@ -7,7 +7,8 @@
     The rows are the round results page's first rows and are drawn by its own partials: player times by
     round_results/_player_times.html.twig (private players masked, anonymous teams + claim buttons; places only where the
     organizer's results rank them - times players logged have none), published official results by
-    _leaderboard_player.html.twig with their official places.
+    _leaderboard_player.html.twig with their official places - on a round with divisions the top 3 of each division, under
+    its name, with its own places (round-results.md "Divisions").
 #}
 {%- set round = preview.round -%}
 <section class="ev-detail-section ev-results-preview" aria-labelledby="{{ title_id }}" data-results-preview>
@@ -17,10 +18,11 @@
         {%- if with_event_name|default(false) and preview.eventName %}<span class="ev-results-preview-event">{{ preview.eventName }}</span>{% endif -%}
         <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
     </p>
-    {% if preview.isOfficial %}
+    {% if preview.isOfficial %}{% for ranking in preview.rankings %}{% if ranking.division is not null or ranking.withoutDivision %}
+        <h4 class="ev-results-preview-division" data-results-preview-division="{{ ranking.division is not null ? ranking.division.id : 'none' }}">{{ ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans }}</h4>{% endif %}
         <div class="custom-table-wrapper lb-wrapper mb-2">
             <table class="table custom-table lb-table official-results-table mb-0">
-                <caption class="visually-hidden">{{ 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
+                <caption class="visually-hidden">{{ ranking.division is not null or ranking.withoutDivision ? 'round_results.division.caption'|trans({'%round%': round.name, '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
                 <thead>
                 <tr>
                     <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
@@ -29,9 +31,9 @@
                 </tr>
                 </thead>
                 <tbody>
-                {% for entry in preview.officialEntries %}
+                {% for entry in ranking.entries %}{% set place = ranking.rankOf(entry) %}
                     <tr class="{{ entry.isViewers ? 'table-active-player' }}" data-official-rank="{{ entry.rank }}">
-                        <td class="rank"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank }}</span></td>
+                        <td class="rank"><span class="lb-rank{{ place is not null and place <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ place }}">{{ place }}</span></td>
                         <td class="lb-solver">
                             {% for entrant in entry.entrants %}
                                 {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
@@ -40,12 +42,12 @@
                                 <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
                             {%- endif %}
                         </td>
-                        <td class="lb-time"><span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: round.puzzles|length == 1 ? preview.puzzle.piecesCount : null}) }}</span></td>
+                        <td class="lb-time"><span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: round.puzzles|length == 1 ? preview.puzzle.piecesCount : entry.ownPiecesCount(round.puzzlesToSolve)}) }}</span></td>
                     </tr>
                 {% endfor %}
                 </tbody>
             </table>
-        </div>
+        </div>{% endfor %}
     {% else %}
         {%- set page = preview -%}
         {%- set puzzle = preview.puzzle -%}

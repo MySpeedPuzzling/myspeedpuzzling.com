@@ -185,11 +185,15 @@
     round_result: "ラウンド: %rank%位 · %result%"
   division:
     filter_label: "部門"
-    all: "すべて"
     place: "%division% · %place%"
     ranked: "{0}%division% で %count% 件の順位|{1}%division% で %count% 件の順位|]1,Inf[%division% で %count% 件の順位"
     overall: "総合 %rank%"
     overall_title: "ラウンドの全エントリー中の公式順位"
+    by_division: "部門別"
+    all_together: "全員まとめて"
+    all_together_note: "全部門を1つのリストに表示しています。各行に部門内の順位があります。"
+    caption: "%round% の公式結果 - %division%"
+    without: "部門なし"
 "badge":
   "relax": "リラックス"
   "suspicious": "確認が必要"
@@ -6499,6 +6503,10 @@ results_desk:
     save: "保存"
     cancel: "キャンセル"
     error_time_one: "タイムを入力してください。例：4110 = 41:10"
+    count_switch: "足りないピース数か、はめたピース数で数える"
+    preview_unfinished: "残り%missing%ピース → %pieces%ピース中%placed%ピース"
+    league_counts: "リーグでは%time%として計算"
+    league_counts_in: "%league%では%time%として計算"
   status:
     saving: "保存中…"
     waiting: "未保存 - 接続を待っています"
@@ -6804,6 +6812,8 @@ official_results:
     pieces_placed: "%placed%ピース"
     pieces_placed_of: "%placed% / %pieces% ピース"
     did_not_start: "未開始"
+    unfinished_of: "%pieces%ピース中%placed%ピース"
+    unfinished_missing: "残り%missing%ピース"
   reason:
     invalid_change: "この変更を読み取れませんでした。"
     entry_not_found: "この出場者は（もう）ラウンドにいません。"
@@ -16146,7 +16156,6 @@ competition_toolkit:
             not_finished: "未完成 - 完成ならタップ"
             total: "合計%placed%ピースをはめました"
             type_all: "未完成のパズルごとに数を入力してください。"
-            desk_mode: "未完成（欠けたピース）"
             desk_row_invalid: "パズル%position%：欠けたピース数を0〜%max%で入力してください。"
     round_page:
         puzzles: "この出場者が解いたパズル（順番どおり）"

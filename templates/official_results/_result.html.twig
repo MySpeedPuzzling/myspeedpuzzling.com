@@ -1,10 +1,12 @@
-{# One official result (RoundEntryResult) as text - "1:23:45", "479 / 500 pcs" (the round's piece count when it has one
-   puzzle), "Did not start", or a dash for no result yet. Expects: result, pieces_count (optional, null|int) #}
+{# One official result (RoundEntryResult) as text - "1:23:45", "457 of 500 pieces · 43 missing" (an unfinished result whose
+   pieces are known: the round's one puzzle, or the puzzles a pick entry chose), "Did not start", or a dash for no result
+   yet. The pieces missing stand on a line of their own, the " · " before them only for screen readers and for a caller
+   that strips the tags into a sentence. Expects: result, pieces_count (optional, null|int) #}
 {%- if result.seconds is not null -%}
     {{ result.seconds|puzzlingTime }}
 {%- elseif result.piecesPlaced is not null -%}
-    {%- if pieces_count|default(null) is not null -%}
-        {{ 'official_results.result.pieces_placed_of'|trans({'%placed%': result.piecesPlaced, '%pieces%': pieces_count}) }}
+    {%- if pieces_count|default(null) is not null and result.piecesPlaced < pieces_count -%}
+        {{ 'official_results.result.unfinished_of'|trans({'%placed%': result.piecesPlaced, '%pieces%': pieces_count}) }}<span class="d-block small text-muted fw-normal text-nowrap" data-official-unfinished-missing="{{ pieces_count - result.piecesPlaced }}"><span class="visually-hidden"> · </span>{{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - result.piecesPlaced}) }}</span>
     {%- else -%}
         {{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}
     {%- endif -%}

@@ -3517,3 +3517,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
     "1 thing to check"
   - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
     every row only when the event has several leagues
+
+## Results that read right (organiser asks 2026-12-17, package A)
+Doc: `docs/features/competitions-management/results-desk.md` "Didn't finish", `round-results.md` "Divisions".
+- [ ] The participants sheet's result cell still takes pieces *placed* (`480p`, `480/500`) - the Missing reading of the
+  desk and the live entry could come there too.
+- [ ] The desk's "counts as … in the league" is said only where the pieces missing are known exactly - a pick entry
+  without its full choice and a "solve all" round of several puzzles say nothing yet.

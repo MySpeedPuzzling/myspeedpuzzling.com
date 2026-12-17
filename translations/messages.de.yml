@@ -183,11 +183,15 @@
     round_result: "Runde: %rank%. · %result%"
   division:
     filter_label: "Wertungsklassen"
-    all: "Alle"
     place: "%division% · %place%"
     ranked: "{0}%count% gewertet in %division%|{1}%count% gewertet in %division%|]1,Inf[%count% gewertet in %division%"
     overall: "%rank% gesamt"
     overall_title: "Offizielle Platzierung unter allen Einträgen der Runde"
+    by_division: "Nach Divisionen"
+    all_together: "Alle zusammen"
+    all_together_note: "Alle Divisionen in einer Liste - jede Zeile nennt ihren Platz in ihrer Division."
+    caption: "Offizielle Ergebnisse von %round% - %division%"
+    without: "Ohne Division"
 "badge":
   "relax": "Relax"
   "suspicious": "Überprüfung erforderlich"
@@ -6509,6 +6513,10 @@ results_desk:
     save: "Speichern"
     cancel: "Abbrechen"
     error_time_one: "Gib die Zeit ein, z. B. 4110 = 41:10."
+    count_switch: "Fehlende oder gelegte Teile zählen"
+    preview_unfinished: "%missing% fehlen → %placed% von %pieces% gelegt"
+    league_counts: "zählt in der Liga als %time%"
+    league_counts_in: "zählt in %league% als %time%"
   status:
     saving: "Speichern…"
     waiting: "Noch nicht gespeichert – wartet auf die Verbindung"
@@ -6814,6 +6822,8 @@ official_results:
     pieces_placed: "%placed% Teile"
     pieces_placed_of: "%placed% / %pieces% Teile"
     did_not_start: "Nicht gestartet"
+    unfinished_of: "%placed% von %pieces% Teilen"
+    unfinished_missing: "%missing% fehlen"
   reason:
     invalid_change: "Diese Änderung konnte nicht gelesen werden."
     entry_not_found: "Dieser Teilnehmer ist nicht (mehr) in der Runde."
@@ -16154,7 +16164,6 @@ competition_toolkit:
             not_finished: "Nicht fertig – tippen, wenn fertig"
             total: "Insgesamt %placed% Teile gelegt"
             type_all: "Geben Sie für jedes nicht fertige Puzzle eine Zahl ein."
-            desk_mode: "Nicht fertig (fehlende Teile)"
             desk_row_invalid: "Puzzle %position%: Geben Sie 0 bis %max% fehlende Teile ein."
     round_page:
         puzzles: "Von diesem Eintrag gelöste Puzzles, in Reihenfolge"

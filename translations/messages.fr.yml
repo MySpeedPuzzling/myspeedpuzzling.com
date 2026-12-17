@@ -202,11 +202,15 @@
     round_result: "Manche : %rank%. · %result%"
   division:
     filter_label: "Divisions"
-    all: "Toutes"
     place: "%division% · %place%"
     ranked: "[0,1]%count% classé en %division%|]1,Inf[%count% classés en %division%"
     overall: "%rank% au général"
     overall_title: "Place officielle parmi tous les concurrents de la manche"
+    by_division: "Par division"
+    all_together: "Tous ensemble"
+    all_together_note: "Toutes les divisions dans une seule liste - chaque ligne indique sa place dans sa division."
+    caption: "Résultats officiels de %round% - %division%"
+    without: "Sans division"
 "badge":
   "relax": "Relax"
   "suspicious": "Vérification requise"
@@ -6566,6 +6570,10 @@ results_desk:
     save: "Enregistrer"
     cancel: "Annuler"
     error_time_one: "Saisissez le temps, p. ex. 4110 = 41:10."
+    count_switch: "Compter les pièces manquantes ou posées"
+    preview_unfinished: "%missing% manquantes → %placed% posées sur %pieces%"
+    league_counts: "compte pour %time% dans la ligue"
+    league_counts_in: "compte pour %time% dans %league%"
   status:
     saving: "Enregistrement…"
     waiting: "Pas encore enregistré - en attente de la connexion"
@@ -6871,6 +6879,8 @@ official_results:
     pieces_placed: "%placed% pièces"
     pieces_placed_of: "%placed% / %pieces% pièces"
     did_not_start: "N'a pas pris le départ"
+    unfinished_of: "%placed% sur %pieces% pièces"
+    unfinished_missing: "%missing% manquantes"
   reason:
     invalid_change: "Cette modification n'a pas pu être lue."
     entry_not_found: "Ce concurrent n'est pas (ou plus) dans la manche."
@@ -16150,7 +16160,6 @@ competition_toolkit:
             not_finished: "Pas terminé - touchez si terminé"
             total: "%placed% pièces posées au total"
             type_all: "Saisissez un nombre pour chaque puzzle non terminé."
-            desk_mode: "N'a pas terminé (pièces manquantes)"
             desk_row_invalid: "Puzzle %position% : saisissez 0 à %max% pièces manquantes."
     round_page:
         puzzles: "Puzzles assemblés par ce concurrent, dans l'ordre"

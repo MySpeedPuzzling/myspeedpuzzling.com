@@ -88,6 +88,60 @@ final class EndedPageTests: XCTestCase {
         XCTAssertFalse(webView.hasEnded, "what EndedPage does")
     }
 
+    /// Sentry IOS-N: on the return to the app Hotwire reloads an ended page and then replaces its session all the same
+    /// (`Navigator.recreateWebView`). The old web view still loads, WebKit remembers which methods its delegate had and
+    /// asks the proxy of a delegate that is gone. Through WebKit itself: Swift's `delegate.webView?(…)` asks
+    /// `responds(to:)` first and never shows it.
+    func testALoadWhoseSessionIsGoneStopsInsteadOfCrashing() async throws {
+        let webView = try XCTUnwrap(Hotwire.config.makeWebView() as? MspWebView)
+        weak var gone: Session?
+        try autoreleasepool {
+            let session = Session(webView: webView)
+            gone = session
+            session.visit(MspWebViewController(url: try XCTUnwrap(URL(string: "data:text/html,old"))))
+            XCTAssertNotNil(webView.navigationDelegate, "the visit loads")
+        }
+        XCTAssertNil(gone)
+        XCTAssertNil(webView.navigationDelegate, "its visit is gone with it")
+        XCTAssertNotNil(webView.webKitsNavigationDelegate, "WebKit still has the proxy")
+
+        for _ in 0..<100 where webView.isLoading {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertFalse(webView.isLoading)
+        XCTAssertNil(webView.backForwardList.currentItem, "nobody waits for this page: it is not loaded")
+    }
+
+    /// Whatever a delegate of Hotwire's answers, somebody answers once it is gone - fails when a new Hotwire has one more
+    func testEveryCallOfAGoneDelegateHasAnAnswer() throws {
+        let webView = try XCTUnwrap(Hotwire.config.makeWebView() as? MspWebView)
+        let session = Session(webView: webView)
+        session.visit(MspWebViewController(url: try XCTUnwrap(URL(string: "about:blank"))))
+        let visit = try XCTUnwrap(webView.navigationDelegate)
+        XCTAssertFalse(visit === session, "a cold boot has its own delegate")
+
+        let calls = Self.navigationDelegateCalls()
+        XCTAssertTrue(calls.contains(#selector(WKNavigationDelegate.webViewWebContentProcessDidTerminate(_:))))
+        let proxy = try XCTUnwrap(Self.proxyOfAGoneDelegate())
+        XCTAssertNil(proxy.target)
+        for call in calls where session.responds(to: call) || visit.responds(to: call) {
+            let answers = NavigationDelegateProxy.instancesRespond(to: call)
+                || (proxy.forwardingTarget(for: call) as? NSObject)?.responds(to: call) == true
+            XCTAssertTrue(answers, "\(call)")
+        }
+    }
+
+    private static func proxyOfAGoneDelegate() -> NavigationDelegateProxy? {
+        autoreleasepool { NavigationDelegateProxy(target: TerminationDelegate(), onTerminate: { _ in true }) }
+    }
+
+    private static func navigationDelegateCalls() -> [Selector] {
+        var count: UInt32 = 0
+        guard let calls = protocol_copyMethodDescriptionList(WKNavigationDelegate.self, false, true, &count) else { return [] }
+        defer { free(calls) }
+        return (0..<Int(count)).compactMap { calls[$0].name }
+    }
+
     /// As WebKit tells it: through the delegate it holds, our proxy
     private func end(_ webView: MspWebView) throws {
         let proxy = try XCTUnwrap(webView.webKitsNavigationDelegate as? NavigationDelegateProxy)

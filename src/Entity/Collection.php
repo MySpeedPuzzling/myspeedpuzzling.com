@@ -86,10 +86,6 @@ class Collection
     }
 
     /**
-     * Nothing of the items changes - comments, copies, photos and own fields stay and are back when the type is. A
-     * collection that stops counting as owned can not stay the player's default: the pickers fall back to the main one.
-     */
-    /**
      * Call after changeType(): what equals the type's default is stored as null (CollectionLook::stored())
      */
     public function changeLook(null|CollectionIcon $icon, null|CollectionColor $color): void
@@ -97,6 +93,10 @@ class Collection
         [$this->icon, $this->color] = CollectionLook::stored($this->type, $icon, $color);
     }
 
+    /**
+     * Nothing of the items changes - comments, copies, photos and own fields stay and are back when the type is. A
+     * collection that stops counting as owned can not stay the player's default: the pickers fall back to the main one.
+     */
     public function changeType(CollectionType $type): void
     {
         $this->type = $type;

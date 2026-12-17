@@ -55,11 +55,12 @@
 }
 
 // A collection's look (templates/collections/_look_tile.html.twig): a tile in its colour with a white icon. White reads
-// on every colour at 4.5:1 or more (CollectionColorTest).
+// on every colour at 4.5:1 or more (CollectionLookTest).
 .collection-tile {
     display: inline-grid;
     place-items: center;
     flex: none;
+    vertical-align: middle;
     color: #fff;
     background: var(--collection-color, #d23a3e);
 
@@ -82,7 +83,6 @@
         height: 20px;
         border-radius: 6px;
         font-size: .7rem;
-        vertical-align: -.25em;
     }
 }
 
@@ -101,12 +101,8 @@
 }
 
 .collection-visibility-cards {
-    // Three short choices: one under the other on a phone (two columns would leave one alone), side by side above
+    // One under the other: side by side "Only people I choose" wraps to three lines in the modal
     grid-template-columns: minmax(0, 1fr);
-
-    @include media-breakpoint-up(sm) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 }
 
 .collection-type-card {

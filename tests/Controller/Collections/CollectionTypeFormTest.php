@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Collections;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\ShareCollectionWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The collection form of step 1b (docs/features/collections/types-and-look.md): type, icon, colour and "Only people I
@@ -167,6 +169,56 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="collection-counts-as-yours"]');
         self::assertSelectorTextContains('[data-testid="collection-type-name"]', 'My puzzles');
+    }
+
+    /**
+     * The badges on a puzzle: "Ordered", any other list by its name - "In Collection" only for what the player owns. The
+     * pickers wear the same looks
+     */
+    public function testABadgeNeverCallsAListTheCollection(): void
+    {
+        $browser = $this->member();
+        $database = $this->database();
+        $puzzleId = $database->fetchOne('SELECT puzzle_id FROM collection_item WHERE collection_id = :id ORDER BY id LIMIT 1', ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        self::assertIsString($puzzleId);
+        $database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND puzzle_id = :puzzle AND collection_id IS DISTINCT FROM :list', ['player' => self::MEMBER, 'puzzle' => $puzzleId, 'list' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+
+        foreach (['owned' => [true, false, false], 'ordered' => [false, true, false], 'to_do' => [false, false, true], 'sold' => [false, false, true]] as $type => [$owned, $ordered, $named]) {
+            $database->update('collection', ['type' => $type], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+            $crawler = $browser->request('GET', '/en/puzzle/' . $puzzleId);
+            self::assertResponseIsSuccessful();
+            $badges = implode(' | ', $crawler->filter('#puzzle-badges-' . $puzzleId . ' .badge')->each(static fn (Crawler $badge): string => trim($badge->text())));
+            self::assertSame($owned, str_contains($badges, 'In Collection'), $type . ': ' . $badges);
+            self::assertSame($ordered, str_contains($badges, 'Ordered'), $type . ': ' . $badges);
+            self::assertSame($named, str_contains($badges, 'My Trefl Collection'), $type . ': ' . $badges);
+        }
+
+        $database->update('collection', ['type' => 'sold'], ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+        $crawler = $browser->request('GET', '/en/collections/' . $puzzleId . '/add');
+        self::assertResponseIsSuccessful();
+        $options = $crawler->filter('[data-symfony--ux-autocomplete--autocomplete-tom-select-options-value]')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value');
+        /** @var array{options: list<array<string, string>>} $options */
+        $options = json_decode((string) $options, true, 512, JSON_THROW_ON_ERROR);
+        $looks = array_column($options['options'], null, 'value');
+        self::assertSame('bi bi-archive', $looks[CollectionFixture::COLLECTION_PUBLIC]['icon']);
+        self::assertSame('#5b6579', $looks[CollectionFixture::COLLECTION_PUBLIC]['color']);
+    }
+
+    /**
+     * TomSelect prints the options as HTML: a name typed by a player is escaped
+     */
+    public function testTheNamesOfThePeopleChosenAreEscaped(): void
+    {
+        $browser = $this->member();
+        $this->database()->update('player', ['name' => '<img src=x onerror=alert(1)>'], ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $this->database()->update('collection', ['visibility' => 'shared'], ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ShareCollectionWith(self::MEMBER, CollectionFixture::COLLECTION_PUBLIC, PlayerFixture::PLAYER_ADMIN));
+
+        $crawler = $browser->request('GET', '/en/edit-collection/' . CollectionFixture::COLLECTION_PUBLIC);
+        self::assertResponseIsSuccessful();
+        $options = (string) $crawler->filter('input[name="collection_form[players]"]')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value');
+        self::assertStringContainsString('&lt;img', $options);
+        self::assertStringNotContainsString('<img', $options);
     }
 
     public function testTheMainCollectionGetsALookToo(): void

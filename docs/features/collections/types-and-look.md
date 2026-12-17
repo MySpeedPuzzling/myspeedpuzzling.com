@@ -111,8 +111,9 @@ As built (1b part A):
   again). `EditCollectionHandler` queues `SettleToDoList` (async, after the commit) and the worker settles the whole list
   (`ToDoItems::settleList()`); nothing of it runs in the request. So a list switched to To do shows the October duo result
   as done at once. A puzzle *put onto* a To do list needs nothing: it comes onto the list now, so only later results can
-  count, and those queue `SettleToDoItems` anyway. Switching away keeps `done_at`; switching back settles again (a hand-
-  marked item stays done).
+  count, and those queue `SettleToDoItems` anyway. Switching away keeps `done_at`; switching back settles again.
+  An item finished without a result - by hand, or "It arrived" on an Ordered list - stays done in the new type too, so
+  an arrived puzzle of a list switched from Ordered to To do sits under "Done" until its owner opens it.
 - `Component\Collections\DoneSection` checks the signed-in owner itself and is refreshed by every stream that changes the
   list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button; a Wishlist has no button of its
   own, its section is called "Got it" (`CollectionType::doneTexts()`).
@@ -185,7 +186,7 @@ As built (1b part B):
   type until the member picks their own.
 - The form (`collections/_form_fields.html.twig`, `collection_form_controller.js`): type cards in two columns (seven fit;
   `CollectionType::offered()` lists six, Wishlist second comes in 1c), icon and colour as real radios with labels for
-  screen readers, "Who can see it?" as three cards starting at "Only me", the default switch only for "My puzzles", a
+  screen readers, "Who can see it?" as three cards one under the other starting at "Only me", the default switch only for "My puzzles", a
   preview card of the library. Create opens in the modal (`_create_modal.html.twig`, explicit `action`), the full pages
   stay for errors (422) and without JavaScript; the apps show it as a modal already (path configuration).
 - **People in the same submit**: the player search of the sharing page (TomSelect + `player-search-autocomplete`) sits in

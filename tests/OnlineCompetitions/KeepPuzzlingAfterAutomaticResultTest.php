@@ -226,7 +226,9 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
 
         self::assertSame($seconds, $this->officialSeconds());
         self::assertSame(OnlineReviewAssessment::STATUS_CONFIRMED, $this->review()->status);
-        self::assertContains($late, array_column($this->state()['runTaps'], 'eventId'), 'the review sees it as a later tap');
+        $runTaps = $this->state()['runTaps'] ?? null;
+        self::assertIsArray($runTaps);
+        self::assertContains($late, array_column($runTaps, 'eventId'), 'the review sees it as a later tap');
         self::assertSame(['seconds' => $seconds], $this->state()['decidedByPerson'] ?? null);
     }
 

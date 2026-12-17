@@ -289,7 +289,7 @@ readonly final class OnlineRoundState
         // A person decided (OnlineReviewAssessment::decidedByPerson()): the page shows it as final, no "Keep puzzling"
         $resultHolder = $context->team ?? $context->entry;
 
-        if ($resultHolder !== null && OnlineReviewAssessment::decidedByPerson($resultHolder, $onlineEntry?->autoConfirmedAt !== null)) {
+        if (OnlineReviewAssessment::decidedByPerson($resultHolder, $onlineEntry?->autoConfirmedAt !== null)) {
             $data['decidedByPerson'] = $resultHolder->officialResult()->toWire();
         }
 

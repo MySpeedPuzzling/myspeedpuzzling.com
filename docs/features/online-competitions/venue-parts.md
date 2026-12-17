@@ -286,7 +286,7 @@ iPhone: sound starts only after a tap - "I am ready" is that tap. Switches in ea
 - `SendOnlineMessage` (id from the page, a repeat changes nothing), `PublishOnlineRoundWhenDone`.
 - Branch `venue-round` owns `compete_controller.js`, `compete_flow.js`, `panels.js`, `templates/compete/`, `OnlineBoard`,
   the four reads' controllers (`people` with a first simple version, B completes it), the message form in the control
-  room. §8 of venue.md (download, duplicate) stays in it.
+  room. §8 of venue.md (automatic confirmation also with the camera) stays in it.
 
 ### Tests
 
@@ -931,6 +931,18 @@ they need only its seam; and four parts that need nothing of the video stand at 
 **The plan has no room before the rehearsal.** §11 asks for a full walk, two reviews and repairs after each wave; with
 E, F, H and I ready on 10 February there are 4 days for it. So what is named "cut first" above is decided on
 **1 February**, not on the 13th.
+
+### Found while designing: setting up a season
+
+No part covers it. An organisation plans a dozen dates at once, but online timing is switched on **round by round**: the
+wizard's dates and "Duplicate" both leave it out on purpose. For a season in the venue that is the same form a dozen
+times, and one forgotten date has no cameras. Proposed as a small piece of `venue-extras`, after H:
+
+- "Duplicate" copies the online timing **settings** (way to take part, confirmation, seeing each other, publishing) -
+  never links, entries, media or the join link.
+- The series page gets "Online timing for all dates": the settings once, the dates ticked, rounds that already have it or
+  have started left alone. One message, `SetUpOnlineTimingForRounds`, over the existing `EnableOnlineRound`.
+- A round created in an organisation with an open venue proposes camera + automatic results in the wizard.
 
 ## 11. Open
 

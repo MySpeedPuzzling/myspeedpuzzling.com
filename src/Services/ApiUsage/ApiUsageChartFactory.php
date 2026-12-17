@@ -10,7 +10,7 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 
 /**
- * The daily bar chart of the API usage pages: one bar per day of the month,
+ * The daily bar chart of the API usage pages: one bar per day (of a month, or the admin's last N days),
  * stacked by status class (one caller) or by caller (several).
  */
 final readonly class ApiUsageChartFactory
@@ -47,10 +47,10 @@ final readonly class ApiUsageChartFactory
                 continue;
             }
 
-            $datasets[] = $this->dataset($statusClass->value, self::STATUS_COLORS[$statusClass->value], $month, $dailyByStatus[$statusClass->value]);
+            $datasets[] = $this->dataset($statusClass->value, self::STATUS_COLORS[$statusClass->value], $month->days(), $dailyByStatus[$statusClass->value]);
         }
 
-        return $this->chart($month, $datasets);
+        return $this->chart($month->days(), $datasets);
     }
 
     /**
@@ -58,6 +58,18 @@ final readonly class ApiUsageChartFactory
      * @param array<string, string> $labels group key => legend label
      */
     public function byGroup(ApiUsageMonth $month, array $dailyByGroup, array $labels, string $otherLabel): Chart
+    {
+        return $this->byGroupForDays($month->days(), $dailyByGroup, $labels, $otherLabel);
+    }
+
+    /**
+     * The same for any list of days (the admin page's last N days)
+     *
+     * @param list<string> $days Y-m-d, oldest first
+     * @param array<string, array<string, int>> $dailyByGroup group key => [Y-m-d => requests]
+     * @param array<string, string> $labels group key => legend label
+     */
+    public function byGroupForDays(array $days, array $dailyByGroup, array $labels, string $otherLabel): Chart
     {
         uasort($dailyByGroup, static fn (array $a, array $b): int => array_sum($b) <=> array_sum($a));
 
@@ -67,7 +79,7 @@ final readonly class ApiUsageChartFactory
 
         foreach ($dailyByGroup as $group => $daily) {
             if ($index < self::MAX_GROUPS) {
-                $datasets[] = $this->dataset($labels[$group] ?? $group, self::GROUP_COLORS[$index], $month, $daily);
+                $datasets[] = $this->dataset($labels[$group] ?? $group, self::GROUP_COLORS[$index], $days, $daily);
             } else {
                 foreach ($daily as $day => $requests) {
                     $other[$day] = ($other[$day] ?? 0) + $requests;
@@ -78,21 +90,22 @@ final readonly class ApiUsageChartFactory
         }
 
         if ($other !== []) {
-            $datasets[] = $this->dataset($otherLabel, self::OTHER_COLOR, $month, $other);
+            $datasets[] = $this->dataset($otherLabel, self::OTHER_COLOR, $days, $other);
         }
 
-        return $this->chart($month, $datasets);
+        return $this->chart($days, $datasets);
     }
 
     /**
+     * @param list<string> $days
      * @param array<string, int> $daily
      * @return array<string, mixed>
      */
-    private function dataset(string $label, string $color, ApiUsageMonth $month, array $daily): array
+    private function dataset(string $label, string $color, array $days, array $daily): array
     {
         return [
             'label' => $label,
-            'data' => array_map(static fn (string $day): int => $daily[$day] ?? 0, $month->days()),
+            'data' => array_map(static fn (string $day): int => $daily[$day] ?? 0, $days),
             'backgroundColor' => $color,
             'borderWidth' => 0,
             'maxBarThickness' => 28,
@@ -100,14 +113,24 @@ final readonly class ApiUsageChartFactory
     }
 
     /**
+     * @param list<string> $days
      * @param list<array<string, mixed>> $datasets
      */
-    private function chart(ApiUsageMonth $month, array $datasets): Chart
+    private function chart(array $days, array $datasets): Chart
     {
         $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
 
+        // Day of the month; over more than one month each 1st and the first bar carry the month ("1/12")
+        $months = count(array_unique(array_map(static fn (string $day): string => substr($day, 0, 7), $days)));
+        $labels = [];
+
+        foreach ($days as $index => $day) {
+            $label = (string) (int) substr($day, 8, 2);
+            $labels[] = $months > 1 && ($index === 0 || substr($day, 8, 2) === '01') ? $label . '/' . (int) substr($day, 5, 2) : $label;
+        }
+
         $chart->setData([
-            'labels' => array_map(static fn (string $day): string => (string) (int) substr($day, 8, 2), $month->days()),
+            'labels' => $labels,
             'datasets' => $datasets,
         ]);
 

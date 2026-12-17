@@ -58,7 +58,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetArtistClaims' => 'The admins\' queue of artist page claims (sees everyone by design) and a player\'s own claims on For artists - their own rows; the maintainer names it carries are shown in the admin queue only.',
         'GetImportBatches' => self::ADMIN,
         'GetAllVouchers' => self::ADMIN,
-        'GetApiUsageCallers' => self::ADMIN,
+        'GetAdminApiUsage' => self::ADMIN,
         'GetBorrowedPuzzles' => self::BILATERAL,
         'GetCollectionDisplayMode' => self::OWN_DATA,
         'GetPlayerEmailSuppression' => 'The internal API\'s read of one player\'s e-mail suppression (no viewer) - the player is named by id, no listing.',

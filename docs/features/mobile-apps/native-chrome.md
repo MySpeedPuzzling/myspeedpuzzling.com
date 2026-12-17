@@ -565,11 +565,12 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`.
 - **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
   - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
-    asks instead.
+    asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
   - Android (`LeaveGuardComponent.kt`): system Back (`HeldBack`, shared with `overlay`) and the toolbar's ←, which Hotwire
     pops past system Back. What is open over the page closes first.
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
-  it hangs); a new visit or an error screen releases Back on Android at once.
+  it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
+  waiting (`giveUp`), else it would swallow every later Back.
 - A second tap on Me still goes to the menu (above) - no question there.
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).

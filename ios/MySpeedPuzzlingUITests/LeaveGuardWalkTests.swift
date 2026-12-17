@@ -26,7 +26,7 @@ final class LeaveGuardWalkTests: XCTestCase {
         shot("2-asked")
         keep.tap()
         sleep(1)
-        XCTAssertTrue((city.value as? String ?? "").hasSuffix("x"), "Keep editing keeps the text")
+        XCTAssertNotEqual(city.value as? String, "Brno", "Keep editing keeps the text")
 
         back.tap()
         XCTAssertTrue(discard.waitForExistence(timeout: 5), "Back asks again")
@@ -46,9 +46,16 @@ final class LeaveGuardWalkTests: XCTestCase {
         keep.tap()
         sleep(1)
         XCTAssertTrue(city.exists)
+        // The long press of Back offers the screens below: never past the question
         back.press(forDuration: 1.5)
         sleep(1)
         shot("5-long-press")
+        for item in app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Settings'")).allElementsBoundByIndex
+            where item.isHittable && item.elementType == .button {
+            item.tap()
+        }
+        sleep(2)
+        XCTAssertTrue(city.exists || keep.exists, "a long press of Back left the unsaved text")
     }
 
     func testAnUntouchedPageLeavesAtOnce() {
@@ -72,7 +79,8 @@ final class LeaveGuardWalkTests: XCTestCase {
         XCTAssertTrue(link("Privacy").waitForExistence(timeout: 5), "the swipe leaves after Discard")
     }
 
-    private var city: XCUIElement { app.webViews.textFields.element(boundBy: 1) }
+    // "Where you live" of the made-up player (Brno); the country and time zone pickers have hidden text fields of their own
+    private var city: XCUIElement { app.webViews.textFields.matching(NSPredicate(format: "value CONTAINS 'Brno'")).firstMatch }
     private var keep: XCUIElement { app.webViews.buttons["Keep editing"].firstMatch }
     private var discard: XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label == 'Discard'")).allElementsBoundByIndex.last { $0.isHittable } ?? app.webViews.buttons["Discard"].firstMatch }
     private var back: XCUIElement {

@@ -38,4 +38,14 @@ class LeaveGuardTest {
         assertFalse(guard.isUnanswered(first))
         assertTrue(guard.isUnanswered(second))
     }
+
+    @Test
+    fun aQuestionNobodyAnsweredIsGivenUpOnce() {
+        // A reload or error screen meanwhile: the page never says `asked`, the next Back must still ask
+        val guard = LeaveGuard()
+        val question = guard.ask()!!
+        assertTrue(guard.giveUp(question))
+        assertFalse(guard.giveUp(question))
+        assertNotNull(guard.ask())
+    }
 }

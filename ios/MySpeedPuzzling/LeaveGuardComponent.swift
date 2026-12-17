@@ -21,6 +21,8 @@ final class LeaveGuardComponent: BridgeComponent {
             switch message.event {
             case "change":
                 self.state.held = held
+                // The page is there and speaks: a question still waiting belongs to a page that went away
+                self.state.answered()
                 self.apply()
             case "asked":
                 self.state.answered()
@@ -48,6 +50,16 @@ final class LeaveGuardComponent: BridgeComponent {
         let holds = state.held && stack.viewControllers.count > 1
         if holds != (screen.navigationItem.backAction != nil) {
             screen.navigationItem.backAction = holds ? UIAction { [weak self] _ in self?.ask() } : nil
+        }
+        // A long press on Back opens the menu of the screens below, and choosing one pops past backAction (walked
+        // 2026-12-17): the Back item comes from the screen below, so that one gets an item without the menu while held
+        if let index = stack.viewControllers.firstIndex(of: screen), index > 0 {
+            let below = stack.viewControllers[index - 1].navigationItem
+            if holds, !(below.backBarButtonItem is BackWithoutMenu) {
+                below.backBarButtonItem = BackWithoutMenu()
+            } else if !holds, below.backBarButtonItem is BackWithoutMenu {
+                below.backBarButtonItem = nil
+            }
         }
         // A screen under another one, or of a hidden tab, leaves the stack's gestures to the one in front
         if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
@@ -83,17 +95,28 @@ final class LeaveGuardComponent: BridgeComponent {
         guard let question = state.ask() else { return }
         reply(to: "change")
         DispatchQueue.main.asyncAfter(deadline: .now() + LeaveGuardState.patience) { [weak self] in
-            guard let self, self.state.isUnanswered(question) else { return }
+            // Cleared in any case: a question left waiting would swallow every later Back
+            guard let self, self.state.giveUp(question) else { return }
             CrashReporting.breadcrumb("back", "leave guard not answered")
             self.leave()
         }
     }
 
     @MainActor private func leave() {
+        state.answered()
+        // Another screen stands over it: the text stays guarded
+        guard let screen, let stack = screen.navigationController, stack.topViewController === screen else { return }
         state = LeaveGuardState()
         apply()
-        guard let screen, let stack = screen.navigationController, stack.topViewController === screen else { return }
         stack.popViewController(animated: true)
+    }
+
+    /// The Back item without the long-press menu of the screens below
+    private final class BackWithoutMenu: UIBarButtonItem {
+        override var menu: UIMenu? {
+            get { nil }
+            set {}
+        }
     }
 
     private struct ChangeData: Decodable {
@@ -124,5 +147,12 @@ struct LeaveGuardState {
 
     func isUnanswered(_ question: Int) -> Bool {
         held && waiting == question
+    }
+
+    /// The patience ran out: the question no longer waits; true = leave, the text is still held and nobody answered
+    mutating func giveUp(_ question: Int) -> Bool {
+        guard waiting == question else { return false }
+        waiting = nil
+        return held
     }
 }

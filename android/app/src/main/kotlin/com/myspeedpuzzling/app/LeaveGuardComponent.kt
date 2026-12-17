@@ -27,14 +27,14 @@ class LeaveGuardComponent(
     private val destination get() = delegate.destination
     private val handler = Handler(Looper.getMainLooper())
     private val state = LeaveGuard()
-    private val back = HeldBack(destination.fragment) {
-        if (!OverlayComponent.closesOver(destination.fragment)) ask()
-    }
+    private val back = HeldBack(destination.fragment) { askUnlessOverlaid() }
 
     override fun onReceive(message: Message) {
         ShellTrail.bridge(message)
         when (message.event) {
             EVENT_CHANGE -> {
+                // The page is there and speaks: a question still waiting belongs to a page that went away
+                state.answered()
                 back.hold(LeaveGuard.isHeld(message.jsonData))
                 if (back.held) takeArrow()
             }
@@ -48,8 +48,13 @@ class LeaveGuardComponent(
         // A tab's first screen has no ← (NavButtonComponent has the slot)
         if (destination.navigator.isAtStartDestination()) return
         destination.toolbarForNavigation()?.setNavigationOnClickListener {
-            if (back.held) ask() else destination.navigator.pop()
+            if (back.held) askUnlessOverlaid() else destination.navigator.pop()
         }
+    }
+
+    /** What is open over the page closes first, as with nothing typed */
+    private fun askUnlessOverlaid() {
+        if (!OverlayComponent.closesOver(destination.fragment)) ask()
     }
 
     private fun ask() {
@@ -58,14 +63,16 @@ class LeaveGuardComponent(
             leave()
             return
         }
-        handler.postDelayed({ if (back.held && state.isUnanswered(question)) leave() }, LeaveGuard.PATIENCE_MS)
+        // Cleared in any case (a reload or error screen meanwhile): a question left waiting would swallow every later Back
+        handler.postDelayed({ if (state.giveUp(question) && back.held) leave() }, LeaveGuard.PATIENCE_MS)
     }
 
     private fun leave() {
         state.answered()
+        // Gone meanwhile, or another page stands over it: the text stays guarded
+        if (destination.navigator.currentDestination !== destination) return
         back.hold(false)
-        // Gone meanwhile, or another page stands over it
-        if (destination.navigator.currentDestination === destination) destination.navigator.pop()
+        destination.navigator.pop()
     }
 
     override fun onStart() = back.onStart()
@@ -98,6 +105,13 @@ class LeaveGuard {
     }
 
     fun isUnanswered(question: Int): Boolean = waiting == question
+
+    /** The patience ran out: the question no longer waits; true = it was still waiting */
+    fun giveUp(question: Int): Boolean {
+        if (waiting != question) return false
+        waiting = null
+        return true
+    }
 
     companion object {
         /** How long Back waits for the page to say that it asks. Longer than a busy page needs: giving up loses the text */

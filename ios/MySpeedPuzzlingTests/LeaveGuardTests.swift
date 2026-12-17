@@ -37,5 +37,18 @@ final class LeaveGuardTests: XCTestCase {
         let question = try XCTUnwrap(state.ask())
         state.held = false
         XCTAssertFalse(state.isUnanswered(question))
+        XCTAssertFalse(state.giveUp(question))
+        // The question did not stay: the next Back over new text asks again
+        state.held = true
+        XCTAssertNotNil(state.ask())
+    }
+
+    func testAQuestionNobodyAnsweredIsGivenUpOnce() throws {
+        var state = LeaveGuardState()
+        state.held = true
+        let question = try XCTUnwrap(state.ask())
+        XCTAssertTrue(state.giveUp(question))
+        XCTAssertFalse(state.giveUp(question))
+        XCTAssertNotNil(state.ask())
     }
 }

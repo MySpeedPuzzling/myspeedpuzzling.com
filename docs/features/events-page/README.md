@@ -97,7 +97,7 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
 - **Place**: `[flag] City, Country`. The city is cut with an ellipsis when too long; the country is always shown in
   full; a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
   only sign of the country. Online occurrences say "Online"; one with a country (`location_country_code`, which also
-  sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: CJPA's virtual events only
+  sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: an organisation's virtual events only
   Canadian residents may enter) - with the country's name visually hidden after the word, flag and word on one line.
   The same everywhere a place shows: rows, lines, series directory, detail pages, "You organize", the site search, the
   creation wizard's review and "Is it one of these?"; the browser's lines (`placeParts()` in `assets/events_index.js`)

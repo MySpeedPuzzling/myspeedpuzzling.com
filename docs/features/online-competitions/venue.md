@@ -15,8 +15,10 @@ venue's files:
 
 **Product decisions (Jan, 2026-12-17):**
 
-- A result goes to the player's profile by itself when they joined with their MSP account. Each person has a switch on
-  the get-ready page, on by default.
+- A result goes to the player's profile by itself when they joined with their MSP account, **right after Done**. While the
+  organiser keeps the puzzle secret (the round puzzle's own setting), the result stays hidden and comes out at the reveal.
+  Each person has a switch on the get-ready page, on by default ([venue-parts.md](venue-parts.md) §1).
+- A round publishes its results by itself at the end; a host's click stays possible (venue-parts.md §2).
 - A Done becomes the official result after its undo, also in camera rounds. Organisers can still correct it or choose review.
 - A guest who types the name of a participant linked to an account is let in by the host (§3).
 - The privacy texts naming Cloudflare are written now, in their own branch (§7).
@@ -38,6 +40,10 @@ venue's files:
   only when the device was heard meanwhile) does not hold the automatic confirmation.
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
+  The ranking is a second kind of **league**, inside the leagues' configurable rules (venue-parts.md §8).
+- **Nothing is dropped when time runs short.** The parts are built one after another by priority, at most three at once; what
+  is not ready for the first event stays switched off there and is finished after it. The open items of `docs/TODO.md`
+  about online events follow.
 
 ## 1. Parts
 
@@ -389,6 +395,8 @@ earlier) and says which dates of §1 are at risk. Where the two differ, that one
 At most three branches at once. Each one is a pull request with its own tests; pages are invisible until an organiser
 turns the venue on. Full test runs on CI.
 
+**The current order with dates is in [venue-parts.md](venue-parts.md) §10**; this table says who owns what.
+
 | Wave | Branch | Owns | Leaves alone |
 |---|---|---|---|
 | 1 | `venue-address` (A) | `/play/…`, `OnlineVenue`, check-in, attendance | everything under `assets/online`, the compete page |
@@ -399,7 +407,7 @@ turns the venue on. Full test runs on CI.
 | 2 | `venue-round` (B + D + §8) | `compete_controller.js` | starts after C and V |
 | 3 | `venue-lounge` (F), `venue-studio` (E), `venue-extras` (H + I) | | after V |
 | 3 | `venue-teams-check-in` | check-in of a pair or team in one go: one person types the partners' names, as the join link does (today the typed-name check-in is solo only) | after A |
-| 3 | `venue-ranking` (K) | an organisation's ranking over `LeagueRules`, a minimum number of individual events in a period, every point explained, points worked out elsewhere can be imported | needs nothing of the other branches |
+| 3 | `venue-ranking` (K) | an organisation's ranking as a second kind of league (`LeagueRules`), a minimum number of individual events in a period, every point explained, points worked out elsewhere can be imported | needs nothing of the other branches |
 | 4 | `venue-recorded` (J) | a solve recorded in advance, checked by a host | after G |
 
 **Agreed between the branches:** `OnlineEntry::$activeDeviceId` stays and means *the camera device*. A device of the entry
@@ -429,8 +437,10 @@ In this order; a part is not done while one of its points is open.
 2. **Every requirement, done for real.** The organiser's list is walked line by line in the sandbox: as a host, as a
    guest, as a signed-in player, as a pair; on a computer and on a phone, with one device and with two. A line counts
    only when somebody did it there - "the code exists" is not enough.
-3. **UX and UI reviews by two separate reviewers** who did not build it. UX: can a first-time guest get from the address
+3. **A real browser before every merge**, by a tester who did not write the branch: one and two devices, a device that
+   dies, offline, 390 px and a computer. Green tests did not see that a dead camera phone went unnoticed (part C).
+4. **UX and UI reviews by two separate reviewers** who did not build it. UX: can a first-time guest get from the address
    on the box to the start without help, can a host run the event alone, what happens when something fails. UI: look,
    spacing, words, small phones, long names, all 6 languages, iOS and Android conventions, accessibility. After each
    wave for its own pages, and once at the end for the whole way through.
-4. **Fix what they found**, then walk the changed lines of step 2 again.
+5. **Fix what they found**, then walk the changed lines of step 2 again.

@@ -5,8 +5,12 @@ cards and the result on the profile, **D** the round as the puzzler sees it, **E
 results, **I** giveaways, **J** a solve recorded in advance, **K** the organisation's ranking, and **pairs and teams at
 check-in**. Nothing here is built yet.
 
-Where this file says "proposed", Jan has not decided yet; the open ones are listed in §11. Everything else follows from
-venue.md or is a technical choice the branch may change with a reason.
+Jan's answers of 2026-12-17 are worked in; §11 lists them and the proposals built until he says otherwise. Everything else
+follows from venue.md or is a technical choice the branch may change with a reason.
+
+**Nothing is dropped** (Jan, 2026-12-17: "don't drop, just build"). Where a part says **Built last**, that is the order
+inside the part, not a list of things to leave out. What is not ready for the first event stays switched off there and is
+finished right after it, by priority (§10).
 
 ## 0. What all parts share
 
@@ -67,8 +71,8 @@ review time (days) counts against the dates.
   camera or chat also Report and "Hide this person" (part F). A guest's card has the name and the flag only.
 - **The get-ready page** has the switch "Add my result to my profile", on, with the sentence that the photo goes along
   (`result_to_profile` of the privacy branch). A guest sees instead: "Sign in and your result goes to your profile."
-- **The window after Done** says what will happen: "Goes to your profile when the results are published." with the same
-  switch, so it can still be turned off.
+- **The window after Done** says what happened: "On your profile" with a link, or "On your profile from 1 March, 18:00 - the
+  puzzle is secret until then", or "Waits for the organiser". The same switch is there, so it can still be turned off.
 
 ### The card's data
 
@@ -90,39 +94,66 @@ guest is nobody: sees what a signed-out visitor sees. Hosts get the organiser's 
 
 ### The result goes to the profile
 
-**When: the moment the round's results are published.** That is the moment "Add to my profile" exists today, and it
-keeps three promises at once: the round is over, so no follower's feed shows a time or a picture of the puzzle to
-somebody still solving; the host had a chance to correct; a secret puzzle is out. Publishing itself is §2 "Publishing".
+**When: right after Done** (Jan, 2026-12-17) - as soon as the Done counts, without waiting for the round or the publishing:
 
-1. `OfficialRoundResultsPublished` already runs once per publish and per later result. Beside the notification it now
-   queues `AddOnlineResultToProfile {roundId, participantId or teamId}` for each entry of an online round whose person
-   left the switch on.
-2. The handler asks `OfficialEntryTimePrefill` - the same service the "Add to my profile" form uses - whether this entry
-   is offered to this player now. It is the whole rule: public event, published, one revealed puzzle, linked, no time in
-   the round yet, the team's people. Nothing is decided twice.
-3. It dispatches the unchanged `AddPuzzleSolvingTime` (or `AddUnfinishedPuzzleSolvingTime`) with the round, a fixed
-   `timeId` made from entry + player (a repeated message changes nothing) and `createdVia = online_round` (new case of
-   `SolvingTimeSource`). For everybody else it is a normal add by the form: feed, followers' bell, XP and
-   achievements as always. The new case only tells the sources apart in the numbers. Pattern to copy:
-   `ReleaseHiddenResultHandler`, including its list of refusals that are final.
-4. `OfficialResultPublished` then says "Your result is on your profile" instead of "Add it". When the add was refused
-   (already too many people, a first try taken, too fast…) the old text with the prefilled form stays. Nothing is lost
-   silently.
+| The result | On the profile |
+|---|---|
+| Confirmed by itself (undo passed, part of the automatic results: about 30 s after Done) | at once |
+| Waits for a host (late Done, nobody filmed, review mode, a wrong clock) | when the host confirms it |
+| Entered or first confirmed by a host later | then |
+| Pieces at the end of the time | as an unfinished result, when they are confirmed |
+
+**A secret puzzle keeps the result hidden.** The organiser already says per round puzzle how long it is secret
+(`RoundPuzzleReveal`: when the stopwatch starts, a delay after the start of up to 4 hours, a date and time of their own,
+or until they click "Reveal now"). The result follows that setting and has none of its own:
+
+- The puzzle is out (the usual case: secret until the stopwatch starts) → an ordinary result, visible at once.
+- Still secret → the result is saved as a **hidden result** (`SaveHiddenResult`, the feature "Don't show this result yet")
+  with the reveal as its moment. The player finds it in "Hidden for now" on their own profile; nobody else sees the time, the
+  photo or the puzzle. It comes out by itself at the reveal, also when the organiser moves it or reveals earlier.
+- The Online timing settings show the sentence that follows from the choice: "Results appear on profiles right after Done" or
+  "... from 1 March, 18:00", beside the link to the puzzle's setting. An organiser who wants nothing on profiles while people are
+  still solving chooses a delay as long as the round, or a date.
+
+How:
+
+1. `OnlineResultConfirmation` - the one write path of a confirmed online result - queues `AddOnlineResultToProfile
+   {roundId, participantId or teamId}` after the commit, for a person who left the switch on.
+2. The handler asks `OfficialEntryTimePrefill` - the service behind "Add to my profile" - what this entry gives this player:
+   public event, linked, one puzzle, no time in the round yet, the team's people. Two of its conditions change **for this
+   caller only**: the round need not be published, and a puzzle that is still secret is an answer ("hidden until") instead of
+   a refusal. The round page's own button stays exactly as it is.
+3. It dispatches the unchanged `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` with the round, a fixed `timeId`
+   made from entry + player + the confirmed moment (a repeated message changes nothing) and `createdVia = online_round` (new case of
+   `SolvingTimeSource`; `HiddenResultPayload` carries it too) - or `SaveHiddenResult` with the same message inside. For
+   everybody else it is a normal add by the form: feed, followers' bell, XP and achievements as always. The new case only tells the
+   sources apart in the numbers. Pattern to copy: `ReleaseHiddenResultHandler`, including its list of refusals that are final.
+   `SaveHiddenResultHandler` lets only a secret puzzle's organisers use it (`assertPuzzleUsableBy()`); a confirmed online
+   finish in a round with that puzzle is the second proof, checked on the server, never a claim of the message.
+4. Publishing catches up what is missing: `OfficialRoundResultsPublished` queues the same message for every entry without a
+   result on the profile. `OfficialResultPublished` then says "Your result is on your profile" instead of "Add it". When the
+   add was refused (a first try taken, too fast…) the old text with the prefilled form stays. Nothing is lost silently.
 
 The message is `HandledOutsideTransaction`: it reads the photo from the store first.
 
+- **"Not complete? Keep puzzling"** after the result is already there: the result goes from the profile again (only while
+  the player has not changed it), and the next Done adds it anew - with a new `timeId`, because a deleted result's id never
+  comes back.
 - **Correction by the host after that:** while the player has not touched the result (same time, same people), the profile
   follows through the unchanged edit message. Touched: it stays, and the player is told that the official time is another
   one. The link between the two is `online_profile_result` (entry, player, time id, seconds written).
 - **The official result taken away:** the profile's result stays. It is the player's.
 - **First try:** the window after Done asks "Was it your first time with this puzzle?" It is preset to yes only when the
-  puzzle was secret until the start and MySpeedPuzzling knows no earlier solve (proposed, §11). No answer = the preset.
-  `FirstTryAssessor` has the last word; a conflict adds the result without the mark.
+  puzzle was secret until the start and MySpeedPuzzling knows no earlier solve. The result goes to the profile with the
+  preset; another answer later changes it. `FirstTryAssessor` has the last word; a conflict adds the result without the mark.
+- **What is changed in the window later** (photo, Remove, Show to others, first try, the switch turned off) goes to the
+  result through the same messages its own edit page uses, as long as the player has not edited it there. Turning the switch
+  off takes the result away again, after a question.
 - **Pairs and teams:** one result for the whole team, added by the captain when linked and switched on, else by the first
   linked member who switched it on. The others are filled in exactly as the form does it today (a private or blocked
   member comes as a guest). A member who has the switch and turned it off comes as a guest too.
 - **A guest who signs in or claims later** (`compete_connect`, the claim link) goes through the same message right after
-  the link is made, when the round is published. The connect page shows the switch first.
+  the link is made. The connect page shows the switch first.
 
 ### The photo
 
@@ -133,8 +164,9 @@ The message is `HandledOutsideTransaction`: it reads the photo from the store fi
   (`result_photo_media_id`, `result_photo_choice` = auto / none / chosen, `result_photo_public`) and may change until
   the result is added. Then the result's own page is the place.
 - Adding copies the file into the result's own storage through `ImageOptimizer` like any photo, then
-  `SetResultPhotosPublic`. So the 7 days of the evidence do not matter. A photo that cannot be read delays the add and is
-  tried again for an hour; after that the result is added without it and the notification says so.
+  `SetResultPhotosPublic`. So the 7 days of the evidence do not matter. **The result never waits for its photo:** a still that has
+  not arrived yet (a slow connection) is added to the result when it comes, for a day, unless the player removed or chose
+  another one meanwhile.
 - No camera, simple timer, or photos declined: no photo, no empty place in the window.
 
 ### Offline, video down
@@ -160,9 +192,11 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 `BlocklistCanaryTest`, `PrivateProfileCanaryTest` (grep the player id in `people`, `board` and the card),
 `DraftCanaryTest`, `ParticipantNamesCanaryTest`; `NotifyWhenOfficialRoundResultsPublished` tests; the coverage tests that
 list the sources of results (duplicates, suspicious times, tracker-less rows). Cases: published twice; own time exists;
-secret puzzle not out; pair with a private partner; guest claims after a week; host corrects before and after an edit.
+secret puzzle not out at Done (no time, photo, name or feed row of it anywhere - `HiddenResultCanaryTest`), its reveal moved,
+revealed early; pair with a private partner; guest claims after a week; host corrects before and after an edit; "Keep
+puzzling" after the add, then Done again; photo after the result.
 
-**Cut first:** following a correction, "Choose another", badges on the card. **Never:** the masking.
+**Built last:** following a correction, "Choose another", badges on the card. **Never:** the masking.
 
 ## 2. Part D - the round as the puzzler sees it
 
@@ -256,8 +290,7 @@ Only people of the event with a personal link, and its hosts, see this before pu
 
 ### Publishing
 
-The public results page shows a round only after `PublishRoundResults`, today a host's click. For the venue (proposed,
-§11): a round with automatic results **publishes itself** once its clock has ended, the time-up questions had their
+The public results page shows a round only after `PublishRoundResults`, today a host's click. For the venue (Jan, 2026-12-17): a round with automatic results **publishes itself** once its clock has ended, the time-up questions had their
 5 minutes and nothing in it is waiting for a host - at the latest 30 minutes after the end. A result still waiting then shows
 "Waiting for the organiser" without a time and appears when confirmed.
 
@@ -299,7 +332,7 @@ two viewers, a budget of 2 statements on a cold cache and 0 on a warm one, pract
 with its moment, publishing (waits, gives up after 30 minutes, never after an unpublish). `SecretPuzzleRoutesTest`,
 `DraftCanaryTest` and the two privacy canaries get the new reads.
 
-**Cut first:** practice steps 2 and 4, the microphone test, message history. **Never:** live results, the window, the
+**Built last:** practice steps 2 and 4, the microphone test, message history. **Never:** live results, the window, the
 message to the hosts.
 
 ## 3. Part E - stage and studio
@@ -334,7 +367,7 @@ Studio page opens on "Stage" and has "Public broadcast" as a second tab = today'
 | Presentation | the slide or the shared screen big, the host small | first |
 | Results | the live results, drawn by the page itself from `board` | first |
 | Puzzle wall | up to 16 puzzle cameras the host picks, or "closest to the end" by hand | second |
-| Side by side, Winner | two cameras with their times; the winner's card and photo | cut first |
+| Side by side, Winner | two cameras with their times; the winner's card and photo | last |
 
 Showing a wall to people **still solving** is impossible by design: they get no pictures during the round.
 
@@ -408,7 +441,7 @@ still work."
 State: order of clicks, fall-back, refusal before the start. `SecretPuzzleRoutesTest`: the `venue` read never holds the
 next slide or a held-back one. Draft events: hosts only. Browser walk with two hosts (computer + phone) and one puzzler.
 
-**Cut first:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
+**Built last:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
 how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
 
 ## 4. Part F - lounge, chat, tables, moderation
@@ -536,7 +569,7 @@ order; blocked and private in chat, people, tables (`BlocklistCanaryTest`, `Priv
 `HtmlEscapingCanaryTest` for names, table names and messages); prune; the report's copy. Load: §2.5's run includes 150
 pages with the chat open.
 
-**Cut first:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
+**Built last:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
 out.
 
 ## 5. Part H - unofficial results
@@ -591,7 +624,7 @@ seen on the same page; a signed-in player also gets a notification.
 **Offline / video / platforms:** a plain form; the same on web and apps.
 **Tests:** `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `SecretPuzzleRoutesTest`,
 `HtmlEscapingCanaryTest`; places and standings unchanged with and without; export unchanged without.
-**Cut first:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
+**Built last:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
 
 ## 6. Part I - giveaways
 
@@ -639,7 +672,7 @@ seen on the same page; a signed-in player also gets a notification.
 - Branch `venue-extras`. Nothing depends on video. Offline: choosing needs the network and says so.
 
 **Tests:** pool rules, parallel choices, replaced winners, the canaries for names, escaping of prize names, nothing for
-drafts. **Cut first:** the rolling names on the stage, pictures, choosing on the results page (the personal link stays).
+drafts. **Built last:** the rolling names on the stage, pictures, choosing on the results page (the personal link stays).
 **Never:** draw, winners with the results, choice.
 
 ## 7. Part J - a solve recorded in advance
@@ -683,8 +716,9 @@ over.
 - The check runs against the clock of the round (ended, not the plan). A round that never ran: the host releases them by
   hand.
 - The time-lapse cannot be watched by others and the photo cannot be shared before the same moment. The person's own
-  download is open as soon as it is made (proposed, §11) - it is their video, with the sentence about the secret.
-- To the profile it goes as in part B, with the publishing.
+  download is open as soon as it is made (§11) - it is their video, with the sentence about the secret.
+- To the profile it goes as in part B, at the moment it becomes an official result - never earlier, and hidden as long as the
+  puzzle is secret.
 
 ### Rules and edge cases
 
@@ -731,7 +765,7 @@ A canary of its own, `AdvanceRunSecrecyTest`: with one accepted run and the roun
 displays, feed, profile, notifications, exports. Plus `SecretPuzzleRoutesTest`, release order, a second try, network loss
 at Done, retention from the round's end.
 
-**Cut first:** correcting the time, the note, teams, the notification (hosts look at the page). **If the time-lapse is
+**Built last:** correcting the time, the note, teams, the notification (hosts look at the page). **If the time-lapse is
 late**, the single pictures every few seconds with the clock beside them are enough for a host; then only G's chunks are
 needed, not its rendering.
 
@@ -741,26 +775,35 @@ People are ranked over the organisation's own events, for a rolling period. The 
 the ranking is built on a **list of points** - one line per person and event - and it does not care whether MySpeedPuzzling
 worked a line out or the organiser did.
 
-### Why not simply a league
+### A second kind of league
 
-A league is a season: weeks in a fixed order (at most 60), entrants made by the organiser, a table with a column per
-week, totals over all of it. `LeagueCountPolicy` gets no dates, so it cannot say "the last N months". A ranking has no
-end, its people come by themselves, its old events drop out daily. Bending the league would touch its reader, its limit
-and its pages shortly before the event. What is the same is **reused**: the scoring strategies (`LeagueScoringMode`:
-points by field size, points table, percent of the best, percent of the median), their parameters, forms, 6-language
-texts and their "How scoring works". An organisation that wants a season keeps using leagues.
+Jan, 2026-12-17: on top of our leagues, as part of their configurable system. So the organiser meets **one** feature: in
+"Leagues" they create "A season" (today's league) or "A ranking over time" (this).
+
+- **The same:** the `League` object with its home, name, address `/leagues/{slug}`, team rights (`LeagueEditVoter`), lock
+  (`LeagueLock`), publishing and preview, the settings page with the rule families (`LeagueRuleFamilies`, `league.rules`
+  jsonb, validator, resolver, forms, "How scoring works" in 6 languages), JSON and embed.
+- **Different:** a season has weeks in a fixed order (at most 60), entrants made by the organiser and a column per week. A
+  ranking has no end, its people come by themselves and its old events drop out daily. So `league.kind` = `season` / `rolling`
+  (default `season`, every league of today), and a rolling one keeps **lines of points** instead of weeks, with a
+  calculator and a page of its own.
+- **Rules:** scoring, count and tie-breaks are the leagues' own strategies, unchanged. The rolling calculator first drops the
+  lines outside the period and hands the rest to the count policy as if each were a week - so the policy needs no dates. Two
+  things are new and only offered for a ranking: the family `period` and the scoring strategy "We give the points". Families
+  that make no sense here (missed weeks, sides, awards) are not shown.
+- **Not touched:** `LeagueReader`, `LeagueCalculator`, the weeks and team pages. The leagues' tests stay as they are and have to
+  pass unchanged: organisers use seasons today.
 
 ### Who sees what
 
-- **Everybody**: `organization_ranking`, `/en/organizations/{slug}/ranking`, linked from the organisation's page. Place,
-  name, points, number of counted events. On top "How it works" in words: which events, the period, the minimum, how a
-  point is made, the date of the last change.
+- **Everybody**: `league_detail` of a rolling league, linked from the organisation's page. Place, name, points, number of
+  counted events. On top "How it works" in words: which events, the period, the minimum, how a point is made, the date of
+  the last change.
 - **A tap on a person opens every line**: event, day, place and field, the points and **one sentence why** ("12th of 80:
   69 points"). Lines that do not count stay, grey, with the reason: "older than the period", "not among the best 10".
 - **Under the table** "Not ranked yet": who lacks events, "2 of 4, 2 more to go". On top for a signed-in person: their
   own place and what is missing.
-- **The organisation's team**: `organization_ranking_settings`, `/en/organization-ranking/{organizationId}`: rules, people,
-  import, "Show it publicly" (off until switched on).
+- **The organisation's team**: the league's settings page: rules, people, import, publish (not public until then).
 
 ### The rules the organiser sets
 
@@ -815,15 +858,15 @@ public only after the organiser confirmed once that they may be shown.
 
 ### Data, messages, files
 
-- `organization_ranking` (organisation, rules as jsonb with strategy keys, public), `organization_ranking_person`
-  (ranking, name, name key, player?), `organization_ranking_point` (person, round? or import, event name, day, points,
-  what the sentence needs, counts as N, source). Unique: person + round.
-- `SetUpOrganizationRanking`, `ChangeOrganizationRankingRules`, `RecalculateRankingRound` (async, from
+- `league.kind`, `league_ranking_person` (league, name, name key, player?), `league_ranking_point` (person, round? or
+  import, event name, day, points, what the sentence needs, counts as N, source). Unique: person + round.
+- The leagues' messages for creating, rules, publishing and deleting; new: `RecalculateRankingRound` (async, from
   `OfficialRoundResultsPublished` and the unpublish), `ImportRankingPoints`, `MergeRankingPeople`, `SplitRankingPerson`,
-  `ConnectRankingPerson`. A lock per ranking, never `CompetitionParticipantsLock` (the rule of leagues). A nightly check
-  compares and repairs.
-- Branch `venue-ranking` owns `src/Services/OrganizationRanking/`, its pages and tables. It changes nothing in leagues but
-  making the strategies callable for one field. Nothing of the venue is needed, so it may start at any time.
+  `ConnectRankingPerson`. Under `LeagueLock`, never `CompetitionParticipantsLock`. A nightly check compares and repairs.
+- Every reader and write of a season refuses a rolling league (weeks, teams, roster import, puzzle plan), and the other way
+  round - one place decides, a coverage test lists them.
+- Branch `venue-ranking` owns `src/Services/Leagues/Ranking/`, its pages and tables. Nothing of the venue is needed, so it may
+  start at any time.
 
 Web, iOS, Android: a normal page. Phone: rows instead of a table, as the league page does. Cached per viewer rule like
 other public tables.
@@ -831,7 +874,7 @@ other public tables.
 **Tests:** the two privacy canaries, `DraftCanaryTest`, `HtmlEscapingCanaryTest`, `ParticipantNamesCanaryTest`; the
 period's edges (the day itself, leap day, the event's zone), best N with equal points, minimum, import twice, unpublish,
 merge and split, one statement budget for 2,000 people with 100 events.
-**Cut first:** the preview of rules, percent strategies, "counts as N", the personal line. **The smallest useful version
+**Built last:** the preview of rules, percent strategies, "counts as N", the personal line. **The smallest useful version
 is the import with the period, the minimum and the explanation.** It does not need the formula.
 
 ## 9. Pairs and teams at check-in
@@ -886,7 +929,7 @@ per round, under the event's lock:
 attendance view. **Offline / video:** nothing. **Platforms:** one form, the same everywhere.
 
 **Tests:** each row of the table, two at once, partner later on their own phone, team of 4 with 2 typed, take back,
-`SerializedByLockMessagesTest`, the canaries of the check-in page. **Cut first:** joining a pair with a free place,
+`SerializedByLockMessagesTest`, the canaries of the check-in page. **Built last:** joining a pair with a free place,
 picking co-puzzlers, the answer for a part of the team. Without this part a host enters pairs in the participants sheet
 before the event, which works today.
 
@@ -902,7 +945,7 @@ before the event, which works today.
 | `venue-studio` | E | `online_stage*`, `stage_panel.js`, `host_publisher.js` | the seam, V |
 | `venue-extras` | H, I | their tables and pages, the desk's section, the export | A |
 | `venue-teams-check-in` | check-in | the form on `/play`, `CheckInToVenue*` | A |
-| `venue-ranking` | K | `src/Services/OrganizationRanking/`, its pages | nothing |
+| `venue-ranking` | K | `src/Services/Leagues/Ranking/`, its pages, `league.kind` | nothing |
 | `venue-recorded` | J | `advance_*.js`, its pages and handlers | G, the seam |
 
 **Pages several branches add to.** One branch owns the file; every other one brings its own partial and adds one include
@@ -916,6 +959,7 @@ line, nothing else:
 | Online timing: round settings and links page | `venue-round` ("publishes itself") | H (days for sending in), J (people who may), the season piece below |
 | Results desk and its export | `venue-extras` (H) | J ("N results come in after the end") |
 | Moderation page | `venue-lounge` | D's messages (a partial of `venue-round`), I (link) |
+| `OnlineResultConfirmation` | `venue-round` | B (one line: queue the profile result) |
 | `OfficialRoundResultsPublished` | unchanged | B and K each add **their own** handler; neither edits `NotifyWhenOfficialRoundResultsPublished` but B, for its text |
 | `LiveVideoScope`, `LiveVideoVoices` | `venue-lounge` | nobody else |
 
@@ -930,7 +974,7 @@ they need only its seam; and four parts that need nothing of the video stand at 
 | 8 - 20 January | `venue-round`, `venue-timelapse`, `venue-lounge` F1 |
 | 20 January - 1 February | `venue-profile`, `venue-lounge` F2, `venue-extras` (H, then I) |
 | 1 - 10 February | `venue-studio`, `venue-recorded`, `venue-teams-check-in` |
-| after it, if time is left | `venue-lounge` F3 (tables) |
+| next | `venue-lounge` F3 (tables), and whatever moved |
 | from 10 February | no new parts: the walks and reviews of venue.md §11, repairs |
 
 | Part | Date in §1 | Judgement |
@@ -945,10 +989,13 @@ they need only its seam; and four parts that need nothing of the video stand at 
 | K | 14 Feb | holds with the import; the calculated points need the formula by mid January |
 | J | 14 Feb | **at risk**: it waits for G, and ready on 14 February it misses the full walk-through before the first event, which has to happen about then. Wanted by 10 February, or walked through on its own |
 
-**The plan has no room before the first event.** venue.md §11 asks for a full walk, two reviews and repairs after each wave; with
-E, F, H and I ready on 10 February and the first event on the 24th there are two weeks for all of it, J and K included.
-So what is named "cut first" above is decided on
-**1 February**, not on the 13th.
+**The order is by priority, and nothing leaves the list** (Jan, 2026-12-17). The branches above run one after another, at most
+three at once, and the next one starts as soon as a place is free - earlier than the table where possible. With the
+first event on the 24th, the two weeks from 10 February belong to the walks, the reviews and repairs of venue.md §11. A piece
+still in work on that day is finished after the event and stays switched off for it. The same goes for what **Built last**
+names. On **1 February** we look at the table once more and tell the organiser what the first event will and will not have.
+
+After the last part the open items of `docs/TODO.md` about online events follow, by the same rule.
 
 ### Found while designing: setting up a season
 
@@ -964,16 +1011,21 @@ times, and one forgotten date has no cameras. Proposed as a small piece of `venu
 
 ## 11. Open
 
-Questions for Jan, each with the proposal this file is written with:
+Decided by Jan, 2026-12-17:
 
-- [ ] Does a venue round publish its results by itself at the end (§2)? Proposed: yes, when nothing waits, at the latest after 30 minutes
-- [ ] May the result reach the profile only with the publishing, not at once after Done (§1)? Proposed: yes
-- [ ] Is the ranking a list of points of its own that borrows the leagues' scoring, instead of a league (§8)? Proposed: yes
-- [ ] Who may solve in advance (§7)? Proposed: only people a host named
-- [ ] The first try of a result added by itself (§1)? Proposed: asked in the window, preset to yes for a puzzle that was secret until the start
-- [ ] May somebody download the video of a solve in advance before the event (§7)? Proposed: yes, with a sentence asking for silence
-- [ ] People without an account in the ranking: the same name = the same person (§8)? Proposed: yes, with merge and split
-- [ ] Are the tables the first thing to go when F is late (§4)? Proposed: yes, decided on 1 February
+- [x] A venue round publishes its results by itself at the end (§2), at the latest after 30 minutes; a switch per round
+- [x] The result reaches the profile **right after Done**; a puzzle the organiser keeps secret keeps the result hidden until
+      its reveal (§1)
+- [x] The ranking is built on top of the leagues, as a second kind of league in their configurable system (§8)
+- [x] Nothing is dropped when time runs short; we build on by priority (§10)
+
+Built as proposed, Jan was told and may change them:
+
+- [ ] Solving in advance is only for people a host named (§7)
+- [ ] The first try of a result added by itself is asked in the window, preset to yes for a puzzle that was secret until the
+      start (§1)
+- [ ] The own video of a solve in advance may be downloaded before the event, with a sentence asking for silence (§7)
+- [ ] People without an account in the ranking: the same name = the same person, with merge and split (§8)
 
 To try or measure, before the part starts:
 

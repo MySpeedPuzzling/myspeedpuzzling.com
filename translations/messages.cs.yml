@@ -11178,7 +11178,7 @@ compete:
         consent_privacy: "Jak s těmito údaji zacházíme: zásady ochrany osobních údajů, bod 22"
         consent_minors: "Je vám méně než 18 let? Než se zúčastníte, zeptejte se rodiče nebo zákonného zástupce."
         consent_agree: "Rozumím"
-        consent_result_photo: "Váš výsledek se přidá do profilu i s fotkou z kamery z chvíle po dokončení. Fotku hned uvidíte a můžete ji odebrat nebo vybrat jinou. Ostatní ji uvidí, jen pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, nebo když ho tam zapnete. Když přidávání do profilu vypnete, vypnete obojí. Pokud soutěžíte jako host, fotka půjde s výsledkem, až si ho později přihlásíte, a platí pro ni stejné pravidlo."
+        consent_result_photo: "Váš výsledek se přidá do profilu i s fotkou z kamery z chvíle po dokončení. Fotku hned uvidíte a můžete ji odebrat nebo vybrat jinou. Ostatní ji uvidí, jen pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, nebo když ho zapnete hned po dokončení vedle fotky. Když přidávání do profilu vypnete, vypnete obojí. Pokud soutěžíte jako host, fotka půjde s výsledkem, až si ho později přihlásíte, a platí pro ni stejné pravidlo."
         timelapse_consent_title: "Časosběr vašeho skládání"
         timelapse_consent_text: "Chcete krátké video celého svého skládání? Vaše kamera pak každé 3 sekundy pořídí i snímek a po dokončení z nich složíme váš časosběr."
         timelapse_consent_who: "Stáhnout si ho můžete jen vy. Ostatní si ho mohou přehrát, jen když jim to povolíte, a kdykoli to můžete vypnout."
@@ -11223,7 +11223,7 @@ compete:
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
     checklist:
         camera_seen: "Když běží živé video, kameru nad vaším puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
-        result_photo: "Po dokončení se váš výsledek přidá do profilu i s fotkou z kamery z té chvíle. Fotku hned uvidíte a můžete ji odebrat nebo vybrat jinou. Ostatní ji uvidí, jen pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, nebo když ho tam zapnete."
+        result_photo: "Po dokončení se váš výsledek přidá do profilu i s fotkou z kamery z té chvíle. Fotku hned uvidíte a můžete ji odebrat nebo vybrat jinou. Ostatní ji uvidí, jen pokud máte „Ukázat ostatním“ u nových fotek už zapnuté, nebo když ho zapnete hned po dokončení vedle fotky."
         title: "Připravte se"
         intro: "Postavte telefon do stojanu a namiřte ho na místo, kde skládáte. Všechny řádky by měly zezelenat."
         timer_intro: "Mějte telefon vedle puzzle, abyste dosáhli na tlačítko Hotovo. Všechny řádky by měly zezelenat."

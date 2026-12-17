@@ -11180,7 +11180,7 @@ compete:
         consent_privacy: "Wie wir mit diesen Daten umgehen: Datenschutzerklärung, Abschnitt 22"
         consent_minors: "Unter 18? Fragen Sie vor der Teilnahme einen Elternteil oder Erziehungsberechtigten."
         consent_agree: "Ich habe das verstanden"
-        consent_result_photo: "Ihr Ergebnis kommt mit dem Foto der Kamera vom Moment nach dem Fertigwerden in Ihr Profil. Sie sehen das Foto sofort und können es entfernen oder ein anderes wählen. Andere sehen es nur, wenn „Anderen zeigen“ für Ihre neuen Fotos schon eingeschaltet ist oder Sie es dort einschalten. Wenn Sie die Übernahme ins Profil ausschalten, schalten Sie beides aus. Wenn Sie als Gast teilnehmen, kommt das Foto mit, wenn Sie das Ergebnis später beanspruchen, und es gilt dieselbe Regel."
+        consent_result_photo: "Ihr Ergebnis kommt mit dem Foto der Kamera vom Moment nach dem Fertigwerden in Ihr Profil. Sie sehen das Foto sofort und können es entfernen oder ein anderes wählen. Andere sehen es nur, wenn „Anderen zeigen“ für Ihre neuen Fotos schon eingeschaltet ist oder Sie es gleich nach dem Fertigwerden neben dem Foto einschalten. Wenn Sie die Übernahme ins Profil ausschalten, schalten Sie beides aus. Wenn Sie als Gast teilnehmen, kommt das Foto mit, wenn Sie das Ergebnis später beanspruchen, und es gilt dieselbe Regel."
         timelapse_consent_title: "Zeitraffer Ihres Puzzles"
         timelapse_consent_text: "Möchten Sie ein kurzes Video Ihres ganzen Puzzles vom Anfang bis zum Ende? Dann nimmt Ihre Kamera außerdem alle 3 Sekunden ein Bild auf, und wenn Sie fertig sind, machen wir daraus Ihren Zeitraffer."
         timelapse_consent_who: "Herunterladen können ihn nur Sie. Andere können ihn nur ansehen, wenn Sie es erlauben, und das können Sie jederzeit beenden."
@@ -11225,7 +11225,7 @@ compete:
         offline_banner: "Offline – alles bleibt auf diesem Handy und wird gesendet, sobald die Verbindung wieder da ist."
     checklist:
         camera_seen: "Bei eingeschaltetem Live-Video können alle, die an diesem Tag an der Veranstaltung teilnehmen, Ihre Puzzle-Kamera sehen – unsere Seite zeigt sie anderen nur, wenn der Veranstalter es erlaubt. Sie wird nicht aufgezeichnet."
-        result_photo: "Wenn Sie fertig sind, kommt Ihr Ergebnis mit dem Foto der Kamera von diesem Moment in Ihr Profil. Sie sehen das Foto sofort und können es entfernen oder ein anderes wählen. Andere sehen es nur, wenn „Anderen zeigen“ für Ihre neuen Fotos schon eingeschaltet ist oder Sie es dort einschalten."
+        result_photo: "Wenn Sie fertig sind, kommt Ihr Ergebnis mit dem Foto der Kamera von diesem Moment in Ihr Profil. Sie sehen das Foto sofort und können es entfernen oder ein anderes wählen. Andere sehen es nur, wenn „Anderen zeigen“ für Ihre neuen Fotos schon eingeschaltet ist oder Sie es gleich nach dem Fertigwerden neben dem Foto einschalten."
         title: "Vorbereitung"
         intro: "Stellen Sie Ihr Handy in eine Halterung und richten Sie es auf Ihre Puzzlefläche. Jede Zeile sollte grün werden."
         timer_intro: "Legen Sie Ihr Handy neben Ihr Puzzle, sodass Sie den „Fertig“-Button erreichen. Jede Zeile sollte grün werden."

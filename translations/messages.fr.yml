@@ -11175,7 +11175,7 @@ compete:
         consent_privacy: "Comment nous traitons ces données : politique de confidentialité, section 22"
         consent_minors: "Vous avez moins de 18 ans ? Demandez l'accord d'un parent ou d'un tuteur avant de participer."
         consent_agree: "J'ai compris"
-        consent_result_photo: "Votre résultat est ajouté à votre profil avec la photo prise par la caméra juste après la fin. Vous voyez la photo aussitôt et pouvez la retirer ou en choisir une autre. Les autres ne la voient que si « Montrer aux autres » est déjà activé pour vos nouvelles photos, ou si vous l'activez à cet endroit. Si vous désactivez l'ajout à votre profil, vous désactivez les deux. Si vous participez en tant qu'invité, la photo suit le résultat lorsque vous le revendiquez plus tard, et la même règle s'applique."
+        consent_result_photo: "Votre résultat est ajouté à votre profil avec la photo prise par la caméra juste après la fin. Vous voyez la photo aussitôt et pouvez la retirer ou en choisir une autre. Les autres ne la voient que si « Montrer aux autres » est déjà activé pour vos nouvelles photos, ou si vous l'activez à côté de la photo juste après la fin. Si vous désactivez l'ajout à votre profil, vous désactivez les deux. Si vous participez en tant qu'invité, la photo suit le résultat lorsque vous le revendiquez plus tard, et la même règle s'applique."
         timelapse_consent_title: "Timelapse de votre puzzle"
         timelapse_consent_text: "Envie d'une courte vidéo de tout votre puzzle, du début à la fin ? Votre caméra prend alors aussi une image toutes les 3 secondes et, une fois que vous avez terminé, nous en faisons votre timelapse."
         timelapse_consent_who: "Vous seul(e) pouvez le télécharger. Les autres ne peuvent le regarder que si vous l'autorisez, et vous pouvez arrêter à tout moment."
@@ -11220,7 +11220,7 @@ compete:
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
     checklist:
         camera_seen: "Quand la vidéo en direct est activée, toute personne qui participe à l'événement ce jour-là peut voir la caméra filmant votre puzzle – notre page ne la montre aux autres que si l'organisateur l'autorise. Elle n'est pas enregistrée."
-        result_photo: "Une fois que vous avez terminé, votre résultat est ajouté à votre profil avec la photo prise par la caméra à ce moment. Vous voyez la photo aussitôt et pouvez la retirer ou en choisir une autre. Les autres ne la voient que si « Montrer aux autres » est déjà activé pour vos nouvelles photos, ou si vous l'activez à cet endroit."
+        result_photo: "Une fois que vous avez terminé, votre résultat est ajouté à votre profil avec la photo prise par la caméra à ce moment. Vous voyez la photo aussitôt et pouvez la retirer ou en choisir une autre. Les autres ne la voient que si « Montrer aux autres » est déjà activé pour vos nouvelles photos, ou si vous l'activez à côté de la photo juste après la fin."
         title: "Préparez-vous"
         intro: "Placez votre téléphone sur un support, orienté vers votre espace de puzzle. Chaque ligne doit passer au vert."
         timer_intro: "Gardez votre téléphone à côté de votre puzzle, à portée du bouton « Terminé ». Chaque ligne doit passer au vert."

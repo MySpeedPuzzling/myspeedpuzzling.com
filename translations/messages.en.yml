@@ -11426,7 +11426,7 @@ compete:
         consent_privacy: "How we handle this data: privacy policy, section 22"
         consent_minors: "Under 18? Ask a parent or guardian before you take part."
         consent_agree: "I understand"
-        consent_result_photo: "Your result goes to your profile with the camera's photo from just after you finish. You see the photo right away and can remove it or choose another. Others see it only if “Show to others” is already on for your new photos, or if you turn it on there. Turning off adding to your profile turns off both. If you take part as a guest, the photo goes along when you claim the result later, and the same rule applies."
+        consent_result_photo: "Your result goes to your profile with the camera's photo from just after you finish. You see the photo right away and can remove it or choose another. Others see it only if “Show to others” is already on for your new photos, or if you turn it on next to the photo right after you finish. Turning off adding to your profile turns off both. If you take part as a guest, the photo goes along when you claim the result later, and the same rule applies."
         timelapse_consent_title: "Time-lapse of your solve"
         timelapse_consent_text: "Want a short video of your whole solve? Then your camera also takes a picture every 3 seconds, and after you finish we make your time-lapse from them."
         timelapse_consent_who: "Only you can download it. Others can watch it only if you allow it, and you can stop that at any time."
@@ -11471,7 +11471,7 @@ compete:
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
     checklist:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
-        result_photo: "After you finish, your result goes to your profile with the camera's photo of that moment. You see the photo right away and can remove it or choose another. Others see it only if “Show to others” is already on for your new photos, or if you turn it on there."
+        result_photo: "After you finish, your result goes to your profile with the camera's photo of that moment. You see the photo right away and can remove it or choose another. Others see it only if “Show to others” is already on for your new photos, or if you turn it on next to the photo right after you finish."
         title: "Get ready"
         intro: "Put your phone on a stand, pointed at your puzzle area. Every row should turn green."
         timer_intro: "Keep your phone next to your puzzle, where you can reach the Finished button. Every row should turn green."

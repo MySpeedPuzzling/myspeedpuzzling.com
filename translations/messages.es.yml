@@ -11180,7 +11180,7 @@ compete:
         consent_privacy: "Cómo tratamos estos datos: política de privacidad, sección 22"
         consent_minors: "¿Tienes menos de 18 años? Pide permiso a tu padre, madre o tutor antes de participar."
         consent_agree: "Entendido"
-        consent_result_photo: "Tu resultado se añade a tu perfil con la foto de la cámara justo después de terminar. Ves la foto enseguida y puedes quitarla o elegir otra. Los demás la ven solo si «Mostrar a los demás» ya está activado para tus fotos nuevas, o si lo activas allí. Si desactivas añadirlo a tu perfil, desactivas las dos cosas. Si participas como invitado, la foto va con el resultado cuando lo reclames más tarde, con la misma regla."
+        consent_result_photo: "Tu resultado se añade a tu perfil con la foto de la cámara justo después de terminar. Ves la foto enseguida y puedes quitarla o elegir otra. Los demás la ven solo si «Mostrar a los demás» ya está activado para tus fotos nuevas, o si lo activas junto a la foto justo al terminar. Si desactivas añadirlo a tu perfil, desactivas las dos cosas. Si participas como invitado, la foto va con el resultado cuando lo reclames más tarde, con la misma regla."
         timelapse_consent_title: "Time-lapse de tu puzzle"
         timelapse_consent_text: "¿Quieres un vídeo corto de tu puzzle de principio a fin? Entonces tu cámara también toma una imagen cada 3 segundos y, cuando termines, hacemos con ellas tu time-lapse."
         timelapse_consent_who: "Solo tú puedes descargarlo. Los demás solo pueden verlo si lo permites, y puedes cambiarlo cuando quieras."
@@ -11225,7 +11225,7 @@ compete:
         offline_banner: "Sin conexión: todo se guarda en este móvil y se envía cuando vuelva la conexión."
     checklist:
         camera_seen: "Con el vídeo en directo activado, todos los que participan ese día en el evento pueden ver la cámara de tu puzzle: nuestra página solo se la muestra a otros si el organizador lo permite. No se graba."
-        result_photo: "Cuando termines, tu resultado se añade a tu perfil con la foto de la cámara de ese momento. Ves la foto enseguida y puedes quitarla o elegir otra. Los demás la ven solo si «Mostrar a los demás» ya está activado para tus fotos nuevas, o si lo activas allí."
+        result_photo: "Cuando termines, tu resultado se añade a tu perfil con la foto de la cámara de ese momento. Ves la foto enseguida y puedes quitarla o elegir otra. Los demás la ven solo si «Mostrar a los demás» ya está activado para tus fotos nuevas, o si lo activas junto a la foto justo al terminar."
         title: "Prepárate"
         intro: "Pon el móvil en un soporte, apuntando a tu zona de puzzle. Todas las filas deberían ponerse en verde."
         timer_intro: "Deja el móvil junto a tu puzzle, donde llegues al botón «Terminado». Todas las filas deberían ponerse en verde."

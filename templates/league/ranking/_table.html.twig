@@ -54,7 +54,7 @@
     {% endif %}
 
     <div class="rk-rules">
-        <ul class="lg-chips list-unstyled" data-ranking-short>{% for text in short %}<li class="lg-chip">{{ text|trans|trim('.。', side='right') }}</li>{% endfor %}</ul>
+        <ul class="lg-chips list-unstyled" data-ranking-short>{% for text in short %}<li class="lg-chip">{{ text|trans|u.trimEnd('.。') }}</li>{% endfor %}</ul>
         <details class="rk-how" data-ranking-how>
             <summary>{{ 'league_ranking.how.title'|trans }}</summary>
             <ul>{% for sentence in how %}<li>{{ sentence|trans }}</li>{% endfor %}</ul>

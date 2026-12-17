@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
-
 use SpeedPuzzling\Web\Entity\LiveVideoRoom;
 
 readonly final class LiveVideoRoomRepository

@@ -52,12 +52,14 @@ final readonly class LiveVideoKeys
         $round = $context->round ?? throw new LogicException('A video key needs the round the personal link is about');
         $participant = $context->participant;
 
-        if ($this->liveVideoBanRepository->isBanned(
-            $context->competition->id->toString(),
-            $participant->id->toString(),
-            $participant->player?->id->toString(),
-            $this->clock->now(),
-        )) {
+        if (
+            $this->liveVideoBanRepository->isBanned(
+                $context->competition->id->toString(),
+                $participant->id->toString(),
+                $participant->player?->id->toString(),
+                $this->clock->now(),
+            )
+        ) {
             throw new LiveVideoBanned();
         }
 

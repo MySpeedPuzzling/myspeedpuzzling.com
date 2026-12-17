@@ -104,25 +104,35 @@ final class RealtimeKitApiTest extends TestCase
 
         $puzzler = json_decode($this->requests[1]['body'], true);
         self::assertIsArray($puzzler);
-        self::assertSame('puzzler', $puzzler['name']);
-        self::assertSame(['video' => ['can_produce' => 'ALLOWED'], 'audio' => ['can_produce' => 'ALLOWED'], 'screenshare' => ['can_produce' => 'NOT_ALLOWED']], $puzzler['permissions']['media']);
-        self::assertFalse($puzzler['permissions']['hidden_participant']);
-        self::assertTrue($puzzler['config']['media']['video']['simulcast']);
+        self::assertSame('puzzler', self::at($puzzler, 'name'));
+        self::assertSame(['video' => ['can_produce' => 'ALLOWED'], 'audio' => ['can_produce' => 'ALLOWED'], 'screenshare' => ['can_produce' => 'NOT_ALLOWED']], self::at($puzzler, 'permissions', 'media'));
+        self::assertFalse(self::at($puzzler, 'permissions', 'hidden_participant'));
+        self::assertTrue(self::at($puzzler, 'config', 'media', 'video', 'simulcast'));
 
         $viewer = LiveVideoRoles::definition(LiveVideoRole::Viewer);
-        self::assertTrue($viewer['permissions']['hidden_participant']);
-        self::assertSame('NOT_ALLOWED', $viewer['permissions']['media']['video']['can_produce']);
-        self::assertSame('ALLOWED', LiveVideoRoles::definition(LiveVideoRole::Host)['permissions']['media']['screenshare']['can_produce']);
+        self::assertTrue(self::at($viewer, 'permissions', 'hidden_participant'));
+        self::assertSame('NOT_ALLOWED', self::at($viewer, 'permissions', 'media', 'video', 'can_produce'));
+        self::assertSame('ALLOWED', self::at(LiveVideoRoles::definition(LiveVideoRole::Host), 'permissions', 'media', 'screenshare', 'can_produce'));
 
         foreach (LiveVideoRole::cases() as $role) {
-            $permissions = LiveVideoRoles::definition($role)['permissions'];
-            self::assertFalse($permissions['can_record'], $role->value);
-            self::assertFalse($permissions['chat']['public']['can_send'], $role->value);
-            self::assertFalse($permissions['can_edit_display_name'], $role->value);
+            $permissions = self::at(LiveVideoRoles::definition($role), 'permissions');
+            self::assertFalse(self::at($permissions, 'can_record'), $role->value);
+            self::assertFalse(self::at($permissions, 'chat', 'public', 'can_send'), $role->value);
+            self::assertFalse(self::at($permissions, 'can_edit_display_name'), $role->value);
         }
 
         $dry = $this->api([['success' => true, 'data' => [['id' => 'preset-host', 'name' => 'host']]]]);
         self::assertSame(['puzzler' => 'would create', 'host' => 'would update', 'viewer' => 'would create'], new SyncLiveVideoRolesHandler($dry)(new SyncLiveVideoRoles(dryRun: true)));
+    }
+
+    private static function at(mixed $value, string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            self::assertIsArray($value);
+            $value = $value[$key] ?? null;
+        }
+
+        return $value;
     }
 
     /**

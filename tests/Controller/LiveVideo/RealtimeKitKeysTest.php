@@ -74,7 +74,7 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertCount(2, $requests);
         self::assertSame('POST', $requests[0]['method']);
         self::assertStringEndsWith('/accounts/test-account/realtime/kit/test-app/meetings', $requests[0]['url']);
-        self::assertSame(false, $requests[0]['body']['record_on_start']);
+        self::assertFalse($requests[0]['body']['record_on_start']);
         self::assertStringEndsWith('/meetings/meeting-1/participants', $requests[1]['url']);
         self::assertSame('puzzler', $requests[1]['body']['preset_name']);
         self::assertSame('p:' . self::OLIVIA, $requests[1]['body']['custom_participant_id']);
@@ -141,10 +141,10 @@ final class RealtimeKitKeysTest extends WebTestCase
         // The host's "Thank you": the guest's participant in the studio goes at RealtimeKit - off air for good
         $this->post($this->signedIn(PlayerFixture::PLAYER_ADMIN), '/en/online-rounds/' . self::ROUND . '/studio-invites/' . $invite->id->toString() . '/end', []);
         self::assertResponseIsSuccessful();
-        $last = RealtimeKitHttpMock::requests()[array_key_last(RealtimeKitHttpMock::requests())];
+        $last = self::lastRequest();
         self::assertSame('DELETE', $last['method']);
         self::assertStringEndsWith('/meetings/meeting-1/participants/participant-2', $last['url']);
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+        self::assertSame(0, self::number($this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_member')));
     }
 
     public function testAHostCarriesARandomIdAndTheHostRole(): void
@@ -166,7 +166,7 @@ final class RealtimeKitKeysTest extends WebTestCase
         $this->askAsOrganiser($browser, ['room' => 'studio']);
         self::assertResponseIsSuccessful();
         self::assertSame($answer['identity'], $this->organiserJson($browser)['identity']);
-        self::assertSame(1, (int) $browser->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_host'));
+        self::assertSame(1, self::number($browser->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_host')));
 
         $this->assertNoPlayerIdWasSent();
     }
@@ -197,10 +197,10 @@ final class RealtimeKitKeysTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['banned' => true, 'removed' => 1], $this->organiserJson($host));
-        $last = RealtimeKitHttpMock::requests()[array_key_last(RealtimeKitHttpMock::requests())];
+        $last = self::lastRequest();
         self::assertSame('DELETE', $last['method']);
         self::assertStringEndsWith('/meetings/meeting-1/participants/participant-2', $last['url']);
-        self::assertSame(0, (int) $host->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+        self::assertSame(0, self::number($host->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_member')));
 
         $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/ban', ['participantId' => self::OLIVIA, 'minutes' => 0]);
         self::assertResponseStatusCodeSame(422);
@@ -239,6 +239,24 @@ final class RealtimeKitKeysTest extends WebTestCase
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
 
         self::assertRefused($this->browser, 503, 'video_unreachable');
+    }
+
+    /**
+     * @return array{method: string, url: string, body: array<mixed>}
+     */
+    private static function lastRequest(): array
+    {
+        $requests = RealtimeKitHttpMock::requests();
+        self::assertNotSame([], $requests);
+
+        return $requests[count($requests) - 1];
+    }
+
+    private static function number(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
     }
 
     private function assertNoPlayerIdWasSent(): void

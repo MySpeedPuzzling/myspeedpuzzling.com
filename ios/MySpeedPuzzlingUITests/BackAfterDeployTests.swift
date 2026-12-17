@@ -165,7 +165,9 @@ extension XCTestCase {
         let email = app.webViews.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 30))
         email.tap()
-        email.typeText(environment["MSP_WALK_EMAIL"] ?? "")
+        // The form fills in who signed in here last
+        let remembered = (email.value as? String) ?? ""
+        email.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: remembered.count) + (environment["MSP_WALK_EMAIL"] ?? ""))
         let password = app.webViews.secureTextFields.firstMatch
         password.tap()
         password.typeText((environment["MSP_WALK_PASSWORD"] ?? "") + "\n")

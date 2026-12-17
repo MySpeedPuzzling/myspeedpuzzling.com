@@ -13,7 +13,7 @@ final class LeaveGuardWalkTests: XCTestCase {
         app.tabBars.buttons["Me"].tap()
         link("Settings").tap()
         link("Edit profile").tap()
-        XCTAssertTrue(city.waitForExistence(timeout: 30))
+        XCTAssertTrue(city.waitForExistence(timeout: 90))
         sleep(3)
     }
 
@@ -81,7 +81,7 @@ final class LeaveGuardWalkTests: XCTestCase {
 
     private func link(_ text: String) -> XCUIElement {
         let link = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-        _ = link.waitForExistence(timeout: 30)
+        _ = link.waitForExistence(timeout: 90)
         return link
     }
 

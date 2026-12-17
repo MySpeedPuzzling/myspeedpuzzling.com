@@ -17,7 +17,9 @@ readonly final class RecordLiveVideoMember
         public string $customParticipantId,
         public string $providerParticipantId,
         public string $role,
-        public string $name,
+        // The participant of the event the number is for, with the event day it is for (`Y-m-d`) - null for a host
+        public null|string $participantId = null,
+        public null|string $day = null,
     ) {
     }
 }

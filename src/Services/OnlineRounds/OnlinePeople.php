@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineRounds;
+
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
+use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Value\LiveKitIdentity;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
+/**
+ * Who is who in an online event - the one place that decides what a viewer may know of the people in it
+ * (docs/features/online-competitions/venue-parts.md §1 "The card's data"). Every shared answer and every video room
+ * carries ids only; names, flags and pictures come from here, decided on the server for the one who asks:
+ *
+ * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
+ *   session's; a guest sees what a signed-out visitor sees.
+ * - forOrganiser(): everybody, by the organiser's names - as in the control room.
+ * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
+ *
+ * A person is `{id, name, country, avatar, video}`: `id` the participant, `video` the id they carry in the live video
+ * rooms of the round's day (null before their first key) - a page knows a camera or a voice by it. Three cases:
+ * - shown: name, flag, avatar;
+ * - a private player the viewer may not see: the name the official results show (OfficialEntrantsView::entrant()) and the
+ *   organiser's flag, nothing of the profile - no player id, no code, no avatar address;
+ * - blocked by the viewer, with the rest of their pair or team in the round (one camera shows both), never the viewer's
+ *   own line-up: missing. **A page draws nobody who is missing here.**
+ *
+ * `hosts` are the moderators by their video id (RealtimeKit only: LiveKit, our own server, carries a host's name
+ * itself): `{video, name}`, the name null for a private one, a blocked one missing - the page keeps a missing host's
+ * voice (the instructions of the round) without a name or a camera.
+ *
+ * A player's own switches count at the next read: no cache holds a decision (OnlinePeopleDirectory keeps the raw rows
+ * for 3 s and forgets them when a change is signalled).
+ *
+ * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
+ * @phpstan-import-type OnlineDirectory from GetOnlinePeople
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string}
+ * @phpstan-type OnlineHost array{video: string, name: null|string}
+ * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
+ */
+final readonly class OnlinePeople
+{
+    public const string AVATAR_PRESET = 'puzzle_small';
+
+    public function __construct(
+        private OnlinePeopleDirectory $directory,
+        private GetOnlinePeople $getOnlinePeople,
+        private GetPublicParticipantNames $getPublicParticipantNames,
+        private LiveVideoSettings $liveVideoSettings,
+        private ImageThumbnailTwigExtension $imageThumbnail,
+    ) {
+    }
+
+    /**
+     * @return OnlinePeopleAnswer
+     */
+    public function forParticipant(OnlineAccessContext $access): array
+    {
+        $viewer = $access->participant->player?->id->toString();
+
+        return $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
+    }
+
+    /**
+     * @return OnlinePeopleAnswer
+     */
+    public function forPublic(CompetitionRound $round): array
+    {
+        $guests = $this->getOnlinePeople->guestsOfStudio($round->id->toString());
+        $answer = $this->forViewer($round->competition->id->toString(), $round, null);
+
+        return [
+            'people' => array_values(array_filter($answer['people'], static fn (array $person): bool => in_array($person['id'], $guests, true))),
+            'hosts' => $answer['hosts'],
+        ];
+    }
+
+    /**
+     * The organiser sees everybody by the names they typed; a picture only of a profile everybody may see
+     *
+     * @return OnlinePeopleAnswer
+     */
+    public function forOrganiser(CompetitionRound $round): array
+    {
+        $directory = $this->directory->of($round->competition->id->toString());
+
+        return [
+            'people' => array_map(fn (array $row): array => [
+                'id' => $row['id'],
+                'name' => $row['name'],
+                'country' => $row['country'] ?? ($row['isPrivate'] ? null : $row['playerCountry']),
+                'avatar' => $this->avatar($row['isPrivate'] ? null : $row['playerAvatar']),
+                'video' => $this->videoIdOf($row, $round),
+            ], $directory['people']),
+            'hosts' => $this->hosts($directory, static fn (): bool => true, []),
+        ];
+    }
+
+    /**
+     * @return OnlinePeopleAnswer
+     */
+    private function forViewer(string $competitionId, null|CompetitionRound $round, null|string $viewerPlayerId): array
+    {
+        $directory = $this->directory->of($competitionId);
+        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $names = $this->getPublicParticipantNames->ofEvent($competitionId);
+        $hidden = self::hiddenParticipants($directory['people'], $round, $viewerPlayerId, $relations['blocked']);
+        $people = [];
+
+        foreach ($directory['people'] as $row) {
+            if (isset($hidden[$row['id']])) {
+                continue;
+            }
+
+            $entrant = OfficialEntrantsView::entrant(
+                $row['name'],
+                $row['country'],
+                $row['playerId'],
+                $row['playerCode'],
+                $row['playerCountry'],
+                $row['playerAvatar'],
+                $row['isPrivate'] && in_array($row['playerId'], $relations['revealed'], true) === false,
+                $viewerPlayerId,
+                $names,
+                $row['playerName'],
+            );
+
+            $people[] = [
+                'id' => $row['id'],
+                'name' => $entrant->playerName,
+                'country' => $entrant->playerCountry?->name,
+                'avatar' => $this->avatar($entrant->playerAvatar),
+                'video' => $this->videoIdOf($row, $round),
+            ];
+        }
+
+        return [
+            'people' => $people,
+            'hosts' => $this->hosts(
+                $directory,
+                static fn (string $playerId): bool => $playerId === $viewerPlayerId || in_array($playerId, $relations['revealed'], true),
+                $relations['blocked'],
+            ),
+        ];
+    }
+
+    /**
+     * The participants the viewer blocked, with everybody in a pair or team with one of them in the round - except the
+     * viewer's own line-up
+     *
+     * @param list<OnlinePersonRow> $people
+     * @param list<string> $blocked player ids
+     * @return array<string, true> by participant id
+     */
+    private static function hiddenParticipants(array $people, null|CompetitionRound $round, null|string $viewerPlayerId, array $blocked): array
+    {
+        if ($blocked === []) {
+            return [];
+        }
+
+        $roundId = strtolower($round?->id->toString() ?? '');
+        $ownTeams = [];
+        $blockedTeams = [];
+
+        foreach ($people as $row) {
+            $team = $row['teams'][$roundId] ?? null;
+
+            if ($team !== null && $row['playerId'] === $viewerPlayerId) {
+                $ownTeams[$team] = true;
+            }
+
+            if ($team !== null && in_array($row['playerId'], $blocked, true)) {
+                $blockedTeams[$team] = true;
+            }
+        }
+
+        $hidden = [];
+
+        foreach ($people as $row) {
+            $team = $row['teams'][$roundId] ?? null;
+
+            if ($team !== null && isset($ownTeams[$team])) {
+                continue;
+            }
+
+            if (in_array($row['playerId'], $blocked, true) || ($team !== null && isset($blockedTeams[$team]))) {
+                $hidden[$row['id']] = true;
+            }
+        }
+
+        return $hidden;
+    }
+
+    /**
+     * @param OnlineDirectory $directory
+     * @param callable(string): bool $isRevealed may the viewer see this private player?
+     * @param list<string> $blocked player ids
+     * @return list<OnlineHost>
+     */
+    private function hosts(array $directory, callable $isRevealed, array $blocked): array
+    {
+        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+            return [];
+        }
+
+        $hosts = [];
+
+        foreach ($directory['hosts'] as $host) {
+            if (in_array($host['playerId'], $blocked, true)) {
+                continue;
+            }
+
+            $hosts[] = [
+                'video' => LiveVideoIdentity::host($host['publicId']),
+                'name' => $host['isPrivate'] && $isRevealed($host['playerId']) === false
+                    ? null
+                    : PlayerDisplayName::of($host['playerName'], $host['playerCode']),
+            ];
+        }
+
+        return $hosts;
+    }
+
+    /**
+     * @param OnlinePersonRow $row
+     */
+    private function videoIdOf(array $row, null|CompetitionRound $round): null|string
+    {
+        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+            return LiveKitIdentity::participant($row['id']);
+        }
+
+        return $round === null ? null : ($row['numbers'][LiveVideoScope::day($round)] ?? null);
+    }
+
+    private function avatar(null|string $path): null|string
+    {
+        return $path === null ? null : $this->imageThumbnail->thumbnailUrl($path, self::AVATAR_PRESET);
+    }
+}

@@ -39,13 +39,13 @@
 
     {# While the wizard goes on, the checklist above says what its round misses #}
     {% if shown is not empty and not wizard_continue %}
-        {% set zones = shown|filter(item => item.time)|map(item => timezone_name(item.round.timezone, item.round.timezoneAssumed))|reduce((known, zone) => zone in known ? known : known|merge([zone]), []) %}
-        {% set zone %}{% if zones|length == 1 %}{{ 'event_manage.rounds.zone'|trans }} {{ zones|first }}.{% endif %}{% endset %}
-        {{ include('organizer/_section_head.html.twig', {title: (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do')|trans, help: zone}, with_context: false) }}
+        {% set zone = rounds_zone(shown) %}
+        {% set zone_help %}{{ include('event_manage/_zone_help.html.twig', {zone: zone}, with_context: false) }}{% endset %}
+        {{ include('organizer/_section_head.html.twig', {title: (waiting is empty ? 'event_manage.overview.next' : 'event_manage.overview.to_do')|trans, help: zone_help}, with_context: false) }}
         <div class="mng-card mng-card--list" data-event-now>
             <ul class="mng-list">
                 {% for item in shown|slice(0, 4) %}
-                    {{ include('event_manage/_round.html.twig', {item: item, competition: competition, is_main: not wizard_continue and not rejected and now.main and now.main.round.id == item.round.id, back: back, show_zone: zones|length > 1, screens: setup.displays > 0}, with_context: false) }}
+                    {{ include('event_manage/_round.html.twig', {item: item, competition: competition, is_main: not wizard_continue and not rejected and now.main and now.main.round.id == item.round.id, back: back, zone: zone.name|default, screens: setup.displays > 0}, with_context: false) }}
                 {% endfor %}
             </ul>
             {% if rounds|length > shown|slice(0, 4)|length %}<div class="mng-card-foot"><a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="mng-quiet">{{ 'event_manage.overview.all_rounds'|trans({'%count%': rounds|length}) }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>{% endif %}

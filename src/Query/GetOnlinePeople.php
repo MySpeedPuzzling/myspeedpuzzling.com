@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+
+/**
+ * Who takes part in an event with online timing, as the `people` reads need it (docs/features/online-competitions/
+ * venue-parts.md §1 "The card's data") - raw: private, blocked and shortened names are decided for each viewer by
+ * OnlinePeople, the only caller (directory() through its short cache, OnlinePeopleDirectory).
+ *
+ * - directory(): the event's participants (one statement) and the hosts who ever entered one of its video rooms (a
+ *   second one), each with the number they carry in a RealtimeKit room (`p:{random}` per event day, `h:{random}`).
+ * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
+ *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
+ *
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>}
+ * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
+ * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
+ */
+readonly final class GetOnlinePeople
+{
+    // A key lasts at most 12 hours (RealtimeKitKeys::KEY_MAX_SECONDS), the hall opens hours before the round
+    private const string AROUND_NOW = '24 hours';
+
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    /**
+     * @return OnlineDirectory
+     */
+    public function directory(string $competitionId): array
+    {
+        $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
+
+        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT
+    cp.id,
+    cp.name,
+    cp.country,
+    player.id AS player_id,
+    player.code AS player_code,
+    player.name AS player_name,
+    player.country AS player_country,
+    player.avatar AS player_avatar,
+    {$isPublic} AS is_public,
+    (
+        SELECT json_object_agg(numbered.day, numbered.custom_participant_id)
+        FROM (
+            SELECT DISTINCT ON (member.day) member.day, member.custom_participant_id
+            FROM live_video_member member
+            INNER JOIN live_video_room room ON room.id = member.room_id
+            WHERE member.participant_id = cp.id AND member.day IS NOT NULL AND room.competition_id = cp.competition_id
+            ORDER BY member.day, member.created_at
+        ) numbered
+    ) AS numbers,
+    (
+        SELECT json_object_agg(entry.round_id, entry.team_id)
+        FROM competition_participant_round entry
+        WHERE entry.participant_id = cp.id AND entry.team_id IS NOT NULL
+    ) AS teams
+FROM competition_participant cp
+LEFT JOIN player ON player.id = cp.player_id
+WHERE cp.competition_id = :competitionId AND cp.deleted_at IS NULL
+ORDER BY cp.id
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        /** @var list<array{public_id: string, player_id: string, player_code: string, player_name: null|string, is_public: bool}> $hosts */
+        $hosts = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT host.public_id, player.id AS player_id, player.code AS player_code, player.name AS player_name, {$isPublic} AS is_public
+FROM live_video_host host
+INNER JOIN player ON player.id = host.player_id
+WHERE host.competition_id = :competitionId
+ORDER BY host.public_id
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        return [
+            'people' => array_map(static fn (array $row): array => [
+                'id' => strtolower($row['id']),
+                'name' => $row['name'],
+                'country' => $row['country'],
+                'playerId' => $row['player_id'] === null ? null : strtolower($row['player_id']),
+                'playerCode' => $row['player_code'],
+                'playerName' => $row['player_name'],
+                'playerCountry' => $row['player_country'],
+                'playerAvatar' => $row['player_avatar'],
+                'isPrivate' => $row['player_id'] !== null && $row['is_public'] !== true,
+                'numbers' => self::map($row['numbers']),
+                'teams' => self::map($row['teams']),
+            ], $rows),
+            'hosts' => array_map(static fn (array $row): array => [
+                'publicId' => $row['public_id'],
+                'playerId' => strtolower($row['player_id']),
+                'playerCode' => $row['player_code'],
+                'playerName' => $row['player_name'],
+                'isPrivate' => $row['is_public'] !== true,
+            ], $hosts),
+        ];
+    }
+
+    /**
+     * Whom the player blocks (the blocker never sees the blocked - docs/features/player-blocklist.md, one direction) and
+     * the private players whose allow list has them (PrivateProfileAccess::sqlRevealedIdsOf(): a block either way wins)
+     *
+     * @return array{blocked: list<string>, revealed: list<string>}
+     */
+    public function relationsOf(string $playerId): array
+    {
+        $revealed = PrivateProfileAccess::sqlRevealedIdsOf('viewer');
+
+        /** @var false|array{blocked: null|string, revealed: null|string} $row */
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+SELECT
+    (SELECT json_agg(user_block.blocked_id) FROM user_block WHERE user_block.blocker_id = viewer.id) AS blocked,
+    {$revealed} AS revealed
+FROM player viewer
+WHERE viewer.id = :playerId
+SQL,
+            ['playerId' => $playerId],
+        );
+
+        if ($row === false) {
+            return ['blocked' => [], 'revealed' => []];
+        }
+
+        return ['blocked' => array_values(self::map($row['blocked'])), 'revealed' => array_values(self::map($row['revealed']))];
+    }
+
+    /**
+     * The rounds with online timing around now in whose event the player takes part or hosts
+     *
+     * @return array<string, string> round id => event id
+     */
+    public function roundsNowOf(string $playerId, DateTimeImmutable $now): array
+    {
+        /** @var array<string, string> $rounds */
+        $rounds = $this->database->fetchAllKeyValue(
+            <<<SQL
+SELECT round.id, round.competition_id
+FROM online_round
+INNER JOIN competition_round round ON round.id = online_round.round_id
+WHERE round.starts_at BETWEEN :from AND :to
+    AND (
+        EXISTS (
+            SELECT 1 FROM competition_participant cp
+            WHERE cp.competition_id = round.competition_id AND cp.player_id = :playerId AND cp.deleted_at IS NULL
+        )
+        OR EXISTS (
+            SELECT 1 FROM live_video_host host
+            WHERE host.competition_id = round.competition_id AND host.player_id = :playerId
+        )
+    )
+ORDER BY round.starts_at, round.id
+SQL,
+            [
+                'playerId' => $playerId,
+                'from' => $now->modify('-' . self::AROUND_NOW),
+                'to' => $now->modify('+' . self::AROUND_NOW),
+            ],
+            ['from' => Types::DATETIME_IMMUTABLE, 'to' => Types::DATETIME_IMMUTABLE],
+        );
+
+        return $rounds;
+    }
+
+    /**
+     * The participants ever invited to the round's studio - the only ones its public watch page may meet
+     *
+     * @return list<string>
+     */
+    public function guestsOfStudio(string $roundId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            'SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId',
+            ['roundId' => $roundId],
+        );
+
+        return array_map(strtolower(...), $ids);
+    }
+
+    /**
+     * @return array<array-key, string>
+     */
+    private static function map(null|string $json): array
+    {
+        /** @var array<array-key, string> $values */
+        $values = $json === null ? [] : json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+
+        return array_map(strtolower(...), $values);
+    }
+}

@@ -8,18 +8,18 @@ use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 
 /**
- * Deletes the people of a meeting at RealtimeKit (docs/features/online-competitions/venue.md §2.7): it keeps every
- * participant with the name we sent until we delete them.
+ * Deletes the people of a meeting at RealtimeKit (docs/features/online-competitions/venue.md §2.8): it keeps every
+ * participant with the random number we gave them (LiveVideoIdentity) until we delete them.
  *
  * - RealtimeKit's own list decides who is there, not `live_video_member`: a participant whose row was never written or is
- *   gone (a race, a failed deletion) has a name too.
- * - Hidden viewers of the public watch page stay: they are called "Viewer" under a random id, there can be thousands, and
- *   nothing about them leads to a person.
+ *   gone (a race, a failed deletion) is there too.
+ * - Hidden viewers of the public watch page stay: their number is made anew for every visit and kept nowhere, so it
+ *   leads to nobody, and there can be thousands.
  * - Read again until the list has nobody left, so a participant made meanwhile is not missed.
  *
  * What RealtimeKit keeps about past calls (its sessions) cannot be deleted by anybody but Cloudflare.
  */
-readonly final class LiveVideoNamesRemoval
+readonly final class LiveVideoPeopleRemoval
 {
     private const int MAX_READS = 3;
 
@@ -29,7 +29,7 @@ readonly final class LiveVideoNamesRemoval
     }
 
     /**
-     * @return int how many participants were deleted - nobody with a name is left in the meeting
+     * @return int how many participants were deleted - nobody of the event is left in the meeting
      *
      * @throws RealtimeKitRequestFailed somebody may be left, ask again later
      */
@@ -38,18 +38,18 @@ readonly final class LiveVideoNamesRemoval
         $deleted = [];
 
         for ($read = 1; $read <= self::MAX_READS; $read++) {
-            $named = array_keys(array_filter(
+            $people = array_keys(array_filter(
                 $this->participants($meetingId),
                 static fn (string $customParticipantId): bool => LiveVideoIdentity::isViewer($customParticipantId) === false,
             ));
 
-            if ($named === []) {
+            if ($people === []) {
                 return count($deleted);
             }
 
             $failure = null;
 
-            foreach ($named as $participantId) {
+            foreach ($people as $participantId) {
                 try {
                     $this->realtimeKitApi->deleteParticipant($meetingId, $participantId);
                     $deleted[$participantId] = true;

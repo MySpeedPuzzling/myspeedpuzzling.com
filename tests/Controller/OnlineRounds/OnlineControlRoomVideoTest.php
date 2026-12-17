@@ -66,6 +66,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertIsArray($video);
         self::assertSame([
             'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
+            'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
             'invite' => '/en/online-rounds/' . self::ROUND . '/studio-invites',
             'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
             'studio' => '/en/online-rounds/' . self::ROUND . '/studio',

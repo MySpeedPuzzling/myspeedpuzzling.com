@@ -9,10 +9,13 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserBlock;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\BlockUser;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PrivateProfileViewerRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class BlockUserHandler
@@ -22,6 +25,7 @@ readonly final class BlockUserHandler
         private UserBlockRepository $userBlockRepository,
         private PrivateProfileViewerRepository $privateProfileViewerRepository,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -60,5 +64,8 @@ readonly final class BlockUserHandler
         );
 
         $this->userBlockRepository->save($userBlock);
+
+        // An online event's open pages
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($blocker->id->toString()), [new DispatchAfterCurrentBusStamp()]);
     }
 }

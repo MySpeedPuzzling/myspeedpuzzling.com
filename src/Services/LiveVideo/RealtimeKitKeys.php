@@ -16,9 +16,9 @@ use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\ForgetLiveVideoMember;
 use SpeedPuzzling\Web\Message\RecordLiveVideoHost;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
-use SpeedPuzzling\Web\Message\RecordLiveVideoMemberName;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoProvider;
@@ -37,8 +37,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *
  * - A participant or a meeting RealtimeKit no longer knows (deleted there, another app) is forgotten here and made once
  *   more in the same request - once, so a 404 with another reason stays a failure.
- * - The name goes out again when it changed since (somebody turned their profile private) - before the key, so a key
- *   never comes with a name that may not be shown any more.
+ * - RealtimeKit gets a number, never a name: a participant of the event is `p:{random}`, one per person and event day
+ *   (participantKey(), kept in LiveVideoMember), a host `h:{random}`. The pages learn who a number is from our own read
+ *   (OnlinePeople) - so the read's cached directory is forgotten as soon as somebody gets a new number.
  * - Nobody waits long: an API that did not answer is not asked again for a few seconds (RealtimeKitPause).
  */
 final readonly class RealtimeKitKeys
@@ -57,13 +58,47 @@ final readonly class RealtimeKitKeys
         private MessageBusInterface $messageBus,
         private LiveVideoLocks $locks,
         private RealtimeKitPause $pause,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
 
     /**
+     * A participant's key. Their number of the event day is found first - another device of theirs, another room of the
+     * day -, else made under a lock: the hall and the studio asked for at the same moment must not give one person two
+     * numbers. Held while RealtimeKit answers, so the other one may find it busy for a moment (503, the page asks again).
+     *
      * @param list<string> $voices
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function participantKey(CompetitionRound $round, LiveVideoScope $scope, string $participantId, array $voices): LiveVideoKey
+    {
+        $competitionId = $round->competition->id->toString();
+        $participantId = strtolower($participantId);
+        $day = LiveVideoScope::day($round);
+        $number = $this->liveVideoMemberRepository->numberOf($competitionId, $participantId, new DateTimeImmutable($day));
+
+        if ($number !== null) {
+            return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);
+        }
+
+        $lock = $this->locks->take('participantNumber', 'number-' . $participantId . '-' . $day, LiveVideoLocks::SHORT_WAIT_TRIES);
+
+        try {
+            $number = $this->liveVideoMemberRepository->numberOf($competitionId, $participantId, new DateTimeImmutable($day))
+                ?? LiveVideoIdentity::newParticipant();
+
+            return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param list<string> $voices
+     * @param null|string $participantId whose number $identity is, with $day - null for a host
      *
      * @throws RealtimeKitRequestFailed
      */
@@ -72,14 +107,15 @@ final readonly class RealtimeKitKeys
         LiveVideoScope $scope,
         string $identity,
         LiveVideoRole $role,
-        string $name,
         array $voices,
+        null|string $participantId = null,
+        null|string $day = null,
     ): LiveVideoKey {
         $expiresOn = $this->expiryFor($round);
         $token = $this->inRoom(
             $round->competition,
             $scope,
-            fn (LiveVideoRoom $room): string => $this->memberKey($room, $identity, $role, $name, $expiresOn),
+            fn (LiveVideoRoom $room): string => $this->memberKey($room, $identity, $role, $expiresOn, $participantId, $day),
         );
 
         return new LiveVideoKey(
@@ -105,7 +141,7 @@ final readonly class RealtimeKitKeys
         $token = $this->inRoom(
             $round->competition,
             $scope,
-            fn (LiveVideoRoom $room): string => $this->realtimeKitApi->addParticipant($room->providerMeetingId, LiveVideoRole::Viewer->value, $identity, LiveVideoNames::VIEWER, $expiresOn)->key,
+            fn (LiveVideoRoom $room): string => $this->realtimeKitApi->addParticipant($room->providerMeetingId, LiveVideoRole::Viewer->value, $identity, $expiresOn)->key,
         );
 
         return new LiveVideoKey(
@@ -146,6 +182,8 @@ final readonly class RealtimeKitKeys
         } finally {
             $lock->release();
         }
+
+        $this->onlinePeopleDirectory->forget($competition->id->toString());
 
         return LiveVideoIdentity::host($publicId);
     }
@@ -193,16 +231,22 @@ final readonly class RealtimeKitKeys
     /**
      * @throws RealtimeKitRequestFailed
      */
-    private function memberKey(LiveVideoRoom $room, string $identity, LiveVideoRole $role, string $name, DateTimeImmutable $expiresOn): string
-    {
+    private function memberKey(
+        LiveVideoRoom $room,
+        string $identity,
+        LiveVideoRole $role,
+        DateTimeImmutable $expiresOn,
+        null|string $participantId,
+        null|string $day,
+    ): string {
         $member = $this->liveVideoMemberRepository->ofRoom($room, $identity);
 
         if ($member === null) {
-            return $this->newMember($room, $identity, $role, $name, $expiresOn);
+            return $this->newMember($room, $identity, $role, $expiresOn, $participantId, $day);
         }
 
         try {
-            return $this->anotherKey($room, $member, $name, $expiresOn);
+            return $this->anotherKey($room, $member, $expiresOn);
         } catch (RealtimeKitRequestFailed $e) {
             if ($e->isNotFound() === false) {
                 throw $e;
@@ -211,27 +255,28 @@ final readonly class RealtimeKitKeys
 
         $this->messageBus->dispatch(new ForgetLiveVideoMember($member->id->toString()));
 
-        return $this->newMember($room, $identity, $role, $name, $expiresOn);
+        return $this->newMember($room, $identity, $role, $expiresOn, $participantId, $day);
     }
 
     /**
      * @throws RealtimeKitRequestFailed
      */
-    private function anotherKey(LiveVideoRoom $room, LiveVideoMember $member, string $name, DateTimeImmutable $expiresOn): string
+    private function anotherKey(LiveVideoRoom $room, LiveVideoMember $member, DateTimeImmutable $expiresOn): string
     {
-        if ($member->isNamed($name) === false) {
-            $this->realtimeKitApi->renameParticipant($room->providerMeetingId, $member->providerParticipantId, $name);
-            $this->messageBus->dispatch(new RecordLiveVideoMemberName($member->id->toString(), $name));
-        }
-
         return $this->realtimeKitApi->refreshKey($room->providerMeetingId, $member->providerParticipantId, $expiresOn);
     }
 
     /**
      * @throws RealtimeKitRequestFailed
      */
-    private function newMember(LiveVideoRoom $room, string $identity, LiveVideoRole $role, string $name, DateTimeImmutable $expiresOn): string
-    {
+    private function newMember(
+        LiveVideoRoom $room,
+        string $identity,
+        LiveVideoRole $role,
+        DateTimeImmutable $expiresOn,
+        null|string $participantId,
+        null|string $day,
+    ): string {
         $lock = $this->locks->take('newMember', 'member-' . $room->id->toString() . '-' . $identity, LiveVideoLocks::SHORT_WAIT_TRIES);
 
         try {
@@ -239,17 +284,18 @@ final readonly class RealtimeKitKeys
             $member = $this->liveVideoMemberRepository->ofRoom($room, $identity);
 
             if ($member !== null) {
-                return $this->anotherKey($room, $member, $name, $expiresOn);
+                return $this->anotherKey($room, $member, $expiresOn);
             }
 
-            $participant = $this->realtimeKitApi->addParticipant($room->providerMeetingId, $role->value, $identity, $name, $expiresOn);
+            $participant = $this->realtimeKitApi->addParticipant($room->providerMeetingId, $role->value, $identity, $expiresOn);
             $stored = $this->messageBus->dispatch(new RecordLiveVideoMember(
                 memberId: Uuid::uuid7()->toString(),
                 roomId: $room->id->toString(),
                 customParticipantId: $identity,
                 providerParticipantId: $participant->id,
                 role: $role->value,
-                name: $name,
+                participantId: $participantId,
+                day: $day,
             ))->last(HandledStamp::class)?->getResult();
 
             if ($stored !== true) {
@@ -259,6 +305,9 @@ final readonly class RealtimeKitKeys
 
                 throw RealtimeKitRequestFailed::unexpected('newMember');
             }
+
+            // Committed: the others learn who the new number is at their next read
+            $this->onlinePeopleDirectory->forget($room->competition->id->toString());
 
             return $participant->key;
         } finally {

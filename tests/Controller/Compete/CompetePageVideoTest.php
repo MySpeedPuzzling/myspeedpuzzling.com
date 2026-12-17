@@ -80,6 +80,7 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertIsArray($video);
         self::assertSame([
             'token' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/video-token',
+            'people' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/people',
             'studioAnswer' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/studio-invites/' . CompetePageController::STUDIO_INVITE_PLACEHOLDER,
             'watch' => '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch',
         ], $video['urls'] ?? null);

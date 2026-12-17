@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use SpeedPuzzling\Web\Entity\LiveVideoMember;
 use SpeedPuzzling\Web\Entity\LiveVideoRoom;
 
@@ -29,14 +32,14 @@ readonly final class LiveVideoMemberRepository
     }
 
     /**
-     * Every participant of these people at RealtimeKit in the event's rooms
+     * Every participant these people of the event have at RealtimeKit, in all its rooms and on all its days
      *
-     * @param list<string> $customParticipantIds
+     * @param list<string> $participantIds
      * @return list<LiveVideoMember>
      */
-    public function ofCompetition(string $competitionId, array $customParticipantIds): array
+    public function ofParticipants(string $competitionId, array $participantIds): array
     {
-        if ($customParticipantIds === []) {
+        if ($participantIds === []) {
             return [];
         }
 
@@ -46,13 +49,37 @@ readonly final class LiveVideoMemberRepository
             ->from(LiveVideoMember::class, 'live_member')
             ->innerJoin('live_member.room', 'room')
             ->where('room.competition = :competitionId')
-            ->andWhere('live_member.customParticipantId IN (:ids)')
+            ->andWhere('live_member.participant IN (:participantIds)')
             ->setParameter('competitionId', strtolower($competitionId))
-            ->setParameter('ids', $customParticipantIds)
+            ->setParameter('participantIds', array_map(strtolower(...), $participantIds))
             ->getQuery()
             ->getResult();
 
         return $members;
+    }
+
+    /**
+     * The number (`p:{random}`) the participant carries in the event's rooms of that day - null before their first key
+     */
+    public function numberOf(string $competitionId, string $participantId, DateTimeImmutable $day): null|string
+    {
+        /** @var null|string $number */
+        $number = $this->entityManager->createQueryBuilder()
+            ->select('live_member.customParticipantId')
+            ->from(LiveVideoMember::class, 'live_member')
+            ->innerJoin('live_member.room', 'room')
+            ->where('room.competition = :competitionId')
+            ->andWhere('live_member.participant = :participantId')
+            ->andWhere('live_member.day = :day')
+            ->orderBy('live_member.createdAt', 'ASC')
+            ->setMaxResults(1)
+            ->setParameter('competitionId', strtolower($competitionId))
+            ->setParameter('participantId', strtolower($participantId))
+            ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
+
+        return $number;
     }
 
     public function save(LiveVideoMember $member): void

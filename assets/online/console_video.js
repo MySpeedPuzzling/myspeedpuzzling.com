@@ -27,6 +27,7 @@ import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, 
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
+import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // How long a refused invitation's message stays on its tile
@@ -47,7 +48,7 @@ export class ConsoleVideo {
      * @param {object} options
      * @param {HTMLElement} options.element      the control room (the controller's element)
      * @param {HTMLElement} options.grid         the grid of tiles
-     * @param {object} options.config            data-online-control-video-value: {urls: {token, invite, end, studio}, placeholder, csrfToken, pageSize}
+     * @param {object} options.config            data-online-control-video-value: {urls: {token, people, invite, end, studio}, placeholder, csrfToken, pageSize}
      * @param {function(string, object=): string} options.t
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
@@ -61,6 +62,9 @@ export class ConsoleVideo {
         this.t = t;
         this.serverNow = serverNow;
         this.render = render;
+
+        // Who is who, as the hosts may see it (people.js)
+        this.people = new PeopleDirectory({ load: () => readPeople(this.urls.people) });
 
         this.session = null;
         this.connection = 'connecting';
@@ -119,6 +123,7 @@ export class ConsoleVideo {
             room: 'hall',
             csrfToken: this.config.csrfToken,
             joinOptions: {
+                people: this.people,
                 // The host's voice reaches every participant (contract §8)
                 allowSubscribers: 'all',
                 // Only the cameras the grid shows are received (applySubscriptions())
@@ -153,6 +158,15 @@ export class ConsoleVideo {
         this.renderTalk();
         this.link.connect();
         this.studio.start();
+    }
+
+    /**
+     * A push of the round's topic: somebody's name changed, or their profile went private
+     */
+    received(data) {
+        if (data?.type === PEOPLE_MESSAGE) {
+            this.people.changed();
+        }
     }
 
     close() {
@@ -1038,7 +1052,8 @@ export class ConsoleVideo {
 
         const names = this.moderators
             .filter((entry) => entry.microphone && entry.microphone.isMuted !== true)
-            .map((entry) => entry.name || entry.identity);
+            .map((entry) => entry.name)
+            .filter((name) => name !== '');
         const text = names.length === 0 ? '' : this.t('video_talk_others', { name: names.join(', ') });
 
         box.hidden = text === '';

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
-use SpeedPuzzling\Web\Message\PruneLiveVideoNames;
-use SpeedPuzzling\Web\Results\PrunedLiveVideoNames;
+use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
+use SpeedPuzzling\Web\Results\PrunedLiveVideoPeople;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -16,13 +16,13 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * Daily (docs/features/online-competitions/venue.md §2.7). The privacy policy says 7 days: change both together.
+ * Daily (docs/features/online-competitions/venue.md §2.8). The privacy policy says 7 days: change both together.
  */
 #[AsCommand(
-    name: 'myspeedpuzzling:prune-live-video-names',
+    name: 'myspeedpuzzling:prune-live-video-people',
     description: 'Delete the people of the live video rooms at RealtimeKit this many days after their event',
 )]
-final class PruneLiveVideoNamesCommand extends Command
+final class PruneLiveVideoPeopleCommand extends Command
 {
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -49,8 +49,8 @@ final class PruneLiveVideoNamesCommand extends Command
             return Command::FAILURE;
         }
 
-        $pruned = $this->messageBus->dispatch(new PruneLiveVideoNames($days))->last(HandledStamp::class)?->getResult();
-        assert($pruned instanceof PrunedLiveVideoNames);
+        $pruned = $this->messageBus->dispatch(new PruneLiveVideoPeople($days))->last(HandledStamp::class)?->getResult();
+        assert($pruned instanceof PrunedLiveVideoPeople);
 
         $io->success(sprintf(
             'Deleted %d participants of %d live video rooms at RealtimeKit (left for the next run: %d failed, %d in use, %d not reached).',

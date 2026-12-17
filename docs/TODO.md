@@ -4,6 +4,19 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
+- [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
+      timing, the settings and the join link (`settings-top.jpg`, `join-card.jpg`…) still show the old ones - take them again
+      with their pins once the control room and the review have moved too
+- [ ] Rounds and Results offer "Control room" for every online round; Online timing names the real next step (Start timer, Review).
+      Let them take it over with the control room's pages
+- [ ] Settings: turning the join link on with unsaved settings asks "Leave anyway?" - better: save the settings first
+- [ ] Settings: "Joining closes" stays active while the round is not offered on the join link; the three lines about participants
+      would read better as rows
+- [ ] "Needs a look" in Timing accuracy and the review is "to confirm" on Online timing - one name, with the review's pages
+- [ ] The join page's "You're in!": the date line runs out of the card at 375 px
+- [ ] German: the detection help and the expired-page messages of the settings still say "Sie"
+
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
 - [ ] A round of which only the day is known, in an event of several days: its form has day and time in one field, so a start that
   really is 12:00 cannot be told from "not known" and stays not known
@@ -144,10 +157,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.
-- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
-- [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-names` (venue.md §2.7) - before the first real room;
+- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
+      same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
+- [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
+      (venue.md §2.7).
+- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
+- [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
 

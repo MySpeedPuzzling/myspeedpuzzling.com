@@ -8,11 +8,14 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerAvatarUnreadable;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\EditProfile;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlayerAvatarStorage;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class EditProfileHandler
@@ -21,6 +24,7 @@ readonly final class EditProfileHandler
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
         private PlayerAvatarStorage $avatarStorage,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -47,6 +51,9 @@ readonly final class EditProfileHandler
             instagram: $message->instagram,
             twitch: $message->twitch,
         );
+
+        // An online event's open pages
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($player->id->toString()), [new DispatchAfterCurrentBusStamp()]);
 
         // Cleared on purpose, or a listed zone; anything else leaves the stored value as it was
         if ($message->timezone === null || trim($message->timezone) === '') {

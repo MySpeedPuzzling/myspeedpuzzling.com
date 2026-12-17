@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
-use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoNamesRemoval;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoPeopleRemoval;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -14,23 +14,23 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * nothing
  */
 #[AsMessageHandler]
-readonly final class DeleteLiveVideoNamesOfDeletedEventHandler
+readonly final class DeleteLiveVideoPeopleOfDeletedEventHandler
 {
     public function __construct(
-        private LiveVideoNamesRemoval $liveVideoNamesRemoval,
+        private LiveVideoPeopleRemoval $liveVideoPeopleRemoval,
     ) {
     }
 
     /**
      * @throws RealtimeKitRequestFailed
      */
-    public function __invoke(DeleteLiveVideoNamesOfDeletedEvent $message): void
+    public function __invoke(DeleteLiveVideoPeopleOfDeletedEvent $message): void
     {
         $failure = null;
 
         foreach ($message->meetingIds as $meetingId) {
             try {
-                $this->liveVideoNamesRemoval->from($meetingId);
+                $this->liveVideoPeopleRemoval->from($meetingId);
             } catch (RealtimeKitRequestFailed $e) {
                 if ($e->concernsEveryCall()) {
                     throw $e;

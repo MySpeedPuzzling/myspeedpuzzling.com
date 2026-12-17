@@ -8,9 +8,11 @@ use Closure;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\BanFromLiveVideo;
-use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
-use SpeedPuzzling\Web\Message\PruneLiveVideoNames;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
+use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
+use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
@@ -639,9 +641,11 @@ final class SerializedByLockMessagesTest extends TestCase
      */
     private const array NOT_LOCKED = [
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
+        RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
+        SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
         RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
-        PruneLiveVideoNames::class => 'live video (venue.md 2.7): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',
-        DeleteLiveVideoNamesOfDeletedEvent::class => 'live video (venue.md 2.7): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
+        PruneLiveVideoPeople::class => 'live video (venue.md 2.8): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',
+        DeleteLiveVideoPeopleOfDeletedEvent::class => 'live video (venue.md 2.8): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
         SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',

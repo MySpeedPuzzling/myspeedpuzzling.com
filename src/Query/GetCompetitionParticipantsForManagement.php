@@ -99,6 +99,7 @@ FROM competition_participant_round cpr
 INNER JOIN competition_round cr ON cr.id = cpr.round_id
 WHERE cpr.participant_id = :participantId
     AND cr.competition_id = :competitionId
+ORDER BY cr.starts_at, cr.id
 SQL;
 
         /** @var array<string> $roundIds */

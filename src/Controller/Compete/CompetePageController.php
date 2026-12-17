@@ -177,7 +177,7 @@ final class CompetePageController extends AbstractController
      * The page's live video (contract phase-1b.md stream VP) - null without a media server: the page has no video
      * parts then. The round's own switch ("video", "see each other", "studio") comes with the state, live.
      *
-     * @return null|array{urls: array{token: string, studioAnswer: string, watch: null|string}, placeholder: string}
+     * @return null|array{urls: array{token: string, people: string, studioAnswer: string, watch: null|string}, placeholder: string}
      */
     private function videoConfig(string $token, OnlineAccessContext $context): null|array
     {
@@ -188,6 +188,7 @@ final class CompetePageController extends AbstractController
         return [
             'urls' => [
                 'token' => $this->generateUrl('compete_api_video_token', ['token' => $token]),
+                'people' => $this->generateUrl('compete_api_people', ['token' => $token]),
                 'studioAnswer' => $this->generateUrl('compete_api_studio_answer', ['token' => $token, 'inviteId' => self::STUDIO_INVITE_PLACEHOLDER]),
                 // The studio on the spectators' page - a second screen watches it there
                 'watch' => $context->round === null ? null : $this->generateUrl('online_watch', ['roundId' => $context->round->id->toString()]),

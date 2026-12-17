@@ -3746,7 +3746,7 @@ privacy_policy:
             <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Ireland) – payments for membership,</li>
             <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – error reports,</li>
             <li><strong>Google Ireland Limited</strong> (Google Analytics) – website traffic statistics,</li>
-            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, or joining an online competition without an account, comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it) and the storage of the photos and time-lapses of online rounds and of the slides organisers show in them (Cloudflare R2, in the EU; sections 15 and 22),</li>
+            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, or joining an online competition without an account, comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it and gets a random number instead of your name) and the storage of the photos and time-lapses of online rounds and of the slides organisers show in them (Cloudflare R2, in the EU; sections 15 and 22),</li>
             <li><strong>Apple</strong> (Apple Push Notification service) – delivery of push notifications to the iPhone app (section 19),</li>
             <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – delivery of push notifications to the Android app (section 19), and of Google Play's notifications about subscriptions bought in it,</li>
             <li><strong>jsDelivr</strong> (a public network for open-source code) – only when our own copy cannot be loaded, the barcode scanner downloads its code library from it, and online competitions download the hand-raise detection files from it and from Google; your device then connects to them directly and they see its IP address.</li>
@@ -3830,16 +3830,16 @@ privacy_policy:
         <ul>
             <li><strong>Joining by the competition's link</strong> works without an account. You enter your name and country, the names of your pair or team, and – if you want us to send you your personal link – an e-mail address. Names and results are then public as in any other event (section 21); the e-mail address is seen only by the organisers and is deleted 60 days after the event's last day. A player with an account you pick as your partner is connected only when they accept. Some events have a check-in page of their own: you enter the event's passcode and your name, and when the name does not settle who you are, an organiser lets you in. We keep the name you entered, the time and the organiser's answer with the event.</li>
             <li><strong>Photos as evidence of your time:</strong> before the round, the page explains the photos and you confirm that you have read it; without that you cannot take part online. The page then takes a small photo every 30 seconds (every 10 seconds in the last 3 minutes before the start), one of your empty mat, one at the start and one at the end, and every time you tap Finished – or raise your hands, when the organiser uses finish detection – a full photo with the frames of the 5 seconds before and after it. The photos show your puzzle and table, and may show your hands, your face or your room. They are uploaded straight to our storage at Cloudflare (section 13).</li>
-            <li><strong>Time-lapse</strong>, if the round makes one: a short video of your whole solve, made from a picture your camera takes every 3 seconds. It is a choice of its own, apart from the photos above: the page asks you before the round, and these pictures are taken only if you say yes. If you say no, there is no time-lapse and you take part as usual. The pictures show the same as the photos above and are uploaded straight to our storage at Cloudflare; we make the video from them. You can watch and download your own time-lapse for as long as the video exists (30 days); nobody else can download it. Others, the organisers included, can watch it only if you allow it – for as long as the video exists – and you can stop sharing it at any time. The only exception is a solve in advance (below). In a pair or team, the time-lapse shows everyone at your table, so the person holding the phone asks the others first.</li>
-            <li><strong>Solving in advance</strong>, if the organiser allows it in a round: you solve the puzzle before the round, with the clock and the camera of the competition page. The evidence is then the photos – one of them shows a code next to the closed box – and the time-lapse. So it works only if you agree to the time-lapse, and the organisers watch it. We keep its pictures until 7 days after the end of the round, not 7 days after they were taken. You can download your video as soon as it is made. Until the round is over, only you, the organisers and the MySpeedPuzzling team can see your solve; if the organisers accept it, it then becomes an official result.</li>
+            <li><strong>Time-lapse</strong>, if the round makes one: a short video of your whole solve, made from a picture your camera takes every 3 seconds. It is a choice of its own, apart from the photos above: the page asks you before the round, and these pictures are taken only if you say yes. If you say no, there is no time-lapse and you take part as usual. The pictures show the same as the photos above and are uploaded straight to our storage at Cloudflare; we make the video from them. You can watch and download your own time-lapse for as long as the video exists (see the table below); nobody else can download it. Others, the organisers included, can watch it only if you allow it – for as long as the video exists – and you can stop sharing it at any time. The only exception is a solve in advance (below). In a pair or team, the time-lapse shows everyone at your table, so the person holding the phone asks the others first.</li>
+            <li><strong>Solving in advance</strong>, if the organiser allows it in a round: you solve the puzzle before the round, with the clock and the camera of the competition page. The evidence is then the photos – one of them shows a code next to the closed box – and the time-lapse. So it works only if you agree to the time-lapse, and the organisers watch it. We keep its pictures until 7 days after the end of the round, not 7 days after they were taken, and the finished video until 30 days after the end of the round. You can download your video as soon as it is made. Until the round is over, only you, the organisers and the MySpeedPuzzling team can see your solve; if the organisers accept it, it then becomes an official result.</li>
             <li><strong>Your result and its photo on your profile</strong>, in rounds that add results to profiles: when you have an account, your result is added to your profile by itself shortly after you finish – or once an organiser confirms your time, when it has to be confirmed first. You can turn this off for yourself, and one switch covers the result and its photo. While the organiser still keeps the puzzle secret, the result waits on your profile hidden: nobody else sees the time, the photo or the puzzle, and it appears by itself when the puzzle is revealed. A pair or a team gets one shared result. The photo is the sharpest full photo the camera takes in the first seconds after you finish. You see it right after you finish and can remove it or choose another one. Others see it only if you show it to them, as with every photo of your results (section 23): if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there until you turn the switch on – it is next to the photo right after you finish. You can turn it off again or remove the photo at any time; the photos kept as evidence of your time stay until their time limit ends. If you take part as a guest, the photo goes along when you later claim the result for your account, and the same rule then applies to it.</li>
             <li><strong>Finish detection</strong>, if the organiser turns it on, recognises raised hands in the phone itself: the analysis runs only on the phone, and only the moment it recognised is sent to us, with the photos above. It recognises a pose, not who you are. Our own server can also check the finish photos for missing pieces; the result only advises the people who review the round.</li>
             <li><strong>Data about the round:</strong> when your phone was ready, the taps and other moments it reports with their exact time (also when the page was in the background or lost the camera or the connection), the quality of the connection and of the clock synchronisation, an identifier the page creates for your device, your browser identification, screen size and camera settings, and what you report when the time is up (pieces left or placed). This data is kept with your entry in the competition.</li>
-            <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. With a private profile, the other participants see neither your name nor your profile picture in the video room. If you make your profile private or your name changes while you are connected, the others keep seeing the old name until you join again, for example by reloading the page; the same goes for the lounge. The live video runs through Cloudflare (section 13): it receives the picture and sound, the name shown in the room, an identifier of your entry (not of your account) and, as in any video call, your device's IP address. The video page also sends Cloudflare statistics about the call (the quality of the connection and information about your device and browser). Seven days after the end of the event we delete your name and the identifier at Cloudflare. Cloudflare also keeps its own data about each call, such as the name shown and the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
-            <li><strong>Lounge</strong>, where the organiser opens one: after you finish, you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. You can also sit down at a table: a video room of its own for at most 8 people, with its own chat. The people at the table see and hear you there, and when an organiser visits, everybody at the table sees it. The hosts can mute anybody and remove a person from the lounge. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, your name and profile picture are hidden from the other participants in the lounge and its chat too.</li>
+            <li><strong>Live video</strong>, if the organiser turns it on: from the moment you tap “I'm ready”, your puzzle camera is sent live into the event's video room, where the organisers watch it in the control room. <strong>Everybody who takes part in the event that day is in the same video room, also people from its other rounds.</strong> Our pages show them your puzzle camera only where the organiser allows it, but the video service cannot technically stop a participant from receiving it – so count on all of them being able to see it. The host's voice reaches all participants. The host can invite you to the <strong>studio</strong>, where you talk with your camera and microphone in front of the public; you appear there only if you tap Join, and you can leave at any time. The others see you under the name you are entered with in the event, as in the official results, with your country and profile picture. With a private profile they see nothing from your profile, only that name and the country the organisers entered. If you make your profile private while you are connected, the others see the change within about a minute, without you joining again; the same goes for the lounge. The names come from our own servers; the live video runs through Cloudflare (section 13). <strong>We do not give your name to Cloudflare.</strong> It gets a random number for you, the picture and the sound while the call lasts, and, as with every connection, your IP address. The video page also sends it statistics about the call: the quality of the connection, information about your device and browser, and the names of your device's cameras, microphones and speakers. Such a name can contain your own, for example “Anna's AirPods”. Seven days after the end of the event we delete the record of your number at Cloudflare. Cloudflare keeps data about past calls with that number, such as the times you joined and left: we cannot delete that data, and Cloudflare does not say how long it keeps it. For statistics about calls it states 6 months. We do not record the live video and do not have Cloudflare record it; as in any video call, though, another participant could record their own screen.</li>
+            <li><strong>Lounge</strong>, where the organiser opens one: after you finish, you can join it and turn your camera and microphone on – only if you want to. The others in the lounge then see and hear you; as with the puzzle camera, count on everybody in the event's video room being able to. The lounge has a written chat, seen by the people in the lounge and the organisers. You can also sit down at a table: a video room of its own for at most 8 people, with its own chat. The people at the table see and hear you there, and when an organiser visits, everybody at the table sees it. The hosts can mute anybody and remove a person from the lounge. No video or sound of the lounge is recorded – it runs live through Cloudflare like the rest of the live video. The chat is stored on our own servers, not at Cloudflare. With a private profile, the others see only the name you are entered with here too, in the lounge and in its chat.</li>
             <li><strong>Messages:</strong> the organisers can write to everybody in the event, and you can write to the organisers, also while you solve. What you write to them is seen only by the organisers and the MySpeedPuzzling team, with the moment you sent it. In the chats you can delete your own message during the event and report somebody else's. The organisers deal with reports; a reported message can also go to MySpeedPuzzling's administrators, who keep a copy of its text with the records of moderation (section 18). We store the messages on our own servers and delete them 30 days after they were written. We do the same with the organisers' log of what they did in the lounge, for example whom they muted or removed.</li>
             <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly, except the finish photo on your profile while “Show to others” is on for it (above); you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page. Who else sees your time-lapse is your choice, except for a solve in advance, which the organisers watch (above).</li>
-            <li><strong>Unofficial results and giveaways:</strong> if you could not take part in a round, you can send the organisers your time afterwards, or they enter it for you. If they accept it, the round's results page shows it below the official results, with your name and time; a photo or a note you send with it is seen only by the organisers and the MySpeedPuzzling team. When the organisers draw prizes among the people of the event, the results page and the event's page show the winners' names and what they won. We do not ask you for a postal address for that. With a private profile, your name is hidden there in the same way as in the official results.</li>
+            <li><strong>Unofficial results and giveaways:</strong> if you could not take part in a round, you can send the organisers your time afterwards, or they enter it for you. If they accept it, the round's results page shows it below the official results, with your name and time; a photo or a note you send with it is seen only by the organisers and the MySpeedPuzzling team. When the organisers draw prizes among the people of the event, the results page and the event's page show the winners' names and what they won. We do not ask you for a postal address for that. With a private profile, you are shown there as in the official results: only by the name you are entered with, without a link to your profile.</li>
             <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
             <li><strong>How long we keep it:</strong> see the table below. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it. Your time-lapses are not kept that long: when you delete your account, we delete their pictures and videos at once.</li>
             <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round, the results (also unofficial ones and the winners of giveaways) and the organisers' log, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR). For the time-lapse, your consent (Art. 6(1)(a) GDPR), which you give on the page before the round, apart from the photos; you can withdraw it at any time by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>, and we then delete your time-lapse pictures and video; a solve in advance may then not be accepted. Letting others watch it is your own choice, which you can take back at any time. For the lounge, its chats, messages to the organisers and a time you send them, providing a feature you choose to use (Art. 6(1)(b) GDPR). For adding your result and its photo to your profile, providing that feature (Art. 6(1)(b) GDPR), as for your other results.</li>
@@ -3852,13 +3852,13 @@ privacy_policy:
                 <tr><td>Small photos taken every 30 seconds</td><td>30 days after they were taken</td></tr>
                 <tr><td>All other photos and the finish frames</td><td>12 months after they were taken – for disputes and records</td></tr>
                 <tr><td>Time-lapse pictures</td><td>7 days after they were taken; for a solve in advance, 7 days after the end of the round</td></tr>
-                <tr><td>Finished time-lapse videos</td><td>30 days after the video was made</td></tr>
+                <tr><td>Finished time-lapse videos</td><td>30 days after the video was made; for a solve in advance, 30 days after the end of the round</td></tr>
                 <tr><td>Messages: the chats of the lounge and its tables, messages to and from the organisers</td><td>30 days after the message was written (a reported message: section 18)</td></tr>
                 <tr><td>The organisers' log of what they did in the lounge</td><td>30 days after the entry was made</td></tr>
                 <tr><td>Slides the organisers show</td><td>30 days after the event</td></tr>
                 <tr><td>The finish photo kept as your result's photo</td><td>Like any photo of your results: when you remove it or delete your account</td></tr>
                 <tr><td>Live video (puzzle camera, studio, lounge)</td><td>Not recorded</td></tr>
-                <tr><td>Your name and the identifier of your entry in the video room, at Cloudflare</td><td>7 days after the end of the event; the data Cloudflare keeps about past calls we cannot delete</td></tr>
+                <tr><td>The random number that stands for you in the live video, at Cloudflare</td><td>7 days after the end of the event; the data Cloudflare keeps about past calls with that number we cannot delete (it states 6 months for statistics, no period for the rest)</td></tr>
                 <tr><td>Data about the round, official results</td><td>Kept with your entry in the competition</td></tr>
                 <tr><td>Unofficial results, winners of giveaways</td><td>Kept with the event</td></tr>
             </tbody>
@@ -5989,6 +5989,10 @@ competition:
         starts_in: "Starts in %time%"
         starts_at: "Scheduled for %time% (%zone%)"
         start_in_10: "Start in 10 s"
+        online_ready: "%ready% of %entered% ready"
+        online_missing: "Who is missing?"
+        online_ready_checking: "Checking who is ready…"
+        online_ready_lost: "Can't see who is ready right now"
         start_at: "Start at a set time"
         start_at_help: "Every device counts down by itself and starts at exactly that moment. Time zone: %zone%."
         schedule: "Schedule the start"
@@ -11756,21 +11760,29 @@ online_rounds:
     start_timer: "Start timer"
     join_link:
         title: "Join link"
-        intro: "One link for the whole event: whoever has it joins an open round by themselves - their name, their partners, and they get their personal link at once. Share it in your group, newsletter or stream."
+        intro: "One link for the whole event: whoever has it joins an open round by themselves and gets their personal link at once. Share it in your group, newsletter or stream."
         switch: "Anyone with the link can join"
+        is_off: "Off"
+        is_on: "On"
         enable: "Turn on"
         disable: "Turn off"
-        disable_confirm: "Turn the join link off? The link stops working at once - turning it on again makes a new link."
-        off_note: "Turning it off stops the link at once; turning it on again makes a new link."
+        disable_question: "Turn the join link off?"
+        disable_text: "The link stops working at once. Everyone who already joined keeps their personal link. Turning it on again makes a new link."
         share: "Share"
         joined: "{0}Nobody has joined through the link yet.|{1}1 person joined through the link.|]1,Inf[%count% people joined through the link."
         round_open: "Offer %round% on the join link"
+        round_row: "This round on the join link"
+        not_offered: "Not offered"
+        offered_at_start: "Offered until the round starts"
+        offered_round_end: "Offered until the round ends"
+        closed_at_start: "Joining closed when the round started"
+        closed_round_end: "Joining closed when the round ended"
         closes: "Joining closes"
         closes_at_start: "When the round starts"
         closes_round_end: "When the round ends (late joiners welcome)"
-        save_round: "Save"
         regenerate: "New link"
-        regenerate_confirm: "Make a new join link? The old one stops working at once - everyone who already joined keeps their personal link."
+        regenerate_question: "Make a new join link?"
+        regenerate_text: "The old one stops working at once. Everyone who already joined keeps their personal link."
         flash:
             enable: "The join link is on."
             disable: "The join link is off."
@@ -11786,13 +11798,11 @@ online_rounds:
             edit_event: "Edit the event"
             no_time_limit: "Online timing ends a round at its time limit, and this round has none. Add the time limit first."
         off:
-            title: "This round does not use online timing yet"
-            intro: "With online timing, everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
-            enable: "Turn on online timing"
-            links_note: "Everybody going to the event gets a personal link - hand them out on the event's Online timing page, or let people join by themselves with the event's join link."
+            title: "This round does not use our timer yet"
+            intro: "Everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
+            enable: "Use our timer"
+            links_note: "Everybody going to the event gets a personal link at once."
         on:
-            badge: "On"
-            title: "This round uses online timing"
             since: "Turned on %date%."
             since_by: "Turned on %date% by %name%."
         camera_mode:
@@ -11802,20 +11812,25 @@ online_rounds:
             required: "Camera on the puzzle"
             required_line: "Each phone films the puzzle as evidence - it needs a phone stand and good light."
             beta: "Beta"
-            locked: "Locked from the round's start until a Reset - the phones already use it."
+            locked: "Locked from the round's start until a Reset."
             locked_refused: "The round has started (or its start is set), so how people take part can't change any more. Reset the round's stopwatch to change it - nothing was saved."
         confirmation:
             label: "Results"
             help: "You can correct any result in the review at any time."
-            automatic: "Recorded automatically - a Finished tap becomes the result once its 10-second undo has passed"
+            automatic: "Recorded automatically"
+            automatic_line: "A Finished tap becomes the result once its 10-second undo has passed."
             review: "Confirmed by you in the review"
+            review_line: "A time counts once you have confirmed it."
         detection:
             label: "Finish"
             how: "Detection: participants raise both hands when their puzzle is complete - their phone records the moment with a photo and the seconds around it; you confirm it in the review. The Finished button always works too. A round with detection asks each phone for a quick test during the set-up."
-            "off": "Finished button - participants tap Finished when their puzzle is done"
-            shadow: "Finished button, detection watching - the tap counts; the camera's detection is only recorded, to measure it"
-            "on": "Detection - raised hands mark the finish, the Finished button is the fallback"
-            locked: "Locked from the round's start until a Reset - the phones already use it."
+            off: "Finished button"
+            off_line: "Participants tap Finished when their puzzle is done."
+            shadow: "Finished button, detection watching"
+            shadow_line: "The tap counts; the camera's detection is only recorded, to measure it."
+            on: "Raised hands"
+            on_line: "The camera sees raised hands and marks the finish; the Finished button is the fallback."
+            locked: "Locked from the round's start until a Reset."
             locked_refused: "The round has started (or its start is set), so finish detection can't change any more. Reset the round's stopwatch to change it - nothing was saved."
         unfinished:
             label: "When time is up"
@@ -11830,6 +11845,9 @@ online_rounds:
             penalty_5s: "5 seconds added for every missing piece"
         video:
             title: "Live video"
+            is_off: "Off"
+            is_on: "On"
+            is_on_each: "On, participants see each other"
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
@@ -11856,13 +11874,14 @@ online_rounds:
                 rechecked: "{0}The round has no finish photos to check yet.|{1}1 finish photo is being checked again - the review shows the new result within a few minutes.|]1,Inf[%count% finish photos are being checked again - the review shows the new results within a few minutes."
         participants:
             title: "Participants"
-            none: "Nobody is going yet. Add the participants in the participants sheet."
+            none: "Add the people in the participants sheet."
             open_sheet: "Open the participants sheet"
             entered: "Entered in this round: %entered% of %going% going to the event."
             with_link: "With a personal link: %with_link% of %going%."
-            not_entered: "{1}1 person going is not entered in this round yet. Their link opens the competition, but they compete in this round only once you enter them.|[0,Inf[%count% people going are not entered in this round yet. Their links open the competition, but they compete in this round only once you enter them."
+            not_entered: "{1}1 person going is not entered in this round yet.|[0,Inf[%count% people going are not entered in this round yet."
+            not_entered_text: "They compete in this round once you enter them."
             enter: "Enter them in the participants sheet"
-            later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs at once too - you hand those out from the event's Online timing page (the list, its CSV or its QR codes)."
+            later_links: "People who join later by themselves get their link at once. People you add get one too - you send it to them."
         in_use:
             round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."
@@ -11876,29 +11895,37 @@ online_rounds:
     links:
         title: "Online timing"
         rounds:
-            title: "Rounds"
             in_person: "This event takes place in person - online timing is for online events."
-            none: "The event has no rounds yet."
-            none_online: "No round uses online timing yet. Set it up for a round, and everybody going to the event gets a personal link."
-            "on": "On"
-            "off": "Off"
+            none_online: "No round uses our timer yet. Set up the first one, and everybody going to the event gets a personal link."
+            without: "Without our timer"
+            to_confirm: "{1}1 to confirm|[0,Inf[%count% to confirm"
+            not_entered: "{1}1 person going is not entered in this round yet|[0,Inf[%count% people going are not entered in this round yet"
+            nobody:
+                solo: "Nobody is in this round yet"
+                duo: "No pair is in this round yet"
+                team: "No team is in this round yet"
+            no_link: "{1}1 person has no link yet|[0,Inf[%count% people have no link yet"
+            phase:
+                due: "Not started yet"
+                counting_down: "Counting down"
+                running: "Running"
+                finished: "Finished"
             in_person_event: "In person"
             pick_format: "One result per round only"
             set_up: "Set up"
             settings: "Settings"
             no_time_limit: "No time limit"
         list_title: "Personal links"
-        intro: "Each participant competes through their own link - it opens their competition page with the stopwatch, the camera and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
-        intro_simple: "Each participant competes through their own link - it opens their competition page with the stopwatch and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
-        empty: "Nobody is going yet. Add the participants in the participants sheet - their links appear here."
+        intro: "Each person competes through their own link - it opens their page with the stopwatch, the camera and the Finished button. Send a link only to its owner: whoever has it competes as that person."
+        intro_simple: "Each person competes through their own link - it opens their page with the stopwatch and the Finished button. Send a link only to its owner: whoever has it competes as that person."
+        you_send: "You send the links, we don't. Only people who joined by themselves already have theirs."
+        empty_title: "Nobody is going yet"
+        empty: "Add the people in the participants sheet - their links appear here."
         open_sheet: "Open the participants sheet"
+        search: "Find a person"
+        none_found: "Nobody like that here."
         download_csv: "Download CSV"
         print_qr: "Print QR codes"
-        col:
-            participant: "Participant"
-            profile: "MySpeedPuzzling profile"
-            link: "Personal link"
-            actions: "Actions"
         link_label: "Personal link of %name%"
         qr: "QR code"
         qr_label: "QR code of the personal link of %name%"
@@ -11909,10 +11936,11 @@ online_rounds:
         regenerate_label: "New link for %name%"
         create: "Create link"
         create_label: "Create link for %name%"
-        regenerate_confirm: "The current link of %name% will stop working at once. Create a new one?"
+        new_link_question: "Make a new link for %name%?"
+        new_link_text: "The link they have now stops working at once."
         waitlisted: "{1}1 person on the waitlist gets their link once they have a spot.|[0,Inf[%count% people on the waitlist get their links once they have a spot."
         missing: "{1}1 person who is going has no personal link yet.|[0,Inf[%count% people who are going have no personal link yet."
-        create_missing: "Create the missing links"
+        create_missing: "{0,1}Create the link|[2,Inf[Create the %count% links"
         captains_link: "Competes on the team captain's link"
         open_my_page: "Open my competition page"
         sheet:
@@ -12220,12 +12248,18 @@ online_rounds:
         intro: "How far each Finished tap was from the moment a reviewer confirmed - the reviewer's adjustment, confirmed minus tap. A premature tap is a Finished tap whose photo the reviewer marked as showing a gap (G) - the participant tapped too early."
         download_csv: "Download CSV"
         not_started: "The round has not started yet."
+        how: "How to read this"
+        everybody: "Everybody in the round"
+        source:
+            button: "Finished tap"
+            reviewer: "Picked in review"
+            detection: "Detection"
         summary:
-            title: "Reviewer's adjustment"
             count: "{0}No confirmed finish yet|{1}1 confirmed finish|]1,Inf[%count% confirmed finishes"
-            median: "Median"
-            iqr: "Spread of the middle half (IQR)"
-            quartiles: "From %q1% to %q3%"
+            sentence: "%count%."
+            tap_to_confirmed: "From the tap to the confirmed time it is typically %median%."
+            typical: "Typically %median%."
+            spread: "Half of them lie within %iqr% of each other, from %q1% to %q3%."
             not_running: "Finishes on a phone whose detector was not running (not counted as missed raises): %count%"
             premature_taps: "Premature taps - Finished taps whose photo the reviewer marked as showing a gap: %count%"
         col:
@@ -22376,9 +22410,11 @@ organizer:
     rename: "Rename"
     unsaved: "Unsaved changes"
     undo: "Undo"
+    undo_short: "Undo"
     show: "Show me"
     choose_day: "Choose a day"
     not_saved: "This is not saved yet"
+    not_changed: "Nothing was changed"
     today: "Today"
     leave_unsaved: "Your changes are not saved yet. Leave anyway?"
     lose_other: "“%name%” has changes that are not saved. Save this and lose them?"
@@ -22464,6 +22500,7 @@ event_manage:
         empty_title: "No rounds yet"
         empty: "A round is one solve against the clock, with its own start, time limit and puzzles."
         zone: "All times are in"
+        zone_mostly: "Times are in %zone% unless a round says otherwise."
     round:
         limit: "%minutes% min"
         screens: "Message on the screens"

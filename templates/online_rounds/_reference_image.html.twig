@@ -1,0 +1,37 @@
+{#
+    The completeness check's reference image (docs/features/online-competitions/README.md §5.8) on a round's online timing
+    settings. Variables: those of settings.html.twig.
+#}
+<section class="mng-section" id="online-reference-image" data-online-reference-image>
+    {{ include('organizer/_section_head.html.twig', {title: 'online_rounds.settings.reference.title'|trans, help: 'online_rounds.settings.reference.intro'|trans}, with_context: false) }}
+    <div class="mng-card">
+        {% if reference_preview_url is not null %}
+            <figure class="online-reference-preview mb-3" data-reference-preview>
+                <img src="{{ reference_preview_url }}" alt="{{ 'online_rounds.settings.reference.preview_alt'|trans({'%round%': round.name}) }}" class="img-fluid rounded border" loading="lazy" referrerpolicy="no-referrer">
+                <figcaption class="mng-section-help mt-1">{{ 'online_rounds.settings.reference.in_use'|trans }}</figcaption>
+            </figure>
+            <form method="post" action="{{ path('online_round_reference_image_remove', {roundId: round.id}|merge(back)) }}" class="mb-4" data-reference-remove>
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                <button type="submit" class="mng-quiet mng-quiet--danger">{{ 'online_rounds.settings.reference.remove'|trans }}</button>
+            </form>
+        {% else %}
+            <p data-reference-catalogue>{{ 'online_rounds.settings.reference.catalogue'|trans }}</p>
+        {% endif %}
+
+        {{ form_start(reference_form, {action: page_url, attr: {'data-reference-upload': ''}}) }}
+            {{ form_row(reference_form.image) }}
+            <button type="submit" class="btn btn-outline-primary">{{ (reference_preview_url is null ? 'online_rounds.settings.reference.upload' : 'online_rounds.settings.reference.replace')|trans }}</button>
+        {{ form_end(reference_form) }}
+
+        {# The verdicts made before the reference changed stay until the photos are checked again #}
+        {% if finish_photos > 0 %}
+            <div class="border-top mt-4 pt-3" data-reference-recheck>
+                <p class="mng-section-help mb-2">{{ 'online_rounds.settings.reference.recheck_note'|trans({'%count%': finish_photos}) }}</p>
+                <form method="post" action="{{ path('online_round_recheck_finish_photos', {roundId: round.id}|merge(back)) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <button type="submit" class="btn btn-outline-secondary">{{ 'online_rounds.settings.reference.recheck'|trans }}</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</section>

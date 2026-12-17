@@ -8,35 +8,35 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\ForgetLiveVideoRoom;
-use SpeedPuzzling\Web\Message\PruneLiveVideoNames;
+use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
-use SpeedPuzzling\Web\Results\PrunedLiveVideoNames;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoNamesRemoval;
+use SpeedPuzzling\Web\Results\PrunedLiveVideoPeople;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoPeopleRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Room by room, the oldest first: everybody in its meeting is deleted at RealtimeKit (LiveVideoNamesRemoval), then the
- * room is forgotten here with its participants - so the next run does not ask about it again, and a key somebody asks for
+ * Room by room, the oldest first: everybody in its meeting is deleted at RealtimeKit (LiveVideoPeopleRemoval), then the
+ * room is forgotten here with its participants - who each number was goes with them - so the next run does not ask about it again, and a key somebody asks for
  * later makes a new room, which a later run clears the same way. Bans stay: they are about the event, not the room.
  *
  * - Deleting a participant throws them out, so a room somebody is connected to waits for the next day.
  * - What RealtimeKit did not do waits for the next day too; a run logs it once, however many rooms there are. A failure
  *   that concerns every call (no answer, a refused token, too many requests) ends the run.
  * - No app configured (LiveKit carries the video, or there is none): nothing to do, quietly. Who carries the video today
- *   does not matter: names sent to RealtimeKit before a switch back still have to go.
+ *   does not matter: people sent to RealtimeKit before a switch back still have to go.
  */
 #[AsMessageHandler]
-readonly final class PruneLiveVideoNamesHandler
+readonly final class PruneLiveVideoPeopleHandler
 {
     // Cloudflare allows 1,200 calls in 5 minutes for everything together, and an event elsewhere may need its keys now
     public const int PARTICIPANTS_PER_RUN = 600;
 
     public function __construct(
         private GetLiveVideoMeetings $getLiveVideoMeetings,
-        private LiveVideoNamesRemoval $liveVideoNamesRemoval,
+        private LiveVideoPeopleRemoval $liveVideoPeopleRemoval,
         private RealtimeKitApi $realtimeKitApi,
         private RealtimeKitSettings $settings,
         private MessageBusInterface $messageBus,
@@ -45,10 +45,10 @@ readonly final class PruneLiveVideoNamesHandler
     ) {
     }
 
-    public function __invoke(PruneLiveVideoNames $message): PrunedLiveVideoNames
+    public function __invoke(PruneLiveVideoPeople $message): PrunedLiveVideoPeople
     {
         if ($this->settings->isAvailable() === false) {
-            return new PrunedLiveVideoNames(0, 0);
+            return new PrunedLiveVideoPeople(0, 0);
         }
 
         $now = $this->clock->now();
@@ -71,7 +71,7 @@ readonly final class PruneLiveVideoNamesHandler
                     continue;
                 }
 
-                $participants += $this->liveVideoNamesRemoval->from($meeting->meetingId);
+                $participants += $this->liveVideoPeopleRemoval->from($meeting->meetingId);
             } catch (RealtimeKitRequestFailed $e) {
                 $failed++;
                 $firstFailure ??= $e;
@@ -88,13 +88,13 @@ readonly final class PruneLiveVideoNamesHandler
         }
 
         if ($firstFailure !== null) {
-            $this->logger->warning('Names of ended events could not be deleted at RealtimeKit - the next run tries again', [
+            $this->logger->warning('People of ended events could not be deleted at RealtimeKit - the next run tries again', [
                 'failed_rooms' => $failed,
                 'exception' => $firstFailure,
             ]);
         }
 
-        return new PrunedLiveVideoNames(
+        return new PrunedLiveVideoPeople(
             rooms: $rooms,
             participants: $participants,
             failed: $failed,

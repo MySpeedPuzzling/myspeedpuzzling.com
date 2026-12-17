@@ -81,7 +81,7 @@ final readonly class LiveVideoRooms
             }
 
             try {
-                $meetingId = $this->realtimeKitApi->createMeeting(self::title($scope));
+                $meetingId = $this->realtimeKitApi->createMeeting();
             } catch (RealtimeKitRequestFailed $e) {
                 $this->pause->start($scope->value);
 
@@ -114,13 +114,5 @@ final readonly class LiveVideoRooms
     private function isOfThisApp(LiveVideoRoom $room): bool
     {
         return $room->providerAppId === $this->settings->appId();
-    }
-
-    /**
-     * The meeting's title at RealtimeKit - ids only, no event or person names leave us
-     */
-    private static function title(LiveVideoScope $scope): string
-    {
-        return 'msp ' . $scope->value;
     }
 }

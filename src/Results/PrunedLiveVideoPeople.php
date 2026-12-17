@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 /**
- * What a run of PruneLiveVideoNames did
+ * What a run of PruneLiveVideoPeople did
  */
-readonly final class PrunedLiveVideoNames
+readonly final class PrunedLiveVideoPeople
 {
     public function __construct(
-        // Rooms nobody's name is left in
+        // Rooms nobody of the event is left in
         public int $rooms,
         public int $participants,
         // Rooms that stay for the next run: RealtimeKit did not do it, or somebody is connected

@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotConvertible;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
-use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EventCollectionRepository;
@@ -198,14 +198,14 @@ readonly final class ConvertCompetitionToSeriesHandler
             $this->eventUrlRedirects->remember(EventUrlPath::event($competition->slug), $series);
         }
 
-        // Its live video rooms go with it - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.7)
+        // Its live video rooms go with it - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.8)
         $liveVideoMeetings = $this->getLiveVideoMeetings->ofCompetition($competition->id->toString());
 
         $this->competitionRepository->delete($competition);
 
         if ($liveVideoMeetings !== []) {
             $this->messageBus->dispatch(
-                new DeleteLiveVideoNamesOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
+                new DeleteLiveVideoPeopleOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }

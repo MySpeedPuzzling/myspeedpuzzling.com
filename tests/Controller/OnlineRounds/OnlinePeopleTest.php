@@ -1,0 +1,414 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\AllowPrivateProfileViewer;
+use SpeedPuzzling\Web\Message\BlockUser;
+use SpeedPuzzling\Web\Message\EditPlayerVisibility;
+use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Message\RecordLiveVideoHost;
+use SpeedPuzzling\Web\Message\UnblockUser;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+
+/**
+ * Who is who in an online event (docs/features/online-competitions/venue-parts.md §0, §1; OnlinePeople): the holder of a
+ * personal link, the hosts and the public watch page each get their own answer to the same question. Olivia holds the
+ * link and is PLAYER_REGULAR, Arthur is linked to PLAYER_WITH_STRIPE here, Nora is a guest.
+ */
+final class OnlinePeopleTest extends WebTestCase
+{
+    use CompeteApiRequests;
+    use LiveVideoTesting;
+
+    private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+    private const string EVENT = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+    private const string ARTHUR = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+    private const string NORA = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+    private const string ARTHURS_PLAYER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const string AVATAR = 'avatars/' . self::ARTHURS_PLAYER . '-1.jpg';
+
+    private KernelBrowser $browser;
+
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        self::resetLiveVideoDoubles();
+        $this->restart();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreLiveVideo();
+
+        parent::tearDown();
+    }
+
+    public function testEverybodyByTheirVideoId(): void
+    {
+        $this->start();
+
+        $answer = $this->asOlivia();
+
+        self::assertSame(['serverNowMs', 'people', 'hosts'], array_keys($answer));
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
+        $people = self::people($answer);
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys($people));
+        self::assertSame([
+            'id' => self::ARTHUR,
+            'name' => 'Arthur Anonymous',
+            'country' => 'gb',
+            'avatar' => self::string($people[self::ARTHUR]['avatar']),
+            'video' => 'p:' . self::ARTHUR,
+        ], $people[self::ARTHUR]);
+        self::assertStringEndsWith('/preset:puzzle_small/plain/' . self::AVATAR, self::string($people[self::ARTHUR]['avatar']));
+        self::assertNull($people[self::NORA]['avatar']);
+
+        $this->browser->request('GET', self::api('NobodysLinkAtAll2345xx', 'people'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testWithRealtimeKitANumberIsAPersonOnceTheyHaveAKey(): void
+    {
+        $this->useRealtimeKit();
+        $this->start();
+        self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['video']);
+
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $number = self::string(self::json($this->browser)['identity']);
+
+        // At once, though the answer before was cached - an unknown camera must get its name with the next read
+        $people = self::people($this->asOlivia());
+        self::assertSame($number, $people[self::ARTHUR]['video']);
+        self::assertNull($people[self::NORA]['video']);
+    }
+
+    public function testAPrivateProfileIsTheOrganisersNameAndNothingElseForWhoMayNotSeeIt(): void
+    {
+        $this->start();
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+
+        $masked = $this->asOlivia();
+        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR], self::people($masked)[self::ARTHUR]);
+        self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($masked));
+
+        // The flag of the profile is the profile's too
+        $this->database->executeStatement('UPDATE competition_participant SET country = NULL WHERE id = :id', ['id' => self::ARTHUR]);
+        $this->database->executeStatement("UPDATE player SET country = 'fr' WHERE id = :id", ['id' => self::ARTHURS_PLAYER]);
+        $this->forget();
+        self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['country']);
+
+        // Arthur lets her
+        $this->edit(new AllowPrivateProfileViewer(self::ARTHURS_PLAYER, PlayerFixture::PLAYER_REGULAR));
+        $shown = self::people($this->asOlivia())[self::ARTHUR];
+        self::assertSame('fr', $shown['country']);
+        self::assertNotNull($shown['avatar']);
+
+        // She is nobody special on his link, and on his own link he sees himself
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->forget();
+        $his = self::people($this->askWho(OnlineRoundsFixture::TOKEN_ANONYMOUS));
+        self::assertNull($his[self::OLIVIA]['avatar']);
+        self::assertNotNull($his[self::ARTHUR]['avatar']);
+    }
+
+    public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void
+    {
+        $this->start();
+        $this->block(PlayerFixture::PLAYER_ADMIN, self::ARTHURS_PLAYER);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        self::assertArrayHasKey(self::ARTHUR, self::people($this->asOlivia()), 'the one signed in on this device is not the one the link belongs to');
+    }
+
+    public function testABlockAndAPrivateProfileCountWithoutANewKey(): void
+    {
+        $this->useRealtimeKit();
+        $this->start();
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $asked = count(RealtimeKitHttpMock::requests());
+        self::assertArrayHasKey(self::ARTHUR, self::people($this->asOlivia()));
+
+        $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
+        self::assertArrayNotHasKey(self::ARTHUR, self::people($this->asOlivia()));
+
+        $blockId = $this->database->fetchOne('SELECT id FROM user_block WHERE blocker_id = ? AND blocked_id = ?', [PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER]);
+        self::assertIsString($blockId);
+        $this->edit(new UnblockUser(blockId: $blockId, blockerId: PlayerFixture::PLAYER_REGULAR));
+        self::assertNotNull(self::people($this->asOlivia())[self::ARTHUR]['avatar']);
+
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['avatar']);
+
+        self::assertCount($asked, RealtimeKitHttpMock::requests(), 'nothing of it is the video provider\'s business');
+    }
+
+    public function testTheBlockedOnesPairGoesTooButNeverTheViewersOwn(): void
+    {
+        $this->start();
+        $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
+        $pair = Uuid::uuid7()->toString();
+        $this->database->insert('competition_team', ['id' => $pair, 'round_id' => self::ROUND]);
+        $this->database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::NORA, 'round_id' => self::ROUND]);
+        $inThePair = function (string ...$participants) use ($pair): void {
+            $this->database->executeStatement(
+                'UPDATE competition_participant_round SET team_id = CASE WHEN participant_id IN (:people) THEN CAST(:pair AS uuid) END WHERE round_id = :round',
+                ['people' => $participants, 'pair' => $pair, 'round' => self::ROUND],
+                ['people' => ArrayParameterType::STRING],
+            );
+            $this->forget();
+        };
+
+        // One camera shows both
+        $inThePair(self::ARTHUR, self::NORA);
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
+
+        $inThePair(self::ARTHUR, self::OLIVIA);
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys(self::people($this->asOlivia())));
+    }
+
+    public function testTheHostsAreKnownByTheirRandomId(): void
+    {
+        $this->useRealtimeKit();
+        $this->start();
+        $host = self::bus()->dispatch(new RecordLiveVideoHost(Uuid::uuid7()->toString(), self::EVENT, PlayerFixture::PLAYER_ADMIN, 'abcdef0123456789'))->last(HandledStamp::class)?->getResult();
+        self::assertSame('abcdef0123456789', $host);
+        $name = $this->database->fetchOne('SELECT name FROM player WHERE id = ?', [PlayerFixture::PLAYER_ADMIN]);
+        $this->forget();
+
+        self::assertSame([['video' => 'h:abcdef0123456789', 'name' => $name]], $this->asOlivia()['hosts']);
+
+        $this->edit(new EditPlayerVisibility(PlayerFixture::PLAYER_ADMIN, true));
+        self::assertSame([['video' => 'h:abcdef0123456789', 'name' => null]], $this->asOlivia()['hosts']);
+
+        // Blocked: the page keeps the voice of a host it does not know, without a name or a camera
+        $this->block(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN);
+        self::assertSame([], $this->asOlivia()['hosts']);
+    }
+
+    public function testTheHostsSeeEverybodyByTheOrganisersNames(): void
+    {
+        $this->start();
+        $this->database->executeStatement("UPDATE competition SET participant_names = 'always' WHERE id = :id", ['id' => self::EVENT]);
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        $this->block(PlayerFixture::PLAYER_ADMIN, self::ARTHURS_PLAYER);
+        self::assertSame('Arthur A.', self::people($this->asOlivia())[self::ARTHUR]['name']);
+
+        $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/people.json');
+        self::assertGreaterThanOrEqual(400, $this->browser->getResponse()->getStatusCode());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/people.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $arthur = self::people(self::answer($this->browser))[self::ARTHUR];
+        self::assertSame(['Arthur Anonymous', null], [$arthur['name'], $arthur['avatar']]);
+    }
+
+    public function testTheWatchPageLearnsOfTheStudiosGuestsOnlyWhatASignedOutVisitorMaySee(): void
+    {
+        $this->start();
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        self::assertSame([], $this->asSpectator()['people']);
+
+        $invite = self::bus()->dispatch(new InviteToStudio(self::EVENT, self::ROUND, self::ARTHUR, PlayerFixture::PLAYER_ADMIN))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(StudioInvite::class, $invite);
+        self::assertSame([self::ARTHUR], array_keys(self::people($this->asSpectator())));
+
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        $this->edit(new AllowPrivateProfileViewer(self::ARTHURS_PLAYER, PlayerFixture::PLAYER_REGULAR));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $answer = $this->asSpectator();
+        self::assertNull(self::people($answer)[self::ARTHUR]['avatar'], 'whoever asks: the public answer reveals nobody');
+        self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($answer));
+    }
+
+    public function testTheSignalReachesOnlyARoundAroundNowAndNamesNobody(): void
+    {
+        $this->start(around: false);
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        self::assertSame([], $this->signals(), 'the round is in three weeks');
+
+        $this->roundStartsNow();
+        $this->edit(new EditPlayerVisibility(PlayerFixture::PLAYER_PRIVATE, true));
+        self::assertSame([], $this->signals(), 'not in this event');
+
+        self::bus()->dispatch(new RecordLiveVideoHost(Uuid::uuid7()->toString(), self::EVENT, PlayerFixture::PLAYER_ADMIN, 'abcdef0123456789'));
+
+        foreach ([self::ARTHURS_PLAYER, PlayerFixture::PLAYER_ADMIN] as $i => $who) {
+            $this->edit(new EditPlayerVisibility($who, false));
+            self::assertCount($i + 1, $this->signals(), 'a participant and a host');
+        }
+
+        self::assertSame([['/round-stopwatch/' . self::ROUND], ['type' => 'online.people', 'roundId' => self::ROUND]], $this->signals()[0]);
+    }
+
+    /**
+     * @return list<array{array<mixed>, mixed}>
+     */
+    private function signals(): array
+    {
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+        $signals = [];
+
+        foreach ($hub->getPublishedUpdates() as $update) {
+            if (str_contains($update->getData(), 'online.people')) {
+                $signals[] = [$update->getTopics(), json_decode($update->getData(), true)];
+            }
+        }
+
+        return $signals;
+    }
+
+    /**
+     * The provider is read when the kernel starts: after useRealtimeKit() again
+     */
+    private function restart(): void
+    {
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    private function start(bool $around = true): void
+    {
+        $this->restart();
+        self::turnRoundVideoOn($this->database, seeEachOther: true);
+        $this->database->executeStatement('DELETE FROM user_block');
+        $this->database->executeStatement('DELETE FROM private_profile_viewer');
+        $this->database->executeStatement('UPDATE player SET is_private = false, avatar = NULL WHERE id IN (:ids)', ['ids' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, self::ARTHURS_PLAYER]], ['ids' => ArrayParameterType::STRING]);
+        $this->database->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => self::AVATAR, 'id' => self::ARTHURS_PLAYER]);
+        $this->database->executeStatement("UPDATE player SET avatar = 'avatars/olivia.jpg' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::ARTHURS_PLAYER, 'id' => self::ARTHUR]);
+
+        if ($around) {
+            $this->roundStartsNow();
+        }
+
+        $this->forget();
+    }
+
+    /**
+     * The signal reaches the rounds around now - the fixture's is in three weeks
+     */
+    private function roundStartsNow(): void
+    {
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '1 hour' WHERE id = :id", ['id' => self::ROUND]);
+    }
+
+    private function forget(): void
+    {
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::EVENT);
+    }
+
+    /**
+     * A change as the site makes it - the signal it sends forgets the cached directory
+     */
+    private function edit(object $message): void
+    {
+        self::bus()->dispatch($message);
+    }
+
+    private function block(string $blocker, string $blocked): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, '2026-01-01', 'admin')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+        );
+    }
+
+    private function ask(string $token): void
+    {
+        self::postJson($this->browser, self::api($token, 'video-token'), ['deviceId' => 'a-second-screen', 'room' => 'hall', 'role' => 'screen']);
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function asOlivia(): array
+    {
+        return $this->askWho(OnlineRoundsFixture::TOKEN_CONNECTED);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function askWho(string $token): array
+    {
+        $this->browser->request('GET', self::api($token, 'people'));
+        self::assertResponseIsSuccessful();
+
+        return self::answer($this->browser);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function asSpectator(): array
+    {
+        $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/watch/people');
+        self::assertResponseIsSuccessful();
+
+        return self::answer($this->browser);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function answer(KernelBrowser $browser): array
+    {
+        $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+
+        /** @var array<string, mixed> $answer */
+        return $answer;
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     * @return array<string, array<string, mixed>> by participant id
+     */
+    private static function people(array $answer): array
+    {
+        self::assertIsArray($answer['people']);
+
+        /** @var array<string, array<string, mixed>> $people */
+        $people = array_column($answer['people'], null, 'id');
+
+        return $people;
+    }
+
+    private static function string(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
+    }
+
+    private static function bus(): MessageBusInterface
+    {
+        return self::getContainer()->get(MessageBusInterface::class);
+    }
+}

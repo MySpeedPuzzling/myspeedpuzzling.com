@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 
 /**
- * The meetings at RealtimeKit whose people's names have to go (docs/features/online-competitions/venue.md §2.7) - only
+ * The meetings at RealtimeKit whose people have to go (docs/features/online-competitions/venue.md §2.8) - only
  * those of the app we are configured with: we cannot reach another one's.
  */
 readonly final class GetLiveVideoMeetings

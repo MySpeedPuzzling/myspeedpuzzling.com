@@ -19,6 +19,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *   (HandledOutsideTransaction) - never while a database transaction holds locks.
  * - Every key has an expiry (`expires_on`): the API's own default is 100 days (measured 2026-12-17, venue.md §2.1), so
  *   addParticipant() and refreshKey() take it as a required argument.
+ * - **Nothing of ours but a number** (docs/features/online-competitions/venue.md §2.7): every participant is NEUTRAL_NAME
+ *   and the random `customParticipantId` the caller made (LiveVideoIdentity), every meeting MEETING_TITLE - no name, code,
+ *   e-mail, picture or id of our database ever goes in a request (RealtimeKitRequestsCarryNothingOfOursTest walks every
+ *   call). The pages take names from our own read (OnlinePeople).
  * - Nothing here logs: the caller decides what a failure means. The API token goes in the header only.
  * - Our account and app ids are in every URL and stay here: a client of its own without Sentry's HTTP spans and the
  *   framework's request log (`realtimekit.http_client`, config/services.php), and what a failure says is cleaned of them.
@@ -29,6 +33,9 @@ final readonly class RealtimeKitApi
     public const float MAX_DURATION_SECONDS = 5.0;
     public const int PRESETS_PER_PAGE = 100;
     public const int PARTICIPANTS_PER_PAGE = 100;
+    // What RealtimeKit shows as anybody's name: the field is optional, an empty one was never measured
+    public const string NEUTRAL_NAME = 'Guest';
+    public const string MEETING_TITLE = 'msp';
     private const int MAX_PARTICIPANT_PAGES = 200;
 
     public function __construct(
@@ -45,10 +52,10 @@ final readonly class RealtimeKitApi
      *
      * @throws RealtimeKitRequestFailed
      */
-    public function createMeeting(string $title): string
+    public function createMeeting(): string
     {
         $meeting = $this->call('createMeeting', 'POST', '/meetings', [
-            'title' => mb_substr($title, 0, 100),
+            'title' => self::MEETING_TITLE,
             'record_on_start' => false,
             'live_stream_on_start' => false,
             'persist_chat' => false,
@@ -76,7 +83,7 @@ final readonly class RealtimeKitApi
     }
 
     /**
-     * A participant of the meeting with its first key
+     * A participant of the meeting with its first key - named NEUTRAL_NAME, known by the caller's random number only
      *
      * @throws RealtimeKitRequestFailed
      */
@@ -84,11 +91,10 @@ final readonly class RealtimeKitApi
         string $meetingId,
         string $presetName,
         string $customParticipantId,
-        string $name,
         DateTimeImmutable $expiresOn,
     ): RealtimeKitParticipant {
         $participant = $this->call('addParticipant', 'POST', '/meetings/' . rawurlencode($meetingId) . '/participants', [
-            'name' => $name,
+            'name' => self::NEUTRAL_NAME,
             'preset_name' => $presetName,
             'custom_participant_id' => $customParticipantId,
             'token' => ['expires_on' => self::moment($expiresOn)],
@@ -115,23 +121,6 @@ final readonly class RealtimeKitApi
         );
 
         return self::key('refreshKey', $answer);
-    }
-
-    /**
-     * Another name of the participant - shown by every connection made from now on (an open one keeps the old name until
-     * it joins again)
-     *
-     * @throws RealtimeKitRequestFailed
-     */
-    public function renameParticipant(string $meetingId, string $participantId, string $name): void
-    {
-        // The answer carries a key with the API's own long expiry: never used, never handed on
-        $this->call(
-            'renameParticipant',
-            'PATCH',
-            '/meetings/' . rawurlencode($meetingId) . '/participants/' . rawurlencode($participantId),
-            ['name' => $name],
-        );
     }
 
     /**

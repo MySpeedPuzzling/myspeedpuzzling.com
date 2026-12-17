@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../online/live_session.js';
 import { endInvite, RoomLink, StudioInvites, studioRefusal } from '../online/console_room.js';
+import { PeopleDirectory, readPeople } from '../online/people.js';
 import { formatRemaining } from '../online/console_invites.js';
 import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
 import { formatOnAir } from '../online/console_talk.js';
@@ -60,7 +61,11 @@ export default class extends Controller {
             tokenUrl: this.urlsValue.token,
             room: 'studio',
             csrfToken: this.csrfTokenValue,
-            joinOptions: { allowSubscribers: 'all' },
+            joinOptions: {
+                // Who is who, as the hosts may see it
+                people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
+                allowSubscribers: 'all',
+            },
             onSession: (session) => this.joined(session),
             onLost: () => this.lost(),
             onStatus: (status) => {
@@ -622,7 +627,7 @@ export default class extends Controller {
         const busy = spec.kind === 'guest' && this.busy.has(spec.id);
         const error = spec.kind === 'guest' ? this.errors.get(spec.id) : null;
         const errorKey = error && error.until > Date.now() ? error.key : null;
-        const label = spec.kind === 'screen' ? this.t('stage_screen', { name: spec.name || spec.identity }) : (spec.name || spec.identity);
+        const label = spec.kind === 'screen' ? this.t('stage_screen', { name: spec.name }) : spec.name;
         const states = [];
 
         if (spec.kind === 'cohost') {

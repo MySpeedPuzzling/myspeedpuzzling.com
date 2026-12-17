@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\NotificationListBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\NotificationLook;
+use SpeedPuzzling\Web\Value\NotificationSection;
 use SpeedPuzzling\Web\Value\NotificationsSeen;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -72,8 +73,13 @@ final class NotificationsDropdownController extends AbstractController
         $notifications = array_values($this->getNotifications->forPlayer($player->playerId, self::READ, look: $look));
         $last = $notifications[self::READ - 1] ?? null;
 
-        // A day with so much news about the reader that its seen rows took every place: new finishes are read on their own
-        if ($last !== null && $last->isFollowedFinish() === false && $look->isNew($last->readAt) === false) {
+        // A day with so much news about the reader that its seen rows took every place: new finishes are read on their own.
+        // Only when the list ends within "For you" - ending with older news, it has the new finishes already
+        if (
+            $last !== null
+            && $look->isNew($last->readAt) === false
+            && $look->sectionOf($last->isFollowedFinish(), $last->readAt, $last->notifiedAt) === NotificationSection::ForYou
+        ) {
             $notifications = [...$notifications, ...$this->getNotifications->newFinishesForPlayer($player->playerId, $look, self::SIZE)];
         }
 

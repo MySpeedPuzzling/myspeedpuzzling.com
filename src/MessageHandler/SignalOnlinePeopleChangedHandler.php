@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+/**
+ * `{type: "online.people", roundId}` on the public stopwatch topic of the player's online rounds - who it was about is
+ * not in it. The cached directory goes first, so a page that reads at once gets the new one. One statement and nothing
+ * more for a player without an online event now.
+ */
+#[AsMessageHandler]
+readonly final class SignalOnlinePeopleChangedHandler
+{
+    // assets/online/people.js
+    public const string MESSAGE_TYPE = 'online.people';
+
+    public function __construct(
+        private GetOnlinePeople $getOnlinePeople,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private HubInterface $hub,
+        private ClockInterface $clock,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function __invoke(SignalOnlinePeopleChanged $message): void
+    {
+        try {
+            $rounds = $this->getOnlinePeople->roundsNowOf($message->playerId, $this->clock->now());
+
+            foreach (array_unique($rounds) as $competitionId) {
+                $this->onlinePeopleDirectory->forget($competitionId);
+            }
+
+            foreach (array_keys($rounds) as $roundId) {
+                $this->hub->publish(new Update(
+                    OfficialResultsSubscription::stopwatchTopic($roundId),
+                    json_encode(['type' => self::MESSAGE_TYPE, 'roundId' => $roundId], JSON_THROW_ON_ERROR),
+                    private: false,
+                ));
+            }
+        } catch (\Throwable $e) {
+            // The change itself is committed; the pages read again by themselves within a minute
+            $this->logger->warning('The pages of an online event were not told that somebody in it changed', ['exception' => $e]);
+        }
+    }
+}

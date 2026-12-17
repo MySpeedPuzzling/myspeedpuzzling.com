@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionHasResults;
 use SpeedPuzzling\Web\Message\DeleteCompetition;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
-use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplayImagePaths;
 use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -122,7 +122,7 @@ readonly final class DeleteCompetitionHandler
         // Its photos (Official and Community) cascade too - their objects likewise go once the deletion committed
         // (docs/features/galleries.md §4.6)
         $eventPhotos = $this->eventPhotoRepository->pathsOfCompetition($competitionId);
-        // And its live video rooms - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.7)
+        // And its live video rooms - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.8)
         $liveVideoMeetings = $this->getLiveVideoMeetings->ofCompetition($competitionId);
 
         $competition = $this->competitionRepository->get($competitionId);
@@ -142,7 +142,7 @@ readonly final class DeleteCompetitionHandler
 
         if ($liveVideoMeetings !== []) {
             $this->messageBus->dispatch(
-                new DeleteLiveVideoNamesOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
+                new DeleteLiveVideoPeopleOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }

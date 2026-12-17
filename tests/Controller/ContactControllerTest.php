@@ -289,19 +289,24 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('23. Other data we process', $text);
         // The online venue (venue.md §7): live video and files at Cloudflare, nothing recorded, and no promise that only
         // the organisers can see the puzzle camera; the time-lapse has its own consent and its own time limits
-        self::assertStringContainsString('The live video runs through Cloudflare (section 13)', $text);
+        self::assertStringContainsString('The names come from our own servers; the live video runs through Cloudflare (section 13)', $text);
         self::assertStringContainsString('We do not record the live video and do not have Cloudflare record it', $text);
-        // An open connection keeps the name it joined with (venue.md §2.6 "Names")
-        self::assertStringContainsString('the others keep seeing the old name until you join again', $text);
+        // Cloudflare gets numbers only, the names come from our own answer, so a private profile counts at once
+        // (venue.md §2.7); what the statistics of the SDK carry is said, the names of the devices too
+        self::assertStringContainsString('We do not give your name to Cloudflare. It gets a random number for you', $text);
+        self::assertStringContainsString('the names of your device\'s cameras, microphones and speakers', $text);
+        self::assertStringContainsString('the others see the change within about a minute, without you joining again', $text);
+        self::assertStringNotContainsString('the name shown in the room', $text);
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
         self::assertStringContainsString('For the time-lapse, your consent (Art. 6(1)(a) GDPR)', $text);
         self::assertStringContainsString('7 days after they were taken', $text);
-        // Names in the video room go a week after the event (myspeedpuzzling:prune-live-video-names), and nothing is
-        // promised about what only Cloudflare can delete
-        self::assertStringContainsString('Seven days after the end of the event we delete your name and the identifier at Cloudflare', $text);
+        // The numbers go a week after the event (myspeedpuzzling:prune-live-video-people), and nothing is promised
+        // about what only Cloudflare can delete
+        self::assertStringContainsString('Seven days after the end of the event we delete the record of your number at Cloudflare', $text);
         self::assertStringContainsString('we cannot delete that data, and Cloudflare does not say how long it keeps it', $text);
         // The parts of the venue (venue-parts.md): a solve in advance is the one time-lapse the organisers watch anyway
         self::assertStringContainsString('for a solve in advance, 7 days after the end of the round', $text);
+        self::assertStringContainsString('for a solve in advance, 30 days after the end of the round', $text);
         self::assertStringContainsString('The only exception is a solve in advance', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
         self::assertSame(['msp_venue', 'msp_venue_wait', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));

@@ -16,13 +16,13 @@ use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
 use SpeedPuzzling\Web\Message\DeleteCompetition;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
-use SpeedPuzzling\Web\Message\DeleteLiveVideoNamesOfDeletedEvent;
-use SpeedPuzzling\Web\Message\PruneLiveVideoNames;
-use SpeedPuzzling\Web\MessageHandler\DeleteLiveVideoNamesOfDeletedEventHandler;
-use SpeedPuzzling\Web\MessageHandler\PruneLiveVideoNamesHandler;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
+use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
+use SpeedPuzzling\Web\MessageHandler\DeleteLiveVideoPeopleOfDeletedEventHandler;
+use SpeedPuzzling\Web\MessageHandler\PruneLiveVideoPeopleHandler;
 use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
-use SpeedPuzzling\Web\Results\PrunedLiveVideoNames;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoNamesRemoval;
+use SpeedPuzzling\Web\Results\PrunedLiveVideoPeople;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoPeopleRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -34,12 +34,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Names at RealtimeKit go 7 days after the event (docs/features/online-competitions/venue.md §2.7; the privacy policy says
+ * The people at RealtimeKit go 7 days after the event (docs/features/online-competitions/venue.md §2.8; the privacy policy says
  * so): everybody its meetings have, also somebody our own table does not know - never before the event is really over,
  * never from under somebody who is connected, and a failure waits for the next day with one log line. A deleted event's
  * go at once.
  */
-final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
+final class PruneLiveVideoPeopleHandlerTest extends KernelTestCase
 {
     use EventPhotoCleanUpScenario;
 
@@ -58,7 +58,7 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         $this->now = self::getContainer()->get(ClockInterface::class)->now();
     }
 
-    public function testEverybodyWithANameGoesAWeekAfterTheEventAndTheRoomIsForgotten(): void
+    public function testEverybodyOfTheEventGoesAWeekAfterItAndTheRoomIsForgotten(): void
     {
         $this->eventEnded('-8 days');
         $hall = $this->room('hall:' . self::EVENT . ':2026-01-01', 'hall-meeting');
@@ -73,14 +73,14 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
 
         $pruned = $this->prune();
 
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 1, participants: 3), $pruned);
-        self::assertSame(['viewer-there' => 's:0123456789abcdef'], RealtimeKitHttpMock::participantsOf('hall-meeting'), 'A hidden viewer has no name and stays');
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 1, participants: 3), $pruned);
+        self::assertSame(['viewer-there' => 's:0123456789abcdef'], RealtimeKitHttpMock::participantsOf('hall-meeting'), 'A hidden viewer leads to nobody and stays');
         self::assertSame([], $this->database->fetchFirstColumn('SELECT id FROM live_video_room'));
         self::assertSame([], $this->database->fetchFirstColumn('SELECT id FROM live_video_member'));
 
         // The next day asks RealtimeKit nothing about it any more
         $asked = count(RealtimeKitHttpMock::requests());
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 0, participants: 0), $this->prune());
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 0, participants: 0), $this->prune());
         self::assertCount($asked, RealtimeKitHttpMock::requests());
     }
 
@@ -140,13 +140,13 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         $this->eventEnded('-30 days');
         $this->room('hall:' . self::EVENT . ':2026-01-01', 'new-meeting', madeOn: '-1 hour');
 
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 0, participants: 0), $this->prune());
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 0, participants: 0), $this->prune());
 
         $this->room('studio:' . self::ROUND, 'busy-meeting');
         RealtimeKitHttpMock::inMeeting('busy-meeting', ['olivia-there' => 'p:' . self::OLIVIA]);
         RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer(['live_participants' => 1]));
 
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 0, participants: 0, inUse: 1), $this->prune());
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 0, participants: 0, inUse: 1), $this->prune());
         self::assertCount(1, RealtimeKitHttpMock::participantsOf('busy-meeting'));
     }
 
@@ -161,7 +161,7 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         // Two rooms RealtimeKit has trouble with do not keep the third one waiting
         RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500), RealtimeKitHttpMock::answer([], 500));
         $log = new TestHandler();
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 1, participants: 1, failed: 2), $this->prune($log));
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 1, participants: 1, failed: 2), $this->prune($log));
         self::assertCount(1, $log->getRecords());
         self::assertTrue($log->hasWarningRecords());
 
@@ -169,7 +169,7 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         RealtimeKitHttpMock::reset();
         RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 429));
         $log = new TestHandler();
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 0, participants: 0, failed: 1, left: 1), $this->prune($log));
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 0, participants: 0, failed: 1, left: 1), $this->prune($log));
         self::assertCount(1, RealtimeKitHttpMock::requests());
         self::assertCount(1, $log->getRecords());
 
@@ -210,24 +210,24 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         $this->room('hall:' . self::EVENT . ':2026-01-01', 'hall-meeting');
         $log = new TestHandler();
 
-        self::assertEquals(new PrunedLiveVideoNames(rooms: 0, participants: 0), $this->prune($log, new RealtimeKitSettings()));
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 0, participants: 0), $this->prune($log, new RealtimeKitSettings()));
         self::assertSame([], RealtimeKitHttpMock::requests());
         self::assertSame([], $log->getRecords());
     }
 
-    public function testTheNamesOfADeletedEventGoToo(): void
+    public function testThePeopleOfADeletedEventGoToo(): void
     {
         $this->room('hall:' . self::EVENT . ':2026-01-01', 'hall-meeting');
 
         $this->bus()->dispatch(new DeleteCompetition(competitionId: self::EVENT));
 
-        $queued = self::queued(DeleteLiveVideoNamesOfDeletedEvent::class);
+        $queued = self::queued(DeleteLiveVideoPeopleOfDeletedEvent::class);
         self::assertCount(1, $queued);
         self::assertSame(['hall-meeting'], $queued[0]->meetingIds);
         self::assertSame([], $this->database->fetchFirstColumn('SELECT id FROM live_video_room'));
 
         RealtimeKitHttpMock::inMeeting('hall-meeting', ['olivia-there' => 'p:' . self::OLIVIA]);
-        $handler = self::getContainer()->get(DeleteLiveVideoNamesOfDeletedEventHandler::class);
+        $handler = self::getContainer()->get(DeleteLiveVideoPeopleOfDeletedEventHandler::class);
         $handler($queued[0]);
         self::assertSame([], RealtimeKitHttpMock::participantsOf('hall-meeting'));
 
@@ -237,7 +237,7 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         $handler($queued[0]);
     }
 
-    public function testTheNamesOfADeletedSeriesAndOfAnEventTurnedIntoASeriesGoToo(): void
+    public function testThePeopleOfADeletedSeriesAndOfAnEventTurnedIntoASeriesGoToo(): void
     {
         $edition = $this->database->fetchOne('SELECT id FROM competition WHERE series_id = :id LIMIT 1', ['id' => CompetitionSeriesFixture::SERIES_EJJ]);
         self::assertIsString($edition);
@@ -251,17 +251,17 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
         $this->bus()->dispatch(new ConvertCompetitionToSeries(competitionId: $event, seriesId: Uuid::uuid7(), keepAsEdition: false, dropParticipants: true));
 
         self::assertSame([['edition-meeting'], ['event-meeting']], array_map(
-            static fn (DeleteLiveVideoNamesOfDeletedEvent $message): array => $message->meetingIds,
-            self::queued(DeleteLiveVideoNamesOfDeletedEvent::class),
+            static fn (DeleteLiveVideoPeopleOfDeletedEvent $message): array => $message->meetingIds,
+            self::queued(DeleteLiveVideoPeopleOfDeletedEvent::class),
         ));
     }
 
-    private function prune(null|TestHandler $log = null, null|RealtimeKitSettings $settings = null): PrunedLiveVideoNames
+    private function prune(null|TestHandler $log = null, null|RealtimeKitSettings $settings = null): PrunedLiveVideoPeople
     {
         $container = self::getContainer();
-        $handler = new PruneLiveVideoNamesHandler(
+        $handler = new PruneLiveVideoPeopleHandler(
             $container->get(GetLiveVideoMeetings::class),
-            $container->get(LiveVideoNamesRemoval::class),
+            $container->get(LiveVideoPeopleRemoval::class),
             $container->get(RealtimeKitApi::class),
             $settings ?? $container->get(RealtimeKitSettings::class),
             $this->bus(),
@@ -269,7 +269,7 @@ final class PruneLiveVideoNamesHandlerTest extends KernelTestCase
             new Logger('test', $log !== null ? [$log] : []),
         );
 
-        return $handler(new PruneLiveVideoNames(7));
+        return $handler(new PruneLiveVideoPeople(7));
     }
 
     /**

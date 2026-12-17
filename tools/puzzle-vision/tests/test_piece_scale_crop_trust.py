@@ -144,3 +144,48 @@ def test_compute_skips_crops_without_a_box_and_is_stable():
     out = ct.compute(rows, {}, {"a": 3})
     assert list(out) == ["a"] and out["a"]["priority"] == 2 and out["a"]["artworkVersion"] == "v"
     assert ct.compute(rows, {}, {"a": 3}) == out
+
+
+# --- 1.1: a box-like shape inside the artwork is not the artwork --------------------------------------------------------
+def inner_shape(kind="assembled", first="assembled", size=(1136, 816)):
+    """Allison's report (2026-12): a chalkboard / a screen inside a flat picture, measured as if it were the puzzle."""
+    a = face_crop()
+    a["kind"] = kind
+    a["firstPass"]["kind"] = first
+    a["quality"]["originalSize"] = {"width": size[0], "height": size[1]}
+    return a
+
+
+@pytest.mark.parametrize("kind, first, whole_flat, size, marked", [
+    ("assembled", "assembled", 1.8, (1136, 816), False),  # confident on its own
+    ("assembled", "assembled", 0.9, (1136, 816), True),  # a lid design with the picture in its middle scores this much
+    ("box_front", "flat", 0.6, (753, 1025), False),  # the first pass said flat as well
+    ("box_front", "flat", -0.2, (753, 1025), True),
+    ("box_front", "box_front", -3.0, (2000, 1500), True),  # a photo of a box
+    ("assembled", "assembled", None, (1136, 816), True),  # no whole-image vector: as before
+    ("assembled", "assembled", 1.8, (699, 500), True),  # the whole picture is small as well
+    ("flat", "flat", 3.0, (900, 700), True),  # a flat picture cropped to what is inside its margins
+    ("other", "other", 3.0, (900, 700), True),
+])
+def test_the_resolution_mark_of_a_shape_inside_the_artwork(kind, first, whole_flat, size, marked):
+    p = ct.payload(ct.load_model(), inner_shape(kind, first, size), None, 0, "v", whole_flat)
+    assert (p["resolution"] == ["low_resolution_artwork"]) is marked
+    assert p["signals"]["wholeFlat"] == whole_flat
+
+
+def test_only_the_low_resolution_mark_is_taken_back():
+    a = inner_shape()
+    a["quality"]["reasons"] += ["small_original", "not_the_picture"]
+    model = ct.load_model()
+    new, plain = ct.payload(model, a, None, 0, "v", 1.8), ct.payload(model, a, None, 0, "v", None)
+    assert new["wholePicture"] and new["resolution"] == ["small_original"] and new["notThePicture"]
+    assert new["trust"] == plain["trust"] and new["cropNeedsLook"] == plain["cropNeedsLook"]
+
+
+def test_the_version_picks_the_rules():
+    """A profile still on 1.0 writes 1.0 payloads with newer code - never new numbers under the old version."""
+    rows = {"a": {"result": inner_shape(), "analyzerVersion": "v"}}
+    old = ct.compute(rows, {}, {}, whole_flat={"a": 1.8}, version="1.0.0+logit8-flatprobe")["a"]
+    new = ct.compute(rows, {}, {}, whole_flat={"a": 1.8}, version="1.1.0+logit8-wholeflat")["a"]
+    assert old["resolution"] == ["low_resolution_artwork"] and "wholePicture" not in old and "wholeFlat" not in old["signals"]
+    assert new["resolution"] is None and new["wholePicture"]

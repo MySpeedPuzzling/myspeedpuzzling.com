@@ -306,8 +306,8 @@ touched. `difficulty_prior` runs last (below); the nightly `--daily` run of the 
 
 ### `crop_trust` - how far to trust a crop, and the quality marks (since 2026-10-27)
 
-`uv run puzzle-vision derive --profile m3-solo --only crop_trust [--dry-run]` - from the stored `artwork` and
-`embed_siglip2` rows (no image, no model, seconds), payload in image-taxonomy.md §11.2. Why: the `artwork` payload's
+`uv run puzzle-vision derive --profile m3-solo --only crop_trust [--dry-run]` - from the stored `artwork`,
+`embed_siglip2` and (1.1) `embed_siglip2_full` rows (no image, no model, seconds), payload in image-taxonomy.md §11.2. Why: the `artwork` payload's
 `confidence` describes the crop path (trim never < 0.85; the VLM + widen + face path, 34 % cut on the validation
 outlines, scores 0.97 - AUC 0.65 for "crop within 5 %"), and `needsBetterImage` is set on 70 % of the catalogue
 (mostly "a photo, not digital artwork"), so neither can rank a queue (model review 2026-10-26, artwork F1/F5).
@@ -325,6 +325,21 @@ outlines, scores 0.97 - AUC 0.65 for "crop within 5 %"), and `needsBetterImage` 
   estimate), `pictureKind` `photo` (27,757 - the long-term "replace with the digital artwork" list),
   `estimateLowConfidence` (479: not the picture, or trust < 0.3 with the artwork under 30 % of the photo), and
   `priority` = ⌊log2(1 + solvedCount)⌋ for ordering a review queue by how many players a picture reaches.
+- **1.1 (2026-12-17): a shape inside the artwork is not the artwork.** A player reported "Small in the photo" on clean
+  pictures: `artwork` 1.1 had cropped the open book, the chalkboard or the arcade screen *in* the picture and measured
+  that. Among the 1,107 current pictures with a `resolution` mark and a file ≥ 700 px, 48 were found wrong by eye (about
+  230 looked at: 22 of 50 `assembled`, 25 of 34 first pass `flat` → `box_front` by the second opinion, box photos 1 -
+  a random 60 of them held none). `wholePicture` asks artwork 1.2's whole-image probe (`artwork.flat_probe` on the
+  stored `embed_siglip2_full` vector: > 1, or > 0 after a first pass `flat`) and takes `low_resolution_artwork` back. On
+  production data: 37 marks go, none comes, `trust` and every other field stay equal; all 37 were looked at - 34 wrong
+  marks, 3 pictures on a plain margin (606-612 px), no photo of a box. The rest (pictures *of* a desk with a puzzle on
+  it look like a photo to the probe too) is for the moderators' "Picture is fine"
+  (`docs/features/puzzles-needing-improvement.md`). The rules follow the configured version (`crop_trust.compute`): a
+  profile still on 1.0 writes 1.0 payloads with the new code.
+- `reference/artwork-inner-shapes.jsonl`: the 54 wrong crops found (whole picture = the artwork; judged by eye, not
+  outlined) - not one of the labelled sets, the pictures to check a next `artwork` version against. 1.2 was not tried
+  on them.
+- **Their difficulty estimates are off as well** (measured 2026-12-17, not changed): estimates.md "Wrong crops".
 - **Not used for the difficulty interval** - measured: crop trust does not improve the 80 % interval (time split,
   pinball 0.02409 → 0.02422), the predicted level does. Perfect crops would move the estimate's error by ≤ ~0.005.
 - Crop proposals (§8) use `trust` as their crop signal.

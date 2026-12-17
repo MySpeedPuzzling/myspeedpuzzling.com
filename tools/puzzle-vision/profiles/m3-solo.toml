@@ -138,7 +138,7 @@ box_text = "1.0.0+rules"
 zeroshot = "1.0.0+so400m@tax1.0.0"
 neighbours = "1.0.0+siglip2-dinov2l"
 tags = "1.0.0+fusion@tax1.0.0"
-crop_trust = "1.0.0+logit8-flatprobe"
+crop_trust = "1.1.0+logit8-wholeflat"
 
 [daily]
 # new / stale images (~60 a day: ~20 min with the model loads, describe ~11 of them), new finished photos, then derive;

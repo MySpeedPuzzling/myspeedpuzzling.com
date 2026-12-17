@@ -1,15 +1,16 @@
 {#
-    The bell's dropdown: the newest notifications, loaded when it opens (notifications_dropdown_controller.js).
+    The bell's dropdown: the newest notifications, loaded at every opening (notifications_dropdown_controller.js).
       - notifications (the newest ones)
+      - new_since (null|DateTimeImmutable): when this opening began - `data-looked-at`, sent back as `?since=` by "Show new"
 #}
 <turbo-frame id="notifications-dropdown" target="_top">
+    {% if new_since is not null %}<data hidden data-looked-at="{{ new_since.timestamp }}"></data>{% endif %}
+
     {% if notifications is empty %}
         <p class="text-muted fs-sm text-center px-3 py-4 mb-0">{{ 'notifications.no_notifications'|trans }}</p>
     {% else %}
-        <table class="table custom-table table-hover notifications-dropdown-table mb-0">
-            <tbody>
-                {{ include('notifications/_rows.html.twig', {position_offset: 0}) }}
-            </tbody>
-        </table>
+        <ul class="ntf-list{{ is_android() ? ' is-android' }}">
+            {{ include('notifications/_rows.html.twig', {position_offset: 0}) }}
+        </ul>
     {% endif %}
 </turbo-frame>

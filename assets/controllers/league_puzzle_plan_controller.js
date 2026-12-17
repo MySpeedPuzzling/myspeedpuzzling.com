@@ -98,6 +98,25 @@ export default class extends Controller {
         this.setsToggleTarget.setAttribute('aria-expanded', show ? 'true' : 'false');
     }
 
+    // Undone by organizer-edit-form: the way of keeping sets goes back with its radio
+    cancelSets() {
+        const chosen = this.setsFormTarget.querySelector('[name=mode]:checked');
+
+        if (chosen) {
+            this.mode({ currentTarget: chosen });
+        }
+
+        this.setsFormTarget.querySelectorAll('[data-league-plan-same]').forEach((input) => { input.value = ''; });
+        // The buttons beside the numbers hear it like a typed one
+        this.copiesTargets.forEach((input) => input.dispatchEvent(new Event('input', { bubbles: false })));
+
+        if (!this.setsFormTarget.hidden) {
+            this.toggleSets();
+        }
+
+        this.setsToggleTarget.focus({ preventScroll: true });
+    }
+
     mode(event) {
         for (const fieldset of this.modeTargets) {
             const active = fieldset.dataset.mode === event.currentTarget.value;

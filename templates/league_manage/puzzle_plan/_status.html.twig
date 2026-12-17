@@ -2,14 +2,15 @@
 {% set conflicts = plan.issues|filter(issue => issue.kind.isConflict) %}
 {% set gaps = plan.groupedIssues|filter(issue => not issue.kind.isConflict) %}
 {% set open = plan.openCells %}
+{% set to_make = not planned or (open > 0 and plan.canFill) %}
 {% set by_hand = plan.teams|filter(team => team.cells|filter(cell => cell.byHand and cell.state.value == 'upcoming') is not empty) is not empty %}
 {% set tone = conflicts is not empty ? 'conflict' : (gaps is not empty or open > 0 ? 'gap' : 'fine') %}
 
-<section class="lpp-card lpp-status lpp-status--{{ tone }}{{ conflicts is empty and gaps is empty ? ' lpp-status--line' }}" data-league-plan-status="{{ tone }}">
+<section class="mng-card lpp-status lpp-status--{{ tone }}{{ conflicts is empty and gaps is empty ? ' lpp-status--line' }}" data-league-plan-status="{{ tone }}">
     <div class="lpp-status-main">
         <i class="lpp-status-icon bi {{ tone == 'fine' ? 'bi-check-circle-fill' : (tone == 'conflict' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill') }}" aria-hidden="true"></i>
         <div>
-            <h2 class="lpp-status-title">
+            <h3 class="lpp-status-title">
                 {%- if conflicts is not empty -%}
                     {{ 'league_manage.puzzle_plan.status.conflicts'|trans({'%count%': conflicts|length}) }}
                 {%- elseif not planned -%}
@@ -19,7 +20,7 @@
                 {%- else -%}
                     {{ 'league_manage.puzzle_plan.status.fine'|trans }}
                 {%- endif -%}
-            </h2>
+            </h3>
             {% if conflicts is not empty %}<p class="lpp-status-note">{{ 'league_manage.puzzle_plan.status.conflicts_note'|trans }}</p>{% endif %}
             {% if conflicts is not empty or gaps is not empty %}
                 <ul class="lpp-issues">
@@ -32,16 +33,16 @@
     </div>
     <div class="lpp-actions">
         {# Nothing to press while no empty place has a free puzzle - the lines say what is missing #}
-        {% if not planned or (open > 0 and plan.canFill) %}
+        {% if to_make %}
             <form method="post" action="{{ path('league_puzzle_plan_make', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
-                <button type="submit" class="btn btn-primary btn-sm" data-league-plan-fill>{{ planned ? 'league_manage.puzzle_plan.fill'|trans({'%count%': open}) : 'league_manage.puzzle_plan.make'|trans }}</button>
+                <button type="submit" class="btn btn-primary" data-league-plan-fill>{{ planned ? 'league_manage.puzzle_plan.fill'|trans({'%count%': open}) : 'league_manage.puzzle_plan.make'|trans }}</button>
             </form>
         {% endif %}
         {% if planned %}
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="league-puzzle-plan#openShuffle" data-league-plan-shuffle><i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'league_manage.puzzle_plan.shuffle'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-action="league-puzzle-plan#openShuffle" data-league-plan-shuffle><i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'league_manage.puzzle_plan.shuffle'|trans }}</button>
             {% if is_web() %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ path('league_puzzle_plan_print', {leagueId: league_id}) }}" target="_blank" data-turbo="false" data-league-plan-print><i class="bi bi-printer me-1" aria-hidden="true"></i>{{ 'league_manage.puzzle_plan.print'|trans }}</a>
+                <a class="btn btn-outline-secondary" href="{{ path('league_puzzle_plan_print', {leagueId: league_id}) }}" target="_blank" data-turbo="false" data-league-plan-print><i class="bi bi-printer me-1" aria-hidden="true"></i>{{ 'league_manage.puzzle_plan.print'|trans }}</a>
             {% endif %}
         {% endif %}
     </div>
@@ -54,14 +55,14 @@
                 <h3 class="lpp-dialog-title" id="lpp-shuffle-title">{{ 'league_manage.puzzle_plan.shuffle_title'|trans }}</h3>
                 <p>{{ 'league_manage.puzzle_plan.shuffle_help'|trans }}</p>
                 {% if by_hand %}
-                    <label class="form-check">
+                    <label class="mng-check">
                         <input type="checkbox" class="form-check-input" name="also_by_hand" value="1">
-                        <span class="form-check-label">{{ 'league_manage.puzzle_plan.shuffle_by_hand'|trans }}</span>
+                        <span>{{ 'league_manage.puzzle_plan.shuffle_by_hand'|trans }}</span>
                     </label>
                 {% endif %}
                 <div class="lpp-dialog-actions">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="league-puzzle-plan#close">{{ 'league_manage.puzzle_plan.cancel'|trans }}</button>
-                    <button type="submit" class="btn btn-primary btn-sm">{{ 'league_manage.puzzle_plan.shuffle'|trans }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="league-puzzle-plan#close">{{ 'league_manage.puzzle_plan.cancel'|trans }}</button>
+                    <button type="submit" class="btn btn-primary">{{ 'league_manage.puzzle_plan.shuffle'|trans }}</button>
                 </div>
             </form>
         </dialog>
@@ -70,15 +71,15 @@
 
 {% if plan.nightsToPrepare is not empty %}
     {% set mine = plan.nightsToPrepare|filter((missing, round_id) => plan.nights[round_id].mayEdit) %}
-    <section class="lpp-card lpp-nights" data-league-plan-nights>
+    <section class="mng-card lpp-nights" data-league-plan-nights>
         <div>
-            <h2 class="lpp-status-title">{{ 'league_manage.puzzle_plan.nights.title'|trans({'%count%': plan.nightsToPrepare|length}) }}</h2>
+            <h3 class="lpp-status-title">{{ 'league_manage.puzzle_plan.nights.title'|trans({'%count%': plan.nightsToPrepare|length}) }}</h3>
             <p class="lpp-status-note">{{ (mine is empty ? 'league_manage.puzzle_plan.nights.not_yours' : 'league_manage.puzzle_plan.nights.help')|trans }}</p>
         </div>
         {% if mine is not empty %}
             <form method="post" action="{{ path('league_puzzle_plan_nights', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
-                <button type="submit" class="btn btn-primary btn-sm" data-league-plan-add-to-nights>{{ 'league_manage.puzzle_plan.nights.add'|trans }}</button>
+                <button type="submit" class="btn {{ to_make ? 'btn-outline-primary' : 'btn-primary' }}" data-league-plan-add-to-nights>{{ 'league_manage.puzzle_plan.nights.add'|trans }}</button>
             </form>
         {% endif %}
     </section>

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
+use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
@@ -100,7 +101,9 @@ final class ManageLeaguePuzzlesController extends AbstractController
             try {
                 $this->messageBus->dispatch(new SetLeagueDivisionPuzzles($leagueId, $choices, $showTopTimes));
                 $this->leagueLiveUpdates->changed($leagueId);
-                $this->addFlash('success', $this->translator->trans('league_manage.puzzles.saved'));
+                [$message, $landing] = $this->changed($view, $choices);
+                $this->addFlash('success', $message);
+                $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $landing);
 
                 return $this->redirectToRoute('league_puzzles', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused) {
@@ -121,5 +124,35 @@ final class ManageLeaguePuzzlesController extends AbstractController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * What a save did: one choice in words, landing on its puzzle - several in one sentence
+     *
+     * @param list<LeagueDivisionPuzzleChoice> $choices
+     *
+     * @return array{string, string}
+     */
+    private function changed(LeagueView $view, array $choices): array
+    {
+        $changed = array_values(array_filter($choices, static fn (LeagueDivisionPuzzleChoice $choice): bool => ($view->puzzles->decisions[$choice->divisionId][$choice->puzzleId]->choice ?? null) !== $choice->shown));
+
+        if (count($changed) !== 1) {
+            return [$this->translator->trans('league_manage.puzzles.saved'), ''];
+        }
+
+        $divisions = array_column($view->divisions, 'name', 'id');
+
+        return [
+            $this->translator->trans('league_manage.puzzles.done.' . match ($changed[0]->shown) {
+                true => self::SHOWN,
+                false => self::NOT_SHOWN,
+                null => self::AUTOMATIC,
+            }, [
+                '%puzzle%' => $view->puzzles->puzzles[$changed[0]->puzzleId]->name ?? '',
+                '%division%' => $divisions[$changed[0]->divisionId] ?? '',
+            ]),
+            'puzzle-' . $changed[0]->puzzleId,
+        ];
     }
 }

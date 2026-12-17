@@ -35,6 +35,7 @@ final class NativeMorePageTest extends WebTestCase
         'notifications' => 'the bell button of the Home tab',
         'site_search' => 'the top bar\'s Search button (the native search screen, or the search bar of older shells)',
         'notifications_dropdown' => 'a frame of the web bell, not a page',
+        'native_unread_counts' => 'The address the web bell asks for its number - not a page',
         'unlisted_puzzles' => 'shown only to a player who has unlisted puzzles (the same condition as the web menu) - the test admin has none',
         'membership' => 'linked for a member (the status page, D5) or when the binary sells (sells_membership() - the store paywall); the test signs in a non-member with a shell that does not sell',
         'affiliate_dashboard' => 'referral program - a web purchase path (D5)',

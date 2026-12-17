@@ -90,7 +90,7 @@ final class LeagueSettingsFormType extends AbstractType
             'group_by' => fn (string $value): string => $this->translator->trans(str_starts_with($value, LeagueHomeChoice::SERIES) ? 'league_manage.form.home_series' : 'league_manage.form.home_organizations'),
             'choice_translation_domain' => false,
             'placeholder' => 'league_manage.form.home_placeholder',
-            'constraints' => [new NotBlank(message: 'league_manage.form.home_required')],
+            'constraints' => [new NotBlank(message: $this->translator->trans('league_manage.form.home_required'))],
         ]);
 
         if ($options['rules'] === true) {

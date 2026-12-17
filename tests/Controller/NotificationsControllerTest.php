@@ -161,7 +161,7 @@ final class NotificationsControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('DELETE FROM user_block');
         // PLAYER_PRIVATE (code "player2") without a name - the bell names them "#PLAYER2", not the bare code
-        $database->executeStatement('UPDATE player SET name = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
+        $database->executeStatement('UPDATE player SET name = NULL, country = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
 
         /** @var NotifyWhenGroupSolvingTimeEdited $handler */
         $handler = self::getContainer()->get(NotifyWhenGroupSolvingTimeEdited::class);
@@ -176,12 +176,12 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications');
 
         $this->assertResponseIsSuccessful();
-        $row = $crawler->filter('tr')->reduce(static fn ($node): bool => str_contains($node->text(), 'edited your shared result for'));
+        $row = $crawler->filter('.ntf-row')->reduce(static fn ($node): bool => str_contains($node->text(), 'edited your shared result for'));
         self::assertCount(1, $row);
         self::assertStringContainsString('#PLAYER2', $row->text());
         self::assertStringNotContainsString('player2 ', $row->text());
         // The initial in place of an avatar is the code's first letter, not the hash
-        self::assertSame('P', trim($row->filter('.avatar-name')->text()));
+        self::assertSame('P', trim($row->filter('.lb-avatar-initial')->text()));
     }
 
     public function testAConversationRequestFromABlankNameIsShownByTheirCode(): void
@@ -190,7 +190,7 @@ final class NotificationsControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('DELETE FROM user_block');
         // PLAYER_WITH_STRIPE (code "player4") with a legacy blank name asks PLAYER_REGULAR in CONVERSATION_PENDING
-        $database->executeStatement("UPDATE player SET name = '  ' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->executeStatement("UPDATE player SET name = '  ', country = NULL WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $database->executeStatement(
             "INSERT INTO notification (id, type, notified_at, player_id, target_conversation_id) VALUES (:id, 'NewConversationRequest', " . TestClock::SQL_NOW . ", :player, :conversation)",
             ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'conversation' => ConversationFixture::CONVERSATION_PENDING],
@@ -200,11 +200,12 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications');
 
         $this->assertResponseIsSuccessful();
-        $link = $crawler->filter('a.text-decoration-underline[href="/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '"]');
-        self::assertCount(1, $link);
-        self::assertSame('#PLAYER4', trim($link->text()));
+        $row = $crawler->filter('[data-type="NewConversationRequest"]');
+        self::assertCount(1, $row);
+        self::assertSame('/en/messages/' . ConversationFixture::CONVERSATION_PENDING, $row->filter('a[data-row-link-target="link"]')->attr('href'));
+        self::assertSame('#PLAYER4', trim($row->filter('.ntf-person')->text()));
         // The initial in place of the avatar is the code's first letter, not the hash
-        self::assertSame('P', trim($crawler->filter('a[href="/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '"] .avatar-name')->text()));
+        self::assertSame('P', trim($row->filter('.lb-avatar-initial')->text()));
     }
 
     public function testThePageShowsOnePageAndShowMoreLoadsTheNextIntoItsFrame(): void
@@ -215,7 +216,7 @@ final class NotificationsControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertCount(NotificationsController::PAGE_SIZE, $crawler->filter('.custom-table tbody tr'));
+        self::assertCount(NotificationsController::PAGE_SIZE, $crawler->filter('.ntf-page > .ntf-row'));
         $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
         self::assertSame(0, $this->unreadCount($browser->getContainer()->get(Connection::class)));
@@ -223,7 +224,7 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notifications?offset=' . NotificationsController::PAGE_SIZE, server: ['HTTP_TURBO_FRAME' => $frameId]);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter("turbo-frame#{$frameId}"));
-        self::assertGreaterThanOrEqual(5, $crawler->filter('tbody tr')->count());
+        self::assertGreaterThanOrEqual(5, $crawler->filter('.ntf-row')->count());
         self::assertStringNotContainsString('<html', (string) $browser->getResponse()->getContent());
     }
 
@@ -238,9 +239,49 @@ final class NotificationsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('turbo-frame#notifications-dropdown'));
-        self::assertCount(NotificationsDropdownController::SIZE, $crawler->filter('tbody tr'));
-        self::assertCount(NotificationsDropdownController::SIZE, $crawler->filter('tr.table-active-player'));
+        self::assertCount(NotificationsDropdownController::SIZE, $crawler->filter('.ntf-row'));
+        self::assertCount(NotificationsDropdownController::SIZE, $crawler->filter('.ntf-row.is-new'));
         self::assertSame(0, $this->unreadCount($browser->getContainer()->get(Connection::class)));
+    }
+
+    /**
+     * "New and seen" (docs/features/notifications.md): what was new stays marked within the same look (`since`), a new
+     * opening marks nothing it has shown before
+     */
+    public function testWhatIsNewStaysMarkedWithinOneLookOnly(): void
+    {
+        $browser = self::createClient();
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $frame = ['HTTP_TURBO_FRAME' => 'notifications-dropdown'];
+
+        $opened = $browser->request('GET', '/en/notifications-dropdown', server: $frame);
+        $since = $opened->filter('[data-looked-at]')->attr('data-looked-at');
+        self::assertCount(NotificationsDropdownController::SIZE, $opened->filter('.ntf-row[data-new]'));
+
+        $showNew = $browser->request('GET', '/en/notifications-dropdown?since=' . $since, server: $frame);
+        self::assertSame($since, $showNew->filter('[data-looked-at]')->attr('data-looked-at'));
+        self::assertCount(NotificationsDropdownController::SIZE, $showNew->filter('.ntf-row[data-new]'));
+
+        $this->rememberAsReadBefore($browser, 5);
+        self::assertCount(0, $browser->request('GET', '/en/notifications-dropdown', server: $frame)->filter('.ntf-row[data-new]'), 'Opened again: all seen');
+        self::assertCount(0, $browser->request('GET', '/en/notifications-dropdown?since=1', server: $frame)->filter('.ntf-row[data-new]'), 'A look hours ago is over');
+    }
+
+    public function testShowMoreKeepsTheMarksOfTheVisit(): void
+    {
+        $browser = self::createClient();
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, NotificationsController::PAGE_SIZE + 5);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $page = $browser->request('GET', '/en/notifications');
+        $frameId = 'notifications-from-' . NotificationsController::PAGE_SIZE;
+        $more = $page->filter("turbo-frame#{$frameId} a")->attr('href');
+        self::assertNotNull($more);
+        self::assertStringContainsString('since=', $more);
+
+        $crawler = $browser->request('GET', $more, server: ['HTTP_TURBO_FRAME' => $frameId]);
+        self::assertGreaterThanOrEqual(5, $crawler->filter('.ntf-row[data-new]')->count());
     }
 
     /**
@@ -316,6 +357,35 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-controller="notifications-dropdown"] turbo-frame#notifications-dropdown'));
         self::assertCount(1, $crawler->filter('.notifications-dropdown a[href="/en/notifications"]'));
+
+        // Every target and action the controller needs, wired once - it adds its own listeners
+        $bell = $crawler->filter('[data-controller="notifications-dropdown"]');
+        self::assertSame('/en/notifications-dropdown', $bell->attr('data-notifications-dropdown-src-value'));
+        foreach (['frame', 'count', 'box', 'toggle', 'unread', 'fresh', 'failed'] as $target) {
+            self::assertCount(1, $bell->filter("[data-notifications-dropdown-target=\"{$target}\"]"), $target);
+        }
+        self::assertSame(
+            ['notifications-dropdown#showNew', 'notifications-dropdown#close', 'notifications-dropdown#load'],
+            $bell->filter('[data-action]')->extract(['data-action']),
+        );
+
+        // A web page shown again asks for the count (a push can be missed); the apps' top bar asks for its own
+        $counts = $bell->attr('data-notifications-dropdown-counts-url-value');
+        self::assertSame('/native/unread-counts', $counts);
+        $browser->request('GET', $counts);
+        self::assertResponseIsSuccessful();
+        self::assertArrayHasKey('notifications', (array) json_decode((string) $browser->getResponse()->getContent(), true));
+
+        $app = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.0 Hotwire Native iOS; Turbo Native iOS;']);
+        self::assertNull($app->filter('[data-controller="notifications-dropdown"]')->attr('data-notifications-dropdown-counts-url-value'));
+    }
+
+    private function rememberAsReadBefore(KernelBrowser $browser, int $minutes): void
+    {
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE notification SET read_at = read_at - make_interval(mins => :minutes) WHERE player_id = :player',
+            ['minutes' => $minutes, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
     }
 
     private function addNotifications(KernelBrowser $browser, string $playerId, int $count): void

@@ -2,7 +2,8 @@
 
 {#
     A league's settings (ManageLeagueSettingsController). Variables: league (League), form (LeagueSettingsFormType with
-    the address and the rules), resolved (LeagueResolvedRules of the stored rules - its warnings), families.
+    the address and the rules), resolved (LeagueResolvedRules of the stored rules - its warnings), choices and together (the
+    stored rules in words, LeagueRulesInWords), with_sides, param_labels.
 #}
 
 {% set league_id = league.id.toString %}
@@ -10,53 +11,96 @@
 {% set page_title = 'league_manage.settings.title'|trans %}
 {% set active = 'settings' %}
 
+{# The first row a refused save is about #}
+{% set refused = form.vars.submitted and not form.vars.valid %}
+{% set landing = '' %}
+{% if refused %}
+    {% for id, field in {'setting-name-edit': [form.name, form.slug], 'setting-description-edit': [form.description], 'setting-category-edit': [form.category], 'setting-home-edit': [form.home]} %}
+        {% if landing is empty and field|filter(f => not f.vars.valid) is not empty %}{% set landing = id %}{% endif %}
+    {% endfor %}
+    {% for family in constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|merge(constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS')) %}
+        {% if landing is empty and not form.rules[family].vars.valid %}{% set landing = 'rule-' ~ family ~ '-edit' %}{% endif %}
+    {% endfor %}
+    {% if landing is empty and not form.rules.vars.valid %}{% set landing = 'rule-unfinished-edit' %}{% endif %}
+{% endif %}
+
 {% block league_content %}
-    <div style="max-width: 44rem;" data-league-settings>
-        {% set rule_warnings = [] %}
-        {% for family in resolved.unknownFamilies %}
-            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').UnknownRule, family: family, param: null}]) %}
-        {% endfor %}
-        {% for dropped in resolved.droppedParams %}
-            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RuleParamDropped, family: dropped|split('.')|first, param: dropped|split('.', 2)|last}]) %}
-        {% endfor %}
-        {% if resolved.newerVersion %}
-            {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RulesNewerVersion, family: null, param: null}]) %}
-        {% endif %}
-        {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings, param_labels: param_labels}) }}
+<div data-league-settings>
+    {% set rule_warnings = [] %}
+    {% for family in resolved.unknownFamilies %}
+        {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').UnknownRule, family: family, param: null}]) %}
+    {% endfor %}
+    {% for dropped in resolved.droppedParams %}
+        {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RuleParamDropped, family: dropped|split('.')|first, param: dropped|split('.', 2)|last}]) %}
+    {% endfor %}
+    {% if resolved.newerVersion %}
+        {% set rule_warnings = rule_warnings|merge([{kind: enum('SpeedPuzzling\\Web\\Value\\League\\LeagueWarningKind').RulesNewerVersion, family: null, param: null}]) %}
+    {% endif %}
+    {{ include('league_manage/_rules_warnings.html.twig', {warnings: rule_warnings, param_labels: param_labels}) }}
 
-        {{ form_start(form) }}
-            {{ form_errors(form) }}
-            <h2 class="h4">{{ 'league_manage.settings.basics'|trans }}</h2>
-            {{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.slug, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.description, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.category, {row_attr: {class: 'mb-3'}}) }}
-            {{ form_row(form.home, {row_attr: {class: 'mb-4'}}) }}
+    {% if refused %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')} %}
+            {% block actions %}{% if landing %}<a href="#{{ landing }}" class="btn btn-outline-secondary" data-action="organizer-landing#show">{{ 'organizer.show'|trans }}</a>{% endif %}{% endblock %}
+        {% endembed %}
+        {% do form.setRendered %}
+    {% endif %}
 
-            <h2 class="h4">{{ 'league_manage.settings.rules'|trans }}</h2>
-            <p class="text-muted small">{{ 'league_manage.settings.rules_intro'|trans }}</p>
-            {{ include('league_manage/_rules_form.html.twig', {rules: form.rules}) }}
+    {{ form_start(form, {attr: {
+        'data-controller': 'organizer-edit-form league-rules',
+        'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans,
+        'data-organizer-edit-form-refused-value': refused ? 'true' : 'false',
+        'data-action': 'organizer-edit-form:restored->league-rules#check',
+    }}) }}
+        {# Enter in a field saves #}
+        <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" data-league-settings-save>{{ 'organizer.save'|trans }}</button>
 
-            <button type="submit" class="btn btn-primary" data-league-settings-save>{{ 'league_manage.settings.save'|trans }}</button>
-        {{ form_end(form) }}
-
-        {% if is_granted('LEAGUE_DELETE', league_id) %}
-        <div class="card border-danger mt-5" data-league-danger-zone>
-            <div class="card-body">
-                <h2 class="h5 text-danger">{{ 'league_manage.settings.danger_zone'|trans }}</h2>
-                <p class="small mb-2">{{ 'league_manage.settings.delete_help'|trans }}</p>
-                <details data-league-delete>
-                    <summary class="btn btn-sm btn-outline-danger">{{ 'league_manage.settings.delete'|trans }}</summary>
-                    <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mt-2">
-                        <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
-                        <p class="small mb-2">{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }}</p>
-                        <button type="submit" class="btn btn-sm btn-danger" data-league-delete-confirm>{{ 'league_manage.settings.delete_yes'|trans }}</button>
-                    </form>
-                </details>
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.basics'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-name', title: 'league_manage.settings.row_name'|trans, value: league_name, text: url('league_detail', {slug: league.slug})|replace({'https://': '', 'http://': ''}), open: refused and (not form.name.vars.valid or not form.slug.vars.valid)} %}
+                        {% block panel %}{{ form_row(form.name, {row_attr: {class: 'mb-3'}}) }}{{ form_row(form.slug, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                    {% endembed %}
+                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-description', title: 'league_manage.form.description'|trans, value: league.description ?: 'league_manage.settings.no_description'|trans, open: refused and not form.description.vars.valid} %}
+                        {% block panel %}{{ form_row(form.description, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                    {% endembed %}
+                    {% set category_locked = form.category.vars.disabled %}
+                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-category', title: 'league_manage.form.category'|trans, value: ('league_manage.form.category_choice.' ~ league.category.value)|trans, text: category_locked ? 'league_manage.form.category_locked'|trans : '', locked: category_locked, open: refused and not form.category.vars.valid} %}
+                        {% block panel %}{{ form_row(form.category, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                    {% endembed %}
+                    {% if category_locked %}{% do form.category.setRendered %}{% endif %}
+                    {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}
+                        {% block panel %}{{ form_row(form.home, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
+                    {% endembed %}
+                </ul>
             </div>
-        </div>
-        {% else %}
-            <p class="text-muted small mt-5" data-league-delete-owner-only>{{ 'league_manage.settings.delete_owner_only'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name}) }}</p>
-        {% endif %}
-    </div>
+        </section>
+
+        <section class="mng-section" data-action="input->league-rules#ask change->league-rules#ask">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.rules'|trans, help: 'league_manage.settings.rules_intro'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list">
+                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, with_sides: with_sides}) }}
+            </div>
+        </section>
+
+        {{ include('organizer/_save_bar.html.twig', {on_change: true}, with_context: false) }}
+    {{ form_end(form) }}
+
+    {% if is_granted('LEAGUE_DELETE', league_id) %}
+        <section class="mng-section" data-league-danger-zone>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|trans}, with_context: false) }}
+            {# Two steps without JavaScript too #}
+            <details class="mng-add" data-league-delete>
+                <summary class="mng-quiet mng-quiet--danger">{{ 'league_manage.settings.delete'|trans }}</summary>
+                <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mng-card mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
+                    <p>{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league_name}) }}</p>
+                    <button type="submit" class="btn mng-danger-button" data-league-delete-confirm>{{ 'league_manage.settings.delete_yes'|trans }}</button>
+                </form>
+            </details>
+        </section>
+    {% else %}
+        <p class="mng-section-help" data-league-delete-owner-only>{{ 'league_manage.settings.delete_owner_only'|trans({'%home%': league.series is not null ? league.series.name : league.organization.name}) }}</p>
+    {% endif %}
+</div>
 {% endblock %}

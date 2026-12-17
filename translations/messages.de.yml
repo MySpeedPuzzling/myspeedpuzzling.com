@@ -11966,7 +11966,7 @@ online_rounds:
         how: "So liest du das"
         everybody: "Alle in der Runde"
         source:
-            button: "Fertig-Tipp"
+            button: "Tipp"
             reviewer: "In der Prüfung gewählt"
             detection: "Erkennung"
         summary:
@@ -22199,8 +22199,8 @@ event_manage:
     rounds:
         empty_title: "Noch keine Runden"
         empty: "Eine Runde ist ein Puzzeln auf Zeit, mit eigenem Beginn, Zeitlimit und eigenen Puzzles."
-        zone: "Alle Zeiten in"
-        zone_mostly: "Zeiten in %zone%, wenn bei einer Runde nichts anderes steht."
+        zone: "Alle Zeiten: %zone%."
+        zone_mostly: "Alle Zeiten, sofern bei einer Runde nichts anderes steht: %zone%."
     round:
         limit: "%minutes% Min."
         screens: "Nachricht auf den Bildschirmen"

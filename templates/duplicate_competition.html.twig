@@ -20,7 +20,7 @@
                     {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label'}}) }}
                     {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
                     {% if source_day %}
-                        <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|format_date('long', timezone: false)}) }}</div>
+                        <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|events_date('yMMMMd')}) }}</div>
                     {% endif %}
                     {{ form_errors(form.dateFrom) }}
                 </div>
@@ -37,7 +37,7 @@
                     {% if source.registrationLink or source.entryFeeText or source.paymentInstructions %}<li class="is-warn" data-duplicate-check>{{ 'event_duplicate.check_again'|trans }}</li>{% endif %}
                 </ul>
                 <h3 class="mng-card-title mt-4">{{ 'event_duplicate.add_again'|trans }}</h3>
-                <ul class="mng-plain-list mt-2" data-duplicate-again>
+                <ul class="mng-sum-lines mt-2" data-duplicate-again>
                     <li>{{ 'event_duplicate.again_people'|trans }}</li>
                     <li>{{ 'event_duplicate.again_rest'|trans }}</li>
                     {#- Rounds are copied without puzzles: a `pick` round's copy is "One result for the round" (competition

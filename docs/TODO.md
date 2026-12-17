@@ -11,6 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
 - [ ] "You organize": drafts whose day is long over fold with the past ones
 - [ ] "You organize": a search field from about 30 rows
+- [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
+- [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
+- [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
+- [ ] Turn into an organization: the country field takes a third of the row - half, so that the longest name fits
+- [ ] The Sponsors form on a phone: the bin stands between the link and the logo - at the end of the entry
 
 ## League organiser pages - after the final design reviews (`docs/features/organizer-pages.md`, PR #984, 2026-12-17)
 - [ ] Ticket preview on phones: four lines of facts per team - the ticket number could go, once Edit shows it

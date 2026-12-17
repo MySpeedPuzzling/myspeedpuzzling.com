@@ -108,7 +108,7 @@
                 <h2 class="mng-card-title">{{ 'series.delete.button'|trans }}</h2>
                 <p class="mng-section-help" data-series-delete-note>{{ include('series_manage/_delete_text.html.twig', {head: head}, with_context: false)|trim }}</p>
             </div>
-            {{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'btn mng-danger-outline'}, with_context: false) }}
+            {% if head.leagueCount == 0 %}{{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'btn mng-danger-outline'}, with_context: false) }}{% endif %}
         </div>
     {% endif %}
 {% endblock %}

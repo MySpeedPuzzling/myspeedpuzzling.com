@@ -60,7 +60,7 @@
             <div class="mng-card mng-danger-card mng-form-aside" data-delete-card>
                 <div>
                     <h2 class="mng-card-title">{{ 'organizer_tools.menu.delete_organization'|trans }}</h2>
-                    <p class="mng-section-help">{{ (head.isEmptyOrganization ? 'organization_page.form.delete_text' : 'organization_page.form.delete_when_empty')|trans }}</p>
+                    <p class="mng-section-help">{{ (head.isEmptyOrganization ? 'organization_page.form.delete_text' : (head.leagueCount > 0 ? 'organization.flash.not_empty' : 'organization_page.form.delete_when_empty'))|trans }}</p>
                 </div>
                 {% if head.isEmptyOrganization %}{{ include('organizer/_delete_organization.html.twig', {head: head, button_class: 'btn mng-danger-outline'}, with_context: false) }}{% endif %}
             </div>

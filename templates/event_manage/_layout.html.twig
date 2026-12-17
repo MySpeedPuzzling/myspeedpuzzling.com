@@ -70,6 +70,8 @@
                     {% endif %}
                     {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': event_name})} %}
                         {% block items %}
+                            {# A rejected one taken back to draft: its page opens by its link again #}
+                            {% if head.ownDraft and head.isRejected %}<li>{{ include('organizer/_publish.html.twig', {head: head, return: event_home, button_class: 'mng-menu-item', in_menu: true}, with_context: false) }}</li>{% endif %}
                             {# Asks for the copy's new date first #}
                             <li><a href="{{ path('duplicate_competition', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item" data-duplicate-link><i class="bi bi-copy" aria-hidden="true"></i>{{ 'event_duplicate.button'|trans }}</a></li>
                             {% if head.seriesId is not null %}
@@ -86,7 +88,7 @@
                                 </li>
                             {% endif %}
                             {% if head.roundCount > 0 %}<li><a href="{{ path('league_add_event', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item"><i class="bi bi-trophy" aria-hidden="true"></i>{{ 'event_manage.head.add_to_league'|trans }}</a></li>{% endif %}
-                            {% if not head.isDraft and not head.isRejected %}
+                            {% if not head.isDraft %}
                                 <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: event_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                             {% endif %}
                             {% if deletion %}<li>{{ include('event_manage/_delete_form.html.twig', {head: head, deletion: deletion, return: after_delete, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}

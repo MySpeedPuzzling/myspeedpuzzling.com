@@ -52,8 +52,10 @@
                 {% endif %}
                 {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': series_name})} %}
                     {% block items %}
+                        {# A rejected one taken back to draft: its page opens by its link again #}
+                        {% if head.ownDraft and head.isRejected %}<li>{{ include('organizer/_publish.html.twig', {head: head, return: series_home, button_class: 'mng-menu-item', in_menu: true}, with_context: false) }}</li>{% endif %}
                         <li><a href="{{ path('event_wizard_series_next_dates', {seriesId: series_id}) }}" class="mng-menu-item"><i class="bi bi-calendar-plus" aria-hidden="true"></i>{{ 'event_wizard_series.next_dates.button'|trans }}</a></li>
-                        {% if not head.isDraft and not head.isRejected %}
+                        {% if not head.isDraft %}
                             <li>{{ include('organizer/_unpublish.html.twig', {head: head, return: series_home, blockers: head.unpublishBlockers}, with_context: false) }}</li>
                         {% endif %}
                         {% if may_delete %}<li>{{ include('series_manage/_delete_form.html.twig', {head: head, button_class: 'mng-menu-item mng-menu-item--danger'}, with_context: false) }}</li>{% endif %}

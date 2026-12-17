@@ -10432,7 +10432,7 @@ organization:
         approved: "Organizace byla schválena."
         rejected: "Organizace byla zamítnuta."
         deleted: "Organizace byla smazána."
-        not_empty: "Organizace má stále série, události nebo ligy – nejprve je přesuňte k jiné organizaci nebo je z této organizace vyjměte."
+        not_empty: "Organizace má stále série, události nebo ligy – nejprve je přesuň k jiné organizaci nebo je z této organizace vyjmi."
     menu:
         edit: "Upravit organizaci"
     directory_title: "Organizace"
@@ -21743,6 +21743,7 @@ event_manage:
         no_puzzle: "Ještě bez puzzle: %rounds%."
         organization_text: "Veřejná bude její stránka, místo v seznamu organizací i „Pořádá“ u jejích událostí."
         organization_contents: "Její série a události zůstanou, jak jsou: veřejné veřejné, koncepty koncepty."
+        rejected: "Kdo má odkaz, zase ji otevře. V našich seznamech se neobjeví, dokud nedoplníš, co chybí, a nenapíšeš nám."
     convert:
         button: "Změnit na sérii"
         question: "Změnit „%name%“ na sérii?"

@@ -21708,6 +21708,7 @@ event_manage:
         no_puzzle: "まだパズルがないラウンド：%rounds%。"
         organization_text: "団体のページ、団体一覧への掲載、イベントの「主催」の表示が公開されます。"
         organization_contents: "シリーズとイベントはそのままです。公開中のものは公開のまま、下書きは下書きのままです。"
+        rejected: "リンクを知っている人は再び開けます。足りないところを直してご連絡いただくまで、一覧には表示されません。"
     convert:
         button: "シリーズに変える"
         question: "「%name%」をシリーズに変えますか？"

@@ -145,6 +145,40 @@ final class EventManageMenuControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('form[action*="/approve"]'));
     }
 
+    /**
+     * A rejected page still opens by its link - its team can hide it, in the menus and in its own head
+     */
+    public function testWhatWasRejectedGoesBackToDraft(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE organization SET rejected_at = NOW(), rejection_reason = 'Who are you?' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_MAPLE_PENDING]);
+
+        foreach (
+            [
+            ['competition', EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED, '/en/manage-event/', 'unpublish-event'],
+            ['series', EventsPageFixture::SERIES_OLD_MILL_REJECTED, '/en/manage-series/', 'unpublish-series'],
+            ['organization', OrganizationFixture::ORGANIZATION_MAPLE_PENDING, null, 'unpublish-organization'],
+            ] as [$kind, $id, $page, $route]
+        ) {
+            $crawler = $browser->request('GET', '/en/event-actions/' . $kind . '/' . $id, server: $this->frameHeader());
+            self::assertResponseIsSuccessful();
+            self::assertSame('/en/' . $route . '/' . $id, $crawler->filter('form[data-unpublish]')->attr('action'));
+
+            if ($page !== null) {
+                $crawler = $browser->request('GET', $page . $id);
+                self::assertCount(1, $crawler->filter('form[data-unpublish]'), $kind);
+            }
+        }
+
+        // Taken back, it can be published again from the same places - which does not bring it into the lists
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED]);
+        $crawler = $browser->request('GET', '/en/manage-event/' . EventsPageFixture::COMPETITION_GARDEN_SWAP_REJECTED);
+        self::assertCount(0, $crawler->filter('form[data-unpublish]'));
+        self::assertStringContainsString('stays out of our lists', (string) $crawler->filter('button[data-publish]')->closest('form')?->attr('data-mng-confirm-text'));
+    }
+
     public function testOrganisersNeverSeeApproval(): void
     {
         $browser = self::createClient();

@@ -21740,6 +21740,7 @@ event_manage:
         no_puzzle: "Encore sans puzzle : %rounds%."
         organization_text: "Sa page, sa place dans la liste des organisations et la mention « Organisé par » sur ses événements deviennent publiques."
         organization_contents: "Ses séries et ses événements restent tels quels : les publics restent publics, les brouillons restent des brouillons."
+        rejected: "Toute personne qui a le lien peut l'ouvrir de nouveau. La page reste hors de nos listes tant que vous n'avez pas complété ce qui manque et ne nous avez pas écrit."
     convert:
         button: "Transformer en série"
         question: "Transformer « %name% » en série ?"

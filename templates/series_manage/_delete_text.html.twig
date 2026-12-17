@@ -1,2 +1,3 @@
-{# What goes with a series and what stays - every time linked to it or to one of its dates only loses its event (docs/features/events-page/high-frequency-series.md P21): `head` #}
-{{ head.editionCount > 0 ? 'series_manage.delete.goes'|trans({'%count%': head.editionCount}) }} {{ 'event_manage.delete.stays'|trans }} {{ 'event_manage.delete.final'|trans }}
+{# What goes with a series and what stays - every time linked to it or to one of its dates only loses its event (docs/features/events-page/high-frequency-series.md P21): `head`.
+   The home of a league is not deleted (CompetitionSeriesHasLeagues) - it says so instead #}
+{% if head.leagueCount > 0 %}{{ 'series.flash.has_leagues'|trans }}{% else %}{{ head.editionCount > 0 ? 'series_manage.delete.goes'|trans({'%count%': head.editionCount}) }} {{ 'event_manage.delete.stays'|trans }} {{ 'event_manage.delete.final'|trans }}{% endif %}

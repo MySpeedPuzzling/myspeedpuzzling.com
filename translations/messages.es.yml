@@ -21747,6 +21747,7 @@ event_manage:
         no_puzzle: "Todavía sin puzzle: %rounds%."
         organization_text: "Se harán públicos su página, su lugar en la lista de organizaciones y «Organizado por» en sus eventos."
         organization_contents: "Sus series y eventos se quedan como están: los públicos siguen públicos y los borradores siguen siendo borradores."
+        rejected: "Quien tenga el enlace podrá abrirlo de nuevo. No aparecerá en nuestras listas hasta que cambies lo que falta y nos escribas."
     convert:
         button: "Convertir en una serie"
         question: "¿Convertir «%name%» en una serie?"

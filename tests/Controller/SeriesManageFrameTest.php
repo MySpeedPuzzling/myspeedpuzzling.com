@@ -64,7 +64,10 @@ final class SeriesManageFrameTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '[data-edition-draft]');
-        self::assertCount(1, $crawler->filter('form[action="/en/publish-event/' . OrganizationFixture::EDITION_LANTERN_DRAFT . '"]'));
+        $publish = $crawler->filter('form[action="/en/publish-event/' . OrganizationFixture::EDITION_LANTERN_DRAFT . '"]');
+        self::assertCount(1, $publish);
+        // The question names the date - its button is one word
+        self::assertSame('Publish', $publish->attr('data-mng-confirm-yes'));
         self::assertCount(0, $crawler->filter('form[action="/en/publish-event/' . OrganizationFixture::EDITION_LANTERN_1 . '"]'));
     }
 }

@@ -161,7 +161,8 @@
     {% for link in links %}
         <li><a class="mng-menu-item" href="{{ link.url }}" data-turbo-frame="_top"{% if link.attr is defined %} {{ link.attr|raw }}{% endif %}><i class="bi {{ link.icon }}" aria-hidden="true"></i>{{ link.label|trans }}</a></li>
     {% endfor %}
-    {% if may_edit and not item.isDraft and not item.isRejected %}
+    {# A rejected one too: its page still opens by its link -#}
+    {% if may_edit and not item.isDraft %}
         <li>{{ include('organizer/_unpublish.html.twig', {head: item, return: return_url, blockers: unpublish_blockers, attr: to_top}, with_context: false) }}</li>
     {% endif %}
     {% if item.isOrganization %}

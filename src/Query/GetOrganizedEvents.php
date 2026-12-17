@@ -66,6 +66,7 @@ SELECT o.id, o.name, o.slug, o.country_code, o.is_draft,
     (o.approved_at IS NOT NULL) AS is_approved, (o.rejected_at IS NOT NULL) AS is_rejected, o.rejection_reason,
     (SELECT COUNT(*) FROM competition_series cs WHERE cs.organization_id = o.id) AS series_count,
     (SELECT COUNT(*) FROM competition c WHERE c.organization_id = o.id AND c.series_id IS NULL) AS event_count,
+    (SELECT COUNT(*) FROM league l WHERE l.organization_id = o.id) AS league_count,
     (SELECT COUNT(*) FROM event_results_sheet ers WHERE ers.organization_id = o.id) AS results_source_count
 FROM organization o
 WHERE o.id IN (:ids)
@@ -90,6 +91,7 @@ SQL;
                 eventCount: is_numeric($row['event_count']) ? (int) $row['event_count'] : 0,
                 ownDraft: (bool) $row['is_draft'],
                 resultsSourceCount: is_numeric($row['results_source_count']) ? (int) $row['results_source_count'] : 0,
+                leagueCount: is_numeric($row['league_count']) ? (int) $row['league_count'] : 0,
             );
         }
 
@@ -209,7 +211,8 @@ SELECT cs.id AS series_id, cs.name AS series_name, cs.slug AS series_slug, cs.is
     cs.is_draft, cs.organization_id, o.name AS organization_name,
     COALESCE({$organizationIsPublic}, false) AS organization_is_public,
     c.id AS edition_id, c.location_country_code AS own_country_code, c.date_from, c.date_to,
-    r.rounds, COALESCE(r.round_count, 0) AS round_count
+    r.rounds, COALESCE(r.round_count, 0) AS round_count,
+    (SELECT COUNT(*) FROM league l WHERE l.series_id = cs.id) AS league_count
 FROM competition_series cs
 LEFT JOIN organization o ON o.id = cs.organization_id
 LEFT JOIN competition c ON c.series_id = cs.id
@@ -292,6 +295,7 @@ SQL;
                 organizationIsPublic: (bool) $row['organization_is_public'],
                 ownDraft: (bool) $row['is_draft'],
                 unpublishBlockers: new UnpublishCheck(...$item['blocking'])->blockers(),
+                leagueCount: is_numeric($row['league_count']) ? (int) $row['league_count'] : 0,
             );
         }
 

@@ -1409,10 +1409,21 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: .375rem;
     border: 1px solid $mng-line;
     border-radius: .75rem;
-    background: $white;
+    // A shade at the edge behind which more items are: the white ones go with the items and cover it at the list's ends
+    background:
+        linear-gradient($white 40%, rgba($white, 0)) top / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($white, 0), $white 60%) bottom / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($gray-900, .16), rgba($gray-900, 0)) top / 100% 1rem no-repeat scroll,
+        linear-gradient(rgba($gray-900, 0), rgba($gray-900, .16)) bottom / 100% 1rem no-repeat scroll,
+        $white;
     box-shadow: 0 .25rem .75rem rgba($gray-900, .08), 0 1rem 2rem rgba($gray-900, .12);
     list-style: none;
     scroll-margin: 1rem;
+    // Longer than the room beside its button: it scrolls, not the page under it (organizer_menu_controller.js sets the height)
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    // Measured right after it is put back (reduced motion gives everything a .01ms transition)
+    transition-property: none;
 
     form {
         margin: 0;

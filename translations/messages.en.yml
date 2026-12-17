@@ -22005,6 +22005,7 @@ event_manage:
         no_puzzle: "{0,1}%rounds% has no puzzle yet.|]1,Inf[%rounds% have no puzzle yet."
         organization_text: "Its page, its place in the list of organizations and “Organized by” on its events become public."
         organization_contents: "Its series and events stay as they are: public ones stay public, drafts stay drafts."
+        rejected: "Whoever has the link can open it again. It stays out of our lists until you change what is missing and write to us."
     convert:
         button: "Turn into a series"
         question: "Turn “%name%” into a series?"

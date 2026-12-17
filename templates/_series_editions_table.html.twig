@@ -10,7 +10,7 @@
         {# The local day: of its first round, else the date it was given #}
         {% set day = edition.startsAt ? date(edition.startsAt|date('Y-m-d', edition.timezone)) : (edition.dateFrom ? date(edition.dateFrom|date('Y-m-d', false)) : null) %}
         {% set home = path('manage_competition', {competitionId: edition.competitionId}) %}
-        {% set own_head = {id: edition.competitionId, name: edition.name, isEdition: true, isOrganization: false, isSeries: false, isApproved: true, seriesId: head.id, seriesIsDraft: head.isDraft} %}
+        {% set own_head = {id: edition.competitionId, name: edition.name, isEdition: true, isOrganization: false, isSeries: false, isApproved: true, isRejected: head.isRejected, seriesId: head.id, seriesIsDraft: head.isDraft} %}
         <li class="mng-row mng-row--menu mng-row--open" id="edition-{{ edition.competitionId }}" data-series-edition="{{ edition.competitionId }}">
             {% if day %}
                 {{ include('organizer/_day.html.twig', {day: day, today: day|date('Y-m-d', false) == now()|date('Y-m-d', edition.timezone), year: day|date('Y', false) != now()|date('Y', edition.timezone)}, with_context: false) }}

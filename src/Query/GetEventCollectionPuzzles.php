@@ -97,6 +97,39 @@ step AS (
     GROUP BY shown.puzzle_id
     ORDER BY last_added_at DESC, shown.puzzle_id
     LIMIT :limit OFFSET :offset
+),
+-- What is offered on its dates, read from the dates to the offers once - not asked for every person and puzzle
+listing AS MATERIALIZED (
+    SELECT DISTINCT ON (offer.player_id, offer.puzzle_id) offer.player_id, offer.puzzle_id, offer.listing_type, c.id AS event_id
+    FROM event_collection ec
+    JOIN competition c ON {$isDate}
+    LEFT JOIN competition_series cs ON cs.id = c.series_id
+    JOIN sell_swap_list_item_event offer_event ON offer_event.competition_id = c.id
+    JOIN sell_swap_list_item offer ON offer.id = offer_event.sell_swap_list_item_id
+    WHERE ec.id = :collectionId
+        AND offer.published_on_marketplace = true
+        AND offer.puzzle_id IN (SELECT step.puzzle_id FROM step)
+        AND (CAST(:competitionId AS UUID) IS NULL OR c.id = CAST(:competitionId AS UUID))
+        AND {$qualifies}
+        AND {$sellerGoing}
+    ORDER BY offer.player_id, offer.puzzle_id, c.date_from, c.id
+),
+brought AS (
+    SELECT shown.puzzle_id, json_agg(json_build_object(
+            'entry_id', shown.entry_id,
+            'player_id', shown.player_id,
+            'player_name', shown.player_name,
+            'player_code', shown.player_code,
+            'player_country', shown.player_country,
+            'mine', shown.mine,
+            'listing_type', listing.listing_type,
+            'listing_event_id', listing.event_id
+        ) ORDER BY shown.added_at, shown.entry_id) AS bringers
+    FROM step
+    JOIN shown ON shown.puzzle_id = step.puzzle_id
+    -- Never for a masked person (their id is NULL here): the offer would name them
+    LEFT JOIN listing ON listing.player_id = shown.player_id AND listing.puzzle_id = shown.puzzle_id
+    GROUP BY shown.puzzle_id
 )
 SELECT
     p.id AS puzzle_id,
@@ -109,38 +142,7 @@ SELECT
     brought.bringers,
     step.total
 FROM step
-CROSS JOIN LATERAL (
-    SELECT json_agg(json_build_object(
-            'entry_id', shown.entry_id,
-            'player_id', shown.player_id,
-            'player_name', shown.player_name,
-            'player_code', shown.player_code,
-            'player_country', shown.player_country,
-            'mine', shown.mine,
-            'listing_type', listing.listing_type,
-            'listing_event_id', listing.event_id
-        ) ORDER BY shown.added_at, shown.entry_id) AS bringers
-    FROM shown
-    LEFT JOIN LATERAL (
-        -- Never for a masked person: the offer would name them
-        SELECT offer.listing_type, c.id AS event_id
-        FROM sell_swap_list_item offer
-        JOIN sell_swap_list_item_event offer_event ON offer_event.sell_swap_list_item_id = offer.id
-        JOIN competition c ON c.id = offer_event.competition_id
-        LEFT JOIN competition_series cs ON cs.id = c.series_id
-        JOIN event_collection ec ON ec.id = :collectionId
-        WHERE offer.player_id = shown.player_id
-            AND offer.puzzle_id = shown.puzzle_id
-            AND offer.published_on_marketplace = true
-            AND {$isDate}
-            AND (CAST(:competitionId AS UUID) IS NULL OR c.id = CAST(:competitionId AS UUID))
-            AND {$qualifies}
-            AND {$sellerGoing}
-        ORDER BY c.date_from, c.id
-        LIMIT 1
-    ) listing ON true
-    WHERE shown.puzzle_id = step.puzzle_id
-) brought
+JOIN brought ON brought.puzzle_id = step.puzzle_id
 JOIN puzzle p ON p.id = step.puzzle_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 ORDER BY step.last_added_at DESC, step.puzzle_id
@@ -312,8 +314,9 @@ SQL, [
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('pl');
         $forOthers = $collection->isOrganiser ? 'NOT adder.has_left' : 'NOT adder.has_left AND NOT adder.blocked';
 
+        // Materialized: who they are to the viewer is asked once per person, not once per puzzle they bring
         return <<<SQL
-adder AS (
+adder AS MATERIALIZED (
     SELECT pl.id, pl.name, pl.code, pl.country,
         COALESCE(pl.id = {$viewer}, false) AS mine,
         {$blocked} AS blocked,

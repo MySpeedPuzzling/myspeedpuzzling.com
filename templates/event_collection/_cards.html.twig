@@ -4,7 +4,7 @@
 #}
 <ul class="ec-grid">
     {% for puzzle in puzzles.puzzles %}
-        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: from + loop.index, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
+        {{ include('event_collection/_card.html.twig', {puzzle: puzzle, collection: collection, position: from + loop.index, focus: from > 0 and loop.first, menu: true, return: path('event_collection', {collectionId: collection.collectionId})}, with_context: false) }}
     {% endfor %}
 </ul>
 {% if puzzles.total > next_from %}

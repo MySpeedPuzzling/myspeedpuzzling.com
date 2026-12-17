@@ -102,17 +102,36 @@ readonly final class GetEventCollection
         }
 
         $viewer = EventCollectionSql::viewer($playerId);
-        $isManaged = self::IS_MANAGED;
-        $isGoing = EventCollectionSql::isGoing('ec', $viewer);
+        $going = CompetitionParticipantGoing::sql('around_participant');
 
+        // From the player to the collections, each way by its own index - never a question per collection there is
         return $this->fetch(
             <<<SQL
-ec.enabled AND (
-    ec.id = :alsoId
-    OR {$isManaged}
-    OR EXISTS (SELECT 1 FROM event_collection_person around_person WHERE around_person.collection_id = ec.id AND around_person.player_id = {$viewer})
-    OR EXISTS (SELECT 1 FROM event_collection_entry around_entry WHERE around_entry.collection_id = ec.id AND around_entry.player_id = {$viewer})
-    OR {$isGoing}
+ec.enabled AND ec.id IN (
+    SELECT around_also.id FROM event_collection around_also WHERE around_also.id = :alsoId
+    UNION
+    SELECT around_managed.id FROM event_collection around_managed
+    WHERE around_managed.competition_id IN (SELECT managed.id::uuid FROM managed WHERE managed.kind = 'competition')
+    UNION
+    SELECT around_managed.id FROM event_collection around_managed
+    WHERE around_managed.series_id IN (SELECT managed.id::uuid FROM managed WHERE managed.kind = 'series')
+    UNION
+    SELECT around_person.collection_id FROM event_collection_person around_person WHERE around_person.player_id = {$viewer}
+    UNION
+    SELECT around_entry.collection_id FROM event_collection_entry around_entry WHERE around_entry.player_id = {$viewer}
+    UNION
+    SELECT around_going.id
+    FROM competition_participant around_participant
+    JOIN event_collection around_going ON around_going.competition_id = around_participant.competition_id
+    WHERE around_participant.player_id = {$viewer}
+        AND {$going}
+    UNION
+    SELECT around_going.id
+    FROM competition_participant around_participant
+    JOIN competition around_event ON around_event.id = around_participant.competition_id
+    JOIN event_collection around_going ON around_going.series_id = around_event.series_id
+    WHERE around_participant.player_id = {$viewer}
+        AND {$going}
 )
 SQL,
             [

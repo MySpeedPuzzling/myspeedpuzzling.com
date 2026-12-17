@@ -17209,6 +17209,9 @@ event_wizard:
             seating: "Plan de table"
             print: "Imprimer"
             stopwatch: "Chronomètre"
+        state_done: "Fait :"
+        state_todo: "À faire :"
+        state_tip: "Conseil :"
 event_wizard_series:
     step:
         dates: "Dates et manches"

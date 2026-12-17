@@ -17211,6 +17211,9 @@ event_wizard:
             seating: "Rozsazení"
             print: "Tisk"
             stopwatch: "Stopky"
+        state_done: "Hotovo:"
+        state_todo: "Zbývá:"
+        state_tip: "Tip:"
 event_wizard_series:
     step:
         dates: "Termíny a kola"

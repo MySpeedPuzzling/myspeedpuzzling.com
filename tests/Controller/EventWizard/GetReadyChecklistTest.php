@@ -211,6 +211,7 @@ final class GetReadyChecklistTest extends WebTestCase
         self::assertSelectorTextContains('[data-get-ready-heading]', "Published - here's what's left");
         self::assertSame('true', $crawler->filter('[data-get-ready]')->attr('data-get-ready-force-open-value'));
         self::assertSame('todo', $crawler->filter('[data-get-ready-row="rounds"]')->attr('data-get-ready-state'));
+        self::assertStringStartsWith('To do:', $crawler->filter('[data-get-ready-row="rounds"]')->text());
         self::assertSelectorNotExists('[data-event-wizard-continue]');
 
         // Once: the next visit is the plain checklist

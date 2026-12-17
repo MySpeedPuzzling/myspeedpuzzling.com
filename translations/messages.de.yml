@@ -17213,6 +17213,9 @@ event_wizard:
             seating: "Sitzordnung"
             print: "Drucken"
             stopwatch: "Stoppuhr"
+        state_done: "Erledigt:"
+        state_todo: "Zu tun:"
+        state_tip: "Tipp:"
 event_wizard_series:
     step:
         dates: "Termine und Runden"

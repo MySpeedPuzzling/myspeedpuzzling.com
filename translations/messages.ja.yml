@@ -17205,6 +17205,9 @@ event_wizard:
             seating: "座席配置"
             print: "印刷"
             stopwatch: "ストップウォッチ"
+        state_done: "完了："
+        state_todo: "未完了："
+        state_tip: "ヒント："
 event_wizard_series:
     step:
         dates: "日程とラウンド"

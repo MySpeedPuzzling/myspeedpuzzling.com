@@ -17216,6 +17216,9 @@ event_wizard:
             seating: "Mesas"
             print: "Imprimir"
             stopwatch: "Cronómetro"
+        state_done: "Hecho:"
+        state_todo: "Pendiente:"
+        state_tip: "Consejo:"
 event_wizard_series:
     step:
         dates: "Fechas y rondas"

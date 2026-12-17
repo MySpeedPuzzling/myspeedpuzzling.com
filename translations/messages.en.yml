@@ -17459,6 +17459,9 @@ event_wizard:
             seating: "Seating"
             print: "Print"
             stopwatch: "Stopwatch"
+        state_done: "Done:"
+        state_todo: "To do:"
+        state_tip: "Tip:"
 event_wizard_series:
     step:
         dates: "Dates and rounds"

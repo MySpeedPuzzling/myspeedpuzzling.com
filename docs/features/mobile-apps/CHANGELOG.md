@@ -7,7 +7,7 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
-## 1.2.0 - Android sent to Google Play 2026-12-17 (build 1577), iOS not sent yet
+## 1.2.0 - Google Play 2026-12-17 (build 1577), iOS not sent yet
 
 Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this version. Build 1577 is `5686477de` with the
 Santa hat icon *(Android, only this build)*: what was merged later (Settings, collections, Back over unsaved text) is **not** in it and needs a new

@@ -19,7 +19,7 @@ collections of 188 players, at least 22 hold sold or given-away puzzles (700) an
    custom ones as one-line rows. Those rows can be reordered; the tiles can not.
 5. "Who can see it?" of a new collection starts at "Only me". Picking "Only people I choose" shows the player search
    (multi-select, by name or #code) right in the form.
-6. Chosen people can get the right to add puzzles.
+6. Each chosen person gets one of three levels: can see, can add, can manage ("Adding together").
 7. Build order: types + look, the Wishlist type, library page, event collections, adding together. The Wishlist type first
    waited for a player's answer; Jan decided to build it (2026-12-17): it is for **a part of the wishlist shown to chosen
    people**.
@@ -254,14 +254,25 @@ As built (1b part B):
 
 ## Adding together
 
-- `collection_viewer.can_add` (default false), a switch next to each chosen person on "Who can see". Custom collections
-  only, the owner needs an active membership; the chosen person does not.
+- Three levels per chosen person (decided 2026-12-17), one enum on `collection_viewer`, default "Can see", picked next to
+  each person on "Who can see":
+
+  | Level | See | Add | Remove |
+  |---|---|---|---|
+  | Can see | yes | no | no |
+  | Can add | yes | yes | what they added themselves |
+  | Can manage | yes | yes | any puzzle |
+
+- The name, description, type, look, visibility, the chosen people and deleting the collection stay with the **owner** at
+  every level. So does the Done section ("Done" above).
+- Custom collections only, the owner needs an active membership; the chosen person does not.
 - The puzzle belongs to the **owner's** collection. `collection_item.added_by_id` (null = the owner) is shown as "Added by …"
   through the usual masking (blocked, private players).
-- A person who can add removes only what they added; the owner removes anything. Access ends at once with a block, a
-  removal or another visibility; what they added stays.
-- One rule in `CollectionAccess` (`canAdd()`), never a second check.
-- Outside the scope: two people owning one puzzle together.
+- Access ends at once with a block, a removal or another visibility; what they added stays.
+- One rule in `CollectionAccess` (`canAdd()`, `canRemove()`), never a second check.
+- Outside the scope, a later step of its own: two people owning one puzzle together (it would count in both people's
+  Unsolved, Insights, lending and selling). The feature request "Shared Collection (Owned with another person)" asks for
+  it and stays open after this step.
 
 ## Every step is done only when
 

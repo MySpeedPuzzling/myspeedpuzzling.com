@@ -19155,7 +19155,7 @@ league_link:
     confirm:
         flash:
             confirmed: "%count% jugador confirmado.|%count% jugadores confirmados."
-            not_them: "Desvinculado: la cuenta ya no pertenece a ese nombre.|Desvinculados: las cuentas ya no pertenecen a esos nombres."
+            not_them: "La cuenta ya no está vinculada a ese nombre.|Las cuentas ya no están vinculadas a esos nombres."
             changed: "Un vínculo cambió mientras tanto y ahí no se hizo nada. Vuelve a mirarlo."
         teams: "%count% equipo tiene un jugador que eligió su propio nombre.|%count% equipos tienen un jugador que eligió su propio nombre."
         check: "Revisar"

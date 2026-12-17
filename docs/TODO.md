@@ -2111,6 +2111,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Promised to Allison (MSP #670, follow-up F321).
 - [ ] iPhone app: the page in front first when all tabs load again after a long break - after 1.1.0 is out and measured on a
       real iPhone ([performance.md](features/mobile-apps/performance.md) "iOS: the tab in front after a long break").
+- [ ] Puzzles needing improvement: wrong "Small in the photo" / "Low resolution" badges on clean pictures - the artwork
+      analyzer takes a box-like shape inside the artwork (book, map, frame, screen) for the whole artwork (3 reported:
+      Classroom Kitten, Arcade Game Pac-Man, 1960 Mickey Anniversary; ~50 found by eye 2026-12-17, in artwork kind
+      "assembled" and in firstPass flat turned into box_front by kindCheck); "Picture is fine" does not clear this
+      badge. Promised to Allison (MSP #685, follow-up F330).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

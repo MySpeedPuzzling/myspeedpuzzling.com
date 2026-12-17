@@ -104,7 +104,7 @@ final readonly class LeaguePuzzlePlan
     }
 
     /**
-     * Weeks for a sentence: three or more in a row without names of their own are one span ("Week 1-6").
+     * Weeks for a sentence, in the season's order: three or more in a row without names of their own are one span ("Week 1-6").
      *
      * @param list<string> $weekIds
      *
@@ -114,13 +114,7 @@ final readonly class LeaguePuzzlePlan
     {
         $spans = [];
 
-        foreach ($weekIds as $weekId) {
-            $week = $this->weeks[$weekId] ?? null;
-
-            if ($week === null) {
-                continue;
-            }
-
+        foreach (array_intersect_key($this->weeks, array_flip($weekIds)) as $week) {
             $last = array_key_last($spans);
 
             if ($week['name'] === null && $last !== null && $spans[$last]['name'] === null && $spans[$last]['to'] === $week['position'] - 1) {

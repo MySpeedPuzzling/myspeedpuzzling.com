@@ -2493,7 +2493,8 @@ html:has(.has-bar) {
 }
 
 // The only choice there is (a rule with one way to do it): its fields, no card around them
-.mng-option.mng-option--only {
+.mng-option.mng-option--only,
+.mng-option.mng-option--only:has(> .mng-option-label > input:checked) {
     padding: 0;
     border: 0;
     background: none;
@@ -2838,7 +2839,8 @@ html:has(.has-bar) {
     }
 
     @include media-breakpoint-up(md) {
-        flex: none;
+        flex: 0 1 auto;
+        max-width: 100%;
 
         .form-select {
             width: 13rem;

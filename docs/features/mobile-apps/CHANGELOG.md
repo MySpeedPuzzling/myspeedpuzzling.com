@@ -19,6 +19,8 @@ Android skipped 1.1.1: its changes marked *(Android)* or *(both)* come with this
   App ID (`INSTAGRAM_STORIES_APP_ID`) *(both)* - [share-studio.md](share-studio.md) "Instagram stories"
 - The picture editor ("Share your result") and the month recap open full screen. The server's rules bring it to every installed version; the copy
   inside the app is in this one *(both)* - [result-picture.md](../result-picture.md)
+- Settings → For developers does not reload when pulled down, so a typed token name stays. The server's rules bring it to every
+  installed version; the copy inside the app is in this one *(both)* - [settings.md](../settings.md)
 
 ## 1.1.1 - App Store 2026-12-16 (build 1425)
 

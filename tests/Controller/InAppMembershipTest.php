@@ -313,7 +313,7 @@ final class InAppMembershipTest extends WebTestCase
         $this->browser->request('GET', '/en/membership', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
         self::assertStringNotContainsString('Google Play', (string) $this->browser->getResponse()->getContent());
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        $crawler = $this->browser->request('GET', '/en/settings/delete-account', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
         self::assertCount(1, $crawler->filter('[data-testid="deletion-store-notice"]'), 'the deletion notice is there, without the name');
         self::assertStringNotContainsString('Google Play', (string) $this->browser->getResponse()->getContent());
     }
@@ -418,12 +418,12 @@ final class InAppMembershipTest extends WebTestCase
         $this->storeSubscription(StoreKind::AppStore, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        $crawler = $this->browser->request('GET', '/en/settings/delete-account', server: ['HTTP_USER_AGENT' => self::WEB]);
         $notice = $crawler->filter('[data-testid="deletion-store-notice"]');
         self::assertCount(1, $notice);
         self::assertCount(1, $notice->filter('a[href="https://apps.apple.com/account/subscriptions"]'));
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
+        $crawler = $this->browser->request('GET', '/en/settings/delete-account', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::SELLING_APP_USER_AGENTS['iOS']]);
         self::assertCount(1, $crawler->filter('[data-testid="deletion-store-notice"] [data-action="store-subscription#manage"]'), 'the App Store sheet through the bridge');
     }
 
@@ -432,7 +432,7 @@ final class InAppMembershipTest extends WebTestCase
         $this->storeSubscription(StoreKind::GooglePlay, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        $crawler = $this->browser->request('GET', '/en/settings/delete-account', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertStringContainsString('Google Play', $crawler->filter('[data-testid="deletion-store-notice"]')->text());
         self::assertCount(0, $crawler->filter('[data-testid="deletion-store-notice"] a'));
     }
@@ -568,7 +568,7 @@ final class InAppMembershipTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::WEB]);
+        $crawler = $this->browser->request('GET', '/en/settings/delete-account', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertCount(0, $crawler->filter('[data-testid="deletion-store-notice"]'));
     }
 

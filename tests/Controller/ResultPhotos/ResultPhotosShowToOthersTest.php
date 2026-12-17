@@ -411,7 +411,7 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         $this->seedPhotos(PuzzleSolvingTimeFixture::TIME_01, public: false, prefix: 'off');
         self::assertSame($olderBefore + 3, self::getContainer()->get(GetOlderPrivateResultPhotos::class)->countFor(self::OWNER));
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/privacy');
         $this->assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="result-photos-settings"]');
         self::assertCount(1, $card);
@@ -419,12 +419,12 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
 
         // The default: publishes nothing by itself
         $browser->submit($card->filter('form')->first()->form(), ['show_new_photos' => '1']);
-        $this->assertResponseRedirects('/en/edit-profile#result-photos');
+        $this->assertResponseRedirects('/en/settings/privacy#result-photos');
         self::assertTrue((bool) $this->connection()->fetchOne('SELECT show_new_result_photos FROM player WHERE id = :id', ['id' => self::OWNER]));
         self::assertNull($this->photosPublic(self::TIME));
 
         // The switch submits itself through Turbo: a toast, the page stays where it is (no redirect to its top)
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/privacy');
         $token = $crawler->filter('[data-testid="result-photos-settings"] form')->first()->filter('input[name="_token"]')->attr('value');
         $browser->request('POST', '/en/result-photos/default', ['show_new_photos' => '0', '_token' => $token], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
         $this->assertResponseIsSuccessful();
@@ -434,11 +434,11 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         $browser->request('POST', '/en/result-photos/default', ['show_new_photos' => '1', '_token' => $token], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
         self::assertTrue((bool) $this->connection()->fetchOne('SELECT show_new_result_photos FROM player WHERE id = :id', ['id' => self::OWNER]));
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/settings/privacy');
         $button = $crawler->filter('[data-testid="show-older-result-photos"]');
-        self::assertStringContainsString('Show all ' . ($olderBefore + 3) . ' older photos to others', $button->text());
+        self::assertStringContainsString((string) ($olderBefore + 3), $button->closest('form')?->filter('.ns-row-label')->text() ?? '');
         $browser->submit($button->form());
-        $this->assertResponseRedirects('/en/edit-profile#result-photos');
+        $this->assertResponseRedirects('/en/settings/privacy#result-photos');
 
         self::assertTrue($this->photosPublic(self::TIME));
         self::assertFalse($this->photosPublic(PuzzleSolvingTimeFixture::TIME_01));

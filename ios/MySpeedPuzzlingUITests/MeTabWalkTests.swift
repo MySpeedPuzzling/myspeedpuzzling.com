@@ -203,7 +203,10 @@ final class MeTabWalkTests: XCTestCase {
     }
 
     private func openEditProfile() {
-        open("Edit profile")
+        open("Settings")
+        let profile = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Edit profile'")).firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: 15))
+        profile.tap()
         XCTAssertTrue(app.webViews.textFields.firstMatch.waitForExistence(timeout: 15), "the form is there")
     }
 

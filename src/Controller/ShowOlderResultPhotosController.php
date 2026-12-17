@@ -56,6 +56,6 @@ final class ShowOlderResultPhotosController extends AbstractController
             '%count%' => is_int($results) ? $results : 0,
         ]));
 
-        return $this->redirectToRoute('edit_profile', ['_fragment' => 'result-photos']);
+        return $this->redirectToRoute('settings_privacy', ['_fragment' => 'result-photos']);
     }
 }

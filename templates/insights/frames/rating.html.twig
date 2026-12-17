@@ -81,7 +81,7 @@
                 {% if not predictions %}
                     <p class="ins-take ins-take--small" data-testid="insights-predictions-off">
                         {{ 'insights.rating.predictions_off'|trans }}
-                        <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                        <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                     </p>
                 {% elseif o.moves is empty %}
                     <p class="ins-listh">{{ 'insights.rating.moves.title'|trans }}</p>
@@ -213,7 +213,7 @@
                 {% if not predictions %}
                     <p class="ins-note" data-testid="insights-forecast-predictions-off">
                         {{ 'insights.forecast.predictions_off'|trans }}
-                        <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                        <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                     </p>
                 {% endif %}
             </div>

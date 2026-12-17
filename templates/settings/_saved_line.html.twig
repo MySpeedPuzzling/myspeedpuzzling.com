@@ -1,0 +1,8 @@
+{#
+    What settings_autosave_controller.js says after a switch: read out by screen readers from here, shown right next to the
+    switch (the script copies the words there). Shown as a line at the bottom only when there is no row to put it into.
+#}
+<div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
+    <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>{{ 'notification_settings.saved'|trans }}</span>
+    <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'settings.save_failed'|trans }}</span>
+</div>

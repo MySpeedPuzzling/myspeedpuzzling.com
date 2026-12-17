@@ -2,6 +2,7 @@
 {% set conflicts = plan.issues|filter(issue => issue.kind.isConflict) %}
 {% set gaps = plan.groupedIssues|filter(issue => not issue.kind.isConflict) %}
 {% set open = plan.openCells %}
+{% set to_make = not planned or (open > 0 and plan.canFill) %}
 {% set by_hand = plan.teams|filter(team => team.cells|filter(cell => cell.byHand and cell.state.value == 'upcoming') is not empty) is not empty %}
 {% set tone = conflicts is not empty ? 'conflict' : (gaps is not empty or open > 0 ? 'gap' : 'fine') %}
 
@@ -32,7 +33,7 @@
     </div>
     <div class="lpp-actions">
         {# Nothing to press while no empty place has a free puzzle - the lines say what is missing #}
-        {% if not planned or (open > 0 and plan.canFill) %}
+        {% if to_make %}
             <form method="post" action="{{ path('league_puzzle_plan_make', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button type="submit" class="btn btn-primary" data-league-plan-fill>{{ planned ? 'league_manage.puzzle_plan.fill'|trans({'%count%': open}) : 'league_manage.puzzle_plan.make'|trans }}</button>
@@ -78,7 +79,7 @@
         {% if mine is not empty %}
             <form method="post" action="{{ path('league_puzzle_plan_nights', {leagueId: league_id}) }}">
                 <input type="hidden" name="_token" value="{{ token }}">
-                <button type="submit" class="btn btn-primary" data-league-plan-add-to-nights>{{ 'league_manage.puzzle_plan.nights.add'|trans }}</button>
+                <button type="submit" class="btn {{ to_make ? 'btn-outline-primary' : 'btn-primary' }}" data-league-plan-add-to-nights>{{ 'league_manage.puzzle_plan.nights.add'|trans }}</button>
             </form>
         {% endif %}
     </section>

@@ -33,43 +33,6 @@ html.native-app {
 }
 
 html.native-app {
-    // Edit profile (R4-4, edit-profile.html.twig): the settings as one column with even gaps, so the rarely changed
-    // feature options and the collapsed developer sections can move to its end
-    .edit-profile-settings {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-
-        > .card,
-        > .edit-profile-developers > .card {
-            margin-top: 0 !important;
-            margin-bottom: 0 !important;
-        }
-    }
-
-    .edit-profile-rare {
-        order: 1;
-    }
-
-    .edit-profile-developers {
-        order: 2;
-
-        > summary {
-            padding: .75rem 0;
-            cursor: pointer;
-        }
-
-        &[open] > summary {
-            margin-bottom: .25rem !important;
-        }
-
-        > .card + .card {
-            margin-top: 1rem !important;
-        }
-    }
-}
-
-html.native-app {
     // Puzzle list (R4-9, components/PuzzleSearch.html.twig): the filters sit in the bottom sheet behind "Filters (n)"
     // at every width - _puzzle-search.scss (.puzzle-search-native)
 

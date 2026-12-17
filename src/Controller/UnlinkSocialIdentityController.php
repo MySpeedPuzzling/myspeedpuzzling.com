@@ -52,11 +52,11 @@ final class UnlinkSocialIdentityController extends AbstractController
         }
 
         if (!$this->isCsrfTokenValid('social_unlink_' . $oauthProvider->value, (string) $request->request->get('_token'))) {
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         }
 
         if (!$user instanceof UserAccount) {
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         }
 
         try {
@@ -70,14 +70,14 @@ final class UnlinkSocialIdentityController extends AbstractController
             // deliberately never logged as an error, and still is not.
             $this->addFlash('danger', $this->translator->trans('flashes.unknown_error'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         } catch (HandlerFailedException $exception) {
             $reason = $exception->getPrevious();
 
             if ($reason instanceof CannotUnlinkLastSignInMethod) {
                 $this->addFlash('warning', $this->translator->trans('edit_profile.social.cannot_unlink_last'));
 
-                return $this->redirectToRoute('edit_profile');
+                return $this->redirectToRoute('settings_security');
             }
 
             $this->logger->error('Unlinking a social identity failed.', [
@@ -86,13 +86,13 @@ final class UnlinkSocialIdentityController extends AbstractController
 
             $this->addFlash('danger', $this->translator->trans('flashes.unknown_error'));
 
-            return $this->redirectToRoute('edit_profile');
+            return $this->redirectToRoute('settings_security');
         }
 
         $this->addFlash('success', $this->translator->trans('edit_profile.social.disconnected', [
             '%provider%' => $oauthProvider->displayName(),
         ]));
 
-        return $this->redirectToRoute('edit_profile');
+        return $this->redirectToRoute('settings_security');
     }
 }

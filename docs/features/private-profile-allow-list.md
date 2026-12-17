@@ -281,7 +281,7 @@ Block wins, always, in both directions:
   Validate before mutating: not self, viewer exists, not blocked either way, owner has membership,
   cap 200 per owner, idempotent add. `DeletePlayerHandler` relies on the FK cascade (+ a test).
 - Query `GetPrivateProfileViewers::ofOwner()` — settings list only.
-- **Edit profile → Visibility card**: when "Private profile" is on, the card shows "Who can see
+- **Settings → Privacy** (until 2026-12-17 a card on Edit profile): when "Private profile" is on, the card shows "Who can see
   me": the list with *Remove*, a player picker (`PlayerSearchAutocompleteController`, the one reused
   for maintainers/moderators), and one-click suggestions from *people I follow* / *my followers*.
   Single-action controllers, PRG (no 200 answers to form POSTs), English only, texts via translation keys.

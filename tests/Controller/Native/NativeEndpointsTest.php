@@ -585,7 +585,7 @@ final class NativeEndpointsTest extends WebTestCase
      * Opened from the You page, saving the profile pushed the profile over the form (Back showed the stale form): in
      * the apps the forms replace themselves by their result. The web keeps its markup.
      */
-    public function testEditProfileFormsReplaceThemselvesInTheApps(): void
+    public function testTheEditProfileFormReplacesItselfInTheApps(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -593,7 +593,7 @@ final class NativeEndpointsTest extends WebTestCase
         $app = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
         self::assertResponseIsSuccessful();
         $forms = $app->filter('form[name]');
-        self::assertGreaterThanOrEqual(3, $forms->count());
+        self::assertGreaterThanOrEqual(1, $forms->count());
         self::assertCount($forms->count(), $app->filter('form[name][data-turbo-action="replace"]'));
 
         $web = $browser->request('GET', '/en/edit-profile');

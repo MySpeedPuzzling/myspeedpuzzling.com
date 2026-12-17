@@ -69,7 +69,7 @@ final readonly class NotifyWhenOauthIdentityLinked
                 'accountEmail' => $userAccount->email,
                 'linkedAt' => $event->linkedAt->setTimezone(new \DateTimeZone('UTC'))->format('d.m.Y H:i') . ' UTC',
                 'manageUrl' => $this->urlGenerator->generate(
-                    'edit_profile',
+                    'settings_security',
                     ['_locale' => $locale],
                     UrlGeneratorInterface::ABSOLUTE_URL,
                 ),

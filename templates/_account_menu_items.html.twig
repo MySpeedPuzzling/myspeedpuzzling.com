@@ -56,7 +56,7 @@
                                         </a>
                                     </li>
                                     {% endif %}
-                                    {{ account_menu.item(account_menu_mode, {href: path('edit_profile'), icon: 'bi-pencil-square', label: 'menu.edit_profile'|trans, active: currentRoute == 'edit_profile'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('settings'), icon: 'bi-gear', label: 'settings.title'|trans, active: currentRoute starts with 'settings' or currentRoute in ['edit_profile', 'push_notification_settings']}) }}
                                     {{ account_menu.item(account_menu_mode, {href: path('getting_started'), icon: 'bi-signpost-2', label: 'onboarding.guide.link'|trans, group: 'learn', active: currentRoute == 'getting_started'}) }}
 {% if account_menu_logout ?? true %}
                                     <li>

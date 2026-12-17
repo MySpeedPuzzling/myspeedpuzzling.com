@@ -58,7 +58,7 @@ final class FaqControllerTest extends WebTestCase
         // Other pages link straight to faq#duplicate-accounts - renaming the item breaks them
         self::assertCount(1, $crawler->filter('#duplicate-accounts .accordion-collapse'));
         self::assertCount(1, $crawler->filter('#instagram-sign-in .accordion-collapse'));
-        self::assertStringNotContainsString('%edit_profile_link%', (string) $browser->getResponse()->getContent());
+        self::assertDoesNotMatchRegularExpression('/%[a-z_]+_link%/', (string) $browser->getResponse()->getContent());
     }
 
     public function testFaqStructuredDataIsValidJson(): void

@@ -4,7 +4,7 @@ Self-service, e-mail-confirmed, permanent account deletion. Built 2026-08-18.
 
 ## User flow
 
-1. **Edit profile → "Danger zone"** (bottom of `/edit-profile`). Friendly copy,
+1. **Settings → Delete account** (`settings_delete_account`; until 2026-12-17 the "Danger zone" at the bottom of Edit profile). Friendly copy,
    two CTAs: *Export my data first* (→ existing `export_puzzler_data` page) and
    *E-mail me the confirmation link* (POST `request_account_deletion`).
 2. **Confirmation e-mail** (`emails/account_deletion.html.twig`, player's locale)
@@ -72,7 +72,7 @@ checkbox.
 ## In the apps, and a link of another account (2026-12-07)
 
 App Store guideline 5.1.1(v): a player must be able to delete the account inside the app. The deletion starts in the
-app (Me → Edit profile → Delete my account); the e-mailed link now opens the app too (`NativeAppLinks::ROUTES`
+app (Me → Settings → Delete account); the e-mailed link now opens the app too (`NativeAppLinks::ROUTES`
 `confirm_account_deletion` → tab Me, the AASA, the Android App Links filter, both shells' `carriesSecret` -
 `docs/features/mobile-apps/links-and-quick-actions.md` "E-mailed account links"), so the confirmation stays in the app
 when the mail is read on the phone. Same page; in the apps its deletion form goes through Turbo (the web keeps the
@@ -308,7 +308,7 @@ given (non-interactive runs need `--force`).
 - Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`, `Native/NativeWelcomeController` (the notice), `Native/NativeTabController` (clears it signed in)
 - In-app store subscription (H §17, 2026-12-02): the danger zone and the last-chance page warn a player whose membership a store bills (`GetLivingStoreSubscription`, `account/_store_subscription_deletion_notice.html.twig`) - Apple keeps billing until cancelled (cancel first; the App Store sheet through the bridge in the iOS app, else its web page), Google's subscription is cancelled by the deletion without a refund; in the iOS app the other store is never named
 - Sign in with Apple (V1-PLAN WP15, 2026-12-02): every Apple sign-in stores Apple's refresh token on the identity (`oauth_identity.apple_refresh_token`, `OauthIdentity::rememberAppleRefreshToken()`); `DeletePlayerHandler` hands it to `RevokeAppleSignInTokens`, handled after the deletion committed (never queued) by `AppleSignInTokenRevoker` (`appleid.apple.com/auth/revoke`) - best effort, a failure is a warning and never blocks the deletion; identities whose last Apple sign-in predates the column have nothing to revoke (`AppleSignInTokenRevocationTest`)
-- Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `native/welcome.html.twig` (the notice), `emails/account_deletion.html.twig`
+- Templates: `settings/delete_account.html.twig`, `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `native/welcome.html.twig` (the notice), `emails/account_deletion.html.twig`
 - Translations: `messages.*.yml` (`edit_profile.danger_zone.*`, `account_deletion.*`, `account_activity.event.account_deletion_requested`), `emails.*.yml` (`account_deletion.*`) — all six locales
 - Config: `rate_limiter.php` (`account_deletion_request`)
 - Stored files: `Message/DeletePlayerStoredFiles` + handler, `Message/DeleteOrphanedAvatar` + handler, `Query/GetStoredFileReferences`, `Services/Storage/OrphanedAvatarFinder`, `ConsoleCommands/DeleteOrphanedAvatarsConsoleCommand`; tests `tests/MessageHandler/DeletePlayerStoredFilesHandlerTest`, `tests/Services/Storage/OrphanedAvatarFinderTest`

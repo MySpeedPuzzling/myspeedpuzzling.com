@@ -98,7 +98,7 @@ final class EmailUnverifiedBannerTest extends WebTestCase
         self::assertStringContainsString('Confirmation email sent', $crawler->filter('.alert-success')->text());
     }
 
-    public function testAForeignReturnAddressFallsBackToEditProfile(): void
+    public function testAForeignReturnAddressFallsBackToTheSettings(): void
     {
         $browser = self::createClient();
         $this->unverified($browser, registeredDaysAgo: 5);
@@ -109,7 +109,7 @@ final class EmailUnverifiedBannerTest extends WebTestCase
 
         $browser->submit($form);
 
-        self::assertResponseRedirects('/en/edit-profile');
+        self::assertResponseRedirects('/en/settings/security');
     }
 
     private function unverified(KernelBrowser $browser, int $registeredDaysAgo): void

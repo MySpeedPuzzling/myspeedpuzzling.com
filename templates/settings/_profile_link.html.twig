@@ -1,0 +1,23 @@
+{#
+    "Your profile link" (docs/features/profile-link.md): the short address and Change - the player code in a dialog with its
+    own Save (EditPlayerCodeController), which replaces this card. For members; everybody sees their link.
+    Variables: player_id, code, can_change
+#}
+<div class="ns-group settings-link" id="settings-profile-link" data-testid="settings-profile-link">
+    <div class="ns-row ns-row-static">
+        <span class="ns-row-main">
+            <span class="ns-row-help">{{ 'settings.profile_link.title'|trans }}</span>
+            {# A code from before today's rule has no short link (ProfileLinkUrl) #}
+            {% if profile_link_url(player_id, code) ends with '/@' ~ code|lower %}
+                <span class="ns-row-label" data-testid="profile-link">myspeedpuzzling.com/<wbr><strong>@{{ code|lower }}</strong></span>
+            {% else %}
+                <span class="ns-row-label">#{{ code|upper }}</span>
+            {% endif %}
+        </span>
+        {% if can_change %}
+            <a class="btn btn-outline-secondary ns-btn" href="{{ path('edit_player_code') }}" data-turbo-frame="modal-frame" data-testid="settings-change-code">{{ 'settings.profile_link.change'|trans }}</a>
+        {% else %}
+            {{ include('settings/_members_button.html.twig', with_context = false) }}
+        {% endif %}
+    </div>
+</div>

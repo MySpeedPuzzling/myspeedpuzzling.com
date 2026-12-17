@@ -234,6 +234,7 @@
 
 // Notification settings + the notifications page's offer (templates/push/settings.html.twig, docs/features/notifications.md "Settings")
 @import "notification-settings";
+@import "settings";
 
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";
@@ -1059,12 +1060,6 @@ button[data-submit-prevention-target] {
         word-wrap: break-word;
         overflow-wrap: break-word;
         hyphens: auto;
-    }
-}
-
-.player-code-row {
-    input {
-        max-width: 200px;
     }
 }
 

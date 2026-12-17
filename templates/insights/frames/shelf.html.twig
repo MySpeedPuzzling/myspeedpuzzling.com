@@ -16,7 +16,7 @@
     {% if shelf is null %}
         <p class="ins-take" data-testid="insights-predictions-off">
             {{ 'insights.shelf.predictions_off'|trans }}
-            <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         </p>
     {% elseif shelf.unsolvedOnShelf == 0 %}
         <p class="ins-take">{{ 'insights.shelf.empty'|trans }}</p>

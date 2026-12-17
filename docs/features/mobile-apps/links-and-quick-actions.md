@@ -221,7 +221,7 @@ In the app:
 
 ### Account deletion link (2026-12-07, App Store 5.1.1(v))
 
-The deletion starts in the app (Me → Edit profile → Delete my account) and was confirmed by the e-mailed link - which
+The deletion starts in the app (Me → Settings → Delete account) and was confirmed by the e-mailed link - which
 opened the browser, so the player left the app to finish. Now `confirm_account_deletion` (`/delete-account/{64 hex}`)
 is on `NativeAppLinks::ROUTES` (tab Me): AASA, Android filter, `tab` rule, `IncomingLinks.carriesSecret` in both shells
 (a Debug build never forwards it to another host). In the app:

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Message\ChangeResultPhotosDefault;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SettingsAutosave;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,10 +17,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * "Show new photos to others" in Edit profile's "Photos of your results" card (docs/features/result-photos.md §1).
- * A plain form beside the switch: the hidden 0 first, so an unticked switch says "off". The switch submits itself
- * (auto-submit): Turbo gets a toast and the page stays where it is - a redirect would land at the top of the long page
- * (the fetch's redirect drops `#result-photos`), a jump in the apps. Without the script: the redirect and a flash.
+ * "Show new photos to others" on Settings → Privacy (docs/features/result-photos.md §1, docs/features/settings.md): a
+ * plain form with a hidden 0 first, so an unticked switch says "off". The switch saves itself (settings_autosave); a
+ * Turbo submit - a page opened before the settings moved - gets a toast, no script the redirect and a flash.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ResultPhotosDefaultController extends AbstractController
@@ -56,6 +56,10 @@ final class ResultPhotosDefaultController extends AbstractController
             showNewPhotos: $request->request->getString('show_new_photos') === '1',
         ));
 
+        if (SettingsAutosave::isAskedBy($request)) {
+            return SettingsAutosave::answer(true);
+        }
+
         $saved = $this->translator->trans('flashes.profile_saved');
 
         if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
@@ -69,6 +73,6 @@ final class ResultPhotosDefaultController extends AbstractController
 
         $this->addFlash('success', $saved);
 
-        return $this->redirectToRoute('edit_profile', ['_fragment' => 'result-photos'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('settings_privacy', ['_fragment' => 'result-photos'], Response::HTTP_SEE_OTHER);
     }
 }

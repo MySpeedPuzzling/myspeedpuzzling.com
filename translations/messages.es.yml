@@ -838,8 +838,6 @@
   "meta":
     "title": "Editar perfil"
   "title": "Editar perfil"
-  "player_code_change": "Cambiar código de jugador"
-  "profile_visibility": "Visibilidad del perfil"
   "allow_direct_messages": "Permitir que otros usuarios me envíen mensajes directos"
   "email_notifications": "Activar resúmenes por correo de mensajes no leídos y solicitudes"
   "email_notification_frequency": "Frecuencia del resumen por correo"
@@ -855,56 +853,29 @@
   "result_emails_help": "Te avisamos cuando algunos de tus resultados parecen aparecer dos veces o cuando eliminamos una copia sobrante. Como mucho una vez por semana y solo si hay algo nuevo."
   "feature_request_emails": "Correos sobre propuestas de funciones"
   "feature_request_emails_help": "Un correo cuando una propuesta se completa o se rechaza. Elige «Todas las propuestas» para enterarte de todo lo que publicamos."
-  "features_options": "Opciones de funciones"
-  "hide_ranking": "Ocultar mi clasificación y habilidad"
-  "hide_ranking_help": "Tu nivel de habilidad y clasificación Rating se ocultarán. No aparecerás en la escalera MSP Rating. Tus datos seguirán usándose en los cálculos de dificultad de puzzles y clasificaciones de otros jugadores."
-  "hide_time_predictions": "Ocultar predicciones de tiempo"
-  "hide_time_predictions_help": "Tus predicciones personales de tiempo se ocultarán en las páginas de puzzles y en los resúmenes de tiempos, y nadie las verá en el estudio de análisis de los eventos. Desactívalas si solo quieres disfrutar resolviendo puzzles, sin la presión o decepción de un tiempo predicho — son solo nuestros cálculos mágicos, ¡no queremos estresarte!"
-  "hide_streak": "Ocultar mi racha"
-  "hide_streak_help": "Tu racha no se mostrará en tu página de estadísticas."
-  "messaging_notifications": "Mensajes y notificaciones"
-  "connected_applications": "Aplicaciones conectadas"
-  "connected_applications_description": "Aplicaciones que has autorizado para acceder a tu cuenta."
   "consented_at": "Autorizado"
   "last_used_at": "Último uso"
   "revoke_access": "Revocar"
   "revoke_confirm": "¿Estás seguro de que quieres revocar el acceso para esta aplicación?"
-  "personal_access_tokens": "Tokens de Acceso Personal"
-  "personal_access_tokens_description": "Tokens para acceder a tus propios datos a través de la API, y para gestionar las competiciones que organizas (revelar sus puzzles secretos, manejar el cronómetro de la ronda). Mantenlos en secreto."
   "pat_created_title": "Tu Token de Acceso Personal"
   "pat_created_warning": "Este token no se volverá a mostrar. Cópialo ahora y guárdalo en un lugar seguro."
   "pat_created_hint": "Usa este token en el encabezado Authorization: Token msp_pat_..."
   "pat_created_at": "Creado"
   "pat_never_used": "Nunca"
   "pat_revoke_confirm": "¿Estás seguro de que quieres revocar este token? Dejará de funcionar de inmediato."
-  "pat_name_label": "Nombre del token"
   "pat_name_placeholder": "p. ej. Home Assistant, Mi Script"
-  "pat_accept_fup_first": "Antes de generar un Token de Acceso Personal, debes leer y aceptar la Política de Uso de la API."
-  "oauth2_accept_fup_first": "Antes de solicitar acceso OAuth2 a la API, debes leer y aceptar la Política de Uso de la API."
-  "read_accept_fup": "Leer y Aceptar la Política de Uso de la API"
-  "pat_create_button": "Crear Token"
-  "my_applications": "Mis Aplicaciones"
-  "my_applications_description": "Aplicaciones OAuth2 que has registrado."
   "request_api_access": "Solicitar Acceso a la API"
   "change_password": "Contraseña"
-  "change_password_native_description": "Establece una contraseña nueva usando la actual. Tu gestor de contraseñas la guardará bajo myspeedpuzzling.com."
   "change_password_native_button": "Cambiar contraseña"
-  "recent_activity_description": "Revisa los inicios de sesión y los cambios de seguridad recientes en tu cuenta, incluido desde dónde se hicieron."
-  "recent_activity_button": "Ver actividad reciente"
   "social":
-    "title": "Métodos de inicio de sesión conectados"
-    "description": "Inicia sesión en esta misma cuenta con Google, Microsoft, Apple o Facebook. Al conectar aquí un proveedor, queda vinculado a esta cuenta, incluso si usa una dirección de correo electrónico diferente."
     "connect": "Conectar %provider%"
     "disconnect": "Desconectar"
     "disconnected": "%provider% desconectado."
-    "linked_at": "Conectado"
     "cannot_unlink_last": "Actualmente esta es la única forma de iniciar sesión en tu cuenta. Añade primero una contraseña y luego desconéctalo."
-    "no_password_hint": "Tu cuenta no tiene contraseña: inicias sesión con una cuenta conectada. Añade una contraseña para habilitar también el inicio de sesión con correo electrónico + contraseña."
     "set_password_button": "Añadir una contraseña"
     "result_connected": "¡Conectado! Ya puedes usarlo para iniciar sesión."
     "result_connected_provider": "%provider% conectado. Ya puedes usarlo para iniciar sesión."
     "just_connected": "Conectado: ya puedes usarlo para iniciar sesión."
-    "not_connected": "No conectado"
     "result_already_linked": "Esa cuenta del proveedor ya está conectada a una cuenta de MySpeedPuzzling."
     "result_cancelled": "Conexión cancelada: no ha cambiado nada."
     "result_failed": "No hemos podido conectarlo. Inténtalo de nuevo en un momento."
@@ -922,26 +893,14 @@
   "change_email_saved": "Tu dirección de correo electrónico se ha cambiado. Revisa la nueva bandeja de entrada para encontrar el enlace de confirmación."
   "change_email_taken": "Esta dirección de correo electrónico ya pertenece a otra cuenta."
   "change_email_failed": "No hemos podido cambiar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
-  "email_verified": "Dirección de correo electrónico confirmada"
-  "email_not_verified": "Dirección de correo electrónico aún sin confirmar"
-  "email_verify_resend": "Reenviar el correo de confirmación"
-  "back": "Volver a la configuración del perfil"
+  "back": "Volver a inicio de sesión y seguridad"
   "danger_zone":
-    "title": "Zona de peligro"
-    "intro": "¿Estás pensando en irte? Nos da pena que te vayas, pero lo entendemos: son cosas que pasan. Esperamos que hayas disfrutado de tu tiempo en MySpeedPuzzling y que algún día, cuando vuelvas a tener ganas de registrar tus tiempos, regreses."
-    "export_hint": "Antes de irte, exporta tus datos. Una vez eliminada la cuenta, tus tiempos no se podrán recuperar; con una exportación, en cambio, podrás llevártelos contigo y traerlos de vuelta si algún día regresas."
-    "how_it_works": "Eliminar tu cuenta lleva dos pasos, para que nunca ocurra por accidente: te enviamos un enlace de confirmación a %email% (válido durante una hora) y la página que abre te pide una última confirmación. Después, tu cuenta y todos sus datos se eliminan de forma permanente; no hay vuelta atrás."
-    "export_button": "Exportar mis datos primero"
-    "request_button": "Enviarme el enlace de confirmación"
     "sent": "Hemos enviado un enlace de confirmación a %email%. Es válido durante una hora: revisa tu bandeja de entrada (y la carpeta de spam)."
     "too_many_requests": "Has pedido varios enlaces seguidos. Revisa tu bandeja de entrada (y la carpeta de spam) y espera un momento antes de pedir otro."
     "failed": "No hemos podido enviar el correo de confirmación. Inténtalo de nuevo en un momento."
   "result_photos":
     "title": "Fotos de tus resultados"
-    "default_label": "Mostrar las fotos nuevas a los demás"
-    "default_help": "Cómo empieza el interruptor «Mostrar a los demás» cuando añades fotos a un resultado. Decides en cada resultado: este ajuste por sí solo no muestra ninguna foto."
-    "older_help": "Las fotos que añadiste antes de que existiera el interruptor «Mostrar a los demás» solo las ves tú y los demás de cada resultado."
-    "older_button": "Mostrar 1 foto anterior a los demás|Mostrar las %count% fotos anteriores a los demás"
+    "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
   notify_reactions: "Reacciones a mis resultados"
@@ -1112,7 +1071,7 @@
   "how_to_auth_title": "Cómo autenticarse"
   "what_is_good_for": "¿Para qué sirve?"
   "pat_good_for": "Cuando quieres acceder solo a tus propios datos. Perfecto para automatizaciones personales — importa tus resultados en Home Assistant, muestra tus estadísticas en un dashboard personal, registra tu progreso en una hoja de cálculo o crea un script de notificaciones personalizado."
-  "pat_how_to": "Genera un token desde tu <strong>Configuración de perfil</strong> y úsalo en la cabecera <code>Authorization</code>:"
+  "pat_how_to": "Genera un token desde <strong>Ajustes</strong> y úsalo en la cabecera <code>Authorization</code>:"
   "pat_note": "PAT te da acceso completo a todos los endpoints <code>/api/v1/me/*</code>. No se necesitan scopes. No se puede acceder a datos de otros jugadores."
   "auth_code_flow_title": "OAuth2 Authorization Code Flow"
   "auth_code_good_for": "Cuando estás creando una app donde los usuarios inician sesión con su cuenta de MySpeedPuzzling. Tu app puede acceder a sus datos en su nombre — mostrar sus resultados en tu sitio web, permitirles añadir tiempos de resolución a través de tu herramienta de competición o gestionar sus colecciones desde una interfaz personalizada."
@@ -1145,8 +1104,8 @@
   "fup_description": "Antes de generar tokens o solicitar acceso a la API, por favor lee y acepta nuestra <a href=\"%link%\">Política de uso justo de la API</a>."
   "get_started_title": "Empezar"
   "get_started_personal_title": "Uso personal"
-  "get_started_personal_description": "¿Quieres acceder a tus propios datos? Genera un Personal Access Token al instante desde la configuración de tu perfil. No se necesita aprobación."
-  "get_started_personal_button": "Ir a configuración"
+  "get_started_personal_description": "¿Quieres acceder a tus propios datos? Genera un Personal Access Token al instante desde los ajustes. No se necesita aprobación."
+  "get_started_personal_button": "Ir a Ajustes"
   "get_started_app_title": "Aplicación de terceros"
   "get_started_app_description": "¿Estás creando una app que necesita acceso OAuth2? Envía una solicitud y la revisaremos. Recibirás las credenciales una vez aprobada."
   "get_started_app_button": "Solicitar acceso API"
@@ -1290,7 +1249,7 @@ competition_referees:
   "question_duplicate_accounts": "He creado sin querer una segunda cuenta (por ejemplo, al iniciar sesión con Google, Microsoft, Apple o Facebook). ¿Qué hago?"
   "answer_duplicate_accounts": |
     <p>Puede ocurrir si inicias sesión con Google, Microsoft, Apple o Facebook usando una dirección de correo distinta de la de tu cuenta de MySpeedPuzzling (por ejemplo, una dirección de «Ocultar mi correo electrónico» de Apple). En ese caso no tenemos forma de saber que eres tú, así que se crea una cuenta nueva e independiente.</p>
-    <p><strong>Cómo evitarlo:</strong> inicia sesión primero en tu cuenta existente (con tu correo y contraseña o con un enlace de inicio de sesión), abre <a href="%edit_profile_link%">Editar perfil</a> y conecta el proveedor en <strong>Métodos de inicio de sesión conectados</strong>. A partir de entonces, al iniciar sesión con Google, Microsoft, Apple o Facebook entrarás directamente en tu cuenta, aunque el proveedor use otra dirección de correo.</p>
+    <p><strong>Cómo evitarlo:</strong> inicia sesión primero en tu cuenta existente (con tu correo y contraseña o con un enlace de inicio de sesión), abre <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a> y conecta allí el proveedor. A partir de entonces, al iniciar sesión con Google, Microsoft, Apple o Facebook entrarás directamente en tu cuenta, aunque el proveedor use otra dirección de correo.</p>
     <p class="mb-0"><strong>Si ya ha ocurrido:</strong> tranquilo, no se pierde nada. Escríbenos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> indicando las direcciones de correo (o los códigos de jugador) de ambas cuentas y cuál quieres conservar. Un administrador fusionará las cuentas manualmente.</p>
   "question_instagram_sign_in": "¿Puedo iniciar sesión con Instagram?"
   "answer_instagram_sign_in": |
@@ -1606,7 +1565,6 @@ competition_referees:
   "membership_plan_switched": "¡Gracias! El cambio de plan está guardado."
   "membership_plan_kept": "Listo: tu plan se queda como está. No se ha cobrado nada."
   "membership_plan_keep_not_possible": "El cambio programado no se puede deshacer aquí. No ha cambiado nada; escríbenos y lo solucionamos."
-  "non_unique_player_code": "Lo sentimos, pero parece que este código ya está tomado. Por favor elige otro."
   "unknown_error": "Lo sentimos, pero algo salió mal - hemos sido notificados e intentaremos arreglarlo tan pronto como sea posible. Por favor intenta de nuevo más tarde."
   "exclusive_membership_feature": "Esta característica es exclusiva solo para miembros. Si quieres usarla, por favor compra una membresía."
   "oauth2_consent_revoked": "El acceso de la aplicación ha sido revocado."
@@ -1634,7 +1592,7 @@ competition_referees:
   "all_brands": "Todas las marcas"
   "timed_count": "%count% con tiempo"
   "relax_count": "%count% relax"
-  "change_in_settings": "Cambiar en ajustes"
+  "change_in_settings": "Cambiar en los ajustes"
   "no_results": "Sabemos que amas resolver rompecabezas — básicamente eres un susurrador de rompecabezas. Pero para el período de tiempo seleccionado… nada. Cero. Zilch. Nada.<br> \nO no resolviste ninguno, o te olvidaste de añadirlos a la plataforma (lo cual es aún más desconcertante, honestamente).<br>\n¡Es hora de tomar un rompecabezas y arreglar este giro trágico de la trama! Tus estadísticas están llorando en la esquina — ve a mostrarles algo de amor.\n"
   "page":
     "period": "Periodo"
@@ -2067,7 +2025,7 @@ xp:
             old_solves_question: "¿Cuentan las resoluciones antiguas?"
             old_solves_answer: "Sí. Cada puzzle que registraste antes del lanzamiento de los XP ganó su base, el bonus por dificultad y el bonus sin caja. El bonus por velocidad y el impulso semanal cuentan solo para las resoluciones registradas desde entonces — premian lo que haces a partir de ahora."
             opt_out_question: "No quiero nada de esto."
-            opt_out_answer: "Entendido — activa \"Ocultar XP y niveles\" en la configuración de tu perfil y tu nivel, XP y celebraciones desaparecerán de la vista."
+            opt_out_answer: "Entendido — desactiva «XP y niveles» en Ajustes → Funciones y tu nivel, XP y celebraciones desaparecerán de la vista."
             friend_question: "¿Por qué mi amigo ganó más XP por el mismo puzzle?"
             fair_play_question: "¿Cómo se mantiene esto justo?"
             fair_play_answer: "Unas cuantas salvaguardas silenciosas y automáticas mantienen los números honestos — lee todo sobre ellas en la página de <a href=\"%fair_play_link%\">Juego limpio y confianza</a>."
@@ -2246,7 +2204,7 @@ badges:
         cataloger: "Haz crecer el catálogo de puzzles — cuenta cada puzzle aprobado que añades."
         muscle_memory: "Resuelve el mismo puzzle de 500 piezas en solitario una y otra vez hasta que tus manos se lo sepan — tu puzzle más resuelto define tu rango; las resoluciones relajadas también cuentan."
         muscle_memory_unboxed: "El mismo puzzle de 500 piezas, en solitario y sin mirar la caja — tu puzzle más resuelto define tu rango."
-        night_owl: "Arma puzzles hasta altas horas — cuenta cada resultado que registres entre las 22:00 y las 4:00 el mismo día en que lo terminaste. Necesita tu zona horaria en los ajustes del perfil."
+        night_owl: "Arma puzzles hasta altas horas — cuenta cada resultado que registres entre las 22:00 y las 4:00 el mismo día en que lo terminaste. Necesita tu zona horaria en los ajustes."
         competitor: "Participa en competiciones de puzzles en persona — cuenta cada competición terminada en la que estás inscrito o tienes un resultado."
         online_competitor: "Compite en línea — cuenta cada resultado que vincules a una competición online."
     requirement:
@@ -2443,7 +2401,7 @@ badges:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "¡El evento de Speed Puzzling del año está aquí! Te estamos trayendo algunas estadísticas para que puedas conocer contra quién estarás compitiendo. Todas las estadísticas presentadas son rompecabezas de 500 piezas de los últimos 3 meses solamente, para asegurar que sean lo más relevantes posible. Si has resuelto el mismo rompecabezas múltiples veces, ¡tomamos solo el más rápido! Conecta tu perfil con tu cuenta WJPC en <a href=\"%link%\">la configuración de tu perfil</a>. Solo para competidores en la categoría individual."
+  "intro": "¡El evento de Speed Puzzling del año está aquí! Te estamos trayendo algunas estadísticas para que puedas conocer contra quién estarás compitiendo. Todas las estadísticas presentadas son rompecabezas de 500 piezas de los últimos 3 meses solamente, para asegurar que sean lo más relevantes posible. Si has resuelto el mismo rompecabezas múltiples veces, ¡tomamos solo el más rápido! Conecta tu perfil con tu cuenta WJPC en <a href=\"%link%\">los ajustes</a>. Solo para competidores en la categoría individual."
   "connected_participants": "Participantes conectados"
   "not_connected_participants": "Participantes"
   "puzzle_solved": "Rompecabezas resueltos"
@@ -2471,7 +2429,7 @@ badges:
     "ppm": "%ppm% piezas por minuto"
     "prediction_unavailable_baseline": "Completa más resoluciones de primer intento en puzzles de %pieces% piezas para desbloquear predicciones de tiempo."
     "prediction_unavailable_difficulty": "Aún no hay suficientes resolutores que hayan completado este puzzle para generar predicciones."
-    "prediction_unavailable_opted_out": "La clasificación está desactivada en los ajustes de tu perfil."
+    "prediction_unavailable_opted_out": "La clasificación está desactivada en los ajustes."
   "history":
     "show_all": "Ver los %count% intentos"
     "show_fewer": "Ver menos"
@@ -2966,7 +2924,7 @@ badges:
     <h3 class="h5">Finalidad y base jurídica</h3>
     <p>Usamos estos datos exclusivamente para que puedas iniciar sesión y para proteger tu cuenta. La base jurídica es la ejecución de un contrato: la prestación del servicio en el que te has registrado (art. 6.1.b del RGPD). No los usamos con fines de marketing ni los cedemos a nadie.</p>
     <h3 class="h5">Cómo desconectar un proveedor</h3>
-    <p>Puedes desconectar un proveedor en cualquier momento en <a href="%edit_profile_link%">Editar perfil</a> → <strong>Métodos de inicio de sesión conectados</strong>, siempre que te quede otra forma de iniciar sesión (por ejemplo, una contraseña). Al desconectarlo, el vínculo guardado se elimina de inmediato. Para retirarnos también el acceso en el lado del proveedor, elimina MySpeedPuzzling en su configuración:</p>
+    <p>Puedes desconectar un proveedor en cualquier momento en <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a>, siempre que te quede otra forma de iniciar sesión (por ejemplo, una contraseña). Al desconectarlo, el vínculo guardado se elimina de inmediato. Para retirarnos también el acceso en el lado del proveedor, elimina MySpeedPuzzling en su configuración:</p>
     <ul>
         <li><strong>Facebook:</strong> Configuración y privacidad → Configuración → Aplicaciones y sitios web</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Seguridad → Tus conexiones con aplicaciones y servicios de terceros</li>
@@ -2985,7 +2943,7 @@ badges:
     <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta.</p>
     <ul>
         <li>Cada registro contiene el tipo de evento, cuándo ocurrió, el método de inicio de sesión utilizado, la dirección de correo afectada, la dirección IP y la identificación de tu navegador y dispositivo (el llamado user agent).</li>
-        <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en la configuración de tu perfil.</li>
+        <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en los ajustes.</li>
         <li>La base jurídica es nuestro interés legítimo en mantener segura tu cuenta y toda la plataforma (art. 6.1.f del RGPD).</li>
         <li>Los registros se eliminan automáticamente a los 24 meses; los que pertenecen a tu cuenta se eliminan de inmediato junto con ella. Los registros que no están vinculados a ninguna cuenta (por ejemplo, un intento de inicio de sesión con una dirección que no tiene cuenta aquí) solo se eliminan al cumplirse esos 24 meses.</li>
     </ul>
@@ -3018,7 +2976,7 @@ badges:
         <li><strong>Google Ireland Limited</strong> (Google Analytics): estadísticas de tráfico del sitio web,</li>
         <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com).</li>
     </ul>
-    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
+    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en los ajustes.</p>
     <h2>14. Cookies</h2>
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
@@ -3044,7 +3002,7 @@ badges:
     <h2>17. Tus derechos</h2>
     <p>Según el RGPD, tienes derecho a:</p>
     <ul>
-        <li>acceder a tus datos personales y obtener una copia; tus tiempos puedes exportarlos tú mismo en la configuración de tu perfil,</li>
+        <li>acceder a tus datos personales y obtener una copia; tus tiempos puedes exportarlos tú mismo en los ajustes,</li>
         <li>que se corrijan los datos inexactos; la mayoría puedes editarlos tú mismo en <a href="%edit_profile_link%">Editar perfil</a>,</li>
         <li>que se eliminen tus datos; puedes eliminar tu cuenta tú mismo en cualquier momento,</li>
         <li>limitar el tratamiento y recibir tus datos en un formato portátil,</li>
@@ -3131,7 +3089,7 @@ badges:
     <h3 class="h5">Finalidad y base jurídica</h3>
     <p>Usamos estos datos exclusivamente para que puedas iniciar sesión y para proteger tu cuenta. La base jurídica es la ejecución de un contrato: la prestación del servicio en el que te has registrado (art. 6.1.b del RGPD). No los usamos con fines de marketing ni los cedemos a nadie.</p>
     <h3 class="h5">Cómo desconectar un proveedor</h3>
-    <p>Puedes desconectar un proveedor en cualquier momento en <a href="%edit_profile_link%">Editar perfil</a> → <strong>Métodos de inicio de sesión conectados</strong>, siempre que te quede otra forma de iniciar sesión (por ejemplo, una contraseña). Al desconectarlo, el vínculo guardado se elimina de inmediato. Para retirarnos también el acceso en el lado del proveedor, elimina MySpeedPuzzling en su configuración:</p>
+    <p>Puedes desconectar un proveedor en cualquier momento en <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a>, siempre que te quede otra forma de iniciar sesión (por ejemplo, una contraseña). Al desconectarlo, el vínculo guardado se elimina de inmediato. Para retirarnos también el acceso en el lado del proveedor, elimina MySpeedPuzzling en su configuración:</p>
     <ul>
         <li><strong>Facebook:</strong> Configuración y privacidad → Configuración → Aplicaciones y sitios web</li>
         <li><strong>Google:</strong> <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com</a> → Seguridad → Tus conexiones con aplicaciones y servicios de terceros</li>
@@ -3150,7 +3108,7 @@ badges:
     <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta.</p>
     <ul>
         <li>Cada registro contiene el tipo de evento, cuándo ocurrió, el método de inicio de sesión utilizado, la dirección de correo afectada, la dirección IP y la identificación de tu navegador y dispositivo (el llamado user agent).</li>
-        <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en la configuración de tu perfil.</li>
+        <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en los ajustes.</li>
         <li>La base jurídica es nuestro interés legítimo en mantener segura tu cuenta y toda la plataforma (art. 6.1.f del RGPD).</li>
         <li>Los registros se eliminan automáticamente a los 24 meses; los que pertenecen a tu cuenta se eliminan de inmediato junto con ella. Los registros que no están vinculados a ninguna cuenta (por ejemplo, un intento de inicio de sesión con una dirección que no tiene cuenta aquí) solo se eliminan al cumplirse esos 24 meses.</li>
     </ul>
@@ -3188,7 +3146,7 @@ badges:
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub): entrega de notificaciones push a la app para Android (sección 19) y de las notificaciones de Google Play sobre las suscripciones compradas en ella,</li>
         <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
     </ul>
-    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos), Apple y Google (cuando compras la membresía en la app, sección 6) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en la configuración de tu perfil.</p>
+    <p>Google, Microsoft, Apple y Meta (cuando inicias sesión con ellos), Apple y Google (cuando compras la membresía en la app, sección 6) y la World Jigsaw Puzzle Federation (cuando vinculas tus cuentas) tratan los datos como responsables independientes. Si permites que una aplicación de terceros acceda a tu cuenta a través de nuestra API, recibe los datos que aprobaste en esa solicitud; puedes revocar el acceso en cualquier momento en los ajustes.</p>
     <p>Para proteger el sitio web de ataques, nuestro servidor bloquea las direcciones IP que lo atacan o lo rastrean y las comunica a la lista de bloqueo compartida de CrowdSec SAS (Francia), que protege también otros sitios web. La base jurídica es nuestro interés legítimo en un servicio seguro (art. 6.1.f del RGPD).</p>
     <h2>14. Cookies</h2>
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
@@ -3221,7 +3179,7 @@ badges:
     <h2>17. Tus derechos</h2>
     <p>Según el RGPD, tienes derecho a:</p>
     <ul>
-        <li>acceder a tus datos personales y obtener una copia; tus tiempos puedes exportarlos tú mismo en la configuración de tu perfil,</li>
+        <li>acceder a tus datos personales y obtener una copia; tus tiempos puedes exportarlos tú mismo en los ajustes,</li>
         <li>que se corrijan los datos inexactos; la mayoría puedes editarlos tú mismo en <a href="%edit_profile_link%">Editar perfil</a>,</li>
         <li>que se eliminen tus datos; puedes eliminar tu cuenta tú mismo en cualquier momento,</li>
         <li>limitar el tratamiento y recibir tus datos en un formato portátil,</li>
@@ -3386,7 +3344,7 @@ badges:
     "bug": "¿Has encontrado un error? Envíanos tus comentarios o escríbenos; una captura de pantalla ayuda mucho."
   "delete":
     "title": "Eliminar tu cuenta"
-    "text": "Puedes eliminar tu cuenta, con todos tus datos personales, tú mismo en cualquier momento: Editar perfil → Zona de peligro. Te enviaremos por correo un enlace para confirmarlo."
+    "text": "Puedes eliminar tu cuenta, con todos tus datos personales, tú mismo en cualquier momento: Ajustes → Eliminar cuenta. Te enviaremos por correo un enlace para confirmarlo."
     "link": "Cómo eliminar tus datos"
   "ideas":
     "title": "Ideas para nuevas funciones"
@@ -3446,10 +3404,9 @@ badges:
     <p>Puedes eliminar tu cuenta de MySpeedPuzzling, junto con tus datos personales, tú mismo: en cualquier momento y con unos pocos clics. En esta página te explicamos cómo hacerlo, qué se elimina exactamente y qué hacer si solo quieres desconectar Google, Microsoft, Apple o Facebook.</p>
     <h2>1. Eliminar tu cuenta</h2>
     <ol>
-        <li>Inicia sesión y abre <a href="%edit_profile_link%">Editar perfil</a> (lo encontrarás en el menú de usuario).</li>
-        <li>Desplázate hasta la <strong>Zona de peligro</strong>, al final de la página.</li>
-        <li>¿Quieres conservar tus tiempos? Haz clic en <strong>Exportar mis datos primero</strong>: una vez eliminada la cuenta, ya no se podrán recuperar.</li>
-        <li>Haz clic en <strong>Enviarme el enlace de confirmación</strong>. Lo enviamos a la dirección de correo de tu cuenta y es válido durante una hora.</li>
+        <li>Inicia sesión y abre <a href="%delete_link%">Ajustes → Eliminar cuenta</a> (encontrarás los ajustes en el menú de usuario).</li>
+        <li>¿Quieres conservar tus tiempos? Haz clic en <strong>Exportar mis datos</strong>: una vez eliminada la cuenta, ya no se podrán recuperar.</li>
+        <li>Haz clic en <strong>Enviarme el enlace</strong>. Lo enviamos a la dirección de correo de tu cuenta y es válido durante una hora.</li>
         <li>Abre el enlace, marca <strong>Entiendo que esto es permanente y no se puede deshacer.</strong> y haz clic en <strong>Sí, eliminar mi cuenta de forma permanente</strong>.</li>
     </ol>
     <p>Tu cuenta se elimina de inmediato. No hay plazo de espera ni vuelta atrás.</p>
@@ -3470,7 +3427,7 @@ badges:
     <p>Los conservamos durante el tiempo que sean necesarios para estos fines o el que exija la ley. Los registros de tus pagos (pagos, facturas y recibos) los conserva Stripe, que procesa nuestros pagos en la web, o Apple o Google en el caso de una compra en la app, durante el tiempo que exige la normativa contable y fiscal. Nuestras copias de seguridad se sobrescriben en un plazo de 7 días, así que para entonces los datos eliminados también desaparecen de ellas.</p>
     <p>Además: tus entradas en eventos, si tienen resultados oficiales o las crearon los organizadores, permanecen en el evento con el nombre con el que se introdujeron, sin vínculo contigo; las fotos de las competiciones online se conservan hasta que termina su plazo (30 días las fotos pequeñas, 12 meses las demás); las copias de los correos que te enviamos se conservan 90 días desde el envío; las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento y se quedan en él, sin vínculo contigo. Si compraste vales regalo, el registro de esa compra se conserva para que los vales sigan siendo válidos. Las copias sin nombres ni correos electrónicos de las cuentas con las que desarrollamos nuestros propios modelos se borran como máximo a los 12 meses.</p>
     <h2>4. Desconectar solo Google, Microsoft, Apple o Facebook</h2>
-    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%edit_profile_link%">Editar perfil</a> → <strong>Métodos de inicio de sesión conectados</strong> y haz clic en <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación, cuándo se vinculó y se usó por última vez y, con Apple, el token para revocar nuestro acceso) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
+    <p>Si quieres conservar tu cuenta y solo dejar de iniciar sesión con Google, Microsoft, Apple o Facebook, abre <a href="%security_link%">Ajustes → Inicio de sesión y seguridad</a> y haz clic en <strong>Desconectar</strong> junto al proveedor. El vínculo guardado (el identificador del proveedor, la dirección de correo en el momento de la vinculación, cuándo se vinculó y se usó por última vez y, con Apple, el token para revocar nuestro acceso) se elimina de inmediato. Si es tu única forma de iniciar sesión, añade primero una contraseña para no quedarte sin acceso.</p>
     <h2>5. Quitar MySpeedPuzzling en el proveedor</h2>
     <p>Desconectar el proveedor en nuestra web no cambia nada en tu cuenta de Google, Microsoft, Apple o Facebook. Para retirarnos también el acceso allí, elimina MySpeedPuzzling en la configuración del proveedor:</p>
     <ul>
@@ -4896,7 +4853,7 @@ puzzle_intelligence:
         section_data_quality_outlier: "<strong>Filtro de valores atípicos:</strong> Los índices de dificultad superiores a 5.0 se excluyen (probablemente errores de temporizador)"
         section_data_quality_recency: "<strong>Ponderación por recencia:</strong> Las resoluciones recientes cuentan más — las líneas base, niveles de habilidad y Rating usan decaimiento temporal para reflejar tu capacidad actual"
         section_opt_out_title: "Darse de Baja"
-        section_opt_out_desc: "Los jugadores pueden darse de baja del ranking y seguimiento de habilidad en los <a href=\"%url%\">ajustes de su perfil</a>. Los jugadores dados de baja siguen incluidos en todos los cálculos de fondo — sus resultados contribuyen a las puntuaciones de dificultad de puzzles y las clasificaciones de otros jugadores. Simplemente no aparecen en la escalera pública MSP Rating y no ven su propio nivel de habilidad o puntuación Rating. Darse de alta de nuevo restaura la visibilidad completa inmediatamente."
+        section_opt_out_desc: "Los jugadores pueden darse de baja del ranking y seguimiento de habilidad en los <a href=\"%url%\">ajustes</a>. Los jugadores dados de baja siguen incluidos en todos los cálculos de fondo — sus resultados contribuyen a las puntuaciones de dificultad de puzzles y las clasificaciones de otros jugadores. Simplemente no aparecen en la escalera pública MSP Rating y no ven su propio nivel de habilidad o puntuación Rating. Darse de alta de nuevo restaura la visibilidad completa inmediatamente."
         section_personality_title: "Métricas de Personalidad del Puzzle"
         personality_box_dependence_detail: "Ratio de dificultad sin caja vs con caja. 1.0 = sin diferencia, 2.0 = el doble de difícil sin caja. Mín: 10 resolutores sin caja + 5 con caja."
         personality_improvement_ceiling_detail: "Ratio del tiempo mediano de primer intento al percentil 10 de todos los intentos. Mayor significa que la práctica mejora dramáticamente los tiempos. Mín: 20 resolutores."
@@ -6855,7 +6812,7 @@ official_results:
     "pending_payout": "Pago pendiente"
     "your_supporters": "Tus seguidores"
     "supporters_privacy_note": "%total% seguidores en total, %shown% mostrados públicamente"
-    "code_change_warning": "Tu código de referido es tu código de jugador. Si cambias tu código de jugador en Editar perfil, tu enlace de referido también cambiará."
+    "code_change_warning": "Tu código de referido es tu código de jugador. Si cambias tu código de jugador en Ajustes → Editar perfil, tu enlace de referido también cambiará."
     "how_it_works_title": "Cómo funciona"
     "how_it_works_step1": "Comparte tu enlace o código de referido con tu comunidad"
     "how_it_works_step2": "Cuando alguien se suscribe usando tu enlace o código, se convierte en tu seguidor"
@@ -7126,10 +7083,10 @@ guides:
       "message": "Gracias: tu dirección de correo electrónico está confirmada."
     "expired":
       "headline": "Este enlace ha caducado"
-      "message": "Los enlaces de confirmación son válidos durante 24 horas. Inicia sesión y envíate uno nuevo desde la configuración de tu perfil."
+      "message": "Los enlaces de confirmación son válidos durante 24 horas. Inicia sesión y envíate uno nuevo desde los ajustes."
     "invalid":
       "headline": "Este enlace no funciona"
-      "message": "Puede que ya se haya usado, o que la dirección de la cuenta haya cambiado desde que se envió. Inicia sesión y envíate uno nuevo desde la configuración de tu perfil."
+      "message": "Puede que ya se haya usado, o que la dirección de la cuenta haya cambiado desde que se envió. Inicia sesión y envíate uno nuevo desde los ajustes."
     "failed":
       "headline": "Algo ha salido mal"
       "message": "No hemos podido confirmar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
@@ -7194,7 +7151,7 @@ guides:
   "account_set_password":
     "title": "Añadir una contraseña"
     "intro": "Inicias sesión con una cuenta conectada. Al añadir una contraseña se abre también la puerta clásica de correo electrónico + contraseña: útil como método de acceso de reserva."
-    "back": "Volver a la configuración del perfil"
+    "back": "Volver a inicio de sesión y seguridad"
   "back_to_sign_in": "Volver a iniciar sesión"
   "password":
     "show": "Mostrar contraseña"
@@ -7370,7 +7327,7 @@ account_deletion:
         switch_notice: "Solo se eliminará la cuenta %target%. Seguirás con la sesión de %current%."
     dead_link:
         nothing_deleted: "No se ha eliminado nada: tu cuenta está exactamente igual que antes."
-        to_settings: "Solicitar un enlace nuevo en la configuración del perfil"
+        to_settings: "Solicitar un enlace nuevo"
     expired:
         headline: "Este enlace de eliminación ha caducado"
         message: "Los enlaces de eliminación son válidos durante una hora. Si aún quieres eliminar tu cuenta, pide un enlace nuevo y úsalo enseguida."
@@ -7797,7 +7754,7 @@ blocklist:
     other_direction: "¿Necesitas que alguien deje de verte <strong>a ti</strong>? Escríbenos a <a href=\"mailto:%email%\">%email%</a> - lo gestionaremos con discreción."
     modal_title: "¿Bloquear a este jugador?"
     modal_text: "Dejarás de ver a este jugador en todo MySpeedPuzzling - clasificaciones, resultados, actividad, notificaciones - y no podrá enviarte mensajes. Nunca se le avisa y nada cambia para él."
-    modal_undo: "Puedes deshacerlo cuando quieras en Editar perfil, en Jugadores bloqueados."
+    modal_undo: "Puedes deshacerlo cuando quieras en Ajustes → Privacidad, en Jugadores bloqueados."
     cancel: "Cancelar"
     unblock: "Desbloquear"
     unblock_confirm: "¿Desbloquear a este jugador? Volverás a verlo."
@@ -7817,7 +7774,7 @@ private_profile_viewers:
     title: "Quién puede ver mi perfil"
     intro: "Tu perfil es privado, así que todos te ven como Puzzlero Oculto. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
     profile_is_public: "Tu perfil es público ahora mismo, así que esta lista no tiene efecto. Se conserva por si vuelves a un perfil privado."
-    back_to_settings: "Ajustes del perfil"
+    back_to_settings: "Privacidad"
     add_title: "Permitir que alguien me vea"
     add_label: "Jugadores"
     add_help: "Busca por nombre o código de jugador."
@@ -8002,7 +7959,7 @@ favorite_puzzlers:
     "intro": "Para que los demás te reconozcan y aparezcas en la clasificación de tu país."
     "more": "Añadir más: ciudad, sobre mí, redes sociales"
     "later": "Más tarde"
-    "everything_else": "Privacidad, notificaciones y todo lo demás: menú del avatar → <a href=\"%link%\">Editar perfil</a>."
+    "everything_else": "Privacidad, notificaciones y todo lo demás: menú del avatar → <a href=\"%link%\">Ajustes</a>."
   "checklist":
     "title": "Primeros pasos"
     "progress": "%done% de %total%"
@@ -8043,7 +8000,7 @@ favorite_puzzlers:
     "profile":
       "title": "Hazlo tuyo"
       "text": "Añade tu nombre, foto y país para que los demás te reconozcan y aparezcas en la clasificación de tu país."
-      "where": "Menú del avatar → <strong>Editar perfil</strong>."
+      "where": "Menú del avatar → <strong>Ajustes → Editar perfil</strong>."
       "button": "Completar mi perfil"
       "more_title": "¿Qué más puedo cambiar?"
       "more_basics": "<strong>Sobre ti</strong>: nombre, foto, país, ciudad, unas palabras, redes sociales."
@@ -8568,7 +8525,7 @@ result_emails:
         text: "¿Ya no quieres recibir correos sobre resultados que aparecen dos veces? Tus demás correos (el resumen de mensajes, el boletín) siguen igual."
         confirm_button: "Dejar de recibir estos correos"
         done: "Listo: ya no te enviaremos correos sobre tus resultados."
-        settings_hint: "Puedes volver a activarlos cuando quieras en los ajustes de tu perfil, en «Mensajes y notificaciones»."
+        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
 
 digest_emails:
     unsubscribe:
@@ -8576,7 +8533,7 @@ digest_emails:
         text: "¿Ya no quieres recibir correos sobre mensajes nuevos y solicitudes de conversación? Tus demás correos (sobre tus resultados, el boletín) siguen igual."
         confirm_button: "Dejar de recibir estos correos"
         done: "Listo: ya no te enviaremos correos sobre mensajes nuevos. Tus mensajes siguen llegando a MySpeedPuzzling como siempre."
-        settings_hint: "Puedes volver a activarlos cuando quieras en los ajustes de tu perfil, en «Mensajes y notificaciones»."
+        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
 
 comparison_entry:
     add: "Añadir a la comparación"
@@ -8763,7 +8720,7 @@ puzzle_names:
 api_usage:
     title: "Uso de la API"
     description: "Todas las solicitudes que tus tokens de acceso personal y aplicaciones conectadas hacen a la API de MySpeedPuzzling, y todas las solicitudes de las aplicaciones que registraste. Se actualiza cada 5 minutos, días en UTC."
-    back_to_profile: "Volver a editar perfil"
+    back_to_profile: "Para desarrolladores"
     previous_month: "Mes anterior"
     next_month: "Mes siguiente"
     nothing_to_show: "Todavía no tienes ningún token de acceso personal, aplicación conectada ni aplicación registrada."
@@ -10835,9 +10792,6 @@ progression_hub:
 
 karma:
     chip: "%karma% karma"
-    opt_out:
-        label: "Ocultar mi karma"
-        help: "Tus contribuciones siguen contando y se conservan, pero tu karma se oculta de tu perfil y quedas fuera de la lista de karma. Al desactivarlo, todo vuelve a mostrarse."
     chip_title: "Karma: contribuciones aceptadas a la base de datos de puzzles"
     infinite_title: "Karma infinito: gracias por todo lo que haces por MySpeedPuzzling"
     leaderboard:
@@ -10886,7 +10840,7 @@ karma:
         previous: "Página anterior"
         next: "Página siguiente"
         hidden_note: "Tu karma está oculto para los demás: no aparece en tu perfil y no estás en la lista de karma. Tus contribuciones siguen contando."
-        hidden_change: "Cambiar en la configuración"
+        hidden_change: "Cambiar en los ajustes"
     explainer:
         title: "Cómo funciona el karma"
         intro: "El karma agradece a quienes mantienen correcta la base de datos de puzzles. Un punto por cada contribución aceptada: un recuento público de quién ayuda."
@@ -11027,15 +10981,10 @@ my_activity:
     digest_off: "El correo de actividad está desactivado."
     digest_settings: "Configuración de correo"
 
-xp_opt_out:
-    label: "Ocultar XP y niveles"
-    help: "Tu nivel y tus XP desaparecen de tus páginas y correos, y quedas fuera de las clasificaciones de XP y de Puntos de Logro y de las listas de quién consiguió un logro. Los XP y los logros siguen contándose en silencio, así que no pierdes nada si vuelves a desactivar esto. Tus logros tienen su propio interruptor."
 
 achievements_opt_out:
-    label: "Ocultar mis logros"
-    help: "Tus logros desaparecen de tu perfil, de tus resultados y de tus correos, para ti y para todos los demás, y quedas fuera de la clasificación de Puntos de Logro y de las listas de quién consiguió un logro. Siguen contándose en silencio, así que no pierdes nada si vuelves a desactivar esto."
     hidden_note: "Ocultaste tus logros: nadie los ve, tampoco tú, y no apareces en la clasificación de Puntos de Logro. Siguen contándose en silencio."
-    hidden_change: "Cambiar en la configuración"
+    hidden_change: "Cambiar en los ajustes"
 
 page_crumbs:
     label: "Ruta de navegación"
@@ -11077,16 +11026,16 @@ leaderboards:
     not_on_board:
         guest: "Mira dónde estás en esta clasificación:"
         private: "Tu perfil es privado, así que no apareces en las clasificaciones."
-        experience_opted_out: "Desactivaste los niveles y los logros, así que no apareces aquí. Puedes volver a activarlos en la configuración de tu perfil."
-        karma_opted_out: "Elegiste ocultar tu karma, así que no apareces aquí. Puedes volver a mostrarlo en la configuración de tu perfil."
-        achievements_opted_out: "Elegiste ocultar tus logros, así que no apareces aquí. Puedes volver a mostrarlos en la configuración de tu perfil."
+        experience_opted_out: "Desactivaste los niveles y los logros, así que no apareces aquí. Puedes volver a activarlos en los ajustes."
+        karma_opted_out: "Elegiste ocultar tu karma, así que no apareces aquí. Puedes volver a mostrarlo en los ajustes."
+        achievements_opted_out: "Elegiste ocultar tus logros, así que no apareces aquí. Puedes volver a mostrarlos en los ajustes."
         xp: "Registra tu primer puzzle resuelto para entrar en esta clasificación."
         achievement-points: "Consigue tu primer logro para entrar en esta clasificación."
         karma: "Tu primera contribución aceptada a la base de datos de puzzles te pondrá en esta clasificación."
         karma_filtered: "Todavía no tienes nada que cuente en esta lista."
         not_member: "Los Puntos de Logro son una función de la membresía: aquí aparecen los miembros."
         other_country: "Esta lista solo muestra puzzleros de %country%."
-        settings: "Configuración del perfil"
+        settings: "Cambiar en los ajustes"
         membership: "Membresía"
         sign_in: "Iniciar sesión"
         xp_month: "Registra un puzzle este mes para aparecer en esta lista."
@@ -13071,7 +13020,7 @@ feature_request_emails:
         text: "¿Ya no quieres correos sobre propuestas de funciones completadas o rechazadas? Tus otros correos (sobre mensajes, tus resultados, el boletín) siguen como están."
         confirm_button: "Dejar de recibir estos correos"
         done: "Listo: ya no recibirás correos sobre propuestas de funciones, tampoco sobre las tuyas."
-        settings_hint: "Puedes volver a activarlos cuando quieras en los ajustes de tu perfil, en «Mensajes y notificaciones»."
+        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
 puzzles_needing_improvement:
     title: "Puzzles por mejorar"
     footer_link: "Ayuda a mejorar los puzzles"
@@ -13304,7 +13253,7 @@ partner_finder:
             text: "¿Ya no quieres correos cuando a alguien le gustaría armar contigo? Seguirás viendo sus solicitudes en tus notificaciones, y tus demás correos siguen igual."
             confirm_button: "Dejar de recibir estos correos"
             done: "Listo: ya no recibirás correos del buscador de compañeros. Las solicitudes siguen llegando a tus notificaciones."
-            settings_hint: "Puedes volver a activarlos cuando quieras en los ajustes de tu perfil, en «Mensajes y notificaciones»."
+            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
 
 
     # Part D: gate.*
@@ -13388,7 +13337,7 @@ borrow_request:
             text: "¿Dejar de recibir correos cuando alguien pide prestados puzzles de tu colección? Seguirás viendo las solicitudes en tus notificaciones."
             confirm_button: "Dejar de recibir estos correos"
             done: "Hecho. Ya no te enviaremos correos sobre solicitudes de préstamo."
-            settings_hint: "Puedes volver a activarlos en la configuración de tu perfil."
+            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
     notification:
         requested: "{1}%player% quiere pedirte prestado un puzzle.|[0,Inf[%player% quiere pedirte prestados %count% puzzles."
         answered: "{0}%player% respondió a tu solicitud de préstamo: esta vez no.|]0,Inf[%player% respondió a tu solicitud de préstamo: sí a %count% de %total%."
@@ -13496,7 +13445,7 @@ listing_request:
             text: "¿Dejar de recibir e-mails cuando alguien pide puzzles de tu lista de venta/intercambio? Seguirás viendo las solicitudes en tus notificaciones."
             confirm_button: "Dejar de recibir estos e-mails"
             done: "Hecho. Ya no te enviaremos e-mails sobre solicitudes de venta/intercambio."
-            settings_hint: "Puedes volver a activarlos en la configuración de tu perfil."
+            settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
     notification:
         requested: "{1}%player% pide un puzzle de tu lista de venta/intercambio.|[0,Inf[%player% pide %count% puzzles de tu lista de venta/intercambio."
         answered: "{0}%player% respondió a tu solicitud: esta vez no.|]0,Inf[%player% respondió a tu solicitud: sí a %count% de %total%."
@@ -13659,7 +13608,6 @@ my_fields:
     title: "Mis campos"
     intro: "Tus propios campos para lo que quieras recordar de un resultado o de un puzzle de tu colección: notas, un número, una fecha, una valoración, etiquetas. Añade un campo ya preparado con un toque o crea el tuyo."
     private_note: "Tus campos y lo que escribes en ellos solo los ves tú, también en un resultado que hiciste en pareja o en equipo."
-    back_to_settings: "Ajustes del perfil"
     manage_link: "Gestionar mis campos"
     in_use_title: "Campos en uso (%count% de %limit%)"
     empty: "Aún no tienes campos. Añade abajo uno ya preparado o crea el tuyo."
@@ -14975,7 +14923,7 @@ data_import:
         text: "¿Ya no quieres un correo cuando termine la importación de tu hoja de cálculo? Lo seguirás viendo en tus notificaciones y tus otros correos quedan como están."
         confirm_button: "Dejar de recibir estos correos"
         done: "Hecho: ya no recibirás correos de importación. Lo seguirás viendo en tus notificaciones."
-        settings_hint: "Puedes volver a activarlos cuando quieras en los ajustes de tu perfil, en «Mensajes y notificaciones»."
+        settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
     notification:
         done: "Tu importación de %file% ha terminado."
         added: "{0}No se añadió nada|{1}1 fila añadida|]1,Inf[%count% filas añadidas"
@@ -18505,7 +18453,6 @@ league:
 
 league_manage:
     enter_times: "Introducir tiempos"
-    title: "Gestionar la liga"
     week_label: "Semana %n%"
     menu:
         leagues: "Ligas"
@@ -18812,8 +18759,6 @@ league_manage:
         title: "Añadir estas noches"
         heading: "Noches de %event%"
         intro: "Marca las noches que quieres añadir. «Elegir por mí» pone una noche en la semana de su fecha o, si tiene el puzzle de una semana anterior, en esa semana como recuperación."
-        add: "Añadir"
-        night: "Noche"
         week: "Semana"
         week_automatic: "Elegir por mí"
         automatic_help: "Revisa el resultado en la página Semanas y mueve una noche allí si hace falta."
@@ -20884,12 +20829,6 @@ result_comments:
     deleted: "Eliminado - se guarda 30 días para la moderación y luego se borra."
     open: "Abrir"
     more: "Ver más"
-comments_opt_out:
-  label: "Ocultar comentarios"
-  help: "No verás comentarios ni recibirás avisos sobre ellos. No se borra nada."
-reactions_opt_out:
-  label: "Ocultar aplausos"
-  help: "No verás aplausos ni recibirás avisos sobre ellos. No se borra nada."
 online_join:
     title: "Inscríbete: %event%"
     eyebrow: "Competición en línea"
@@ -21251,7 +21190,6 @@ hidden_results:
 notification_settings:
     summary: "En la app, en tu teléfono y por correo"
     saved: "Guardado"
-    save_failed: "No se pudo guardar: el ajuste vuelve a estar como antes. Inténtalo de nuevo."
     in_app:
         saved: "Tus ajustes de notificaciones en la app están guardados."
         title: "En la app"
@@ -21737,7 +21675,6 @@ profile_link:
     newcomer: "Acaba de empezar con los puzzles"
     private: "Este perfil es privado"
     qr_hint: "Escanéalo para abrir el perfil."
-    your_link: "El enlace a tu perfil, tan corto que puedes decirlo en voz alta:"
 
 organizer:
     save: "Guardar"
@@ -21752,6 +21689,9 @@ organizer:
     today: "Hoy"
     leave_unsaved: "Tus cambios aún no están guardados. ¿Salir de todos modos?"
     not_saved_pill: "Sin guardar"
+    move_up: "Subir"
+    move_down: "Bajar"
+    remove: "Quitar"
     state:
         rejected_series: "Esta serie no se ha aprobado"
         rejected_organization: "Esta organización no se ha aprobado"
@@ -21976,3 +21916,169 @@ series_manage:
         goes: "{1}También se elimina su única fecha, con sus rondas, participantes y resultados introducidos.|]1,Inf[También se eliminan sus %count% fechas, con sus rondas, participantes y resultados introducidos."
         date: "Eliminar esta fecha"
         date_text: "También se eliminan sus rondas, participantes y los resultados introducidos. Los tiempos que los jugadores guardaron por su cuenta se quedan en sus perfiles. No se puede deshacer."
+
+# Settings (docs/features/settings.md)
+settings:
+    title: "Ajustes"
+    more_about: "Más sobre %setting%"
+    members: "Miembros"
+    save_failed: "No se pudo guardar, todo vuelve a estar como antes. Inténtalo de nuevo."
+    saved_flash: "Guardado."
+    moved_flash: "Este ajuste tiene un nuevo lugar: aquí. No se ha cambiado nada, ajústalo otra vez, por favor."
+    hub:
+        public_messages_on: "Perfil público, mensajes activados"
+        public_messages_off: "Perfil público, mensajes desactivados"
+        private_messages_on: "Perfil privado, mensajes activados"
+        private_messages_off: "Perfil privado, mensajes desactivados"
+        features_on: "Racha, rating, XP, comentarios"
+        features_off: "1 desactivada|%count% desactivadas"
+        notifications: "En la app, en tu teléfono, por correo"
+        fields: "Tus propias notas sobre resultados y puzzles"
+        developers: "Tokens y aplicaciones"
+        help: "Ayuda y avisos legales"
+    notifications:
+        title: "Notificaciones"
+    privacy:
+        title: "Privacidad"
+        your_profile: "Tu perfil"
+        private:
+            label: "Perfil privado"
+            'on': "Tus resultados muestran «Puzzlero Oculto»"
+            'off': "Desactivado: todos ven tu nombre y tus resultados"
+            members: "Muestra «Puzzlero Oculto» en lugar de tu nombre"
+            more: "Tus resultados muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
+            more_qa: "Tus resultados, comentarios, preguntas y consejos muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
+            failed: "No se pudo guardar. Tu perfil sigue siendo público, inténtalo de nuevo."
+            ended: "Tu membresía ha terminado"
+            ended_help: "Tu perfil sigue siendo privado. Puedes hacerlo público cuando quieras, pero para volver a hacerlo privado necesitas una membresía."
+        viewers_help: "Ven tu nombre, tu perfil y tus resultados"
+        nobody: "Nadie"
+        links_paused: "1 enlace de galería compartido está en pausa|%count% enlaces de galería compartidos están en pausa"
+        links_paused_help: "Volverá a funcionar cuando lo confirmes|Volverán a funcionar cuando los confirmes"
+        features: "Racha, rating, XP y más"
+        features_help: "Elige qué muestra tu perfil"
+        contact: "Quién puede contactarte"
+        messages:
+            label: "Mensajes de otros"
+            'on': "Otros puzzleros pueden enviarte una solicitud de mensaje"
+            'off': "Solo personas con las que ya hablas, interesados en tus anuncios y respuestas a solicitudes que enviaste"
+        photos_help: "La opción inicial. Sigues decidiendo en cada resultado"
+        older_photos: "1 foto anterior|%count% fotos anteriores"
+        older_photos_help: "Por ahora solo pueden verlas tú y los demás de cada resultado"
+        older_photos_button: "Mostrar a los demás"
+        wrote: "Lo que has escrito"
+        ask_private:
+            title: "¿Hacer privado tu perfil?"
+            text: "Tus resultados mostrarán «Puzzlero Oculto» en lugar de tu nombre, y saldrás de la clasificación MSP Rating y de la de XP. Tu nombre seguirá apareciendo en anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones."
+            links: "1 enlace de galería que compartes dejará de funcionar hasta que lo confirmes.|%count% enlaces de galería que compartes dejarán de funcionar hasta que los confirmes."
+            yes: "Hacer privado"
+        ask_public:
+            title: "¿Hacer público tu perfil?"
+            text: "Todos verán tu nombre y tus resultados. Tu membresía ha terminado: para volver a hacerlo privado necesitarás una nueva."
+            yes: "Hacer público"
+    features:
+        title: "Funciones"
+        lead: "Quédate con lo que te gusta y desactiva el resto. No se borra nada y puedes volver a activarlo cuando quieras."
+        on_profile: "En tu perfil"
+        on_profile_lead: "Si lo desactivas, no lo ve nadie, tú tampoco."
+        you_see: "Lo que ves"
+        streak:
+            label: "Racha"
+            help: "En tu página de estadísticas"
+        ranking:
+            label: "Rating y habilidad"
+            help: "Tu nivel de habilidad y tu puesto en la clasificación MSP Rating"
+            more: "Si lo desactivas, tu nivel de habilidad y tu rating se ocultan y sales de la clasificación MSP Rating. Tus tiempos siguen ayudando a calcular la dificultad de los puzzles y las clasificaciones de otros jugadores."
+        experience_system:
+            label: "XP y niveles"
+            help: "Tu nivel y la clasificación de XP"
+            more: "Si lo desactivas, tu nivel y tus XP desaparecen de tus páginas y correos, y sales de las clasificaciones de XP y de Puntos de Logro. Siguen contándose en silencio. Los logros tienen su propio interruptor."
+        achievements:
+            label: "Logros"
+            help: "En tu perfil y en tus resultados"
+            more: "Si lo desactivas, nadie ve tus logros, tú tampoco, y sales de la clasificación de Puntos de Logro. Siguen contándose en silencio."
+        karma:
+            label: "Karma"
+            help: "Por tu ayuda con la base de datos de puzzles"
+            more: "Si lo desactivas, tu karma se oculta de tu perfil y sales de la lista de karma. Tus contribuciones siguen contando."
+        time_predictions:
+            label: "Predicciones de tiempo"
+            help: "Nuestra estimación de tu tiempo en un puzzle"
+            more: "Si lo desactivas, las predicciones desaparecen de las páginas de puzzles y de los resúmenes de tiempos, y nadie las ve en el estudio de eventos. Ideal si solo quieres disfrutar sin un número que superar."
+        reactions:
+            label: "Aplausos"
+            help: "Desactivado: se ocultan para ti, sin notificaciones. Los demás los siguen viendo"
+        comments:
+            label: "Comentarios"
+            help: "Desactivado: se ocultan para ti, sin notificaciones. Los demás pueden seguir escribiendo"
+    security:
+        title: "Inicio de sesión y seguridad"
+        how: "Cómo inicias sesión"
+        email: "Correo electrónico"
+        confirmed: "Confirmado"
+        not_confirmed: "Aún sin confirmar"
+        not_confirmed_help: "Abre el enlace que enviamos a esta dirección"
+        send_again: "Enviar de nuevo"
+        password_help: "Cámbiala con la actual"
+        add_password_help: "Así también podrás iniciar sesión con tu correo"
+        one_tap: "Inicia sesión con un toque"
+        one_tap_footer: "Entrarás en esta misma cuenta, aunque allí uses otra dirección de correo."
+        only_way: "Tu única forma de iniciar sesión. Añade una contraseña antes de desconectarla."
+        connect: "Conectar"
+        access: "Quién tiene acceso"
+        apps: "Apps conectadas"
+        apps_lead: "Aplicaciones a las que diste acceso a tu cuenta. Al revocarlo, termina al instante."
+        no_apps: "Ninguna"
+    developers:
+        lead: "Con los tokens, scripts y apps pueden leer tus datos y gestionar las competiciones que organizas. La mayoría de los puzzleros nunca los necesita."
+        start: "Empieza aquí"
+        policy: "Política de uso de la API"
+        policy_text: "Léela y acéptala una vez. Después podrás crear tokens y solicitar acceso para tu aplicación."
+        policy_button: "Leer la política"
+        tokens: "Tokens de acceso"
+        create_token: "Crear un token"
+        create_token_help: "Ponle un nombre para saber qué lo usa. Se muestra una sola vez, guárdalo en un lugar seguro."
+        create_token_button: "Crear"
+        token_footer: "Envíalo con cada solicitud:"
+        applications: "Tus aplicaciones"
+        status:
+            pending: "Pendiente de aprobación"
+            approved: "Aprobada"
+            rejected: "Rechazada"
+        request_help: "Para una aplicación en la que otros puzzleros inician sesión"
+        usage_help: "Solicitudes de los últimos 30 días"
+        documentation: "Documentación"
+    delete:
+        title: "Eliminar cuenta"
+        lead: "Esto elimina tu cuenta y todos sus datos para siempre. No hay vuelta atrás."
+        export_title: "1. Exporta tus datos (opcional)"
+        export_text: "Si algún día vuelves, podrás traer tus tiempos contigo."
+        export_button: "Exportar mis datos"
+        confirm_title: "2. Confirma por correo"
+        confirm_text: "Enviamos un enlace a %email%, válido durante una hora. No se elimina nada hasta que lo confirmes en la página que abre."
+        confirm_button: "Enviarme el enlace"
+    profile:
+        add_photo: "Añadir foto"
+        change_photo: "Cambiar foto"
+        seen: "Esto lo ven todos"
+        seen_private: "En tu perfil"
+        seen_private_help: "Tu perfil es privado. Esto solo lo ven las personas que elegiste."
+        name: "Nombre o apodo"
+        city: "Dónde vives"
+        find_me: "Encuéntrame en"
+        social_placeholder: "Nombre o enlace"
+        just_you: "Solo para ti"
+        timezone_help: "Muestra las horas según tu hora local. Solo la ves tú."
+        birth_year_help: "Opcional. Otros pueden ver tu grupo de edad, como 40–49, nunca el año."
+        not_saved: "Sin guardar"
+        discard: "Descartar"
+        leave_title: "¿Salir sin guardar?"
+        leave_text: "Los cambios de tu perfil aún no están guardados."
+        keep_editing: "Seguir editando"
+        preview: "Cómo te ven los demás"
+    profile_link:
+        title: "El enlace de tu perfil"
+        change: "Cambiar"
+        help: "De 3 a 8 letras y números. Tu enlace anterior sigue funcionando hasta que otra persona tome ese código."
+        saved: "Tu nuevo enlace ya funciona."
+        taken: "Este código ya está en uso. Prueba con otro."

@@ -44,6 +44,7 @@ final class CollectionOfATypeTest extends WebTestCase
     {
         // type, tools of own puzzles, "Mark as done", "It arrived"
         yield 'My puzzles' => ['owned', true, false, false];
+        yield 'Wishlist' => ['wishlist', false, false, false];
         yield 'Ordered' => ['ordered', false, false, true];
         yield 'To do' => ['to_do', false, true, false];
         yield 'Practice' => ['practice', false, false, false];

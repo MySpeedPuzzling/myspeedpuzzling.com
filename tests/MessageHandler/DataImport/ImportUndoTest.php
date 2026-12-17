@@ -119,16 +119,17 @@ final class ImportUndoTest extends KernelTestCase
     }
 
     /**
-     * docs/features/collections/types-and-look.md "Done (To do, Ordered)"
+     * docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"
      */
     public function testToDoAndOrderedListsFollowTheImportAndItsUndo(): void
     {
         $player = $this->seedPairingPlayer('lists');
         $brand = $this->seedBrand('Zqlists');
+        $solved = $this->seedCataloguePuzzle('Zq Lists Solved', 500, $brand);
+        $bought = $this->seedCataloguePuzzle('Zq Lists Bought', 500, $brand);
         $items = [];
 
-        foreach (['to_do' => 'Zq Lists Solved', 'ordered' => 'Zq Lists Bought'] as $type => $name) {
-            $puzzle = $this->seedCataloguePuzzle($name, 500, $brand);
+        foreach (['to_do' => $solved, 'ordered' => $bought, 'wishlist' => $bought] as $type => $puzzle) {
             $collection = Uuid::uuid7()->toString();
             $items[$type] = Uuid::uuid7()->toString();
             $this->pairingDatabase()->insert('collection', ['id' => $collection, 'player_id' => $player->id->toString(), 'name' => $type, 'visibility' => 'private', 'type' => $type, 'created_at' => '2023-01-01 00:00:00']);
@@ -142,11 +143,11 @@ final class ImportUndoTest extends KernelTestCase
 
         $added = $this->addAndWork($import, $player);
         $this->settleToDoLists();
-        self::assertSame(['to_do' => true, 'ordered' => true], array_map($this->isFinished(...), $items));
+        self::assertSame(['to_do' => true, 'ordered' => true, 'wishlist' => true], array_map($this->isFinished(...), $items));
 
         $this->undo($import, $player, DataImportUndoScope::Batch, $added->id);
         $this->settleToDoLists();
-        self::assertSame(['to_do' => false, 'ordered' => false], array_map($this->isFinished(...), $items));
+        self::assertSame(['to_do' => false, 'ordered' => false, 'wishlist' => false], array_map($this->isFinished(...), $items));
     }
 
     private function settleToDoLists(): void

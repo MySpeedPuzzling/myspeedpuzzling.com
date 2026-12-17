@@ -3549,15 +3549,19 @@ recap_progress:
     title:
       solved: "Hotovo"
       arrived: "Dorazilo"
+      gotten: "Už mám"
     progress:
       solved: "%done% z %all% hotovo"
       arrived: "%done% z %all% dorazilo"
+      gotten: "Mám %done% z %all%"
     on:
       solved: "Hotovo %date%"
       arrived: "Dorazilo %date%"
+      gotten: "Mám od %date%"
     all:
       solved: "Všechno hotovo!"
       arrived: "Všechno dorazilo!"
+      gotten: "Máš je všechny!"
   arrived:
     button: "Dorazilo"
     title: "Dorazilo!"

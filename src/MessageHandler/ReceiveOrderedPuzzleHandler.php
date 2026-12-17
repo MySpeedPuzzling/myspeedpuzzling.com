@@ -57,7 +57,7 @@ readonly final class ReceiveOrderedPuzzleHandler
             comment: null,
         ));
 
-        // The add finishes every ordered item of the puzzle (FinishOrderedWhenAddedToCollection) - but a puzzle that was
+        // The add finishes every ordered item of the puzzle (FinishAwaitedWhenAddedToCollection) - but a puzzle that was
         // in the collection already is not added, and this one has arrived all the same
         if ($item->doneAt === null) {
             $item->finish($this->clock->now());

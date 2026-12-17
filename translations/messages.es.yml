@@ -3484,15 +3484,19 @@ badges:
     title:
       solved: "Hecho"
       arrived: "Recibidos"
+      gotten: "Ya los tengo"
     progress:
       solved: "%done% de %all% hechos"
       arrived: "%done% de %all% recibidos"
+      gotten: "Ya tengo %done% de %all%"
     on:
       solved: "Hecho el %date%"
       arrived: "Recibido el %date%"
+      gotten: "Lo tengo desde el %date%"
     all:
       solved: "¡Todo hecho!"
       arrived: "¡Ya llegó todo!"
+      gotten: "¡Ya los tienes todos!"
   arrived:
     button: "Ya llegó"
     title: "¡Ya llegó!"

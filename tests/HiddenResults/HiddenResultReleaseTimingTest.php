@@ -45,7 +45,7 @@ final class HiddenResultReleaseTimingTest extends KernelTestCase
     }
 
     /**
-     * docs/features/collections/types-and-look.md "Done (To do, Ordered)"
+     * docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"
      */
     public function testAToDoListHearsOfItOnlyWhenItIsShown(): void
     {

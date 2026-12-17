@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Results\DoneCollectionItem;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
 
 /**
- * The "Done" section of a To do or Ordered list (docs/features/collections/types-and-look.md "Done (To do, Ordered)"):
+ * The "Done" section of a To do or Ordered list (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"):
  * the items GetCollectionItems leaves out. It tells what the owner solved or got - **only ever called with the signed-in
  * player's own id**, never for a visitor, an API answer or a count somebody else sees (DoneItemsPrivacyCanaryTest).
  */

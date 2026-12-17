@@ -15,7 +15,7 @@ enum CollectionType: string
 {
     // "My puzzles" - every collection from before the types
     case Owned = 'owned';
-    // Not offered anywhere yet (decision 7 of the doc)
+    // Not offered anywhere yet (the doc's "Status", step 1c)
     case Wishlist = 'wishlist';
     case Ordered = 'ordered';
     case ToDo = 'to_do';
@@ -36,7 +36,7 @@ enum CollectionType: string
     }
 
     /**
-     * A result of the owner, or of a pair or team they are in, finishes a puzzle in it ("Done (To do, Ordered)" in the
+     * A result of the owner, or of a pair or team they are in, finishes a puzzle in it ("Done (To do, Ordered, Wishlist)" in the
      * doc, Services\ToDoItems).
      */
     public function finishesWhenSolved(): bool
@@ -48,8 +48,20 @@ enum CollectionType: string
     }
 
     /**
-     * Its puzzles are on their way: "It arrived" puts one into a collection of the player's own puzzles, and getting
-     * the puzzle any other way finishes it here too (Services\OrderedPuzzles).
+     * Its puzzles are ones the player waits for: getting one - it comes into a collection of their own puzzles, whichever
+     * way - finishes it here (Services\AwaitedPuzzles).
+     */
+    public function finishesWhenGotten(): bool
+    {
+        return match ($this) {
+            self::Ordered, self::Wishlist => true,
+            self::Owned, self::ToDo, self::Practice, self::Sold, self::List => false,
+        };
+    }
+
+    /**
+     * Its puzzles are on their way: the card offers "It arrived", which puts the puzzle into a collection of the player's
+     * own puzzles (ReceiveOrderedPuzzle).
      */
     public function canArrive(): bool
     {
@@ -65,7 +77,19 @@ enum CollectionType: string
      */
     public function keepsDone(): bool
     {
-        return $this->finishesWhenSolved() || $this->canArrive();
+        return $this->finishesWhenSolved() || $this->finishesWhenGotten();
+    }
+
+    /**
+     * The words of its "Done" section, `collections.done.*.<this>`: Done, Arrived, Got it.
+     */
+    public function doneTexts(): string
+    {
+        return match ($this) {
+            self::Ordered => 'arrived',
+            self::Wishlist => 'gotten',
+            self::ToDo, self::Owned, self::Practice, self::Sold, self::List => 'solved',
+        };
     }
 
     /**

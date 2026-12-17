@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\ToDoRule;
 
 /**
- * Which solve finishes a puzzle on a To do list (docs/features/collections/types-and-look.md "Done (To do, Ordered)").
+ * Which solve finishes a puzzle on a To do list (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)").
  * The puzzle waits since Wednesday 2026-06-10 15:00 UTC everywhere.
  */
 final class ToDoRuleTest extends TestCase

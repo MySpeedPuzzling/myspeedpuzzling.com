@@ -14,8 +14,8 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
- * The finished puzzles of a To do or Ordered list, under the list (docs/features/collections/types-and-look.md "Done (To
- * do, Ordered)"). It tells what the owner solved or got, so it asks here, in one place, who is looking: anybody but the
+ * The finished puzzles of a list that finishes them, under the list (docs/features/collections/types-and-look.md "Done
+ * (To do, Ordered, Wishlist)"). It tells what the owner solved or got, so it asks here, in one place, who is looking: anybody but the
  * signed-in owner gets nothing at all, whatever page or stream includes it. A list without a Done section renders nothing
  * either.
  */

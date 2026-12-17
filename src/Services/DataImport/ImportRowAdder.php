@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Query\GetImportPuzzleCandidates;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Repository\WishListItemRepository;
-use SpeedPuzzling\Web\Services\OrderedPuzzles;
+use SpeedPuzzling\Web\Services\AwaitedPuzzles;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\Unlisted\UnlistedRowWriter;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
@@ -61,7 +61,7 @@ readonly final class ImportRowAdder
         private GetImportPuzzleCandidates $candidates,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private CollectionItemRepository $collectionItemRepository,
-        private OrderedPuzzles $orderedPuzzles,
+        private AwaitedPuzzles $awaitedPuzzles,
         private WishListItemRepository $wishListItemRepository,
         private UnlistedRowWriter $unlistedRows,
         private ImportRowPeople $rowPeople,
@@ -248,11 +248,11 @@ readonly final class ImportRowAdder
 
                 $this->collectionItemRepository->save($item);
                 $collectionItemId = $item->id;
-                // The event's other reaction, as FinishOrderedWhenAddedToCollection - written down for Undo
-                $arrived = $this->orderedPuzzles->arrived($playerId, $puzzle->id->toString());
+                // The event's other reaction, as FinishAwaitedWhenAddedToCollection - written down for Undo
+                $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
 
                 if ($arrived !== []) {
-                    $made['orderedItemsArrived'] = $arrived;
+                    $made['awaitedItemsGotten'] = $arrived;
                 }
 
                 $made['collection'] = ['collectionId' => null];

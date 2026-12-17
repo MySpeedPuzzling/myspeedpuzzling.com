@@ -20,8 +20,9 @@ collections of 188 players, at least 22 hold sold or given-away puzzles (700) an
 5. "Who can see it?" of a new collection starts at "Only me". Picking "Only people I choose" shows the player search
    (multi-select, by name or #code) right in the form.
 6. Chosen people can get the right to add puzzles.
-7. Build order: types + look, library page, event collections, adding together. **The Wishlist type waits** for a
-   player's answer why the built-in wishlist did not fit; it is not offered in any form, API or import until then.
+7. Build order: types + look, the Wishlist type, library page, event collections, adding together. The Wishlist type first
+   waited for a player's answer; Jan decided to build it (2026-12-17): it is for **a part of the wishlist shown to chosen
+   people**.
 
 ## Three rules for types
 
@@ -35,7 +36,7 @@ collections of 188 players, at least 22 hold sold or given-away puzzles (700) an
 | Type (`value`) | Owned | What it does | When the puzzle is sold |
 |---|---|---|---|
 | My puzzles (`owned`) | yes | as every custom collection before | leaves (as before) |
-| Wishlist (`wishlist`, later) | no | offers, "Ask to borrow"; leaves once you get it | leaves |
+| Wishlist (`wishlist`) | no | a wish like on the built-in wishlist: offers, "Ask to borrow"; done once you get it | stays |
 | Ordered (`ordered`) | no | badge "Ordered" on the puzzle; "It arrived" puts it into a collection of own puzzles | stays |
 | To do (`to_do`) | says nothing | done once you add a result | stays |
 | Practice (`practice`) | says nothing | cards show your best time and attempts; stays after solving | stays |
@@ -65,14 +66,15 @@ collection = getting the puzzle (same effects as adding it, e.g. it leaves the w
 **Switching a whole list to "My puzzles" takes nothing off the wishlist by itself** and finishes nothing on an Ordered
 list: a switch can be a mistake, and switching back could not put the wishes back.
 
-## Done (To do, Ordered)
+## Done (To do, Ordered, Wishlist)
 
 - `collection_item.done_at` (null = open) and the id of the result that finished it (no FK).
 - **To do:** finished by a result or a relax solve of the owner or of a team they are in, when the result's day is on or
   after the day the puzzle was added (so an import of old results, or a puzzle listed for a rematch, finishes nothing).
   Unfinished results do not count. It hangs on the domain events (`PuzzleSolved`, `PuzzleSolvingTimeModified`,
-  `PuzzleSolvingTimeDeleted` - a relax solve records `PuzzleSolved` too); **the add-result handlers and the add form stay untouched.** A hidden result ("Don't show this result yet") is released through the
-  normal add, so nothing happens before its release. Deleting the result or moving it to another puzzle opens the item
+  `PuzzleSolvingTimeDeleted` - a relax solve records `PuzzleSolved` too); **the add-result handlers and the add form stay
+  untouched.** A hidden result ("Don't show this result yet") is released through the normal add, so nothing happens
+  before its release. Deleting the result or moving it to another puzzle opens the item
   again. The owner can also mark an item done or open by hand.
 - **Ordered:** "It arrived" asks for the collection (the default preselected), adds the puzzle there like any add, and
   finishes the item. Adding the puzzle to an owned collection any other way finishes it too.
@@ -98,13 +100,15 @@ As built (1b part A):
 - **Open is one rule too**, `Value\OpenCollectionItem`: every listing and every count of a collection asks it, or the count
   would give the finished ones away. Only a list that keeps Done hides them - switched to another type, everything is
   simply in the list again.
-- An Ordered item finishes with `PuzzleAddedToCollection` of any own collection (`FinishOrderedWhenAddedToCollection`), an
-  imported "owned" row too - undone with the import. "It arrived" for a puzzle that is at home already (a second copy)
+- A list of awaited puzzles (`CollectionType::finishesWhenGotten()`: Ordered, Wishlist) finishes an item with
+  `PuzzleAddedToCollection` of any own collection (`FinishAwaitedWhenAddedToCollection`), an imported "owned" row too -
+  undone with the import (`Services\AwaitedPuzzles`). "It arrived" for a puzzle that is at home already (a second copy)
   finishes the item and adds nothing. Without a membership it arrives in the main collection.
 - Merged puzzles: finished on either = finished.
 - Moved or copied into another To do list it starts open there.
 - `Component\Collections\DoneSection` checks the signed-in owner itself and is refreshed by every stream that changes the
-  list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button.
+  list. "Mark as done" is in a To do card's menu; Ordered has "It arrived" as a button; a Wishlist has no button of its
+  own, its section is called "Got it" (`CollectionType::doneTexts()`).
 
 ## What a list does not offer (as built, 1b part A)
 
@@ -116,6 +120,20 @@ As built (1b part A):
 - The sold / swapped dialog offers the member's "Sold or given away" list, never ticked by itself; a list that is gone by
   then changes nothing about the sale.
 - Practice: the owner's best time and number of attempts on each card, one statement for the whole list.
+
+## The Wishlist type
+
+The built-in wishlist stays everybody's one wishlist. A collection of this type is a part of it (or a separate one) that a
+member names and shares, usually with "Only people I choose".
+
+- **One rule "the player wishes for this puzzle"** = on the built-in wishlist, or an open item of a `wishlist` collection.
+  Everything that asks it uses that rule: marketplace "On your wishlist" label and filter, offers and favorites who could
+  lend, "Ask to borrow", the badge on a puzzle. A puzzle on both counts once. A coverage test as for "owned".
+- A puzzle may be on both. Adding to or removing from one never changes the other. From the wishlist, "Add to collection…"
+  puts ticked wishes into such a collection and they stay on the wishlist.
+- Getting the puzzle (it lands in an owned collection) finishes the item like "It arrived" does for Ordered: kept under
+  "Done" ("Got it"), for the owner only. The built-in wishlist keeps its own remove switch.
+- Others who may see the collection see the open wishes, never the owner's offers, borrow asks or Done.
 
 ## Look
 
@@ -173,4 +191,4 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 2 library page, order | |
 | 3 event collections (`event-collections.md`) | |
 | 4 adding together | |
-| Wishlist type | waits for an answer |
+| 1c Wishlist type | |

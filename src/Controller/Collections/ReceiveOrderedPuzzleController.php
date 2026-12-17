@@ -31,7 +31,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "It arrived" on the owner's Ordered list (docs/features/collections/types-and-look.md "Done (To do, Ordered)"): which
+ * "It arrived" on the owner's Ordered list (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"): which
  * collection of their own puzzles it goes to - the default one preselected, as in every picker - then it is added there
  * like any puzzle and finished here. Without a membership only the main collection is offered, as when adding.
  */

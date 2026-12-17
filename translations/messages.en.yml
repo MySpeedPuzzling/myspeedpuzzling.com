@@ -4092,15 +4092,19 @@ collections:
         title:
             solved: "Done"
             arrived: "Arrived"
+            gotten: "Got it"
         progress:
             solved: "%done% of %all% done"
             arrived: "%done% of %all% arrived"
+            gotten: "Got %done% of %all%"
         on:
             solved: "Done %date%"
             arrived: "Arrived %date%"
+            gotten: "Got it %date%"
         all:
             solved: "All done!"
             arrived: "Everything arrived!"
+            gotten: "You have them all!"
     arrived:
         button: "It arrived"
         title: "It arrived!"

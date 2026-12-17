@@ -35,7 +35,7 @@ use SpeedPuzzling\Web\Services\DataImport\ImportResultQuestions;
 use SpeedPuzzling\Web\Services\DataImport\ImportNeverTwice;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
 use SpeedPuzzling\Web\Services\DataImport\ImportWriteLock;
-use SpeedPuzzling\Web\Services\OrderedPuzzles;
+use SpeedPuzzling\Web\Services\AwaitedPuzzles;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultOutcome;
 use SpeedPuzzling\Web\Value\DataImport\ImportedResultRefusal;
@@ -82,7 +82,7 @@ readonly final class UnlistedPairer
         private GetImportPuzzleCandidates $candidates,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private CollectionItemRepository $collectionItemRepository,
-        private OrderedPuzzles $orderedPuzzles,
+        private AwaitedPuzzles $awaitedPuzzles,
         private WishListItemRepository $wishListItemRepository,
         private PuzzleSolvingTimeRepository $solvingTimeRepository,
         private PuzzleRedirectRepository $puzzleRedirectRepository,
@@ -458,8 +458,8 @@ readonly final class UnlistedPairer
         }
 
         $this->collectionItemRepository->save($item);
-        $arrived = $this->orderedPuzzles->arrived($playerId, $puzzle->id->toString());
-        $made = $arrived === [] ? null : ['orderedItemsArrived' => $arrived];
+        $arrived = $this->awaitedPuzzles->gotten($playerId, $puzzle->id->toString());
+        $made = $arrived === [] ? null : ['awaitedItemsGotten' => $arrived];
         $wish = $this->wishListItemRepository->findByPlayerIdAndPuzzleIdWithRemoveFlag($playerId, $puzzle->id->toString());
 
         if ($wish !== null) {
@@ -493,7 +493,7 @@ readonly final class UnlistedPairer
                     }
 
                     $this->collectionItemRepository->delete($item);
-                    $this->orderedPuzzles->tookBack($ownership->made['orderedItemsArrived'] ?? null, $player->id->toString());
+                    $this->awaitedPuzzles->tookBack($ownership->made['awaitedItemsGotten'] ?? null, $player->id->toString());
                 }
             }
 

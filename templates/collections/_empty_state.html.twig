@@ -1,13 +1,13 @@
 {#
-    Nothing on the list. Optional: own_collection (the viewer's own page), all_done (null|CollectionType - the owner's To do
-    or Ordered list whose every puzzle is finished; never for a visitor, who is not told that there were any)
+    Nothing on the list. Optional: own_collection (the viewer's own page), all_done (null|CollectionType - the owner's
+    list whose every puzzle is finished; never for a visitor, who is not told that there were any)
 #}
 <div class="text-center py-5">
     {% if all_done|default(null) is not null %}
         <div class="mb-3">
             <i class="bi bi-check2-circle fs-1 text-success" aria-hidden="true"></i>
         </div>
-        <h4 class="text-muted mb-0" data-testid="collection-all-done">{{ ('collections.done.all.' ~ (all_done.canArrive ? 'arrived' : 'solved'))|trans }}</h4>
+        <h4 class="text-muted mb-0" data-testid="collection-all-done">{{ ('collections.done.all.' ~ all_done.doneTexts)|trans }}</h4>
     {% else %}
         <div class="mb-3">
             <i class="ci-package fs-1 text-muted"></i>

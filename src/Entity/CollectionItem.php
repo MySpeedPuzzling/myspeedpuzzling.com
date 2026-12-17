@@ -54,7 +54,7 @@ class CollectionItem implements EntityWithEvents
 
     /**
      * When the puzzle was finished on a list that keeps a Done section (docs/features/collections/types-and-look.md
-     * "Done (To do, Ordered)"): solved on a To do list, arrived on an Ordered one - or marked done by hand. Null = open.
+     * "Done (To do, Ordered, Wishlist)"): solved on a To do list, arrived on an Ordered one - or marked done by hand. Null = open.
      * Private to the owner: nobody else is told about a finished item, nor counts it (OpenCollectionItem). Kept when the
      * collection's type changes, and ignored by the types without a Done section.
      */

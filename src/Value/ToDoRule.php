@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Results\SolveOfPuzzle;
 
 /**
  * Does this solve finish a puzzle that waits on a To do list since `$since`? (docs/features/collections/types-and-look.md
- * "Done (To do, Ordered)"): solved on a later day, or on that very day and logged after the puzzle came onto the list. So
+ * "Done (To do, Ordered, Wishlist)"): solved on a later day, or on that very day and logged after the puzzle came onto the list. So
  * an import of old results finishes nothing, and neither does this morning's result a puzzle listed for a rematch.
  *
  * A solve's day is the player's calendar day (midnight, no zone), the list's moment is an instant: the two are compared

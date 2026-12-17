@@ -3540,15 +3540,19 @@ competition_referees:
     title:
       solved: "Fait"
       arrived: "Reçus"
+      gotten: "Je les ai"
     progress:
       solved: "%done% sur %all% faits"
       arrived: "%done% sur %all% reçus"
+      gotten: "J'en ai %done% sur %all%"
     on:
       solved: "Fait le %date%"
       arrived: "Reçu le %date%"
+      gotten: "Reçu le %date%"
     all:
       solved: "Tout est fait !"
       arrived: "Tout est arrivé !"
+      gotten: "Tu les as tous !"
   arrived:
     button: "Il est arrivé"
     title: "Il est arrivé !"

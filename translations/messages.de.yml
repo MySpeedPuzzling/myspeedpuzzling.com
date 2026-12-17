@@ -3483,15 +3483,19 @@ badges:
     title:
       solved: "Erledigt"
       arrived: "Angekommen"
+      gotten: "Hab ich schon"
     progress:
       solved: "%done% von %all% erledigt"
       arrived: "%done% von %all% angekommen"
+      gotten: "%done% von %all% bekommen"
     on:
       solved: "Erledigt am %date%"
       arrived: "Angekommen am %date%"
+      gotten: "Bekommen am %date%"
     all:
       solved: "Alles erledigt!"
       arrived: "Alles angekommen!"
+      gotten: "Du hast sie alle!"
   arrived:
     button: "Ist angekommen"
     title: "Es ist angekommen!"

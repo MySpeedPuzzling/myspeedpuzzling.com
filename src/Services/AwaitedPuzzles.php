@@ -13,9 +13,9 @@ use SpeedPuzzling\Web\Value\CollectionType;
 
 /**
  * The player got a puzzle - it came into a collection of their own puzzles, whichever way: it is finished on every list
- * of theirs that waits for it (docs/features/collections/types-and-look.md "Done (To do, Ordered)").
+ * of theirs that waits for it (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)").
  */
-readonly final class OrderedPuzzles
+readonly final class AwaitedPuzzles
 {
     public function __construct(
         private CollectionItemRepository $collectionItemRepository,
@@ -26,12 +26,12 @@ readonly final class OrderedPuzzles
     /**
      * @return list<string> the items finished by it - an import keeps them for its Undo
      */
-    public function arrived(string $playerId, string $puzzleId): array
+    public function gotten(string $playerId, string $puzzleId): array
     {
         $items = $this->collectionItemRepository->findOnListsOfType(
             [$playerId],
             [$puzzleId],
-            CollectionType::which(static fn (CollectionType $type): bool => $type->canArrive()),
+            CollectionType::which(static fn (CollectionType $type): bool => $type->finishesWhenGotten()),
         );
 
         $finished = [];
@@ -47,7 +47,7 @@ readonly final class OrderedPuzzles
     }
 
     /**
-     * The puzzle an import brought is taken back: it is on its way again.
+     * The puzzle an import brought is taken back: the lists wait for it again.
      */
     public function tookBack(mixed $itemIds, string $playerId): void
     {

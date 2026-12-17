@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\ToDoRule;
 
 /**
- * Brings the To do lists to what the results say (docs/features/collections/types-and-look.md "Done (To do, Ordered)").
+ * Brings the To do lists to what the results say (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)").
  *
  * It never reacts to what happened to a result - it looks at the solves there are now and decides every item anew: one
  * that a solve finishes (ToDoRule) is done, one that was finished by a solve which is gone or does not count any more is

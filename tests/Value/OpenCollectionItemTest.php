@@ -12,16 +12,16 @@ use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * "This item is still on its list" is said once (docs/features/collections/types-and-look.md "Done (To do, Ordered)"):
+ * "This item is still on its list" is said once (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"):
  * both SQL fragments and their PHP twin answer the same for every type, finished or not.
  */
 final class OpenCollectionItemTest extends KernelTestCase
 {
     use BorrowSeeding;
 
-    public function testOnlyToDoAndOrderedKeepADoneSection(): void
+    public function testOnlyListsThatFinishSomethingKeepADoneSection(): void
     {
-        self::assertSame([CollectionType::Ordered, CollectionType::ToDo], CollectionType::which(static fn (CollectionType $type): bool => $type->keepsDone()));
+        self::assertSame([CollectionType::Wishlist, CollectionType::Ordered, CollectionType::ToDo], CollectionType::which(static fn (CollectionType $type): bool => $type->keepsDone()));
     }
 
     public function testSqlAndPhpAgreeOnEveryType(): void
@@ -47,7 +47,7 @@ final class OpenCollectionItemTest extends KernelTestCase
             }
         }
 
-        self::assertCount(2, array_filter($expected, static fn (bool $open): bool => $open === false));
+        self::assertCount(3, array_filter($expected, static fn (bool $open): bool => $open === false));
 
         $condition = OpenCollectionItem::condition('ci');
         $joined = OpenCollectionItem::joinedCondition('ci', 'c');

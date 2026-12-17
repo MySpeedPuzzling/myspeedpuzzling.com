@@ -17,8 +17,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * What is finished on a To do or Ordered list, and the best times on a Practice list, are for the owner only
- * (docs/features/collections/types-and-look.md "Done (To do, Ordered)"): her solves may be private or hidden, and a
+ * What is finished on a To do, Ordered or Wishlist list, and the best times on a Practice list, are for the owner only
+ * (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"): her solves may be private or hidden, and a
  * public or shared list must not open them - not by name, not by a word, and **not by a count that does not match the
  * list**. Add every new surface that shows a collection or counts what is in it.
  *
@@ -43,6 +43,7 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
     {
         yield 'To do' => ['to_do'];
         yield 'Ordered' => ['ordered'];
+        yield 'Wishlist' => ['wishlist'];
     }
 
     #[DataProvider('typesWithDone')]
@@ -94,7 +95,7 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
         $crawler = $browser->getCrawler();
         self::assertCount(1, $crawler->filter('[data-testid="collection-done"] a[href$="' . self::FINISHED . '"]:not([tabindex])'));
         self::assertStringNotContainsString('id="library-collection-' . self::FINISHED . '"', $page);
-        self::assertStringContainsString($type === 'ordered' ? '1 of 3 arrived' : '1 of 3 done', $crawler->filter('[data-testid="collection-done-progress"]')->text());
+        self::assertStringContainsString(['to_do' => '1 of 3 done', 'ordered' => '1 of 3 arrived', 'wishlist' => 'Got 1 of 3'][$type] ?? '', $crawler->filter('[data-testid="collection-done-progress"]')->text());
         self::assertSame(2, $this->countOnThePage($browser));
         self::assertSame(2, $this->countOnTheCard($browser, self::LIBRARY_URL));
 

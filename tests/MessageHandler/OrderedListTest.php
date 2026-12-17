@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -24,7 +25,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * A puzzle on an Ordered list is finished once the player has it: "It arrived", or any other way into a collection of
- * their own puzzles (docs/features/collections/types-and-look.md "Done (To do, Ordered)"). COLLECTION_STRIPE_TREFL of
+ * their own puzzles (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"). COLLECTION_STRIPE_TREFL of
  * PLAYER_WITH_STRIPE is the Ordered list: ITEM_17 = PUZZLE_1000_04, in no other collection; ITEM_30 = PUZZLE_1000_05,
  * also in COLLECTION_PUBLIC.
  */
@@ -68,8 +69,15 @@ final class OrderedListTest extends KernelTestCase
         self::assertTrue($this->isDone(CollectionItemFixture::ITEM_30));
     }
 
-    public function testGettingThePuzzleAnyOtherWayFinishesItToo(): void
+    /**
+     * A wished puzzle is waited for just the same - there it is the only way
+     */
+    #[TestWith(['ordered'])]
+    #[TestWith(['wishlist'])]
+    public function testGettingThePuzzleAnyOtherWayFinishesItToo(string $type): void
     {
+        $this->database->update('collection', ['type' => $type], ['id' => self::LIST]);
+
         // On another list it is still on its way
         $this->database->insert('collection', ['id' => '018d0000-0000-7000-8000-00000000aaaa', 'player_id' => self::PLAYER, 'name' => 'Just a list', 'visibility' => 'private', 'type' => 'list', 'created_at' => '2026-01-01 00:00:00']);
         $this->messageBus->dispatch(new AddPuzzleToCollection(self::PLAYER, self::PUZZLE, '018d0000-0000-7000-8000-00000000aaaa', null));

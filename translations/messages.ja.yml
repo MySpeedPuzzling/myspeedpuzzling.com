@@ -3473,15 +3473,19 @@ badges:
     title:
       solved: "完了"
       arrived: "届いたパズル"
+      gotten: "手に入れたパズル"
     progress:
       solved: "%all%個中%done%個完了"
       arrived: "%all%個中%done%個到着"
+      gotten: "%all%個中%done%個を入手"
     on:
       solved: "%date%に完了"
       arrived: "%date%に到着"
+      gotten: "%date%に入手"
     all:
       solved: "すべて完了！"
       arrived: "すべて届きました！"
+      gotten: "すべて手に入れました！"
   arrived:
     button: "届きました"
     title: "届きました！"

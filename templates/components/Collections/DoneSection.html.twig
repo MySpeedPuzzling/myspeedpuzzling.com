@@ -1,11 +1,11 @@
 {#
-    The finished puzzles of a To do or Ordered list: how far the list is and the puzzles themselves, folded. The owner's
+    The finished puzzles of a list that keeps them (CollectionType::keepsDone() - To do, Ordered, Wishlist): how far the list is and the puzzles themselves, folded. The owner's
     alone - Component\Collections\DoneSection says so. The element is there with nothing finished yet too: finishing a
     puzzle replaces it (collections/_done_section_stream.html.twig).
 #}
 {% if this.shown %}
 {% set list = this.list %}
-{% set texts = list.type.canArrive ? 'arrived' : 'solved' %}
+{% set texts = list.type.doneTexts %}
 {% set done_items = this.items %}
 <div id="collection-done-section">
     {% if done_items is not empty %}

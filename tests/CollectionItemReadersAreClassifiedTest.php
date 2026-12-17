@@ -68,7 +68,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Services/CollectionItemRows.php' => 'Copies and moves what the given items hold - the caller chose them.',
         'Services/DataImport/ImportRowAnswers.php' => self::LIMIT_ONLY,
         'Services/DataImport/Reading/CopiesReader.php' => self::LIMIT_ONLY,
-        'Services/OrderedPuzzles.php' => self::FINISHED,
+        'Services/AwaitedPuzzles.php' => self::FINISHED,
         'Services/ToDoItems.php' => self::FINISHED,
         'Services/Unlisted/UnlistedRowWriter.php' => self::LIMIT_ONLY,
     ];

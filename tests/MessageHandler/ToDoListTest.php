@@ -35,7 +35,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * A puzzle on a To do list is done once the player solves it, and follows the result from then on
- * (docs/features/collections/types-and-look.md "Done (To do, Ordered)"). COLLECTION_STRIPE_TREFL of PLAYER_WITH_STRIPE is
+ * (docs/features/collections/types-and-look.md "Done (To do, Ordered, Wishlist)"). COLLECTION_STRIPE_TREFL of PLAYER_WITH_STRIPE is
  * the To do list: ITEM_17 = PUZZLE_1000_04, there for 65 days, never solved by them.
  */
 final class ToDoListTest extends KernelTestCase

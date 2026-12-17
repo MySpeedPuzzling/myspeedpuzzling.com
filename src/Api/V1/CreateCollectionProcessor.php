@@ -10,6 +10,10 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -44,6 +48,10 @@ final readonly class CreateCollectionProcessor implements ProcessorInterface
 
         $collectionId = Uuid::uuid7()->toString();
         $visibility = CollectionVisibility::tryFrom($data->visibility) ?? CollectionVisibility::Private;
+        // Validated against CollectionLookValues already
+        $type = CollectionType::tryFrom($data->type ?? '') ?? CollectionType::Owned;
+        $icon = CollectionIcon::tryFrom($data->icon ?? '');
+        $color = CollectionColor::tryFrom($data->color ?? '');
 
         $this->messageBus->dispatch(
             new CreateCollection(
@@ -52,6 +60,9 @@ final readonly class CreateCollectionProcessor implements ProcessorInterface
                 name: $data->name,
                 description: $data->description,
                 visibility: $visibility,
+                type: $type,
+                icon: $icon,
+                color: $color,
             ),
         );
 
@@ -60,6 +71,8 @@ final readonly class CreateCollectionProcessor implements ProcessorInterface
             name: $data->name,
             description: $data->description,
             visibility: $visibility->value,
+            collectionType: $type,
+            look: CollectionLook::of($type, ...CollectionLook::stored($type, $icon, $color)),
         );
     }
 }

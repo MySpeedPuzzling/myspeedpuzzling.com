@@ -171,11 +171,14 @@ it in one click; a separate sheet would only duplicate rows.
 1. **`collections`** - one row per collection incl. the system one:
    `collection_id` (system = `Collection::SYSTEM_ID`, `__system_collection__`, so it joins to `collection_items`),
    `is_system_collection`, `name` (system = translated `collections.system_name`), `description`, `visibility`
-   (`public|private`; system = `player.puzzle_collection_visibility`), `created_at` (system = empty), `item_count`.
+   (`public|private`; system = `player.puzzle_collection_visibility`), `created_at` (system = empty), `item_count`,
+   `type`, `icon`, `color` (what the collection is for and the look it shows - docs/features/collections/types-and-look.md;
+   system = `owned` and its own look; added 2026-12 as new columns, `FORMAT_VERSION` unchanged).
 2. **`collection_items`** - one row per `collection_item`: `collection_item_id`, `collection_id` (system =
    `__system_collection__`), `collection_name`, `added_at`, `comment`, `copies` (how many of the puzzle the player keeps
    in that collection, 1-99), `photos` (how many photos of the copy the player keeps on it - a count, never a URL:
-   home-collection README "Photos of your copy") - both added 2026-12 as new columns, `FORMAT_VERSION` unchanged - +
+   home-collection README "Photos of your copy") - both added 2026-12 as new columns, `FORMAT_VERSION` unchanged -,
+   `done_at` (when a To do, Ordered or Wishlist item was done, else empty; added 2026-12 too) +
    shared puzzle columns. A puzzle in three
    collections = three rows (that is the truth of the data).
 3. **`wishlist`** - `wish_list_item_id`, `added_at`, `remove_on_collection_add` + shared puzzle columns.

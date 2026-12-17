@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
@@ -48,6 +51,8 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     is_private_profile?: bool,
  *     revealed_private_player_ids?: null|string,
  *     puzzle_collection_visibility: string,
+ *     collection_icon?: null|string,
+ *     collection_color?: null|string,
  *     unsolved_puzzles_visibility: string,
  *     wish_list_visibility: string,
  *     lend_borrow_list_visibility: string,
@@ -315,12 +320,20 @@ readonly final class PlayerProfile
          * is the row read (GetPlayerGalleries::onProfile()).
          */
         public bool $hasProfileGalleries = false,
+        // The main collection's look (CollectionLook::ofMainCollection())
+        public null|CollectionIcon $collectionIcon = null,
+        public null|CollectionColor $collectionColor = null,
     ) {
     }
 
     /**
      * Fraction (0.0–1.0) toward the next level, 1.0 at the top level - the XP ring's arc.
      */
+    public function mainCollectionLook(): CollectionLook
+    {
+        return CollectionLook::ofMainCollection($this->collectionIcon, $this->collectionColor);
+    }
+
     public function levelProgress(): float
     {
         return LevelTable::progressToNext($this->xpTotal) ?? 1.0;
@@ -493,6 +506,8 @@ readonly final class PlayerProfile
             wishListVisibility: CollectionVisibility::from($row['wish_list_visibility']),
             lendBorrowListVisibility: CollectionVisibility::from($row['lend_borrow_list_visibility']),
             solvedPuzzlesVisibility: CollectionVisibility::from($row['solved_puzzles_visibility']),
+            collectionIcon: CollectionIcon::tryFrom($row['collection_icon'] ?? ''),
+            collectionColor: CollectionColor::tryFrom($row['collection_color'] ?? ''),
             sellSwapListSettings: $sellSwapListSettings,
             isAdmin: $row['is_admin'],
             isPrivate: $row['is_private'],

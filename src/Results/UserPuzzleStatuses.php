@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
@@ -38,6 +39,7 @@ readonly final class UserPuzzleStatuses
      * @param list<string> $sellSwapReserved List of puzzle IDs that are reserved
      * @param array<string, string> $sellSwapReservedNames Mapping puzzleId -> reservee player name
      * @param array<string, CollectionType> $collectionTypes Mapping collectionId -> its type, of the custom collections in $puzzleCollections
+     * @param array<string, CollectionLook> $collectionLooks Mapping collectionId -> its look, the same collections
      */
     public function __construct(
         public array $solved,
@@ -57,6 +59,7 @@ readonly final class UserPuzzleStatuses
         public array $sellSwapReserved = [],
         public array $sellSwapReservedNames = [],
         public array $collectionTypes = [],
+        public array $collectionLooks = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -79,6 +82,43 @@ readonly final class UserPuzzleStatuses
     public function collectionType(null|string $collectionId): null|CollectionType
     {
         return $collectionId === null ? null : ($this->collectionTypes[$collectionId] ?? null);
+    }
+
+    /**
+     * On an Ordered list (open): the badge "Ordered" on the puzzle
+     */
+    public function isOrdered(string $puzzleId): bool
+    {
+        foreach (array_keys($this->puzzleCollections[$puzzleId] ?? []) as $collectionId) {
+            if (($this->collectionTypes[$collectionId] ?? null) === CollectionType::Ordered) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The player's lists holding the puzzle that do not count as owned, other than Ordered (its badge says it): named
+     * by name with their look, never "in your collection" (docs/features/collections/types-and-look.md)
+     *
+     * @return list<array{id: string, name: string, look: CollectionLook}>
+     */
+    public function listsOf(string $puzzleId): array
+    {
+        $lists = [];
+
+        foreach ($this->puzzleCollections[$puzzleId] ?? [] as $collectionId => $name) {
+            $type = $this->collectionTypes[$collectionId] ?? null;
+
+            if ($type === null || $type === CollectionType::Ordered || OwnedCollectionItem::in($type)) {
+                continue;
+            }
+
+            $lists[] = ['id' => (string) $collectionId, 'name' => $name, 'look' => $this->collectionLooks[$collectionId] ?? CollectionLook::of($type, null, null)];
+        }
+
+        return $lists;
     }
 
     /**

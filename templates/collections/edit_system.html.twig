@@ -18,6 +18,13 @@
                 <div class="card-body">
                     {{ form_start(form) }}
 
+                    {% if form.icon is defined %}
+                        {# Members restyle the main collection too (docs/features/collections/types-and-look.md "Look") #}
+                        <div data-controller="collection-form" data-collection-form-own-icon-value="{{ form.icon.vars.data is not null ? 'true' : 'false' }}" data-collection-form-own-color-value="{{ form.color.vars.data is not null ? 'true' : 'false' }}">
+                            {{ include('collections/_look_fields.html.twig', {form: form, look: player.mainCollectionLook}) }}
+                        </div>
+                    {% endif %}
+
                     <div class="mb-4">
                         {{ form_row(form.visibility) }}
                         {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url, is_shared: player.puzzleCollectionVisibility.value == 'shared'}) }}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Collections;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
@@ -90,6 +91,7 @@ final class MoveSelectedPuzzlesController extends AbstractController
 
         $form = $this->createForm(CollectionPuzzleActionFormType::class, new CollectionPuzzleActionFormData(), [
             'collections' => $choices,
+            'collection_looks' => CollectionLook::pickerLooks($collections, $player),
         ]);
         $form->handleRequest($request);
 

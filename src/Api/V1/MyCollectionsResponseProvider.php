@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
@@ -42,6 +43,7 @@ final readonly class MyCollectionsResponseProvider implements ProviderInterface
                 name: 'Default Collection',
                 description: null,
                 visibility: 'private',
+                look: CollectionLook::ofMainCollection($user->getPlayer()->collectionIcon, $user->getPlayer()->collectionColor),
             );
         }
 
@@ -51,6 +53,8 @@ final readonly class MyCollectionsResponseProvider implements ProviderInterface
                 name: $collection->name,
                 description: $collection->description,
                 visibility: $collection->visibility->value,
+                collectionType: $collection->type,
+                look: $collection->look(),
             );
         }
 

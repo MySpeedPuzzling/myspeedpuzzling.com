@@ -16,26 +16,9 @@
                     <h3 class="mb-0">{{ 'collections.edit.title'|trans({'%name%': collection.name}) }}</h3>
                 </div>
                 <div class="card-body">
-                    {{ form_start(form) }}
+                    {{ form_start(form, {action: app.request.requestUri}) }}
                     
-                    <div class="mb-3">
-                        {{ form_row(form.name) }}
-                    </div>
-                    
-                    <div class="mb-3">
-                        {{ form_row(form.description) }}
-                    </div>
-                    
-                    <div class="mb-4">
-                        {{ form_row(form.visibility) }}
-                        {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url, is_shared: collection.visibility.value == 'shared'}) }}
-                    </div>
-
-                    {% if form.isDefault is defined %}
-                        <div class="mb-4">
-                            {{ form_row(form.isDefault) }}
-                        </div>
-                    {% endif %}
+                    {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url}) }}
                     
                     <div class="d-flex justify-content-between gap-2">
                         <a href="{{ cancelUrl }}" class="btn btn-secondary">

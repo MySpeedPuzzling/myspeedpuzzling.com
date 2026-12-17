@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Api;
 
+use SpeedPuzzling\Web\Value\CollectionLook;
+use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Api\V1\LibraryCollectionResponse;
 use SpeedPuzzling\Web\Api\V1\LibraryLendBorrowSectionResponse;
 use SpeedPuzzling\Web\Api\V1\LibraryResponse;
@@ -112,6 +114,8 @@ final readonly class PuzzleLibrarySummaryFactory
                 description: null,
                 visibility: $this->visibility->reportedCollectionVisibility($owner, $owner->puzzleCollectionVisibility),
                 itemCount: $this->getPlayerCollectionsWithCounts->countSystemCollection($owner->playerId),
+                collectionType: null,
+                look: $owner->mainCollectionLook(),
             );
         }
 
@@ -127,6 +131,8 @@ final readonly class PuzzleLibrarySummaryFactory
                 description: $collection->description,
                 visibility: $this->visibility->reportedCollectionVisibility($owner, $collection->visibility),
                 itemCount: $collection->itemCount,
+                collectionType: $collection->type,
+                look: $collection->look() ?? CollectionLook::of(CollectionType::Owned, null, null),
             );
         }
 

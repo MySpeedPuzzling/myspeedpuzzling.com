@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Export;
 
+use SpeedPuzzling\Web\Value\CollectionType;
+use SpeedPuzzling\Web\Value\CollectionLook;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Collection;
@@ -85,7 +87,8 @@ readonly final class PuzzleLibraryExportBuilder
         'difficulty_tier',
     ];
 
-    private const array COLLECTION_COLUMNS = ['collection_id', 'is_system_collection', 'name', 'description', 'visibility', 'created_at', 'item_count'];
+    // type, icon, color: added in 1b (docs/features/collections/types-and-look.md) - added columns are not breaking
+    private const array COLLECTION_COLUMNS = ['collection_id', 'is_system_collection', 'name', 'description', 'visibility', 'created_at', 'item_count', 'type', 'icon', 'color'];
 
     public function __construct(
         private GetExportableCollections $getExportableCollections,
@@ -343,6 +346,9 @@ readonly final class PuzzleLibraryExportBuilder
             'visibility' => $player->puzzleCollectionVisibility->value,
             'created_at' => null,
             'item_count' => $itemCounts[Collection::SYSTEM_ID] ?? 0,
+            'type' => CollectionType::Owned->value,
+            'icon' => $player->mainCollectionLook()->icon->value,
+            'color' => $player->mainCollectionLook()->color->value,
         ]];
 
         foreach ($collections as $collection) {
@@ -354,6 +360,9 @@ readonly final class PuzzleLibraryExportBuilder
                 'visibility' => $collection->visibility->value,
                 'created_at' => $collection->createdAt->format('Y-m-d H:i:s'),
                 'item_count' => $itemCounts[$collection->collectionId] ?? 0,
+                'type' => $collection->type->value,
+                'icon' => ($collection->look ?? CollectionLook::of($collection->type, null, null))->icon->value,
+                'color' => ($collection->look ?? CollectionLook::of($collection->type, null, null))->color->value,
             ];
         }
 

@@ -5,28 +5,11 @@
     </div>
     <div class="modal-body">
         {{ form_start(form, {
-            action: path('edit_collection', {collectionId: collection.collectionId}),
+            action: path('edit_collection', {collectionId: collection.collectionId, returnTo: app.request.query.get('returnTo')}),
             attr: {'data-turbo': 'false'}
         }) }}
 
-        <div class="mb-3">
-            {{ form_row(form.name) }}
-        </div>
-
-        <div class="mb-3">
-            {{ form_row(form.description) }}
-        </div>
-
-        <div class="mb-4">
-            {{ form_row(form.visibility) }}
-            {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url, is_shared: collection.visibility.value == 'shared'}) }}
-        </div>
-
-        {% if form.isDefault is defined %}
-            <div class="mb-4">
-                {{ form_row(form.isDefault) }}
-            </div>
-        {% endif %}
+        {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url}) }}
 
         <div class="d-flex justify-content-end gap-2">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>

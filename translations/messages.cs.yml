@@ -2702,7 +2702,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, jedna z nich předvybraná při přidávání puzzle, u každého puzzle tvé časy a odhady - a sdílené s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -3627,6 +3627,18 @@ recap_progress:
     "name": "Název"
     "description": "Popis"
     "visibility_help": "Veřejné sbírky jsou viditelné pro všechny uživatele, soukromé pouze pro vás."
+    "type": "Co v ní je?"
+    "icon": "Ikona"
+    "color": "Barva"
+    "who_sees": "Kdo ji uvidí?"
+    "visibility":
+      "private": "Jen já"
+      "shared": "Jen lidé, které vyberu"
+      "public": "Všichni"
+    "people": "Kdo ji uvidí"
+    "people_help": "Nikdo jiný sbírku neuvidí a nikomu nepřijde zpráva, když ho přidáš."
+    "people_placeholder": "Hledej podle jména nebo #kódu"
+    "preview_name": "Nová sbírka"
   "flash":
     "default_changed": "Výchozí sbírka byla změněna."
     "puzzle_added_to": "Puzzle bylo přidáno do sbírky %collection%."
@@ -3717,6 +3729,66 @@ recap_progress:
     "description": "Vyberte existující puzzle nebo přidejte nové do své sbírky."
     "submit": "Přidat do sbírky"
     "success": "Puzzle bylo úspěšně přidáno do sbírky."
+  type:
+    "owned":
+      "name": "Moje puzzle"
+      "short": "Mám je doma"
+    "wishlist":
+      "name": "Seznam přání"
+      "short": "Chci je"
+    "ordered":
+      "name": "Objednané"
+      "short": "Jsou na cestě ke mně"
+    "to_do":
+      "name": "Ke složení"
+      "short": "Chystám se je složit"
+    "practice":
+      "name": "Trénink"
+      "short": "Odvety a trénink"
+    "sold":
+      "name": "Prodané nebo darované"
+      "short": "Už je nemám"
+    "list":
+      "name": "Jen seznam"
+      "short": "Cokoli jiného"
+  counts_as_yours: "Počítá se mezi tvoje puzzle"
+  counts_as_yours_change: "Změnit"
+  icon:
+    "collection": "Hromádka"
+    "heart": "Srdce"
+    "card_list": "Seznam"
+    "star": "Hvězda"
+    "trophy": "Pohár"
+    "stopwatch": "Stopky"
+    "house": "Dům"
+    "box_seam": "Krabice"
+    "cart": "Košík"
+    "gift": "Dárek"
+    "truck": "Dodávka"
+    "bookmark": "Záložka"
+    "flag": "Vlajka"
+    "lightning": "Blesk"
+    "moon": "Měsíc"
+    "sun": "Slunce"
+    "snow": "Vločka"
+    "flower1": "Květina"
+    "tree": "Strom"
+    "cup_hot": "Horký nápoj"
+    "palette": "Paleta"
+    "archive": "Archiv"
+    "check2_circle": "Fajfka"
+    "people": "Lidé"
+  color:
+    "coral": "Korálová"
+    "orange": "Oranžová"
+    "gold": "Zlatá"
+    "green": "Zelená"
+    "teal": "Modrozelená"
+    "blue": "Modrá"
+    "indigo": "Indigová"
+    "purple": "Fialová"
+    "pink": "Růžová"
+    "grey": "Šedá"
 "unsolved_puzzles":
   "description": "Puzzle ve vaší sbírce, které jste ještě nesložili"
   "description_other": "Puzzle, které %name% vlastní, ale ještě nesložil/a"
@@ -4064,6 +4136,7 @@ recap_progress:
   "borrowed": "Půjčeno"
   "lent": "Půjčeno"
   "for_sale": "Na prodej"
+  "ordered": "Objednané"
 "image_editor":
   "title": "Upravit obrázek"
   "rotate_left": "Otočit doleva"

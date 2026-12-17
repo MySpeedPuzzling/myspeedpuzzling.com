@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Value\CollectionColor;
+use SpeedPuzzling\Web\Value\CollectionIcon;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
@@ -94,6 +96,8 @@ SELECT
     c.description, 
     c.visibility, 
     c.type,
+    c.icon,
+    c.color,
     c.created_at,
     COALESCE(ci_counts.item_count, 0) as item_count
 FROM collection c
@@ -124,6 +128,8 @@ SQL;
              *     description: string|null,
              *     visibility: string,
              *     type: string,
+             *     icon: null|string,
+             *     color: null|string,
              *     created_at: string,
              *     item_count: int,
              * } $row
@@ -138,6 +144,8 @@ SQL;
                 itemCount: $row['item_count'],
                 isSystemCollection: false,
                 type: CollectionType::from($row['type']),
+                icon: CollectionIcon::tryFrom($row['icon'] ?? ''),
+                color: CollectionColor::tryFrom($row['color'] ?? ''),
             );
         }
 

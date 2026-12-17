@@ -2628,7 +2628,7 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, eine davon beim Hinzufügen eines Puzzles vorausgewählt, mit deinen Zeiten und Prognosen bei jedem Puzzle - und geteilt mit den Leuten, die du auswählst."
+        "text": "So viele du willst, jede für das, was drin ist - deine Puzzles, Bestelltes, deine To-do-Liste, Training oder was du nicht mehr hast - mit eigenem Symbol und eigener Farbe. Eine ist beim Hinzufügen eines Puzzles vorausgewählt, bei jedem Puzzle siehst du deine Zeiten und Prognosen, und du teilst sie mit den Leuten, die du auswählst."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
@@ -3561,6 +3561,18 @@ badges:
     "name": "Name"
     "description": "Beschreibung"
     "visibility_help": "Öffentliche Sammlungen sind für alle Benutzer sichtbar, private nur für Sie."
+    "type": "Was ist drin?"
+    "icon": "Symbol"
+    "color": "Farbe"
+    "who_sees": "Wer kann sie sehen?"
+    "visibility":
+      "private": "Nur ich"
+      "shared": "Nur Leute, die ich auswähle"
+      "public": "Alle"
+    "people": "Wer sie sehen kann"
+    "people_help": "Sonst sieht niemand die Sammlung, und niemand wird benachrichtigt, wenn du jemanden hinzufügst."
+    "people_placeholder": "Nach Name oder #Code suchen"
+    "preview_name": "Neue Sammlung"
   "flash":
     "default_changed": "Standardsammlung geändert."
     "puzzle_added_to": "Puzzle zu %collection% hinzugefügt."
@@ -3651,6 +3663,66 @@ badges:
   "no_copy_target": "Keine verfügbaren Sammlungen"
   "no_copy_target_message": "Es gibt keine anderen Sammlungen, in die dieses Puzzle kopiert werden kann. Erstellen Sie eigene Sammlungen, um Ihre Puzzles zu organisieren."
   "comment_help": "Fügen Sie einen optionalen Kommentar zu diesem Puzzle in Ihrer Sammlung hinzu."
+  type:
+    "owned":
+      "name": "Meine Puzzles"
+      "short": "Habe ich zu Hause"
+    "wishlist":
+      "name": "Wunschliste"
+      "short": "Die will ich"
+    "ordered":
+      "name": "Bestellt"
+      "short": "Auf dem Weg zu mir"
+    "to_do":
+      "name": "To-do"
+      "short": "Will ich puzzeln"
+    "practice":
+      "name": "Training"
+      "short": "Revanchen und Training"
+    "sold":
+      "name": "Verkauft oder verschenkt"
+      "short": "Habe ich nicht mehr"
+    "list":
+      "name": "Einfach eine Liste"
+      "short": "Alles andere"
+  counts_as_yours: "Zählt zu deinen Puzzles"
+  counts_as_yours_change: "Ändern"
+  icon:
+    "collection": "Stapel"
+    "heart": "Herz"
+    "card_list": "Liste"
+    "star": "Stern"
+    "trophy": "Pokal"
+    "stopwatch": "Stoppuhr"
+    "house": "Haus"
+    "box_seam": "Karton"
+    "cart": "Einkaufswagen"
+    "gift": "Geschenk"
+    "truck": "Lieferwagen"
+    "bookmark": "Lesezeichen"
+    "flag": "Flagge"
+    "lightning": "Blitz"
+    "moon": "Mond"
+    "sun": "Sonne"
+    "snow": "Schneeflocke"
+    "flower1": "Blume"
+    "tree": "Baum"
+    "cup_hot": "Heißgetränk"
+    "palette": "Farbpalette"
+    "archive": "Archiv"
+    "check2_circle": "Häkchen"
+    "people": "Personen"
+  color:
+    "coral": "Koralle"
+    "orange": "Orange"
+    "gold": "Gold"
+    "green": "Grün"
+    "teal": "Petrol"
+    "blue": "Blau"
+    "indigo": "Indigo"
+    "purple": "Lila"
+    "pink": "Rosa"
+    "grey": "Grau"
 "unsolved_puzzles":
   "description": "Puzzles in deiner Sammlung, die du noch nicht gelöst hast"
   "description_other": "Puzzles, die %name% besitzt, aber noch nicht gelöst hat"
@@ -3998,6 +4070,7 @@ badges:
   "solved": "Gelöst"
   "unsolved": "Ungelöst"
   "wishlist": "Wunschliste"
+  "ordered": "Bestellt"
 "image_editor":
   "title": "Bild bearbeiten"
   "rotate_left": "Nach links drehen"

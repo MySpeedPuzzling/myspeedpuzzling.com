@@ -55,6 +55,24 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertSame('GBP', $document->about['sell_swap_currency']);
     }
 
+    /**
+     * docs/features/collections/types-and-look.md: what a collection is for and how it looks, and when an item was done
+     */
+    public function testCollectionsCarryTheirTypeAndLookAndItemsWhenTheyWereDone(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->update('collection', ['type' => 'to_do', 'icon' => 'moon'], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+        $database->executeStatement("UPDATE collection_item SET done_at = '2026-01-05 10:00:00' WHERE id = (SELECT id FROM collection_item WHERE collection_id = :id ORDER BY id LIMIT 1)", ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
+
+        $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
+        $byId = array_column($this->section($document, 'collections')->rows, null, 'collection_id');
+        $look = static fn (array $row): array => [$row['type'], $row['icon'], $row['color']];
+        // The colour it shows: the type's own, nothing was picked
+        self::assertSame(['to_do', 'moon', 'indigo'], $look($byId[CollectionFixture::COLLECTION_STRIPE_TREFL]));
+        self::assertSame(['owned', 'collection', 'coral'], $look($byId[Collection::SYSTEM_ID]));
+        self::assertCount(1, array_filter(array_column($this->section($document, 'collection_items')->rows, 'done_at')));
+    }
+
     public function testCollectionsStartWithTheSystemCollectionAndCountTheirItems(): void
     {
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);

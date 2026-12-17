@@ -29,7 +29,8 @@ final class PlayerSearchAutocompleteController extends AbstractController
     )]
     public function __invoke(Request $request): JsonResponse
     {
-        $search = $request->query->getString('query', '');
+        // Players are shown as "#CODE", so "#code" is what people type
+        $search = ltrim(trim($request->query->getString('query', '')), '#');
 
         if (strlen($search) < 2) {
             return new JsonResponse([]);

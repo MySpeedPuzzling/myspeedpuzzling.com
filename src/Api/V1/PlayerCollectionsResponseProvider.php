@@ -48,6 +48,8 @@ final readonly class PlayerCollectionsResponseProvider implements ProviderInterf
                 name: $collection->name,
                 description: $collection->description,
                 visibility: $this->libraryVisibility->reportedCollectionVisibility($profile, $collection->visibility),
+                collectionType: $collection->type,
+                look: $collection->look(),
             ),
             $collections,
         );

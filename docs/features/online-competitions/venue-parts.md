@@ -421,11 +421,11 @@ message to the hosts.
   event's organisation - or its series' - has a venue; a switch "Publishing the results" in the Online timing settings,
   `UpdateOnlineRoundSettings::$publishesItself`, null keeps). It counts only with automatic results
   (`publishesItselfNow()`). `OnlineRoundEndSafetyNet::planPublishing()` queues `PublishOnlineRoundWhenDone(endsAtMs)`
-  45 s after the end (also when the switch is turned on later). Under the participants lock the handler stops for a
-  switch off / review mode / results ever published (an unpublish is final) / an end that moved; it publishes through
-  `PublishRoundResults` when no row of the fresh board is anything but `official` and either every entry is official
-  or did not start, or 5 minutes passed since the end - else it asks again every 2 minutes (and at 5 and 30 minutes);
-  at 30 minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit.
+  5 minutes after the end (also when the switch is turned on later). Under the participants lock the handler stops for
+  a switch off / review mode / results ever published (an unpublish is final) / an end that moved; from 5 minutes after
+  the end it publishes through `PublishRoundResults` when no row of the fresh board is anything but `official` (an
+  entry with no Done and no pieces does not hold it) - else it asks again every 2 minutes (and at 30 minutes); at 30
+  minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit.
 - **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
   ranking per division; the RealtimeKit tile before names (docs/TODO.md).
 

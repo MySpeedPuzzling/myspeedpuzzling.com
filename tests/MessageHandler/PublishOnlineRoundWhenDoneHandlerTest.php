@@ -39,8 +39,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * A venue round publishes its official results by itself (docs/features/online-competitions/venue-parts.md §2
- * "Publishing", PublishOnlineRoundWhenDoneHandler): once nothing waits for a host and either every entry has its result
- * or the time-up questions had 5 minutes - at the latest 30 minutes after the end; never in review mode, never with the
+ * "Publishing", PublishOnlineRoundWhenDoneHandler): once the time-up questions had their 5 minutes and nothing waits for
+ * a host - at the latest 30 minutes after the end; never in review mode, never with the
  * switch off, never again after a host unpublished, never for an end that is not the round's any more. The first ask
  * is queued with the round's end, and when the switch is turned on after it.
  *
@@ -73,9 +73,8 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
             'rows' => array_map(static fn (string $state): array => ['ids' => [], 'state' => $state, 'place' => null, 'seconds' => null, 'pieces' => null], $states),
         ];
 
-        yield 'everybody official at once' => [$board(['official', 'official'], 2, 0), 45_000, true];
-        yield 'one did not start, the rest official' => [$board(['official'], 2, 0), 45_000, true];
-        yield 'somebody silent: the time-up questions first' => [$board(['official'], 2, 1), 45_000, false];
+        yield 'everybody official: the time-up questions first all the same' => [$board(['official', 'official'], 2, 0), 299_999, false];
+        yield 'everybody official after 5 minutes' => [$board(['official', 'official'], 2, 0), 300_000, true];
         yield 'somebody silent after 5 minutes' => [$board(['official'], 2, 1), 300_000, true];
         yield 'a result just now waits for its confirmation' => [$board(['official', 'just_now'], 2, 0), 600_000, false];
         yield 'waiting for the host' => [$board(['waiting'], 1, 0), 29 * 60_000, false];
@@ -102,9 +101,9 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         self::assertSame(1_800_000 - 1_750_000, PublishOnlineRoundWhenDoneHandler::nextAskInMs(1_750_000));
     }
 
-    public function testEveryResultOfficialPublishesTheRoundAtTheFirstAsk(): void
+    public function testEveryResultOfficialPublishesTheRoundOnceTheTimeUpQuestionsHadTheirFiveMinutes(): void
     {
-        $endsAtMs = $this->endedRound(endedSecondsAgo: 60);
+        $endsAtMs = $this->endedRound(endedSecondsAgo: 300);
         $this->official(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(800));
         $this->official(OnlineRoundsFixture::ENTRY_ANONYMOUS, RoundEntryResult::finished(900));
 
@@ -204,7 +203,7 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         $ask = $asks[0]->getMessage();
         self::assertInstanceOf(PublishOnlineRoundWhenDone::class, $ask);
         self::assertSame($this->endsAtMs(), $ask->endsAtMs);
-        self::assertSame(PublishOnlineRoundWhenDoneHandler::FIRST_ASK_AFTER_END_MS, $asks[0]->last(DelayStamp::class)?->getDelay());
+        self::assertSame(PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS, $asks[0]->last(DelayStamp::class)?->getDelay(), 'never before the time-up questions had their time');
         self::assertSame(CompetitionParticipantsLock::key(self::COMPETITION), $ask->lockKey());
 
         // The switch off, then on again after the end: asked from now on

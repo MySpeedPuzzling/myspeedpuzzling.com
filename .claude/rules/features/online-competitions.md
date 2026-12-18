@@ -244,5 +244,4 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
   `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
   `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
-  `PublishOnlineRoundWhenDone` from the end: publishes when nothing waits and all are official or 5 min passed, at
-  30 min regardless; never after an unpublish or in review mode.
+  `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.

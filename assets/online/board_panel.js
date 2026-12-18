@@ -469,6 +469,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
 
         update(state, { screen: shown }) {
             const changedScreen = shown !== screen;
+            const previousScreen = screen;
             screen = shown;
             const round = state?.round ?? null;
             const nextRoundId = typeof round?.id === 'string' ? round.id.toLowerCase() : null;
@@ -487,6 +488,11 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
             roundStatus = nextStatus;
 
             if (changedScreen) {
+                // Done tapped, or the time-up: what the board says moved, whatever the state passed on knows (spread)
+                if (reader !== null && previousScreen !== null) {
+                    reader.signal();
+                }
+
                 draw();
             }
         },

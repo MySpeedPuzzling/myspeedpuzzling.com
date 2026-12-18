@@ -80,7 +80,8 @@ readonly final class OnlineRoundEndSafetyNet
             return;
         }
 
-        $delayMs = max(0, $clock->endsAtMs - RoundClock::milliseconds($now)) + PublishOnlineRoundWhenDoneHandler::FIRST_ASK_AFTER_END_MS;
+        // The first ask once the time-up questions had their time - nothing is published before (venue-parts.md §2)
+        $delayMs = max(0, $clock->endsAtMs + PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS - RoundClock::milliseconds($now));
 
         $this->messageBus->dispatch(
             new PublishOnlineRoundWhenDone($round->competition->id->toString(), $round->id->toString(), $clock->endsAtMs),

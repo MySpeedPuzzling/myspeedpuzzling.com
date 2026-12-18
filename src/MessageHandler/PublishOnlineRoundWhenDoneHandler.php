@@ -25,9 +25,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   never in review mode), whose results were never published: a round the host published is done, one the host
  *   unpublished is never published by itself again (CompetitionRound::$resultsFirstPublishedAt);
  * - only once its clock ended, at the end this chain was planned for (a new start, End or Reset has its own chain);
- * - **nothing waits for a host** - no finish or reported pieces without an official result (OnlineBoard: just now,
- *   waiting, unfinished) - and either every entry has its official result or the time-up questions had their
- *   TIME_UP_QUESTIONS_MS: published;
+ * - the time-up questions had their TIME_UP_QUESTIONS_MS after the end, and **nothing waits for a host** - no finish or
+ *   reported pieces without an official result (OnlineBoard: just now, waiting, unfinished): published. An entry with
+ *   nothing at all (no Done, no pieces) does not hold it;
  * - else asked again every ASK_EVERY_MS; at GIVE_UP_MS after the end it is published all the same - a result still
  *   waiting then shows "Waiting for the organiser" without a time on the page and appears on the public results once a
  *   host confirms it (a confirmed result of a published round is public at once).
@@ -39,7 +39,6 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 #[AsMessageHandler]
 readonly final class PublishOnlineRoundWhenDoneHandler
 {
-    public const int FIRST_ASK_AFTER_END_MS = 45_000;
     public const int TIME_UP_QUESTIONS_MS = 5 * 60_000;
     public const int ASK_EVERY_MS = 2 * 60_000;
     public const int GIVE_UP_MS = 30 * 60_000;
@@ -99,25 +98,18 @@ readonly final class PublishOnlineRoundWhenDoneHandler
             return true;
         }
 
-        if ($board === null) {
+        if ($board === null || $sinceEndMs < self::TIME_UP_QUESTIONS_MS) {
             return false;
         }
-
-        $official = 0;
 
         foreach ($board['rows'] as $row) {
             if ($row['state'] !== OnlineBoard::OFFICIAL) {
                 // A finish or the pieces without an official result: it waits for a host, or for its automatic confirmation
                 return false;
             }
-
-            $official++;
         }
 
-        $counts = $board['counts'];
-        $didNotStart = $counts['total'] - $counts['finished'] - $counts['unfinished'] - $counts['puzzling'];
-
-        return $official + $didNotStart >= $counts['total'] || $sinceEndMs >= self::TIME_UP_QUESTIONS_MS;
+        return true;
     }
 
     /**

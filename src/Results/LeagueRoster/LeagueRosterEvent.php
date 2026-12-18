@@ -35,7 +35,8 @@ readonly final class LeagueRosterEvent
         ));
 
         if ($weekday !== null) {
-            $onTheDay = array_values(array_filter($rounds, static fn (LeagueRosterRound $round): bool => $round->weekday === $weekday));
+            // A night whose day is not known yet may be on that day too
+            $onTheDay = array_values(array_filter($rounds, static fn (LeagueRosterRound $round): bool => $round->weekday === null || $round->weekday === $weekday));
 
             if ($onTheDay !== []) {
                 $rounds = $onTheDay;

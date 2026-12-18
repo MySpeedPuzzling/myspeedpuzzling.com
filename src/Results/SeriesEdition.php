@@ -34,6 +34,8 @@ readonly final class SeriesEdition
         public null|string $singleRoundId = null,
         // A draft itself, whatever its series is - only its team sees it
         public bool $isDraft = false,
+        // false = its first round is played on one of the 7 days from startsAt, which one is not known yet (RoundDay)
+        public bool $firstDayKnown = true,
     ) {
         $this->registrationLink = $registrationLink !== null
             ? $registrationLink . (str_contains($registrationLink, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'

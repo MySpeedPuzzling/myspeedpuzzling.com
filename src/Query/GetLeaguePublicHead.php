@@ -197,6 +197,7 @@ SELECT
             'country', c.location_country_code,
             'series_country', cs.location_country_code,
             'time_known', sr.start_time_known,
+            'day_known', sr.day_known,
             'place', COALESCE(sx.place, c.location)
         ) ORDER BY sr.starts_at, sr.id)
         FROM league_week sw
@@ -283,6 +284,7 @@ SQL, ['key' => $key]);
                     'country' => is_string($night['country'] ?? null) ? $night['country'] : null,
                     'series_country' => is_string($night['series_country'] ?? null) ? $night['series_country'] : null,
                     'time_known' => ($night['time_known'] ?? true) === true,
+                    'day_known' => ($night['day_known'] ?? true) === true,
                     'place' => is_string($night['place'] ?? null) ? $night['place'] : null,
                 ], self::list($row['season_nights'])),
                 (int) $row['season_teams'],

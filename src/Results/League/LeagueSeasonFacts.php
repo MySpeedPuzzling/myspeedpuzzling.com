@@ -46,7 +46,7 @@ readonly final class LeagueSeasonFacts
 
     /**
      * @param list<array{id: string, starts_on: null|string}> $weeks the counting weeks, in order
-     * @param list<array{week_id: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, time_known: bool, place: null|string}> $nights by start
+     * @param list<array{week_id: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, time_known: bool, day_known?: bool, place: null|string}> $nights by start
      */
     public static function fromRows(array $weeks, array $nights, int $teams, int $divisions, int $teamsInTables): self
     {
@@ -56,13 +56,17 @@ readonly final class LeagueSeasonFacts
         /** @var array<string, true> $slots weekday|time */
         $slots = [];
         $places = [];
+        $dayUnknown = false;
 
         foreach ($nights as $night) {
             $zone = new DateTimeZone(RoundTimezone::resolve($night['timezone'], $night['country'], $night['series_country']));
             $local = (new DateTimeImmutable($night['starts_at'], $utc))->setTimezone($zone);
             $firstNightDayOfWeek[strtolower($night['week_id'])] ??= $local->format('Y-m-d');
 
-            if ($night['time_known']) {
+            // A night whose day is not known yet: no weekday is common to every night (RoundDay)
+            if (($night['day_known'] ?? true) === false) {
+                $dayUnknown = true;
+            } elseif ($night['time_known']) {
                 $slots[$local->format('N|H:i')] = true;
             }
 
@@ -87,7 +91,7 @@ readonly final class LeagueSeasonFacts
         $weekday = null;
         $time = null;
 
-        if (count($slots) === 1) {
+        if (count($slots) === 1 && $dayUnknown === false) {
             [$weekdayPart, $time] = explode('|', array_key_first($slots));
             $weekday = (int) $weekdayPart;
         }

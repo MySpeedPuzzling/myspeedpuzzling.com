@@ -23,7 +23,7 @@
         <h3 class="ev-round-title">
             <span class="visually-hidden">
                 {%- if status == 'next' %}{{ 'event_rounds.next_round'|trans }} {% endif -%}
-                {{- item.leaf.from|events_date('yMMMMEEEEd') }}: </span>
+                {{- round.dayKnown ? item.leaf.from|events_date('yMMMMEEEEd') : week_of(round.startsAt, round.timezone, 'yMMMMd') }}: </span>
             {%- if item.resultsUrl %}<a class="ev-round-card-link" href="{{ item.resultsUrl }}" data-round-card-link>{% endif -%}
             <span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
             {%- if item.resultsUrl %}</a>{% endif %}

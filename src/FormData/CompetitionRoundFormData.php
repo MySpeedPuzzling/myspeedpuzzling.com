@@ -79,6 +79,9 @@ final class CompetitionRoundFormData
         // A saved round without a time limit (a past or imported event, or a copy of one): empty stays allowed and keeps it so.
         // False = a limit is required
         public bool $minutesLimitUnknown = false,
+        // A league night whose day is not known yet (CompetitionRound::$dayKnown = false): ticked, startsAt holds its
+        // week's first day (RoundDay)
+        public bool $dayUnknown = false,
     ) {
     }
 
@@ -105,6 +108,7 @@ final class CompetitionRoundFormData
         $data->unknownStartTime = $round->startTimeKnown ? null : $localStart->format('H:i');
         // A time field alone stays empty while nobody knows the time
         $data->startsAtTime = $round->startTimeKnown ? $localStart->format('H:i') : null;
+        $data->dayUnknown = $round->dayKnown === false;
         // The old form default and garbage mean "automatic" - the form shows them as no colour (RoundBadgeColor::chosen())
         $data->badgeBackgroundColor = RoundBadgeColor::chosen($round->badgeBackgroundColor);
         $data->badgeTextColor = $round->badgeTextColor;

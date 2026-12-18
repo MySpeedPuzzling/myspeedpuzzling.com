@@ -17,6 +17,8 @@ final readonly class LeagueNightStart
         public string $roundId,
         public DateTimeImmutable $startsAt,
         public bool $timeKnown,
+        // false = its day is still not known: $startsAt is its week's first day (RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 }

@@ -61,12 +61,12 @@ SQL, ['leagueId' => strtolower($leagueId)]);
             throw new LeagueNotFound();
         }
 
-        /** @var list<array{week_id: string, week: int, round_id: string, round_name: string, competition_id: string, competition_name: string, competition_draft: bool, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, puzzle_format: string, puzzles_to_solve: null|int, puzzles: string}> $rows */
+        /** @var list<array{week_id: string, week: int, round_id: string, round_name: string, competition_id: string, competition_name: string, competition_draft: bool, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, minutes_limit: null|int, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, puzzle_format: string, puzzles_to_solve: null|int, puzzles: string, day_known: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT lw.id::text AS week_id, lw.position AS week, cr.id::text AS round_id, cr.name AS round_name,
     c.id::text AS competition_id, c.name AS competition_name, c.is_draft AS competition_draft,
     cr.starts_at, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
-    cr.minutes_limit, lwr.league_division_id::text AS division_id, lwr.make_up, lwr.place, lwr.league_group_id::text AS side_id, cr.puzzle_format, cr.puzzles_to_solve,
+    cr.day_known, cr.minutes_limit, lwr.league_division_id::text AS division_id, lwr.make_up, lwr.place, lwr.league_group_id::text AS side_id, cr.puzzle_format, cr.puzzles_to_solve,
     COALESCE((
         SELECT json_agg(json_build_object('id', p.id::text, 'row', crp.id::text, 'name', p.name, 'pieces', p.pieces_count, 'secret', crp.hide_until_round_starts) ORDER BY crp.position, crp.id)
         FROM competition_round_puzzle crp
@@ -109,6 +109,7 @@ SQL, ['leagueId' => strtolower($leagueId)]);
                 sideId: $row['side_id'],
                 secretPuzzleIds: array_values(array_map(static fn (array $puzzle): string => $puzzle['id'], array_filter($puzzles, static fn (array $puzzle): bool => $puzzle['secret']))),
                 puzzleRows: array_column($puzzles, 'id', 'row'),
+                dayKnown: (bool) $row['day_known'],
             );
         }
 

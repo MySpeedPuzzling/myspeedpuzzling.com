@@ -31,12 +31,13 @@ readonly final class GetLeagueCandidateRounds
      */
     public function forLeague(string $leagueId, RoundCategory $category, null|string $seriesId, null|string $organizationId, array $competitionIds, null|string $onlyCompetitionId = null, null|string $windowOfLeagueId = null, null|DateTimeImmutable $now = null): array
     {
-        /** @var list<array{round_id: string, round_name: string, starts_at: string, timezone: null|string, competition_id: string, competition_name: string, competition_country: null|string, series_country: null|string, published: bool, in_another_league: bool, puzzles: string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, starts_at: string, timezone: null|string, competition_id: string, competition_name: string, competition_country: null|string, series_country: null|string, published: bool, in_another_league: bool, puzzles: string, day_known: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
     cr.name AS round_name,
     cr.starts_at,
+    cr.day_known,
     cr.timezone,
     c.id::text AS competition_id,
     c.name AS competition_name,
@@ -106,6 +107,7 @@ SQL, [
                 published: $row['published'],
                 inAnotherLeague: $row['in_another_league'],
                 puzzles: $puzzles,
+                dayKnown: $row['day_known'],
             );
         }, $rows);
     }

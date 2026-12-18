@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * (`division_puzzles`) and the league's top-times setting.
  *
  * @phpstan-type LeagueStructurePuzzle array{round_puzzle_id: string, puzzle_id: string, name: string, pieces: int, brand: null|string, image: null|string, hidden: bool, image_hidden: bool}
- * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, timezone_assumed: bool, time_known: bool, stopwatch_started_at: null|DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
+ * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, timezone_assumed: bool, time_known: bool, day_known: bool, stopwatch_started_at: null|DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
  * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, plan_visibility: LeaguePlanVisibility, division_puzzles: array<string, bool>}
  */
 readonly final class GetLeagueStructure
@@ -91,6 +91,7 @@ SELECT
             'country', c.location_country_code,
             'series_country', cs.location_country_code,
             'time_known', r.start_time_known,
+            'day_known', r.day_known,
             'stopwatch_started_at', CASE WHEN r.stopwatch_started_at IS NOT NULL THEN COALESCE(r.stopwatch_first_started_at, r.stopwatch_started_at) END,
             'minutes_limit', r.minutes_limit,
             'category', r.category,
@@ -239,6 +240,8 @@ SQL, [
                 is_string($item['series_country'] ?? null) ? $item['series_country'] : null,
             ),
             'time_known' => ($item['time_known'] ?? true) === true,
+            // false = played on one of the 7 days from starts_at (RoundDay)
+            'day_known' => ($item['day_known'] ?? true) === true,
             // CompetitionRound::stopwatchOriginalStartAt() - may be a start set for later
             'stopwatch_started_at' => is_string($item['stopwatch_started_at'] ?? null) ? new DateTimeImmutable($item['stopwatch_started_at']) : null,
             'minutes_limit' => self::int($item['minutes_limit'] ?? null),

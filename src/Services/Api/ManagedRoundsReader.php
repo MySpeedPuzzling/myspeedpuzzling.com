@@ -90,6 +90,7 @@ readonly final class ManagedRoundsReader
             ),
             revealsOnStopwatchStart: self::waiting($puzzles),
             puzzles: array_map(self::puzzle(...), $puzzles),
+            dayKnown: $round->dayKnown,
         );
     }
 

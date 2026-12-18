@@ -24,7 +24,7 @@
     {%- endif -%}
 {% endset %}
 <li class="mng-row mng-row--menu" id="round-{{ round.id }}" data-online-round="{{ round.id }}" data-online="{{ item.isOnline ? 'on' : 'off' }}" data-online-phase="{{ phase }}">
-    {{ include('organizer/_day.html.twig', {day: event_round.day, today: event_round.today, year: event_round.otherYear}, with_context: false) }}
+    {{ include('organizer/_day.html.twig', {day: event_round.day, today: event_round.today, year: event_round.otherYear, week: not event_round.round.dayKnown}, with_context: false) }}
     <div class="mng-row-main">
         <div class="mng-row-title"><span class="mng-round-name" style="--round-color: {{ round.color }}">{{ round.name }}</span></div>
         <ul class="mng-facts mng-facts--small">

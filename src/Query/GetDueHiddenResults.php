@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Value\HiddenUntil;
+use SpeedPuzzling\Web\Value\RoundDay;
 
 /**
  * The safety net's list (docs/features/hidden-results.md §5): every waiting hidden result whose moment has come - the
@@ -24,13 +25,15 @@ readonly final class GetDueHiddenResults
      */
     public function ids(DateTimeImmutable $now): array
     {
+        // A round whose day became unknown later releases at the last day of its week (RoundDay)
+        $roundStart = RoundDay::sqlLatestStart('round');
         $query = <<<SQL
 SELECT hidden.id
 FROM hidden_result hidden
 LEFT JOIN competition_round round ON round.id = hidden.release_round_id
 WHERE hidden.status = 'waiting'
-    AND COALESCE(round.starts_at, hidden.release_at) <= :now
-ORDER BY COALESCE(round.starts_at, hidden.release_at), hidden.id
+    AND COALESCE({$roundStart}, hidden.release_at) <= :now
+ORDER BY COALESCE({$roundStart}, hidden.release_at), hidden.id
 SQL;
 
         /** @var list<string> $ids */

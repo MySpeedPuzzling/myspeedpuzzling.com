@@ -40,7 +40,7 @@
                             <li class="mng-row" data-league-add-night="{{ round.roundId }}">
                                 <label class="mng-row-tick">
                                     <input type="checkbox" class="form-check-input" name="{{ name }}[add]" value="1"{{ chosen.add ? ' checked' }}>
-                                    <span><span class="mng-row-title">{{ round.localDay|events_date('MMMEd') }}</span>
+                                    <span><span class="mng-row-title">{{ round.dayKnown ? round.localDay|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd') }}</span>
                                         <span class="mng-row-sub">{{ round.roundName }}</span>
                                         {% if round.puzzles is not empty %}<span class="mng-row-sub" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</span>{% endif %}
                                     </span>

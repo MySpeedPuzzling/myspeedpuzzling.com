@@ -20,7 +20,11 @@ use SpeedPuzzling\Web\Value\TypedClockTime;
  * set or changed without leaving the league. Only what differs from the round as it is now is a change, read in the
  * night's own time zone; a night shown twice (a make-up for two weeks) takes the first row that changes it. The round
  * is written by its event's own message (EditCompetitionRound: every other field kept, a secret puzzle never revealed
- * earlier without the round page's question) - the league keeps the night in its week whatever the day. Pure.
+ * earlier without the round page's question) - the league keeps the night in its week whatever the day. A night whose
+ * day is not known yet (RoundDay) shows an empty date: left empty only its time changes, a date picked makes the day
+ * known, and moved to another week its start goes along (withWeekMoves()). Pure.
+ *
+ * @phpstan-import-type PostedWeek from LeagueWeekRows
  */
 final readonly class LeagueNightStarts
 {
@@ -61,8 +65,8 @@ final readonly class LeagueNightStarts
 
     /**
      * "Also move …" (`weeks[n][rounds][m][alsoMove][]`, round ids): the other nights of one evening - another division's
-     * round at the same place on the same day - follow a night whose day was changed, each at its own time, unless its
-     * own row changes it. A night's evening is rarely meant to be split.
+     * round at the same place on the same day, or in the same week while neither day is known - follow a night whose day
+     * was changed (or set), each at its own time, unless its own row changes it. An evening is rarely meant to be split.
      *
      * @param array<string, array{day: string, time: string}> $typed
      * @param array<mixed> $postedWeeks the request's `weeks`
@@ -135,10 +139,14 @@ final readonly class LeagueNightStarts
                 continue;
             }
 
-            $day = DateTimeImmutable::createFromFormat('!Y-m-d', $value['day']);
+            // A night whose day is not known yet keeps it unknown while its date stays empty - only its time changes,
+            // at its week's first day (RoundDay); a date picked for it makes its day known
+            $dayStaysUnknown = $round->dayKnown === false && $value['day'] === '';
+            $dayText = $dayStaysUnknown ? RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('Y-m-d') : $value['day'];
+            $day = DateTimeImmutable::createFromFormat('!Y-m-d', $dayText);
 
             // A night always has a day: an emptied date is asked again, never a silent "kept"
-            if ($day === false || $day->format('Y-m-d') !== $value['day']) {
+            if ($day === false || $day->format('Y-m-d') !== $dayText) {
                 throw new LeagueNightStartRefused($roundId, LeagueNightStartRefused::DAY);
             }
 
@@ -149,13 +157,13 @@ final readonly class LeagueNightStarts
             }
 
             try {
-                $startsAt = RoundTimezone::toInstant($value['day'] . ' ' . ($time ?? self::NOON), $round->displayTimezone());
+                $startsAt = RoundTimezone::toInstant($dayText . ' ' . ($time ?? self::NOON), $round->displayTimezone());
             } catch (InvalidLocalTime) {
                 throw new LeagueNightStartRefused($roundId, LeagueNightStartRefused::CLOCK_CHANGE);
             }
 
-            if ($startsAt->getTimestamp() !== $round->startsAt->getTimestamp() || ($time !== null) !== $round->startTimeKnown) {
-                $changes[] = new LeagueNightStart($roundId, $startsAt, $time !== null);
+            if ($startsAt->getTimestamp() !== $round->startsAt->getTimestamp() || ($time !== null) !== $round->startTimeKnown || $dayStaysUnknown === $round->dayKnown) {
+                $changes[] = new LeagueNightStart($roundId, $startsAt, $time !== null, dayKnown: !$dayStaysUnknown);
             }
         }
 
@@ -163,7 +171,74 @@ final readonly class LeagueNightStarts
     }
 
     /**
-     * The night's day and time as its "Edit" shows them - the time empty when only the day is known
+     * A night whose day is not known yet is played in the week its start is in (RoundDay): moved to another week, its
+     * start moves to that week's first day at the same time - with the time typed for it, if one was. A night given a
+     * date, a week without a first day or a night in no regular row is left as it is.
+     *
+     * @param list<LeagueNightStart> $starts what was typed (changes())
+     * @param list<PostedWeek> $before the saved weeks
+     * @param list<PostedWeek> $after the weeks as saved now
+     * @param array<string, CompetitionRound> $rounds by round id (lower case)
+     *
+     * @return list<LeagueNightStart>
+     */
+    public static function withWeekMoves(array $starts, array $before, array $after, array $rounds): array
+    {
+        $weekBefore = self::regularWeekOf($before);
+        $weekAfter = self::regularWeekOf($after);
+        $byRound = [];
+
+        foreach ($starts as $start) {
+            $byRound[strtolower($start->roundId)] = $start;
+        }
+
+        foreach ($rounds as $roundId => $round) {
+            $typed = $byRound[$roundId] ?? null;
+            $from = $weekBefore[$roundId] ?? null;
+            $to = $weekAfter[$roundId] ?? null;
+
+            if ($round->dayKnown || ($typed !== null && $typed->dayKnown) || $from === null || $to === null || $from['id'] === $to['id'] || $to['startsOn'] === '') {
+                continue;
+            }
+
+            $timezone = $round->displayTimezone();
+            $local = RoundTimezone::toLocal($typed->startsAt ?? $round->startsAt, $timezone);
+
+            try {
+                $startsAt = RoundTimezone::toInstant($to['startsOn'] . ' ' . $local->format('H:i'), $timezone);
+            } catch (InvalidLocalTime) {
+                continue;
+            }
+
+            $byRound[$roundId] = new LeagueNightStart($roundId, $startsAt, $typed->timeKnown ?? $round->startTimeKnown, dayKnown: false);
+        }
+
+        return array_values($byRound);
+    }
+
+    /**
+     * @param list<PostedWeek> $weeks
+     *
+     * @return array<string, array{id: string, startsOn: string}> round id (lower case) => the first week it is a regular night of
+     */
+    private static function regularWeekOf(array $weeks): array
+    {
+        $of = [];
+
+        foreach ($weeks as $week) {
+            foreach ($week['rounds'] as $round) {
+                if ($round['makeUp'] === false) {
+                    $of[strtolower($round['roundId'])] ??= ['id' => strtolower($week['id']), 'startsOn' => $week['startsOn']];
+                }
+            }
+        }
+
+        return $of;
+    }
+
+    /**
+     * The night's day and time as its "Edit" shows them - the time empty when only the day is known, the day empty when
+     * it is not known yet (RoundDay)
      *
      * @return array{day: string, time: string}
      */
@@ -171,7 +246,7 @@ final readonly class LeagueNightStarts
     {
         $local = RoundTimezone::toLocal($round->startsAt, $round->displayTimezone());
 
-        return ['day' => $local->format('Y-m-d'), 'time' => $round->startTimeKnown ? $local->format('H:i') : ''];
+        return ['day' => $round->dayKnown ? $local->format('Y-m-d') : '', 'time' => $round->startTimeKnown ? $local->format('H:i') : ''];
     }
 
     /**
@@ -192,6 +267,7 @@ final readonly class LeagueNightStarts
             resultsLink: $round->resultsLink,
             keepFields: array_values(array_diff(EditCompetitionRound::FIELDS, ['startsAt'])),
             startTimeKnown: $start->timeKnown,
+            dayKnown: $start->dayKnown,
         );
     }
 

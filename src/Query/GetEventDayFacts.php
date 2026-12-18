@@ -57,7 +57,8 @@ SQL,
     {
         /** @var list<array{starts_at: string, timezone: null|string, start_time_known: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            'SELECT cr.starts_at, cr.timezone, cr.start_time_known FROM competition_round cr WHERE cr.competition_id = :competitionId',
+            // A round whose day is not known yet has no day to offer (RoundDay)
+            'SELECT cr.starts_at, cr.timezone, cr.start_time_known FROM competition_round cr WHERE cr.competition_id = :competitionId AND cr.day_known',
             ['competitionId' => $competitionId],
         );
 
@@ -98,6 +99,8 @@ INNER JOIN competition_round_puzzle crp ON crp.round_id = cr.id
 INNER JOIN puzzle p ON p.id = crp.puzzle_id
 WHERE cr.competition_id = :competitionId
   AND crp.puzzle_id = :puzzleId
+  -- A round whose day is not known yet has no day to offer (RoundDay)
+  AND cr.day_known
   AND NOT {$hidden}
   AND (p.hide_until IS NULL OR p.hide_until <= CAST(:now AS TIMESTAMP))
 ORDER BY CASE WHEN CAST(cr.category AS VARCHAR) = :category THEN 0 ELSE 1 END, cr.starts_at

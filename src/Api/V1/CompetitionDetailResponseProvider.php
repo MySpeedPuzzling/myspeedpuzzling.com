@@ -96,6 +96,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             minutesLimit: $round->minutesLimit,
             category: $round->category->value,
             puzzles: array_map($this->mapPuzzle(...), $round->puzzles),
+            dayKnown: $round->dayKnown,
         );
     }
 

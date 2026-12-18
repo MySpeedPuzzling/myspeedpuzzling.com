@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -103,10 +104,11 @@ readonly final class SecretRevealPreview
      *
      * @return list<RevealedPuzzle>
      */
-    public function byChangingRound(CompetitionRound $round, DateTimeImmutable $newStartsAt, int $newRevealDelayMinutes): array
+    public function byChangingRound(CompetitionRound $round, DateTimeImmutable $newStartsAt, int $newRevealDelayMinutes, null|bool $newDayKnown = null): array
     {
         $now = $this->clock->now();
-        $newAutomaticReveal = RoundPuzzleReveal::automaticRevealAt($newStartsAt, $newRevealDelayMinutes);
+        // A day not known yet reveals from the last day of its week (RoundDay) - null = as the round has it
+        $newAutomaticReveal = RoundPuzzleReveal::automaticRevealAt(RoundDay::latestStart($newStartsAt, $newDayKnown ?? $round->dayKnown), $newRevealDelayMinutes);
 
         if ($newAutomaticReveal >= $round->automaticRevealAt()) {
             return [];

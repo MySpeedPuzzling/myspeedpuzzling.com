@@ -34,6 +34,8 @@ readonly final class AddCompetitionRound
         // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a
         // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()) - 0 = at the start
         public int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (CompetitionRound::$dayKnown)
+        public bool $dayKnown = true,
     ) {
     }
 }

@@ -40,7 +40,10 @@
     </h1>
 
     <div class="text-muted small mb-3">
-        {%- if round.startTimeKnown %}
+        {%- if not round.dayKnown %}
+        {#- Its day is not known yet: its week, never a made-up day (RoundDay) #}
+        <i class="bi bi-calendar-event me-1"></i>{{ week_of(round.startsAt, round.timezone) }}{% if round.startTimeKnown %}, {{ round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) }} <span class="text-muted" data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>{% endif %}
+        {%- elseif round.startTimeKnown %}
         <i class="bi bi-calendar-event me-1"></i>{{ round.startsAt|format_datetime('medium', 'short', timezone: round.timezone) }} <span class="text-muted" data-round-zone>({{ timezone_name(round.timezone, round.timezoneAssumed) }})</span>
         {%- else %}
         <i class="bi bi-calendar-event me-1"></i>{{ round.startsAt|format_date('medium', timezone: round.timezone) }}
@@ -135,7 +138,7 @@
         {{ include('round_results/_puzzle_card.html.twig') }}
 
         {% if not page.hasStarted %}
-            <p class="text-muted mb-4">{{ 'round_results.not_started'|trans({'%when%': round.startsAt|ago}) }}</p>
+            <p class="text-muted mb-4">{{ round.dayKnown ? 'round_results.not_started'|trans({'%when%': round.startsAt|ago}) : 'round_results.not_started_week'|trans({'%date%': week_first_day(round.startsAt, round.timezone, 'MMMd')}) }}</p>
         {% elseif puzzle_results is empty %}
             <p class="text-muted mb-4">{{ 'round_results.no_results'|trans }}</p>
         {% else %}

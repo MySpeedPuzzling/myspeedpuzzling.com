@@ -243,6 +243,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-size: .875rem;
 }
 
+// An action among the facts ("Set the day"): a 44px tap target that keeps the line of text it sits in
+.mng-fact-action > .mng-quiet {
+    min-height: 0;
+    margin: -.75rem 0;
+    padding: .75rem .25rem;
+}
+
 .mng-head-actions {
     display: flex;
     flex-wrap: wrap;
@@ -693,6 +700,24 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     color: $mng-ink;
     font-size: .6875rem;
     font-weight: 500;
+}
+
+// Its day is not known yet: the week as a range ("WED–TUE / 7–13 / OCT"), dashed and the number muted - read at a
+// glance as "not a day"
+.mng-day--week {
+    border-style: dashed;
+    border-color: $mng-edge;
+
+    .mng-day-date {
+        color: $gray-600;
+        font-size: .875rem;
+        line-height: 1.45;
+    }
+
+    .mng-day-long {
+        font-size: .5625rem;
+        letter-spacing: .01em;
+    }
 }
 
 .mng-day--today {

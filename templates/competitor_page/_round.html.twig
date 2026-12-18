@@ -41,7 +41,7 @@
     <p class="competitor-round-meta small text-muted">
         <span data-round-category>{{ ('competition.round.category.' ~ round.category.value)|trans }}</span>
         {#- The day too: an event of several days lists rounds of different days (UX walk 2026-11-24) #}
-        <span aria-hidden="true">·</span> <span data-round-day>{{ date(round.startsAt.instant, round.startsAt.zone)|events_date('MMMEd') }}</span>
+        <span aria-hidden="true">·</span> <span data-round-day>{{ round.dayKnown ? date(round.startsAt.instant, round.startsAt.zone)|events_date('MMMEd') : week_of(round.startsAt.instant, round.startsAt.zone, 'MMMd') }}</span>
         <span aria-hidden="true">·</span> {{ include('event_parts/_event_time.html.twig', {time: round.startsAt, online: false}) }}
         {%- if round.minutesLimit is not null %} <span aria-hidden="true">·</span> {{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}{% endif -%}
     </p>

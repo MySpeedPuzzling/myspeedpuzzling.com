@@ -92,8 +92,14 @@
                     <span class="mng-form-fact"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ single_day|events_date('yMMMEd') }}</span>
                 </div>
             {% endif %}
+            {#- A league night whose day is not known yet: while ticked the field is its week's ("Week starts on", "Week of 7 Oct,
+                14:00" - round_day_unknown_controller.js) -#}
+            {%- set week_field = form.dayUnknown is defined and single_day is null -%}
             <div {{ start_time_hint.controller(start_hint) }}>
-                <div class="mng-fields">
+                <div class="mng-fields"{% if week_field %} data-controller="round-day-unknown"
+                     data-round-day-unknown-day-label-value="{{ 'competition.round.form.starts_at'|trans }}"
+                     data-round-day-unknown-week-label-value="{{ 'competition.round.form.week_starts_on'|trans }}"
+                     data-round-day-unknown-week-of-value="{{ 'competition.round.week_of'|trans }}"{% endif %}>
                     {% set outside = single_day is null and competition.dateFrom %}
                     <div{% if outside %} data-controller="round-day-outside" data-round-day-outside-from-value="{{ competition.dateFrom|date('Y-m-d', false) }}" data-round-day-outside-to-value="{{ (competition.dateTo ?? competition.dateFrom)|date('Y-m-d', false) }}" data-action="input->round-day-outside#update change->round-day-outside#update"{% endif %}>
                         {% if single_day is not null %}
@@ -103,8 +109,12 @@
                             {% set start = form.startsAt %}
                             {% set picker = '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}' %}
                         {% endif %}
-                        {{ form_label(start) }}
-                        {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}|merge(outside ? {'data-round-day-outside-target': 'field'} : {})}) }}
+                        {% if week_field %}
+                            <label class="form-label" for="{{ start.vars.id }}" data-round-day-unknown-target="label">{{ (form.dayUnknown.vars.data ? 'competition.round.form.week_starts_on' : 'competition.round.form.starts_at')|trans }}</label>
+                        {% else %}
+                            {{ form_label(start) }}
+                        {% endif %}
+                        {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}|merge(outside ? {'data-round-day-outside-target': 'field'} : {})|merge(week_field ? {'data-round-day-unknown-target': 'field'} : {})}) }}
                         {{ form_errors(start) }}
                         {{ start_time_hint.help(start_zone_label) }}
                         {% if outside %}<p class="mng-form-said" data-round-day-outside-target="said" role="status" hidden>{{ 'event_manage.round_form.outside'|trans({'%dates%': events_date_range(competition.dateFrom, competition.dateTo, 'yMMMMd')}) }}</p>{% endif %}
@@ -112,6 +122,8 @@
                         {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
                     </div>
                     {{ form_row(form.timezone) }}
+                    {# A league night whose day is not known yet (RoundDay) #}
+                    {% if form.dayUnknown is defined %}<div class="mng-field--wide" data-round-day-unknown>{{ form_row(form.dayUnknown, {attr: week_field ? {'data-round-day-unknown-target': 'checkbox'} : {}}) }}</div>{% endif %}
                 </div>
                 {{ start_time_hint.alert(start.vars.value, start_zone_label) }}
             </div>

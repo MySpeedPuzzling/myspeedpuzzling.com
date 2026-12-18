@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -206,7 +207,8 @@ final readonly class LeagueWizardState
             $event['rounds'][self::dayAtPlace($night)] = true;
             $event['nights'] = count($event['rounds']);
             $event['first'] = min($event['first'], $local);
-            $event['last'] = max($event['last'], $local);
+            // A night whose day is not known yet may be on the last day of its week (RoundDay)
+            $event['last'] = max($event['last'], $night->dayKnown ? $local : $local->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1)));
             $events[$night->competitionId] = $event;
         }
 

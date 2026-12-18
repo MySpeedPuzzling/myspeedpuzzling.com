@@ -23,6 +23,8 @@ readonly final class EventWizardSeriesRound
         public null|int $minutesLimit,
         // false = only the day is known (CompetitionRound::$startTimeKnown)
         public bool $startTimeKnown,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 }

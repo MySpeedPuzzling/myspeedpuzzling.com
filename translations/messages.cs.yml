@@ -11290,6 +11290,7 @@ compete:
         refused_not_found: "Tahle zpráva už tu není."
         refused_taken: "Zprávu se nepodařilo poslat."
         refused_no_lounge: "Pro tohle kolo žádný salonek není."
+        chat_only: "Tohle kolo nemá video, takže salonek je pro tebe chat - pozdrav ostatní tam."
         refused_too_many: "Na jeden den je to hodně nahlášení - pořadatelé už ta tvoje mají. Zkus to zítra."
         refused_guest: "Tenhle člověk nemá účet, který by šel zablokovat - použij \"Skrýt tohoto člověka\"."
         already_reported: "Tohle už jsi nahlásil(a) - pořadatelé to mají."

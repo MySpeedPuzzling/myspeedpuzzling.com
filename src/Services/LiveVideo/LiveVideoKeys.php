@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\LiveVideo;
 
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use DateTimeImmutable;
 use LogicException;
 use Psr\Clock\ClockInterface;
@@ -85,6 +86,25 @@ final readonly class LiveVideoKeys
         }
 
         return $key;
+    }
+
+    /**
+     * Whether the link's person can be in the hall's video at all - the conditions of the hall key
+     * (ApiVideoTokenController: live video on, the link's round online with video, an entry in it). Without it the lounge
+     * is chat only for them (venue-parts.md §4): no microphone, no hand - a simple-timer round has no video, so nobody
+     * would hear them. The same for both providers.
+     */
+    public function mayBeInTheHall(OnlineAccessContext $context): bool
+    {
+        return $this->roundHasVideo($context->onlineRound) && $context->entry !== null;
+    }
+
+    /**
+     * Live video is on and the round films with video - the round's half of mayBeInTheHall() (a host letting somebody speak)
+     */
+    public function roundHasVideo(null|OnlineRound $onlineRound): bool
+    {
+        return $this->settings->isAvailable() && $onlineRound !== null && $onlineRound->videoEnabled;
     }
 
     /**

@@ -11291,6 +11291,7 @@ compete:
         refused_not_found: "Diese Nachricht gibt es nicht mehr."
         refused_taken: "Diese Nachricht konnte nicht gesendet werden."
         refused_no_lounge: "Für diese Runde gibt es keine Lounge."
+        chat_only: "Diese Runde hat kein Video, die Lounge ist für dich also der Chat - sag dort Hallo."
         refused_too_many: "Das sind viele Meldungen für einen Tag - die Veranstalter haben deine schon. Versuch es morgen wieder."
         refused_guest: "Diese Person hat kein Konto, das man blockieren kann - nutze \"Diese Person ausblenden\"."
         already_reported: "Das hast du schon gemeldet - die Veranstalter haben es."

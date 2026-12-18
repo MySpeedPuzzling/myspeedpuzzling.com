@@ -1174,6 +1174,51 @@ const scenarios = {
         assert.ok(LEAVE_WAIT_MS > 0);
     },
 
+    async 'the hall after "Only take out" joins again with a fresh key by itself, a ban is refused; the studio never'() {
+        const run = async (rejoinAfterRemoval, answers) => {
+            const timers = fakeTimers();
+            const sessions = [];
+            const refused = [];
+            let asked = 0;
+            const link = new RoomLink({
+                requestToken: async () => answers[Math.min(asked++, answers.length - 1)],
+                join: async () => {
+                    const session = { listener: null, leave: async () => {}, onConnectionState: (fn) => { session.listener = fn; return () => {}; } };
+                    sessions.push(session);
+
+                    return session;
+                },
+                onSession: () => {},
+                onRefused: (code) => refused.push(code),
+                rejoinAfterRemoval,
+                timers,
+                random: () => 0.5,
+            }).start();
+            await settle();
+            assert.equal(link.status, 'connected');
+            sessions[0].listener({ state: 'disconnected', reason: PARTICIPANT_REMOVED });
+            await settle();
+            await timers.advance(10_000);
+            await settle();
+
+            return { link, sessions, refused, asked };
+        };
+        const ok = { kind: 'ok', data: { url: 'u', token: 't' } };
+
+        const hall = await run(true, [ok]);
+        assert.equal(hall.sessions.length, 2, 'joined again - no reload');
+        assert.equal(hall.link.status, 'connected');
+
+        const banned = await run(true, [ok, { kind: 'forbidden', data: { error: 'video_banned' } }]);
+        assert.equal(banned.sessions.length, 1, 'a ban: the key endpoint refuses');
+        assert.deepEqual(banned.refused, ['video_banned']);
+        assert.equal(banned.link.status, 'refused');
+
+        const studio = await run(false, [ok]);
+        assert.equal(studio.sessions.length, 1, '"Thank you" ends the studio for good');
+        assert.equal(studio.link.status, 'ended');
+    },
+
     async 'a room that never connects says the video server cannot be reached, keeps trying and tries at once on a tap'() {
         const timers = fakeTimers();
         const statuses = [];

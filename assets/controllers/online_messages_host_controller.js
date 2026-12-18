@@ -168,7 +168,8 @@ export default class extends Controller {
         let said = null;
 
         try {
-            const response = await fetch(form.action, {
+            // The attribute, never `form.action`: a field named `action` would stand in for it
+            const response = await fetch(form.getAttribute('action') ?? '', {
                 method: 'POST',
                 headers: { Accept: 'application/json' },
                 credentials: 'same-origin',

@@ -898,6 +898,28 @@ out.
   (`online_moderation_action`, 30 days). Actions `POST …/moderation/act` → messages, JSON `{level, message}` to fetch,
   else flash + 303. **Reply** to one person: `online_round_message_reply` → `SendOnlineReply` (`to_one` with a
   recipient; the participant's messages read shows it with `reply: true`).
+- **After the first browser walk** (2026-12-18, same branch):
+  - The moderation forms post `act`, never `action`: a field named `action` stands in for `form.action` in the browser,
+    and the host's script posted to "[object HTMLInputElement]" (every button 404). The script reads
+    `form.getAttribute('action')`; `OnlineModerationControllerTest::testEveryFormOfThePagePostsToItsAddress` posts every
+    form of the page to its own address and refuses a field named like a form property.
+  - **The lounge opens after Done without a reload**: every board move that may change who gets in (a Done standing, an
+    undo, a result) ends in `LoungeSolvingAgain::check()`, which sends `online.venue` after the commit (take out, ban,
+    open / close already did); the panel also reads the venue again whenever the page's state changes what it shows
+    (`accessKey()`: screen, round, status, review, decided, taps).
+  - Styles: `.compete-lounge*` in `compete.scss` with the page's `--compete-*` tokens (dark mode included), long words
+    wrap (`overflow-wrap: anywhere`), the chat a card like the messages sheet.
+  - **No video for the person = chat only**: `LiveVideoKeys::mayBeInTheHall()` (video available, the link's round films
+    with video, an entry) - `venue` `me.video` false, the panel says so calmly and shows no Microphone or hand, `AskToSpeak`
+    is refused `not_in_room`, and a host's Let speak too (`roundHasVideo()`) - the same for both providers.
+  - **Let back in = joined again**: LiveKit's hall link asks for a fresh key after a host removed it
+    (`RoomLink` `rejoinAfterRemoval`, the hall only - a ban is refused by the key endpoint, the studio's "Thank you" ends
+    it for good); the panel also asks the video to try again when the venue says the person may be in again after
+    `taken_out`. RealtimeKit: a removed participant's page asks again the same way.
+  - **A voice opened late on one phone** (heard ~60 s after the others): the phone had given up on that person's name
+    while their camera was not shown (three reads), so their newly listed microphone waited for the minute's read of
+    `people` - without a name nothing is subscribed. `people.js` `missed()` gives somebody given up on one fresh round of
+    tries when they start to matter (`soon`: a microphone, a shown camera).
 - **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
   for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
   deletes a player's reports before the messages.

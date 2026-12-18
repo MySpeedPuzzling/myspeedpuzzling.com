@@ -11286,6 +11286,7 @@ compete:
         refused_not_found: "Ce message n'existe plus."
         refused_taken: "Ce message n'a pas pu être envoyé."
         refused_no_lounge: "Cette manche n'a pas de salon."
+        chat_only: "Cette manche n'a pas de vidéo : pour toi, le salon, c'est le chat - dis bonjour là-bas."
         refused_too_many: "Ça fait beaucoup de signalements pour une journée - les organisateurs ont déjà les tiens. Réessaie demain."
         refused_guest: "Cette personne n'a pas de compte à bloquer - utilise « Masquer cette personne »."
         already_reported: "Tu l'as déjà signalé - les organisateurs l'ont."

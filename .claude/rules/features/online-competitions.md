@@ -295,7 +295,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   a day → `content_report` (signed in at once, guests after a day). **Block** = `compete_lounge_block` (the link's own
   signed-in player, `BlockUser`; guests keep Hide). Keys carry `voices` for both providers (LiveKit starts `h:*` too);
   LiveKit hall token 10 min (no deny list). Panel `lounge_panel.js` (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
-  (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`).
+  (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`). Forms post `act`, never `action` (shadows `form.action`).
+  A board move sends `online.venue` (`LoungeSolvingAgain`), so the lounge opens after Done at once; no video for the
+  person (`LiveVideoKeys::mayBeInTheHall()`) = chat only, voices refused for both providers; the LiveKit hall rejoins
+  after a removal (a ban refused at the key); `people.js` retries a given-up name once it matters (a voice).
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk stored, not wired until part F; Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context

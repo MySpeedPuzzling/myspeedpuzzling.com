@@ -6,8 +6,11 @@
 // letting go on unmount. Pure: a fake document and fake timers, no DOM, no waits.
 
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { chatView, createLoungePanel, HEAR_KEY, HIDDEN_KEY, MAX_TEXT, voiceView } from '../assets/online/lounge_panel.js';
-import { registeredPanels } from '../assets/online/panels.js';
+import { panelTexts, registeredPanels } from '../assets/online/panels.js';
+import { fill } from '../assets/online/compete_flow.js';
+import { chooseTranslation } from '../assets/translation_choice.js';
 import { MIN_BETWEEN_READS_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 // ---- fakes
@@ -191,10 +194,10 @@ function directory(names, { state = 'ready' } = {}) {
     };
 }
 
-function venue({ voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true } = {}) {
+function venue({ voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, chat, handsForced, maxVoices: 12, voices, hands: [], heard },
-        me: { id: ME, refused, voice, hand },
+        me: { id: ME, refused, voice, hand, video },
     };
 }
 
@@ -372,6 +375,96 @@ const scenarios = {
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
         assert.equal(element.find(byClass('compete-lounge__open')).hidden, true);
         assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'lounge_refused_still_solving');
+        panel.unmount();
+    },
+
+    'Done: the lounge opens without a reload - a change of the finish reads the venue again within the pace': async () => {
+        const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'still_solving' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true, 'still solving: no voices yet');
+        assert.equal(log.venue.length, 1);
+
+        // The same state again: nothing to ask
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 1, 'no read without a change');
+
+        // The finish stands (the state's taps of the run): asked again, spread and paced
+        panel.update({ round: { id: 'r1', status: 'running' }, entry: { runTaps: [{ eventId: 'e1' }] } }, { screen: 'finished' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2, 'the venue is read again');
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false, 'the lounge is open now');
+        assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false);
+        panel.unmount();
+    },
+
+    'the server\'s online.venue signal reads the venue again (a host opens, a ban, somebody\'s finish)': async () => {
+        const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'closed' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2);
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
+        panel.unmount();
+    },
+
+    'every text is filled - no %placeholder% left (the page\'s real fill and plural choice)': async () => {
+        const own = {
+            lounge_voices: { message: '{0}No microphones open (of %max%)|{1}%count% of %max% microphones open|]1,Inf]%count% of %max% microphones open', locale: 'en' },
+            lounge_in_line: { message: 'You are number %count% in line', locale: 'en' },
+            lounge_chars_left: { message: '{1}%count% character left|]1,Inf]%count% characters left', locale: 'en' },
+            lounge_block_confirm: 'Block %name%? They won\'t be told.',
+        };
+        const texts = panelTexts(own, () => ({}), { fill, choose: chooseTranslation });
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, account: true, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const setup = setUpPanel({ venues: [venue({ voices: [ID(1)] }), venue({ hand: 2, handsForced: true })], chats: [chat], blockToken: 'tok' });
+        setup.context.t = texts.t;
+        setup.context.tc = texts.tc;
+        setup.panel.mount(setup.element, setup.context);
+        setup.panel.update({}, { screen: 'finished' });
+        await setup.timers.advance(0);
+        const { panel, element, timers } = setup;
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, '1 of 12 microphones open');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'You are number 2 in line');
+
+        element.find(byClass('compete-lounge__open')).click();
+        element.find((node) => node.tagName === 'textarea').input('Hey');
+        assert.equal(element.find(byClass('compete-lounge__count')).textContent, '497 characters left');
+
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        assert.match(lines(element)[0].find(byClass('compete-lounge__block-ask')).textContent, /^Block Anna\? /);
+        assert.doesNotMatch(element.textContent, /%[a-z]+%/, 'a placeholder is left');
+        panel.unmount();
+    },
+
+    'no video for this person today (a simple-timer round): no microphone, no hand, a calm line, the chat open': async () => {
+        const { panel, element, video } = await mounted({ venues: [venue({ video: false })] });
+        assert.deepEqual(voiceView(venue({ video: false })), { state: 'chat_only' });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true, 'neither Microphone nor Raise hand');
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'lounge_chat_only');
+        assert.equal(element.find(byClass('compete-lounge__open')).hidden, false, 'the chat stays');
+        assert.equal(video.last().speak, false);
+        assert.equal(video.last().hear, false, 'nothing to hear without a room');
+        panel.unmount();
+    },
+
+    'let back in (a ban lifted): the next venue read that allows them joins the room again - no reload': async () => {
+        const { panel, element, video, timers } = await mounted({ venues: [venue({ refused: 'taken_out' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        assert.equal(video.retried, 0);
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.retried, 1, 'the room is asked again');
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
+        assert.equal(video.last().hear, true, 'the voices play again');
+
+        // Allowed again and again: nothing more to ask
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.retried, 1);
         panel.unmount();
     },
 
@@ -652,6 +745,57 @@ const scenarios = {
         const person = (id) => ({ name: id === ID(1) ? 'Anna' : 'Ben' });
         assert.deepEqual(chatView(messages, { person, self: ME, hidden: new Set() }).lines.map((line) => line.text), ['first', 'second']);
         assert.deepEqual(chatView(messages, { person, self: ME, hidden: new Set([ID(1)]) }).lines.map((line) => line.text), ['second']);
+    },
+
+    'the lounge\'s look (compete.scss): page tokens only, AA in light and dark, typed text wraps, the dialog is no white box': () => {
+        const require = createRequire(import.meta.url);
+        const css = require('sass').compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(',').map((one) => one.trim()), body }));
+        const rulesOf = (selector) => rules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body).join(';');
+        const lounge = rules.filter((rule) => rule.selectors.some((one) => one.startsWith('.compete-lounge')));
+        assert.ok(lounge.length >= 10, 'the lounge has its styles');
+
+        // Every colour is a page token: no fixed white, no Bootstrap grey - dark mode follows by itself
+        for (const rule of lounge) {
+            for (const [, property, value] of rule.body.matchAll(/(color|background|background-color|border-top):\s*([^;]+)/g)) {
+                assert.ok(/var\(--compete-[a-z-]+\)|transparent/.test(value) || property === 'border-top', `${rule.selectors.join(',')} ${property}: ${value}`);
+            }
+        }
+
+        assert.match(rulesOf('.compete-lounge'), /overflow-wrap:\s*anywhere/, 'a 500-character word wraps');
+        assert.match(rulesOf('.compete-lounge'), /max-width:\s*34rem/, 'bounded like the messages box');
+        assert.match(rulesOf('.compete-lounge__line-item'), /overflow-wrap:\s*anywhere/);
+        const box = rulesOf('.compete-lounge__box');
+        assert.match(box, /position:\s*static/, 'in the flow');
+        assert.match(box, /width:\s*100%/, 'never wider than the card');
+        assert.match(box, /background:\s*transparent/, 'not the browser\'s white dialog');
+        assert.match(box, /color:\s*var\(--compete-text\)/);
+        for (const heading of ['.compete-lounge__title', '.compete-lounge__box-title']) {
+            assert.match(rulesOf(heading), /color:\s*var\(--compete-text\)/, `${heading}: not Bootstrap's heading grey`);
+        }
+
+        // The tokens the lounge uses pass AA on what they stand on, in both schemes
+        const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+        const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
+        const dark = tokens(css.slice(css.indexOf('@media (prefers-color-scheme: dark)')).match(/\.compete\s*\{([^{}]*)/)[1]);
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+        for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+            for (const [text, background] of [['text', 'surface'], ['muted', 'surface'], ['info', 'surface'], ['text', 'warn-bg']]) {
+                assert.ok(colours[text] && colours[background], `${scheme}: --compete-${text} / --compete-${background}`);
+                assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${text} ${colours[text]} on ${background} ${colours[background]}`);
+            }
+        }
+
+        // The buttons the lounge uses lose the site's white in the dark (the page's sweep, #1044)
+        const darkCss = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
+        for (const button of ['.compete .btn-outline-primary', '.compete .btn-outline-danger', '.compete .btn-outline-secondary']) {
+            assert.ok([...darkCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selectors, body]) => selectors.split(',').map((one) => one.trim()).includes(button) && /background-color:\s*transparent/.test(body)), button);
+        }
     },
 };
 

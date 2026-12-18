@@ -11291,6 +11291,7 @@ compete:
         refused_not_found: "Este mensaje ya no está."
         refused_taken: "No se pudo enviar este mensaje."
         refused_no_lounge: "Esta ronda no tiene sala."
+        chat_only: "Esta ronda no tiene vídeo, así que para ti la sala es el chat: saluda allí."
         refused_too_many: "Son muchos avisos para un día: los organizadores ya tienen los tuyos. Vuelve a intentarlo mañana."
         refused_guest: "Esta persona no tiene cuenta que bloquear: usa \"Ocultar a esta persona\"."
         already_reported: "Ya lo denunciaste: los organizadores lo tienen."

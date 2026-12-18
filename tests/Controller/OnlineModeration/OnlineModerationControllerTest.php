@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The lounge's moderation page (online_moderation, its list part and its actions - venue-parts.md §4 "Moderation"):
@@ -45,7 +46,7 @@ final class OnlineModerationControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(403, 'page');
             $browser->request('GET', self::PAGE . '/list');
             self::assertResponseStatusCodeSame(403, 'list');
-            $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'action' => 'mute_everyone', 'day' => $scope]);
+            $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'mute_everyone', 'day' => $scope]);
             self::assertResponseStatusCodeSame(403, 'act');
         }
 
@@ -71,16 +72,92 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(0, $crawler->filter('form[action$="/moderation/act"] input[name="day"][value="' . $scope . '"]')->count(), 'the page acts on the day it shows');
 
-        $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'action' => 'chat_slow', 'day' => $scope]);
+        $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'chat_slow', 'day' => $scope]);
         self::assertResponseRedirects();
 
         self::assertSame('slow', $this->connection()->fetchOne('SELECT chat FROM online_lounge WHERE scope = :scope', ['scope' => $scope]));
         self::assertSame(['chat_slow'], $this->connection()->fetchFirstColumn('SELECT action FROM online_moderation_action'));
 
         // A day of another event is not this page's
-        $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'action' => 'chat_closed', 'day' => 'hall:018d0000-0000-0000-0000-000000000999:2026-10-14']);
+        $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'chat_closed', 'day' => 'hall:018d0000-0000-0000-0000-000000000999:2026-10-14']);
         self::assertResponseRedirects();
         self::assertSame('slow', $this->connection()->fetchOne('SELECT chat FROM online_lounge WHERE scope = :scope', ['scope' => $scope]));
+    }
+
+    /**
+     * Every form the page's script sends (data-online-messages-answer / -send) posts its own fields to its own address
+     * and is answered as JSON: a field named like a property of the form (`action`, `method`…) would stand in for that
+     * property in the browser, and the script would post to "[object HTMLInputElement]" - every button a 404.
+     */
+    public function testEveryFormOfThePagePostsToItsAddress(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $forms = $crawler->filter('form[data-online-messages-answer], form[data-online-messages-send]');
+        self::assertGreaterThan(5, $forms->count(), 'The page has no forms for its script - no test.');
+        $sent = [];
+
+        foreach ($forms as $form) {
+            self::assertInstanceOf(\DOMElement::class, $form);
+            $fields = [];
+
+            foreach ($form->getElementsByTagName('input') as $input) {
+                $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+            }
+
+            foreach ($form->getElementsByTagName('textarea') as $textarea) {
+                $fields[$textarea->getAttribute('name')] = 'Hello';
+            }
+
+            foreach (array_keys($fields) as $name) {
+                self::assertNotContains($name, ['action', 'method', 'target', 'enctype', 'elements', 'submit', 'reset', 'id', 'name', 'length'], 'a field hides the form\'s own property from the script');
+            }
+
+            $address = $form->getAttribute('action');
+            // The moderation's own forms and the round's messages box (its "send to everybody")
+            self::assertMatchesRegularExpression('~^/en/online-(competitions/[^/]+/moderation/act|rounds/[^/]+/messages/send)$~', $address);
+            $browser->request('POST', $address, $fields, server: ['HTTP_ACCEPT' => 'application/json']);
+            self::assertContains($browser->getResponse()->getStatusCode(), [200, 422], 'form ' . ($fields['act'] ?? $address));
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true);
+            self::assertIsArray($answer);
+            self::assertContains($answer['level'] ?? null, ['success', 'warning', 'danger']);
+            $sent[$fields['act'] ?? $address] = $answer['level'];
+        }
+
+        self::assertSame('success', $sent['chat_slow'] ?? null, 'the switch is understood by the server');
+    }
+
+    /**
+     * A simple-timer round has no video: nobody could hear a voice opened there - the host's "Let speak" is refused like
+     * the person's own Microphone (venue-parts.md §4 "Chat only"), and takes no place among the twelve
+     */
+    public function testAHostCannotLetSomebodySpeakWhoseRoundHasNoVideo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $database = $this->connection();
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        // The page first, as the host's script posts from it (its stateless CSRF)
+        $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $notInRoom = self::getContainer()->get(TranslatorInterface::class)->trans('online_moderation.flash.not_in_room');
+        $letSpeak = function () use ($browser): array {
+            $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'let_speak', 'day' => $this->scope(), 'participant_id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED], server: ['HTTP_ACCEPT' => 'application/json']);
+            $answer = json_decode((string) $browser->getResponse()->getContent(), true);
+            self::assertIsArray($answer);
+
+            return [$browser->getResponse()->getStatusCode(), $answer['level'] ?? null, $answer['message'] ?? null];
+        };
+
+        self::assertSame([422, 'warning', $notInRoom], $letSpeak(), 'no video in the round');
+        self::assertSame([], $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
+
+        $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertSame([200, 'success'], array_slice($letSpeak(), 0, 2), 'the round films with video');
+        self::assertCount(1, $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
     }
 
     private function scope(): string

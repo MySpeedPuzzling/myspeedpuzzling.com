@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Symfony\Component\Mercure\Update;
+use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -86,6 +91,25 @@ final class LoungeHandlersTest extends KernelTestCase
         $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->hallScope());
         self::assertNotNull($day, 'the fixture round makes a lounge day');
         $this->scope = $day->scope;
+    }
+
+    /**
+     * The board moved for somebody (a Done that stands, an undo): every page of the day hears `online.venue`, so a
+     * finisher's lounge opens without a reload - not only when a microphone closed.
+     */
+    public function testABoardMoveTellsTheDaysPagesToReadTheLoungeAgain(): void
+    {
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $hub->reset();
+
+        // Olivia is not solving (the clock does not run): her Done stands - nobody had a microphone to lose
+        self::getContainer()->get(LoungeSolvingAgain::class)->check($access);
+
+        $venue = array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"online.venue"'));
+        self::assertCount(1, $venue, 'the day\'s pages are told');
+        self::assertSame([[OfficialResultsSubscription::stopwatchTopic(self::ROUND)]], array_values(array_map(static fn (Update $update): array => $update->getTopics(), $venue)));
     }
 
     public function testTwelveMicrophonesOpenAndTheRestRaiseHandsInTheOrderTheyAsked(): void

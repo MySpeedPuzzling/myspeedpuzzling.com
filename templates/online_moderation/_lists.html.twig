@@ -1,7 +1,7 @@
 {#
     The lounge's live lists for its hosts (venue-parts.md §4 "Moderation"): raised hands, open microphones, Tapped Done
     waiting, reports, the switches, the chat, the people of the day and "What happened". Rendered inside the moderation page
-    and alone by online_moderation_list. Every form posts `action` + `day` to online_moderation_act (marked
+    and alone by online_moderation_list. Every form posts `act` (never `action`: a field of that name hides the form's own `action` from scripts) + `day` to online_moderation_act (marked
     data-online-messages-answer: the page's script sends it as JSON). Names are the organiser's (view.names); every typed
     text is escaped (HtmlEscapingCanaryTest). Variables: competition, view.
 #}
@@ -13,7 +13,7 @@
     <form method="post" action="{{ act }}" class="d-inline" data-online-messages-answer>
         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
         <input type="hidden" name="day" value="{{ day.scope }}">
-        <input type="hidden" name="action" value="{{ action }}">
+        <input type="hidden" name="act" value="{{ action }}">
         {% for name, value in extra %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         <button type="submit" class="btn btn-sm {{ style }}">{{ label }}</button>
     </form>
@@ -110,7 +110,7 @@
             <form method="post" action="{{ act }}" class="mb-3" data-online-messages-answer>
                 <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
                 <input type="hidden" name="day" value="{{ day.scope }}">
-                <input type="hidden" name="action" value="host_message">
+                <input type="hidden" name="act" value="host_message">
                 <label class="form-label small fw-semibold mb-1" for="moderation-chat-text">{{ 'online_moderation.chat.write'|trans }}</label>
                 <textarea class="form-control form-control-sm" id="moderation-chat-text" name="text" rows="2" maxlength="500" required></textarea>
                 <button type="submit" class="btn btn-sm btn-primary mt-1">{{ 'online_moderation.chat.send'|trans }}</button>

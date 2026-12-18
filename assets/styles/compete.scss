@@ -1948,6 +1948,117 @@ html:has(.compete) body {
 // Messages between the puzzler and the hosts (assets/online/messages_panel.js, venue-parts.md §2): a quiet link under
 // the board, the sheet in the page's flow, and a host's message over the top of the screen until OK - above everything
 // of the page, never under the Finished button's finger for longer than one tap.
+// The lounge (lounge_panel.js, venue-parts.md §4): a card like the messages box, the chat a non-modal <dialog> in the
+// card's flow (Android's system Back closes it). Every colour a page token, so dark mode follows; typed text wraps
+// anywhere - one 500-character word never widens the page
+.compete-lounge {
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    &__title,
+    &__box-title {
+        margin: 0 0 0.375rem;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__line {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__voice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &__mic,
+    &__hand,
+    &__open {
+        min-height: 2.75rem;
+    }
+
+    &__video {
+        flex-basis: 100%;
+        color: var(--compete-muted);
+    }
+
+    &__box {
+        position: static;
+        width: 100%;
+        max-width: 100%;
+        margin: 0.75rem 0 0;
+        padding: 0.75rem 0 0;
+        border: 0;
+        border-top: 1px solid var(--compete-border);
+        background: transparent;
+        color: var(--compete-text);
+    }
+
+    &__lines {
+        max-height: 18rem;
+        margin: 0 0 0.5rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    &__line-item {
+        padding: 0.25rem 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__who,
+    &__words {
+        color: var(--compete-text);
+    }
+
+    &__line-item.is-host &__who {
+        color: var(--compete-info);
+    }
+
+    &__count,
+    &__empty {
+        color: var(--compete-muted);
+    }
+
+    &__form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+
+        textarea {
+            flex-basis: 100%;
+        }
+    }
+
+    &__said {
+        flex-basis: 100%;
+        color: var(--compete-text);
+    }
+
+    &__block-ask {
+        padding: 0.375rem 0.5rem;
+        border-radius: 0.5rem;
+        background: var(--compete-warn-bg);
+        color: var(--compete-text);
+    }
+}
+
 .compete-messages {
     &__bar {
         display: flex;

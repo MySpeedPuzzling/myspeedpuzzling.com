@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -41,7 +42,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{action, day, …}`:
+ * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{act, day, …}`:
  * `let_speak` / `lower_hand` / `mute` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
  * `chat_open|slow|closed`, `close_lounge`, `reopen_lounge`), `delete_message` (message), `host_message` (text),
  * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person). Every write is
@@ -60,6 +61,7 @@ final class OnlineModerationActController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LoungeDays $loungeDays,
         private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly LoungeSignal $signal,
         private readonly LoungeRemoval $removal,
         private readonly MessageBusInterface $messageBus,
@@ -93,7 +95,7 @@ final class OnlineModerationActController extends AbstractController
             return $this->answer($request, $competitionId, $day, 'warning', 'expired');
         }
 
-        $action = $request->request->getString('action');
+        $action = $request->request->getString('act');
         $participantId = strtolower($request->request->getString('participant_id'));
         $host = $profile->playerId;
 
@@ -106,7 +108,11 @@ final class OnlineModerationActController extends AbstractController
 
                 case $action === 'let_speak':
                     $entered = $this->enteredRoundOf($day, $participantId);
-                    $identity = $this->liveVideoKeys->identityOf($entered['round'] ?? $day->firstRound(), $participantId);
+                    // Without video in their round (a simple timer) nobody could hear them: chat only, as the lounge's
+                    // own Microphone (LiveVideoKeys::mayBeInTheHall()) - the same answer for both providers
+                    $hasVideo = $entered !== null
+                        && $this->liveVideoKeys->roundHasVideo($this->onlineRoundRepository->ofRound($entered['round']->id->toString()));
+                    $identity = $hasVideo ? $this->liveVideoKeys->identityOf($entered['round'], $participantId) : null;
 
                     if ($identity === null) {
                         return $this->answer($request, $competitionId, $day, 'warning', 'not_in_room');
@@ -118,8 +124,8 @@ final class OnlineModerationActController extends AbstractController
                         customParticipantId: $identity,
                         allowedByPlayerId: $host,
                         participantId: $participantId,
-                        presenceRoundId: $entered === null ? null : $entered['round']->id->toString(),
-                        presenceKey: $entered === null ? null : ($entered['team'] ?? $participantId),
+                        presenceRoundId: $entered['round']->id->toString(),
+                        presenceKey: $entered['team'] ?? $participantId,
                     ));
                     $this->signal->venueChanged($day);
                     break;

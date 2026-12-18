@@ -105,8 +105,28 @@ export function chatView(messages, { person, self, hidden }) {
 }
 
 /**
+ * What of the page's state may change who gets into the lounge (still solving: the round's clock, the person's finish
+ * and its review; the screen) - when it changes, the venue is read again (paced), so a finisher's lounge opens without
+ * waiting for a signal. Never the times themselves: the server decides, this only says when to ask.
+ */
+export function accessKey(state, screen) {
+    const round = state?.round ?? null;
+    const entry = state?.entry ?? null;
+
+    return JSON.stringify([
+        screen ?? null,
+        round?.id ?? null,
+        round?.status ?? null,
+        entry?.review ?? null,
+        entry?.decidedByPerson ?? null,
+        Array.isArray(entry?.runTaps) ? entry.runTaps.length : null,
+    ]);
+}
+
+/**
  * What the voice row says (one rule for the button, the line and the video):
- * `off` (the lounge is not for them now: why), `speaking`, `in_line` (place), `forced` (hands only), `free`
+ * `off` (the lounge is not for them now: why), `chat_only` (no video for them today: no microphone, no hand),
+ * `speaking`, `in_line` (place), `forced` (hands only), `free`
  */
 export function voiceView(answer) {
     const lounge = answer?.lounge ?? null;
@@ -118,6 +138,11 @@ export function voiceView(answer) {
 
     if (me.refused) {
         return { state: 'off', reason: me.refused };
+    }
+
+    // No video for them on this day (a simple-timer round): nobody could hear them - the chat only
+    if (me.video === false) {
+        return { state: 'chat_only' };
     }
 
     if (me.voice === true) {
@@ -135,6 +160,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
     let element = null;
     // The stateless CSRF token of "Block" - only on the page of the link's own signed-in player (compete_lounge_block)
     let blockToken = null;
+    // accessKey() of the last update() - null until the first after a mount
+    let lastAccessKey = null;
     let context = null;
     let parts = null;
     let venueReader = null;
@@ -250,14 +277,14 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         text.id = 'compete-lounge-text';
         text.rows = 2;
         text.maxLength = MAX_TEXT;
-        const counter = make('span', 'small text-body-secondary compete-lounge__count');
+        const counter = make('span', 'small compete-lounge__count');
         text.addEventListener('input', () => drawCounter());
         const send = make('button', 'btn btn-primary btn-sm', context.t('lounge_send'));
         send.type = 'submit';
         const close = make('button', 'btn btn-link btn-sm', context.t('lounge_close'));
         close.type = 'button';
         close.addEventListener('click', () => box.close());
-        const refusal = make('p', 'small text-danger mb-0 compete-lounge__said');
+        const refusal = make('p', 'small mb-0 compete-lounge__said');
         refusal.setAttribute('role', 'status');
         form.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -274,7 +301,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
     const drawCounter = () => {
         const left = MAX_TEXT - parts.text.value.length;
-        parts.counter.textContent = context.tc('lounge_chars_left', left, { '%count%': left });
+        parts.counter.textContent = context.tc('lounge_chars_left', left);
     };
 
     const listenToPeople = () => {
@@ -313,7 +340,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
         const lounge = answer?.lounge ?? null;
         const view = voiceView(answer);
-        const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off';
+        const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         video.lounge({
             voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
             hear: inside && hear,
@@ -464,7 +491,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             ask.className = 'compete-lounge__block-ask d-block small mt-1';
             ask.setAttribute('role', 'group');
             const question = doc.createElement('span');
-            question.textContent = context.t('lounge_block_confirm').replace('%name%', () => line.name);
+            question.textContent = context.t('lounge_block_confirm', { name: line.name });
             const yes = doc.createElement('button');
             yes.type = 'button';
             yes.className = 'btn btn-outline-danger btn-sm ms-2 compete-lounge__block-yes';
@@ -514,20 +541,22 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             line = answer === null ? context.t('lounge_loading') : '';
         } else if (view.state === 'off') {
             line = refusalText(view.reason);
+        } else if (view.state === 'chat_only') {
+            line = context.t('lounge_chat_only');
         } else if (view.state === 'speaking') {
             line = context.t('lounge_speaking');
         } else if (view.state === 'in_line') {
-            line = context.tc('lounge_in_line', view.place, { '%count%': view.place });
+            line = context.tc('lounge_in_line', view.place);
         } else if (view.state === 'forced') {
             line = context.t('lounge_hands_only');
         } else {
-            line = context.tc('lounge_voices', lounge.voices.length, { '%count%': lounge.voices.length, '%max%': lounge.maxVoices });
+            line = context.tc('lounge_voices', lounge.voices.length, { max: lounge.maxVoices });
         }
 
         parts.line.textContent = said !== '' ? `${line} ${said}` : line;
         parts.card.hidden = lounge === null;
 
-        const inside = lounge !== null && lounge.open === true && view.state !== 'off';
+        const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
         parts.mic.textContent = view.state === 'speaking' ? context.t('lounge_mic_stop') : context.t('lounge_mic');
@@ -552,7 +581,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
         if (chat.lines.length === 0) {
             const empty = element.ownerDocument.createElement('li');
-            empty.className = 'text-body-secondary small';
+            empty.className = 'compete-lounge__empty small';
             empty.textContent = context.t('lounge_chat_empty');
             parts.list.append(empty);
         }
@@ -616,8 +645,15 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             },
             onAnswer: (read) => {
                 if (read !== null && typeof read === 'object' && 'lounge' in read) {
+                    const before = voiceView(answer);
                     answer = read;
                     failing = false;
+
+                    // Let back in ("Only take out" ended, a ban lifted): the room the server took them out of is joined
+                    // again - no reload (a link already in the room ignores it)
+                    if (before.state === 'off' && before.reason === 'taken_out' && voiceView(answer).state !== 'off') {
+                        context.video?.()?.retryVideo?.();
+                    }
                 } else {
                     failing = true;
                 }
@@ -669,7 +705,15 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             draw();
         },
 
-        update() {
+        update(state, view) {
+            const key = accessKey(state, view?.screen);
+
+            // A Done, an undo, the round's end: who gets in may have changed - read the venue again (spread, paced)
+            if (lastAccessKey !== null && key !== lastAccessKey) {
+                venueReader?.signal();
+            }
+
+            lastAccessKey = key;
             draw();
         },
 
@@ -701,6 +745,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             parts = null;
             blockToken = null;
             confirmingBlock = null;
+            lastAccessKey = null;
             answer = null;
             failing = false;
             messages = new Map();

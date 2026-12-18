@@ -12,6 +12,8 @@ that would otherwise be forgotten. Newest section on top.
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
 - [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
+- [ ] One "Hear the talk" switch: `round_settings.js` `hearTalk` (`msp:compete:hear-talk`, off) and the lounge's own
+      `msp:compete:lounge-hear` (on) - decide which one stays (Jan)
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)

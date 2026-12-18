@@ -11537,6 +11537,7 @@ compete:
         refused_not_found: "This message is gone."
         refused_taken: "This message could not be sent."
         refused_no_lounge: "There is no lounge for this round."
+        chat_only: "This round has no video, so the lounge is the chat for you - say hello there."
         refused_too_many: "That's a lot of reports for one day - the hosts already have yours. Try again tomorrow."
         refused_guest: "This person has no account to block - use \"Hide this person\" instead."
         already_reported: "You already reported this - the hosts have it."

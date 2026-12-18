@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -16,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The lounge of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
  * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{lounge: LoungeVenue's shared
- * answer, me: {refused, voice, hand}}`: `lounge` is the same for everybody of the day (ids only - names come from
+ * answer, me: {refused, voice, hand, video}}`: `lounge` is the same for everybody of the day (ids only - names come from
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
  *
@@ -30,6 +31,7 @@ final class ApiVenueController extends AbstractController
         private readonly LoungeAccess $loungeAccess,
         private readonly LoungeVenue $loungeVenue,
         private readonly GetOnlinePeople $getOnlinePeople,
+        private readonly LiveVideoKeys $liveVideoKeys,
     ) {
     }
 
@@ -68,6 +70,8 @@ final class ApiVenueController extends AbstractController
                 'refused' => $this->loungeAccess->refusal($access, $day),
                 'voice' => in_array($self, $lounge['voices'], true),
                 'hand' => $place === false ? null : $place + 1,
+                // Without video on their day (a simple-timer round): chat only - no microphone, no hand
+                'video' => $this->liveVideoKeys->mayBeInTheHall($access),
             ],
         ]);
     }

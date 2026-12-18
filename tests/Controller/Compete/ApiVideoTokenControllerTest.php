@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -41,6 +42,9 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         $this->browser = self::createClient();
         self::forgetCachedAccess($this->browser, self::NOT_ENTERED_TOKEN);
         self::resetLiveVideoDoubles();
+        // The event's people live 3 s in the shared cache, past the rollback of a class before (the canaries link a
+        // fixture participant to a player whom the link's player blocks - the key would carry a `hidden` list)
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void

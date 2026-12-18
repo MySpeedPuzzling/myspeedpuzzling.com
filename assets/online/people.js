@@ -164,12 +164,18 @@ export class PeopleDirectory {
     /**
      * Somebody appeared whom the directory does not know
      *
+     * Somebody given up on while the page did not need them (a camera nobody shows) who now matters (soon - their voice
+     * opened in the lounge: the server names them only from that moment) gets fresh tries, once - otherwise their name and
+     * sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late)
+     *
      * @param {{soon?: boolean}} [options]  soon: the page would show or play them now
      */
     missed(identity, { soon = true } = {}) {
         const key = withoutDevice(identity);
-        const reads = this.unknown.get(key)?.reads ?? 0;
-        this.unknown.set(key, { reads, soon });
+        const known = this.unknown.get(key);
+        const promoted = known !== undefined && soon && known.soon !== true && known.promoted !== true;
+        const reads = promoted ? 0 : (known?.reads ?? 0);
+        this.unknown.set(key, { reads, soon, promoted: promoted || known?.promoted === true });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);
@@ -318,11 +324,11 @@ export class PeopleDirectory {
                 .map((host) => [host.video.toLowerCase(), host]));
         }
 
-        for (const [key, { reads, soon }] of this.unknown) {
+        for (const [key, entry] of this.unknown) {
             if (this.people.has(key) || this.hosts.has(key) || (key.startsWith('id:') && this.byId.has(key.slice(3)))) {
                 this.unknown.delete(key);
             } else {
-                this.unknown.set(key, { reads: reads + 1, soon });
+                this.unknown.set(key, { ...entry, reads: entry.reads + 1 });
             }
         }
 

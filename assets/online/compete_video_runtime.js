@@ -71,6 +71,9 @@ export class RoomLink {
      * @param {function(string): void} [options.onRefused]           the server's refusal code
      * @param {function(number): void} [options.onEnded]             removed by the server (the DisconnectReason)
      * @param {string[]} [options.retryOn]                           refusal codes tried again anyway (a claim on its way)
+     * @param {boolean} [options.rejoinAfterRemoval]                 the hall: removed by a host = asked again (the key
+     *                                                               endpoint decides - a ban is refused there); the studio
+     *                                                               never ("Thank you" ends it)
      * @param {object} [options.timers]                              {set, clear}
      * @param {function(): number} [options.now]
      * @param {function(): number} [options.random]
@@ -85,6 +88,7 @@ export class RoomLink {
         onRefused = () => {},
         onEnded = () => {},
         retryOn = [],
+        rejoinAfterRemoval = false,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
         now = () => Date.now(),
         random = Math.random,
@@ -98,6 +102,7 @@ export class RoomLink {
         this.onRefused = onRefused;
         this.onEnded = onEnded;
         this.retryOn = retryOn;
+        this.rejoinAfterRemoval = rejoinAfterRemoval;
         this.timers = timers;
         this.now = now;
         this.random = random;
@@ -288,6 +293,12 @@ export class RoomLink {
             } else if (why === PARTICIPANT_REMOVED) {
                 this.setStatus('ended');
                 this.onEnded(why);
+
+                // The lounge's "Only take out" (venue-parts.md §4): back with a fresh key at once - the microphone the
+                // server closed stays closed; a ban is refused by the key endpoint (`video_banned`)
+                if (this.rejoinAfterRemoval) {
+                    this.retry();
+                }
             } else if (why !== CLIENT_INITIATED) {
                 if (heldMs >= STABLE_MS) {
                     this.failures = 0;
@@ -540,6 +551,7 @@ export class ParticipantVideo {
             requestToken: () => this.requestToken('hall', role),
             // Right after "I'm ready" the server may not have stored the claim yet - asked again shortly
             retryOn: ['not_active_device'],
+            rejoinAfterRemoval: true,
             join: this.join,
             joinOptions: () => ({
                 people: this.people,

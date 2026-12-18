@@ -74,6 +74,59 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * A simple-timer round has no video: nobody could hear a microphone, so the lounge is chat only for its people - the
+     * venue says so (`me.video: false`) and the server refuses a voice (`not_in_room`), whatever the provider
+     */
+    public function testWithoutVideoTheLoungeIsChatOnly(): void
+    {
+        self::assertFalse($this->venueMe()['video'] ?? null, 'the fixture round has no video');
+        $answer = $this->voice('open');
+        self::assertFalse($answer['done'] ?? null);
+        self::assertSame('not_in_room', $answer['refused'] ?? null);
+        self::assertSame('not_in_room', $this->voice('hand')['refused'] ?? null, 'no hand either');
+        self::assertSame([], $this->connection->fetchFirstColumn('SELECT id FROM live_video_voice'));
+
+        // The round films with video: the same person may speak
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertTrue($this->venueMe()['video'] ?? null);
+        self::assertTrue($this->voice('open')['done'] ?? null);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function venueMe(): array
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+        self::assertIsArray($json['me'] ?? null);
+
+        return $json['me'];
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function voice(string $action): array
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+
+        return $json;
+    }
+
+    /**
      * @return array{text: string, refused: mixed}
      */
     private function read(): array

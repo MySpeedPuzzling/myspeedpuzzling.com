@@ -30,42 +30,44 @@ use SpeedPuzzling\Web\Events\PuzzleMergeApproved;
 use SpeedPuzzling\Web\Events\PuzzleMergeReverted;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
 use SpeedPuzzling\Web\Message\AddComparisonSubject;
-use SpeedPuzzling\Web\Message\ApplyWaitingEventLinks;
 use SpeedPuzzling\Web\Message\AddCompetition;
-use SpeedPuzzling\Web\Message\AddCompetitionSeries;
-use SpeedPuzzling\Web\Message\ApproveCompetition;
-use SpeedPuzzling\Web\Message\ApproveCompetitionSeries;
-use SpeedPuzzling\Web\Message\ApproveOrganization;
-use SpeedPuzzling\Web\Message\AssignEventToOrganization;
-use SpeedPuzzling\Web\Message\PublishCompetition;
-use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
-use SpeedPuzzling\Web\Message\LinkSolvingTimesToEvent;
-use SpeedPuzzling\Web\Message\AddImportRows;
+use SpeedPuzzling\Web\Message\AddCompetitionDisplay;
+use SpeedPuzzling\Web\Message\AddCompetitionReferee;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Message\AddCompetitionSeries;
+use SpeedPuzzling\Web\Message\AddImportRows;
+use SpeedPuzzling\Web\Message\AddLeagueEntrant;
+use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
-use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
-use SpeedPuzzling\Web\Message\EditHiddenResult;
-use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
-use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\AddTableRow;
+use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AnnounceRankingChange;
+use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
+use SpeedPuzzling\Web\Message\AnswerRankingWho;
 use SpeedPuzzling\Web\Message\ApplyEventResultsTab;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
+use SpeedPuzzling\Web\Message\ApplyWaitingEventLinks;
+use SpeedPuzzling\Web\Message\ApproveCompetition;
+use SpeedPuzzling\Web\Message\ApproveCompetitionSeries;
+use SpeedPuzzling\Web\Message\ApproveOrganization;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
-use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\BackfillCompetitionRoundSlugs;
 use SpeedPuzzling\Web\Message\BackfillRoundPuzzleReveals;
 use SpeedPuzzling\Web\Message\BackfillRoundTimezones;
+use SpeedPuzzling\Web\Message\BringBackRankingPerson;
 use SpeedPuzzling\Web\Message\CancelMembershipSubscription;
 use SpeedPuzzling\Web\Message\CancelRoundStart;
 use SpeedPuzzling\Web\Message\ChangeCompetitionDisplayFollow;
-use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
-use SpeedPuzzling\Web\Message\SetRoundSpotlight;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ChangeRoundTableNumbersUsage;
 use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
@@ -75,65 +77,109 @@ use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\Message\ClearComparisonLineUp;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
-use SpeedPuzzling\Web\Message\CopyRoundPeople;
+use SpeedPuzzling\Web\Message\ConfirmRankingPerson;
+use SpeedPuzzling\Web\Message\ConnectRankingPerson;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
+use SpeedPuzzling\Web\Message\CopyRoundPeople;
 use SpeedPuzzling\Web\Message\CreateCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Message\CreateCompetitionStanding;
-use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
-use SpeedPuzzling\Web\Message\SetRoundEntryDivisions;
-use SpeedPuzzling\Web\Value\DivisionInput;
-use SpeedPuzzling\Web\Value\EntryDivisionInput;
+use SpeedPuzzling\Web\Message\CreateLeague;
+use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\CreateOrganizationFromSeries;
-use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionAdvancementStep;
-use SpeedPuzzling\Web\Message\DeleteCompetitionStanding;
+use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
+use SpeedPuzzling\Web\Message\DeleteCompetitionStanding;
+use SpeedPuzzling\Web\Message\DeleteHiddenResult;
+use SpeedPuzzling\Web\Message\DeleteLeague;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
-use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionAdvancementStep;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionStanding;
+use SpeedPuzzling\Web\Message\EditHiddenResult;
+use SpeedPuzzling\Web\Message\EditLeague;
+use SpeedPuzzling\Web\Message\EditLeagueEntrant;
 use SpeedPuzzling\Web\Message\EditPuzzle;
-use SpeedPuzzling\Web\Message\PublishCompetitionStanding;
-use SpeedPuzzling\Web\Message\UnpublishCompetitionStanding;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\EditRanking;
 use SpeedPuzzling\Web\Message\EditUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EraseParticipantEmails;
-use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
-use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
-use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\FinishImport;
 use SpeedPuzzling\Web\Message\FinishSettledImport;
 use SpeedPuzzling\Web\Message\GenerateTableLayout;
 use SpeedPuzzling\Web\Message\GoOnWithImport;
+use SpeedPuzzling\Web\Message\ImportLeagueRoster;
+use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
+use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
+use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
 use SpeedPuzzling\Web\Message\KeepRoundPuzzleHiddenEverywhere;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\LinkLeagueEntry;
+use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\LinkLeaguePartners;
+use SpeedPuzzling\Web\Message\LinkSolvingTimesToEvent;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
-use SpeedPuzzling\Web\Message\MoveEventsToSeries;
+use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
+use SpeedPuzzling\Web\Message\MergeRankingPeople;
 use SpeedPuzzling\Web\Message\MoveEventToSeries;
+use SpeedPuzzling\Web\Message\MoveEventsToSeries;
+use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
+use SpeedPuzzling\Web\Message\NameRankingPerson;
+use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\ProposeRoundTime;
+use SpeedPuzzling\Web\Message\PublishCompetition;
+use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
+use SpeedPuzzling\Web\Message\PublishCompetitionStanding;
 use SpeedPuzzling\Web\Message\PublishEventIntoSeries;
+use SpeedPuzzling\Web\Message\PublishLeague;
+use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
-use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
-use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
+use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
+use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
+use SpeedPuzzling\Web\Message\RemoveRankingImport;
+use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
+use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\RestorePuzzleImage;
-use SpeedPuzzling\Web\Message\RevealPuzzlesTheStopwatchMissed;
-use SpeedPuzzling\Web\Message\DeleteHiddenResult;
-use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
 use SpeedPuzzling\Web\Message\RevealPuzzleOfHiddenResult;
+use SpeedPuzzling\Web\Message\RevealPuzzlesTheStopwatchMissed;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
+use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
+use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
+use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
+use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
+use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueGroups;
+use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
+use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
+use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
+use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\SetRoundEntryDivisions;
+use SpeedPuzzling\Web\Message\SetRoundSpotlight;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
+use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
+use SpeedPuzzling\Web\Message\SplitRankingPerson;
+use SpeedPuzzling\Web\Message\StartLeagueWizard;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Message\StartSandboxDemoRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
@@ -141,69 +187,42 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\UndoAutoRemoval;
 use SpeedPuzzling\Web\Message\UndoImportRows;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
+use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UnpublishCompetition;
-use SpeedPuzzling\Web\Message\WithdrawTimeProposal;
+use SpeedPuzzling\Web\Message\UnpublishCompetitionStanding;
+use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UnpublishRoundResults;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Message\UpdateWjpcPlayerId;
+use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
+use SpeedPuzzling\Web\Message\WithdrawTimeProposal;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\AdvanceDistribution;
+use SpeedPuzzling\Web\Value\AdvancementStepSettings;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\ComparisonKind;
-use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
-use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\CompetitionDisplaysLock;
-use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
-use SpeedPuzzling\Web\Message\AddCompetitionReferee;
-use SpeedPuzzling\Web\Message\AddCompetitionDisplay;
+use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use SpeedPuzzling\Web\Value\DisplayKind;
+use SpeedPuzzling\Web\Value\DivisionInput;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\EntryDivisionInput;
+use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingRules;
-use SpeedPuzzling\Web\Value\AdvancementStepSettings;
-use SpeedPuzzling\Web\Value\AdvanceDistribution;
-use SpeedPuzzling\Web\Message\AddLeagueEntrant;
-use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
-use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
-use SpeedPuzzling\Web\Message\AddRoundsToLeague;
-use SpeedPuzzling\Web\Message\CreateLeague;
-use SpeedPuzzling\Web\Message\DeleteLeague;
-use SpeedPuzzling\Web\Message\EditLeague;
-use SpeedPuzzling\Web\Message\EditLeagueEntrant;
-use SpeedPuzzling\Web\Message\LinkLeagueEntry;
-use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
-use SpeedPuzzling\Web\Message\LinkLeaguePartners;
-use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
-use SpeedPuzzling\Web\Message\MoveLeagueHome;
-use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
-use SpeedPuzzling\Web\Message\PublishLeague;
-use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
-use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
-use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
-use SpeedPuzzling\Web\Message\SetLeagueDivisions;
-use SpeedPuzzling\Web\Message\SetLeagueGroups;
-use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
-use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
-use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
-use SpeedPuzzling\Web\Message\SetLeagueWeeks;
-use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
-use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
-use SpeedPuzzling\Web\Message\StartLeagueWizard;
-use SpeedPuzzling\Web\Message\PublishLeagueWizard;
-use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
-use SpeedPuzzling\Web\Message\UnpublishLeague;
-use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
-use SpeedPuzzling\Web\Message\ImportLeagueRoster;
-use SpeedPuzzling\Web\Value\Roster\RosterTable;
-use SpeedPuzzling\Web\Value\League\LeagueLock;
-use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
-use SpeedPuzzling\Web\Value\League\LeagueRules;
-use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -516,6 +535,23 @@ final class SerializedByLockMessagesTest extends TestCase
             // The puzzle plan's nights: the league's key first, each night's event besides
             new AddLeaguePlanPuzzlesToNights($leagueId, [], null),
             new PublishLeagueWizard(new PublishLeague($leagueId), []),
+            // A ranking over time (docs/features/leagues/ranking.md)
+            new AnswerRankingWho($leagueId, []),
+            new ConfirmRankingPerson($leagueId, 'person'),
+            new ConnectRankingPerson($leagueId, 'person', 'CODE'),
+            new EditRanking($leagueId, 'Ranking', null, new RankingRules(), []),
+            new ImportRankingPoints($leagueId, 'import', false, 'points.csv', [], false, null),
+            new MergeRankingPeople($leagueId, 'kept', 'merged'),
+            new NameRankingPerson($leagueId, 'person', null),
+            new RecalculateRanking($leagueId),
+            new RecalculateRankingRound($leagueId, 'round'),
+            new RemoveRankingImport($leagueId, 'import'),
+            new RemoveRankingImportedPoints($leagueId, 'person'),
+            new ShowRankingImportedNames($leagueId, 'import', true),
+            new AnswerRankingEventPair($leagueId, 'pair', RankingPairAnswer::Both),
+            new KeepRankingPeopleApart($leagueId, 'person', 'other'),
+            new BringBackRankingPerson($leagueId, 'taken-out'),
+            new SplitRankingPerson($leagueId, 'person', []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -645,6 +681,10 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
+        EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
+        RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',
+        RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',

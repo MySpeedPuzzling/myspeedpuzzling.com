@@ -42,7 +42,7 @@ FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
 LEFT JOIN organization hso ON hso.id = hs.organization_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
-WHERE l.published_at IS NOT NULL
+WHERE l.published_at IS NOT NULL AND l.kind = 'season'
     AND CASE WHEN l.series_id IS NOT NULL THEN {$seriesPublic} ELSE {$organizationPublic} END
     AND (CAST(:seriesId AS UUID) IS NULL OR l.series_id = :seriesId)
     AND (CAST(:organizationId AS UUID) IS NULL OR l.organization_id = :organizationId OR hs.organization_id = :organizationId)

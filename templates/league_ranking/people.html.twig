@@ -1,0 +1,53 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    Everybody in the ranking (RankingPeopleController); with `merge` (LeagueRankingPerson) the page asks who is the same
+    person, the most alike names first. Variables: people (list of {id, name, country, row: RankingRow|null, lines}), found, query, merge.
+#}
+
+{% set page_title = (merge ? 'league_ranking.people.same_title' : 'league_ranking.tabs.people')|trans %}
+{% set active = 'people' %}
+{% set crumb = merge ? {label: 'league_ranking.tabs.people'|trans, url: path('ranking_people', {leagueId: league.id.toString})} : null %}
+
+{% block ranking_content %}
+    {% set merge_name = merge ? (merge.shownName ?? merge.name) : '' %}
+    <section class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: merge ? 'league_ranking.people.same_as'|trans({'%name%': merge_name}) : 'league_ranking.tabs.people'|trans, help: (merge ? 'league_ranking.people.same_help' : 'league_ranking.people.help')|trans}, with_context: false) }}
+        <form method="get" class="rk-search" role="search">
+            {% if merge %}<input type="hidden" name="merge" value="{{ merge.id }}">{% endif %}
+            <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="{{ 'league_ranking.people.search'|trans }}" aria-label="{{ 'league_ranking.people.search'|trans }}">
+            <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.people.find'|trans }}</button>
+        </form>
+        {% if people is empty %}
+            <p class="mng-section-help" data-ranking-nobody>{{ 'league_ranking.people.nobody'|trans }}</p>
+        {% else %}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list" data-ranking-people>
+                    {% for person in people %}
+                        <li class="mng-row{{ merge ? '' : ' mng-row--link' }}">
+                            {% if not merge %}<span class="rk-place">{{ person.row.place ?? '–' }}</span>{% endif %}
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><a href="{{ path('ranking_person', {leagueId: league_id, personId: person.id}) }}" class="{{ merge ? '' : 'mng-row-link' }}">{{ person.name }}</a>{% if person.country %} <span class="fi fi-{{ person.country }}" role="img" aria-label="{{ person.country|upper|country_name }}"></span>{% endif %}</div>
+                                <span class="mng-row-sub">{{ 'league_ranking.people.lines'|trans({'%count%': person.lines}) }}{% if person.row is null %} · {{ 'league_ranking.people.not_in_period'|trans }}{% endif %}</span>
+                            </div>
+                            <div class="mng-row-aside">
+                                {% if merge %}
+                                    <form method="post" action="{{ path('ranking_person_merge', {leagueId: league_id, personId: merge.id}) }}"
+                                        data-mng-confirm="{{ 'league_ranking.people.merge_question'|trans({'%name%': merge_name, '%other%': person.name}) }}"
+                                        data-mng-confirm-text="{{ 'league_ranking.people.merge_text'|trans }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                                        <input type="hidden" name="other" value="{{ person.id }}">
+                                        <button type="submit" class="btn btn-outline-secondary" aria-label="{{ 'league_ranking.people.same'|trans }}: {{ person.name }}">{{ 'league_ranking.people.same'|trans }}</button>
+                                    </form>
+                                {% else %}
+                                    {% if person.row %}<strong>{{ include('league/ranking/_points.html.twig', {points: person.row.total}, with_context: false) }}</strong>{% endif %}<i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% if found > people|length %}<p class="mng-section-help mt-2">{{ 'league_ranking.people.more'|trans({'%shown%': people|length, '%all%': found}) }}</p>{% endif %}
+        {% endif %}
+    </section>
+{% endblock %}

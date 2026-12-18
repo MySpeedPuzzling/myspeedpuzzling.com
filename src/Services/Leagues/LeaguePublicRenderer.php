@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 
 use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\LeaguePublicJson;
 use SpeedPuzzling\Web\Results\League\LeaguePublicTables;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionStandingsLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingPublicRenderer;
 use Twig\Environment;
 
 /**
@@ -25,6 +27,7 @@ readonly final class LeaguePublicRenderer
         private LeaguePublicTablesBuilder $leaguePublicTablesBuilder,
         private LeagueSnapshots $leagueSnapshots,
         private Environment $twig,
+        private RankingPublicRenderer $rankingPublicRenderer,
     ) {
     }
 
@@ -58,16 +61,26 @@ readonly final class LeaguePublicRenderer
      * The table part of the organisers' preview of an unpublished league: the public view rendered for them, never
      * through the guest cache (LeagueSnapshots must never hold a league that is not public).
      */
-    public function previewTablesHtml(LeaguePublicHead $head, string $viewerPlayerId): string
+    public function previewTablesHtml(LeaguePublicHead $head, string $viewerPlayerId, bool $all = false): string
     {
+        if ($head->ranking !== null) {
+            return $this->rankingPublicRenderer->previewHtml($head, $head->ranking, $viewerPlayerId, $all);
+        }
+
         return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true)));
     }
 
     /**
      * The table part for a viewer (null = a guest - cached and shared).
+     *
+     * @param bool $all a ranking over time whole, not only its first rows
      */
-    public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId): string
+    public function tablesHtml(LeaguePublicHead $head, string $locale, null|string $viewerPlayerId, bool $all = false): string
     {
+        if ($head->ranking !== null) {
+            return $this->rankingPublicRenderer->tableHtml($head, $head->ranking, $locale, $viewerPlayerId, $all);
+        }
+
         if ($viewerPlayerId === null) {
             return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head)));
         }
@@ -81,6 +94,37 @@ readonly final class LeaguePublicRenderer
     public function guestTables(LeaguePublicHead $head): LeaguePublicTables
     {
         return $this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, null, asGuest: true));
+    }
+
+    /**
+     * The guests' JSON, without the per-request URL and time.
+     *
+     * @return array<string, mixed>
+     */
+    public function json(LeaguePublicHead $head): array
+    {
+        return $head->ranking !== null
+            ? $this->rankingPublicRenderer->json($head, $head->ranking)
+            : LeaguePublicJson::of($this->guestTables($head)->view);
+    }
+
+    /**
+     * The embed's page: the season's tables or the ranking's first rows, as a guest sees them.
+     */
+    public function embedHtml(LeaguePublicHead $head, string $theme): string
+    {
+        return $head->ranking !== null
+            ? $this->twig->render('league/ranking/embed.html.twig', [
+                'head' => $head,
+                'rows_html' => $this->rankingPublicRenderer->embedRowsHtml($head, $head->ranking),
+                'theme' => $theme,
+                'live_topics' => self::liveTopics($head),
+            ])
+            : $this->twig->render('league/embed.html.twig', [
+                'tables' => $this->guestTables($head),
+                'theme' => $theme,
+                'live_topics' => self::liveTopics($head),
+            ]);
     }
 
     /**

@@ -1,0 +1,414 @@
+// A ranking over time (templates/league/ranking/, docs/features/leagues/ranking.md): its public page and embed, and the
+// opened lines on the organiser's pages. Rows at every width - never a wide table. Imported by app.scss and
+// standing_embed.scss right after `league`, whose variables and chips it uses.
+
+.rk-page {
+    max-width: 52rem;
+}
+
+.rk-about {
+    max-width: 42rem;
+}
+
+.rk-title {
+    margin: 1.5rem 0 .5rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.rk-sub {
+    color: $lg-muted;
+    font-size: .8125rem;
+    font-weight: 400;
+}
+
+// The viewer's own place, above everything else
+.rk-own {
+    display: flex;
+    gap: .625rem;
+    align-items: baseline;
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    border-radius: 12px;
+    background: $lg-coral-soft;
+
+    .bi,
+    a {
+        color: $lg-coral-ink;
+    }
+
+    a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}
+
+.rk-rules {
+    margin-bottom: 1rem;
+
+    .lg-chips {
+        margin-bottom: .5rem;
+    }
+}
+
+.rk-how {
+    margin-bottom: .25rem;
+
+    > summary {
+        width: fit-content;
+        padding: .375rem 0;
+        color: $lg-coral-ink;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    ul {
+        margin: .25rem 0 .75rem;
+        padding-left: 1.125rem;
+    }
+
+    li {
+        margin-bottom: .25rem;
+    }
+}
+
+.rk-rows,
+.rk-empty {
+    margin: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    // the /puzzle cards' shadow, literal so the embed compiles too (_league.scss `.lg-puzzle`)
+    box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+    font-variant-numeric: tabular-nums;
+}
+
+.rk-empty {
+    padding: 1.25rem;
+}
+
+.rk-row {
+    // under the site's sticky header when a link lands on it
+    scroll-margin-top: 6rem;
+
+    + .rk-row {
+        border-top: 1px solid $lg-line;
+    }
+
+    summary {
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:hover {
+            background: $lg-soft;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $lg-coral-ink;
+            outline-offset: -2px;
+        }
+    }
+
+    details[open] > summary .rk-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.rk-row--you .rk-line {
+    background: $lg-coral-soft;
+}
+
+.rk-line {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: .5rem .875rem;
+}
+
+.rk-place {
+    flex: 0 0 2rem;
+    color: $lg-muted;
+    font-weight: 600;
+    text-align: center;
+}
+
+.rk-who {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rk-name {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.rk-you {
+    margin-left: .25rem;
+    padding: .0625rem .4375rem;
+    border-radius: 999px;
+    background: $lg-coral-ink;
+    color: #fff;
+    font-size: .6875rem;
+    font-weight: 600;
+}
+
+.rk-points {
+    flex: 0 0 auto;
+    text-align: right;
+    white-space: nowrap;
+
+    strong {
+        font-size: 1.0625rem;
+    }
+}
+
+.rk-chevron {
+    flex: 0 0 auto;
+    color: $lg-muted;
+    font-size: .8125rem;
+    transition: transform .15s ease;
+}
+
+.rk-loading {
+    margin: 0;
+    padding: .25rem .875rem .875rem 3.625rem;
+}
+
+.rk-lines {
+    margin: 0;
+    padding: 0 .875rem .5rem 3.625rem;
+}
+
+.rk-lines-item {
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    padding: .625rem 0;
+    border-top: 1px solid $lg-line;
+}
+
+.rk-lines-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    font-size: .9375rem;
+}
+
+.rk-lines-event {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.rk-why {
+    font-size: .875rem;
+}
+
+.rk-off {
+    color: $lg-amber-ink;
+    font-size: .875rem;
+}
+
+.rk-lines-item--off {
+    .rk-lines-event,
+    .rk-lines-event a,
+    .rk-why,
+    .rk-lines-points {
+        color: $lg-muted;
+    }
+
+    .rk-lines-points strong {
+        font-weight: 400;
+        text-decoration: line-through;
+    }
+}
+
+.rk-profile {
+    margin: 0;
+    padding: 0 .875rem .875rem 3.625rem;
+}
+
+.rk-rows--lines {
+    margin-top: 1rem;
+
+    .rk-lines,
+    .rk-profile {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .rk-lines-item:first-child {
+        border-top: 0;
+    }
+}
+
+.rk-all {
+    margin: 1rem 0 0;
+    text-align: center;
+
+    a {
+        display: inline-block;
+        padding: .5rem 1rem;
+        color: $lg-coral-ink;
+        font-weight: 600;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rk-lines,
+    .rk-loading,
+    .rk-profile {
+        padding-left: .875rem;
+    }
+
+    .rk-line {
+        gap: .625rem;
+        padding-right: .75rem;
+        padding-left: .625rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rk-chevron {
+        transition: none;
+    }
+}
+
+.standing-embed .rk-rows {
+    box-shadow: none;
+    border: 1px solid $lg-line;
+}
+
+.standing-embed--dark {
+    .rk-rows,
+    .rk-row + .rk-row {
+        border-color: rgba(255, 255, 255, .14);
+        background: transparent;
+    }
+
+    .rk-sub,
+    .rk-place {
+        color: #aab1bf;
+    }
+
+    .rk-all a {
+        color: #ff8a8b;
+    }
+}
+
+// The organiser's pages of a ranking (templates/league_ranking/)
+.rk-search,
+.rk-inline {
+    display: flex;
+    gap: .5rem;
+
+    .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .btn {
+        flex: 0 0 auto;
+    }
+}
+
+.rk-search {
+    max-width: 32rem;
+    margin-bottom: 1rem;
+}
+
+.rk-question {
+    margin-bottom: .75rem;
+}
+
+// Floated, or the browser draws a legend over the card's top border
+.rk-question-name {
+    float: left;
+    width: 100%;
+    margin: 0;
+
+    + * {
+        clear: both;
+    }
+
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.rk-answer {
+    display: flex;
+    gap: .625rem;
+    align-items: flex-start;
+    padding: .5rem 0;
+    border-top: 1px solid $lg-line;
+    cursor: pointer;
+
+    .form-check-input {
+        flex: 0 0 auto;
+    }
+
+    strong {
+        font-weight: 500;
+    }
+}
+
+.rk-facts {
+    margin: 0 0 1rem;
+    padding-left: 1.125rem;
+}
+
+.rk-columns {
+    padding-left: 1.125rem;
+
+    li + li {
+        margin-top: .375rem;
+    }
+}
+
+.rk-mapping {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: .75rem 1rem;
+
+    .form-label {
+        margin-bottom: .25rem;
+    }
+}
+
+// Two things side by side with the answers under them: one event from two sources, two people who may be one
+.rk-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: .75rem 1.5rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.rk-pair-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    .btn[aria-pressed] {
+        border-color: $lg-coral-ink;
+        background: $lg-coral-soft;
+        color: $lg-coral-ink;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rk-list-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}

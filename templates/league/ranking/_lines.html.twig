@@ -1,0 +1,42 @@
+{#
+    Where a person's points come from: every line with one sentence why, the ones that do not count stay in grey with the
+    reason. Variables: lines (list<RankingLineView>), rules (RankingResolvedRules), profile_id (null for a private player and for
+    somebody without an account), organiser (the ranking's people page: how each line got here).
+#}
+<ul class="rk-lines list-unstyled" data-ranking-lines>
+    {% for line in lines %}
+        {% set status = line.verdict.status.value %}
+        {% set event_url = null %}
+        {% if line.eventSlug and line.roundSlug %}
+            {% set event_url = line.seriesSlug is null ? path('event_round_results', {slug: line.eventSlug, roundSlug: line.roundSlug}) : path('edition_round_results', {seriesSlug: line.seriesSlug, editionSlug: line.eventSlug, roundSlug: line.roundSlug}) %}
+        {% elseif line.eventSlug %}
+            {% set event_url = line.seriesSlug is null ? path('event_detail', {slug: line.eventSlug}) : path('edition_detail', {seriesSlug: line.seriesSlug, editionSlug: line.eventSlug}) %}
+        {% endif %}
+        <li class="rk-lines-item{{ line.verdict.status.adds ? '' : ' rk-lines-item--off' }}" data-ranking-line="{{ status }}">
+            {% if organiser|default(false) and lines|length > 1 %}<input type="checkbox" class="form-check-input" name="points[]" value="{{ line.id }}" data-organizer-edit-form-ignore aria-label="{{ line.eventName }}">{% endif %}
+            <span class="rk-lines-main">
+                <span class="rk-lines-event">{% if event_url %}<a href="{{ event_url }}">{{ line.eventName }}</a>{% else %}{{ line.eventName }}{% endif %}{% if line.roundName %} <span class="rk-sub">· {{ line.roundName }}</span>{% endif %}</span>
+                <span class="rk-sub">{{ line.day|format_date('medium', timezone: 'UTC') }}</span>
+                <span class="rk-why">
+                    {%- if line.place and line.fieldSize -%}
+                        {{ (line.unfinished ? 'league_ranking.line.unfinished_of' : 'league_ranking.line.place_of')|trans({'%place%': line.place, '%field%': line.fieldSize}) }}
+                    {%- elseif line.place -%}
+                        {{ 'league_ranking.line.place'|trans({'%place%': line.place}) }}
+                    {%- elseif line.fieldSize -%}
+                        {{ 'league_ranking.line.field'|trans({'%field%': line.fieldSize}) }}
+                    {%- endif -%}
+                    {%- if line.imported %}{{ line.place or line.fieldSize ? '. ' }}{{ 'league_ranking.line.given'|trans }}{% endif -%}
+                    {%- if line.events > 1 %} {{ 'league_ranking.line.several'|trans({'%count%': line.events}) }}{% endif -%}
+                </span>
+                {% if line.note %}<span class="rk-sub text-break">{{ line.note }}</span>{% endif %}
+                {% if status == 'older_than_period' %}<span class="rk-off">{{ 'league_ranking.line.older_than_period'|trans }}</span>
+                {% elseif status == 'not_among_best' %}<span class="rk-off">{{ (rules.words ~ 'line.not_among_best')|trans({'%count%': rules.bestN}) }}</span>
+                {% elseif status in ['other_round', 'results_count', 'brought_counts', 'newer_list_counts'] %}<span class="rk-off">{{ ('league_ranking.line.' ~ status)|trans }}</span>
+                {% elseif status == 'partly_counted' %}<span class="rk-off">{{ 'league_ranking.line.partly_counted'|trans({'%count%': line.verdict.events, '%of%': line.events}) }}</span>{% endif %}
+                {% if organiser|default(false) and line.match %}<span class="rk-sub" data-ranking-match="{{ line.match.value }}">{{ ('league_ranking.people.match.' ~ line.match.value)|trans({'%name%': line.recordedName}) }}</span>{% endif %}
+            </span>
+            <span class="rk-lines-points"><strong>{{ include('league/ranking/_points.html.twig', {points: line.points}, with_context: false) }}</strong></span>
+        </li>
+    {% endfor %}
+</ul>
+{% if profile_id|default %}<p class="rk-profile"><a href="{{ path('player_profile', {playerId: profile_id}) }}">{{ 'league_ranking.profile'|trans }}</a></p>{% endif %}

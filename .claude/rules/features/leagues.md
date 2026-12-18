@@ -27,6 +27,12 @@ paths:
   - "templates/league/**"
   - "templates/league_roster/**"
   - "templates/league_wizard/**"
+  - "templates/league_ranking/**"
+  - "src/Query/Get*Ranking*.php"
+  - "src/FormType/Ranking*.php"
+  - "src/Message/*Ranking*.php"
+  - "src/MessageHandler/*Ranking*.php"
+  - "assets/styles/_league-ranking.scss"
   - "templates/competition_toolkit/_card_leagues.html.twig"
   - "tests/FormType/LeagueRulesFormTest.php"
   - "tests/**/Leagues/**"
@@ -277,3 +283,34 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   it in a muted "Not played yet" group (`LeagueRow::$played`); JSON/API keep the row.
 - Long team names wrap everywhere (`text-break`; selects `mw-100`); the embed styles its own parts for `?theme=dark`
   inline (the shared `standing_embed.scss` dark title/podium contrast is a TODO).
+
+## A ranking over time (part K, 2026-12-17) - as built
+- Design + as built: `docs/features/leagues/ranking.md` (venue-parts.md §8). `league.kind` = `season` (default) /
+  `rolling`; a ranking keeps lines of points (`league_ranking_point`, people `league_ranking_person`), its own pure
+  calculator (`RankingCalculator`), rule book (`RankingRuleBook`: field-comparing scorings + "We give the points",
+  periods, best N + minimum), reader (`RankingReader`, one table statement) and pages (`ranking_*` routes,
+  `templates/league_ranking/` organiser, `templates/league/ranking/` public, `rk-` classes).
+- **`LeagueKindGuard` is the one place deciding the kind** of every league message and route (season / ranking / both);
+  a new league message or route goes into one of its lists or `LeagueKindGuardTest` fails. Never filter seasons out of a
+  season reader by hand elsewhere; the season readers that list leagues say `l.kind = 'season'` (API v1, internal API).
+- Lines are written only by `RankingRounds` (`RecalculateRanking`, `RecalculateRankingRound`, async, `LeagueLock`):
+  triggers = `CountRankingsWhenRoundResultsPublished` + `RankingsFollowingResults` (from `CompetitionDisplayLiveUpdates`,
+  gated by a cached "any rankings"), nightly `myspeedpuzzling:recalculate-rankings`.
+- **Repairs hold** (ranking.md): `RankingSettlement` (pure) is the one place giving lines to people - `RankingPeople`
+  writes it, `RankingDryRun` previews it. A list brought again is compared (`RankingListComparison`), never deleted and
+  rebuilt; people keep their ids; every answer is remembered for all lines of everybody involved (`RankingAnswers`).
+  Guard: `RankingRepairsTest` (every repair, then the same file, a corrected one, the nightly check).
+- **Who is who** (`RankingWhoIsWho`, pure): account (wins over an earlier answer - the rest is asked, never an exception;
+  one account = one person in one write) > answer > the same name twice in one event = two people and a shared name >
+  contradicting evidence waits > agreeing evidence joins > a full name alone joins "by name", a first name alone never,
+  names in another order are asked. Waiting lines count for nobody. E-mails/tickets compared, never stored or shown.
+- **One event from two sources** (`RankingDoubles`, `league_ranking_event_pair`): only the same words + numbers on the same
+  day count once before an answer (results > the list brought later, by its UUIDv7 id); a similar name, a day apart or the
+  same people at another name = both count and asked; a number or "final"/"semi"/"round" only one has = another event.
+  An answer is for the whole event: the side that does not count counts for nobody, also those only it has (`out:*`
+  double keys). Answers move with an event put right in a list. A person's public name is set only by a public source. **What counts as one event**
+  (`RankingEventCounts`): preset once with the best round, or every round (words say "results").
+- Never one bound parameter per entry (65,535): select by league or pass one JSON parameter (`GetPlayerIdsOfCodes`).
+- Public: rows at every width, a person's lines in a lazy frame addressed by the ranking person's id (never a player id),
+  private = the recorded name without link/code/id, blocked = left out for the viewer (lines 404), drafts never counted
+  (`GetRankingRounds::sqlInRanking()` on every read). Imported names are public list by list (`league_ranking_import.names_public_at`).

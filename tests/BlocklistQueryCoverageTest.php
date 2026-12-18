@@ -150,6 +150,8 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetCompetitionDisplayState' => 'Competition displays (timer screens, stream overlays - D-displays-overlays.md §9.4) have no viewer: an anonymous capability URL on a hall screen or a stream, like the public projector page and published results to a guest. Organiser names only, no identity.',
         'GetRoundResultEntries' => self::ORGANISER,
         'GetLeagueRoundEntries' => self::ORGANISER . ' Leagues: the rounds of events the viewer may COMPETITION_EDIT, in the organiser league view only (LeagueReader); every other round goes through OfficialEntrantsView with the viewer\'s blocklist.',
+        'GetRankingTable' => 'A ranking over time (leagues/ranking.md): RankingReader leaves out whom the viewer blocked (HiddenPlayers) after the table is computed, so the others keep their places - and the guests\' shared answer has no viewer.',
+        'GetPlayerIdsOfCodes' => 'Organiser tooling: the MySpeedPuzzling codes of a ranking\'s import or "Connect an account" mapped to players (LEAGUE_EDIT) - a code typed by the organiser, nothing listed.',
         'GetTimeProposals' => self::ORGANISER . ' Competition toolkit P1: the judges\' proposals list (and the competitor\'s own proposal) - the participant as the organiser recorded them and the deciding judge, nothing of a proposer\'s profile.',
         'GetSeatingSeedTimes' => self::ORGANISER . ' Returns no identity either: only orders the organiser\'s entrants.',
         'GetSoldSwappedHistory' => self::BILATERAL,

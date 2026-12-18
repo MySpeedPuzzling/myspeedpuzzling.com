@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\CompetitionToolkit;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Results\CompetitionDisplaysPresent;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingsFollowingResults;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
@@ -40,6 +41,7 @@ final readonly class CompetitionDisplayLiveUpdates
         private CompetitionDisplaysPresence $presence,
         private LoggerInterface $logger,
         private CompetitionStandingsLiveUpdates $standings,
+        private RankingsFollowingResults $rankings,
     ) {
     }
 
@@ -49,6 +51,7 @@ final readonly class CompetitionDisplayLiveUpdates
     public function resultsChanged(string $roundId): void
     {
         $this->standings->resultsChanged($roundId);
+        $this->rankings->roundChanged($roundId);
         $this->signalRound($roundId, 'results', static fn (CompetitionDisplaysPresent $presence): bool => $presence->results);
     }
 
@@ -58,6 +61,7 @@ final readonly class CompetitionDisplayLiveUpdates
     public function resultsChangedInCompetition(string $competitionId): void
     {
         $this->standings->competitionChanged($competitionId);
+        $this->rankings->competitionChanged($competitionId);
         $this->signalCompetition($competitionId, 'results', static fn (CompetitionDisplaysPresent $presence): bool => $presence->results);
     }
 
@@ -76,6 +80,7 @@ final readonly class CompetitionDisplayLiveUpdates
     public function roundChanged(string $roundId): void
     {
         $this->standings->roundChanged($roundId);
+        $this->rankings->roundChanged($roundId);
         $this->signalRound($roundId, 'round', static fn (CompetitionDisplaysPresent $presence): bool => $presence->displays);
     }
 
@@ -86,6 +91,7 @@ final readonly class CompetitionDisplayLiveUpdates
     public function roundsChanged(string $competitionId): void
     {
         $this->standings->roundsChanged($competitionId);
+        $this->rankings->competitionChanged($competitionId);
         $this->signalCompetition($competitionId, 'round', static fn (CompetitionDisplaysPresent $presence): bool => $presence->displays);
     }
 

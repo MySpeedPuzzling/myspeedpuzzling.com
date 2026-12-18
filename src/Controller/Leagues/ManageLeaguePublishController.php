@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueKindGuard;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +31,7 @@ final class ManageLeaguePublishController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly LeagueKindGuard $leagueKindGuard,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -58,7 +61,7 @@ final class ManageLeaguePublishController extends AbstractController
         $publish = $request->request->getBoolean('publish');
         $this->messageBus->dispatch($publish ? new PublishLeague($leagueId) : new UnpublishLeague($leagueId));
         $this->leagueLiveUpdates->changed($leagueId);
-        $this->addFlash('success', $this->translator->trans($publish ? 'league_manage.flash.published' : 'league_manage.flash.unpublished'));
+        $this->addFlash('success', $this->translator->trans(($this->leagueKindGuard->kindOf($leagueId) === LeagueKind::Rolling ? 'league_ranking' : 'league_manage') . ($publish ? '.flash.published' : '.flash.unpublished')));
 
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 

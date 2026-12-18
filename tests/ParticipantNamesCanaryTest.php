@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
@@ -25,6 +26,8 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
  */
 final class ParticipantNamesCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use AnalyticsStudioTesting;
 
     /** Every last name of the fixture's participants - none may show on a public page once names are shortened */
@@ -222,5 +225,27 @@ final class ParticipantNamesCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful($url);
 
         return (string) $browser->getResponse()->getContent();
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): a person with a line of an event that shortens names is shortened.
+     */
+    public function testARankingOverTimeShowsShortenedNames(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $event = $data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => 1800]);
+        $data->event('Summer', '2026-06-06 10:00:00', ['Kim Marsh' => 1800]);
+        $data->database->executeStatement("UPDATE competition SET participant_names = 'always' WHERE id = :id", ['id' => $event['event']]);
+        $ranking = $data->ranking();
+        $page = $data->published($ranking);
+        $lines = (string) $browser->request('GET', $page)->filter('[data-ranking-rows] li:contains("Robin") turbo-frame')->attr('src');
+
+        foreach ([$page, $lines, '/api/leagues/' . $ranking, '/embed/league/' . $ranking] as $url) {
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString('Robin V.', $content, 'No canary: ' . $url);
+            self::assertStringNotContainsString('Robin Vale', $content, $url);
+        }
     }
 }

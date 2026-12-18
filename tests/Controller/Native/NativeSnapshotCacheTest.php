@@ -57,6 +57,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         'standing/embed.html.twig' => 'an <iframe> page for organisers\' websites; opens in the system browser',
         'standing/embed_not_found.html.twig' => 'the embed\'s 404; opens in the system browser',
         'league/embed.html.twig' => 'the league\'s <iframe> page for organisers\' websites (leagues PUB); opens in the system browser',
+        'league/ranking/embed.html.twig' => 'the same <iframe> page of a ranking over time; opens in the system browser',
         'league/embed_not_found.html.twig' => 'the league embed\'s 404; opens in the system browser',
         'native/browser_ticket_used.html.twig' => 'the system browser\'s page of a used one-time link, never a WebView',
         'native/confirm_sign_in.html.twig' => 'the system browser\'s confirmation page of the social sign-in, never a WebView',

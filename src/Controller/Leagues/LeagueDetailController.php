@@ -25,6 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Preview: an unpublished league is shown to whoever may edit it (LEAGUE_EDIT - admins and the home's editors) as the
  * public will see it (LeagueReader::publicView with `preview`), with the preview banner + Publish, `noindex` and
  * `private, no-store`, without the live wiring (the fragment, JSON, embed and live signal stay 404 / silent for it).
+ * A ranking over time (docs/features/leagues/ranking.md) has the same page with a table of its own.
  * Everybody else - and anybody for a published league whose home is not public - gets the 404.
  */
 final class LeagueDetailController extends AbstractController
@@ -61,16 +62,19 @@ final class LeagueDetailController extends AbstractController
         }
 
         // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): this player's alone, so outside the table part too
-        $yourPuzzles = $preview === false && $viewer !== null ? $this->leagueTeamPuzzles->ofPlayer($head, $viewer->playerId) : [];
+        $yourPuzzles = $preview === false && $viewer !== null && $head->ranking === null ? $this->leagueTeamPuzzles->ofPlayer($head, $viewer->playerId) : [];
 
-        $response = $this->render('league/detail.html.twig', [
+        $all = $head->ranking !== null && $request->query->getBoolean('all');
+
+        $response = $this->render($head->ranking !== null ? 'league/ranking/detail.html.twig' : 'league/detail.html.twig', [
             'head' => $head,
             'home_url' => $head->home->kind === LeagueHome::SERIES
                 ? $this->generateUrl('competition_series_detail', ['slug' => $head->home->slug])
                 : $this->generateUrl('organization_detail', ['slug' => $head->home->slug]),
             'tables_html' => $preview
-                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId)
-                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId),
+                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId, $all)
+                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $all),
+            'all' => $all,
             'live_topics' => LeaguePublicRenderer::liveTopics($head),
             'preview' => $preview,
             // "Manage" for whoever may edit the league. Outside the table part, which guests and other players share

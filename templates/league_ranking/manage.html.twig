@@ -1,0 +1,67 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    The front page of a ranking (RankingManageController): what waits for the organiser, where the points come from, the
+    table as it stands. Variables: todo (RankingToDo), imports (list<LeagueRankingImport>), public_head, view (RankingView).
+#}
+
+{% set page_title = 'league_ranking.tabs.overview'|trans %}
+{% set active = 'overview' %}
+
+{% block ranking_content %}
+    {% if todo.questions > 0 %}
+        {% set asks = todo.waiting > 0 ? {key: 'waiting', count: todo.waiting} : (todo.pairs > 0 ? {key: 'pairs', count: todo.pairs} : {key: 'review', count: todo.toReview}) %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: ('league_ranking.manage.' ~ asks.key ~ '_title')|trans({'%count%': asks.count}), text: ('league_ranking.manage.' ~ asks.key ~ '_text')|trans, attr: 'data-ranking-waiting="' ~ todo.waiting ~ '"'} %}
+            {% block actions %}<a href="{{ path('ranking_who', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_ranking.tabs.who'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if todo.twice > 0 %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_ranking.twice.title'|trans({'%count%': todo.twice}), text: 'league_ranking.twice.text'|trans, attr: 'data-ranking-twice="' ~ todo.twice ~ '"'} %}
+            {% block actions %}<a href="{{ path('ranking_import', {leagueId: league_id}) }}#twice" class="btn btn-primary">{{ 'league_ranking.twice.look'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if todo.hiddenLists > 0 %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'info', title: 'league_ranking.manage.names_title'|trans({'%count%': todo.hiddenLists}), text: 'league_ranking.manage.names_text'|trans, attr: 'data-ranking-names-hidden'} %}
+            {% block actions %}<a href="{{ path('ranking_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_ranking.manage.the_lists'|trans }}</a>{% endblock %}
+        {% endembed %}
+    {% endif %}
+
+    {% if todo.lines == 0 %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-list-ol', title: 'league_ranking.manage.empty_title'|trans, text: 'league_ranking.manage.empty_text'|trans, attr: 'data-ranking-empty'} %}
+            {% block actions %}
+                <a href="{{ path('ranking_import', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_ranking.import.title'|trans }}</a>
+                <a href="{{ path('ranking_settings', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_ranking.tabs.settings'|trans }}</a>
+            {% endblock %}
+        {% endembed %}
+    {% else %}
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.manage.sources'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    <li class="mng-row">
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">{{ 'league_ranking.manage.results'|trans }}</div>
+                            <span class="mng-row-sub">{{ 'league_ranking.manage.rounds'|trans({'%count%': todo.rounds}) }}</span>
+                        </div>
+                        <div class="mng-row-aside"><a href="{{ path('ranking_settings', {leagueId: league_id}) }}#setting-rounds" class="mng-quiet">{{ 'league_ranking.manage.which_rounds'|trans }}</a></div>
+                    </li>
+                    <li class="mng-row">
+                        <div class="mng-row-main">
+                            <div class="mng-row-title">{{ 'league_ranking.manage.brought'|trans }}</div>
+                            <span class="mng-row-sub">{{ todo.importedLines > 0 ? 'league_ranking.manage.lines'|trans({'%count%': todo.importedLines}) : 'league_ranking.manage.none_brought'|trans }}</span>
+                        </div>
+                        <div class="mng-row-aside"><a href="{{ path('ranking_import', {leagueId: league_id}) }}" class="mng-quiet">{{ (imports is empty ? 'league_ranking.import.title' : 'league_ranking.manage.the_lists')|trans }}</a></div>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="mng-section" data-ranking-top>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.manage.table'|trans, help: 'league_ranking.manage.ranked'|trans({'%ranked%': view.ranked|length, '%not_ranked%': view.notRanked|length})}, with_context: false) }}
+            {{ include('league_ranking/_top.html.twig', {people: (view.ranked is empty ? view.notRanked : view.ranked)|slice(0, 10), league_id: league_id, words: view.rules.words}, with_context: false) }}
+            {% if view.ranked|length + view.notRanked|length > 10 %}<p class="mt-2 mb-0"><a href="{{ path('ranking_people', {leagueId: league_id}) }}">{{ 'league_ranking.manage.all_people'|trans }}</a></p>{% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

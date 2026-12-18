@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The public page of a ranking over time (docs/features/leagues/ranking.md) - the second kind of league at the same address
+    and with the same head as a season's page (league/detail.html.twig), the table part of its own (_table.html.twig). Live by
+    the league's signal (standing_live_controller.js). Variables: head (LeaguePublicHead with `ranking`), home_url,
+    tables_html, live_topics, all (the whole table, not only its first rows), preview (an unpublished one for its
+    organisers), can_manage.
+#}
+
+{% block title %}{{ 'league_ranking.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
+
+{% block meta_description %}
+    {%- if head.description -%}
+        {%- set about = head.description|split("\n")|map(line => line|trim)|filter(line => line is not empty)|join(' ') -%}
+        {{- about|length > 160 ? about|slice(0, 157)|trim ~ '…' : about -}}
+    {%- else -%}
+        {{- 'league_ranking.meta.description'|trans({'%name%': head.name, '%home%': head.home.name}) -}}
+    {%- endif -%}
+{% endblock %}
+
+{% block robots %}{% if preview %}<meta name="robots" content="noindex, nofollow">{% elseif not head.hasCountedWeek %}<meta name="robots" content="noindex, follow">{% else %}{{ parent() }}{% endif %}{% endblock %}
+
+{% block content %}
+    {% if preview %}
+        {{ include('league/_preview_banner.html.twig', {head: head}) }}
+        {% set hidden_lists = ranking_to_do(head.id).hiddenLists %}
+        {% if hidden_lists > 0 %}<p class="rk-own" data-ranking-hidden-names><i class="bi bi-eye-slash" aria-hidden="true"></i><span>{{ 'league_ranking.preview.hidden_names'|trans({'%count%': hidden_lists}) }} <a href="{{ path('ranking_import', {leagueId: head.id}) }}">{{ 'league_ranking.preview.hidden_names_link'|trans }}</a></span></p>{% endif %}
+    {% endif %}
+
+    {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
+
+    <div class="rk-page" data-league-ranking>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-1" data-league-crumb>
+                <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
+            </ol>
+        </nav>
+
+        <h1 class="h3 mb-2 text-break" data-league-title><i class="bi bi-list-ol lg-title-icon me-1" aria-hidden="true"></i>{{ head.name }}</h1>
+        {% if can_manage %}<p class="small mb-2"><a href="{{ path('ranking_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_ranking.manage_link'|trans }}</a></p>{% endif %}
+        {% if head.description %}<p class="rk-about text-break" data-league-description>{{ head.description|nl2br }}</p>{% endif %}
+
+        {% if preview %}
+            <turbo-frame id="standing-table" target="_top">
+                {{- tables_html|raw -}}
+            </turbo-frame>
+        {% else %}
+            <div data-controller="standing-live" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}|merge(all ? {all: 1} : {})) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
+                <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
+                    {{- tables_html|raw -}}
+                </turbo-frame>
+                <p class="small text-muted mb-0" style="min-height: 1lh" aria-live="polite" data-standing-live-target="status" data-standing-live-updated="{{ 'league_public.updated'|trans }}"></p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

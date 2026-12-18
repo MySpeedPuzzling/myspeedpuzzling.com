@@ -39,13 +39,13 @@ export function stageOf(list) {
 
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'participant') {
-            guests.push({ key: `guest:${entry.identity}`, kind: 'guest', identity: entry.identity, id: entry.id, name: entry.name ?? '', video: entry.camera ?? null, audio: entry.microphone ?? null });
+            guests.push({ key: `guest:${entry.identity}`, kind: 'guest', identity: entry.identity, id: entry.id, name: entry.name ?? '', nameLoading: entry.nameLoading === true, video: entry.camera ?? null, audio: entry.microphone ?? null });
         } else if (entry?.kind === 'moderator') {
             cohosts.push({ key: `cohost:${entry.identity}`, kind: 'cohost', identity: entry.identity, id: entry.id, name: entry.name ?? '', video: entry.camera ?? null, audio: entry.microphone ?? null });
         }
 
         if ((entry?.kind === 'participant' || entry?.kind === 'moderator') && entry.screen) {
-            screens.push({ key: `screen:${entry.identity}`, kind: 'screen', identity: entry.identity, id: entry.id, name: entry.name ?? '', video: entry.screen, audio: null });
+            screens.push({ key: `screen:${entry.identity}`, kind: 'screen', identity: entry.identity, id: entry.id, name: entry.name ?? '', nameLoading: entry.nameLoading === true, video: entry.screen, audio: null });
         }
     }
 

@@ -64,6 +64,25 @@ final class OnlineAccessLightTest extends KernelTestCase
         parent::tearDown();
     }
 
+    /**
+     * The cache logs the keys it misses or fails on (seen at INFO in the app log during a browser walk), so no key carries
+     * the personal link - the test's cache logs nothing, so the keys are what is pinned here
+     */
+    public function testNoCacheKeyCarriesThePersonalLink(): void
+    {
+        $this->light->forToken(self::TOKEN);
+        $this->light->forget(self::TOKEN);
+        $this->light->roundIs(self::TOKEN, null);
+        $this->light->rememberUnknown(self::TOKEN);
+        self::assertTrue($this->light->isUnknown(self::TOKEN));
+        $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
+
+        foreach ([OnlineAccessLight::cacheKey(self::TOKEN), OnlineAccessLight::generationKey(self::TOKEN), OnlineAccessLight::unknownKey(self::TOKEN)] as $key) {
+            self::assertStringNotContainsString(self::TOKEN, $key);
+            self::assertStringContainsString(hash('sha256', self::TOKEN), $key);
+        }
+    }
+
     public function testAClaimIsSeenByTheNextLookup(): void
     {
         self::assertSame(OnlineRoundsFixture::DEVICE_CONNECTED, $this->light->forToken(self::TOKEN)->activeDeviceId);

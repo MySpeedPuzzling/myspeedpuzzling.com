@@ -4,6 +4,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { deriveView, nextStateCheckAt, newer } from '../online/round_state.js';
 import { fill } from '../online/compete_flow.js';
 import { joinRoom, keyOptions } from '../online/live_session.js';
+import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from '../online/people.js';
 import { isUnreachable } from '../online/video_reach.js';
 import {
     attemptsAfterLoss,
@@ -87,6 +88,8 @@ export default class extends Controller {
         this.pollTimer = null;
         this.stateCheckTimer = null;
 
+        // Who is who, as a signed-out visitor may see it
+        this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
         this.clock = createClock({ fetchTime: () => fetchServerTime(this.urlsValue.time) });
         this.onAudioPlayback = () => this.audioPlaybackChanged();
         this.onVisibility = () => this.visibilityChanged();
@@ -178,7 +181,9 @@ export default class extends Controller {
             return;
         }
 
-        const session = await joinRoom(key);
+        // Everybody in the studio is on air for everybody: a guest whose name is late is shown without it, never left out
+        // (live_session.js) - this page's answer hides nobody from anybody
+        const session = await joinRoom({ ...key, people: this.people, showUnnamed: true });
 
         if (this.closed) {
             session.leave().catch(() => {});
@@ -674,7 +679,13 @@ export default class extends Controller {
         });
         this.eventSource.addEventListener('message', (event) => {
             try {
-                this.adoptStopwatch(JSON.parse(event.data));
+                const data = JSON.parse(event.data);
+
+                if (data?.type === PEOPLE_MESSAGE) {
+                    this.people.changed();
+                } else {
+                    this.adoptStopwatch(data);
+                }
             } catch (e) {
                 this.refreshStopwatch();
             }

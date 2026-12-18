@@ -6,8 +6,19 @@
  * setSubscribers, onData); RealtimeKit's also has setVoices(). Each SDK stays a chunk of its own, loaded on join.
  *
  * The pages import from here, never from an adapter. keyOptions() reads a key answer: what joinRoom() needs, or null for
- * an answer a page cannot join with. A participant's answer may carry `hidden`: people they blocked (the site's blocklist) -
- * the pages never get to see them, whoever carries the video (RealtimeKit's adapter does not even ask for them).
+ * an answer a page cannot join with.
+ *
+ * **Who is who comes from our server, whoever carries the video** (people.js, the `people` option every page gives): an
+ * entry a page gets carries the participant's `id` and the `name`, `country` and `avatar` this viewer may see - never what
+ * the room says (RealtimeKit has numbers only; LiveKit's own token still names a host, which is used for a host our answer
+ * does not list). A participant who is not in the answer (blocked, not of this event, or not read yet) is not in the
+ * list at all - fail closed -, and RealtimeKit's adapter asks for no picture and no voice of theirs. A host who is not in it
+ * keeps the voice, the instructions of the round, without a name or a camera.
+ *
+ * **Host pages** (`showUnnamed`: the control room, the studio) see everybody anyway, so they never lose a camera or a
+ * voice because the names are late or the read fails: such an entry comes with `name: null` and `nameLoading: true` (and,
+ * with LiveKit, the participant id its identity carries). A participant's page keeps the last names it had (people.js).
+ * The entry of the viewer's own participant - their other device - carries `own: true`.
  */
 
 import { joinRoom as joinLiveKit } from './livekit_session.js';
@@ -17,8 +28,6 @@ export {
     SOURCE_MICROPHONE,
     SOURCE_SCREEN_SHARE,
     DEFAULT_SIMULCAST_LAYERS,
-    parseIdentity,
-    isModerator,
 } from './livekit_session.js';
 
 export const PROVIDER_LIVEKIT = 'livekit';
@@ -46,40 +55,138 @@ export function keyOptions(data) {
         url: typeof data.url === 'string' ? data.url : '',
         identity: typeof data.identity === 'string' ? data.identity : null,
         voices: Array.isArray(data.voices) ? data.voices.filter((voice) => typeof voice === 'string') : undefined,
-        ...(Array.isArray(data.hidden) ? { hidden: data.hidden.filter((identity) => typeof identity === 'string') } : {}),
     };
 }
 
 /**
- * The people of a LiveKit room without those the viewer blocked - a second screen of theirs (`p:…:screen`) neither.
+ * Would a page show or play this entry now, if it knew who it is?
  */
-export function withoutHidden(list, hidden) {
-    return list.filter(({ identity }) => !hidden.some((one) => identity === one || String(identity).startsWith(`${one}:`)));
+function isWaitedFor(entry, showsCameras) {
+    return entry.microphone !== null
+        || entry.screen !== null
+        || entry.heldBack?.microphone === true
+        || ((entry.camera !== null || entry.heldBack?.camera === true) && showsCameras());
+}
+
+/**
+ * The people of a room as the pages show them - see above. `missed` is told about everybody the directory does not know.
+ */
+export function withPeople(list, people, missed = () => {}, { showUnnamed = false } = {}) {
+    const shown = [];
+
+    for (const entry of list) {
+        if (entry.kind === 'participant' || entry.kind === 'screen') {
+            const person = people.person(entry.identity);
+
+            if (person === null) {
+                missed(entry);
+
+                if (showUnnamed) {
+                    shown.push({ ...entry, id: participantIdOf(entry.identity), name: null, country: null, avatar: null, nameLoading: true });
+                }
+            } else {
+                const own = people.self !== null && people.self !== undefined && person.id.toLowerCase() === people.self;
+                shown.push({ ...entry, id: person.id, name: person.name, country: person.country ?? null, avatar: person.avatar ?? null, ...(own ? { own: true } : {}) });
+            }
+        } else if (entry.kind === 'moderator') {
+            const host = people.host(entry.identity);
+
+            if (host === null && entry.name === '') {
+                missed(entry);
+            }
+
+            shown.push(host === null ? entry : { ...entry, name: host.name ?? '' });
+        } else {
+            shown.push(entry);
+        }
+    }
+
+    return shown;
+}
+
+const LIVEKIT_PARTICIPANT = /^p:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(:screen)?$/i;
+
+/**
+ * The participant id a LiveKit identity carries (`p:{participantId}`, LiveKitIdentity) - null for RealtimeKit's numbers
+ */
+function participantIdOf(identity) {
+    return LIVEKIT_PARTICIPANT.exec(String(identity))?.[1]?.toLowerCase() ?? null;
+}
+
+/**
+ * The session with the people of our server: its list is told again when they change, and when the page shows more than
+ * before (lookAgain())
+ */
+function sessionWithPeople(session, people, showsCameras, showUnnamed) {
+    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras) });
+    const tell = new Set();
+    // An answer that came while the room was being joined
+    session.peopleChanged?.();
+    const offPeople = people.onChange(() => {
+        session.peopleChanged?.();
+        [...tell].forEach((listener) => listener());
+    });
+
+    return Object.assign(Object.create(session), {
+        onParticipants(fn) {
+            let list = [];
+            const listener = () => fn(withPeople(list, people, missed, { showUnnamed }));
+            tell.add(listener);
+            const off = session.onParticipants((next) => {
+                list = next;
+                listener();
+            });
+
+            return () => {
+                tell.delete(listener);
+                off();
+            };
+        },
+        lookAgain() {
+            [...tell].forEach((listener) => listener());
+        },
+        leave() {
+            offPeople();
+            tell.clear();
+
+            return session.leave();
+        },
+    });
 }
 
 /**
  * @param {object} options  joinRoom() options of the adapter, plus `provider` (keyOptions())
+ * @param {PeopleDirectory} options.people  who is who for this viewer (people.js)
+ * @param {function(): boolean} [options.showsCameras]  does the page show cameras now, and has it room for one more? Who it
+ *   would show is looked up at once, everybody else within 10-15 s (people.js missed())
+ * @param {boolean} [options.showUnnamed]  a host's page: cameras and voices also before their names are known (above)
  * @param {function(): Promise<object>} [options.loadRealtimeKitAdapter]  realtimekit_session.js - replaced in tests
  */
 export async function joinRoom({
     provider = PROVIDER_LIVEKIT,
+    people,
+    showsCameras = () => true,
+    showUnnamed = false,
     loadRealtimeKitAdapter = () => import(/* webpackChunkName: "realtimekit-session" */ './realtimekit_session.js'),
     ...options
 }) {
-    if (provider === PROVIDER_REALTIMEKIT) {
-        const adapter = await loadRealtimeKitAdapter();
+    // Read while the room is being joined
+    const off = people.onChange(() => {});
 
-        return adapter.joinRoom(options);
+    try {
+        if (provider === PROVIDER_REALTIMEKIT) {
+            const adapter = await loadRealtimeKitAdapter();
+
+            return sessionWithPeople(await adapter.joinRoom({
+                ...options,
+                isKnown: showUnnamed ? () => true : (identity) => people.person(identity) !== null || people.host(identity) !== null,
+            }), people, showsCameras, showUnnamed);
+        }
+
+        const { identity, voices, ...liveKitOptions } = options;
+
+        return sessionWithPeople(await joinLiveKit(liveKitOptions), people, showsCameras, showUnnamed);
+    } finally {
+        off();
     }
-
-    const { identity, voices, hidden = [], ...liveKitOptions } = options;
-    const session = await joinLiveKit(liveKitOptions);
-
-    if (hidden.length === 0) {
-        return session;
-    }
-
-    return Object.assign(Object.create(session), {
-        onParticipants: (fn) => session.onParticipants((list) => fn(withoutHidden(list, hidden))),
-    });
 }

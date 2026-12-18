@@ -164,6 +164,13 @@ class StoreSubscription
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $ownerHistory = null;
 
+    /**
+     * An admin marked this row as a test purchase by hand (a real card used by us for a test, then refunded): the admin
+     * page shows it with the test purchases. Display only - access, membership, reconcile and acknowledgement ignore it.
+     */
+    #[Column(nullable: true)]
+    public null|DateTimeImmutable $markedAsTestAt = null;
+
     /** The reconcile warned about this row (unacknowledged / unmapped / pending for 48 h) - once, not every run (S6) */
     #[Column(nullable: true)]
     public null|DateTimeImmutable $warnedAt = null;
@@ -297,6 +304,19 @@ class StoreSubscription
 
         $this->warnedAt = null;
         $this->updatedAt = $now;
+    }
+
+    /**
+     * Admin page only: shown with the test purchases from now on (see $markedAsTestAt)
+     */
+    public function markAsTest(DateTimeImmutable $now): void
+    {
+        $this->markedAsTestAt ??= $now;
+    }
+
+    public function unmarkAsTest(): void
+    {
+        $this->markedAsTestAt = null;
     }
 
     public function markWarned(DateTimeImmutable $now): void

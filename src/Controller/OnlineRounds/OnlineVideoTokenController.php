@@ -86,7 +86,6 @@ final class OnlineVideoTokenController extends AbstractController
                 $access['round'],
                 $room,
                 $name,
-                $profile?->isPrivateProfile === true,
             );
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s video key could not be made', [

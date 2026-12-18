@@ -845,6 +845,7 @@
                 "^/fr/evenements/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",
                 "^/de/veranstaltungen/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",
                 "^/-/reset(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/people(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/state(?:\\?.*)?$",
                 "^/compete/[^/?]+(?:\\?.*)?$",
                 "^/soutezit/[^/?]+(?:\\?.*)?$",

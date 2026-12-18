@@ -62,6 +62,7 @@ final class OnlineControlRoomControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
         self::assertSame('Control room', $crawler->filter('h1')->text());
 
         // The page's first state is what online_live answers

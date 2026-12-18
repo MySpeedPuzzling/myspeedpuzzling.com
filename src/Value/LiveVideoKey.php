@@ -12,8 +12,10 @@ namespace SpeedPuzzling\Web\Value;
  * - RealtimeKit: `{provider, token, identity, room, voices}` - the participant's key (it says where to connect
  *   itself), the `customParticipantId` everybody in the room sees, the room's scope, and who may be heard there now
  *   (LiveVideoVoices; `*` = everybody in the room).
- * - Either, a participant's only and only when there is somebody: `hidden` - the identities of people in the event the
- *   participant blocked (GetLiveVideoHiddenIdentities); the page shows none of them.
+ * Never a name: who is behind an identity the pages read from OnlinePeople.
+ *
+ * `hidden` (LiveKit, a participant's only, only when there is somebody): the identities of people they blocked, for the pages opened
+ * before 2026-12-18 - a page of today asks OnlinePeople and does not read it. Goes one release later (docs/TODO.md).
  */
 final readonly class LiveVideoKey
 {
@@ -57,8 +59,6 @@ final readonly class LiveVideoKey
      */
     public function toArray(): array
     {
-        $hidden = $this->hidden === [] ? [] : ['hidden' => $this->hidden];
-
         if ($this->provider === LiveVideoProvider::LiveKit) {
             return [
                 'provider' => $this->provider->value,
@@ -66,7 +66,7 @@ final readonly class LiveVideoKey
                 'token' => $this->token,
                 'identity' => $this->identity,
                 'room' => $this->room,
-                ...$hidden,
+                ...($this->hidden === [] ? [] : ['hidden' => $this->hidden]),
             ];
         }
 
@@ -76,7 +76,6 @@ final readonly class LiveVideoKey
             'identity' => $this->identity,
             'room' => $this->room,
             'voices' => $this->voices,
-            ...$hidden,
         ];
     }
 }

@@ -35,6 +35,8 @@ version, next to the lines here.
 - The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
   rules bring it to every installed version; the copy inside the app is in this one *(both)* -
   [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
+  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
 
 ## 1.2.0 - Google Play 2026-12-17 (build 1577)
 

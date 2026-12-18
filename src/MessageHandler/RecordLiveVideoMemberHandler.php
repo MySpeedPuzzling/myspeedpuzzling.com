@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LiveVideoMember;
+use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -24,6 +28,7 @@ readonly final class RecordLiveVideoMemberHandler
     public function __construct(
         private LiveVideoMemberRepository $liveVideoMemberRepository,
         private LiveVideoRoomRepository $liveVideoRoomRepository,
+        private CompetitionParticipantRepository $competitionParticipantRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -37,14 +42,23 @@ readonly final class RecordLiveVideoMemberHandler
             return false;
         }
 
+        try {
+            $participant = $message->participantId === null ? null : $this->competitionParticipantRepository->get($message->participantId);
+        } catch (CompetitionParticipantNotFound) {
+            // Removed from the event while the key was being made
+            return false;
+        }
+
         $this->liveVideoMemberRepository->save(new LiveVideoMember(
             id: Uuid::fromString($message->memberId),
             room: $room,
             customParticipantId: $message->customParticipantId,
             providerParticipantId: $message->providerParticipantId,
             role: $message->role,
-            nameHash: LiveVideoMember::nameHash($message->name),
+            nameHash: hash('xxh128', RealtimeKitApi::NEUTRAL_NAME),
             createdAt: $this->clock->now(),
+            participant: $participant,
+            day: $message->day === null ? null : new DateTimeImmutable($message->day),
         ));
 
         return true;

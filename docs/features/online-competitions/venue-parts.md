@@ -3,7 +3,7 @@
 The plan, its decisions and the parts V, A, C and G are in [venue.md](venue.md). This file designs the rest: **B** player
 cards and the result on the profile, **D** the round as the puzzler sees it, **E** stage, **F** lounge, **H** unofficial
 results, **I** giveaways, **J** a solve recorded in advance, **K** the organisation's ranking, and **pairs and teams at
-check-in**. Nothing here is built yet.
+check-in**. Built so far: the first version of `people` (§1, branch `venue-names`).
 
 Jan's answers of 2026-12-17 are worked in; §11 lists them and the proposals built until he says otherwise. Everything else
 follows from venue.md or is a technical choice the branch may change with a reason.
@@ -32,7 +32,7 @@ characterisation test pins its keys). All are stateless, behind the personal lin
 
 | Read | What | Shared or personal |
 |---|---|---|
-| `GET /api/compete/{token}/people` | who takes part: participant id → what the viewer may know (part B) | personal |
+| `GET /api/compete/{token}/people` | who takes part: participant id → what the viewer may know (part B) - **built**, venue.md §2.7 | personal |
 | `GET /api/compete/{token}/board` | the round's live results: ids, places, times (part D) | the same for everybody, cached 2 s in Redis |
 | `GET /api/compete/{token}/venue` | stage, voices, raised hands, tables (parts E, F) | the same for everybody, cached 1 s |
 | `GET /api/compete/{token}/messages?after=` | messages the viewer may read (parts D, F) | personal |
@@ -41,8 +41,8 @@ The shared answers hold **participant ids only, never a name**. Names come from 
 150 pages and no name of a private or blocked player can slip into it. A row whose id is missing in `people` is not
 drawn, and the places around it keep their numbers - the same rule as `OfficialEntrantsView`.
 
-**Live updates** are data-free signals; the page then reads again. `online.board`, `online.message` and `online.venue`
-go out on the round's public stopwatch topic, which every phone follows already (like `online.puzzle`). A page waits a
+**Live updates** are data-free signals; the page then reads again. `online.people` (built: a name, a block, a private
+profile changed), `online.board`, `online.message` and `online.venue` go out on the round's public stopwatch topic, which every phone follows already (like `online.puzzle`). A page waits a
 random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s, only
 for what is on the screen. The hosts' pages get the same answers through
 `online_live`, with the organiser's names.
@@ -84,6 +84,11 @@ rules. Three cases:
 | Shown | name, flag, avatar, `following`, `card: true` |
 | Private, the viewer is not on the list | the masked name the official results show, nothing else, no card, **no player id, no code, no avatar address** |
 | Blocked by the viewer | missing |
+
+**Built by `venue-names`** (venue.md §2.7): the service, its three viewers (`forParticipant`, `forOrganiser`, `forPublic`), the
+rows `{id, name, country, avatar, video}` plus `hosts`, the signal and `assets/online/people.js`. `venue-profile` adds
+`following`, `card` and the card's own read to the same rows; `venue-round` takes the names of the board from
+`PeopleDirectory.personById()`.
 
 The viewer is the player linked to the personal link's participant, read from the link and never from the session. A
 guest is nobody: sees what a signed-out visitor sees. Hosts get the organiser's view, as on the control room today.

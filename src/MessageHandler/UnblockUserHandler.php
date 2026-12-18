@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\UserBlockNotFound;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Message\UnblockUser;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Value\UserBlockSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class UnblockUserHandler
 {
     public function __construct(
         private UserBlockRepository $userBlockRepository,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -34,5 +38,8 @@ readonly final class UnblockUserHandler
         }
 
         $this->userBlockRepository->remove($userBlock);
+
+        // An online event's open pages
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($message->blockerId), [new DispatchAfterCurrentBusStamp()]);
     }
 }

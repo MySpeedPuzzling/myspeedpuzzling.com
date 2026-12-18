@@ -200,7 +200,8 @@ export async function joinRoom({
             }), people, showsCameras, showUnnamed);
         }
 
-        const { identity, voices, ...liveKitOptions } = options;
+        // Who may be heard starts as the key says (hosts only without it) - as with RealtimeKit
+        const { identity, ...liveKitOptions } = options;
 
         return sessionWithPeople(await joinLiveKit(liveKitOptions), people, showsCameras, showUnnamed);
     } finally {

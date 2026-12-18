@@ -32,6 +32,13 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * setTrackSubscriptionPermissions() (assets/online/livekit_session.js): moderators only, or everybody when the round
  * lets participants see each other.
  *
+ * A participant's hall token lives HALL_PARTICIPANT_TTL_SECONDS only (venue-parts.md §4 "Moderation"): taken out of the
+ * lounge or banned, the person is removed from the room (LoungeRemoval) and the key endpoint refuses them a new token
+ * (LiveVideoBan) - an old JWT kept by a modified page would let them back until it expires. LiveKit itself refreshes a
+ * joined connection's token (valid 10 min after its last refresh, LiveKit's docs "Token refresh"), and every new join of
+ * our pages asks the key endpoint again (compete_video_runtime.js RoomLink), so the short life costs no reconnect. A
+ * removal ends the refreshes; at most 10 minutes later nothing of the person's opens the room any more.
+ *
  * A participant's studio token lives STUDIO_PARTICIPANT_TTL_SECONDS only (contract phase-1b.md §8, the studio's
  * safety): enough to join - LiveKit keeps a joined connection alive with tokens it refreshes itself -, never a ticket
  * back on air once the host said "Thank you" (the webhook also removes anybody in the studio without a joined
@@ -42,6 +49,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class LiveKitTokens
 {
     public const int TTL_SECONDS = 6 * 3600;
+    public const int HALL_PARTICIPANT_TTL_SECONDS = 600;
     public const int STUDIO_PARTICIPANT_TTL_SECONDS = 120;
     public const int SERVER_TTL_SECONDS = 60;
     public const string ALGORITHM = 'HS256';
@@ -80,7 +88,7 @@ final readonly class LiveKitTokens
                 'canPublishData' => false,
             ],
             attributes: ['role' => $role->value, 'deviceId' => $deviceId],
-            ttlSeconds: $room === LiveKitRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::TTL_SECONDS,
+            ttlSeconds: $room === LiveKitRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::HALL_PARTICIPANT_TTL_SECONDS,
         );
     }
 

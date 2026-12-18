@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineMessageReport;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 
@@ -28,6 +29,29 @@ readonly final class OnlineMessageReportRepository
         }
 
         return $report;
+    }
+
+    /**
+     * How many reports this person made since the moment - through this row or any other row of the same player
+     */
+    public function countOfReporterSince(CompetitionParticipant $reporter, DateTimeImmutable $since): int
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(report.id)')
+            ->from(OnlineMessageReport::class, 'report')
+            ->join('report.reporter', 'reporter')
+            ->where('report.reportedAt >= :since')
+            ->setParameter('since', $since);
+
+        if ($reporter->player !== null) {
+            $query->andWhere('reporter.player = :player')->setParameter('player', $reporter->player->id->toString());
+        } else {
+            $query->andWhere('reporter.id = :reporter')->setParameter('reporter', $reporter->id->toString());
+        }
+
+        $count = $query->getQuery()->getSingleScalarResult();
+
+        return is_numeric($count) ? (int) $count : 0;
     }
 
     public function ofMessageAndReporter(string $messageId, string $reporterId): null|OnlineMessageReport

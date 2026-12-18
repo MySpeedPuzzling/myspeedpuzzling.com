@@ -68,7 +68,7 @@ final readonly class LiveVideoKeys
         }
 
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role))
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role), $this->liveVideoVoices->of(LiveVideoScope::of($room, $round)))
                 ->hiding($this->onlinePeople->blockedIdentitiesOf($context));
         }
 
@@ -121,7 +121,7 @@ final readonly class LiveVideoKeys
     public function moderator(string $playerId, CompetitionRound $round, LiveKitRoomKind $room, null|string $name): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name), $this->liveVideoVoices->of(LiveVideoScope::of($room, $round)));
         }
 
         $scope = LiveVideoScope::of($room, $round);
@@ -141,7 +141,7 @@ final readonly class LiveVideoKeys
     public function spectator(CompetitionRound $round): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->spectator($round->id->toString()));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->spectator($round->id->toString()), [LiveVideoVoices::EVERYBODY]);
         }
 
         return $this->realtimeKitKeys->viewer($round);

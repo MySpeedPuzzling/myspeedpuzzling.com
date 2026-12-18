@@ -15,9 +15,9 @@
  *   null for the server's own messages (the studio invitation: topic `studio`, `{inviteId}` - trust only those).
  * - onParticipants(fn) → off: fn(list) whenever somebody comes, goes or (un)publishes - participantsOf().
  * - setVoices(list): who may be heard (the server's `voices` - the lounge's, venue-parts.md §4; `*` everybody, `h:*`
- *   every moderator, else identities). From then on a participant's microphone not on it is reported as none, so the page
- *   neither subscribes to it nor plays it - the same contract as realtimekit_session.js. Never called = nothing filtered
- *   (the studio: everybody in it is heard).
+ *   every moderator, else identities). A participant's microphone not on it is reported as none, so the page neither
+ *   subscribes to it nor plays it - the same contract as realtimekit_session.js. It starts as the key's `voices`
+ *   (joinRoom's `voices`; the studio's is `*`), without them hosts only (`h:*`) - as RealtimeKit's adapter does.
  * - onConnectionState(fn) → off: fn({state, reason}) - LiveKit's ConnectionState, the reason of a disconnect.
  * - attach(publication, element) → detach: a track into a <video> / <audio> - also one not subscribed yet (it is
  *   attached once it is). With adaptiveStream the element's size picks the simulcast layer it gets.
@@ -267,7 +267,8 @@ export function mayBeHeard(identity, voices) {
  * @param {string} options.token                    the token's `token`
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once
  * @param {Array|false} [options.simulcastLayers]  the camera's lower layers (DEFAULT_SIMULCAST_LAYERS), false = none
- * @param {'all'|'moderators'|string[]} [options.allowSubscribers]  who may watch this device's tracks
+ * @param {'all'|'moderators'|string[]|{voice: *}} [options.allowSubscribers]  who may watch this device's tracks
+ * @param {string[]} [options.voices]             the key's `voices` - who may be heard from the start (hosts only without)
  * @param {function(): Promise<object>} [options.loadClient]   livekit-client - its own chunk
  * @param {object} [options.roomOptions]           more of LiveKit's room options
  * @param {object} [options.connectOptions]        LiveKit's connect options
@@ -280,6 +281,7 @@ export async function joinRoom({
     publishTrack = null,
     simulcastLayers = DEFAULT_SIMULCAST_LAYERS,
     allowSubscribers = 'moderators',
+    voices: initialVoices = ['h:*'],
     loadClient = () => import(/* webpackChunkName: "livekit-client" */ 'livekit-client'),
     roomOptions = {},
     connectOptions = {},
@@ -305,7 +307,7 @@ export async function joinRoom({
     let sentPermissions = null;
     let left = false;
     // null: nobody filtered (setVoices() never called)
-    let voices = null;
+    let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
     const reports = new Set();
 
     const on = (event, listener) => {

@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
 use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
+use SpeedPuzzling\Web\MessageHandler\ReportOnlineMessageHandler;
 use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
 use SpeedPuzzling\Web\Message\EscalateOnlineMessageReports;
 use SpeedPuzzling\Web\Message\PruneOnlineMessages;
@@ -191,6 +193,33 @@ final class LoungeHandlersTest extends KernelTestCase
         $this->assertRefused('not_in_room', fn () => $this->ask(self::NORA, identity: null));
     }
 
+    /**
+     * A round without a time limit planned for 8:00 and started at 11:30: the lounge counts from its real start, stays
+     * open while it runs (also past the planned end + 2 h) and closes 2 h after its clock is stopped
+     */
+    public function testARoundStartedLateWithoutATimeLimitKeepsTheLoungeOpenWhileItRuns(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 08:00:00', minutes_limit = NULL, stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:30:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+
+        self::assertTrue($this->say(self::NORA, 'Open at noon'));
+        $this->advance('+3 hours');
+        self::assertTrue($this->say(self::NORA, 'Still running at 15:00 - open'));
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 15:30:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+        $this->advance('+2 hours 20 minutes');
+        self::assertTrue($this->say(self::NORA, '17:20 - open until 17:30'));
+        $this->advance('+20 minutes');
+        $this->assertRefused('closed', fn () => $this->say(self::NORA, '17:40 - closed'));
+    }
+
     public function testABanForTheRestOfTheEventTakesThePersonOutOfEveryRowOfTheirs(): void
     {
         // Olivia (a signed-in player) has a second row in the event - the same person
@@ -273,7 +302,7 @@ final class LoungeHandlersTest extends KernelTestCase
 
         $forOthers = $read->forViewer($this->scope, [], null);
         self::assertSame([$hidden, $kept], array_column($forOthers['messages'], 'id'));
-        self::assertSame(['id', 'from', 'host', 'text', 'atMs', 'seq'], array_keys($forOthers['messages'][0]), 'no name, no player - names come from people');
+        self::assertSame(['id', 'from', 'host', 'account', 'text', 'atMs', 'seq'], array_keys($forOthers['messages'][0]), 'no name, no player - names come from people');
 
         // The writer deletes their own line: gone for everybody, listed as deleted for pages that have it
         $this->dispatch(new DeleteOnlineMessage(self::COMPETITION, $kept, self::NORA, null));
@@ -291,9 +320,11 @@ final class LoungeHandlersTest extends KernelTestCase
 
         $this->assertRefused('own', fn () => $this->report($line, self::ARTHUR));
 
-        // Olivia is signed in: the admins' content reports get it at once
-        $this->report($line, self::OLIVIA);
-        $this->report($line, self::OLIVIA);
+        // Olivia is signed in: the admins' content reports get it at once; a repeat answers "already reported"
+        $this->report($line, self::OLIVIA, $answer);
+        self::assertSame(ReportOnlineMessageHandler::REPORTED, $answer);
+        $this->report($line, self::OLIVIA, $answer);
+        self::assertSame(ReportOnlineMessageHandler::ALREADY, $answer);
         self::assertSame(1, $this->rows('online_message_report'), 'one report per person');
         self::assertEquals(1, $this->connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE subject_type = 'online_message' AND subject_id = :id", ['id' => $line]));
 
@@ -309,6 +340,55 @@ final class LoungeHandlersTest extends KernelTestCase
         self::assertNotNull($this->connection->fetchOne('SELECT deleted_at FROM online_message WHERE id = :id', ['id' => $line]));
         self::assertSame('deleted', $this->connection->fetchOne('SELECT answer FROM online_message_report WHERE id = :id', ['id' => $reportId]));
         self::assertSame(['delete_message'], $this->logged());
+    }
+
+    /**
+     * A report is of a line the reporter can see, made while they may be in the lounge, and at most 20 a day - a report
+     * reaches the admins, it must not be a way to flood them
+     */
+    public function testAReportOnlyOfAVisibleLineByWhomMayBeInAndAtMostTwentyADay(): void
+    {
+        // Deleted, or of another day of the event: as if not there
+        $deleted = $this->line(1);
+        $this->connection->executeStatement('UPDATE online_message SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $deleted]);
+        $this->assertNotFound(fn () => $this->report($deleted, self::OLIVIA));
+        $this->assertNotFound(fn () => $this->report($this->line(2, 'hall:' . self::COMPETITION . ':2026-10-13'), self::OLIVIA));
+
+        // Still solving: no report either (she cannot read the lounge)
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+        $this->assertRefused('still_solving', fn () => $this->report($this->line(3), self::OLIVIA));
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id", ['id' => self::ROUND]);
+        $this->entityManager->clear();
+
+        // 20 a day, a guest too
+        foreach ([self::OLIVIA, self::NORA] as $reporter) {
+            for ($i = 0; $i < ReportOnlineMessageHandler::MAX_PER_DAY; $i++) {
+                $this->report($this->line(10 + $i + ($reporter === self::NORA ? 100 : 0)), $reporter);
+            }
+
+            $this->assertRefused('too_many', fn () => $this->report($this->line(300 + ($reporter === self::NORA ? 1 : 0)), $reporter), $reporter);
+        }
+
+        self::assertSame(2 * ReportOnlineMessageHandler::MAX_PER_DAY, $this->rows('online_message_report'));
+    }
+
+    private function assertNotFound(callable $action): void
+    {
+        try {
+            $action();
+            self::fail('Expected the message not to be found');
+        } catch (OnlineMessageNotFound) {
+            // The bus lets a not-found through unwrapped (an HTTP 404 exception)
+            self::addToAssertionCount(1);
+        } catch (HandlerFailedException $exception) {
+            self::assertInstanceOf(OnlineMessageNotFound::class, $exception->getPrevious());
+        } finally {
+            $this->entityManager->clear();
+        }
     }
 
     public function testTheChatTheReportsAndTheLogArePrunedAfterThirtyDays(): void
@@ -370,12 +450,32 @@ final class LoungeHandlersTest extends KernelTestCase
         return $result;
     }
 
-    private function report(string $messageId, string $reporter): string
+    /**
+     * @param-out string $answer
+     */
+    private function report(string $messageId, string $reporter, null|string &$answer = null): string
     {
         $reportId = Uuid::uuid7()->toString();
-        $this->dispatch(new ReportOnlineMessage($reportId, self::COMPETITION, $messageId, $reporter));
+        $result = $this->dispatch(new ReportOnlineMessage($reportId, self::COMPETITION, $messageId, $reporter, $this->scope, self::ROUND));
+        self::assertIsString($result);
+        $answer = $result;
 
         return $reportId;
+    }
+
+    /**
+     * A lounge line of Arthur's written straight into the table (`scope` = another day when given)
+     */
+    private function line(int $seq, null|string $scope = null): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, text, received_at, scope, scope_seq)
+             VALUES (:id, :competition, :round, 'lounge', 'text', :participant, 'Line', " . TestClock::SQL_NOW . ', :scope, :seq)',
+            ['id' => $id, 'competition' => self::COMPETITION, 'round' => self::ROUND, 'participant' => self::ARTHUR, 'scope' => $scope ?? $this->scope, 'seq' => 1000 + $seq],
+        );
+
+        return $id;
     }
 
     private function dispatch(object $message): mixed

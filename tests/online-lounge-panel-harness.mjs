@@ -173,6 +173,7 @@ const PAYLOAD = '<img src=x onerror=alert(1)>';
 function directory(names, { state = 'ready' } = {}) {
     const listeners = new Set();
     const missed = [];
+    const changes = { count: 0 };
 
     return {
         personById: (id) => (names[id] === undefined ? null : { id, name: names[id] }),
@@ -182,9 +183,11 @@ function directory(names, { state = 'ready' } = {}) {
             return () => listeners.delete(fn);
         },
         missedId: (id) => missed.push(id),
+        changed: () => { changes.count += 1; },
         state: () => state,
         listeners,
         missed,
+        changes,
     };
 }
 
@@ -228,11 +231,18 @@ function setUpPanel({
     streamLive = true,
     voiceAnswers = [{ done: true }],
     sendAnswers = [{ done: true }],
+    reportAnswers = [{ done: true }],
+    blockAnswers = [{ done: true }],
+    blockToken = null,
 } = {}) {
     const timers = fakeTimers();
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
-    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [] };
+    // The page puts the token of "Block" only for the link's own signed-in player
+    element.dataset = blockToken === null ? {} : { competeLoungeBlockToken: blockToken };
+    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [] };
+    const reportQueue = [...reportAnswers];
+    const blockQueue = [...blockAnswers];
     const venueQueue = [...venues];
     const chatQueue = [...chats];
     const voiceQueue = [...voiceAnswers];
@@ -270,7 +280,12 @@ function setUpPanel({
             loungeReport: async ({ id }) => {
                 log.reported.push(id);
 
-                return { kind: 'ok', data: { done: true } };
+                return { kind: 'ok', data: take(reportQueue) };
+            },
+            loungeBlock: async ({ id, csrfToken }) => {
+                log.blocked.push({ id, csrfToken });
+
+                return { kind: 'ok', data: take(blockQueue) };
             },
         },
         t: (key) => key,
@@ -429,6 +444,82 @@ const scenarios = {
         await flush();
         assert.deepEqual(log.deleted, ['m2']);
         assert.equal(lines(element).length, 1, 'the deleted line is gone at once');
+        panel.unmount();
+    },
+
+    'a report said twice is "already reported", too many reports a day says so': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Rude', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element } = await mounted({ chats: [chat], reportAnswers: [{ done: true, already: true }, { done: false, refused: 'too_many' }] });
+        lines(element)[0].find(byClass('compete-lounge__report')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_already_reported');
+        lines(element)[0].find(byClass('compete-lounge__report')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_too_many');
+        panel.unmount();
+    },
+
+    'Block: only for the link\'s signed-in player and a writer with an account, asked first, then their lines are gone': async () => {
+        const chat = {
+            messages: [
+                { id: 'm1', from: ID(1), host: false, account: true, text: 'Rude', atMs: 1, seq: 1 },
+                { id: 'm2', from: ID(2), host: false, account: false, text: 'A guest', atMs: 2, seq: 2 },
+                { id: 'm3', from: ID(1), host: false, account: true, text: 'Ruder', atMs: 3, seq: 3 },
+                { id: 'm4', from: ME, host: false, account: true, text: 'Mine', atMs: 4, seq: 4 },
+            ],
+            more: false,
+            deleted: [],
+            last: 4,
+        };
+
+        // A page without the token (a guest, somebody else's link): no Block anywhere
+        const plain = await mounted({ chats: [chat] });
+        assert.equal(lines(plain.element).some((line) => line.find(byClass('compete-lounge__block'))), false);
+        plain.panel.unmount();
+
+        const { panel, element, log, people } = await mounted({ chats: [chat], blockToken: 'tok' });
+        let drawn = lines(element);
+        assert.ok(drawn[0].find(byClass('compete-lounge__block')), 'a writer with an account: Block');
+        assert.ok(drawn[0].find(byClass('compete-lounge__hide')), 'Hide stays beside it');
+        assert.equal(drawn[1].find(byClass('compete-lounge__block')), null, 'a guest: no Block');
+        assert.ok(drawn[1].find(byClass('compete-lounge__hide')), 'a guest: Hide this person');
+        assert.equal(drawn[3].find(byClass('compete-lounge__block')), null, 'never one\'s own line');
+
+        // Asked first, in the line; Cancel changes nothing
+        drawn[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        assert.deepEqual(log.blocked, [], 'nothing is sent before the answer');
+        let ask = lines(element)[0].find(byClass('compete-lounge__block-ask'));
+        assert.ok(ask);
+        assert.match(ask.textContent, /lounge_block_confirm/);
+        ask.find(byClass('compete-lounge__block-no')).click();
+        await flush();
+        assert.equal(lines(element)[0].find(byClass('compete-lounge__block-ask')), null);
+        assert.deepEqual(log.blocked, []);
+
+        // Block: the server is asked with the line and the token; every line of the writer goes, people are read again
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        ask = lines(element)[0].find(byClass('compete-lounge__block-ask'));
+        ask.find(byClass('compete-lounge__block-yes')).click();
+        await flush();
+        assert.deepEqual(log.blocked, [{ id: 'm1', csrfToken: 'tok' }]);
+        drawn = lines(element);
+        assert.deepEqual(drawn.map((line) => line.find(byClass('compete-lounge__words')).textContent), ['A guest', 'Mine']);
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_blocked lounge_block_undo');
+        assert.equal(people.changes.count, 1, 'names, voices, hands and cameras follow the server\'s new answers');
+        panel.unmount();
+    },
+
+    'Block refused (a guest, offline) says why and removes nothing': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, account: true, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element } = await mounted({ chats: [chat], blockToken: 'tok', blockAnswers: [{ done: false, refused: 'guest' }] });
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        lines(element)[0].find(byClass('compete-lounge__block-yes')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_guest');
+        assert.equal(lines(element).length, 1);
         panel.unmount();
     },
 

@@ -760,7 +760,13 @@ out.
   check): `setVoices()` on both - a microphone not on the list is reported as none, so no page subscribes to it or plays
   it. RealtimeKit: no new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
   LiveKit: the hall camera key may publish the microphone now (`LiveKitTokens`), take out = `removeParticipant` of the
-  person and their `:screen` identity in the round's room. **Degraded, said here on purpose:** with both providers the
+  person and their `:screen` identity in the round's room. **Both start alike**: a key carries `voices` for both
+  providers (`LiveVideoKey`), and LiveKit's `joinRoom` starts with `['h:*']` (hosts only) like RealtimeKit when a key
+  has none. **A ban against an old key**: every key goes through `LiveVideoKeys` (a ban = `video_banned`); RealtimeKit's
+  Delete Participant revokes every token of that participant at once (Cloudflare docs), and `RemoveFromLiveVideo` uses
+  it. LiveKit has no deny list: a participant's hall token lives 10 min (`HALL_PARTICIPANT_TTL_SECONDS`, the studio's
+  2 min) and the tokens the server refreshes during a session live at most 10 min, so a page modified to keep an old
+  token can rejoin for at most that long; our pages ask the key endpoint on every join, which refuses a ban. **Degraded, said here on purpose:** with both providers the
   rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); LiveKit's hall
   is a room per round, so voices do not cross rounds there; while a person speaks, everybody in their room may subscribe to
   their microphone and only to it (`trackPermissions()` `{voice}` - per identity `allowedTrackSids`; the camera stays
@@ -778,17 +784,27 @@ out.
   the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
   not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
-  device, `msp:compete:lounge-hidden`), composer 500 characters with a counter; a refusal says why (`too_soon` keeps the
+  device, `msp:compete:lounge-hidden`) and, for the link's own signed-in player and a writer with an account (`account`
+  on the line), **Block** - asked first in the line ("Block X? … They won't be told."), then `POST
+  /{_locale}/compete/{token}/lounge-block` (`CompeteLoungeBlockController`, `main` firewall like Connect, stateless CSRF
+  `compete_lounge_block` whose token the page carries only for that player): the site's own `BlockUser`, so the writer's
+  lines, name, voice, hand and camera go for the blocker here (chat read, `people`, `LoungeVenue::forViewer()`) and
+  everywhere else; refused for one's own line, a host's, a guest's (`guest` - Hide is theirs), another day's or a
+  deleted line, and while the reader may not be in the lounge. Composer 500 characters with a counter; a refusal says why (`too_soon` keeps the
   text).
 - **Chat**: `online_message` channel `lounge` with `scope` + `scope_seq` (numbered under the lounge's lock, unique),
   ≤ 500 characters (the column grew), `deleted_at` / `deleted_by`. `SendLoungeMessage` (idempotent by id, `taken` for
   another writer): one line per 2 s, slow 30 s, closed = hosts only. `GET …/lounge?after=<seq>`
   (`GetLoungeMessages::forViewer()`): the last 50, then pages of 50, deleted ids of the last 200, **lines of writers whose
-  player the link's player blocked left out on the server**; a taken-out person reads nothing. Delete (own, or a host);
-  Report (`online_message_report`, once per person, not one's own): a signed-in reporter's also becomes a
+  player the link's player blocked left out on the server**; whoever may not be in the lounge now (closed, taken out,
+  still solving - `LoungeAccess::refusal()`) reads nothing, with `refused` saying why. Delete (own, or a host);
+  Report (`ReportOnlineMessageHandler`): only of a line the reporter may read now - not deleted, of the link's day,
+  while they may be in the lounge; one per reporter and line (a repeat answers `already: true`, hosts not signalled
+  again), at most 20 a day per reporter (player, else participant - guests too: `too_many`); a signed-in reporter's also becomes a
   `content_report` (type `online_message`) at once, a guest's when no host answered within a day
-  (`EscalateOnlineMessageReports`, run by `myspeedpuzzling:prune-online-messages` - its daily lily cron exists). The
-  guest "Block" beside Hide is not built (see TODO).
+  (`EscalateOnlineMessageReports`, run by `myspeedpuzzling:prune-online-messages` - its daily lily cron exists).
+- **When the lounge is open, a late start**: a round started without a time limit counts as running until its clock
+  stops (or now), never ending before it started (`LoungeDays::spanOf()`).
 - **Moderation** `online_moderation` (`/en/online-competitions/{id}/moderation`, COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE,
   no-store; linked from the event's "More" page): day and round switch, the round's messages box (the control room's
   `_messages.html.twig`, once), and a list part (`online_moderation_list`, live by `/online-lounge/moderation/{id}` + the
@@ -799,11 +815,14 @@ out.
   (`online_moderation_action`, 30 days). Actions `POST …/moderation/act` → messages, JSON `{level, message}` to fetch,
   else flash + 303. **Reply** to one person: `online_round_message_reply` → `SendOnlineReply` (`to_one` with a
   recipient; the participant's messages read shows it with `reply: true`).
-- **Keeping**: `PruneOnlineMessagesHandler` also deletes the log; reports go with their line (FK). Account deletion
+- **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
+  for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
   deletes a player's reports before the messages.
 - **Tests**: `LoungeHandlersTest` (12 of 20 then hands in order, Hands only, mute everyone, still solving / closed /
-  reopened / not in room, a ban across two rows of one player, text limits and pace, blocklist + deleted lines, reports
-  and escalation, prune), `OnlineModerationControllerTest` (another event's organiser 403), canaries (Blocklist,
+  reopened / not in room, a late start without a limit, a ban across two rows of one player, text limits and pace,
+  blocklist + deleted lines, reports (once, visible lines only, 20 a day) and escalation, prune),
+  `ApiLoungeControllerTest` (a solver reads nothing), `CompeteLoungeBlockControllerTest`, `ApiVideoTokenControllerTest`
+  (a banned person gets no key, hall TTL ≤ 10 min), `OnlineModerationControllerTest` (another event's organiser 403), canaries (Blocklist,
   PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in both
   adapter harnesses, `setVoices()` on LiveKit.
 

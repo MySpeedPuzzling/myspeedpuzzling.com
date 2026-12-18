@@ -717,6 +717,8 @@ final class DraftCanaryTest extends WebTestCase
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
         $database->executeStatement(

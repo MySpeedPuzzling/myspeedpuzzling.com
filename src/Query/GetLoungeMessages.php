@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * The lounge's chat as one viewer may read it (docs/features/online-competitions/venue-parts.md §4 "Chat") -
  * `GET /api/compete/{token}/lounge?after=<seq>`, personal:
  *
- * - `messages`: `{id, from, host, text, atMs, seq}` - `from` = the writer's participant id (their name comes from the
+ * - `messages`: `{id, from, host, account, text, atMs, seq}` - `account` = the writer's row is a player's (the
+ *   page offers "Block" for it, CompeteLoungeBlockController - a guest's only "Hide this person"); `from` = the writer's participant id (their name comes from the
  *   viewer's `people`, which masks private players and leaves out whom the viewer blocked), null for a host's line
  *   (`host: true`, shown as "From the host" without a name). **Writers the viewer blocked are left out here already**
  *   (`blocked` = their player ids, GetOnlinePeople::relationsOf()) - a page never gets their words. Without `after` the
@@ -25,7 +26,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * Three statements.
  *
- * @phpstan-type LoungeMessage array{id: string, from: null|string, host: bool, text: string, atMs: int, seq: int}
+ * @phpstan-type LoungeMessage array{id: string, from: null|string, host: bool, account: bool, text: string, atMs: int, seq: int}
  */
 readonly final class GetLoungeMessages
 {
@@ -55,10 +56,12 @@ readonly final class GetLoungeMessages
 ))
 SQL;
 
+        $account = 'EXISTS (SELECT 1 FROM competition_participant writer WHERE writer.id = message.participant_id AND writer.player_id IS NOT NULL)';
+
         if ($after !== null) {
             $rows = $this->database->fetchAllAssociative(
                 <<<SQL
-SELECT message.id, message.participant_id, message.author_id, message.text, message.received_at, message.scope_seq
+SELECT message.id, message.participant_id, message.author_id, message.text, message.received_at, message.scope_seq, {$account} AS account
 FROM online_message message
 WHERE message.scope = :scope AND message.channel = 'lounge' AND message.deleted_at IS NULL
     AND message.scope_seq > :after AND {$notBlocked}
@@ -73,7 +76,7 @@ SQL,
         } else {
             $rows = array_reverse($this->database->fetchAllAssociative(
                 <<<SQL
-SELECT message.id, message.participant_id, message.author_id, message.text, message.received_at, message.scope_seq
+SELECT message.id, message.participant_id, message.author_id, message.text, message.received_at, message.scope_seq, {$account} AS account
 FROM online_message message
 WHERE message.scope = :scope AND message.channel = 'lounge' AND message.deleted_at IS NULL AND {$notBlocked}
 ORDER BY message.scope_seq DESC
@@ -88,11 +91,12 @@ SQL,
         $messages = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, participant_id: null|string, author_id: null|string, text: null|string, received_at: string, scope_seq: int|string} $row */
+            /** @var array{id: string, participant_id: null|string, author_id: null|string, text: null|string, received_at: string, scope_seq: int|string, account: bool} $row */
             $messages[] = [
                 'id' => strtolower($row['id']),
                 'from' => $row['participant_id'] === null ? null : strtolower($row['participant_id']),
                 'host' => $row['participant_id'] === null,
+                'account' => $row['account'] === true,
                 'text' => (string) $row['text'],
                 'atMs' => RoundClock::milliseconds(new DateTimeImmutable($row['received_at'])),
                 'seq' => (int) $row['scope_seq'],

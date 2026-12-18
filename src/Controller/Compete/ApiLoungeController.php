@@ -18,7 +18,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * /api/compete/{token}/lounge?after=<seq>` → `{messages: [{id, from, host, text, atMs, seq}], more, deleted, last}`
  * (GetLoungeMessages): personal - the writers the link's player blocked are left out; names come from `people`.
  * `{messages: [], …}` without an online round. Read on the data-free `online.lounge` signal, paced like the board.
- * Readable also while the person may not write (still solving, closed): the panel shows it only when it may.
+ * **Only for whom may be in the lounge now** (LoungeAccess::refusal(), the same rule as writing): closed, taken out or
+ * still solving reads nothing (`{messages: [], …, refused}`) - a solver never reads the finishers' talk about the
+ * puzzle.
  */
 final class ApiLoungeController extends AbstractController
 {
@@ -47,8 +49,14 @@ final class ApiLoungeController extends AbstractController
 
         $day = $this->loungeAccess->dayOf($access);
 
-        if ($day === null || $this->loungeAccess->isTakenOut($access->participant)) {
+        if ($day === null) {
             return $this->api->json(['messages' => [], 'more' => false, 'deleted' => [], 'last' => 0]);
+        }
+
+        $refused = $this->loungeAccess->refusal($access, $day);
+
+        if ($refused !== null) {
+            return $this->api->json(['messages' => [], 'more' => false, 'deleted' => [], 'last' => 0, 'refused' => $refused]);
         }
 
         $player = $access->participant->player?->id->toString();

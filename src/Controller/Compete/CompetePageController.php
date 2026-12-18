@@ -110,6 +110,9 @@ final class CompetePageController extends AbstractController
         $pagePath = $this->generateUrl('compete_page', ['token' => $token]);
         $pageUrl = $this->generateUrl('compete_page', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
         $connect = $this->connectState($context);
+        // "Block" in the lounge's chat (venue-parts.md §4): only for the signed-in player whose link this is
+        $loungeBlock = $context->participant->player !== null
+            && strtolower($context->participant->player->id->toString()) === strtolower($this->retrieveLoggedUserProfile->getProfile()->playerId ?? '');
 
         return self::private($this->render('compete/page.html.twig', [
             'state' => $state,
@@ -122,7 +125,8 @@ final class CompetePageController extends AbstractController
                 $state['entry'] === null => 'not_entered',
                 default => 'welcome',
             },
-            'urls' => $this->apiUrls($token),
+            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null],
+            'lounge_block' => $loungeBlock,
             // The template adds the CSRF token - for a signed-in visitor only: an anonymous view touches no token storage
             'connect' => [
                 'status' => $connect,

@@ -291,6 +291,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   order, Hands only), hosts let speak / mute; `LiveVideoVoices::of()` → `…/venue` `heard` → `setVoices()` on both
   adapters (`live_session.js` `SESSION_METHODS`). Chat = `online_message` channel `lounge` (`scope_seq`, ≤ 500, 2 s /
   30 s / closed), blocked writers left out by `GetLoungeMessages::forViewer()`, names only from `people`
-  (`inTheLoungeOf()`); reports → `content_report` (signed in at once, guests after a day). Panel `lounge_panel.js`
-  (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
+  (`inTheLoungeOf()`); the read refuses whom `LoungeAccess` refuses. Reports: visible lines only, once per reporter, ≤ 20
+  a day → `content_report` (signed in at once, guests after a day). **Block** = `compete_lounge_block` (the link's own
+  signed-in player, `BlockUser`; guests keep Hide). Keys carry `voices` for both providers (LiveKit starts `h:*` too);
+  LiveKit hall token 10 min (no deny list). Panel `lounge_panel.js` (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
   (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`).

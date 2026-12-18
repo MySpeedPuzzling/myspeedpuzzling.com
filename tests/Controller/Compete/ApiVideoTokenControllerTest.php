@@ -8,7 +8,9 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\InviteToStudio;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -58,7 +60,9 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertPrivateNoStore($this->browser);
         self::assertNoCookie($this->browser);
         $answer = self::json($this->browser);
-        self::assertSame(['serverNowMs', 'provider', 'url', 'token', 'identity', 'room'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'provider', 'url', 'token', 'identity', 'room', 'voices'], array_keys($answer));
+        // Who may be heard from the start - the hosts, nobody's microphone of the lounge yet (as with RealtimeKit)
+        self::assertSame(['h:*'], $answer['voices']);
         self::assertSame('livekit', $answer['provider']);
         self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $answer['url']);
         self::assertSame('p:' . self::OLIVIA, $answer['identity']);
@@ -77,11 +81,33 @@ final class ApiVideoTokenControllerTest extends WebTestCase
             'canSubscribe' => true,
             'canPublishData' => false,
         ], $claims['video']);
+        // A short life (venue-parts.md §4): a JWT kept after a ban opens the hall for at most 10 minutes
+        self::assertIsInt($claims['nbf']);
+        self::assertIsInt($claims['exp']);
+        self::assertLessThanOrEqual(600, $claims['exp'] - $claims['nbf']);
 
         // The role is the camera's when not named
         $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
         self::assertResponseIsSuccessful();
         self::assertSame('p:' . self::OLIVIA, self::json($this->browser)['identity']);
+    }
+
+    /**
+     * A ban (the lounge's "For the rest of the event", LiveVideoBan) refuses every new key - of this row and of any other
+     * row of the same player - so a page taken out cannot come back with a fresh token
+     */
+    public function testABannedPersonGetsNoKey(): void
+    {
+        self::turnRoundVideoOn($this->connection());
+        $this->connection()->executeStatement(
+            'INSERT INTO live_video_ban (id, banned_at, until, competition_id, participant_id, player_id) VALUES (:id, ' . TestClock::SQL_NOW . ', NULL, :competition, NULL, :player)',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall', 'role' => 'camera']);
+        self::assertRefused($this->browser, 403, 'video_banned');
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'screen']);
+        self::assertRefused($this->browser, 403, 'video_banned');
     }
 
     public function testAnotherDeviceOnlyWatches(): void

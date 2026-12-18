@@ -7,8 +7,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
 - [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
-- [ ] A "Block" beside "Hide this person" in the chat for a signed-in person (today Hide is per device; blocks made
-      elsewhere are honoured)
 - [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones

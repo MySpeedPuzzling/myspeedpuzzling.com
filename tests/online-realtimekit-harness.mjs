@@ -453,6 +453,21 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'the adapters start alike: a key without voices lets the hosts be heard, nobody else (livekit-harness the same)'() {
+        const { meeting, session } = await joined({ voices: undefined });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('host-1', HOST, 'Host').produce('audio'));
+        meeting.add(new FakePeer('peer-1', OTHER).produce('video').produce('audio'));
+        await settle();
+
+        assert.notEqual(list.find((entry) => entry.identity === HOST).microphone, null, 'a host is heard');
+        assert.equal(list.find((entry) => entry.identity === OTHER).microphone, null, 'a participant is not, until the server lists them');
+        await session.leave();
+    },
+
     'identities: participants, hosts as moderators, hidden viewers'() {
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT.toUpperCase()}`), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity(HOST), { kind: 'moderator', id: '0a1b2c3d4e5f6a7b' });

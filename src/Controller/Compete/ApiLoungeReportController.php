@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ReportOnlineMessage;
+use SpeedPuzzling\Web\MessageHandler\ReportOnlineMessageHandler;
 use SpeedPuzzling\Web\Services\Lounge\LoungeParticipantApi;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,7 +36,7 @@ final class ApiLoungeReportController extends AbstractController
             return $write;
         }
 
-        [$access, , $body] = $write;
+        [$access, $day, $body] = $write;
         $id = $body['id'] ?? null;
 
         if (!is_string($id)) {
@@ -48,14 +49,20 @@ final class ApiLoungeReportController extends AbstractController
             competitionId: $competitionId,
             messageId: $id,
             reporterParticipantId: $access->participant->id->toString(),
+            scope: $day->scope,
+            roundId: ($access->round ?? throw new \LogicException('A lounge day has a round'))->id->toString(),
         ), ['id' => strtolower($id)]);
 
         if ($result instanceof JsonResponse) {
             return $result;
         }
 
+        if ($result === ReportOnlineMessageHandler::ALREADY) {
+            return $this->lounge->json(['id' => strtolower($id), 'done' => true, 'already' => true]);
+        }
+
         $this->signal->hostsOnly($competitionId);
 
-        return $this->lounge->json(['id' => strtolower($id), 'done' => true]);
+        return $this->lounge->json(['id' => strtolower($id), 'done' => true, 'already' => false]);
     }
 }

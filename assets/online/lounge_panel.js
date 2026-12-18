@@ -70,7 +70,7 @@ function saveHidden(storage, hidden) {
 /**
  * The chat as drawn: the known lines by number, without deleted ones, writers the viewer may not see or hid left out
  *
- * @returns {{lines: Array<{id: string, own: boolean, host: boolean, name: string, text: string, from: string|null}>, unknownIds: string[]}}
+ * @returns {{lines: Array<{id: string, own: boolean, host: boolean, name: string, text: string, from: string|null, account: boolean}>, unknownIds: string[]}}
  */
 export function chatView(messages, { person, self, hidden }) {
     const lines = [];
@@ -79,7 +79,7 @@ export function chatView(messages, { person, self, hidden }) {
 
     for (const message of [...messages.values()].sort((a, b) => a.seq - b.seq)) {
         if (message.host) {
-            lines.push({ id: message.id, own: false, host: true, name: '', text: message.text, from: null });
+            lines.push({ id: message.id, own: false, host: true, name: '', text: message.text, from: null, account: false });
 
             continue;
         }
@@ -98,7 +98,7 @@ export function chatView(messages, { person, self, hidden }) {
             continue;
         }
 
-        lines.push({ id: message.id, own, host: false, name: own ? '' : found.name, text: message.text, from: message.from });
+        lines.push({ id: message.id, own, host: false, name: own ? '' : found.name, text: message.text, from: message.from, account: message.account === true });
     }
 
     return { lines, unknownIds: [...unknownIds] };
@@ -133,6 +133,8 @@ export function voiceView(answer) {
 
 export function createLoungePanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
     let element = null;
+    // The stateless CSRF token of "Block" - only on the page of the link's own signed-in player (compete_lounge_block)
+    let blockToken = null;
     let context = null;
     let parts = null;
     let venueReader = null;
@@ -163,6 +165,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             case 'not_found': return context.t('lounge_refused_not_found');
             case 'taken': return context.t('lounge_refused_taken');
             case 'no_lounge': return context.t('lounge_refused_no_lounge');
+            case 'too_many': return context.t('lounge_refused_too_many');
+            case 'guest': return context.t('lounge_refused_guest');
             default: return context.t('lounge_refused');
         }
     };
@@ -170,6 +174,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         switch (kind) {
             case 'delete': return context.t('lounge_delete');
             case 'report': return context.t('lounge_report');
+            case 'block': return context.t('lounge_block');
             default: return context.t('lounge_hide');
         }
     };
@@ -365,10 +370,44 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         }
     };
 
+    // "Block" asks first, in the line itself (the id of the line asking, null = none)
+    let confirmingBlock = null;
+
+    const block = async (line) => {
+        confirmingBlock = null;
+        const read = await context.api.loungeBlock({ id: line.id, csrfToken: blockToken ?? '' });
+        const data = read?.kind === 'ok' ? read.data : null;
+
+        if (data?.done === true) {
+            // Their lines go at once; their name, voice, hand and camera with the next read of people and the venue
+            for (const [id, message] of messages) {
+                if (message.from === line.from) {
+                    messages.delete(id);
+                }
+            }
+
+            parts.refusal.textContent = `${context.t('lounge_blocked')} ${context.t('lounge_block_undo')}`;
+            people?.changed?.();
+            venueReader?.signal();
+        } else {
+            parts.refusal.textContent = data === null ? context.t('lounge_offline') : refusalText(data.refused);
+        }
+
+        chatReader?.signal();
+        draw();
+    };
+
     const lineAction = async (kind, line) => {
         if (kind === 'hide') {
             hidden.add(line.from);
             saveHidden(storage, hidden);
+            draw();
+
+            return;
+        }
+
+        if (kind === 'block') {
+            confirmingBlock = line.id;
             draw();
 
             return;
@@ -381,11 +420,30 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             messages.delete(line.id);
         }
 
-        parts.refusal.textContent = data?.done === true
-            ? (kind === 'report' ? context.t('lounge_reported') : '')
-            : context.t('lounge_refused');
+        if (data?.done === true) {
+            parts.refusal.textContent = kind === 'report'
+                ? (data.already === true ? context.t('lounge_already_reported') : context.t('lounge_reported'))
+                : '';
+        } else {
+            parts.refusal.textContent = data === null ? context.t('lounge_offline') : refusalText(data.refused);
+        }
+
         chatReader?.signal();
         draw();
+    };
+
+    // Which actions a line offers: one's own Delete; somebody else's Report, Block (the link's own signed-in player, a
+    // writer with an account) and "Hide this person" (this device - the only one for a guest's line)
+    const actionsOf = (line) => {
+        if (line.host) {
+            return [];
+        }
+
+        if (line.own) {
+            return ['delete'];
+        }
+
+        return blockToken !== null && line.account ? ['report', 'block', 'hide'] : ['report', 'hide'];
     };
 
     const lineElement = (line) => {
@@ -401,9 +459,32 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         words.textContent = line.text;
         item.append(who, doc.createTextNode(' '), words);
 
-        const actions = line.host ? [] : (line.own ? ['delete'] : ['report', 'hide']);
+        if (confirmingBlock === line.id) {
+            const ask = doc.createElement('span');
+            ask.className = 'compete-lounge__block-ask d-block small mt-1';
+            ask.setAttribute('role', 'group');
+            const question = doc.createElement('span');
+            question.textContent = context.t('lounge_block_confirm').replace('%name%', () => line.name);
+            const yes = doc.createElement('button');
+            yes.type = 'button';
+            yes.className = 'btn btn-outline-danger btn-sm ms-2 compete-lounge__block-yes';
+            yes.textContent = context.t('lounge_block_yes');
+            yes.addEventListener('click', () => block(line));
+            const no = doc.createElement('button');
+            no.type = 'button';
+            no.className = 'btn btn-link btn-sm compete-lounge__block-no';
+            no.textContent = context.t('lounge_block_cancel');
+            no.addEventListener('click', () => {
+                confirmingBlock = null;
+                draw();
+            });
+            ask.append(question, yes, no);
+            item.append(ask);
 
-        for (const kind of actions) {
+            return item;
+        }
+
+        for (const kind of actionsOf(line)) {
             const button = doc.createElement('button');
             button.type = 'button';
             button.className = `btn btn-link btn-sm p-0 ms-2 compete-lounge__${kind}`;
@@ -500,6 +581,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
                     id: message.id,
                     from: typeof message.from === 'string' ? message.from.toLowerCase() : null,
                     host: message.host === true,
+                    // The writer has an account: "Block" may be offered (never who it is)
+                    account: message.account === true,
                     text: message.text,
                     seq: message.seq,
                 });
@@ -577,6 +660,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
         mount(mountElement, panelContext) {
             element = mountElement;
+            blockToken = mountElement?.dataset?.competeLoungeBlockToken || null;
             context = panelContext;
             hear = hearOn(storage);
             hidden = loadHidden(storage);
@@ -615,6 +699,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             element = null;
             context = null;
             parts = null;
+            blockToken = null;
+            confirmingBlock = null;
             answer = null;
             failing = false;
             messages = new Map();

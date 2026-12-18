@@ -18,9 +18,13 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Takes people out of the video rooms of a lounge day right after a host's "Remove" was committed (venue-parts.md §4
  * "Moderation"), outside the transaction (a slow API never holds a lock):
  * - RealtimeKit: their participants of the event deleted (RemoveFromLiveVideo - the REST call the ban already uses, it
- *   carries nothing of ours);
- * - LiveKit: their camera and screen identities removed from the day's hall rooms (one per round, `round-{id}`) - a
- *   token lives on for its minutes, so "Only take out" lets them back with their next key; a ban refuses that key.
+ *   carries nothing of ours). Deleting a participant revokes every token RealtimeKit issued to it at once (Cloudflare's
+ *   docs, "Delete Participant"), so an old key opens nothing; a ban refuses a new one (LiveVideoKeys).
+ * - LiveKit: their camera and screen identities removed from the day's hall rooms (one per round, `round-{id}`).
+ *   LiveKit keeps no list of removed people: a JWT the page kept still connects until it expires - a participant's hall
+ *   token lives LiveKitTokens::HALL_PARTICIPANT_TTL_SECONDS (10 min), and the tokens LiveKit refreshed for the joined
+ *   connection at most 10 min after the removal. Our own pages never use an old one: every join asks the key endpoint,
+ *   which refuses a ban (`video_banned`). "Only take out" lets them back with their next key, as meant.
  * Never fails the host's answer: a failure is logged (warning) and the host may press again.
  */
 final readonly class LoungeRemoval

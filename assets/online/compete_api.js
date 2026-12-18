@@ -84,7 +84,7 @@ export function isDeadLink(answer) {
 
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
 // they have and say it in their own line): their answers never move the page's connection line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeDelete', 'loungeReport']);
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeDelete', 'loungeReport', 'loungeBlock']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -309,6 +309,21 @@ export function createCompeteApi({
         /** "Report" on somebody else's line `{id}` */
         loungeReport(body) {
             return json('loungeReport', urls.lounge ? `${urls.lounge}/report` : null, body);
+        },
+
+        /**
+         * "Block" on somebody's line `{id}` (venue-parts.md §4) - the player's own blocklist, so the signed-in visitor's
+         * cookies and the stateless CSRF token; only on a page the server gave the address (the link's own player)
+         */
+        loungeBlock({ id, csrfToken = '' }) {
+            return call('loungeBlock', urls.loungeBlock ?? null, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify({ id }),
+                credentials: 'same-origin',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
         },
 
         /**

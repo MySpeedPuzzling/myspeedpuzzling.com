@@ -57,8 +57,9 @@ final class LiveKitTokensTest extends KernelTestCase
         self::assertSame($token->identity, $claims['sub']);
         self::assertSame('Olivia Online', $claims['name']);
         self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp(), $claims['nbf']);
-        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600, $claims['exp']);
-        self::assertSame((new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600) * 1000, $token->expiresAtMs);
+        // A participant's hall token lives 10 minutes - an old one kept after a ban opens nothing for long
+        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + LiveKitTokens::HALL_PARTICIPANT_TTL_SECONDS, $claims['exp']);
+        self::assertSame((new DateTimeImmutable(self::NOW)->getTimestamp() + 600) * 1000, $token->expiresAtMs);
         self::assertSame([
             'room' => 'round-' . self::ROUND,
             'roomJoin' => true,
@@ -96,7 +97,7 @@ final class LiveKitTokensTest extends KernelTestCase
             self::assertSame((new DateTimeImmutable(self::NOW)->getTimestamp() + 120) * 1000, $token->expiresAtMs, $role->value);
         }
 
-        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600, self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Hall, LiveKitParticipantRole::Screen)->token)['exp']);
+        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 600, self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Hall, LiveKitParticipantRole::Screen)->token)['exp']);
         self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600, self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, self::ROUND, LiveKitRoomKind::Studio)->token)['exp']);
     }
 

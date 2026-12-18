@@ -12,6 +12,10 @@ use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Message\ReportOnlineMessage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
@@ -22,15 +26,28 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * "Report" on a lounge message (venue-parts.md §4 "Chat", "Reports and the app stores"): one online_message_report per
- * message and reporter (a repeat changes nothing) with a copy of the text, for the hosts' Reports block. A reporter whose
- * link is their player's also files a content_report for MySpeedPuzzling's admins at once (the stores ask that reports
- * reach whoever runs the app); a guest's waits a day for a host (EscalateOnlineMessageReportsHandler). One's own
- * message: `own`.
+ * message and reporter with a copy of the text, for the hosts' Reports block. A reporter whose link is their player's
+ * also files a content_report for MySpeedPuzzling's admins at once (the stores ask that reports reach whoever runs the
+ * app); a guest's waits a day for a host (EscalateOnlineMessageReportsHandler). Answers `reported` or `already` (a
+ * repeat changes nothing).
+ *
+ * Refused: a message of another lounge day or a deleted one (not found - the reporter cannot see it), one's own
+ * (`own`), a reporter who may not be in the lounge now (LoungeAccess: `closed`, `taken_out`, `still_solving`), and more
+ * than MAX_PER_DAY reports of one person in 24 hours (`too_many` - every row of the same player counts, guests too):
+ * a report reaches the admins, so it must not be a way to flood them.
  */
 #[AsMessageHandler]
 readonly final class ReportOnlineMessageHandler
 {
+    public const string REPORTED = 'reported';
+    public const string ALREADY = 'already';
+    public const int MAX_PER_DAY = 20;
+
     public function __construct(
+        private LoungeDays $loungeDays,
+        private LoungeAccess $loungeAccess,
+        private CompetitionRoundRepository $roundRepository,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineMessageRepository $messageRepository,
         private OnlineMessageReportRepository $reportRepository,
         private CompetitionParticipantRepository $participantRepository,
@@ -43,20 +60,38 @@ readonly final class ReportOnlineMessageHandler
      * @throws OnlineMessageNotFound
      * @throws LoungeRefused
      */
-    public function __invoke(ReportOnlineMessage $message): void
+    public function __invoke(ReportOnlineMessage $message): string
     {
         $onlineMessage = $this->messageRepository->getLoungeMessage($message->competitionId, $message->messageId);
         $reporter = $this->participantRepository->getOfCompetition($message->competitionId, $message->reporterParticipantId);
+
+        if ($onlineMessage->deletedAt !== null || $onlineMessage->scope === null || strtolower($onlineMessage->scope) !== strtolower($message->scope)) {
+            throw new OnlineMessageNotFound();
+        }
 
         if ($onlineMessage->participant !== null && $onlineMessage->participant->id->equals($reporter->id)) {
             throw new LoungeRefused('own');
         }
 
+        $day = $this->loungeDays->ofScope($message->competitionId, $message->scope) ?? throw new LoungeRefused('closed');
+        $round = $this->roundRepository->get($message->roundId);
+        $entered = $this->participantRoundRepository->findOfParticipantInRound($reporter->id->toString(), $round->id->toString()) !== null;
+        $refusal = $this->loungeAccess->refusalOf($day, $reporter, $round, $entered, fresh: true);
+
+        if ($refusal !== null) {
+            throw new LoungeRefused($refusal);
+        }
+
         if ($this->reportRepository->ofMessageAndReporter($onlineMessage->id->toString(), $reporter->id->toString()) !== null) {
-            return;
+            return self::ALREADY;
         }
 
         $now = $this->clock->now();
+
+        if ($this->reportRepository->countOfReporterSince($reporter, $now->modify('-24 hours')) >= self::MAX_PER_DAY) {
+            throw new LoungeRefused('too_many');
+        }
+
         $report = new OnlineMessageReport(
             id: Uuid::fromString($message->reportId),
             message: $onlineMessage,
@@ -67,7 +102,7 @@ readonly final class ReportOnlineMessageHandler
         $this->reportRepository->save($report);
 
         if ($reporter->player === null) {
-            return;
+            return self::REPORTED;
         }
 
         $contentReportId = Uuid::uuid7();
@@ -84,5 +119,7 @@ readonly final class ReportOnlineMessageHandler
             reportedAt: $now,
         ));
         $report->escalated($contentReportId, $now);
+
+        return self::REPORTED;
     }
 }

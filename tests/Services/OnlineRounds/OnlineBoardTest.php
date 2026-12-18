@@ -95,6 +95,25 @@ final class OnlineBoardTest extends KernelTestCase
         self::assertSame('waiting', $this->fresh()['rows'][0]['state'] ?? null);
     }
 
+    /**
+     * A tap that says it happened after it reached the server (a wrong phone clock, the review's `clock_ahead`) is never
+     * recorded by itself: the board shows its time waiting for the host, without a place - one rule with the automatic
+     * confirmation (OnlineReviewAssessment::isClockAhead(), OnlineWaitsForHost::CLOCK); the puzzler's page keeps its words
+     */
+    public function testATapAheadOfItsArrivalWaitsForTheHost(): void
+    {
+        $this->mode(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 700_000, $startMs + 695_000);
+
+        self::assertSame([['ids' => [OnlineRoundsFixture::PARTICIPANT_CONNECTED], 'state' => 'waiting', 'place' => null, 'seconds' => 700, 'pieces' => null]], $this->fresh()['rows']);
+
+        // Less than a second ahead is a clock that is right enough
+        $this->entityManager()->getConnection()->executeStatement('DELETE FROM online_entry_event WHERE type = :type', ['type' => 'finish.button']);
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 700_000, $startMs + 699_500);
+        self::assertSame('just_now', $this->fresh()['rows'][0]['state'] ?? null);
+    }
+
     public function testAnUndoneTapHasNoRow(): void
     {
         $this->mode(OnlineConfirmation::Automatic);
@@ -187,6 +206,8 @@ final class OnlineBoardTest extends KernelTestCase
     }
 
     /**
+     * @phpstan-impure
+     *
      * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>}
      */
     private function fresh(): array

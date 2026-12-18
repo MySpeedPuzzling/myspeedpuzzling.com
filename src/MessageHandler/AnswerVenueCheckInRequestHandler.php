@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -76,6 +79,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         private VenueSubstitution $venueSubstitution,
         private VenueNameMatcher $nameMatcher,
         private GetVenueReplacement $getVenueReplacement,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -101,6 +105,10 @@ readonly final class AnswerVenueCheckInRequestHandler
 
             return new VenueCheckInAnswer(null, $request->typedName);
         }
+
+        // A yes: a new person, a name linked to an account or rounds handed over - the event's open pages read again who
+        // is who and their live boards (after the commit; a refusal below rolls it back with everything else)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
 
         if ($request->isSubstitution() && $message->asNewPerson === false) {
             return $this->substitute($request, $message->participantId ?? $request->replaces?->id->toString(), $message->roundIds, $message->shownName, $host, $now);

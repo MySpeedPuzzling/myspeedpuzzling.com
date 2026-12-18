@@ -6,7 +6,9 @@
  *   the same answer for everybody in the round, participant ids only - `{status, counts, rows: [{ids, state, place,
  *   seconds, pieces}]}`. Names come from `people` (context.people(), people.js - the page's one directory, shared with
  *   live video): **a row whose ids are not all in it is not drawn** (somebody the viewer blocked, with their pair or
- *   team), and the places around it keep their numbers. The viewer's own row is drawn even before the names came.
+ *   team), and the places around it keep their numbers. The viewer's own row is drawn even before the names came. Ids it
+ *   does not know are asked for (people.js missedId(): one read within 10-15 s, at most 3 tries per id - somebody who
+ *   joined after the last read of `people` appears then, a blocked person stops asking).
  * - **When**: at once when it mounts; on the data-free signal `online.board` (received()) after a random 0-SPREAD_MS,
  *   never more often than once per MIN_BETWEEN_READS_MS; without a live stream (context.streamLive()) every
  *   WITHOUT_STREAM_MS - only while it is mounted, i.e. on the screen. A failed read keeps the last answer and says "No
@@ -67,15 +69,16 @@ export function saveLiveResults(storage, on) {
  * @param {string|null} options.self   the link's participant id
  * @param {boolean} options.full   everybody (after Done) - else the last finishers and the own row
  * @param {number} [options.limit]
- * @returns {{rows: Array<{key: string, own: boolean, names: string[], state: string, place: number|null, seconds: number|null, pieces: number|null}>, counts: object|null, status: string|null}}
+ * @returns {{rows: Array<{key: string, own: boolean, names: string[], state: string, place: number|null, seconds: number|null, pieces: number|null}>, counts: object|null, status: string|null, unknownIds: string[]}}
  */
 export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }) {
     if (answer === null || typeof answer !== 'object' || !Array.isArray(answer.rows)) {
-        return { rows: [], counts: null, status: null };
+        return { rows: [], counts: null, status: null, unknownIds: [] };
     }
 
     const me = typeof self === 'string' ? self.toLowerCase() : null;
     const drawn = [];
+    const unknownIds = new Set();
 
     for (const row of answer.rows) {
         const ids = Array.isArray(row?.ids) ? row.ids.filter((id) => typeof id === 'string').map((id) => id.toLowerCase()) : [];
@@ -86,6 +89,11 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
 
         const own = me !== null && ids.includes(me);
         const people = ids.map((id) => person(id));
+        ids.forEach((id, index) => {
+            if (id !== me && (people[index] === null || typeof people[index]?.name !== 'string')) {
+                unknownIds.add(id);
+            }
+        });
 
         // Somebody this viewer may not see (blocked, with their pair or team): the row is not drawn, the places stay
         if (!own && people.some((found) => found === null || typeof found?.name !== 'string')) {
@@ -107,7 +115,7 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
     const status = typeof answer.status === 'string' ? answer.status : null;
 
     if (full) {
-        return { rows: drawn, counts, status };
+        return { rows: drawn, counts, status, unknownIds: [...unknownIds] };
     }
 
     // The last finishers: the longest times are the latest finishes (everybody started together) - shown in board order
@@ -119,7 +127,7 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
         latest.add(ownRow.key);
     }
 
-    return { rows: drawn.filter((row) => latest.has(row.key)), counts, status };
+    return { rows: drawn.filter((row) => latest.has(row.key)), counts, status, unknownIds: [...unknownIds] };
 }
 
 /**
@@ -448,6 +456,11 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
 
         parts.line.textContent = line;
         parts.list.replaceChildren(...view.rows.map(rowElement));
+
+        // Somebody the names do not know yet (joined after the last read) - or blocked: asked for a few times, then not
+        if (people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
+            view.unknownIds.forEach((id) => people.missedId(id));
+        }
     };
 
     return {

@@ -2,7 +2,8 @@
 // {scenario: "ok" | error} as JSON - tests/OnlineBoardPanelScriptTest.php asserts every one is "ok": the order of the
 // rows, a row whose person is missing (not drawn, the places keep their numbers), the own row, the running screen's
 // last finishers, when the board is read (at once, a signal spread over 0-2 s, never closer than 3 s, every 20 s only
-// without a live stream) and the switch (off = no reads). Pure: a fake document and fake timers, no DOM, no waits.
+// without a live stream), the switch (off = no reads) and the names of somebody who joined after the last read of
+// `people` (asked for within 10-15 s, a blocked person at most UNKNOWN_TRIES times). Pure: a fake document and fake timers, no DOM, no waits.
 
 import assert from 'node:assert/strict';
 import {
@@ -16,6 +17,7 @@ import {
     WITHOUT_STREAM_MS,
 } from '../assets/online/board_panel.js';
 import { registeredPanels } from '../assets/online/panels.js';
+import { NET_MS, PeopleDirectory, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS } from '../assets/online/people.js';
 
 // ---- fakes
 
@@ -189,11 +191,9 @@ const ANSWER = {
     ],
 };
 
-function setUpPanel({ storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true } = {}) {
-    const timers = fakeTimers();
+function setUpPanel({ storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true, timers = fakeTimers(), people = directory(names) } = {}) {
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
-    const people = directory(names);
     const reads = [];
     const queue = [...answers];
     const panel = createBoardPanel({
@@ -402,6 +402,100 @@ const scenarios = {
         await timers.advance(SPREAD_MS);
         assert.equal(reads.length, 2);
         panel.unmount();
+    },
+
+    'somebody who joined after the last read of the names is asked for within 10-15 s and then drawn': async () => {
+        const timers = fakeTimers();
+        const known = [{ id: ID(1), name: 'Anna', video: null }, { id: ME, name: 'Me Myself', video: null }];
+        const peopleReads = [];
+        const people = new PeopleDirectory({
+            load: async () => {
+                peopleReads.push(timers.now());
+
+                return { people: [...known], hosts: [], self: ME };
+            },
+            now: timers.now,
+            random: () => 0.5,
+            timers,
+        });
+        const answer = {
+            ...ANSWER,
+            rows: [
+                { ids: [ID(1)], state: 'official', place: 1, seconds: 600, pieces: null },
+                { ids: [ID(7)], state: 'just_now', place: 2, seconds: 650, pieces: null },
+                { ids: [ME], state: 'just_now', place: 3, seconds: 700, pieces: null },
+            ],
+        };
+        const { panel, element, context } = setUpPanel({ timers, people, answers: [answer] });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'finished' });
+        await timers.advance(0);
+        assert.deepEqual(peopleReads, [0], 'the names are read once at the start');
+        assert.equal(rowsOf(element).length, 2, 'the newcomer is not drawn yet, the places stay');
+        assert.match(textOf(rowsOf(element)[1]), /^3 \//);
+
+        // The newcomer joined after that read: the next read of the names comes within 10-15 s, not after a minute
+        known.push({ id: ID(7), name: 'Gil', video: null });
+        await timers.advance(UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS);
+        assert.equal(peopleReads.length, 2);
+        assert.ok(peopleReads[1] >= UNSEEN_DELAY_MS && peopleReads[1] <= UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS, `read at ${peopleReads[1]}`);
+        const rows = rowsOf(element);
+        assert.equal(rows.length, 3);
+        assert.match(textOf(rows[1]), /^2 \/ Gil\|just now/);
+
+        // Known now: nothing more is asked for until the minute's net
+        await timers.advance(NET_MS);
+        assert.equal(peopleReads.length, 3);
+        assert.equal(peopleReads[2], peopleReads[1] + NET_MS);
+        panel.unmount();
+    },
+
+    'somebody the viewer may not see is asked for at most a few times, then the names are read once a minute only': async () => {
+        const timers = fakeTimers();
+        const peopleReads = [];
+        const people = new PeopleDirectory({
+            load: async () => {
+                peopleReads.push(timers.now());
+
+                return { people: [{ id: ME, name: 'Me Myself', video: null }], hosts: [], self: ME };
+            },
+            now: timers.now,
+            random: () => 0.5,
+            timers,
+        });
+        const answer = { ...ANSWER, rows: [{ ids: [ID(9)], state: 'official', place: 1, seconds: 600, pieces: null }, { ids: [ME], state: 'just_now', place: 2, seconds: 700, pieces: null }] };
+        const { panel, element, context } = setUpPanel({ timers, people, answers: [answer] });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'finished' });
+        await timers.advance(0);
+        // Every redraw (a board read every 20 s here would be one too) asks again - the tries are per id, not per draw
+        panel.received({ type: 'online.board', roundId: 'r1' });
+        await timers.advance(3 * (UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS));
+        await timers.advance(2 * NET_MS);
+        // The first read, UNKNOWN_TRIES asks 10-15 s apart, then only the minute's net
+        const gaps = peopleReads.slice(1).map((at, index) => at - peopleReads[index]);
+        assert.ok(gaps.slice(0, UNKNOWN_TRIES).every((gap) => gap <= UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS), `reads at ${peopleReads.join(', ')}`);
+        assert.ok(gaps.length > UNKNOWN_TRIES && gaps.slice(UNKNOWN_TRIES).every((gap) => gap === NET_MS), `reads at ${peopleReads.join(', ')}`);
+        assert.equal(rowsOf(element).length, 1, 'only the own row');
+        panel.unmount();
+    },
+
+    'nothing is asked for the names while they were never read, nor with the switch off': async () => {
+        const asked = [];
+        const people = { ...directory({}), state: () => 'loading', missedId: (id) => asked.push(id) };
+        const { panel, element, context, timers } = setUpPanel({ people, storage: memoryStorage({ [SWITCH_KEY]: 'off' }) });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'finished' });
+        await timers.advance(0);
+        assert.deepEqual(asked, []);
+        panel.unmount();
+
+        const second = setUpPanel({ people });
+        second.panel.mount(second.element, second.context);
+        second.panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'finished' });
+        await second.timers.advance(0);
+        assert.deepEqual(asked, [], 'the first read answers for everybody anyway');
+        second.panel.unmount();
     },
 
     'the reader stops for good': async () => {

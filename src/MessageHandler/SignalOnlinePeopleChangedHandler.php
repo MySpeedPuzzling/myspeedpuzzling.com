@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -28,6 +29,7 @@ readonly final class SignalOnlinePeopleChangedHandler
     public function __construct(
         private GetOnlinePeople $getOnlinePeople,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private OnlineBoardSignal $onlineBoardSignal,
         private HubInterface $hub,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -52,7 +54,7 @@ readonly final class SignalOnlinePeopleChangedHandler
     }
 
     /**
-     * The organiser changed the event's participants (the participants sheet)
+     * The event's participants changed (the participants sheet, a join, the venue door)
      */
     #[AsMessageHandler]
     public function eventChanged(SignalOnlineEventPeopleChanged $message): void
@@ -62,6 +64,11 @@ readonly final class SignalOnlinePeopleChangedHandler
             $this->tell($this->getOnlinePeople->roundsNowOfEvent($message->competitionId, $this->clock->now()));
         } catch (\Throwable $e) {
             $this->logger->warning('The pages of an online event were not told that its participants changed', ['exception' => $e]);
+        }
+
+        // Somebody entered or taken out: the boards' counts and rows (it never throws)
+        if ($message->boardToo) {
+            $this->onlineBoardSignal->eventChanged($message->competitionId);
         }
     }
 

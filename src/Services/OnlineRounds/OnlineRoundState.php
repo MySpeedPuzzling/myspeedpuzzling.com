@@ -278,7 +278,8 @@ readonly final class OnlineRoundState
         // Only then - every other entry keeps its keys
         $waitsFor = $onlineEntry === null || $runStartedAtMs === null ? null : $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs);
 
-        if ($waitsFor !== null) {
+        // The page has words for these two only - on the others it says "saved" until a host decides (OnlineWaitsForHost)
+        if ($waitsFor === OnlineWaitsForHost::LATE || $waitsFor === OnlineWaitsForHost::PICTURES) {
             $data['waitsForHost'] = true;
         }
 
@@ -323,7 +324,7 @@ readonly final class OnlineRoundState
      * it waits for the organiser.
      *
      * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|OnlineFinishPictures}> $events
-     * @return null|OnlineWaitsForHost::LATE|OnlineWaitsForHost::PICTURES
+     * @return null|OnlineWaitsForHost::LATE|OnlineWaitsForHost::CLOCK|OnlineWaitsForHost::PICTURES
      */
     private function waitsForHost(OnlineAccessContext $context, OnlineEntry $onlineEntry, OnlineFinishRule $rule, array $events, int $runStartedAtMs): null|string
     {

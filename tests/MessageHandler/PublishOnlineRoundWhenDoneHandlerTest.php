@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
@@ -216,6 +218,68 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         // Saving the settings again with it on asks nothing more
         $this->transport()->reset();
         $this->saveSettings(publishesItself: true);
+        self::assertSame([], $this->queued());
+    }
+
+    /**
+     * The organiser lengthens the time limit of a running round: its end moves, so the round's safety net and its first
+     * ask are planned again for the new end - the ask planned for the old end stops at once, and without a new one the
+     * round would never publish itself, not even at 30 minutes
+     */
+    public function testAChangedTimeLimitPlansTheFirstAskForTheNewEnd(): void
+    {
+        $this->mode(OnlineConfirmation::Automatic);
+        $this->onlineRoundEntity()->changePublishing(true);
+        $this->entityManager()->flush();
+        $this->startOnlineRound(600);
+        $oldEndsAtMs = $this->endsAtMs();
+        $round = $this->onlineRound();
+        $limit = $round->minutesLimit;
+        self::assertNotNull($limit);
+        $this->transport()->reset();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditCompetitionRound(
+            roundId: self::ROUND,
+            competitionId: self::COMPETITION,
+            name: $round->name,
+            minutesLimit: $limit + 15,
+            startsAt: $round->startsAt,
+            timezone: $round->displayTimezone(),
+            badgeBackgroundColor: $round->badgeBackgroundColor,
+            badgeTextColor: $round->badgeTextColor,
+            category: $round->category,
+            resultsLink: $round->resultsLink,
+        ));
+        $this->entityManager()->clear();
+
+        $newEndsAtMs = $this->endsAtMs();
+        self::assertSame($oldEndsAtMs + 15 * 60_000, $newEndsAtMs);
+        $asks = $this->queued();
+        self::assertCount(1, $asks);
+        $ask = $asks[0]->getMessage();
+        self::assertInstanceOf(PublishOnlineRoundWhenDone::class, $ask);
+        self::assertSame($newEndsAtMs, $ask->endsAtMs);
+        self::assertSame(
+            $newEndsAtMs + PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS - RoundClock::milliseconds(TestClock::now()),
+            $asks[0]->last(DelayStamp::class)?->getDelay(),
+        );
+        self::assertCount(1, array_filter([...$this->transport()->getSent()], static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof AutoConfirmOnlineRound), 'the safety net follows the new end too');
+
+        // A limit saved unchanged plans nothing
+        $this->transport()->reset();
+        $round = $this->onlineRound();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditCompetitionRound(
+            roundId: self::ROUND,
+            competitionId: self::COMPETITION,
+            name: $round->name,
+            minutesLimit: $limit + 15,
+            startsAt: $round->startsAt,
+            timezone: $round->displayTimezone(),
+            badgeBackgroundColor: $round->badgeBackgroundColor,
+            badgeTextColor: $round->badgeTextColor,
+            category: $round->category,
+            resultsLink: $round->resultsLink,
+        ));
         self::assertSame([], $this->queued());
     }
 

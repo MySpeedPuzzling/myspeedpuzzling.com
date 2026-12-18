@@ -6,16 +6,24 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * Whether an entry's result waits for a host in a round that confirms by itself (venue.md §4 "A late Done", "pictures
- * around the finish"): the finish (or the pieces) would have become the result by itself, but reached the server more
- * than OnlineAutoConfirmTiming::MAX_LATE_MS after its own moment (OnlineLateReport), or a camera round has no pictures
- * around the finish (OnlineFinishPictures) once the confirmation had its turn - and nobody decided yet.
+ * around the finish"; venue-parts.md §2 "Live results: what counts") - nobody decided yet and the finish (or the pieces)
+ * will not become the result by itself, because
+ * - it reached the server more than OnlineAutoConfirmTiming::MAX_LATE_MS after its own moment (LATE, OnlineLateReport);
+ * - a tap of the run says it happened after it reached the server (CLOCK, OnlineReviewAssessment::isClockAhead() - the
+ *   flag `clock_ahead` the automatic confirmation stops at);
+ * - a camera round has no pictures around the finish once the confirmation had its turn (PICTURES, OnlineFinishPictures
+ *   - also what a round nobody filmed (`no_camera`) comes to).
  *
- * The one rule for the puzzler's state (`entry.waitsForHost`, OnlineRoundState) and the live board (OnlineBoard) - they
- * never disagree about an entry.
+ * The one rule for the puzzler's state and the live board (OnlineBoard: any reason = "waiting for the host", no place).
+ * The puzzler's page has words for LATE and PICTURES only (`entry.waitsForHost` / `waitsForPictures`, OnlineRoundState);
+ * on CLOCK it keeps "saved" until a host decides (docs/TODO.md). Not here: a paired device's "Not complete" after the
+ * other device's Done (OnlineReviewAssessment's automatic tap is none) - the board does not know the pairing; that
+ * finish shows "just now" until the pieces or a host decide (docs/TODO.md).
  */
 final readonly class OnlineWaitsForHost
 {
     public const string LATE = 'late';
+    public const string CLOCK = 'clock';
     public const string PICTURES = 'pictures';
 
     /**
@@ -23,7 +31,7 @@ final readonly class OnlineWaitsForHost
      * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|OnlineFinishPictures}> $events
      *        the run's finish events of the entry (OnlineEntryEventRepository::finishEventsOfRun())
      * @param int $asOfMs the moment the facts were read
-     * @return null|self::LATE|self::PICTURES
+     * @return null|self::LATE|self::CLOCK|self::PICTURES
      */
     public static function of(
         bool $confirmsAutomatically,
@@ -58,10 +66,18 @@ final readonly class OnlineWaitsForHost
             }
         }
 
-        if ($late === null && $picturesMissing === false) {
-            return null;
+        if ($late !== null) {
+            return self::LATE;
         }
 
-        return $late === null ? self::PICTURES : self::LATE;
+        if ($rule->finish !== null) {
+            foreach (OnlineFinishRule::tapsFromEvents($events) as $tap) {
+                if ($tap->undone === false && $tap->arrivalMs !== null && OnlineReviewAssessment::isClockAhead($tap->momentMs, $tap->arrivalMs)) {
+                    return self::CLOCK;
+                }
+            }
+        }
+
+        return $picturesMissing ? self::PICTURES : null;
     }
 }

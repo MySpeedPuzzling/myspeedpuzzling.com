@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
+use SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks;
 use SpeedPuzzling\Web\Services\Native\StreakWidget;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\Platform;
@@ -21,6 +22,7 @@ final class PlatformTwigExtension extends AbstractExtension
         readonly private PlatformDetector $platformDetector,
         readonly private AppLaunch $appLaunch,
         readonly private StreakWidget $streakWidget,
+        readonly private StoreLinks $storeLinks,
     ) {
     }
 
@@ -39,6 +41,9 @@ final class PlatformTwigExtension extends AbstractExtension
             // Is the app in its store - may the website link to it (path('get_app'), web only)?
             new TwigFunction('ios_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Ios)),
             new TwigFunction('android_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Android)),
+            // The store pages without a campaign (followed links, JSON-LD) - null while that app is not public
+            new TwigFunction('app_store_page', $this->storeLinks->appStorePage(...)),
+            new TwigFunction('google_play_page', $this->storeLinks->googlePlayPage(...)),
             // May the members' list name the home-screen widget with the streak?
             new TwigFunction('streak_widget_is_out', $this->streakWidget->isOut(...)),
         ];

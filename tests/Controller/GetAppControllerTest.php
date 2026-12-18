@@ -106,7 +106,10 @@ final class GetAppControllerTest extends WebTestCase
         self::assertSelectorCount(1, 'a[href="/get-app?from=footer"]');
         self::assertSelectorCount(1, 'a[href^="/get-app?from=app_page"]');
         self::assertSelectorExists('a[href="/get-app?from=app_page&store=ios"]');
-        self::assertStringContainsString('The Android app is coming soon', $browser->getCrawler()->filter('main')->text());
+        // The official badge of the public app only; the footer's links the store page itself, without a campaign
+        self::assertSelectorExists('main a[href="/get-app?from=app_page&store=ios"] img[src*="/img/store-badges/app-store-en"]');
+        self::assertSelectorNotExists('img[src*="/img/store-badges/google-play-"]');
+        self::assertSelectorExists('.footer-store-badges a[href="https://apps.apple.com/app/id6700000001"]');
     }
 
     public function testThePageShowsTheAppInItsOwnLanguage(): void

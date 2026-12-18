@@ -11582,6 +11582,12 @@ online_rounds:
             enabled: "Živé video"
             enabled_help: "Telefony účastníků ukazují kameru na puzzle živě ve velíně. Moderátor může mluvit ke všem a zvát do studia ty, kdo dokončili."
             see_each_other: "Účastníci se vidí navzájem"
+        publishing:
+            title: "Zveřejnění výsledků"
+            is_on: "Samo na konci"
+            is_off: "Až je zveřejníte"
+            enabled: "Zveřejnit výsledky na konci automaticky"
+            help: "Jen s automatickými výsledky. Kolo zveřejní oficiální výsledky, jakmile skončí čas a žádný výsledek na vás nečeká - nejpozději 30 minut po konci. Výsledek, který tehdy ještě čeká, se objeví, jakmile ho potvrdíte. Když zveřejnění zrušíte, kolo už je samo znovu nezveřejní."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:

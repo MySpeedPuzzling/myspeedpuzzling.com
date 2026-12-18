@@ -78,6 +78,14 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'choice_label' => static fn (OnlineMissingPieceRule $rule): string => 'online_rounds.settings.missing_pieces.' . $rule->value,
         ]);
 
+        // venue-parts.md §2 "Publishing": counts only with automatic results (OnlineRound::publishesItselfNow())
+        $builder->add('publishesItself', CheckboxType::class, [
+            'required' => false,
+            'label' => 'online_rounds.settings.publishing.enabled',
+            'help' => 'online_rounds.settings.publishing.help',
+            'label_attr' => ['class' => 'checkbox-switch'],
+        ]);
+
         if ($options['video_available'] === true) {
             $builder->add('videoEnabled', CheckboxType::class, [
                 'required' => false,

@@ -11583,6 +11583,12 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
+        publishing:
+            title: "Publicar los resultados"
+            is_on: "Solos al final"
+            is_off: "Cuando los publiques"
+            enabled: "Publicar los resultados solos al final"
+            help: "Solo con resultados automáticos. La ronda publica sus resultados oficiales en cuanto se acaba el tiempo y ningún resultado te espera, como muy tarde 30 minutos después del final. Un resultado que todavía espere aparece en cuanto lo confirmes. Si retiras la publicación, la ronda no vuelve a publicarlos sola."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:

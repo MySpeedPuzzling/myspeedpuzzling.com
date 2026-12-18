@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\AwardSantaClaus;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
@@ -216,6 +217,9 @@ return App::config([
                 // the round-end safety net delayed to the round's end; each handled under the participants lock
                 AutoConfirmOnlineFinish::class => 'async',
                 AutoConfirmOnlineRound::class => 'async',
+                // A venue round's publishing by itself (venue-parts.md §2 "Publishing"): delayed from the round's end and
+                // asked again every 2 minutes until it publishes - under the participants lock
+                PublishOnlineRoundWhenDone::class => 'async',
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',

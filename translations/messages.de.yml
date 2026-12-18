@@ -11583,6 +11583,12 @@ online_rounds:
             enabled: "Live-Video"
             enabled_help: "Die Handys der Teilnehmer zeigen ihre Puzzle-Kamera live im Kontrollraum. Der Moderator kann mit allen sprechen und Teilnehmer, die fertig sind, ins Studio einladen."
             see_each_other: "Teilnehmer sehen sich gegenseitig"
+        publishing:
+            title: "Ergebnisse veröffentlichen"
+            is_on: "Von selbst am Ende"
+            is_off: "Wenn Sie sie veröffentlichen"
+            enabled: "Ergebnisse am Ende von selbst veröffentlichen"
+            help: "Nur mit automatischen Ergebnissen. Die Runde veröffentlicht ihre offiziellen Ergebnisse, sobald die Zeit um ist und kein Ergebnis auf Sie wartet - spätestens 30 Minuten nach dem Ende. Ein Ergebnis, das dann noch wartet, erscheint, sobald Sie es bestätigen. Nehmen Sie die Veröffentlichung zurück, veröffentlicht die Runde sie nie wieder von selbst."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:

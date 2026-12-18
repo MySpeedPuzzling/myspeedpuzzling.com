@@ -68,7 +68,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   its handler decides everything again under the participants lock.
  *
  * - every device of a pairing is marked seen with its batch; an entry with such devices whose finish or roles changed
- *   is named in the answer (`signalEntries`) - the controller tells its other devices after the commit
+ *   is named in the answer (`signalEntries`) - the controller tells its other devices after the commit; a round whose live
+ *   board a stored finish event moved is named too (`boardRounds`, OnlineBoardSignal)
  *   (OnlineEntryLiveSignal).
  *
  * Two requests storing the same new event at the same time: the later commit fails on the primary key, the controller
@@ -134,6 +135,8 @@ readonly final class RecordOnlineEntryEventsHandler
         /** @var array<string, int> $eventCounts online entry id => its events, stored before and now */
         $eventCounts = [];
         $activeDeviceChanged = false;
+        /** @var array<string, true> $boardRounds round id => a stored event moved its live board */
+        $boardRounds = [];
         /** @var array<string, null|OnlineRound> $onlineRounds round id => its online timing (automatic confirmation) */
         $onlineRounds = [];
         $onlineRound = function (OnlineEntry $onlineEntry) use (&$onlineRounds): null|OnlineRound {
@@ -248,6 +251,11 @@ readonly final class RecordOnlineEntryEventsHandler
                 $signalled[$entryId] = $onlineEntry;
             }
 
+            // The live board moves (venue-parts.md §2): a Done, its undo, "Keep puzzling", the pieces at time-up
+            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued, OnlineEventType::TimeUpPieces], true)) {
+                $boardRounds[$input->roundId] = true;
+            }
+
             // The finish of an automatic result was taken back - the result goes too (OnlineAutoConfirmation), at once
             if (
                 ($input->type === OnlineEventType::FinishButtonUndone || $input->type === OnlineEventType::FinishButtonContinued)
@@ -309,6 +317,7 @@ readonly final class RecordOnlineEntryEventsHandler
             refused: $refused,
             activeDeviceChanged: $activeDeviceChanged,
             signalEntries: array_values(array_unique($signalEntries)),
+            boardRounds: array_map(strval(...), array_keys($boardRounds)),
         );
     }
 

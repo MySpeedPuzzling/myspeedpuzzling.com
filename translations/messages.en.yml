@@ -11829,6 +11829,12 @@ online_rounds:
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
+        publishing:
+            title: "Publishing the results"
+            is_on: "By itself at the end"
+            is_off: "When you publish them"
+            enabled: "Publish the results by itself at the end"
+            help: "Only with automatic results. The round publishes its official results once its time is up and no result waits for you - at the latest 30 minutes after the end. A result still waiting then appears as soon as you confirm it. Once you unpublish them, the round never publishes them by itself again."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:

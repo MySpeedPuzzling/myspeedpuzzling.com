@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamCaptainClaim;
@@ -49,6 +50,7 @@ final class ApiEventsController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
         private readonly OnlineEntryLiveSignal $onlineEntryLiveSignal,
+        private readonly OnlineBoardSignal $onlineBoardSignal,
     ) {
     }
 
@@ -130,6 +132,11 @@ final class ApiEventsController extends AbstractController
         // Two devices (venue.md §4): the other devices of the entry hear of a Done, an undo or a change of roles at once
         foreach ($recorded->signalEntries as $entryId) {
             $this->onlineEntryLiveSignal->changed($entryId);
+        }
+
+        // Every page of the round: its live board moved (venue-parts.md §2) - a new "just now" finish at once
+        foreach ($recorded->boardRounds as $roundId) {
+            $this->onlineBoardSignal->changed($roundId);
         }
 
         return $this->api->json([

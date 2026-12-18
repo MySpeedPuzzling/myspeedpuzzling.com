@@ -26,7 +26,8 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
- *   second screen does not count its own camera among the others.
+ *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
+ *   the link's round: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
@@ -74,12 +75,48 @@ final readonly class OnlinePeople
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
+        $onTheBoard = $this->onTheBoardOf($access);
+        $people = [];
+
+        foreach ($answer['people'] as $person) {
+            if (isset($met[$person['id']])) {
+                $people[] = $person;
+            } elseif (isset($onTheBoard[$person['id']])) {
+                // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
+                $people[] = [...$person, 'video' => null];
+            }
+        }
 
         return [
-            'people' => array_values(array_filter($answer['people'], static fn (array $person): bool => isset($met[$person['id']]))),
+            'people' => $people,
             'hosts' => $answer['hosts'],
             'self' => $self,
         ];
+    }
+
+    /**
+     * Whom the live board of the link's round names (venue-parts.md §2, OnlineBoard): everybody entered in that round -
+     * the board is the same answer for everybody in it and carries ids only, the names come from here, decided for this
+     * viewer like every other (blocked missing, private masked). Not whom the page may meet: their `video` is null.
+     *
+     * @return array<string, true> by participant id
+     */
+    private function onTheBoardOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $roundId = strtolower($access->round->id->toString());
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (in_array($roundId, $row['rounds'], true)) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        return $named;
     }
 
     /**

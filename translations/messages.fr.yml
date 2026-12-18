@@ -11578,6 +11578,12 @@ online_rounds:
             enabled: "Vidéo en direct"
             enabled_help: "Les téléphones des participants montrent leur caméra sur le puzzle en direct dans la salle de contrôle. L'animateur peut parler à tout le monde et inviter au studio ceux qui ont terminé."
             see_each_other: "Les participants se voient entre eux"
+        publishing:
+            title: "Publication des résultats"
+            is_on: "D'elle-même à la fin"
+            is_off: "Quand vous les publiez"
+            enabled: "Publier les résultats d'elle-même à la fin"
+            help: "Seulement avec les résultats automatiques. La manche publie ses résultats officiels dès que le temps est écoulé et qu'aucun résultat ne vous attend - au plus tard 30 minutes après la fin. Un résultat qui attend encore apparaît dès que vous le confirmez. Si vous retirez la publication, la manche ne les publie plus jamais d'elle-même."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:

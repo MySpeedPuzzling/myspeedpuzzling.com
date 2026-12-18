@@ -193,6 +193,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         // Locked like the detection: what the page sent goes on, so another mode is refused - never dropped
                         cameraMode: $detectionLocked ? $this->submittedCameraMode($request, $form->getName()) ?? $data->cameraMode : $data->cameraMode,
                         confirmation: $data->confirmation,
+                        publishesItself: $data->publishesItself,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -298,6 +299,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
             $before->videoEnabled !== $after->videoEnabled,
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            $before->publishesItself !== $after->publishesItself => 'setting-publishing',
             default => 'setting-camera-mode',
         };
     }

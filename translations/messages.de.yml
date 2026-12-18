@@ -23599,6 +23599,26 @@ organization_collection:
         lead: "Puzzles zum Ausleihen – öffne eine Sammlung und frag nach einem."
         lead_team: "Die Sammlungen eurer Organisation. Andere sehen nur die öffentlichen."
 online_timelapse:
+    notification:
+        ready: "Dein Zeitraffer von %round% (%competition%) ist fertig"
+    video:
+        rendering: "Dein Zeitraffer wird erstellt"
+        rendering_help: "Das dauert ein paar Minuten. Komm auf diese Seite zurück, um ihn anzusehen."
+        ready: "Dein Zeitraffer ist fertig"
+        failed: "Dein Zeitraffer konnte nicht erstellt werden."
+        download: "Herunterladen"
+        share: "Andere dürfen ihn ansehen"
+        share_help: "Andere sehen ihn bei den Ergebnissen der Runde, sobald sie veröffentlicht sind, bis er 30 Tage nach der Erstellung gelöscht wird. Herunterladen kannst nur du ihn."
+        share_failed: "Das wurde nicht gespeichert. Prüfe deine Verbindung und versuche es erneut."
+    watch:
+        title: "Zeitraffer von %name%"
+        shared: "Andere können dieses Video ansehen."
+        not_shared: "Nur du kannst dieses Video ansehen."
+        start_sharing: "Andere zuschauen lassen"
+        stop_sharing: "Nur für mich"
+        kept_until: "Das Video wird am %date% gelöscht."
+    results:
+        title: "Zeitraffer"
     switch:
         label: "Meinen Zeitraffer machen"
         help: "Während du puzzelst, macht die Kamera alle 3 Sekunden ein Bild für einen Zeitraffer deines Puzzles. Die Bilder werden nach 7 Tagen gelöscht. Du kannst das bis zum Start der Runde ändern."

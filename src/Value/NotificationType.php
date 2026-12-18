@@ -48,6 +48,10 @@ enum NotificationType: string
     // A round's official results were published for the first time and the player has a finished result in it
     case OfficialResultPublished = 'OfficialResultPublished';
 
+    // "Your time-lapse is ready" (docs/features/online-competitions/venue.md §5): the player's time-lapse video of an
+    // online round was made; target = the round (the newest video of the player's in it)
+    case OnlineTimelapseReady = 'OnlineTimelapseReady';
+
     // "I'd like to puzzle with you" on the player's partner finder listing (PartnerRequest), actor = the sender
     case PartnerRequest = 'PartnerRequest';
 

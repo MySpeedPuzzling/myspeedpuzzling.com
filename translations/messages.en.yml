@@ -23860,6 +23860,26 @@ organization_collection:
         lead: "Puzzles to borrow - open a collection and ask for one."
         lead_team: "Your organization's collections. Only the public ones show to others."
 online_timelapse:
+    notification:
+        ready: "Your time-lapse of %round% (%competition%) is ready"
+    video:
+        rendering: "Your time-lapse is being made"
+        rendering_help: "It takes a few minutes. Come back to this page to watch it."
+        ready: "Your time-lapse is ready"
+        failed: "Your time-lapse could not be made."
+        download: "Download"
+        share: "Others can watch it"
+        share_help: "Others see it with the round's results once they are published, until it is deleted 30 days after it was made. Only you can download it."
+        share_failed: "That did not save. Check your connection and try again."
+    watch:
+        title: "Time-lapse of %name%"
+        shared: "Others can watch this video."
+        not_shared: "Only you can watch this video."
+        start_sharing: "Let others watch it"
+        stop_sharing: "Keep it for me only"
+        kept_until: "The video is deleted on %date%."
+    results:
+        title: "Time-lapses"
     switch:
         label: "Make my time-lapse"
         help: "While you puzzle, the camera takes a picture every 3 seconds for a time-lapse of your solve. The pictures are deleted after 7 days. You can change it until the round starts."

@@ -98,6 +98,7 @@ enum PushCategory: string
             NotificationType::ImportResultsAddedWithYou => self::Together,
 
             NotificationType::OfficialResultPublished,
+            NotificationType::OnlineTimelapseReady,
             NotificationType::EventResultClaimed,
             NotificationType::EventResultClaimRemoved,
             NotificationType::ImportRowsAdded,

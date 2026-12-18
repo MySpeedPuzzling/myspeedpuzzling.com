@@ -11474,6 +11474,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Live results"
+        hide: "Hide"
+        show: "Show live results"
+        off: "Live results are off. Your time counts all the same."
+        offline: "No connection - your time is saved."
+        loading: "Loading live results…"
+        finished: "1 finished|%count% finished"
+        puzzling: "1 still puzzling|%count% still puzzling"
+        pieces: "1 piece|%count% pieces"
+        you: "You"
+        just_now: "just now"
+        waiting: "waiting for the host"
     page:
         meta_description: "The personal page of a participant in an online round on MySpeedPuzzling."
         no_script: "This page needs JavaScript. Turn it on in your browser, or open the link in another browser."

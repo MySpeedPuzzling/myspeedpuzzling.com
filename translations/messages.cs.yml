@@ -11227,6 +11227,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Výsledky živě"
+        hide: "Skrýt"
+        show: "Ukázat výsledky živě"
+        off: "Výsledky živě jsou vypnuté. Tvůj čas se počítá stejně."
+        offline: "Bez připojení - tvůj čas je uložený."
+        loading: "Načítám výsledky živě…"
+        finished: "{1}1 dokončil|[2,4]%count% dokončili|[0,Inf[%count% dokončilo"
+        puzzling: "{1}1 ještě skládá|[2,4]%count% ještě skládají|[0,Inf[%count% ještě skládá"
+        pieces: "{1}1 dílek|[2,4]%count% dílky|[0,Inf[%count% dílků"
+        you: "Ty"
+        just_now: "právě teď"
+        waiting: "čeká na organizátora"
     page:
         meta_description: "Osobní stránka účastníka online kola na MySpeedPuzzling."
         no_script: "Tato stránka potřebuje JavaScript. Zapněte ho v prohlížeči, nebo otevřete odkaz v jiném prohlížeči."

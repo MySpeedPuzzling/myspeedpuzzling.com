@@ -11228,6 +11228,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Resultados en directo"
+        hide: "Ocultar"
+        show: "Mostrar resultados en directo"
+        off: "Los resultados en directo están desactivados. Tu tiempo cuenta igual."
+        offline: "Sin conexión: tu tiempo está guardado."
+        loading: "Cargando resultados en directo…"
+        finished: "{1}1 ha terminado|[0,Inf[%count% han terminado"
+        puzzling: "{1}1 sigue montando|[0,Inf[%count% siguen montando"
+        pieces: "{1}1 pieza|[0,Inf[%count% piezas"
+        you: "Tú"
+        just_now: "ahora mismo"
+        waiting: "esperando al organizador"
     page:
         meta_description: "La página personal de un participante de una ronda en línea de MySpeedPuzzling."
         no_script: "Esta página necesita JavaScript. Actívalo en tu navegador o abre el enlace en otro navegador."

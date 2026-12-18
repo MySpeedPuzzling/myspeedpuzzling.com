@@ -42,6 +42,8 @@ export class CompeteVideoPage {
     /**
      * @param {object} options
      * @param {object} options.api                 compete_api.js: videoToken(), people(), studioAnswer()
+     * @param {PeopleDirectory|null} [options.people]  the page's one directory (the controller's, shared with the panels -
+     *                                              it reads again on `online.people` itself); null = one of its own
      * @param {string} options.deviceId
      * @param {Storage|null} options.storage
      * @param {Map<string, Element>} options.parts  the [data-compete-video] elements
@@ -51,7 +53,7 @@ export class CompeteVideoPage {
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
      */
-    constructor({ api, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options) }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options) }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -70,7 +72,8 @@ export class CompeteVideoPage {
         this.hall = { room: null, publish: false, subscribers: 'moderators' };
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
-        this.people = new PeopleDirectory({ load: () => this.api.people() });
+        this.ownsPeople = people === null;
+        this.people = people ?? new PeopleDirectory({ load: () => this.api.people() });
         this.video = createVideo({
             people: this.people,
             requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
@@ -91,7 +94,7 @@ export class CompeteVideoPage {
      * A push of the round's topic: somebody's name changed, a block, a private profile
      */
     received(data) {
-        if (data?.type === PEOPLE_MESSAGE) {
+        if (data?.type === PEOPLE_MESSAGE && this.ownsPeople) {
             this.people.changed();
         }
     }

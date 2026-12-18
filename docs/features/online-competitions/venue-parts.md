@@ -569,7 +569,8 @@ controller, listed below.
 - **Dark mode**: the theme's headings and the site's white outline buttons are overridden inside `.compete`: every
   heading (`.compete :where(h1…h6, .h1….h6)`, one class, so a heading's own colour - time's up - wins) and each of our
   heading classes (`.compete-title`, the panels' titles) take `--compete-text` (#373f50 was 1.7:1); outline buttons are
-  transparent (7:1); `.form-text` takes `--compete-muted`, `.text-danger` `--compete-bad`. The harness checks the
+  transparent (7:1); `.form-label` (the pieces question) takes `--compete-text`, `.form-text` `--compete-muted`,
+  `.text-danger` `--compete-bad` - every site class on the page was looked up in the compiled site CSS for a fixed colour. The harness checks the
   compiled CSS and sweeps every heading class of `templates/compete/` and the panels for a colour of its own.
 - **Layout**: the screens and the panels now stand in one column `.compete-main` (page.html.twig), so on a wide screen
   the panels sit under the screen beside the camera instead of becoming extra columns.

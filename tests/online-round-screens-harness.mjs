@@ -1110,6 +1110,7 @@ const scenarios = {
             .filter(([, selectors]) => selectors.split(',').map((one) => one.trim()).includes(selector))
             .map(([, , found]) => found)
             .join(';');
+        assert.match(inDark('.compete .form-label'), /color:\s*var\(--compete-text\)/, 'the pieces question\'s label (#373f50 was 1.7:1)');
         assert.match(inDark('.compete .form-text'), /color:\s*var\(--compete-muted\)/, 'help text (#7d879c was 4.45:1)');
         assert.match(inDark('.compete .text-danger'), /color:\s*var\(--compete-bad\)/, 'the site\'s red');
 

@@ -150,7 +150,12 @@ html:has(.compete) body {
             color: var(--compete-muted) !important;
         }
 
-        // The site's help text (#7d879c, 4.45:1 on a dark card) and its red (#f34770, 4.55:1) take the page's tokens
+        // The site's label (#373f50, 1.7:1 - the pieces question), help text (#7d879c, 4.45:1 on a dark card) and its red
+        // (#f34770, 4.55:1) take the page's tokens
+        .form-label {
+            color: var(--compete-text);
+        }
+
         .form-text {
             color: var(--compete-muted);
         }

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetOrganizedEvents;
 use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Results\OrganizedEvent;
 use SpeedPuzzling\Web\Services\EventRounds;
+use SpeedPuzzling\Web\Services\Leagues\EventLeaguePlacesNotes;
 use SpeedPuzzling\Web\Value\OrganizerBadge;
 use Symfony\Component\Form\FormView;
 use Twig\Extension\AbstractExtension;
@@ -25,6 +26,7 @@ use Twig\TwigFunction;
  * `event_rounds(competition_id)`: the event's rounds by their id, as the rounds list has them (_round_head.html.twig).
  * `event_deletion(competition_id)`: what goes when it is deleted (EventDeletionFacts, one statement).
  * `form_landing(form, cards)`: the id of the first card with a refused field in it ({card id: [field, …]}), null = none.
+ * `event_league_places(competition_id)`: the leagues whose other places are events of their own (EventLeaguePlacesNotes).
  */
 final class EventManageTwigExtension extends AbstractExtension
 {
@@ -33,6 +35,7 @@ final class EventManageTwigExtension extends AbstractExtension
         private readonly EventRounds $eventRounds,
         private readonly GetEventDeletionFacts $getEventDeletionFacts,
         private readonly ClockInterface $clock,
+        private readonly EventLeaguePlacesNotes $eventLeaguePlacesNotes,
     ) {
     }
 
@@ -46,6 +49,7 @@ final class EventManageTwigExtension extends AbstractExtension
             new TwigFunction('event_rounds', fn (string $competitionId): array => array_column(array_map(static fn (EventRound $round): array => [$round->round->id, $round], $this->eventRounds->of($competitionId)), 1, 0)),
             new TwigFunction('event_deletion', $this->getEventDeletionFacts->of(...)),
             new TwigFunction('form_landing', $this->formLanding(...)),
+            new TwigFunction('event_league_places', $this->eventLeaguePlacesNotes->of(...)),
         ];
     }
 

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UploadsCompetitionLogos;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 
 final class EditCompetitionControllerTest extends WebTestCase
 {
@@ -404,6 +405,41 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         $this->assertResponseRedirects();
         self::assertSame('competitions/euro-jigsaw-jam.png', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
+    }
+
+    /**
+     * The logo field says which files work, and a file it cannot use is refused in the same plain words (LogoUpload) -
+     * the event, series and organization forms share both.
+     */
+    public function testTheLogoFieldSaysWhichFilesWorkAndRefusesOthersInPlainWords(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $url = '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE;
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('JPG, PNG, GIF or WebP, up to 5 MB.', $crawler->filter('#event-basics')->text());
+        self::assertSame('image/jpeg,image/png,image/gif,image/webp', $crawler->filter('input[name="competition_form[logo]"]')->attr('accept'));
+
+        $text = sys_get_temp_dir() . '/' . uniqid('logo-', true) . '.png';
+        file_put_contents($text, 'Not a picture at all');
+        $tooBig = sys_get_temp_dir() . '/' . uniqid('logo-', true) . '.jpg';
+        file_put_contents($tooBig, str_repeat('x', 5_100_000));
+
+        foreach ([$text => 'This file is not a picture we can use. Please choose a JPG, PNG, GIF or WebP image.', $tooBig => 'This picture is too big (5.1 MB). Please choose one up to 5 MB.'] as $file => $message) {
+            $form = $crawler->selectButton('Save changes')->form();
+            $field = $form['competition_form[logo]'];
+            self::assertInstanceOf(FileFormField::class, $field);
+            $field->upload($file);
+            $refused = $browser->submit($form);
+
+            $this->assertResponseStatusCodeSame(422);
+            self::assertSame($message, trim($refused->filter('#event-basics .invalid-feedback')->text()));
+            unlink($file);
+        }
+
+        self::assertNull(self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
     }
 
     public function testALogoChosenForASaveRefusedForItsUrlIsKeptForTheNextSave(): void

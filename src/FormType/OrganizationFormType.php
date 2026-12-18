@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OrganizationKind;
 use SpeedPuzzling\Web\Value\SocialLinks;
+use SpeedPuzzling\Web\Value\LogoUpload;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -21,7 +22,6 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Image;
 
 /**
  * The add/edit organization forms (docs/features/organizations/README.md "Forms"): name, short name, kind, country,
@@ -129,12 +129,7 @@ final class OrganizationFormType extends AbstractType
         $builder->add('logo', FileType::class, [
             'label' => 'organization_page.form.logo',
             'required' => false,
-            'constraints' => [
-                new Image(
-                    maxSize: '5M',
-                    mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-                ),
-            ],
+            ...LogoUpload::fieldOptions(),
         ]);
 
         /** @var OrganizationFormData $data */

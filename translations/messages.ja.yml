@@ -18643,8 +18643,8 @@ league:
                 summary: "%count%週中ベスト%n%週"
                 summary_all: "{1}1週を集計|[0,Inf[全%count%週を集計"
                 describe_all: "{1}シーズンは1週で、その週が集計されます。|[0,Inf[全%count%週の結果が合計に加算されます。"
-                describe_at_end: "シーズン%count%週のうちベスト%n%週が集計されます。最終週までは全結果を合計し、その後に成績の悪い週が除外されます。"
-                describe_every_week: "シーズン%count%週のうちベスト%n%週が集計されます。成績の悪い週は最後だけでなくシーズン中に随時除外されます。"
+                describe_at_end: "シーズン%count%週のうちベスト%n%週が集計されます。最終週までは全結果を合計し、その後にそれ以外の週が外されます。"
+                describe_every_week: "シーズン%count%週のうちベスト%n%週が集計されます。成績の悪い週は最後だけでなくシーズン中に随時外されます。"
                 params:
                     n: "数える週（空欄 = すべて）"
                     dropTiming: "ほかの週を外すタイミング"
@@ -18940,6 +18940,7 @@ league_manage:
             tieBreaks: "合計が同じチームは同順位"
             awards: "なし"
         round_score_now: "足りないピースの加算なし"
+        counting_weeks: "%count%週：%dates%"
     warnings:
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -20106,6 +20107,9 @@ league_ranking:
         not_ranked_help: "順位が付くには%count%件の結果が必要です。"
         line:
             not_among_best: "上位%count%件に入っていないため、対象外です。"
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    help: "JPG・PNG・GIF・WebP、5 MBまで。"
 league_wizard:
     title: "リーグ"
     entry:
@@ -20268,6 +20272,8 @@ league_wizard:
         refused: "ルールを保存できませんでした。回答を確認してください。"
         best_of_too_many: "最大%weeks%です。リーグの夜は%weeks%回です。"
         count_elsewhere: "夜はリーグの設定ページで選んだ別の方法で数えられます。"
+        your_nights: "%count%回の夜：%dates%"
+        your_nights_weeks: "%count%回の夜がある週：%dates%"
     puzzles:
         title: "毎晩どのパズルを使いますか？"
         intro: "パズルは今でも後からでも選べます。リーグを公開すると参加者に表示されます。当日まで秘密にしたいパズルはここでは選ばず、その夜の「パズル」ページで秘密のパズルとして追加してください。"
@@ -22828,6 +22834,12 @@ event_manage:
         title: "イベントの期間外のラウンド：%rounds%"
         text: "イベントの日程は%dates%です。「詳細」でイベントの日程を変えるか、ラウンドの日を変更してください。"
         button: "「詳細」を開く"
+    league_places:
+        title: "これは%league%の%places%の夜です。"
+        others: "リーグのほかの場所は、それぞれ別のイベントです："
+        others_hidden: "あなたが管理していない場所があと%count%か所"
+        only_here: "ここの会場・登録リンク・ロゴは%places%だけのものです。"
+        open_league: "リーグを開く"
 series_manage:
     tabs:
         dates: "開催日"

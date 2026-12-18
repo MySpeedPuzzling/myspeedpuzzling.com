@@ -79,7 +79,8 @@
         <section class="mng-section" data-action="input->league-rules#ask change->league-rules#ask">
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.rules'|trans, help: 'league_manage.settings.rules_intro'|trans}, with_context: false) }}
             <div class="mng-card mng-card--list">
-                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides}) }}
+                {% set counting_note = counting_week_days is empty ? null : 'league_manage.rules.counting_weeks'|trans({'%count%': counting_week_days|length, '%dates%': counting_week_days|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}) %}
+                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides, notes: {(constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::COUNT')): counting_note}}) }}
             </div>
         </section>
 

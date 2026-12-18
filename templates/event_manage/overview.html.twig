@@ -26,6 +26,8 @@
     {% else %}
         {{ include('event_manage/_state_notice.html.twig', {competition: competition, to_details: true}, with_context: false) }}
     {% endif %}
+    {# A place of a league whose other places are events of their own: what is set here is for this place only #}
+    {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id}, with_context: false) }}
 
     {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
 

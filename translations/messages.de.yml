@@ -18674,13 +18674,13 @@ league:
                 name: "Beste Wochen"
                 help: "Wähle, wie viele Wochen zählen. Die anderen werden gestrichen - am Saisonende oder laufend jede Woche. Eine verpasste Woche wird zuerst gestrichen."
                 explain_all: "Jede Woche zählt"
-                explain_at_end: "Die besten %n% Wochen zählen - die anderen werden am Saisonende gestrichen"
-                explain_every_week: "Die besten %n% Wochen zählen - die anderen werden laufend gestrichen"
+                explain_at_end: "{1}Die beste Woche zählt - die anderen werden am Saisonende gestrichen|[0,Inf[Die besten %n% Wochen zählen - die anderen werden am Saisonende gestrichen"
+                explain_every_week: "{1}Die beste Woche zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% Wochen zählen - die anderen werden laufend gestrichen"
                 summary: "Beste %n% von %count% Wochen"
                 summary_all: "{1}Die eine Woche zählt|[0,Inf[Alle %count% Wochen zählen"
                 describe_all: "{1}Die Saison hat eine Woche, und sie zählt.|[0,Inf[Jede der %count% Wochen zählt zum Gesamtergebnis."
-                describe_at_end: "Von den %count% Wochen der Saison zählen die besten %n%. Bis zur letzten Woche zählt jedes Ergebnis; danach werden die schwächeren Wochen beiseitegelegt."
-                describe_every_week: "Von den %count% Wochen der Saison zählen die besten %n%. Die schwächsten Wochen werden laufend beiseitegelegt, nicht erst am Ende."
+                describe_at_end: "Von den %count% Wochen der Saison zählen die besten %n%. Bis zur letzten Woche zählt jedes Ergebnis; danach werden die anderen Wochen gestrichen."
+                describe_every_week: "Von den %count% Wochen der Saison zählen die besten %n%. Die schwächsten Wochen werden laufend gestrichen, nicht erst am Ende."
                 params:
                     n: "Zählende Wochen (leer = alle)"
                     dropTiming: "Wann die anderen Wochen gestrichen werden"
@@ -18716,12 +18716,12 @@ league:
                     seconds: "Zeit für eine verpasste Woche (Sekunden)"
         together:
             set_aside: "Eine verpasste Woche wird zuerst gestrichen"
-            no_place: "Wer eine Woche verpasst, bekommt keinen Platz"
+            no_place: "Wer eine Woche verpasst, wird nicht gewertet"
             zero: "Eine verpasste Woche bekommt 0"
             zero_missing: "Wer weniger als %count% Wochen spielt, bekommt für jede fehlende 0"
-            weeks_needed: "{1}Für einen Platz reicht eine Woche|[0,Inf[Am Ende der Saison braucht man %count% Wochen für einen Platz"
-            weeks_needed_until_end: "{1}Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reicht eine gespielte Woche|[0,Inf[Während der Saison hat noch keinen Platz, wer eine Woche verpasst hat; am Ende reichen %count% gespielte Wochen"
-            min_weeks: "Einen Platz gibt es ab %count% gespielten Wochen"
+            weeks_needed: "{1}Für die Wertung reicht eine gespielte Woche|[0,Inf[Am Ende der Saison braucht man %count% gespielte Wochen für die Wertung"
+            weeks_needed_until_end: "{1}Wer eine Woche verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reicht eine gespielte Woche für die Wertung|[0,Inf[Wer eine Woche verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reichen %count% gespielte Wochen für die Wertung"
+            min_weeks: "In die Wertung kommt man ab %count% gespielten Wochen"
             unfinished_limit: "{1}Nicht rechtzeitig fertig: das Zeitlimit plus 1 Sekunde für jedes fehlende Teil|[0,Inf[Nicht rechtzeitig fertig: das Zeitlimit plus %count% Sekunden für jedes fehlende Teil"
             unfinished_zero: "Nicht rechtzeitig fertig: 0 für diese Woche"
             unfinished_by_pieces: "Nicht rechtzeitig fertig: hinter allen, die fertig wurden, in der Reihenfolge der gelegten Teile"
@@ -18976,6 +18976,7 @@ league_manage:
             tieBreaks: "Teams mit gleicher Summe teilen sich den Platz"
             awards: "Keine"
         round_score_now: "Kein Zeitaufschlag für fehlende Teile"
+        counting_weeks: "{1}Deine Woche: %dates%|[0,Inf[Deine %count% Wochen: %dates%"
     warnings:
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -19397,7 +19398,7 @@ league_public:
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
     key:
-        dropped: "Durchgestrichen = nach den Regeln der Liga beiseitegelegt"
+        dropped: "Durchgestrichen = zählt nach den Regeln der Liga nicht"
         missed: "– = in dieser Woche kein Ergebnis"
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"
         substitute: "* = mit Ersatz"
@@ -20142,6 +20143,9 @@ league_ranking:
         not_ranked_help: "Für einen Platz ist %count% Ergebnis nötig.|Für einen Platz sind %count% Ergebnisse nötig."
         line:
             not_among_best: "Zählt nicht - ein anderes Ergebnis war besser.|Zählt nicht - es ist nicht unter den besten %count%."
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    help: "JPG, PNG, GIF oder WebP, bis 5 MB."
 league_wizard:
     title: "Eine Liga"
     entry:
@@ -20304,6 +20308,8 @@ league_wizard:
         refused: "Die Regeln konnten nicht gespeichert werden. Bitte prüfe die Antworten."
         best_of_too_many: "Höchstens %weeks% - die Liga hat %weeks% Abende."
         count_elsewhere: "Die Abende werden anders gezählt, gewählt auf der Einstellungsseite der Liga."
+        your_nights: "{1}Dein Abend: %dates%|[0,Inf[Deine %count% Abende: %dates%"
+        your_nights_weeks: "{1}Dein Abend liegt in der Woche ab %dates%|[0,Inf[Deine %count% Abende liegen in den Wochen ab %dates%"
     puzzles:
         title: "Welches Puzzle an welchem Abend?"
         intro: "Wähle die Puzzles jetzt oder später. Die Spieler sehen sie, sobald die Liga veröffentlicht ist. Soll eines eine Überraschung bleiben? Lass es hier weg und füge es auf der Seite „Puzzles“ des jeweiligen Abends als geheim hinzu."
@@ -22864,6 +22870,12 @@ event_manage:
         title: "{0,1}%rounds% liegt an einem Tag außerhalb der Veranstaltung|]1,Inf[An Tagen außerhalb der Veranstaltung: %rounds%"
         text: "Die Veranstaltung ist am %dates%. Ändere ihre Tage unter Details oder den Tag der Runde."
         button: "Details öffnen"
+    league_places:
+        title: "Das sind die Abende in %places% der Liga %league%."
+        others: "{1}Der andere Ort der Liga ist eine eigene Veranstaltung:|[0,Inf[Die anderen Orte der Liga sind eigene Veranstaltungen:"
+        others_hidden: "{1}1 weiterer Ort, den du nicht verwaltest|[0,Inf[%count% weitere Orte, die du nicht verwaltest"
+        only_here: "Ort, Anmeldelink und Logo hier gelten nur für %places%."
+        open_league: "Liga öffnen"
 series_manage:
     tabs:
         dates: "Termine"

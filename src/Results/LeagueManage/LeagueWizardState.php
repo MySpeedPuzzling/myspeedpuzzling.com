@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\League;
+use SpeedPuzzling\Web\Value\League\LeagueCountingWeekDays;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundDay;
@@ -21,7 +22,7 @@ final readonly class LeagueWizardState
      * @param list<array{id: string, name: string}> $divisions in order
      * @param list<array{id: string, name: string}> $sides in order
      * @param list<LeagueWizardNightState> $nights by week, then event, then start
-     * @param list<array{name: null|string, startsOn: null|DateTimeImmutable, counts: bool, nights: int}> $weeks in order
+     * @param list<array{id: string, name: null|string, startsOn: null|DateTimeImmutable, counts: bool, nights: int}> $weeks in order
      */
     public function __construct(
         public string $leagueId,
@@ -116,6 +117,22 @@ final readonly class LeagueWizardState
         }
 
         return $skipped;
+    }
+
+    /**
+     * The nights "How many of the N nights count?" counts: the first regular night of each week that counts
+     */
+    public function countingWeekDays(): LeagueCountingWeekDays
+    {
+        $nights = [];
+
+        foreach ($this->nights as $night) {
+            if ($night->makeUp === false) {
+                $nights[] = ['weekId' => $night->weekId, 'day' => RoundTimezone::toLocal($night->startsAt, $night->timezone)];
+            }
+        }
+
+        return LeagueCountingWeekDays::of($this->weeks, $nights);
     }
 
     /**

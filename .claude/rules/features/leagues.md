@@ -141,7 +141,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
   week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
-  by category, "set aside" (never "dropped") in public texts.
+  by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
+  2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text.
 - **Polish (UI2, 2026-12):** "Divisions" label before the tabs, every table headed / captioned "Division: …" (one
   division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
   participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
@@ -279,6 +280,12 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.
+- "How many of the N nights count?" (scoring step) and the settings' "Which weeks count" row name the N nights:
+  `LeagueCountingWeekDays` = the first regular night of each counting week (no awards night, no skipped week; a week
+  without a night = its first day; none when a counting week has no day); places on different weekdays = "in the weeks
+  of". **An event per place says so** (`EventLeaguePlacesNotes`, Twig `event_league_places()`, Overview + Details tab):
+  "These are the <place> nights of <league>", other events linked only with `COMPETITION_EDIT` (else counted), the
+  league with `LEAGUE_EDIT`; nothing when the event holds every place or its nights have no place (`LeagueWizardTest`).
 
 ## The way to a league (2026-12-16)
 - Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header

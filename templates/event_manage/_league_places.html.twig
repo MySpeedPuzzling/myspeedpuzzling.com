@@ -1,0 +1,31 @@
+{#
+    "These are the Old Mill nights of …" at the top of an event's Overview and its edit form (EventLeaguePlacesNotes): the
+    league's other places are events of their own, so what is typed here is for this place only. Other events are linked
+    only when the viewer may edit them (else counted), the league only with LEAGUE_EDIT. Nothing for an event holding every
+    place of its league. Variables: competition_id.
+#}
+{% for note in event_league_places(competition_id) %}
+    {% set places = note.places|join(', ') %}
+    {% embed 'organizer/_notice.html.twig' with {
+        tone: 'info',
+        icon: 'bi-geo-alt',
+        title: 'event_manage.league_places.title'|trans({'%places%': places, '%league%': note.leagueName}),
+        attr: 'data-event-league-places',
+        note: note,
+        places: places,
+    } only %}
+        {% block body %}
+            <p class="mb-1" data-event-league-places-others>
+                {{- 'event_manage.league_places.others'|trans({'%count%': note.otherEvents|length + note.otherPlacesHidden}) }}
+                {% for event in note.otherEvents -%}
+                    {% if not loop.first %} · {% endif %}<a href="{{ path('manage_competition', {competitionId: event.competitionId}) }}">{{ event.name }}</a>
+                {%- endfor %}
+                {%- if note.otherPlacesHidden > 0 %}{% if note.otherEvents is not empty %} · {% endif %}{{ 'event_manage.league_places.others_hidden'|trans({'%count%': note.otherPlacesHidden}) }}{% endif %}
+            </p>
+            <p class="mb-0">{{ 'event_manage.league_places.only_here'|trans({'%places%': places}) }}</p>
+        {% endblock %}
+        {% block actions %}
+            {% if note.leagueEditable %}<a href="{{ path('league_manage', {leagueId: note.leagueId}) }}" class="btn btn-outline-secondary" data-event-league-places-league>{{ 'event_manage.league_places.open_league'|trans }}</a>{% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endfor %}

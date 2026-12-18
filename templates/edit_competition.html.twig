@@ -23,6 +23,7 @@
 
 {% block event_content %}
     {{ include('event_manage/_state_notice.html.twig', {competition: competition}, with_context: false) }}
+    {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id}, with_context: false) }}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
     {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}

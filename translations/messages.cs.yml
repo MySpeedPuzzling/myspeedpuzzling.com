@@ -18673,13 +18673,13 @@ league:
                 name: "Nejlepší týdny"
                 help: "Zvolte, kolik týdnů se počítá. Ostatní se škrtají - na konci sezóny, nebo průběžně každý týden. Vynechaný týden se škrtá jako první."
                 explain_all: "Počítá se každý týden"
-                explain_at_end: "Počítá se nejlepších %n% týdnů - ostatní se škrtnou na konci sezóny"
-                explain_every_week: "Počítá se nejlepších %n% týdnů - ostatní se škrtají průběžně"
+                explain_at_end: "{1}Počítá se nejlepší týden - ostatní se na konci sezóny škrtnou|[2,4]Počítají se nejlepší %n% týdny - ostatní se na konci sezóny škrtnou|[0,Inf[Počítá se nejlepších %n% týdnů - ostatní se na konci sezóny škrtnou"
+                explain_every_week: "{1}Počítá se nejlepší týden - ostatní se škrtají průběžně|[2,4]Počítají se nejlepší %n% týdny - ostatní se škrtají průběžně|[0,Inf[Počítá se nejlepších %n% týdnů - ostatní se škrtají průběžně"
                 summary: "Nejlepších %n% z %count% týdnů"
                 summary_all: "{1}Počítá se jediný týden|[0,Inf[Počítají se všechny týdny (%count%)"
                 describe_all: "{1}Sezóna má jeden týden a ten se počítá.|[0,Inf[Do celkového výsledku se počítá každý ze %count% týdnů."
-                describe_at_end: "Ze %count% týdnů sezóny se počítá nejlepších %n%. Až do posledního týdne se sčítá každý výsledek; po něm se slabší týdny odloží."
-                describe_every_week: "Ze %count% týdnů sezóny se počítá nejlepších %n%. Nejslabší týdny se odkládají průběžně, ne až na konci."
+                describe_at_end: "Ze %count% týdnů sezóny se počítá nejlepších %n%. Až do posledního týdne se sčítá každý výsledek; potom se ostatní týdny škrtnou."
+                describe_every_week: "Ze %count% týdnů sezóny se počítá nejlepších %n%. Nejslabší týdny se škrtají průběžně, ne až na konci."
                 params:
                     n: "Počítané týdny (prázdné = všechny)"
                     dropTiming: "Kdy se ostatní týdny škrtají"
@@ -18715,12 +18715,12 @@ league:
                     seconds: "Čas za vynechaný týden (sekundy)"
         together:
             set_aside: "Vynechaný týden se škrtá jako první"
-            no_place: "Kdo vynechá týden, nedostane umístění"
+            no_place: "Kdo vynechá týden, není v pořadí"
             zero: "Vynechaný týden má 0"
             zero_missing: "Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdnů, má za každý chybějící 0"
-            weeks_needed: "{1}Na umístění stačí jeden týden|[2,4]Na konci sezóny jsou na umístění potřeba %count% týdny|[0,Inf[Na konci sezóny je na umístění potřeba %count% týdnů"
-            weeks_needed_until_end: "{1}Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí jeden odehraný týden|[2,4]Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehrané týdny|[0,Inf[Během sezóny zatím nemá umístění, kdo některý týden vynechal; na konci stačí %count% odehraných týdnů"
-            min_weeks: "Umístění je až po %count% odehraných týdnech"
+            weeks_needed: "{1}Do pořadí stačí jeden odehraný týden|[2,4]Na konci sezóny jsou do pořadí potřeba %count% odehrané týdny|[0,Inf[Na konci sezóny je do pořadí potřeba %count% odehraných týdnů"
+            weeks_needed_until_end: "{1}Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí jeden odehraný týden|[2,4]Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehrané týdny|[0,Inf[Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných týdnů"
+            min_weeks: "V pořadí je až po %count% odehraných týdnech"
             unfinished_limit: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
             unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
             unfinished_by_pieces: "Nedokončeno v limitu: až za všemi, kdo dokončili, v pořadí podle položených dílků"
@@ -18975,6 +18975,7 @@ league_manage:
             tieBreaks: "Týmy se stejným součtem sdílejí místo"
             awards: "Žádné"
         round_score_now: "Bez přirážky za chybějící dílky"
+        counting_weeks: "{1}Tvůj týden: %dates%|[2,4]Tvoje %count% týdny: %dates%|[0,Inf[Tvých %count% týdnů: %dates%"
     warnings:
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -20141,6 +20142,9 @@ league_ranking:
         not_ranked_help: "Na místo je potřeba %count% výsledek.|Na místo jsou potřeba %count% výsledky.|Na místo je potřeba %count% výsledků."
         line:
             not_among_best: "Nepočítá se - jiný výsledek dopadl líp.|Nepočítá se - není mezi nejlepšími %count%.|Nepočítá se - není mezi nejlepšími %count%."
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    help: "JPG, PNG, GIF nebo WebP, nejvýš 5 MB."
 league_wizard:
     title: "Liga"
     entry:
@@ -20303,6 +20307,8 @@ league_wizard:
         refused: "Pravidla se nepodařilo uložit. Zkontroluj prosím odpovědi."
         best_of_too_many: "Nejvýše %weeks% - liga má %weeks% večerů."
         count_elsewhere: "Večery se počítají jinak, podle volby na stránce nastavení ligy."
+        your_nights: "{1}Tvůj večer: %dates%|[2,4]Tvoje %count% večery: %dates%|[0,Inf[Tvých %count% večerů: %dates%"
+        your_nights_weeks: "{1}Tvůj večer je v týdnu od %dates%|[2,4]Tvoje %count% večery jsou v týdnech od %dates%|[0,Inf[Tvých %count% večerů je v týdnech od %dates%"
     puzzles:
         title: "Které puzzle který večer?"
         intro: "Vyber puzzle hned, nebo později. Hráči je uvidí, jakmile ligu zveřejníš. Má některé zůstat překvapením? Tady ho vynech a přidej ho jako tajné na stránce Puzzle daného večera."
@@ -22864,6 +22870,12 @@ event_manage:
         title: "{0,1}%rounds% je v den mimo událost|]1,Inf[Ve dnech mimo událost: %rounds%"
         text: "Událost je %dates%. Změň dny události v Podrobnostech, nebo den kola."
         button: "Otevřít Podrobnosti"
+    league_places:
+        title: "Tohle jsou večery místa %places% v lize %league%."
+        others: "{1}Druhé místo ligy je samostatná událost:|[0,Inf[Další místa ligy jsou samostatné události:"
+        others_hidden: "{1}ještě 1 místo, které nespravuješ|[2,4]ještě %count% místa, která nespravuješ|[0,Inf[ještě %count% míst, která nespravuješ"
+        only_here: "Místo konání, odkaz na registraci a logo tady platí jen pro %places%."
+        open_league: "Otevřít ligu"
 series_manage:
     tabs:
         dates: "Termíny"

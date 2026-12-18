@@ -324,11 +324,17 @@ final class DatePickerScriptTest extends TestCase
                 ['options' => $options, 'typed' => ['1800', '6:30 pm', '19:15']],
                 // The page shown again with a time that is the example as well: it is an answer, not the example
                 ['options' => $options, 'given' => '18:30', 'placeholder' => '18:30', 'typed' => [null]],
+                // What it cannot read is kept and marked (never wiped); read again, or emptied, the mark goes
+                ['options' => $options, 'given' => '18:00', 'marks' => true, 'unreadable' => 'Type it like 18:00', 'typed' => ['half past six', '6:30p', 'noon?', '', '7 pm']],
             ],
         ]);
 
         self::assertSame(array_column($cases, 'time'), $results['clockTimes'] ?? null);
-        self::assertSame([['18:00', '18:30', '19:15'], ['18:30']], $results['typedInPicker'] ?? null);
+        self::assertSame([
+            ['18:00', '18:30', '19:15'],
+            ['18:30'],
+            ['half past six ! (Type it like 18:00)', '18:30', 'noon? ! (Type it like 18:00)', '', '19:00'],
+        ], $results['typedInPicker'] ?? null);
     }
 
     public function testTouchFirstMeansNoHoverAndACoarsePointer(): void

@@ -587,7 +587,9 @@ SQL,
         $form[$timeField] = '19:00';
         $emptied = $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('pick the date from the calendar', $emptied->filter($night . ' [data-league-week-round-error]')->text());
+        // Said at the field, the field marked
+        self::assertSame('Pick the date from the calendar.', $emptied->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertStringContainsString('is-invalid', (string) $emptied->filter($night . ' [data-league-week-round-day]')->attr('class'));
         self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
 
         // A time that cannot be read: nothing saved, said on the night, what was typed stays
@@ -596,8 +598,21 @@ SQL,
         $form[$timeField] = '25:99';
         $refused = $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('type the start time', $refused->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertSame('Type the start time like 18:00 or 6 pm.', $refused->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertSame('25:99', $refused->filter($night . ' [data-league-week-round-time]')->attr('value'));
+        self::assertStringContainsString('is-invalid', (string) $refused->filter($night . ' [data-league-week-round-time]')->attr('class'));
+        // The help says what the field reads, as the refusal does
+        self::assertStringContainsString('For example 18:00 or 6 pm', $refused->filter($night . ' [data-start-time-hint-help]')->text());
         self::assertSame('2027-01-14', $refused->filter($night . ' [data-league-week-round-day]')->attr('value'));
+        // A date outside the night's week and its event's days is said before saving (the page shown again says it too)
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        self::assertStringContainsString('the night still counts for Week 1', $refused->filter($night . ' [data-league-night-outside="week"]')->text());
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="event"][hidden]'));
+        self::assertCount(1, $page->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        // The rest of its evening moves along unless unticked: the relaxed division's night at the same place that day
+        $relaxed = LeagueFixture::round('a', 'relaxed', 1);
+        $relaxedBefore = $this->database->fetchOne("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]);
+        self::assertNotNull($refused->filter(sprintf('%s [data-league-week-round-also-move="%s"] input', $night, $relaxed))->attr('checked'));
         self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
 
         // "6:30 pm" on another day: the round's start moves, the night stays in its week
@@ -610,7 +625,9 @@ SQL,
         $after = $this->browser->followRedirect();
         self::assertSame('2027-01-14', $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
         self::assertSame('18:30', $after->filter($night . ' [data-league-week-round-time]')->attr('value'));
-        self::assertStringContainsString('is now on Thu, 14 Jan 2027, 18:30 (Chicago Time).', $after->text());
+        // Each night named by its place and division
+        self::assertMatchesRegularExpression('/\\S.* Competitive is now on Thu, 14 Jan 2027, 18:30 \\(Chicago Time\\)\\. \\S.* Relaxed is now on Thu, 14 Jan 2027, /', $after->text());
+        self::assertSame(['2027-01-14', $relaxedBefore], $this->database->fetchNumeric("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD'), to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]));
 
         // An emptied time: only the day is known (noon there) - the night is later in its week now, so another field.
         // With a secret puzzle on the night that would show it earlier: the night keeps its start and the page says so

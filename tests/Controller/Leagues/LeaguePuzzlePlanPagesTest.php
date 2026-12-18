@@ -91,7 +91,7 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         self::assertCount(1, $this->browser->request('GET', $this->url($season) . '/print?week=' . $season->weeks[2])->filter('[data-league-plan-print="night"]'));
         self::assertCount(9, $this->browser->request('GET', $this->url($season) . '/print?part=season')->filter('.season td'));
 
-        // Cards for the boxes: one per team and night, US Letter in English, the date as the language writes it short
+        // Cards for the boxes: one per team and night, US Letter in English, the day in words with its weekday
         $crawler = $this->browser->request('GET', $this->url($season) . '/print?part=cards');
         self::assertResponseIsSuccessful();
         $cards = $crawler->filter('[data-league-plan-card]');
@@ -99,23 +99,26 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"]'), '8 cards to a page.');
         self::assertCount(2, $crawler->filter('[data-league-plan-print="cards"].paper-letter'));
         // The night starts at midnight UTC: the evening before at the venue
-        self::assertSame('10/19/26', $crawler->filter('[data-league-plan-card-when]')->first()->text());
+        self::assertSame('Mon, 19 Oct', $crawler->filter('[data-league-plan-card-when]')->first()->text());
+        // One place: no place on the cards; on a phone each group of choices is a row of buttons
+        self::assertCount(3, $crawler->filter('[data-league-plan-card-choices] .choice-group'));
         $nightLetters = array_chunk($crawler->filter('[data-league-plan-card] .letter')->each(static fn (Crawler $letter): string => $letter->text()), 3);
         self::assertSame(array_fill(0, 3, ['A', 'B', 'C']), $nightLetters, 'By puzzle, night by night.');
         $byTeam = $this->browser->request('GET', $this->url($season) . '/print?part=cards&order=team&paper=a4');
         self::assertSame(['Amber Owls', 'Birch Street', 'Cloudberry'], array_slice($byTeam->filter('[data-league-plan-card] .card-team')->each(static fn (Crawler $team): string => $team->text()), 0, 3));
         self::assertCount(2, $byTeam->filter('[data-league-plan-print="cards"].paper-a4'));
-        // Other languages: A4 and their own short date
+        // Other languages: A4 and their own words
         $czech = $this->browser->request('GET', '/sprava-ligy/' . $season->leagueId . '/plan-puzzli/tisk?part=cards');
         self::assertCount(2, $czech->filter('[data-league-plan-print="cards"].paper-a4'));
-        self::assertSame('19.10.26', $czech->filter('[data-league-plan-card-when]')->first()->text());
-        // The night's place when it has one
+        self::assertSame('po 19. 10.', $czech->filter('[data-league-plan-card-when]')->first()->text());
+        // Cards of more than one place say where: the night's place, else its event
         self::getContainer()->get(Connection::class)->executeStatement(
-            'UPDATE league_week_round SET place = :place WHERE week_id IN (SELECT id FROM league_week WHERE league_id = :league)',
-            ['place' => 'Harbour Hall', 'league' => $season->leagueId],
+            'UPDATE league_week_round SET place = :place WHERE week_id = :week',
+            ['place' => 'Harbour Hall', 'week' => $season->weeks[1]],
         );
-        $placed = $this->browser->request('GET', $this->url($season) . '/print?part=cards');
-        self::assertSame('10/19/26 · Harbour Hall', $placed->filter('[data-league-plan-card-when]')->first()->text());
+        $placed = $this->browser->request('GET', $this->url($season) . '/print?part=cards&all=1')->filter('[data-league-plan-card-when]');
+        self::assertSame('Mon, 19 Oct · Harbour Hall', $placed->first()->text());
+        self::assertStringEndsWith(' · Monday', $placed->last()->text());
     }
 
     public function testEachDivisionHasItsOwnCopiesAndWhatDoesNotFitIsSaidInWords(): void
@@ -233,7 +236,8 @@ final class LeaguePuzzlePlanPagesTest extends WebTestCase
             $this->browser->request('GET', $this->url($season) . $page);
             $content = (string) $this->browser->getResponse()->getContent();
             self::assertResponseIsSuccessful();
-            self::assertStringContainsString('Puzzle B (still secret)', $content, $page);
+            // A box card names it by its letter alone: "B" + "still secret"
+            self::assertStringContainsString($page === '/print?part=cards' ? 'still secret' : 'Puzzle B (still secret)', $content, $page);
             self::assertStringNotContainsString($name, $content, $page);
             self::assertStringNotContainsString($secret, $content, $page);
         }

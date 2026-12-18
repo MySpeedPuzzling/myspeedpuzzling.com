@@ -1,9 +1,9 @@
-{#- A night's day on paper, the one place it is written: `long` = "Tue, Jan 12, 2027 18:00" (a night's sheet), `short` =
-    the language's short date ("1/12/27" in English, "12.01.27" in Czech - a box card). Variables: night
-    (LeaguePuzzlePlanNight), style ('long'|'short') -#}
+{#- A night's day on paper, the one place it is written: `long` = "Tue, 12 Jan 2027 18:00" (a night's sheet), `short` =
+    the day in words with its weekday, no year ("Tue, 12 Jan" - a box card, as the weeks page writes it). Variables:
+    night (LeaguePuzzlePlanNight), style ('long'|'short') -#}
 {%- set local = night.localStart -%}
 {%- if style == 'short' -%}
-    {{- local|format_date('short', timezone: false) -}}
+    {{- local|events_date('MMMEd') -}}
 {%- else -%}
     {{- local|events_date('yMMMEd') }}{% if night.timeKnown %} {{ local|date('H:i', false) }}{% endif -%}
 {%- endif -%}

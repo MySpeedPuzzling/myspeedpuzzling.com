@@ -188,6 +188,9 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
             // Today, as flatpickr itself does: another year would rebuild a month switch a time field does not have
             return time === null ? undefined : new Date(new Date().setHours(...time.split(':').map(Number), 0, 0));
         };
+        // What it cannot read is never wiped: flatpickr empties the field, the typed text comes back marked invalid
+        // and goes to the server as typed, which refuses it on the field - an empty time is only one she emptied
+        options.onReady = [...[options.onReady ?? []].flat(), (selected, text, instance) => keepUnreadableTime(instance)];
     }
 
     if (on(options.altInput) && !on(options.noCalendar)) {
@@ -209,6 +212,86 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
     }
 
     return options;
+}
+
+/**
+ * A typed time field (`allowInput`, no calendar): the text flatpickr could not read (parseDate() = undefined, so it
+ * empties the field on leaving it) is put back and the field marked `is-invalid` (`aria-invalid`), with the field's
+ * `data-datepicker-unreadable` text in a line after it; a time it reads, or an emptied field, takes the mark away.
+ * The form is never stopped - the server reads the same text (TypedClockTime) and refuses it on the field.
+ */
+export function keepUnreadableTime(instance) {
+    const input = instance.input;
+    let typed = input.value;
+
+    // (defined below; an emptied field is fine as it is - flatpickr sees no change to make there)
+    let mark = () => {};
+
+    input.addEventListener('input', () => {
+        typed = input.value;
+
+        if (typed.trim() === '') {
+            mark(false);
+        }
+    });
+
+    // Emptied on purpose (the × button, clear()) is empty - flatpickr's own clear(false) inside setDate() is the wipe
+    const clear = instance.clear;
+    instance.clear = (triggerChange, ...rest) => {
+        if (triggerChange !== false) {
+            typed = '';
+        }
+
+        return clear(triggerChange, ...rest);
+    };
+
+    mark = (unreadable) => {
+        input.classList.toggle('is-invalid', unreadable);
+
+        if (unreadable) {
+            input.setAttribute('aria-invalid', 'true');
+        } else {
+            input.removeAttribute('aria-invalid');
+        }
+
+        const text = input.dataset.datepickerUnreadable;
+        let line = input.nextElementSibling?.matches?.('[data-datepicker-unreadable-line]') ? input.nextElementSibling : null;
+
+        if (unreadable && text && line === null) {
+            line = input.ownerDocument.createElement('span');
+            line.className = 'invalid-feedback d-block';
+            line.dataset.datepickerUnreadableLine = '';
+            line.textContent = text;
+            input.after(line);
+        }
+
+        if (line !== null) {
+            line.hidden = !unreadable;
+        }
+    };
+
+    // A page shown again with what could not be read (the server refused it): flatpickr emptied it on setting up
+    const given = (input.getAttribute('value') ?? '').trim();
+
+    if (given !== '' && input.value === '' && typedClockTime(given) === null) {
+        typed = given;
+        input.value = given;
+        mark(true);
+    }
+
+    instance.config.onChange.push((selected) => {
+        const kept = typed.trim();
+
+        if (selected.length === 0 && kept !== '' && typedClockTime(kept) === null) {
+            input.value = kept;
+            mark(true);
+
+            return;
+        }
+
+        typed = input.value;
+        mark(false);
+    });
 }
 
 /**

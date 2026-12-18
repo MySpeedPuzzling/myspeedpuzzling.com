@@ -136,6 +136,8 @@ final class ManageLeagueWeeksController extends AbstractController
         $rows = $savedRows;
         $refused = null;
         $refusedRoundId = null;
+        // A refused date or start time is said at its field: 'day' | 'time'
+        $refusedStartField = null;
         $labels = [];
         $rounds = LeagueNightStarts::roundsOf($weekRounds);
         // A night's date and time as typed - shown again by a refused save
@@ -160,7 +162,11 @@ final class ManageLeagueWeeksController extends AbstractController
                 $labels[$weekRound->round->id->toString()] = $this->leagueWeeksChange->labelOf($weekRound);
             }
 
+            $names = self::nightNames($weekRounds);
+
             $typedStarts = LeagueNightStarts::typed($request->request->all('weeks'), $rounds);
+            // The rest of an evening moved along ("Also move …")
+            $startsToSave = LeagueNightStarts::withPartners($typedStarts, $request->request->all('weeks'), $rounds);
 
             try {
                 $add = self::addWithoutNight($request);
@@ -171,7 +177,7 @@ final class ManageLeagueWeeksController extends AbstractController
 
                 // Before anything is written: a day or time that cannot be is said on its night
                 $starts = LeagueNightStarts::changes(
-                    $typedStarts,
+                    $startsToSave,
                     $rounds,
                     fn (CompetitionRound $round): bool => $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $round->competition->id->toString()),
                 );
@@ -193,7 +199,7 @@ final class ManageLeagueWeeksController extends AbstractController
                     }
                 }
 
-                $moved = $this->saveStarts($starts, $rounds, $labels);
+                $moved = $this->saveStarts($starts, $rounds, $labels, $names);
                 $this->leagueLiveUpdates->changed($leagueId);
                 $weekRoundsAfter = $this->leagueWeekRoundRepository->ofLeague($league);
                 $change = $this->leagueWeeksChange->of(
@@ -206,8 +212,8 @@ final class ManageLeagueWeeksController extends AbstractController
                 // A new day said on its own, or after what else changed
                 if ($moved !== []) {
                     $change = $change['target'] === ''
-                        ? ['message' => count($moved) === 1 ? $moved[0]['message'] : $this->translator->trans('league_manage.weeks.saved'), 'target' => $moved[0]['target']]
-                        : ['message' => $change['message'] . (count($moved) === 1 ? ' ' . $moved[0]['message'] : ''), 'target' => $change['target']];
+                        ? ['message' => implode(' ', array_column($moved, 'message')), 'target' => $moved[0]['target']]
+                        : ['message' => $change['message'] . ' ' . implode(' ', array_column($moved, 'message')), 'target' => $change['target']];
                 }
 
                 $this->addFlash('success', $change['message']);
@@ -223,6 +229,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
                 $rows = self::rowsOfSettings($settings);
                 $refusedRoundId = $startRefused->roundId;
+                $refusedStartField = $startRefused->reason === LeagueNightStartRefused::DAY ? 'day' : 'time';
                 $error = $this->translator->trans('league_manage.weeks.start_refused.' . $startRefused->reason, ['%night%' => $labels[$refusedRoundId] ?? '']);
             } catch (LeagueRoundRefused | LeagueInputRefused | LeagueAccessDenied $refused) {
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
@@ -307,6 +314,7 @@ final class ManageLeagueWeeksController extends AbstractController
             'other_events' => $otherEvents,
             'add' => $add ?? ($refused === null ? self::addFromAddress($request) : null),
             'refused_round_id' => $refusedRoundId,
+            'refused_start_field' => $refusedStartField,
             'typed_starts' => $typedStarts,
             'version' => $version,
             'error' => $error,
@@ -319,16 +327,46 @@ final class ManageLeagueWeeksController extends AbstractController
     }
 
     /**
+     * A night as a message names it after its day changed: its place (else its event) and its divisions - "Old Mill
+     * Relaxed", two divisions of one evening told apart
+     *
+     * @param list<LeagueWeekRound> $weekRounds
+     *
+     * @return array<string, string> round id => name
+     */
+    private static function nightNames(array $weekRounds): array
+    {
+        $places = [];
+        $divisions = [];
+
+        foreach ($weekRounds as $weekRound) {
+            $roundId = $weekRound->round->id->toString();
+            $place = trim((string) $weekRound->place);
+            $places[$roundId] ??= $place !== '' ? $place : $weekRound->round->competition->name;
+
+            if ($weekRound->leagueDivision !== null && !in_array($weekRound->leagueDivision->name, $divisions[$roundId] ?? [], true)) {
+                $divisions[$roundId][] = $weekRound->leagueDivision->name;
+            }
+        }
+
+        return array_map(
+            static fn (string $roundId): string => trim($places[$roundId] . ' ' . implode(' & ', $divisions[$roundId] ?? [])),
+            array_combine(array_keys($places), array_keys($places)),
+        );
+    }
+
+    /**
      * The nights' new days and times, each by its event's own round edit after the weeks are saved. A night whose new
      * start would show a secret puzzle earlier keeps its day, named in a warning - the round's own page asks first.
      *
      * @param list<LeagueNightStart> $starts
      * @param array<string, CompetitionRound> $rounds by round id (lower case)
      * @param array<string, string> $labels round id => how a message names the night, as it was
+     * @param array<string, string> $names round id => the night by place and divisions ("Old Mill Relaxed")
      *
      * @return list<array{message: string, target: string}> the nights moved
      */
-    private function saveStarts(array $starts, array $rounds, array $labels): array
+    private function saveStarts(array $starts, array $rounds, array $labels, array $names): array
     {
         $moved = [];
 
@@ -348,7 +386,7 @@ final class ManageLeagueWeeksController extends AbstractController
             $this->displayLiveUpdates->roundChanged($roundId);
             $moved[] = [
                 'message' => $this->translator->trans('league_manage.weeks.done.night_starts', [
-                    '%night%' => $labels[$roundId] ?? $round->name,
+                    '%night%' => $names[$roundId] ?? $round->name,
                     '%when%' => $this->organizerMoment->format($start->startsAt, $round->displayTimezone(), $round->isTimezoneAssumed(), $start->timeKnown),
                 ]),
                 'target' => LeagueWeekRows::anchor($roundId),

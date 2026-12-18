@@ -215,12 +215,14 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
 }
 
 // What an organiser types into a time field with `allowInput`, then leaves it: what the form's field holds
-function typedInPicker({ options, typed, given = '', placeholder = '' }) {
+// (`marks`: " !" after a value the field marks unreadable, with its line's text when it shows one)
+function typedInPicker({ options, typed, given = '', placeholder = '', marks = false, unreadable = '' }) {
     const dom = setupDom('en');
     const flatpickr = require('flatpickr');
     const element = dom.window.document.querySelector('input');
     element.placeholder = placeholder;
     element.value = given;
+    element.dataset.datepickerUnreadable = unreadable;
     keepGivenValue(element);
     const instance = flatpickr(element, pickerOptions(options, { pageLang: 'en', visitorLocale: 'en-US', defaultFormat: flatpickr.formatDate }));
     const values = typed.map((text) => {
@@ -231,9 +233,16 @@ function typedInPicker({ options, typed, given = '', placeholder = '' }) {
 
         element.focus();
         element.value = text;
+        element.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
         element.blur();
 
-        return element.value;
+        if (!marks) {
+            return element.value;
+        }
+
+        const line = element.nextElementSibling?.matches('[data-datepicker-unreadable-line]') && !element.nextElementSibling.hidden ? ` (${element.nextElementSibling.textContent})` : '';
+
+        return element.value + (element.classList.contains('is-invalid') && element.getAttribute('aria-invalid') === 'true' ? ` !${line}` : '');
     });
 
     instance.destroy();

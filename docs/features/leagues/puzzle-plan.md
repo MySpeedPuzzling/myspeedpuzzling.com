@@ -78,14 +78,17 @@ team → puzzle - or the season on one page. The browser prints; the button is n
 **Cards for the boxes** (`?part=cards`, 2026-12, asked for by an organiser who puts a name-tag-sized card on each box on
 site): one card per team and night, 8 to a sheet (2 × 4, dashed cut lines; US Letter 3.7 × 2.45 in, A4 94 × 68 mm, so
 a page's 8 always fit inside its margins and `@page` sets the paper). On each: the team's name large (smaller for long
-names, at most 2-3 lines), the puzzle's letter, a small picture and its name (a secret one is its letter -
-`_puzzle_name.html.twig`; "no puzzle yet" when none), and the night's date in the language's short format ("1/12/27" in
-English, "12.01.27" in Czech) with the division and the place when the league has them. Night by night, then by puzzle
+names, at most 3 lines, hyphenated by the page's language), the puzzle's letter (20pt bold), a small picture and its
+name (16pt; a secret one is "B · still secret" in grey italics, never its name; none yet = a "Puzzle: ____" line to
+write in), and the night's date in words with its weekday, no year ("Mon, 19 Oct" in English, "po 19. 10." in Czech)
+with the division, and the place (else the event's name) only when the league plays at more than one. On a phone the
+page's choices are segmented rows of 44px buttons, one per group (nights, paper, order); a desktop keeps the links. Night by night, then by puzzle
 (letter, then team - the default) or by team (`?order=team`; "By pair" / "By player" by the league's category). Paper
 `?paper=letter|a4`, proposed by the language (`PrintLeaguePuzzlePlanController::paperOf()`: US Letter in English, A4
 otherwise) with a switch on the page; the nights chosen as for the sheets (to come / all / `?week=`). A night's date on
 paper is written in one place, `puzzle_plan/_night_day.html.twig` (`long` on a sheet, `short` on a card).
-`LeaguePuzzlePlanPagesTest` (count, 8 to a page, paper, order, the English and Czech short dates, secret = letter).
+`LeaguePuzzlePlanPagesTest` (count, 8 to a page, paper, order, the English and Czech dates, the place only with more
+than one, secret = letter).
 
 ## The nights
 

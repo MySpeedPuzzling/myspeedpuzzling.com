@@ -60,6 +60,59 @@ final readonly class LeagueNightStarts
     }
 
     /**
+     * "Also move …" (`weeks[n][rounds][m][alsoMove][]`, round ids): the other nights of one evening - another division's
+     * round at the same place on the same day - follow a night whose day was changed, each at its own time, unless its
+     * own row changes it. A night's evening is rarely meant to be split.
+     *
+     * @param array<string, array{day: string, time: string}> $typed
+     * @param array<mixed> $postedWeeks the request's `weeks`
+     * @param array<string, CompetitionRound> $rounds by round id (lower case)
+     *
+     * @return array<string, array{day: string, time: string}>
+     */
+    public static function withPartners(array $typed, array $postedWeeks, array $rounds): array
+    {
+        $followed = $typed;
+
+        foreach ($postedWeeks as $week) {
+            foreach (is_array($week) && is_array($week['rounds'] ?? null) ? $week['rounds'] : [] as $row) {
+                if (!is_array($row) || !is_string($row['roundId'] ?? null) || !is_array($row['alsoMove'] ?? null)) {
+                    continue;
+                }
+
+                $roundId = strtolower($row['roundId']);
+                $round = $rounds[$roundId] ?? null;
+                $value = $typed[$roundId] ?? null;
+
+                // Only a new day moves the evening
+                if ($round === null || $value === null || $value['day'] === self::shown($round)['day']) {
+                    continue;
+                }
+
+                foreach ($row['alsoMove'] as $partnerId) {
+                    $partnerId = is_string($partnerId) ? strtolower($partnerId) : '';
+                    $partner = $rounds[$partnerId] ?? null;
+
+                    if ($partner === null || $partnerId === $roundId) {
+                        continue;
+                    }
+
+                    $shown = self::shown($partner);
+
+                    // Its own row changed it: that wins
+                    if (($typed[$partnerId] ?? $shown) !== $shown || ($followed[$partnerId] ?? $shown) !== $shown) {
+                        continue;
+                    }
+
+                    $followed[$partnerId] = ['day' => $value['day'], 'time' => $shown['time']];
+                }
+            }
+        }
+
+        return $followed;
+    }
+
+    /**
      * The new starts of the nights whose day or time was changed - only nights of events the organiser may edit
      *
      * @param array<string, array{day: string, time: string}> $typed

@@ -24,19 +24,21 @@ readonly final class GetLeagueNightFacts
     /**
      * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
      *
-     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, published: bool, place: string, entries: int, with_result: int}> by round id
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
      */
     public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, published: bool, place: null|string, entries: int, with_result: int}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
     cr.name AS round_name,
     c.id::text AS competition_id,
     c.name AS competition_name,
+    to_char(c.date_from, 'YYYY-MM-DD') AS event_from,
+    to_char(c.date_to, 'YYYY-MM-DD') AS event_to,
     cr.starts_at,
     cr.timezone,
     c.location_country_code AS competition_country,
@@ -97,6 +99,8 @@ SQL, [
                 'place' => $row['place'] ?? '',
                 'entries' => $row['entries'],
                 'with_result' => $row['with_result'],
+                'event_from' => $row['event_from'],
+                'event_to' => $row['event_to'],
             ];
         }
 

@@ -163,6 +163,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
   A night's "Edit" carries its date + start time (`LeagueNightStarts`): checked before the save, written after it by the
   event's own `EditCompetitionRound` (keep every other field; a secret revealed earlier = kept + warning), the week stays.
+  A refusal is said at its field (typed text kept; an unreadable time is never emptied in the browser either -
+  `keepUnreadableTime()` in `datepicker_locale.js`); "Also move <division>" (`LeagueNightStarts::withPartners`) moves
+  the evening's other nights along; a date outside the week / the event's days is said before saving.
 - **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
   unfinished puzzle too - the penalty per missing piece matters only where times are added up);
   while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets

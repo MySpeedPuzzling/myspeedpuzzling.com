@@ -44,8 +44,8 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
   otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
   `online.message`, `online.venue`…) while mounted - the panel reads again itself. Optional `resumed()`: the page is
-  back - shown again after it was hidden, or online again (the controller's `visibilityChanged()` / `cameOnline()` call
-  the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
+  back - shown again after it was hidden, online again, or its stream open again after a drop (the controller's
+  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
 - **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
   the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
   before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
@@ -93,8 +93,9 @@ profile changed), `online.board`, `online.message` and `online.venue` go out on 
 random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s, only
 for what is on the screen. **Nothing missed stays missed** (`paced_reader.js`, the board and the messages): a failed
 read is tried again after 3 s, 6 s, 12 s, then every 20 s (+ the 0-2 s spread, so a hall whose Wi-Fi came back does not
-ask at one moment) - with a live stream too; the page shown again or online again reads again (`resumed()`); the
-stream open again after a read made without it reads once on the next 20 s tick. The hosts' pages get the same answers through
+ask at one moment) - with a live stream too; the page shown again or online again reads again (`resumed()`), and so does
+the stream open again after a drop (its state refresh calls `resumed()` too); a read made without the stream reads once
+more on the next 20 s tick once the stream is live. The hosts' pages get the same answers through
 `online_live`, with the organiser's names.
 
 **For every part, not repeated below:** texts in 6 locales; no second Back in the apps (`web-back`); branches by
@@ -474,8 +475,9 @@ message to the hosts.
   board's pacing (`assets/online/paced_reader.js`, shared now: 0-2 s spread, ≥ 3 s apart, every 20 s only without a
   live stream; a failed read again after 3, 6, 12… ≤ 20 s; again when the page is back). A message not answered covers
   the top (`role="alertdialog"`, no dialog: Back leaves it) until OK: the newest in full, the earlier ones behind "+N
-  more" (`compete.messages.more`), the texts scrolling inside a box of three lines, so the notice stays about 10rem high
-  and Finished below stays free at 390 px; OK answers every message up to the newest one shown (five waiting, three on
+  more" (`compete.messages.more`; opened: newest first), the texts scrolling inside a box of two lines, so the notice
+  stays about 8.5rem high and Finished below (~10rem down at the least) stays free at 390 px; drawn anew only when what
+  it shows changes; OK answers every message up to the newest one shown (five waiting, three on
   top: all five) and is kept per device and
   participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). **Only news
   alerts**: the device keeps when it first read the link's messages (`msp:compete:messages-since:`, the server's

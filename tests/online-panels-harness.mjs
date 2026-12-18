@@ -4,6 +4,7 @@
 // page goes, and what register() refuses. Pure: fake elements ({hidden}), no DOM, no timers.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     createPanelHost,
     createRegistry,
@@ -455,6 +456,21 @@ const scenarios = {
         log.length = 0;
         host.resumed();
         assert.deepEqual(log, []);
+    },
+
+    'the controller tells the panels the page is back: shown again, online again, the stream open again after a drop': () => {
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const body = (start) => {
+            const from = source.indexOf(start);
+            assert.ok(from >= 0, start);
+
+            return source.slice(from, source.indexOf('\n    }\n', from));
+        };
+        const visible = body('    visibilityChanged() {');
+        assert.ok(visible.indexOf('this.panels?.resumed()') > visible.indexOf("=== 'hidden'"), 'visibilityChanged(): when shown again');
+        assert.match(visible.slice(visible.indexOf('return;')), /this\.panels\?\.resumed\(\)/, 'not when hidden');
+        assert.match(body('    cameOnline() {'), /this\.panels\?\.resumed\(\)/);
+        assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*return this\.refreshState\(\);/);
     },
 
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {

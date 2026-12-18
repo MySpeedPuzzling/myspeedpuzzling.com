@@ -19,8 +19,8 @@ export const FAILED_READ_RETRY_MAX_MS = 20_000;
  * Nothing missed stays missed:
  * - a failed read (load() gave null or threw) is tried again after FAILED_READ_RETRY_MS, doubling up to
  *   FAILED_READ_RETRY_MAX_MS (+ a spread, so a hall whose Wi-Fi came back does not ask at one moment), with a stream too;
- * - resume() (the page shown again, the network back - panels.js resumed()) reads again (spread) and starts the
- *   backoff over;
+ * - resume() (the page shown again, the network back, the stream open again after a drop - panels.js resumed())
+ *   reads again (spread) and starts the backoff over;
  * - the stream open again after a read made without it: read once on the next WITHOUT_STREAM_MS tick - the signals
  *   sent while it was down never come.
  */

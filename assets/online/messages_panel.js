@@ -245,6 +245,8 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     let historyOpen = false;
     // The earlier messages of the notice shown too ("+N more" tapped) - until OK
     let noticeExpanded = false;
+    // What the notice shows now (expanded or not + the ids) - drawn anew only when it changes
+    let drawnNotice = null;
     let note = '';
     let sound = null;
     let unlockListener = null;
@@ -463,17 +465,28 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         parts.notice.hidden = shown.length === 0;
 
         if (shown.length === 0) {
+            noticeExpanded = false;
+            drawnNotice = null;
             parts.notice.replaceChildren();
 
             return;
         }
 
+        // Drawn anew only when what it shows changed - never under a finger scrolling its texts
+        const key = `${noticeExpanded ? 'all' : 'newest'}:${shown.map((message) => message.id).join(',')}`;
+
+        if (key === drawnNotice) {
+            return;
+        }
+
+        drawnNotice = key;
+
         const title = make('h2', 'compete-messages__notice-title');
         title.textContent = context.t('messages_notice_title');
-        // The newest in full, the earlier ones behind "+N more" - the notice stays low enough to leave Finished free
-        // (its texts scroll inside a bounded box, compete.scss)
+        // The newest in full, the earlier ones behind "+N more" (newest first, like "read again") - the notice stays low
+        // enough to leave Finished free (its texts scroll inside a bounded box, compete.scss)
         const list = make('div', 'compete-messages__notice-texts');
-        (noticeExpanded ? shown : shown.slice(-1)).forEach((message) => {
+        (noticeExpanded ? [...shown].reverse() : shown.slice(-1)).forEach((message) => {
             const line = make('p', 'compete-messages__notice-text');
             line.textContent = message.text;
             list.append(line);
@@ -738,6 +751,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             sinceMs = null;
             historyOpen = false;
             noticeExpanded = false;
+            drawnNotice = null;
             note = '';
             sending = false;
         },

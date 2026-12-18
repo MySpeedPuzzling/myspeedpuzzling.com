@@ -348,7 +348,7 @@ const scenarios = {
         await scene.timers.advance(MIN_BETWEEN_READS_MS);
 
         assert.deepEqual(scene.reads.map((read) => read.after), [null, message(2).id, message(3).id]);
-        assert.deepEqual(allShownTexts(scene.element), ['Message 2', 'Message 3', 'Message 4'], `the last ${HISTORY} not answered`);
+        assert.deepEqual(allShownTexts(scene.element), ['Message 4', 'Message 3', 'Message 2'], `the last ${HISTORY} not answered, newest first`);
         okButton(scene.element).click();
         historyButton(scene.element, HISTORY).click();
         assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Message 4', 'Message 3', 'Message 2'], `only the last ${HISTORY}`);
@@ -501,7 +501,7 @@ const scenarios = {
         scene.panel.mount(scene.element, scene.context);
         scene.panel.update(running(), { screen: 'running' });
         await scene.timers.advance(0);
-        assert.deepEqual(allShownTexts(scene.element), ['Message 3', 'Message 4', 'Message 5'], `the newest ${HISTORY}`);
+        assert.deepEqual(allShownTexts(scene.element), ['Message 5', 'Message 4', 'Message 3'], `the newest ${HISTORY}`);
 
         okButton(scene.element).click();
         assert.equal(notice(scene.element).hidden, true);
@@ -700,8 +700,16 @@ const scenarios = {
         assert.equal(more.tagName, 'button');
         assert.equal(more._text, '+2 more');
         more.click();
-        assert.deepEqual(shownTexts(scene.element), ['Welcome', 'Go!', 'Half time']);
+        assert.deepEqual(shownTexts(scene.element), ['Half time', 'Go!', 'Welcome'], 'newest first - the newest never scrolled away');
         assert.equal(moreButton(scene.element), null);
+
+        // A read or a state while somebody scrolls the texts: the same nodes, nothing jumps back
+        const texts = notice(scene.element).children[1];
+        scene.panel.update(running(), { screen: 'running' });
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(notice(scene.element).children[1], texts);
+
         okButton(scene.element).click();
         assert.equal(notice(scene.element).hidden, true);
 
@@ -710,6 +718,16 @@ const scenarios = {
         scene.panel.received({ type: 'online.message', roundId: ROUND });
         await scene.timers.advance(MIN_BETWEEN_READS_MS);
         assert.deepEqual(shownTexts(scene.element), ['Five minutes left']);
+        assert.equal(moreButton(scene.element)._text, '+1 more');
+
+        // Opened, then another round empties the notice without OK: its next message starts folded
+        moreButton(scene.element).click();
+        scene.queue.push({ roundId: ROUND_2, messages: [message(7, 'Round two'), message(8, 'Round two, go')], more: false, mine: [] });
+        scene.panel.update(running(ROUND_2), { screen: 'waiting' });
+        await scene.timers.advance(0);
+        assert.equal(notice(scene.element).hidden, true, 'a new round starts empty');
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual(shownTexts(scene.element), ['Round two, go']);
         assert.equal(moreButton(scene.element)._text, '+1 more');
     },
 

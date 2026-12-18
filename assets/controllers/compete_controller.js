@@ -1484,7 +1484,12 @@ export default class extends Controller {
         this.streamSubscription = this.state.mercure;
         this.stream = new OfficialResultsEvents({
             subscription: this.state.mercure,
-            refresh: () => this.refreshState(),
+            // Also the stream open again after a drop: the panels' signals sent meanwhile never come - they read again
+            refresh: () => {
+                this.panels?.resumed();
+
+                return this.refreshState();
+            },
             onMessage: (data) => this.received(data),
             // A start pushed between the page's render and this stream. Once only: during a deploy the two releases may
             // list other topics, and a fetch with every new stream would go round in circles

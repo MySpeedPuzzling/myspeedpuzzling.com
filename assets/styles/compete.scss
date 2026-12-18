@@ -1996,14 +1996,14 @@ html:has(.compete) body {
         overflow-wrap: anywhere;
     }
 
-    // Bounded in rem (what is above Finished is sized by the width, so its top stays where it is at 390 px): title
-    // ~1.1rem + at most three lines of text (scrolling inside) + the buttons' row 2.75rem + padding = about 10rem,
-    // below the ~12rem where Finished starts
+    // Bounded in rem: title ~1.25rem + at most two lines of text (more scroll inside) + the buttons' row 2.75rem +
+    // padding = about 8.5rem. At 390 px Finished starts ~10rem down at the least (the bar ~3rem, the screen's padding,
+    // the clock at 16vw, the gaps - no puzzle row, no caption), lower with a puzzle row or a camera
     &__notice {
         position: fixed;
         inset: 0 0 auto;
         z-index: 1080;
-        padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 1rem 0.625rem;
+        padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 1rem 0.5rem;
         background: var(--compete-info);
         color: #fff;
         text-align: center;
@@ -2020,7 +2020,7 @@ html:has(.compete) body {
 
     &__notice-texts {
         max-width: 34rem;
-        max-height: 4.6rem;
+        max-height: 3.1rem;
         margin: 0 auto;
         overflow-y: auto;
         overscroll-behavior: contain;

@@ -107,7 +107,7 @@ readonly final class RegisterOnlineMediaHandler
             throw new OnlineMediaConsentWithdrawn();
         }
 
-        $timelapse = $message->kind->isTimelapse();
+        $timelapse = $message->kind === OnlineMediaKind::TimelapseChunk;
 
         if ($timelapse && $participant->wantsOnlineTimelapse() === false) {
             throw new OnlineTimelapseRefused(OnlineTimelapseRefused::OFF);
@@ -268,7 +268,7 @@ readonly final class RegisterOnlineMediaHandler
     {
         return $media !== null
             && $media->onlineEntry->id->toString() === $onlineEntryId
-            && $media->kind->isTimelapse()
+            && $media->kind === OnlineMediaKind::TimelapseChunk
             && $media->abandonedAt === null;
     }
 
@@ -276,7 +276,7 @@ readonly final class RegisterOnlineMediaHandler
     {
         return $media !== null
             && $media->onlineEntry->id->toString() === $onlineEntryId
-            && $media->kind->isTimelapse() === $timelapse
+            && ($media->kind === OnlineMediaKind::TimelapseChunk) === $timelapse
             && $media->createdAt > $pendingSince;
     }
 

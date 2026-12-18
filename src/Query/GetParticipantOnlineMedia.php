@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
@@ -123,7 +124,8 @@ SQL,
             return [];
         }
 
-        $onlyTimelapse = $timelapseOnly ? 'AND m.kind = :timelapse' : '';
+        // The time-lapse: its pictures and its video (venue.md §5)
+        $onlyTimelapse = $timelapseOnly ? 'AND m.kind IN (:timelapse)' : '';
 
         /** @var list<array{id: string, store: string, object_key: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
@@ -136,7 +138,8 @@ WHERE cpr.participant_id = :id
     {$onlyTimelapse}
 ORDER BY m.created_at, m.id
 SQL,
-            ['id' => strtolower($participantId), ...($timelapseOnly ? ['timelapse' => OnlineMediaKind::TimelapseChunk->value] : [])],
+            ['id' => strtolower($participantId), ...($timelapseOnly ? ['timelapse' => OnlineMediaKind::timelapseValues()] : [])],
+            $timelapseOnly ? ['timelapse' => ArrayParameterType::STRING] : [],
         );
 
         return array_map(

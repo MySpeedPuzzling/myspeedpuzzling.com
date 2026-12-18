@@ -19,8 +19,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Online competition evidence past its retention (docs/features/online-competitions/README.md §8, §13.6, venue.md §7):
- * time-lapse pictures (`timelapse_chunk`) after TIMELAPSE_RETENTION_DAYS (7 - the video made of them stays 30 days, part
- * G's second pull request), periodic photos after `olderThanDays` (the cron passes 30), everything else - start, finish
+ * time-lapse pictures (`timelapse_chunk`) after TIMELAPSE_RETENTION_DAYS (7), the time-lapse video made of them
+ * (`timelapse_video`) after TIMELAPSE_VIDEO_RETENTION_DAYS (30 - its OnlineTimelapseVideo row goes with it, ON DELETE
+ * CASCADE; a video row that never got its video - failed, or stuck - goes after as long, on the first page), periodic photos after `olderThanDays` (the cron passes 30), everything else - start, finish
  * and end photos, bursts, the empty mat - after EVIDENCE_RETENTION_DAYS (12 months: disputes, records), counted from
  * when the row was made. A kind added later needs its own rule here in the change that adds it (else 12 months).
  *
@@ -37,6 +38,7 @@ readonly final class PruneOnlineMediaHandler
 {
     public const int EVIDENCE_RETENTION_DAYS = 365;
     public const int TIMELAPSE_RETENTION_DAYS = 7;
+    public const int TIMELAPSE_VIDEO_RETENTION_DAYS = 30;
     public const int PAGE_SIZE = 50;
     public const int MAX_FAILURES_IN_A_ROW = 3;
 
@@ -55,17 +57,30 @@ readonly final class PruneOnlineMediaHandler
         $periodicBefore = $now->modify(sprintf('-%d days', max(1, $message->olderThanDays)));
         $evidenceBefore = $now->modify(sprintf('-%d days', max(self::EVIDENCE_RETENTION_DAYS, $message->olderThanDays)));
         $timelapseBefore = $now->modify(sprintf('-%d days', self::TIMELAPSE_RETENTION_DAYS));
+        $videoBefore = $now->modify(sprintf('-%d days', self::TIMELAPSE_VIDEO_RETENTION_DAYS));
+
+        if ($message->afterId === null) {
+            // Video rows that never got their video (failed, stuck): nothing in a store, nothing to keep - the prune
+            // exception to "no bulk SQL" like the page's delete below
+            $this->entityManager->getConnection()->executeStatement(
+                'DELETE FROM online_timelapse_video WHERE media_id IS NULL AND claimed_at < :before',
+                ['before' => $videoBefore->format('Y-m-d H:i:s')],
+            );
+        }
 
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('media')
             ->from(OnlineEntryMedia::class, 'media')
             ->where(
                 '(media.kind = :timelapse AND media.createdAt < :timelapseBefore)'
+                . ' OR (media.kind = :video AND media.createdAt < :videoBefore)'
                 . ' OR (media.kind = :periodic AND media.createdAt < :periodicBefore)'
-                . ' OR (media.kind NOT IN (:periodic, :timelapse) AND media.createdAt < :evidenceBefore)',
+                . ' OR (media.kind NOT IN (:periodic, :timelapse, :video) AND media.createdAt < :evidenceBefore)',
             )
             ->setParameter('periodic', OnlineMediaKind::Periodic)
             ->setParameter('timelapse', OnlineMediaKind::TimelapseChunk)
+            ->setParameter('video', OnlineMediaKind::TimelapseVideo)
+            ->setParameter('videoBefore', $videoBefore)
             ->setParameter('timelapseBefore', $timelapseBefore)
             ->setParameter('periodicBefore', $periodicBefore)
             ->setParameter('evidenceBefore', $evidenceBefore)
@@ -87,6 +102,7 @@ readonly final class PruneOnlineMediaHandler
         $periodic = 0;
         $evidence = 0;
         $timelapse = 0;
+        $videos = 0;
         $failed = 0;
         $failuresInARow = 0;
         $storeFailing = false;
@@ -128,6 +144,7 @@ readonly final class PruneOnlineMediaHandler
             match ($media->kind) {
                 OnlineMediaKind::Periodic => $periodic++,
                 OnlineMediaKind::TimelapseChunk => $timelapse++,
+                OnlineMediaKind::TimelapseVideo => $videos++,
                 default => $evidence++,
             };
         }
@@ -169,6 +186,7 @@ readonly final class PruneOnlineMediaHandler
             nextAfterId: $full ? $last->id->toString() : null,
             storeFailing: $storeFailing,
             timelapse: $timelapse,
+            timelapseVideos: $videos,
         );
     }
 }

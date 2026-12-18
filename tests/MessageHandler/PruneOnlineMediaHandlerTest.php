@@ -237,7 +237,17 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
                 throw new RuntimeException('Not used');
             }
 
-            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string
+            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function downloadTo(OnlineMediaStore $store, string $key, string $path): int
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int
             {
                 throw new RuntimeException('Not used');
             }

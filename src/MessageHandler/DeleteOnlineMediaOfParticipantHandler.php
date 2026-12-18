@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\DeleteOnlineMediaOfParticipant;
 use SpeedPuzzling\Web\Message\ForgetOnlineMedia;
+use SpeedPuzzling\Web\Message\ForgetOnlineTimelapseVideos;
 use SpeedPuzzling\Web\Query\GetParticipantOnlineMedia;
 use SpeedPuzzling\Web\Results\DeletedParticipantOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
@@ -27,7 +28,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *   read again at that point) is deleted too: an upload that arrived after its row was gone (its presigned URL was handed out before the consent
  *   was withdrawn). A store that does not answer the listing is a warning - the daily orphan sweep gets them later.
  *
- * With `timelapseOnly` only the time-lapse chunks go (venue.md §5) - the evidence rows stay and keep their objects.
+ * With `timelapseOnly` only the time-lapse goes - its chunks and its videos (venue.md §5); the evidence rows stay and keep
+ * their objects. The time-lapse videos' own rows (OnlineTimelapseVideo) go first in either case
+ * (ForgetOnlineTimelapseVideos): a render still running then finds its row gone and deletes what it made.
  *
  * Handled outside a transaction (it waits for object storage); it writes nothing itself - the rows go through
  * ForgetOnlineMedia, each batch in a transaction of its own, so a run that stops midway keeps what it deleted.
@@ -49,6 +52,8 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
     public function __invoke(DeleteOnlineMediaOfParticipant $message): DeletedParticipantOnlineMedia
     {
         $participantId = strtolower($message->participantId);
+        // No video is made or kept any more for these entries - also one being rendered right now
+        $this->messageBus->dispatch(new ForgetOnlineTimelapseVideos($participantId));
         $objects = $this->getParticipantOnlineMedia->objects($participantId, $message->timelapseOnly);
 
         // Only the time-lapse, and there is none: no store is asked (the switch turned off before any picture)
@@ -172,7 +177,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
 
     /**
      * @param array<string, true> $keptKeys "store/key" of the rows that stay
-     * @param bool $timelapseOnly only time-lapse objects (`….mjpeg`) are leftovers
+     * @param bool $timelapseOnly only time-lapse objects (`….mjpeg`, `….mp4`) are leftovers
      */
     private function deleteLeftoverObjects(string $participantId, array $keptKeys, bool $timelapseOnly = false): int
     {
@@ -192,7 +197,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
                         foreach ($page->objects as $object) {
                             if (
                                 isset($keptKeys[$store->value . '/' . $object->key]) === false
-                                && ($timelapseOnly === false || str_ends_with($object->key, '.mjpeg'))
+                                && ($timelapseOnly === false || str_ends_with($object->key, '.mjpeg') || str_ends_with($object->key, '.mp4'))
                             ) {
                                 $keys[] = $object->key;
                             }

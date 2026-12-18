@@ -56,11 +56,12 @@ readonly final class GetOnlineEntryUsage
                         COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending,
                         COUNT(*) FILTER (WHERE abandoned_at IS NOT NULL) AS abandoned
                  FROM online_entry_media
-                 WHERE online_entry_id = :id AND kind %2$s :timelapse',
+                 WHERE online_entry_id = :id AND %2$s',
                 $timelapse ? ' FILTER (WHERE abandoned_at IS NULL)' : '',
-                $timelapse ? '=' : '<>',
+                // The chunks' own limits; the evidence counts neither the chunks nor the rendered video
+                $timelapse ? 'kind = :chunk' : 'kind NOT IN (:chunk, :video)',
             ),
-            ['id' => $onlineEntryId, 'since' => $pendingSince->format('Y-m-d H:i:s'), 'timelapse' => OnlineMediaKind::TimelapseChunk->value],
+            ['id' => $onlineEntryId, 'since' => $pendingSince->format('Y-m-d H:i:s'), 'chunk' => OnlineMediaKind::TimelapseChunk->value, ...($timelapse ? [] : ['video' => OnlineMediaKind::TimelapseVideo->value])],
         );
 
         return [

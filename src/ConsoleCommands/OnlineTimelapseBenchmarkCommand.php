@@ -78,6 +78,27 @@ final class OnlineTimelapseBenchmarkCommand extends Command
     }
 
     /**
+     * Children's user + system CPU seconds so far (getrusage(1))
+     *
+     * @param array<mixed>|false $usage
+     */
+    private static function cpuSeconds(array|false $usage): float
+    {
+        return self::usage($usage, 'ru_utime.tv_sec') + self::usage($usage, 'ru_utime.tv_usec') / 1e6
+            + self::usage($usage, 'ru_stime.tv_sec') + self::usage($usage, 'ru_stime.tv_usec') / 1e6;
+    }
+
+    /**
+     * @param array<mixed>|false $usage
+     */
+    private static function usage(array|false $usage, string $key): float
+    {
+        $value = $usage === false ? null : ($usage[$key] ?? null);
+
+        return is_numeric($value) ? (float) $value : 0.0;
+    }
+
+    /**
      * @param list<string> $samples
      * @return list<string>
      */
@@ -89,14 +110,15 @@ final class OnlineTimelapseBenchmarkCommand extends Command
         $chunks = [];
 
         try {
-            for ($first = 0; $first < $pictures; $first += self::FRAMES_PER_CHUNK) {
-                $path = sprintf('%s/chunk-%05d.mjpeg', $directory, intdiv($first, self::FRAMES_PER_CHUNK));
+            foreach (array_chunk(range(0, $pictures - 1), self::FRAMES_PER_CHUNK) as $number => $indexes) {
+                $path = sprintf('%s/chunk-%05d.mjpeg', $directory, $number);
                 $file = fopen($path, 'wb');
                 assert($file !== false);
+                /** @var list<array{offset: int, length: int, captureMs: int}> $manifest */
                 $manifest = [];
                 $offset = 0;
 
-                for ($index = $first; $index < min($pictures, $first + self::FRAMES_PER_CHUNK); $index++) {
+                foreach ($indexes as $index) {
                     $jpeg = $samples[$index % count($samples)];
                     fwrite($file, $jpeg);
                     $manifest[] = ['offset' => $offset, 'length' => strlen($jpeg), 'captureMs' => $start + 1_500 + $index * self::EVERY_MS];
@@ -124,8 +146,7 @@ final class OnlineTimelapseBenchmarkCommand extends Command
                 copy($composition->outputPath, sprintf('%s/timelapse-benchmark-%dmin.mp4', rtrim($keep, '/'), $minutes));
             }
 
-            $cpu = ($after['ru_utime.tv_sec'] + $after['ru_utime.tv_usec'] / 1e6 + $after['ru_stime.tv_sec'] + $after['ru_stime.tv_usec'] / 1e6)
-                - ($before['ru_utime.tv_sec'] + $before['ru_utime.tv_usec'] / 1e6 + $before['ru_stime.tv_sec'] + $before['ru_stime.tv_usec'] / 1e6);
+            $cpu = self::cpuSeconds($after) - self::cpuSeconds($before);
 
             return [
                 sprintf('%d min', $minutes),
@@ -133,7 +154,7 @@ final class OnlineTimelapseBenchmarkCommand extends Command
                 sprintf('%.1f s', $composition->durationMs / 1000),
                 sprintf('%.1f', $seconds),
                 sprintf('%.1f', $cpu),
-                sprintf('%.0f', $after['ru_maxrss'] / 1024),
+                sprintf('%.0f', self::usage($after, 'ru_maxrss') / 1024),
                 sprintf('%.1f', (int) filesize($composition->outputPath) / 1024 / 1024),
             ];
         } finally {

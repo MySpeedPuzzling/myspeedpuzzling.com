@@ -609,3 +609,11 @@
     opacity: 1 !important;
     box-shadow: $box-shadow !important;
 }
+
+// An organization's collection (organization-collections.md): on a phone the team's Lend / Returned buttons on a card
+// are icons, the words stay for screen readers - the card's text column keeps its width at 375 px
+.org-card-action-label {
+    @include media-breakpoint-down(sm) {
+        @include visually-hidden();
+    }
+}

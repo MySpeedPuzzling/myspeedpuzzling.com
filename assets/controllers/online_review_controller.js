@@ -21,6 +21,7 @@ import {
     stepIndex,
     photosAround,
     checkFirst,
+    initialFilter,
     lookAtCounts,
     mainConfirmation,
 } from '../online/review_logic.js';
@@ -97,7 +98,9 @@ export default class extends Controller {
 
     connect() {
         this.list = JSON.parse(this.initialStateTarget.textContent);
-        this.filter = 'all';
+        // Opens on "Needs a look" while there is any ("1 of 3"), else everybody; a filter the reviewer picks stays
+        this.filter = initialFilter(this.list.entries);
+        this.filterChosen = false;
         this.selectedId = null;
         this.detail = null;
         this.detailRequest = 0;
@@ -154,9 +157,16 @@ export default class extends Controller {
             }
         }, LIST_REFRESH_MS);
 
+        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
+
+        // A person asked for by the address is always in the list shown
+        if (wanted !== null && this.filter !== 'all' && this.entry(wanted)?.status !== this.filter) {
+            this.filter = 'all';
+        }
+
+        this.showFilter();
         this.renderList();
 
-        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
         const first = wanted ?? this.rows()[Math.max(0, nextToReview(this.rows(), -1))]?.participantId ?? null;
 
         if (first !== null) {
@@ -278,11 +288,24 @@ export default class extends Controller {
 
     changeFilter(event) {
         this.filter = event.target.value;
+        this.filterChosen = true;
         this.renderList();
+    }
+
+    showFilter() {
+        for (const radio of this.element.querySelectorAll('input[name="online-review-filter"]')) {
+            radio.checked = radio.value === this.filter;
+        }
     }
 
     renderList() {
         const entries = Array.isArray(this.list.entries) ? this.list.entries : [];
+
+        // The filter it opened on has done its job once nobody needs a look - everybody again
+        if (!this.filterChosen && this.filter === 'needs_look' && !entries.some((entry) => entry.status === 'needs_look')) {
+            this.filter = 'all';
+            this.showFilter();
+        }
         const rows = this.rows();
         const focused = document.activeElement?.closest?.('[data-participant-id]')?.dataset.participantId ?? null;
 
@@ -460,10 +483,11 @@ export default class extends Controller {
      */
     renderMainConfirmation() {
         const main = this.detail === null ? 'finish' : mainConfirmation(this.detail.entry);
+        // One solid coral per screen; the other confirmation a neutral outline - red only for what ends something
         this.confirmFinishButtonTarget.classList.toggle('btn-primary', main === 'finish');
-        this.confirmFinishButtonTarget.classList.toggle('btn-outline-primary', main !== 'finish');
+        this.confirmFinishButtonTarget.classList.toggle('btn-outline-secondary', main !== 'finish');
         this.confirmUnfinishedButtonTarget.classList.toggle('btn-primary', main === 'unfinished');
-        this.confirmUnfinishedButtonTarget.classList.toggle('btn-outline-primary', main !== 'unfinished');
+        this.confirmUnfinishedButtonTarget.classList.toggle('btn-outline-secondary', main !== 'unfinished');
         this.element.dataset.mainConfirmation = main;
     }
 
@@ -907,7 +931,8 @@ export default class extends Controller {
             const selected = moment.id === this.tapId;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-primary') : (detected ? 'btn-outline-success' : 'btn-outline-primary')}`;
+            // The chosen tap is a pressed choice in dark - coral stays for Confirm alone
+            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-dark') : (detected ? 'btn-outline-success' : 'btn-outline-secondary')}`;
             button.dataset.tapId = moment.id;
             button.dataset.momentKind = moment.kind;
             button.setAttribute('aria-pressed', selected ? 'true' : 'false');

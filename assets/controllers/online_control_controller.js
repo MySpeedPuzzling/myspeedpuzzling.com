@@ -5,7 +5,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
-import { GROUP_DONE, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
+import { GROUP_DONE, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -55,6 +55,8 @@ export default class extends Controller {
         urls: Object,
         csrfToken: String,
         timezone: String,
+        // The zone's name as the page's head says it ("Central European Time") - the countdown line uses the same
+        zoneName: String,
         locale: String,
         texts: Object,
         video: Object,
@@ -76,6 +78,8 @@ export default class extends Controller {
         this.polling = null;
         this.failures = 0;
         this.lastAnswerAt = Date.now();
+        // The server's time of the last answer: who is online is decided at it while the page has no fresh answer
+        this.answeredServerNowMs = null;
         this.connection = 'ok';
         this.closed = false;
         this.lastGridRender = 0;
@@ -259,6 +263,7 @@ export default class extends Controller {
                 this.adopt(answer.data);
                 this.failures = 0;
                 this.lastAnswerAt = Date.now();
+                this.answeredServerNowMs = this.clock.serverNow();
                 this.connection = 'ok';
             } else if (answer.kind === 'auth') {
                 this.connection = 'sign_in';
@@ -515,7 +520,7 @@ export default class extends Controller {
             clock = formatClock(view.countdownMs, { ceil: true });
             line = `${this.t('starts_in', { time: formatClock(view.countdownMs, { ceil: true }) })} · ${this.t('starts_at', {
                 time: this.zoned(view.startedAtMs),
-                zone: this.timezoneValue,
+                zone: this.zoneNameValue || this.timezoneValue,
             })}`;
         } else if (screen === 'running') {
             line = view.remainingMs === null ? '' : this.t('left', { time: formatClock(view.remainingMs, { ceil: true }) });
@@ -533,16 +538,40 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * "12:11:44" in the round's zone, as the page's head writes times (24 hours); with the day only when it is not today
+     */
     zoned(ms) {
         try {
-            return new Intl.DateTimeFormat(this.localeValue || undefined, {
-                timeZone: this.timezoneValue || undefined,
-                dateStyle: 'medium',
-                timeStyle: 'medium',
+            const zone = this.timezoneValue || undefined;
+            const time = new Intl.DateTimeFormat(this.localeValue || undefined, {
+                timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
             }).format(new Date(ms));
+            const day = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+
+            if (day(new Date(ms)) === day(new Date(this.clock.serverNow()))) {
+                return time;
+            }
+
+            return `${new Intl.DateTimeFormat(this.localeValue || undefined, { timeZone: zone, day: 'numeric', month: 'short' }).format(new Date(ms))}, ${time}`;
         } catch (e) {
             return new Date(ms).toISOString();
         }
+    }
+
+    freshness() {
+        if (this.answeredServerNowMs === null && this.clock) {
+            this.answeredServerNowMs = this.clock.serverNow();
+        }
+
+        return freshness({
+            nowMs: Date.now(),
+            lastAnswerAt: this.lastAnswerAt,
+            staleAfterMs: STALE_AFTER_MS,
+            connection: this.connection,
+            serverNowMs: this.clock.serverNow(),
+            answeredServerNowMs: this.answeredServerNowMs,
+        });
     }
 
     renderBusy() {
@@ -565,6 +594,9 @@ export default class extends Controller {
             text = since > STALE_AFTER_MS ? this.t('stale', { time: this.ago(since) }) : this.t('updated', { time: this.ago(since) });
         }
 
+        // Stale: the line turns into a warning beside the state and the clock greys (the rows keep their last picture)
+        this.element.classList.toggle('is-stale', this.freshness().stale);
+
         if (this.updatedTarget.textContent !== text) {
             this.updatedTarget.textContent = text;
         }
@@ -578,7 +610,9 @@ export default class extends Controller {
         }
 
         this.lastGridRender = Date.now();
-        const serverNowMs = this.clock.serverNow();
+        const fresh = this.freshness();
+        // Stale: everybody as the last answer saw them - never "Offline" because the organiser's own page lost its line
+        const serverNowMs = fresh.viewNowMs;
         const round = this.view();
         const participants = Array.isArray(this.state.participants) ? this.state.participants : [];
         const views = participants.map((participant) => ({
@@ -588,10 +622,11 @@ export default class extends Controller {
 
         const counts = countsOf(views.map((item) => item.view));
         this.renderCounts(counts);
-        this.renderSummary(counts, round.screen, views);
+        this.renderSummary(counts, round.screen, views, fresh.stale);
         this.renderStartReach(round, views);
 
-        const shown = views.filter((item) => matchesFilter(item.view, this.filter));
+        // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
+        const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, round.screen) : matchesFilter(item.view, this.filter)));
         // With live video: the console's order, one page of it; without it the rows' order
         const drawn = this.video ? this.video.arrange(shown) : (this.rows ? this.ordered(shown, round.screen) : shown);
         const seen = new Set();
@@ -720,12 +755,17 @@ export default class extends Controller {
      * Beside the clock: before the start who is ready, from the start who has finished, of everybody entered; who is
      * offline. "Review · N" = the finishes nobody has confirmed yet
      */
-    renderSummary(counts, screen, views) {
+    renderSummary(counts, screen, views, stale = false) {
         if (this.hasSummaryTarget) {
-            const summary = summaryOf(counts, screen, views.map((item) => item.view));
+            const summary = summaryOf(counts, screen, views.map((item) => item.view), { stale });
             const items = [[summary.key, this.t(`summary_${summary.key}`, { count: summary.count, of: summary.of })]];
 
-            if (summary.offline > 0) {
+            if (summary.offline === null) {
+                // Not known while this page has no fresh answer: grey, never red
+                if (screen !== 'ended') {
+                    items.push(['unknown', this.t('summary_offline', { count: '?' })]);
+                }
+            } else if (summary.offline > 0) {
                 items.push(['offline', this.t('summary_offline', { count: summary.offline })]);
             }
 
@@ -764,7 +804,7 @@ export default class extends Controller {
         const byId = new Map(items.map((item) => [item.participant.participantId, item]));
         const hold = this.openRows.size > 0 || Date.now() - this.touchedAt < HOLD_ORDER_MS;
         this.orderHeld = hold && this.shownOrder !== null;
-        const order = rowOrder(items.map((item) => ({ id: item.participant.participantId, group: item.state.group })), hold ? this.shownOrder : null);
+        const order = rowOrder(items.map((item) => ({ id: item.participant.participantId, group: item.state.group, urgency: item.state.urgency })), hold ? this.shownOrder : null);
         this.shownOrder = order;
 
         return order.map((id) => byId.get(id));

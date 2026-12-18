@@ -23,11 +23,12 @@ import {
     stepIndex,
     summarize,
     checkFirst,
+    initialFilter,
     hasSomethingToCheck,
     lookAtCounts,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
-import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, rowOrder, rowState, summaryOf, waitingForReview } from '../assets/online/control_rows.js';
+import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -666,22 +667,26 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     const base = { readiness: 'ready', online: true, camera: 'ok', hidden: false, otherDevice: false, otherDevicePaired: false, finished: false, confirmed: false, reported: null };
     const state = (view, participant = {}, screen = 'running', camera = true) => rowState({ ...base, ...view }, participant, { screen, camera });
 
-    assert.deepEqual(state({}), { word: 'solving', kind: 'ok', group: GROUP_FINE });
+    assert.deepEqual(state({}), { word: 'solving', kind: 'ok', group: GROUP_FINE, urgency: 0 });
     assert.equal(state({}, {}, 'waiting').word, 'ready');
     assert.equal(state({}, {}, 'countdown').word, 'ready');
-    assert.deepEqual(state({ readiness: 'not_seen', online: null }), { word: 'not_opened', kind: 'bad', group: GROUP_PROBLEM });
+    assert.deepEqual(state({ readiness: 'not_seen', online: null }), { word: 'not_opened', kind: 'bad', group: GROUP_PROBLEM, urgency: 2 });
     assert.equal(state({ online: false }).word, 'offline');
     assert.equal(state({ readiness: 'waiting' }, {}, 'waiting').word, 'not_ready');
+    // Once it runs, not ready = not started while their time runs (it counts from the official start)
+    assert.deepEqual(state({ readiness: 'waiting' }), { word: 'not_started', kind: 'bad', group: GROUP_PROBLEM, urgency: 1 });
+    assert.equal(state({ online: false }).urgency, 0);
+    assert.equal(state({ readiness: 'waiting' }, {}, 'waiting').urgency, 0, 'before the start not ready is as urgent as offline');
     assert.equal(state({ camera: 'off' }).word, 'camera_off');
     assert.equal(state({ camera: 'off' }, {}, 'running', false).word, 'solving', 'the simple timer has no camera');
     assert.equal(state({ hidden: true }).word, 'page_hidden');
     assert.equal(state({ otherDevice: true }).word, 'other_device');
     assert.equal(state({ otherDevice: true, otherDevicePaired: true }).word, 'solving', 'two paired devices are nothing unusual');
-    assert.deepEqual(state({ finished: true }), { word: 'finished', kind: 'ok', group: GROUP_DONE });
+    assert.deepEqual(state({ finished: true }), { word: 'finished', kind: 'ok', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ finished: true, confirmed: true }).word, 'confirmed');
-    assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM }, 'a late finish waits for a host');
+    assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'a late finish waits for a host');
     assert.equal(state({ finished: true }, { waitsForPictures: true }).word, 'no_pictures');
-    assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE });
+    assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ online: false }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
 
     const rows = [{ id: 'a', group: GROUP_DONE }, { id: 'b', group: GROUP_FINE }, { id: 'c', group: GROUP_PROBLEM }, { id: 'd', group: GROUP_FINE }, { id: 'e', group: GROUP_PROBLEM }];
@@ -689,6 +694,49 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     // Held while a row is open: nobody moves, a new one comes last, a gone one leaves
     assert.deepEqual(rowOrder([...rows.filter((row) => row.id !== 'e'), { id: 'f', group: GROUP_PROBLEM }], ['c', 'e', 'b', 'd', 'a']), ['c', 'b', 'd', 'a', 'f']);
     assert.deepEqual(rowOrder(undefined), []);
+
+    // Inside the problems the most urgent first: the one who dropped out before who has not started, the no-shows last
+    const problems = [
+        { id: 'ada', group: GROUP_PROBLEM, urgency: urgencyOf('not_opened') },
+        { id: 'bram', group: GROUP_PROBLEM, urgency: urgencyOf('not_started') },
+        { id: 'cleo', group: GROUP_FINE, urgency: 0 },
+        { id: 'dario', group: GROUP_PROBLEM, urgency: urgencyOf('offline') },
+        { id: 'elin', group: GROUP_PROBLEM, urgency: urgencyOf('not_opened') },
+        { id: 'felix', group: GROUP_PROBLEM, urgency: urgencyOf('camera_off') },
+    ];
+    assert.deepEqual(rowOrder(problems), ['dario', 'felix', 'bram', 'ada', 'elin', 'cleo']);
+};
+
+scenarios['control room: the organiser\'s own lost connection never turns everybody offline'] = () => {
+    const at = { nowMs: 100000, lastAnswerAt: 95000, staleAfterMs: 10000, connection: 'ok', serverNowMs: 5000000, answeredServerNowMs: 4995000 };
+
+    // Fresh: the server's time as it runs
+    assert.deepEqual(freshness(at), { stale: false, viewNowMs: 5000000 });
+    // 45 s without an answer: stale, and who is online is decided at the last answer's time
+    assert.deepEqual(freshness({ ...at, nowMs: 140000, serverNowMs: 5045000 }), { stale: true, viewNowMs: 4995000 });
+    // A page that cannot ask at all (signed out, no access, gone) is stale at once
+    assert.equal(freshness({ ...at, connection: 'sign_in' }).stale, true);
+    // No answer yet to stop at: the time as it runs
+    assert.equal(freshness({ ...at, nowMs: 140000, answeredServerNowMs: null }).viewNowMs, 5000000);
+
+    // The same phone, its last heartbeat 10 s before that answer: online at the answer's time, offline 45 s later
+    const phone = { participantId: 'p', readyAtMs: 4890000, seen: true, presence: { lastSeenMs: 4985000 } };
+    const atAnswer = participantView(phone, { serverNowMs: freshness({ ...at, nowMs: 140000, serverNowMs: 5045000 }).viewNowMs, startedAtMs: 4900000, endedAtMs: null });
+    const runningOn = participantView(phone, { serverNowMs: 5045000, startedAtMs: 4900000, endedAtMs: null });
+    assert.equal(atAnswer.online, true, 'stale: drawn as the last answer saw it');
+    assert.equal(runningOn.online, false, 'what a page without the freeze would have said');
+    assert.equal(rowState(atAnswer, phone, { screen: 'running' }).word, 'solving');
+
+    // The number beside the clock: unknown while stale - never a red count
+    const counts = { entered: 3, seen: 3, ready: 3, online: 0, cameraOff: 0, finished: 0, reported: 0 };
+    assert.equal(summaryOf(counts, 'running', [runningOn], { stale: true }).offline, null);
+    assert.equal(summaryOf(counts, 'running', [runningOn]).offline, 1);
+
+    // The "Offline" filter and the number count the same people
+    const views = [runningOn, { ...runningOn, finished: true }, { ...runningOn, readiness: 'not_seen' }, { ...runningOn, reported: 37 }];
+    assert.deepEqual(views.map((view) => offlineToCome(view, 'running')), [true, false, false, false]);
+    assert.equal(views.filter((view) => offlineToCome(view, 'ended')).length, 0, 'after the end nobody is chased');
+    assert.equal(summaryOf(counts, 'running', views).offline, views.filter((view) => offlineToCome(view, 'running')).length);
 };
 
 scenarios['control room: the number beside the clock and "Review · N"'] = () => {
@@ -723,7 +771,11 @@ scenarios['review: something to check first, then the rest as they were; which c
         { id: 6, status: 'unfinished', flags: [] },
     ];
 
-    assert.deepEqual(checkFirst(rows).map((row) => row.id), [3, 4, 1, 2, 5, 6]);
+    // Something to check, then the others still open, then the rest - a "Needs a look" never below a "No finish"
+    assert.deepEqual(checkFirst(rows).map((row) => row.id), [3, 4, 2, 6, 1, 5]);
+    assert.equal(initialFilter(rows), 'needs_look');
+    assert.equal(initialFilter([{ status: 'unfinished' }, { status: 'confirmed' }]), 'all');
+    assert.equal(initialFilter(undefined), 'all');
     assert.equal(hasSomethingToCheck(rows[0]), false, 'a confirmed one is done, whatever its flags');
     assert.deepEqual(lookAtCounts(rows), { check: 2, confirm: 2, open: 4 });
     assert.deepEqual(checkFirst(undefined), []);

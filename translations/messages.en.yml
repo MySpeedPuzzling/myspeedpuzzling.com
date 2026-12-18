@@ -11961,6 +11961,7 @@ online_rounds:
             not_opened: "Not opened"
             offline: "Offline"
             not_ready: "Not ready"
+            not_started: "Not started - time runs"
             camera_off: "Camera off"
             page_hidden: "Page hidden"
             other_device: "Other device"
@@ -11987,7 +11988,7 @@ online_rounds:
             left: "%time% left"
             ended_by_stop: "Ended with \"End now\" after %time%"
             ended_by_limit: "Time is up - the time limit ended it after %time%"
-            start_reach: "%have% of %present% phones online have the start"
+            start_reach: "%have% of %present% phones reporting back have the start"
             start_missing: "Not yet: %names%"
         actions:
             start_in_10: "Start in 10 s"
@@ -12059,7 +12060,7 @@ online_rounds:
         presence_unavailable: "Who is online cannot be read right now - the tiles show what the phones reported before."
         status:
             updated: "Updated %time% ago"
-            stale: "Not updated for %time% - trying again"
+            stale: "Not updated for %time% - check your connection"
             sign_in: "You were signed out - sign in again and reload the page."
             forbidden: "You can no longer see this round."
             gone: "This round no longer uses online timing."

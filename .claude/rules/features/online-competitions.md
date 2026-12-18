@@ -105,7 +105,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
     `ScheduleRoundStart` with its `ScheduledStartKind`. No immediate Start on the website (API v1's stays, documented).
     Beat interval, beat timeout and lead belong together (`ScheduledRoundStartTest`).
   - `clicked_at` = the press on the page's server clock, believed within 5 s (`ClickMoment`).
-  - Control room: "N of M phones online have the start"; review flags `start_late`, `clock_ahead` (never auto-confirmed),
+  - Control room: "N of M phones reporting back have the start"; review flags `start_late`, `clock_ahead` (never auto-confirmed),
     `clock_unsure`.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only

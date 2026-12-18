@@ -11706,6 +11706,7 @@ online_rounds:
             not_opened: "未開封"
             offline: "オフライン"
             not_ready: "準備中"
+            not_started: "未開始 - 時間は進行中"
             camera_off: "カメラオフ"
             page_hidden: "ページ非表示"
             other_device: "別の端末"
@@ -11732,7 +11733,7 @@ online_rounds:
             left: "残り%time%"
             ended_by_stop: "「今すぐ終了」により%time%で終了"
             ended_by_limit: "時間切れ - 制限時間により%time%で終了"
-            start_reach: "オンラインのスマートフォン%present%台中%have%台が開始を受信済み"
+            start_reach: "応答中のスマートフォン%present%台中%have%台が開始を受信済み"
             start_missing: "未受信: %names%"
         actions:
             start_in_10: "10秒後に開始"
@@ -11804,7 +11805,7 @@ online_rounds:
         presence_unavailable: "現在、オンライン状況を取得できません。タイルには、各スマートフォンが以前に報告した状態が表示されています。"
         status:
             updated: "%time%前に更新"
-            stale: "最終更新から%time% - 再試行しています"
+            stale: "最終更新から%time% - 接続を確認してください"
             sign_in: "サインアウトされています。再度サインインして、ページを再読み込みしてください。"
             forbidden: "このラウンドを表示する権限がなくなりました。"
             gone: "このラウンドはもうオンライン計時を使っていません。"

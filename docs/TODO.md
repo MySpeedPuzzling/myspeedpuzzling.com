@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
+
+- [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
+  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+- [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
+  `online_live`, not drawing only
+- [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
+
 ## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
 
 - [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not

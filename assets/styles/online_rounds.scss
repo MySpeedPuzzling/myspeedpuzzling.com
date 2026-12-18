@@ -133,10 +133,21 @@
 }
 
 // The filters of the grid and of the review list: separate buttons that wrap evenly on a narrow screen
+// One line that scrolls sideways when it does not fit (a phone, the review's narrow list) - never a lone chip below
 .online-rounds-filters {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.25rem;
+    overflow-x: auto;
+    padding: 2px;
+    margin: -2px;
+    // A thin bar shows a mouse there is more to the side
+    scrollbar-width: thin;
+
+    > .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
 }
 
 .online-control-counts {
@@ -1144,6 +1155,36 @@ $online-danger: #b92740;
     color: $online-danger;
 }
 
+.online-control-summary-item--unknown {
+    color: $online-muted;
+}
+
+// The page itself has no fresh answer (UX review M1): the line is a warning beside the state, the clock greys - the
+// rows keep the last picture
+.online-control.is-stale {
+    .online-control-clock-digits {
+        color: $online-muted;
+    }
+
+    .online-control-summary {
+        order: 1;
+    }
+
+    .online-control-updated {
+        margin-left: 0;
+        color: shade-color($warning, 50%);
+        font-weight: 600;
+
+        &::before {
+            content: "\f33a";
+            margin-right: .3em;
+            font-family: bootstrap-icons !important;
+            font-weight: 400;
+            vertical-align: -.125em;
+        }
+    }
+}
+
 .online-control-updated {
     margin-left: auto;
     color: $online-muted;
@@ -1167,9 +1208,14 @@ $online-danger: #b92740;
     gap: .75rem;
     align-items: flex-end;
 
-    // "End now" stands apart from the rest - at the end of the line, on a phone on its own line
+    // "End now" stands apart from the rest - at the end of the line, on a phone on its own line, away from Review
     > .online-control-end {
         margin-left: auto;
+
+        @media (max-width: 575.98px) {
+            flex-basis: 100%;
+            text-align: right;
+        }
     }
 
     > [hidden] {
@@ -1453,17 +1499,76 @@ $online-danger: #b92740;
         display: inline-flex;
     }
 
-    // The finish's Confirm stays in reach at the bottom of the screen while the frames above it scroll by (the pieces'
-    // form sits in a short panel of its own - nothing to scroll past there)
-    .online-review:not([data-main-confirmation="unfinished"]) .online-review-moment-box {
-        position: sticky;
+    // The finish's Confirm is one whole bar at the bottom of the screen - the chosen moment and Confirm in one line,
+    // always in reach (a sticky box could only rise to its own panel's top: on arrival it sat over the taps, cut off).
+    // The page ends with room for it, so nothing stays under it. In the apps the tab bar is native, below the page.
+    // The pieces' form sits in a short panel of its own - it stays in place.
+    .online-review:not([data-main-confirmation="unfinished"]):not(.is-list-open) .online-review-moment-box:not([hidden]) {
+        position: fixed;
+        right: 0;
         bottom: 0;
-        z-index: 2;
-        margin: 0 -1rem;
-        padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+        left: 0;
+        z-index: $zindex-fixed - 5;
+        margin: 0;
+        padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom));
         border-top: 1px solid $online-line;
         background: $white;
-        box-shadow: 0 -4px 12px rgba(0, 0, 0, .05);
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, .08);
+
+        // The markup's `flex-wrap` utility is !important - one line here
+        .online-review-moment {
+            flex-wrap: nowrap !important;
+            justify-content: space-between;
+            gap: .75rem !important;
+        }
+
+        // With detection on, "Gap" goes to a second line of the bar rather than squeezing Confirm
+        .online-review-moment:has([data-online-review-target="gapButton"]) {
+            flex-wrap: wrap !important;
+        }
+
+        @media (max-width: 359.98px) {
+            .online-review-moment [data-online-review-target="momentTime"] {
+                font-size: 1rem !important;
+            }
+
+            .online-review-moment kbd {
+                display: none;
+            }
+
+            .online-review-moment > .btn {
+                padding-right: .75rem;
+                padding-left: .75rem;
+            }
+        }
+
+        // "Finish" above the time - the bar says it with Confirm
+        .online-review-moment > div:first-child > div:first-child {
+            display: none;
+        }
+
+        [data-online-review-target="momentTime"] {
+            font-size: 1.25rem !important;
+            line-height: 1.2;
+        }
+
+        [data-online-review-target="momentLine"] {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .online-review-moment > div:first-child {
+            min-width: 0;
+        }
+
+        .online-review-moment > .btn {
+            flex: 0 0 auto;
+        }
+    }
+
+    .online-review:not([data-main-confirmation="unfinished"]):not(.is-list-open):has(.online-review-moment-box:not([hidden])) {
+        padding-bottom: 6rem !important;
     }
 }
 

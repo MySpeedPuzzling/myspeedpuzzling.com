@@ -447,8 +447,10 @@ export function hasSomethingToCheck(row) {
 }
 
 /**
- * The review's order after reviewOrder() (the completeness check's): whoever has something to check first, everybody
- * else as they were - the same order for the list, Previous / Next and the next one after Confirm
+ * The review's order after reviewOrder() (the completeness check's): whoever has something to check first, then the
+ * others still to confirm ("Needs a look", "Unfinished"), then the rest (no finish, confirmed) - each as they were; the
+ * same order for the list, Previous / Next and the next one after Confirm. The order and the badges agree: a "Needs a
+ * look" is never below a "No finish".
  *
  * @template T
  * @param {T[]} rows
@@ -456,8 +458,20 @@ export function hasSomethingToCheck(row) {
  */
 export function checkFirst(rows) {
     const list = Array.isArray(rows) ? rows : [];
+    const rank = (row) => (hasSomethingToCheck(row) ? 0 : (isOpen(row) ? 1 : 2));
 
-    return [...list.filter((row) => hasSomethingToCheck(row)), ...list.filter((row) => !hasSomethingToCheck(row))];
+    return list.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index).map(({ row }) => row);
+}
+
+/**
+ * The filter the review opens on: "Needs a look" while somebody's finish waits for a look ("1 of 3", Next stays among
+ * them), else everybody - one tap away either way
+ *
+ * @param {Array<{status: string}>} entries
+ * @returns {'needs_look'|'all'}
+ */
+export function initialFilter(entries) {
+    return (Array.isArray(entries) ? entries : []).some((entry) => entry?.status === 'needs_look') ? 'needs_look' : 'all';
 }
 
 /**

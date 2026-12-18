@@ -378,6 +378,13 @@ await scenario('the hosts\' moderation list (rows without data-venue marks): a r
     if (formControlKeyOf(a) !== formControlKeyOf(render([['ban', 'participant_id', 'olivia', 0]])[0])) return 'the token changed the key';
     if (formControlKeyOf({ tagName: 'A', getAttribute: () => '/en/review/r1' }) !== 'a /en/review/r1') return 'a link has no key';
 
+    // The hosts' controller (a Stimulus controller, no DOM here) is wired to both: its lists use the key, a swallowed
+    // tap empties the old answer above the list
+    const { readFileSync } = await import('node:fs');
+    const host = readFileSync(new URL('../assets/controllers/online_messages_host_controller.js', import.meta.url), 'utf8');
+    if (!/new FreshControls\(\{[^}]*keyOf:\s*formControlKeyOf/.test(host)) return 'the hosts\' lists do not match buttons by their form';
+    if (!/swallowFreshTap\(event, this\.controls\)\s*&&\s*this\.hasSaidTarget\)\s*\{\s*this\.saidTarget\.textContent = ''/.test(host)) return 'a swallowed tap leaves the old answer';
+
     return null;
 });
 

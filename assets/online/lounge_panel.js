@@ -388,6 +388,11 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             parts.refusal.textContent = data === null
                 ? context.t('lounge_offline')
                 : (refusalText(data.refused));
+
+            // Not in any more (taken out, banned, closed, solving again): the venue knows why - the Send box goes
+            if (['taken_out', 'closed', 'still_solving'].includes(data?.refused)) {
+                venueReader?.signal();
+            }
         }
     };
 

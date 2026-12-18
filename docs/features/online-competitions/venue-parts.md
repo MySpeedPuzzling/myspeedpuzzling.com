@@ -948,8 +948,9 @@ out.
     token): a button that stood still takes the click, one that moved or appeared still waits 0.7 s, and a swallowed
     tap clears the old answer (`swallowFreshTap()`, shared with the attendance view).
   - **Taken out or banned while the chat is open**: once the venue read refuses the person (`taken_out` - a ban too -,
-    `closed`, `still_solving`) the Send box goes, the lines read so far stay and one calm line says why; let back in, the
-    box returns with what was typed.
+    `closed`, `still_solving`) the Send box goes, the lines read so far stay (the refused chat read is empty, nothing is
+    forgotten) and one calm line says why; a line the server refuses for that reason reads the venue at once, so the box
+    goes within the pace, not at the next 20 s poll; let back in, the box returns with what was typed.
 - **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
   for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
   deletes a player's reports before the messages.

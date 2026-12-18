@@ -751,7 +751,9 @@ const scenarios = {
 
     'taken out or banned while the chat is open: the Send box goes, the lines read stay, one calm line says why - let back in, it returns': async () => {
         const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi all', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
-        const { panel, element, log, timers } = await mounted({ chats: [chat], venues: [venue(), venue({ refused: 'taken_out' }), venue()] });
+        // What ApiLoungeController answers once LoungeAccess refuses: no lines, `last` 0
+        const refusedRead = { messages: [], more: false, deleted: [], last: 0, refused: 'taken_out' };
+        const { panel, element, log, timers } = await mounted({ chats: [chat, refusedRead], venues: [venue(), venue({ refused: 'taken_out' }), venue()] });
         const box = element.find((node) => node.tagName === 'dialog');
         const text = box.find((node) => node.tagName === 'textarea');
         const send = box.find((node) => node.tagName === 'button' && node.textContent === 'lounge_send');
@@ -763,9 +765,11 @@ const scenarios = {
         assert.equal(lines(element).length, 1);
         text.input('Still here?');
 
-        // The hosts took them out (a ban says the same: taken_out) - the next venue read knows it
+        // The hosts took them out (a ban says the same: taken_out) - the next venue read knows it, the chat read is empty
         panel.received({ type: 'online.venue', roundId: 'r1' });
+        panel.received({ type: 'online.lounge', roundId: 'r1' });
         await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.lounge.at(-1).after, 1);
         assert.equal(text.hidden, true, 'no box to type into');
         assert.equal(send.hidden, true, 'no Send');
         assert.equal(element.find(byClass('compete-lounge__count')).hidden, true);
@@ -777,6 +781,10 @@ const scenarios = {
         form.submit();
         await flush();
         assert.equal(log.send.length, sent, 'nothing is sent that the server would refuse');
+        panel.received({ type: 'online.lounge', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.lounge.at(-1).after, 1, 'the empty refused read forgets nothing');
+        assert.equal(lines(element).length, 1);
 
         // Let back in: the box returns with what was typed
         panel.received({ type: 'online.venue', roundId: 'r1' });
@@ -785,6 +793,26 @@ const scenarios = {
         assert.equal(send.hidden, false);
         assert.equal(outside.hidden, true);
         assert.equal(text.value, 'Still here?');
+        panel.unmount();
+    },
+
+    'a line refused because they may not be in (taken out, closed) reads the venue at once - the Send box goes without waiting for the next poll': async () => {
+        const { panel, element, log, timers } = await mounted({
+            streamLive: false,
+            sendAnswers: [{ done: false, refused: 'taken_out' }],
+            venues: [venue(), venue({ refused: 'taken_out' })],
+        });
+        const box = element.find((node) => node.tagName === 'dialog');
+        const text = box.find((node) => node.tagName === 'textarea');
+        const reads = log.venue.length;
+        text.input('Hello?');
+        box.find((node) => node.tagName === 'form').submit();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_taken_out');
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1, 'the venue is read again within the pace, not after 20 s');
+        assert.equal(text.hidden, true);
+        assert.equal(box.find(byClass('compete-lounge__outside')).textContent, 'lounge_refused_taken_out');
         panel.unmount();
     },
 

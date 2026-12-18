@@ -133,6 +133,48 @@ export function finishMoments(taps = [], candidates = []) {
 }
 
 /**
+ * The moment the review opens a participant on (the one above the green Confirm):
+ * - the one it stood on (`keep`, a refresh in the background) - unless the participant went on from that tap meanwhile;
+ * - what was confirmed - its tap or candidate (a candidate's own moment wins a tie), at the confirmed moment;
+ * - what is suggested (with detection on the first candidate - its photo decides, G moves on);
+ * - else the last one - never a tap the participant went on from ("Keep puzzling"): they puzzle still, nothing is offered
+ *   to confirm.
+ *
+ * @param {object} input
+ * @param {{confirmed?: object|null, suggestion?: object|null}} input.entry
+ * @param {ReturnType<typeof finishMoments>} input.moments
+ * @param {{tapId: string|null, momentMs: number|null, continued?: boolean}|null} [input.keep]
+ * @returns {{id: string|null, momentMs: number|null}}  momentMs null: the moment's own
+ */
+export function openingMoment({ entry, moments, keep = null }) {
+    const known = (id) => typeof id === 'string' && moments.some((moment) => moment.id === id);
+    const wentOn = keep?.continued !== true && moments.some((moment) => moment.id === keep?.tapId && moment.item.continued === true);
+
+    if (keep && known(keep.tapId) && !wentOn) {
+        return { id: keep.tapId, momentMs: keep.momentMs };
+    }
+
+    const confirmedMs = entry?.confirmed?.momentMs;
+
+    if (Number.isFinite(confirmedMs) && moments.length > 0) {
+        return {
+            id: moments.reduce((best, moment) => (Math.abs(moment.momentMs - confirmedMs) < Math.abs(best.momentMs - confirmedMs) ? moment : best)).id,
+            momentMs: confirmedMs,
+        };
+    }
+
+    for (const id of [entry?.suggestion?.candidateEventId, entry?.suggestion?.tapEventId]) {
+        if (known(id)) {
+            return { id, momentMs: null };
+        }
+    }
+
+    const left = moments.filter((moment) => moment.item.continued !== true);
+
+    return { id: left.length === 0 ? null : left[left.length - 1].id, momentMs: null };
+}
+
+/**
  * The moment after `id` among finishMoments() - the reviewer's `G` (the photo shows a gap: on to the next raise or tap).
  * Null at the last one, or when `id` is not among them.
  */
@@ -198,6 +240,15 @@ export function formatElapsed(ms) {
     const tenths = Math.floor(absolute / 100) % 10;
 
     return `${negative ? '-' : ''}${formatClock(absolute)}.${tenths}`;
+}
+
+/**
+ * How much later something came - MM:SS, with hours only from an hour on
+ */
+export function formatDelay(ms) {
+    const text = formatClock(ms);
+
+    return text.startsWith('00:') ? text.slice(3) : text;
 }
 
 /**
@@ -346,4 +397,32 @@ export function nextToReview(rows, index) {
     }
 
     return -1;
+}
+
+/**
+ * The photos around a moment of this run - the last one taken before it and the first one from it on (null each:
+ * none): what the camera saw before and after it moved to the other device (docs/features/online-competitions/venue.md
+ * §4). Bursts are no single photo.
+ *
+ * @param {{kind: string, takenMs: number, earlierRun?: boolean}[]} media   the detail's evidence
+ * @param {number} atMs
+ * @returns {{before: object|null, after: object|null}}
+ */
+export function photosAround(media, atMs) {
+    let before = null;
+    let after = null;
+
+    for (const item of Array.isArray(media) ? media : []) {
+        if (item.kind === 'burst' || item.earlierRun === true || !Number.isFinite(item.takenMs)) {
+            continue;
+        }
+
+        if (item.takenMs < atMs) {
+            before = before === null || item.takenMs > before.takenMs ? item : before;
+        } else {
+            after = after === null || item.takenMs < after.takenMs ? item : after;
+        }
+    }
+
+    return { before, after };
 }

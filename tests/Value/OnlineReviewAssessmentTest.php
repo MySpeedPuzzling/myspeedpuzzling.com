@@ -8,11 +8,13 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewFlag;
+use SpeedPuzzling\Web\Results\OnlineReviewNote;
 use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * What the review reads from one participant's events (OnlineReviewAssessment, docs/features/online-competitions/
@@ -255,6 +257,99 @@ final class OnlineReviewAssessmentTest extends TestCase
         ], storedFlags: ['takeover', 'checked_by_hand']);
 
         self::assertSame([OnlineReviewFlag::TAKEOVER => 2, 'checked_by_hand' => null], self::flagCounts($assessment), 'a stored flag the assessment found too is listed once');
+    }
+
+    /**
+     * @param bool $camera whether the device says it films
+     * @return array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, rtt_ms: null|float, payload: array<string, mixed>, heard_meanwhile: bool}
+     */
+    private static function readyAs(string $device, int $clientMs, bool $camera): array
+    {
+        return self::event('device.ready', $clientMs, ['paired' => true, 'roles' => ['camera' => $camera, 'controls' => true, 'sound' => true]], device: $device);
+    }
+
+    public function testOnlyTheServersRecordMakesDevicesAPair(): void
+    {
+        $events = [
+            self::readyAs('phone', self::START - self::MINUTE, camera: true),
+            self::readyAs('notebook', self::START + self::MINUTE, camera: false),
+            self::event('page.hidden', self::START + 5 * self::MINUTE, device: 'notebook'),
+            self::event('page.visible', self::START + 6 * self::MINUTE, device: 'notebook'),
+            self::event('page.reloaded', self::START + 7 * self::MINUTE, device: 'notebook'),
+        ];
+
+        // What the events claim alone: every flag as before two devices
+        self::assertSame(['page_hidden' => 1, 'page_reloaded' => 1, 'takeover' => 2], self::flagCounts(self::assess($events)));
+        self::assertSame([], self::flagCounts(self::assess($events, pairedDevices: ['notebook', 'phone'])));
+        // A third device, not paired, next to the pair
+        $events[] = self::readyAs('stranger', self::START + 8 * self::MINUTE, camera: false);
+        self::assertSame(2, self::flagCounts(self::assess($events, pairedDevices: ['notebook', 'phone']))['takeover'] ?? null);
+    }
+
+    public function testAnAbsenceIsLeftOutOnlyWhileAnotherPairedDeviceFilmed(): void
+    {
+        $away = [
+            self::event('page.hidden', self::START + 5 * self::MINUTE, device: 'notebook'),
+            self::event('page.visible', self::START + 6 * self::MINUTE, device: 'notebook'),
+        ];
+        $done = self::readyAs('notebook', self::START - self::MINUTE, camera: false);
+        $pair = ['notebook', 'phone'];
+
+        // The phone said it films - then it gave the camera up and nobody took it
+        self::assertSame([], self::flagCounts(self::assess([self::readyAs('phone', self::START - 2 * self::MINUTE, camera: true), $done, ...$away], pairedDevices: $pair)));
+        self::assertSame(['page_hidden' => 1], self::flagCounts(self::assess([
+            self::readyAs('phone', self::START - 2 * self::MINUTE, camera: true),
+            $done,
+            self::readyAs('phone', self::START + self::MINUTE, camera: false),
+            ...$away,
+        ], pairedDevices: $pair)));
+        // Nobody filmed at all
+        self::assertSame(['page_hidden' => 1], self::flagCounts(self::assess([$done, ...$away], pairedDevices: $pair)));
+    }
+
+    public function testThePhoneThatDiedIsMissedUntilTheOtherDeviceFilms(): void
+    {
+        $assessment = self::assess([
+            self::readyAs('phone', self::START - 2 * self::MINUTE, camera: true),
+            self::readyAs('notebook', self::START - self::MINUTE, camera: false),
+            self::event('network.offline', self::START + 10 * self::MINUTE, device: 'phone'),
+            self::readyAs('notebook', self::START + 12 * self::MINUTE, camera: true),
+            self::event('finish.button', self::START + 50 * self::MINUTE, device: 'notebook'),
+        ], pairedDevices: ['notebook', 'phone'], cameraRound: true);
+
+        self::assertSame(['offline' => 1], self::flagCounts($assessment));
+        self::assertSame(120, self::flag($assessment, 'offline')?->seconds);
+        self::assertEquals([new OnlineReviewNote(OnlineReviewNote::CAMERA_MOVED, self::START + 12 * self::MINUTE)], $assessment->notes);
+    }
+
+    public function testTheCameraMovingBeforeTheStartOrToAStrangerIsNoNote(): void
+    {
+        $events = [
+            self::readyAs('phone', self::START - 3 * self::MINUTE, camera: true),
+            self::readyAs('notebook', self::START - 2 * self::MINUTE, camera: true),
+            self::readyAs('stranger', self::START + self::MINUTE, camera: true),
+        ];
+
+        self::assertSame([], self::assess($events, pairedDevices: ['notebook', 'phone'])->notes);
+        self::assertSame([], self::assess($events)->notes);
+    }
+
+    public function testACameraRoundNobodyFilmedIsFlagged(): void
+    {
+        $done = self::readyAs('notebook', self::START - self::MINUTE, camera: false);
+        $tap = self::event('finish.button', self::START + 30 * self::MINUTE, device: 'notebook');
+
+        self::assertSame(['no_camera' => null], self::flagCounts(self::assess([$done, $tap], pairedDevices: ['notebook'], cameraRound: true)));
+        self::assertSame(['no_camera' => null], self::flagCounts(self::assess([$done, $tap], cameraRound: true)), 'paired or not - it says it did not film');
+        self::assertSame([], self::flagCounts(self::assess([$done, $tap], pairedDevices: ['notebook'])), 'the simple timer films nothing');
+        self::assertSame([], self::flagCounts(self::assess([self::event('device.ready', self::START - self::MINUTE, device: 'notebook'), $tap], cameraRound: true)), 'a page of before two devices');
+        // Filmed for a while, then given up
+        self::assertSame([], self::flagCounts(self::assess([
+            self::readyAs('phone', self::START - self::MINUTE, camera: true),
+            $done,
+            self::readyAs('phone', self::START + self::MINUTE, camera: false),
+            $tap,
+        ], pairedDevices: ['notebook', 'phone'], cameraRound: true)));
     }
 
     public function testWithDetectionOnTheFirstCandidateThatCountsIsTheSuggestion(): void
@@ -600,10 +695,44 @@ final class OnlineReviewAssessmentTest extends TestCase
         return self::event('finish.candidate', $clientMs, $payload, id: $id);
     }
 
+    public function testWhoPuzzlesOnHasNothingToConfirmUntilTheRoundIsOver(): void
+    {
+        $first = self::event('finish.button', self::START + 20 * self::MINUTE, id: 'first');
+        $on = self::event('finish.button.continued', self::START + 21 * self::MINUTE, ['eventId' => 'first']);
+
+        $running = self::assess([$first, $on], nowMs: self::START + 30 * self::MINUTE);
+        self::assertSame(OnlineReviewAssessment::STATUS_NO_FINISH, $running->status);
+        self::assertNull($running->suggestion->tapEventId);
+
+        $ended = self::assess([$first, $on], RoundClock::fromStopwatch('running', self::moment(self::START), null, 60, self::moment(self::START + 61 * self::MINUTE)), self::START + 61 * self::MINUTE);
+        self::assertSame(OnlineReviewAssessment::STATUS_NEEDS_LOOK, $ended->status);
+        self::assertSame('first', $ended->suggestion->tapEventId);
+
+        $second = self::event('finish.button', self::START + 25 * self::MINUTE, id: 'second');
+        self::assertSame('second', self::assess([$first, $on, $second], nowMs: self::START + 30 * self::MINUTE)->suggestion->tapEventId);
+    }
+
+    public function testAnAutomaticResultGoesOnlyWithTheTapItStandsOn(): void
+    {
+        $tapMs = self::START + 20 * self::MINUTE + 400;
+        $wrote = RoundEntryResult::finished(20 * 60);
+        $goes = static fn (RoundEntryResult $official, null|int $automaticMs, int ...$takenBack): bool
+            => OnlineReviewAssessment::automaticResultTakenBack($official, $automaticMs, array_values($takenBack), self::START);
+
+        self::assertTrue($goes($wrote, $tapMs, $tapMs));
+        self::assertTrue($goes($wrote, $tapMs, $tapMs - 5_000, $tapMs), 'both devices tapped');
+        self::assertFalse($goes($wrote, $tapMs), 'they took nothing back');
+        self::assertFalse($goes($wrote, $tapMs, $tapMs - 5_000), 'another tap');
+        self::assertFalse($goes(RoundEntryResult::finished(1234), $tapMs, $tapMs), 'typed by a person');
+        self::assertFalse($goes(RoundEntryResult::unfinished(990), $tapMs, $tapMs));
+        self::assertFalse($goes($wrote, null, $tapMs), 'confirmed by a person');
+    }
+
     /**
      * @param list<array{online_entry_id: string, id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, rtt_ms: null|float, payload: array<string, mixed>, heard_meanwhile: bool}> $events
      * @param list<string> $storedFlags
      * @param list<string> $gaps
+     * @param list<string> $pairedDevices
      */
     private static function assess(
         array $events,
@@ -617,6 +746,8 @@ final class OnlineReviewAssessmentTest extends TestCase
         array $storedFlags = [],
         OnlineDetectionMode $detection = OnlineDetectionMode::Off,
         array $gaps = [],
+        array $pairedDevices = [],
+        bool $cameraRound = false,
     ): OnlineReviewAssessment {
         $nowMs ??= self::START + 59 * self::MINUTE;
 
@@ -632,6 +763,8 @@ final class OnlineReviewAssessmentTest extends TestCase
             storedFlags: $storedFlags,
             detection: $detection,
             gaps: $gaps,
+            pairedDevices: $pairedDevices,
+            cameraRound: $cameraRound,
         );
     }
 

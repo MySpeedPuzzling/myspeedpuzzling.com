@@ -240,7 +240,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string}
      */
     private function apiUrls(string $token): array
     {
@@ -250,6 +250,10 @@ final class CompetePageController extends AbstractController
             'heartbeat' => $this->pathOrNull('compete_api_heartbeat', ['token' => $token]) ?? '/api/compete/' . $token . '/heartbeat',
             'events' => $this->pathOrNull('compete_api_events', ['token' => $token]) ?? '/api/compete/' . $token . '/events',
             'media' => $this->pathOrNull('compete_api_media', ['token' => $token]) ?? '/api/compete/' . $token . '/media',
+            // Two devices (venue.md §4): a code for a second device
+            'pairingCode' => $this->pathOrNull('compete_api_pairing_code', ['token' => $token]) ?? '/api/compete/' . $token . '/pairing-code',
+            // Where a device without a code types one (venue.md §4)
+            'pairPage' => $this->generateUrl('online_pair_page'),
         ];
     }
 

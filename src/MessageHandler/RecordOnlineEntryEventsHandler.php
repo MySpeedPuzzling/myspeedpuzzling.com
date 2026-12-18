@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
+use SpeedPuzzling\Web\Entity\OnlineEntryDevice;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -21,12 +22,16 @@ use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Query\GetLatestOnlineEntryEventMoment;
 use SpeedPuzzling\Web\Query\GetOnlineEntryUsage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
+use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventInput;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -47,7 +52,13 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   OnlineEntryQuota::MAX_EVENTS_PER_ENTRY events takes no more (`too_many_events`);
  * - every stored event keeps the server's receive time - how late it came is the review's business;
  * - side effects, in the order the events happened on the phone's clock (not the order they came in):
- *   `device.ready` → the entry's ready moment, active device and clock quality - unless an older ready arrived late;
+ *   `device.ready` → the entry's ready moment, active device and clock quality - unless an older ready arrived late; with
+ *   two devices **paired with a code** (venue.md §4, OnlineDevicePairs - the server's record decides, the page's own
+ *   `paired` is never believed) the device's row (OnlineEntryDevice) and its `roles` - a device without the camera role
+ *   never takes the entry (activeDeviceId stays the camera device), a device taking the camera or the sound takes it
+ *   from the others; a device that is not paired takes the entry with every ready, exactly as it always did;
+ *   `device.unpaired` ("Use only this device") → the codes that paired the device with others are gone
+ *   (OnlineDevicePairs), up to its moment: devices paired again later stay so; the rows of who filmed stay for the review;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
  *   round's current run wins (a run is one start of the round clock: a report from before its start belongs to a run
  *   that was reset, and is stored without changing the entry);
@@ -55,6 +66,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   `finish.button` / `timeup.pieces` in a round that confirms automatically (join-link.md §3.2) → AutoConfirmOnlineFinish
  *   after the commit, delayed past the tap's undo window (OnlineAutoConfirmTiming::DELAY_MS) - once per entry and batch;
  *   its handler decides everything again under the participants lock.
+ *
+ * - every device of a pairing is marked seen with its batch; an entry with such devices whose finish or roles changed
+ *   is named in the answer (`signalEntries`) - the controller tells its other devices after the commit
+ *   (OnlineEntryLiveSignal).
  *
  * Two requests storing the same new event at the same time: the later commit fails on the primary key, the controller
  * answers a retryable error, and the phone is acknowledged when it sends again. Nothing of the participants lock: the
@@ -68,6 +83,8 @@ readonly final class RecordOnlineEntryEventsHandler
         private OnlineEntryResolver $onlineEntryResolver,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
+        private OnlineEntryDeviceRepository $onlineEntryDeviceRepository,
+        private OnlinePairingCodeRepository $onlinePairingCodeRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private GetLatestOnlineEntryEventMoment $getLatestOnlineEntryEventMoment,
         private GetOnlineEntryUsage $getOnlineEntryUsage,
@@ -119,8 +136,28 @@ readonly final class RecordOnlineEntryEventsHandler
         $activeDeviceChanged = false;
         /** @var array<string, null|OnlineRound> $onlineRounds round id => its online timing (automatic confirmation) */
         $onlineRounds = [];
+        $onlineRound = function (OnlineEntry $onlineEntry) use (&$onlineRounds): null|OnlineRound {
+            $roundId = $onlineEntry->entry->round->id->toString();
+
+            if (array_key_exists($roundId, $onlineRounds) === false) {
+                $onlineRounds[$roundId] = $this->onlineRoundRepository->ofRound($roundId);
+            }
+
+            return $onlineRounds[$roundId];
+        };
+        /** @var array<string, true> $takenBackQueued round id => an undo or "Keep puzzling" of this batch queued one */
+        $takenBackQueued = [];
         /** @var array<string, true> $autoConfirmQueued round id => an AutoConfirmOnlineFinish is queued by this batch */
         $autoConfirmQueued = [];
+        /** @var array<string, list<OnlineEntryDevice>> $devices online entry id => its devices in a pairing */
+        $devices = [];
+        /** @var array<string, OnlineEntry> $signalled online entry id => its finish or devices changed in this batch */
+        $signalled = [];
+        /** @var null|OnlineDevicePairs $pairs the devices paired for this link - read with the first `device.ready` */
+        $pairs = null;
+        /** @var array<string, true> $unpaired online entry id => its devices were told apart in this batch */
+        $unpaired = [];
+        $now = $this->clock->now();
 
         foreach ($new as $input) {
             $onlineEntry = $entries[$input->roundId] ??= $this->onlineEntryOf($participant, $input->roundId);
@@ -166,9 +203,65 @@ readonly final class RecordOnlineEntryEventsHandler
             ));
             $acks[] = $input->id;
             $eventCounts[$entryId]++;
+            $devices[$entryId] ??= $this->onlineEntryDeviceRepository->ofOnlineEntry($entryId);
 
-            if ($input->type === OnlineEventType::DeviceReady && $this->applyReady($onlineEntry, $input, $message->deviceId)) {
-                $activeDeviceChanged = true;
+            if ($input->type === OnlineEventType::DeviceReady) {
+                $pairs ??= $this->onlinePairingCodeRepository->pairsOf($participant);
+                $inPairing = $pairs->admits($message->deviceId, array_map(static fn (OnlineEntryDevice $device): string => $device->deviceId, $devices[$entryId]));
+                // What the device is for - of a device of a pairing only; one of before two devices films and has Done
+                $roles = $inPairing ? $input->roles() ?? ['camera' => true, 'controls' => true, 'sound' => false] : null;
+
+                if ($roles !== null) {
+                    $devices[$entryId] = $this->withFilmingPartner($onlineEntry, $message->deviceId, $devices[$entryId], $pairs, $now);
+                }
+
+                $hasRow = array_any($devices[$entryId], static fn (OnlineEntryDevice $device): bool => $device->deviceId === $message->deviceId);
+                // Says it is one of two while no code pairs it with anybody: let go while it was offline (or never paired) -
+                // whatever it says it is, it never takes the entry from the device that holds it; only a choice of the
+                // person does ("Use this device instead", `takeover`)
+                $letGo = $input->paired() && !$input->takesOver() && $pairs->partnersOf($message->deviceId) === [];
+
+                // ... from another device that holds it - its own ready (a newer clock) and an entry nobody holds go on as before
+                $keptFromIt = $letGo && $onlineEntry->activeDeviceId !== null && $onlineEntry->activeDeviceId !== $message->deviceId;
+
+                if (!$keptFromIt && $this->applyReady($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles)) {
+                    $activeDeviceChanged = true;
+                }
+
+                $alone = ['camera' => true, 'controls' => true, 'sound' => $input->roles()['sound'] ?? false];
+
+                if ($roles !== null || $hasRow) {
+                    // Of a pairing that ended ("Use only this device"): its row says what a device alone is - the next device
+                    // paired with it must not find one that does not film
+                    $devices[$entryId] = $this->applyRoles($onlineEntry, $input, $message->deviceId, $devices[$entryId], $roles ?? $alone, $now);
+                    $signalled[$entryId] = $onlineEntry;
+                }
+            }
+
+            if ($input->type === OnlineEventType::DeviceUnpaired) {
+                $pairs = $this->unpair($participant, $message->deviceId, $pairs ?? $this->onlinePairingCodeRepository->pairsOf($participant), $input->clientMs);
+                $signalled[$entryId] = $onlineEntry;
+                $unpaired[$entryId] = true;
+            }
+
+            if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued], true)) {
+                $signalled[$entryId] = $onlineEntry;
+            }
+
+            // The finish of an automatic result was taken back - the result goes too (OnlineAutoConfirmation), at once
+            if (
+                ($input->type === OnlineEventType::FinishButtonUndone || $input->type === OnlineEventType::FinishButtonContinued)
+                && !isset($takenBackQueued[$input->roundId])
+                && ($onlineEntry->autoConfirmedAt !== null || $onlineRound($onlineEntry)?->confirmsAutomatically() === true)
+            ) {
+                $takenBackQueued[$input->roundId] = true;
+                $this->messageBus->dispatch(self::autoConfirm($participant, $onlineEntry), [new DispatchAfterCurrentBusStamp()]);
+            }
+
+            foreach ($devices[$entryId] as $device) {
+                if ($device->deviceId === $message->deviceId) {
+                    $device->seen($now);
+                }
             }
 
             if ($input->type === OnlineEventType::TimeUpPieces && $this->isInCurrentRun($onlineEntry, $input->clientMs)) {
@@ -186,20 +279,10 @@ readonly final class RecordOnlineEntryEventsHandler
                 ($input->type === OnlineEventType::FinishButton || $input->type === OnlineEventType::TimeUpPieces)
                 && !isset($autoConfirmQueued[$input->roundId])
             ) {
-                $onlineRound = array_key_exists($input->roundId, $onlineRounds)
-                    ? $onlineRounds[$input->roundId]
-                    : $onlineRounds[$input->roundId] = $this->onlineRoundRepository->ofRound($onlineEntry->entry->round->id->toString());
-
-                if ($onlineRound?->confirmsAutomatically() === true) {
+                if ($onlineRound($onlineEntry)?->confirmsAutomatically() === true) {
                     $autoConfirmQueued[$input->roundId] = true;
                     $this->messageBus->dispatch(
-                        new AutoConfirmOnlineFinish(
-                            competitionId: $participant->competition->id->toString(),
-                            roundId: $onlineRound->round->id->toString(),
-                            // The entry's holder - in a pair/team round its captain, whichever member's phone tapped:
-                            // the team's one entry, one confirmation (join-link.md §3.3)
-                            participantId: $onlineEntry->entry->participant->id->toString(),
-                        ),
+                        self::autoConfirm($participant, $onlineEntry),
                         [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
                     );
                 }
@@ -212,10 +295,33 @@ readonly final class RecordOnlineEntryEventsHandler
             }
         }
 
+        $signalEntries = [];
+
+        foreach ($signalled as $entryId => $onlineEntry) {
+            // A device alone hears of its own taps - only an entry with devices in a pairing is told
+            if (($devices[$entryId] ?? []) !== [] || isset($unpaired[$entryId])) {
+                $signalEntries[] = $onlineEntry->entry->id->toString();
+            }
+        }
+
         return new RecordedOnlineEntryEvents(
             acks: $acks,
             refused: $refused,
             activeDeviceChanged: $activeDeviceChanged,
+            signalEntries: array_values(array_unique($signalEntries)),
+        );
+    }
+
+    /**
+     * For the entry's holder - in a pair/team round its captain, whichever member's phone tapped: the team's one entry, one
+     * confirmation (join-link.md §3.3)
+     */
+    private static function autoConfirm(CompetitionParticipant $participant, OnlineEntry $onlineEntry): AutoConfirmOnlineFinish
+    {
+        return new AutoConfirmOnlineFinish(
+            competitionId: $participant->competition->id->toString(),
+            roundId: $onlineEntry->entry->round->id->toString(),
+            participantId: $onlineEntry->entry->participant->id->toString(),
         );
     }
 
@@ -253,12 +359,37 @@ readonly final class RecordOnlineEntryEventsHandler
     }
 
     /**
-     * The device that said it is ready holds the entry - the latest ready on the phones' clock wins
+     * The device that said it is ready holds the entry - the latest ready on the phones' clock wins. Only a device with
+     * the camera role (no roles: a device in no pairing, as before two devices): a device of a pairing that is only the
+     * Done button never takes it (venue.md §4) - and one that holds it and gives the camera up lets it go.
      *
+     * @param list<OnlineEntryDevice> $devices the entry's devices in a pairing
+     * @param null|array{camera: bool, controls: bool, sound: bool} $roles null: the device is in no pairing
      * @return bool whether another device holds it now
      */
-    private function applyReady(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId): bool
+    private function applyReady(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId, array $devices, null|array $roles): bool
     {
+        if ($roles !== null && $roles['camera'] === false) {
+            // A round that films nothing (the simple timer): the Done button alone is ready - with a camera round the device
+            // that films is (the page refuses a ready without one)
+            if (
+                $onlineEntry->readyAt === null
+                && $this->onlineRoundRepository->ofRound($onlineEntry->entry->round->id->toString())?->cameraMode === OnlineCameraMode::None
+            ) {
+                $onlineEntry->readyAt = new DateTimeImmutable('@' . intdiv($input->clientMs, 1000));
+                $onlineEntry->clockOffsetMs = $input->offsetMs;
+                $onlineEntry->clockRttMs = $input->rttMs;
+            }
+
+            if ($onlineEntry->activeDeviceId === $deviceId) {
+                $onlineEntry->activeDeviceId = null;
+
+                return true;
+            }
+
+            return false;
+        }
+
         $readyAt = new DateTimeImmutable('@' . intdiv($input->clientMs, 1000));
 
         if ($onlineEntry->readyAt !== null && $readyAt < $onlineEntry->readyAt) {
@@ -272,7 +403,97 @@ readonly final class RecordOnlineEntryEventsHandler
         $onlineEntry->clockOffsetMs = $input->offsetMs;
         $onlineEntry->clockRttMs = $input->rttMs;
 
+        // One camera per entry: the others of a pairing lose it
+        foreach ($devices as $device) {
+            if ($device->deviceId !== $deviceId) {
+                $device->loseCamera();
+            }
+        }
+
         return $changed;
+    }
+
+    /**
+     * The device holding the entry was ready before it was paired: it gets its row with its partner's first ready - it
+     * may never be heard of again (a dead phone), and the two are one pairing all the same
+     *
+     * @param list<OnlineEntryDevice> $devices
+     * @return list<OnlineEntryDevice> the entry's devices now
+     */
+    private function withFilmingPartner(OnlineEntry $onlineEntry, string $deviceId, array $devices, OnlineDevicePairs $pairs, DateTimeImmutable $now): array
+    {
+        $holder = $onlineEntry->activeDeviceId;
+
+        if (
+            $holder === null
+            || in_array($holder, $pairs->partnersOf($deviceId), true) === false
+            || array_any($devices, static fn (OnlineEntryDevice $device): bool => $device->deviceId === $holder)
+        ) {
+            return $devices;
+        }
+
+        $partner = new OnlineEntryDevice(Uuid::uuid7(), $onlineEntry, $holder, 0, $now);
+        $partner->declareRoles(camera: true, controls: true, sound: false, atMs: 0);
+        $this->onlineEntryDeviceRepository->save($partner);
+
+        return [...$devices, $partner];
+    }
+
+    /**
+     * A device of a pairing said what it is for (venue.md §4): its row, its roles - unless an older declaration arrived
+     * late - and one sound device per entry (taking the sound takes it from the others). Its camera role follows who
+     * holds the entry (applyReady() ran first).
+     *
+     * @param list<OnlineEntryDevice> $devices
+     * @param array{camera: bool, controls: bool, sound: bool} $roles
+     * @return list<OnlineEntryDevice> the entry's devices now
+     */
+    private function applyRoles(OnlineEntry $onlineEntry, OnlineEventInput $input, string $deviceId, array $devices, array $roles, DateTimeImmutable $now): array
+    {
+        $device = null;
+
+        foreach ($devices as $known) {
+            if ($known->deviceId === $deviceId) {
+                $device = $known;
+            }
+        }
+
+        if ($device === null) {
+            $device = new OnlineEntryDevice(Uuid::uuid7(), $onlineEntry, $deviceId, $input->clientMs, $now);
+            $this->onlineEntryDeviceRepository->save($device);
+            $devices[] = $device;
+        }
+
+        $holdsCamera = $onlineEntry->activeDeviceId === $deviceId;
+
+        if ($device->declareRoles($roles['camera'] && $holdsCamera, $roles['controls'], $roles['sound'], $input->clientMs) && $roles['sound']) {
+            foreach ($devices as $other) {
+                if ($other !== $device) {
+                    $other->loseSound();
+                }
+            }
+        }
+
+        return $devices;
+    }
+
+    /**
+     * "Use only this device": the codes that brought the device and its partners together are deleted - the ones used up to
+     * the moment it was tapped (a tap told late never ends a pairing made after it).
+     */
+    private function unpair(CompetitionParticipant $participant, string $deviceId, OnlineDevicePairs $pairs, int $atMs): OnlineDevicePairs
+    {
+        $group = [$deviceId, ...$pairs->partnersOf($deviceId)];
+        $ended = [];
+
+        foreach ($this->onlinePairingCodeRepository->usedUntil($participant, new DateTimeImmutable('@' . intdiv($atMs, 1000))) as $code) {
+            if (in_array($code->deviceId, $group, true)) {
+                $ended[] = [$code->deviceId, $code->usedByDeviceId];
+                $this->onlinePairingCodeRepository->delete($code);
+            }
+        }
+
+        return new OnlineDevicePairs(array_values(array_filter($pairs->pairs, static fn (array $pair): bool => !in_array($pair, $ended, true))));
     }
 
     /**

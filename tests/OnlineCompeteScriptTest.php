@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -34,5 +36,19 @@ final class OnlineCompeteScriptTest extends TestCase
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);
         }
+    }
+
+    public function testThePageAndTheServerAgreeWhatIsTooLate(): void
+    {
+        $script = (string) file_get_contents(__DIR__ . '/../assets/online/compete_flow.js');
+
+        self::assertStringContainsString(sprintf('export const LATE_MAX_MS = %d;', OnlineAutoConfirmTiming::MAX_LATE_MS), $script);
+    }
+
+    public function testThePageKnowsTheStudioHint(): void
+    {
+        $script = (string) file_get_contents(__DIR__ . '/../assets/online/round_state.js');
+
+        self::assertStringContainsString(sprintf("export const STUDIO_MESSAGE = '%s';", StudioLiveUpdates::HINT_TYPE), $script);
     }
 }

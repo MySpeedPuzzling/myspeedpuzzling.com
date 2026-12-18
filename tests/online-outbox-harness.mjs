@@ -604,6 +604,30 @@ const scenarios = {
         assert.equal(after.outbox.refusedEvents().length, 1);
     },
 
+    async 'events: a Done made offline keeps its id and moment over a closed page - sent minutes later exactly as it was stored'() {
+        const storage = createMemoryStorage();
+        const before = eventsSetup({ storage });
+        before.server.answers = [{ kind: 'offline' }];
+        const done = event('finish.button');
+        await before.outbox.enqueue(done);
+        await before.outbox.flush();
+        assert.equal(before.outbox.isPending(done.id), true);
+        before.outbox.close();
+
+        // The page is closed, opened again three minutes later - still offline, then back
+        before.w.clock.now += 180_000;
+        const after = eventsSetup({ storage, w: before.w });
+        await after.outbox.load();
+        assert.equal(after.outbox.isPending(done.id), true);
+        after.server.answers = [{ kind: 'offline' }];
+        await after.outbox.flush();
+        before.w.clock.now += 60_000;
+        await after.outbox.flush();
+
+        assert.deepEqual(after.server.requests.at(-1), [JSON.parse(JSON.stringify(done))], 'never stamped again');
+        assert.equal(after.outbox.isPending(done.id), false);
+    },
+
     async 'events: a store that refuses writes - sent from memory all the same'() {
         const memory = createMemoryStorage();
         const storage = {

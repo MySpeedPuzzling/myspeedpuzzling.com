@@ -97,6 +97,31 @@ final class RedisOnlinePresenceTest extends TestCase
         self::assertSame(1, $this->redis->hExists($this->prefix . strtolower(self::ROUND), strtolower(self::PARTICIPANT) . RedisOnlinePresence::OTHER_DEVICE_SUFFIX) ? 1 : 0);
     }
 
+    /**
+     * Whichever device holds the entry: a paired page learns when its partner was heard last. Bounded - a link opened on
+     * ever more devices keeps the last few only.
+     */
+    public function testEveryDevicesLastBeatIsKnownAndTheRoundsPresenceDoesNotShowIt(): void
+    {
+        $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => 'phone'], 1_765_000_001_000);
+        $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => 'laptop'], 1_765_000_002_000, holdsEntry: false);
+        $this->presence->beat(self::ROUND, self::OTHER_PARTICIPANT, ['deviceId' => 'tablet'], 1_765_000_003_000);
+
+        $lastSeen = $this->presence->lastSeenOfDevices(self::ROUND, self::PARTICIPANT);
+        ksort($lastSeen);
+        self::assertSame(['laptop' => 1_765_000_002_000, 'phone' => 1_765_000_001_000], $lastSeen);
+        self::assertCount(2, $this->presence->forRound(self::ROUND));
+        self::assertSame([], $this->presence->lastSeenOfDevices(self::ROUND, '018d0050-0000-0000-0000-000000000999'));
+
+        foreach (range(1, 4) as $i) {
+            $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => "new-{$i}"], 1_765_000_010_000 + $i, holdsEntry: false);
+        }
+
+        $lastSeen = array_keys($this->presence->lastSeenOfDevices(self::ROUND, self::PARTICIPANT));
+        sort($lastSeen);
+        self::assertSame(['new-1', 'new-2', 'new-3', 'new-4'], $lastSeen);
+    }
+
     public function testARoundNobodyBeatInIsEmpty(): void
     {
         self::assertSame([], $this->presence->forRound(self::ROUND));

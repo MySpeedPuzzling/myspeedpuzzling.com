@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
@@ -14,6 +16,8 @@ use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\OnlineReviewEntry;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
@@ -24,6 +28,7 @@ use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -43,7 +48,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
 {
-    use OnlineReviewSeeding;
+    use OnlineReviewSeeding {
+        finishTap as private finishTapWithoutPictures;
+    }
 
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -424,12 +431,177 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         self::assertSame(CompetitionParticipantsLock::key(self::COMPETITION), (new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND))->lockKey());
     }
 
+    #[DataProvider('lateArrivals')]
+    public function testADoneIsConfirmedByItselfOnlyWhenItCameInTime(int $lateMs, bool $confirmed, OnlineCameraMode $cameraMode): void
+    {
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND);
+        assert($onlineRound !== null);
+        $onlineRound->changeTimingMode($cameraMode, OnlineConfirmation::Automatic);
+        $this->entityManager()->flush();
+        $this->startOnlineRound();
+        $tapMs = TestClock::milliseconds() - 120_000;
+        $tap = $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $tapMs, $tapMs + $lateMs);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+
+        self::assertSame($confirmed ? 'confirmed' : 'pending', $this->reviewRow()['review_status']);
+        self::assertSame($confirmed, $this->officialRow()['result_seconds'] !== null);
+        $row = $this->assessedRow()->jsonSerialize();
+        self::assertSame($confirmed, isset($row['late']) === false);
+
+        if ($confirmed === false) {
+            // What the host decides by - and the moment exactly as claimed
+            self::assertSame(
+                ['kind' => 'done', 'eventId' => $tap, 'momentMs' => $tapMs, 'receivedAtMs' => $tapMs + $lateMs, 'lateMs' => $lateMs, 'waiting' => true],
+                $row['late'],
+            );
+            $this->confirmAsAReviewer($tapMs);
+            self::assertSame('confirmed', $this->reviewRow()['review_status']);
+            self::assertSame($tapMs, $this->reviewRow()['confirmed_moment_ms']);
+            self::assertFalse($this->assessedRow()->waitsForHost, 'decided - the lateness stays readable');
+            self::assertNotNull($this->assessedRow()->late);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, bool, OnlineCameraMode}>
+     */
+    public static function lateArrivals(): iterable
+    {
+        yield '14 s late' => [14_000, true, OnlineCameraMode::Required];
+        yield 'exactly 15 s late' => [15_000, true, OnlineCameraMode::Required];
+        yield '16 s late' => [16_000, false, OnlineCameraMode::Required];
+        yield 'simple timer, 14 s late' => [14_000, true, OnlineCameraMode::None];
+        yield 'simple timer, 16 s late' => [16_000, false, OnlineCameraMode::None];
+    }
+
+    public function testADoneArrivingAfterTheConfirmationRanWaitsForAHost(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $this->startOnlineRound();
+        $nowMs = TestClock::milliseconds();
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertSame('pending', $this->reviewRow()['review_status'], 'nothing was there yet');
+
+        // The phone is back after 45 s - the event as the page sends it, stamped when it was tapped
+        $this->recordEvents([self::phoneMessage('finish.button', $nowMs - 45_000)]);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+
+        self::assertSame('pending', $this->reviewRow()['review_status']);
+        self::assertSame(45_000, $this->assessedRow()->late?->lateMs());
+
+        // In the review the organiser's own round: nothing waits, they confirm everything there anyway
+        $this->confirmation(OnlineConfirmation::Review);
+        self::assertNull($this->assessedRow()->late);
+    }
+
+    public function testTheFirstArrivalOfAnEventCountsHoweverOftenItIsSentAgain(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $this->startOnlineRound();
+        $tap = self::phoneMessage('finish.button', TestClock::milliseconds() - 12_000);
+        $this->recordEvents([$tap]);
+        self::assertIsString($tap['id']);
+        $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Button, TestClock::milliseconds() - 12_000, $tap['id'], verified: true);
+        // The acknowledgement was lost: the phone sends the same event again, the stored arrival stays
+        $this->connection->executeStatement('UPDATE online_entry_event SET client_ms = client_ms - 60000, received_at_ms = received_at_ms - 60000 WHERE id = :id', ['id' => $tap['id']]);
+        $this->recordEvents([$tap]);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertSame('confirmed', $this->reviewRow()['review_status']);
+    }
+
+    public function testPiecesReportedLateWaitForAHostToo(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $this->startOnlineRound();
+        $this->endOnlineRound(60);
+        $nowMs = TestClock::milliseconds();
+        // In time first, then the phone went offline and reported better ones for a moment 16 s before they arrived
+        $this->recordEvents([self::phoneMessage('timeup.pieces', $nowMs - 40_000, ['pieces' => 700, 'measure' => 'placed'])]);
+        $this->recordEvents([self::phoneMessage('timeup.pieces', $nowMs - 16_000, ['pieces' => 990, 'measure' => 'placed'])]);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertNull($this->officialRow()['result_pieces_placed']);
+        self::assertSame('pieces', $this->assessedRow()->late?->kind);
+        self::assertTrue($this->assessedRow()->waitsForHost);
+
+        $this->connection->executeStatement('UPDATE online_entry_event SET received_at_ms = client_ms + 14000 WHERE type = :pieces', ['pieces' => 'timeup.pieces']);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertSame(990, $this->officialRow()['result_pieces_placed']);
+    }
+
+    public function testAfterKeepPuzzlingALateNextTapWaitsForAHostWithNoResult(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $tap = $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 900_000);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $this->phoneEvent($onlineEntry, OnlineEventType::FinishButtonContinued, $startMs + 915_000, ['eventId' => $tap]);
+        $this->finishTap($onlineEntry, $startMs + 1_000_000, $startMs + 1_400_000);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertNull($this->officialRow()['result_seconds'], 'never the time they took back');
+        self::assertSame('pending', $this->reviewRow()['review_status']);
+        self::assertTrue($this->assessedRow()->waitsForHost);
+    }
+
+    private function confirmAsAReviewer(int $momentMs): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ConfirmOnlineResult(
+            self::COMPETITION,
+            self::ROUND,
+            self::OLIVIA,
+            $momentMs,
+            OnlineConfirmedSource::Button,
+            null,
+            PlayerFixture::PLAYER_ADMIN,
+            RoundEntryResult::none(),
+        ));
+        $this->entityManager()->clear();
+    }
+
+    private function assessedRow(): OnlineReviewEntry
+    {
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND);
+        assert($onlineRound !== null);
+        $row = self::getContainer()->get(OnlineReview::class)->row($onlineRound->round, self::OLIVIA, $onlineRound->detectionMode);
+        self::assertNotNull($row);
+
+        return $row;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private static function phoneMessage(string $type, int $clientMs, array $data = []): array
+    {
+        return ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'clientMs' => $clientMs, 'offsetMs' => -3.25, 'rttMs' => 22, 'data' => $data, 'roundId' => self::ROUND];
+    }
+
     private function confirmation(OnlineConfirmation $confirmation): void
     {
         $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND);
         assert($onlineRound !== null);
         $onlineRound->changeTimingMode($onlineRound->cameraMode === OnlineCameraMode::None ? OnlineCameraMode::None : OnlineCameraMode::Required, $confirmation);
         $this->entityManager()->flush();
+    }
+
+    /**
+     * A Finished tap with its full photo in the store - without pictures around it a camera round never confirms by itself
+     * (tests/OnlineCompetitions/FinishPicturesTest.php)
+     */
+    private function finishTap(OnlineEntry $onlineEntry, int $momentMs, null|int $receivedAtMs = null): string
+    {
+        $tapId = $this->finishTapWithoutPictures($onlineEntry, $momentMs, $receivedAtMs);
+        $this->evidence($onlineEntry, OnlineMediaKind::Button, $momentMs, $tapId, verified: true);
+
+        return $tapId;
     }
 
     private function handle(AutoConfirmOnlineFinish|AutoConfirmOnlineRound $message): void

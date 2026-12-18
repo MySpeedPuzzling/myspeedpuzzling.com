@@ -113,6 +113,8 @@
                             <span class="badge" data-online-review-target="detailStatus"></span>
                         </div>
                         <ul class="online-review-flags list-unstyled mb-3" data-online-review-target="detailFlags"></ul>
+                        {# A result that came too late to be recorded by itself (venue.md §4): its moment, its arrival, the photos #}
+                        <div class="online-review-late alert alert-warning py-2" role="note" data-online-review-target="late" hidden></div>
                         <p class="alert alert-secondary py-2" data-online-review-target="notConnected" hidden>{{ 'online_rounds.review.detail.not_connected'|trans }}</p>
 
                         {% set moments_title = (detection_on ? 'online_rounds.review.detail.moments' : 'online_rounds.review.detail.taps')|trans %}

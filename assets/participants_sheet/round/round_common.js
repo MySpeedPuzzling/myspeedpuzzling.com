@@ -523,6 +523,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
                 serverQualified: place.qualified === true,
                 enteredBy: place.enteredBy,
                 enteredAt: place.enteredAt,
+                enteredAutomatically: place.enteredAutomatically === true,
                 ...division(place.division),
             });
         }
@@ -551,6 +552,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
             serverQualified: team.qualified === true,
             enteredBy: team.enteredBy,
             enteredAt: team.enteredAt,
+            enteredAutomatically: team.enteredAutomatically === true,
             ...division(team.division),
         });
     }
@@ -1317,7 +1319,7 @@ export class RoundResultsCells {
      * A result typed (or a kind picked): the action, `{error}` (the editor stays with the reason), `{theirs: true}`
      * (the organiser took the other value) or null (nothing to change).
      */
-    resultCommit(editor, serverValue, enteredBy, input) {
+    resultCommit(editor, serverValue, enteredBy, input, automatic = false) {
         if (editor === null) {
             return { error: this.t('result_not_ready') };
         }
@@ -1343,11 +1345,11 @@ export class RoundResultsCells {
         const parsed = parseResultAs(option?.startsWith('kind:') ? option.slice('kind:'.length) : null, input.text, this.parseOptions());
 
         if (option === 'kind:dns') {
-            return this.resultAction(current, { didNotStart: true });
+            return this.resultAction(current, { didNotStart: true }, automatic);
         }
 
         if (option === 'kind:none') {
-            return this.resultAction(current, null);
+            return this.resultAction(current, null, automatic);
         }
 
         if (parsed.kind === 'error') {
@@ -1364,15 +1366,21 @@ export class RoundResultsCells {
             return { error: this.t('result_type_pieces') };
         }
 
-        return this.resultAction(current, value);
+        return this.resultAction(current, value, automatic);
     }
 
-    resultAction(editor, value) {
-        if (sameValue(value, editor.seen)) {
+    /**
+     * `automatic`: the saved result was recorded by online timing itself - the organiser's value goes even when it is the
+     * same, so it becomes theirs and "Keep puzzling" cannot take it back (venue.md §4); a person's stays a no-op.
+     */
+    resultAction(editor, value, automatic = false) {
+        const adopt = automatic && sameValue(value, editor.seen);
+
+        if (sameValue(value, editor.seen) && !adopt) {
             return null;
         }
 
-        return { action: officialEdit(this.roundId, editor.ref, 'result', editor.seen, value) };
+        return { action: officialEdit(this.roundId, editor.ref, 'result', editor.seen, value, undefined, adopt) };
     }
 
     /** Take theirs: the organiser's waiting value (and its problem) goes, the cell shows what was saved. */

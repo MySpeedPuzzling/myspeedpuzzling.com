@@ -10,7 +10,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryEventNotFound;
+use SpeedPuzzling\Web\Query\OnlineFinishPictureFacts;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 
 readonly final class OnlineEntryEventRepository
 {
@@ -84,40 +86,80 @@ readonly final class OnlineEntryEventRepository
     }
 
     /**
-     * The moments of the Finished taps a "Keep puzzling" (`finish.button.continued`, `{eventId}`) followed - from a moment
-     * on (the round's current run). The participant said those taps were not complete.
+     * The finish events of an online entry's run - from a moment on (the start of the round clock): every Finished tap,
+     * every undo and "Keep puzzling" naming one (from whichever device - venue.md §4: two devices of one entry), the
+     * finish candidates and the pieces reported at time-up. One statement - what the state and a round's open end read (OnlineFinishRule::tapsFromEvents()).
      *
-     * @return list<int> client ms
+     * A Finished tap comes with the pictures around it (`pictures`, OnlineFinishPictures - null for the other events).
+     *
+     * @return list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|OnlineFinishPictures}>
      */
-    public function continuedTapMoments(string $onlineEntryId, int $fromMs): array
+    public function finishEventsOfRun(string $onlineEntryId, int $fromMs): array
     {
         if (!Uuid::isValid($onlineEntryId)) {
             return [];
         }
 
-        /** @var list<int|string> $moments */
-        $moments = $this->entityManager->getConnection()->fetchFirstColumn(
-            <<<SQL
-SELECT tap.client_ms
-FROM online_entry_event continued
-INNER JOIN online_entry_event tap
-    ON tap.online_entry_id = continued.online_entry_id
-    AND tap.id::text = lower(continued.payload->>'eventId')
-    AND tap.type = :tap
-WHERE continued.online_entry_id = :onlineEntryId
-    AND continued.type = :continued
-    AND tap.client_ms >= :fromMs
-SQL,
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            'SELECT e.id::text AS id, e.type, e.device_id, e.client_ms, e.received_at_ms, e.payload, ' . OnlineFinishPictureFacts::columns('e')
+            . ' FROM online_entry_event e WHERE e.online_entry_id = :onlineEntryId AND e.client_ms >= :fromMs AND e.type IN (:types) ORDER BY e.client_ms, e.id',
             [
                 'onlineEntryId' => $onlineEntryId,
                 'fromMs' => $fromMs,
-                'tap' => OnlineEventType::FinishButton->value,
-                'continued' => OnlineEventType::FinishButtonContinued->value,
+                'types' => [
+                    OnlineEventType::FinishButton->value,
+                    OnlineEventType::FinishButtonUndone->value,
+                    OnlineEventType::FinishButtonContinued->value,
+                    OnlineEventType::FinishCandidate->value,
+                    OnlineEventType::TimeUpPieces->value,
+                ],
             ],
-            ['fromMs' => ParameterType::INTEGER],
+            ['fromMs' => ParameterType::INTEGER, 'types' => ArrayParameterType::STRING],
         );
 
-        return array_map(static fn (int|string $moment): int => (int) $moment, $moments);
+        return array_map(static function (array $row): array {
+            $payload = is_string($row['payload']) ? json_decode($row['payload'], true) : null;
+
+            /** @var array<string, mixed> $payload */
+            $payload = is_array($payload) && ($payload === [] || !array_is_list($payload)) ? $payload : [];
+
+            return [
+                'id' => is_string($row['id']) ? $row['id'] : '',
+                'type' => is_string($row['type']) ? $row['type'] : '',
+                'device_id' => is_string($row['device_id']) ? $row['device_id'] : '',
+                'client_ms' => is_numeric($row['client_ms']) ? (int) $row['client_ms'] : 0,
+                'received_at_ms' => is_numeric($row['received_at_ms']) ? (int) $row['received_at_ms'] : 0,
+                'payload' => $payload,
+                'pictures' => OnlineFinishPictureFacts::of($row),
+            ];
+        }, $rows);
+    }
+
+    /**
+     * The latest Finished tap a picture may show: the one it was made for, or one at most OnlineFinishPictures::MAX_AGE_MS
+     * after a periodic picture
+     *
+     * @return null|array{momentMs: int, receivedAtMs: int}
+     */
+    public function finishTapOfPicture(string $onlineEntryId, int $takenMs, null|string $relatedEventId): null|array
+    {
+        $row = $this->entityManager->getConnection()->fetchAssociative(
+            'SELECT client_ms, received_at_ms FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND type = :type AND '
+            . ($relatedEventId === null ? 'client_ms BETWEEN :takenMs AND :untilMs' : 'id = :relatedEventId')
+            . ' ORDER BY client_ms DESC LIMIT 1',
+            [
+                'onlineEntryId' => $onlineEntryId,
+                'type' => OnlineEventType::FinishButton->value,
+                ...($relatedEventId === null
+                    ? ['takenMs' => $takenMs, 'untilMs' => $takenMs + OnlineFinishPictures::MAX_AGE_MS]
+                    : ['relatedEventId' => $relatedEventId]),
+            ],
+            $relatedEventId === null ? ['takenMs' => ParameterType::INTEGER, 'untilMs' => ParameterType::INTEGER] : [],
+        );
+
+        return $row === false || !is_numeric($row['client_ms']) || !is_numeric($row['received_at_ms'])
+            ? null
+            : ['momentMs' => (int) $row['client_ms'], 'receivedAtMs' => (int) $row['received_at_ms']];
     }
 
     public function save(OnlineEntryEvent $event): void

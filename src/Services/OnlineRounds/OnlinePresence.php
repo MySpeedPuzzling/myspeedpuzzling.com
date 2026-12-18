@@ -16,6 +16,8 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
  */
 interface OnlinePresence
 {
+    public const int MAX_DEVICES = 4;
+
     /**
      * @param array<string, mixed> $data the heartbeat as the phone sent it (deviceId, visible, camera, detector, clock, outbox)
      * @param bool $holdsEntry the beating device holds the entry (or nobody does) - false: another device, kept apart
@@ -29,4 +31,12 @@ interface OnlinePresence
      *                                             only another device beat
      */
     public function forRound(string $roundId): array;
+
+    /**
+     * When each device of an entry beat last, whichever holds the entry - what a paired page judges its partner's silence
+     * by (venue.md §4). The last MAX_DEVICES devices only.
+     *
+     * @return array<string, int> device id => the moment of its last heartbeat
+     */
+    public function lastSeenOfDevices(string $roundId, string $participantId): array;
 }

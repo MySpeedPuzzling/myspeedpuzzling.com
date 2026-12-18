@@ -111,6 +111,27 @@ final class OnlineTokenRedactorTest extends TestCase
     }
 
     /**
+     * Two devices (venue.md §4): the pairing code typed at /pair is in the request body Sentry sends - as typed and as
+     * compared
+     */
+    public function testThePairingCodeTypedAtThePairPageIsRedactedAnywhere(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/pair', 'POST', ['code' => 'abc 234', '_token' => 'x']);
+        $request->attributes->set('_route', 'online_pair_page');
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('{"code":"[redacted]"} [redacted]', $redactor->redact('{"code":"abc 234"} ABC234'));
+
+        $other = new RequestStack();
+        $elsewhere = Request::create('/en/join/x', 'POST', ['code' => 'abc 234']);
+        $elsewhere->attributes->set('_route', 'online_join_page');
+        $other->push($elsewhere);
+        self::assertSame('abc 234', (new OnlineTokenRedactor($other))->redact('abc 234'), 'only on the pairing page');
+    }
+
+    /**
      * The check-in form's secret (VenueCheckInRepeat) finds the check-in it made again: redacted where it was posted
      */
     public function testTheVenueFormsSecretIsRedactedOnItsPages(): void

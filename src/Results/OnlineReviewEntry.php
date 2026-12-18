@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 
@@ -22,6 +23,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
     /**
      * @param OnlineReviewAssessment::STATUS_* $status
      * @param list<OnlineReviewFlag> $flags
+     * @param list<OnlineReviewNote> $notes
      */
     public function __construct(
         public string $participantId,
@@ -44,6 +46,11 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         public null|false|OnlineFinishPhotoCheck $check = false,
         // When the confirmation was made by itself (join-link.md §3.2) - null: by a person, or not confirmed
         public null|int $autoConfirmedAtMs = null,
+        // What the review mentions without asking for a look (venue.md §4)
+        public array $notes = [],
+        // Came too late to be confirmed by itself (venue.md §4) - and whether it still waits for a host
+        public null|OnlineLateReport $late = null,
+        public bool $waitsForHost = false,
     ) {
     }
 
@@ -72,6 +79,9 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
             detectionErrorMs: $this->detectionErrorMs,
             check: $check,
             autoConfirmedAtMs: $this->autoConfirmedAtMs,
+            notes: $this->notes,
+            late: $this->late,
+            waitsForHost: $this->waitsForHost,
         );
     }
 
@@ -107,6 +117,15 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         // Only while the completeness check is on - otherwise the row is byte for byte what it was before it
         if ($this->check !== false) {
             $data['check'] = $this->check;
+        }
+
+        // Only when there is something to mention - the row as before otherwise
+        if ($this->notes !== []) {
+            $data['notes'] = $this->notes;
+        }
+
+        if ($this->late !== null) {
+            $data['late'] = $this->late->toArray($this->waitsForHost);
         }
 
         return $data;

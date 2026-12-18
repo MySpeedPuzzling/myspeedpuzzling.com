@@ -11277,7 +11277,7 @@ compete:
         not_entered_title: "Vous ne participez pas à cette manche"
         not_entered_text: "%name% n'est pas dans %round%. Si c'est une erreur, demandez à l'organisateur de vous ajouter."
         taken_over_title: "Ouvert sur un autre appareil"
-        taken_over_text: "Votre lien est maintenant utilisé sur un autre téléphone ou ordinateur, et c'est lui qui prend les photos. Participez sur un seul appareil."
+        taken_over_text: "Votre lien est maintenant utilisé sur un autre téléphone ou ordinateur, et c'est lui qui prend les photos."
         taken_over_button: "Utiliser plutôt cet appareil"
         hidden_warning: "Cette page est restée en arrière-plan pendant %time%. Gardez-la ouverte et au premier plan pendant toute la manche."
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
@@ -11305,7 +11305,7 @@ compete:
         setup_stand: "Téléphone sur un support, en mode paysage, à au moins 30 cm au-dessus de la table et à une distance de 1 à 1,2 m."
         setup_view: "Tout l'espace de puzzle, toutes les pièces et vos mains visibles en permanence – mains levées comprises."
         setup_mat: "Un tapis uni de couleur contrastée ; la lumière de côté ou d'en haut, pas de fenêtre derrière le puzzle."
-        setup_one_device: "Un seul appareil par participant – gardez cette page ouverte et au premier plan pendant toute la manche."
+        setup_one_device: "Gardez cette page ouverte et au premier plan pendant toute la manche. Vous pouvez ajouter un deuxième appareil plus bas."
         frame_guide: "Tout votre espace de puzzle doit tenir dans le cadre"
         live_banner: "La manche a commencé – préparez-vous et rejoignez-la. Le temps compte depuis le départ officiel."
         countdown_banner: "La manche va commencer."
@@ -23196,6 +23196,96 @@ event_collection:
         chosen: "Des personnes choisies ajoutent"
         attendees: "Les participants ajoutent"
         everybody: "Toute personne connectée ajoute"
+online_devices:
+    use_as_controls: "Utiliser cet appareil pour le bouton « Terminé »"
+    use_as_camera: "Filmer avec cet appareil"
+    use_both: "Utiliser seulement cet appareil"
+    camera:
+        filming: "Votre puzzle est filmé."
+        missing: "Aucun autre appareil ne filme pour l'instant. Préparez d'abord l'autre, ou filmez avec celui-ci."
+    finish:
+        elsewhere: "Enregistré sur votre autre appareil."
+        or_elsewhere: "ou appuyez sur votre autre appareil"
+    panel:
+        title: "Appareils"
+        intro: "Filmez avec ce téléphone et gardez l'horloge et le bouton « Terminé » sur un deuxième téléphone ou un ordinateur portable."
+        pair_button: "Utiliser un deuxième appareil"
+        pair_failed: "Nous n'avons pas pu créer de code. Vérifiez la connexion et réessayez."
+        partner: "Votre deuxième appareil est connecté."
+        partner_silent: "Votre autre appareil ne répond pas (depuis %time%)."
+        paired_notice: "Votre deuxième appareil est connecté."
+        intro_timer: "Votre deuxième appareil affiche la même horloge, et vous pouvez enregistrer votre arrivée sur l'un ou l'autre."
+        show_code: "Afficher le code"
+    pairing:
+        scan: "Scannez ce code avec l'autre appareil :"
+        or_type: "Ou ouvrez"
+        close: "Fermer"
+        expires: "Le code est valable encore %time%, une seule fois."
+        expired: "Ce code a expiré. Affichez-en un nouveau."
+    sound:
+        here: "Le son est joué sur cet appareil."
+        elsewhere: "Le son est joué sur l'autre appareil."
+        move_here: "Le jouer ici"
+    mode:
+        both: "Filme et a le bouton « Terminé »"
+        camera: "Filme"
+        controls: "Bouton « Terminé »"
+    pair:
+        title: "Connecter un deuxième appareil"
+        eyebrow: "Compétition en ligne"
+        code_label: "Code de votre autre appareil"
+        help: "Votre autre appareil l'affiche sous « Utiliser un deuxième appareil »."
+        submit: "Connecter"
+        after: "Les deux appareils vont alors ensemble : ils affichent la même horloge, et vous pouvez enregistrer votre arrivée sur l'un ou l'autre."
+        error:
+            not_usable: "Ce code ne fonctionne pas. Affichez-en un nouveau sur votre autre appareil."
+            expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
+            too_many: "Trop d'essais. Veuillez attendre quelques minutes."
+    late:
+        waiting: "Votre résultat est enregistré et attend l'organisateur. Quand la connexion est coupée, un résultat nous arrive en retard et l'organisateur le confirme à la main. Votre temps ne change pas."
+        control: "Vous attend dans la vérification : arrivé %late% plus tard"
+        review:
+            waiting: "Vous attend : ce résultat n'a pas été enregistré tout seul"
+            done: "« Terminé » à %moment%, arrivé à %arrived% : %late% plus tard."
+            pieces: "Pièces indiquées à %moment%, arrivées à %arrived% : %late% plus tard."
+            why: "Un appareil sans connexion envoie un résultat en retard comme ici. Regardez les photos de ce moment, puis confirmez-le."
+            row: "Arrivé %late% plus tard"
+            why_timer: "Un appareil sans connexion envoie un résultat en retard comme ici. Vérifiez le moment, puis confirmez-le."
+    review:
+        earlier_tap_elsewhere: "{1}Un appui sur un autre appareil %seconds% s plus tôt n'a pas compté|[0,Inf[%count% appuis sur un autre appareil, jusqu'à %seconds% s plus tôt, n'ont pas compté"
+        no_camera: "Personne n'a filmé cette manche : aucun appareil n'avait sa caméra allumée"
+        camera_moved: "La caméra est passée sur l'autre appareil à %time%"
+        no_finish_pictures: "Pas de photos autour de l'arrivée – la dernière date de %time%"
+        no_finish_pictures_none: "Pas de photos autour de l'arrivée, ni aucune autre dans cette manche"
+        event_unpaired: "Utilise seulement cet appareil – le deuxième a été déconnecté"
+    connect: "Connecter les deux appareils"
+    not_now: "Pas maintenant"
+    gone:
+        camera: "Votre autre appareil ne répond plus. Aucune photo n'est prise."
+        finish: "Votre autre appareil ne répond plus. Utilisez le bouton « Terminé » ici."
+    ready:
+        camera: "La caméra doit être allumée."
+        detection: "Testez d'abord les mains levées, ou passez le test."
+    unpaired:
+        title: "Plus connecté"
+        text: "Vous avez choisi d'utiliser seulement votre autre appareil. Celui-ci n'enregistre plus rien."
+        tapped: "Vous avez choisi d'utiliser seulement votre autre appareil. L'arrivée validée ici est bien prise en compte : %time%."
+    saved:
+        pictures: "Votre temps est bien reçu, nous vérifions les photos."
+        time: "Votre temps est bien reçu."
+        pieces: "Votre résultat est bien reçu."
+    decided:
+        time: "L'organisateur a confirmé votre temps"
+        result: "L'organisateur a confirmé votre résultat"
+        did_not_start: "Enregistré : n'a pas pris le départ"
+        help: "Un problème ? Prévenez l'organisateur."
+    pictures:
+        waiting: "Votre résultat est enregistré et attend l'organisateur : aucune photo de votre puzzle autour de votre arrivée ne nous est parvenue. Dès qu'elles arrivent, il est validé tout seul. Votre temps ne change pas."
+        control: "Vous attend dans la vérification : pas de photos autour de l'arrivée"
+        row: "Pas de photos autour de l'arrivée"
+    control:
+        two_devices: "2 appareils"
+
 online_venue:
     eyebrow: "Salle en ligne"
     title: "Entrer"

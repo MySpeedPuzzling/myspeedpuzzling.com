@@ -4,6 +4,26 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
+
+- [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not
+  undone or continued by its own id (with two devices the later tap of one finish, or a tap taken back through its partner)
+- [ ] Prune expired `online_pairing_code` rows nobody used (small; a daily prune with the online media one) - never the
+  used ones: they say which devices are paired
+- [ ] Walk it on real phones: two phones, notebook + phone, a pair's two phones, a dead camera phone mid-round, iOS
+  and Android apps (portrait)
+- [ ] Detection `on` with two devices: the suggestion still takes the first tap, not the finish rule's
+- [ ] A let-go camera phone reloaded: for ~3 s, until its first heartbeat names the other device, it shows "Camera on" and
+  Finished and may upload one periodic photo before "Opened on another device" - film and upload nothing before the
+  server said this device holds the entry
+- [ ] A let-go Done phone reloaded no longer names its own saved tap ("Saved: 07:27"): `unpaired` is learned only from
+  the change between two states (`unpairedElsewhere()`), not from a fresh page - the state would need to say it
+- [ ] "Automatic (online)" label (`src/Query/OnlineAutomaticResult.php`): the rule for rows written before 2026-12
+  (entered by the player who turned online timing on, within a minute of the automatic record) also reads a NEW row the
+  organiser confirmed within that minute as automatic - desk, sheet and export say "Automatic (online)" and typing the same
+  value sends again. The result is safe (`decidedByPerson()` reads who entered it); limit the rule to rows before the date
+  automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
+
 ## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
 - [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
       moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
@@ -23,7 +43,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Settings: "Joining closes" stays active while the round is not offered on the join link; the three lines about participants
       would read better as rows
 - [ ] "Needs a look" in Timing accuracy and the review is "to confirm" on Online timing - one name, with the review's pages
-- [ ] The join page's "You're in!": the date line runs out of the card at 375 px
 - [ ] German: the detection help and the expired-page messages of the settings still say "Sie"
 
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
@@ -166,8 +185,6 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - live video on RealtimeKit (`docs/features/online-competitions/venue.md` §2.6, branch `venue-video`, 2026-12-17)
 
-- [ ] `compete_controller.js` (after venue-devices): on the stopwatch topic's `{type: "online.studio"}` ask the heartbeat at
-  once, so a studio invitation arrives without waiting for the next beat.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.

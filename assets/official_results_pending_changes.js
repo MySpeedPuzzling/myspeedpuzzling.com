@@ -73,7 +73,7 @@ export function keepMineInEditor(pending, editor, serverValue) {
  * The editor's value saved: `from` is what the organiser saw (an existing cell keeps its own base).
  */
 export function saveEditor(pending, editor, to) {
-    pending.set(editor.ref, editor.field, to, editor.seen);
+    pending.set(editor.ref, editor.field, to, editor.seen, null, editor.adopt === true);
 }
 
 export class PendingChanges {
@@ -100,14 +100,16 @@ export class PendingChanges {
 
     /**
      * The organiser changed a field. `serverValue` = the field as the desk has it from the server right now. `group`
-     * (optional) = the cells that must be sent together with this one (see the header).
+     * (optional) = the cells that must be sent together with this one (see the header). `adopt`: the value is sent even
+     * when it equals the server's - a result online timing recorded by itself (`enteredAutomatically`) that a person
+     * typed becomes theirs, and "Keep puzzling" never takes it back (venue.md §4, RecordRoundResultsHandler).
      */
-    set(ref, field, to, serverValue, group = null) {
+    set(ref, field, to, serverValue, group = null, adopt = false) {
         const key = PendingChanges.key(ref, field);
         const cell = this.cells.get(key);
 
         if (cell === undefined) {
-            if (!sameValue(to, serverValue)) {
+            if (adopt || !sameValue(to, serverValue)) {
                 this.cells.set(key, { ref, field, base: serverValue, to, status: 'queued', changeId: null, inFlight: null, conflict: null, message: null, ...(group !== null ? { group } : {}) });
             }
 
@@ -132,7 +134,7 @@ export class PendingChanges {
             return;
         }
 
-        if (sameValue(to, cell.base)) {
+        if (sameValue(to, cell.base) && !adopt) {
             this.cells.delete(key);
 
             return;

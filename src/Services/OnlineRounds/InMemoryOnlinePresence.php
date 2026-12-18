@@ -20,6 +20,9 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, mixed>>> round id => participant id => another device's last beat */
     private array $others = [];
 
+    /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
+    private array $devices = [];
+
     public function beat(string $roundId, string $participantId, array $data, int $nowMs, bool $holdsEntry = true): void
     {
         $beat = [...$data, 'lastSeenMs' => $nowMs];
@@ -29,10 +32,23 @@ final class InMemoryOnlinePresence implements OnlinePresence
         } else {
             $this->others[strtolower($roundId)][strtolower($participantId)] = $beat;
         }
+
+        $deviceId = $data['deviceId'] ?? null;
+
+        if (is_string($deviceId)) {
+            $devices = [...($this->devices[strtolower($roundId)][strtolower($participantId)] ?? []), $deviceId => $nowMs];
+            arsort($devices);
+            $this->devices[strtolower($roundId)][strtolower($participantId)] = array_slice($devices, 0, self::MAX_DEVICES, true);
+        }
     }
 
     public function forRound(string $roundId): array
     {
         return OnlinePresenceRecords::of($this->beats[strtolower($roundId)] ?? [], $this->others[strtolower($roundId)] ?? []);
+    }
+
+    public function lastSeenOfDevices(string $roundId, string $participantId): array
+    {
+        return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
     }
 }

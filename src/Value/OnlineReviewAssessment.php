@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewFlag;
+use SpeedPuzzling\Web\Results\OnlineReviewNote;
 use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 
@@ -40,6 +43,19 @@ use SpeedPuzzling\Web\Results\OnlineReviewTap;
  *   START_LATE_MS or more after GO; a tap later than its own arrival or measured on a clock that may be half a second
  *   off (start-precision.md); and whatever the entry
  *   stores itself.
+ * - **Two devices** (venue.md §4) - `$pairedDevices` are the entry's devices paired with a code, from the server's record
+ *   (OnlineEntryDevice), never from what an event claims; none = everything above exactly as before. They count as one
+ *   device for the takeover flag; the camera moving between two of them is a calm **note** (OnlineReviewNote), no flag;
+ *   camera lost, hidden, offline and reloads of one of them are left out only while another one held the camera
+ *   (cameraHolders()). A camera round (`$cameraRound`) in which no device filmed is flagged `no_camera`.
+ * - **Late** (OnlineLateReport, venue.md §4): in a round that confirms automatically (`$automatic`), the Done the
+ *   automatic confirmation would take - or the pieces reported, without one - that reached the server more than
+ *   OnlineAutoConfirmTiming::MAX_LATE_MS after its own moment: never confirmed by itself, a host decides.
+ * - **No pictures around the finish** (OnlineFinishPictures, venue.md §4): in a camera round that confirms automatically, a
+ *   Done without a picture of its own and without a periodic one at most 90 s before it is never confirmed by itself either
+ *   (`picturesMissing`) - the camera died, with one device as with two. Flagged `no_finish_pictures` (its `seconds`: when in
+ *   the round the last picture was taken, null: none in it) once the time its pictures needed has passed, until it is
+ *   decided; pictures arriving later settle it (AutoConfirmOnlineFinish is queued again).
  * - **Adjustment**: a confirmed moment against the tap of the run nearest to it - confirmed − tap, the reviewer's
  *   correction (the accuracy report).
  * - **Detection** (Phase 2, the accuracy report - README §5.9): the detected candidate is the counting candidate
@@ -125,6 +141,26 @@ final readonly class OnlineReviewAssessment
         public null|int $prematureRaises = null,
         public null|int $falseDetections = null,
         public null|int $prematureTaps = null,
+        // The finish rule as the participant's page and the automatic confirmation read it - "Keep puzzling" takes a finish
+        // back (venue.md §4)
+        public null|OnlineFinishRule $finishRule = null,
+        // What the review mentions without a flag, by moment (the camera moved between two paired devices)
+        /** @var list<OnlineReviewNote> */
+        public array $notes = [],
+        // The entry has devices paired with a code
+        public bool $paired = false,
+        /**
+         * The Done the automatic confirmation takes, and the last tap of its finish: with paired devices the finish their
+         * pages stand on - a device alone is exactly as before two devices, the tap the review suggests unless the
+         * participant continued from it
+         *
+         * @var null|array{eventId: string, momentMs: int, lastMomentMs: int}
+         */
+        public null|array $automaticTap = null,
+        // ... came too late to be confirmed by itself - null: in time, or the round does not confirm by itself
+        public null|OnlineLateReport $late = null,
+        // ... has no pictures around it in a camera round that confirms by itself - a host decides
+        public bool $picturesMissing = false,
     ) {
     }
 
@@ -132,6 +168,9 @@ final readonly class OnlineReviewAssessment
      * @param list<OnlineReviewEventRow> $events the entry's events (any order)
      * @param list<string> $storedFlags OnlineEntry::$flags
      * @param list<string> $gaps the event ids of the moments a reviewer marked as a gap (GetOnlineMomentVerdicts)
+     * @param list<string> $pairedDevices the entry's devices paired with a code (the server's record, OnlineEntryDevice)
+     * @param bool $cameraRound the round's participants film their puzzle
+     * @param bool $automatic the round confirms results by itself (OnlineRound::confirmsAutomatically())
      */
     public static function of(
         RoundClock $clock,
@@ -145,6 +184,9 @@ final readonly class OnlineReviewAssessment
         array $storedFlags = [],
         OnlineDetectionMode $detection = OnlineDetectionMode::Off,
         array $gaps = [],
+        array $pairedDevices = [],
+        bool $cameraRound = false,
+        bool $automatic = false,
     ): self {
         $marked = array_fill_keys(array_map(strtolower(...), $gaps), true);
         $isGap = static fn (string $eventId): bool => isset($marked[strtolower($eventId)]);
@@ -152,7 +194,13 @@ final readonly class OnlineReviewAssessment
 
         $taps = self::taps($clock, $events);
         $counting = array_values(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->counts()));
-        $lastCounting = $counting === [] ? null : $counting[count($counting) - 1];
+        // Which tap is the finish - of whichever device of the entry (OnlineFinishRule, venue.md §4): with one device its
+        // last counting tap, as always; the review keeps a tap the participant continued from (it gives way to a later one)
+        $inRound = array_values(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->position === OnlineReviewTap::IN_ROUND));
+        $confirmedForRule = $confirmed ? $confirmedMomentMs : null;
+        $reviewRule = OnlineFinishRule::of(array_map(self::finishTap(...), $inRound), keepPuzzlingTakesBack: false, confirmedMomentMs: $confirmedForRule);
+        $pageRule = OnlineFinishRule::of(array_map(self::finishTap(...), $inRound), keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmedForRule);
+        $lastCounting = $reviewRule->finish === null ? null : self::tapById($taps, $reviewRule->finish->eventId);
         $candidates = self::candidates($clock, $events);
         $countingCandidates = array_values(array_filter($candidates, static fn (OnlineReviewCandidate $candidate): bool => $candidate->counts()));
         // The candidates that may be a finish's: never one the reviewer marked as a gap (stream RG) - without marks, all
@@ -162,7 +210,16 @@ final readonly class OnlineReviewAssessment
         // A candidate after the participant's own tap never comes before the tap
         $tapFirst = $firstCounting !== null && $firstCandidate !== null && $firstCounting->momentMs < $firstCandidate->momentMs;
 
-        if ($detection === OnlineDetectionMode::On && $firstCandidate !== null && $firstCandidate->seconds !== null && $tapFirst === false) {
+        // They said "not complete" and puzzle on: nothing to confirm yet - once the round is over, the tap they went on from
+        // is better than nothing
+        $stillPuzzling = $clock->status === RoundClock::RUNNING
+            && $reviewRule->finish?->continued === true
+            && $pageRule->finish === null
+            && ($detection !== OnlineDetectionMode::On || $firstCandidate === null);
+
+        if ($stillPuzzling) {
+            $suggestion = OnlineReviewSuggestion::none();
+        } elseif ($detection === OnlineDetectionMode::On && $firstCandidate !== null && $firstCandidate->seconds !== null && $tapFirst === false) {
             $suggestion = OnlineReviewSuggestion::detected($firstCandidate, $firstCandidate->seconds);
         } elseif ($detection === OnlineDetectionMode::On && $tapFirst && $firstCounting->seconds !== null) {
             $suggestion = OnlineReviewSuggestion::finished($firstCounting, $firstCounting->seconds);
@@ -253,11 +310,28 @@ final readonly class OnlineReviewAssessment
             static fn (OnlineReviewTap $tap): bool => $isGap($tap->eventId) && $tap->momentMs !== $confirmedMoment,
         ));
 
+        $paired = array_fill_keys($pairedDevices, true);
+        $holders = self::cameraHolders($events, $paired);
+
+        $automaticTap = self::automaticTap($suggestion, $pageRule, $paired !== []);
+        $flags = self::flags($clock, $nowMs, $events, $runTaps, $storedFlags, $reviewRule, $taps, $paired, $holders, $cameraRound);
+        $picturesMissing = $automatic && $cameraRound && $automaticTap !== null && self::picturesMissing($automaticTap, $pageRule, $events);
+
+        if (
+            $picturesMissing
+            // Decided already - the pictures may be deleted by now
+            && $confirmedForRule !== $automaticTap['momentMs']
+            && self::picturesOverdue($automaticTap['eventId'], $taps, $nowMs)
+            && array_any($flags, static fn (OnlineReviewFlag $flag): bool => $flag->code === OnlineReviewFlag::NO_CAMERA) === false
+        ) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::NO_FINISH_PICTURES, seconds: self::lastPictureSeconds($automaticTap['eventId'], $events, $startMs));
+        }
+
         return new self(
             taps: $taps,
             suggestion: $suggestion,
             status: $status,
-            flags: self::flags($clock, $nowMs, $events, $runTaps, $counting, $storedFlags),
+            flags: $flags,
             adjustedTap: $adjustedTap,
             adjustmentMs: $adjustedTap === null ? null : $confirmedMomentMs - $adjustedTap->momentMs,
             candidates: $candidates,
@@ -272,7 +346,32 @@ final readonly class OnlineReviewAssessment
             prematureRaises: $prematureRaises,
             falseDetections: $falseDetections,
             prematureTaps: $prematureTaps,
+            finishRule: $pageRule,
+            notes: self::cameraMoves($clock, $nowMs, $holders, $paired),
+            paired: $paired !== [],
+            automaticTap: $automaticTap,
+            late: $automatic ? self::late($automaticTap, $suggestion, $taps, $events, $startMs, $reportedPieces) : null,
+            picturesMissing: $picturesMissing,
         );
+    }
+
+    private static function finishTap(OnlineReviewTap $tap): OnlineFinishTap
+    {
+        return new OnlineFinishTap($tap->eventId, $tap->deviceId, $tap->momentMs, $tap->receivedAtMs, $tap->undone, $tap->continued, $tap->takenBackAtMs);
+    }
+
+    /**
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function tapById(array $taps, string $eventId): null|OnlineReviewTap
+    {
+        foreach ($taps as $tap) {
+            if (strtolower($tap->eventId) === strtolower($eventId)) {
+                return $tap;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -444,13 +543,27 @@ final readonly class OnlineReviewAssessment
     {
         [$startMs, $endMs] = self::window($clock);
         $undone = [];
+        $continued = [];
+        $takenBackAt = [];
 
         foreach ($events as $event) {
             $tapId = $event['payload']['eventId'] ?? null;
 
-            if ($event['type'] === OnlineEventType::FinishButtonUndone->value && is_string($tapId)) {
-                $undone[strtolower($tapId)] = true;
+            if (!is_string($tapId)) {
+                continue;
             }
+
+            $tapId = strtolower($tapId);
+
+            if ($event['type'] === OnlineEventType::FinishButtonUndone->value) {
+                $undone[$tapId] = true;
+            } elseif ($event['type'] === OnlineEventType::FinishButtonContinued->value) {
+                $continued[$tapId] = true;
+            } else {
+                continue;
+            }
+
+            $takenBackAt[$tapId] = min($takenBackAt[$tapId] ?? PHP_INT_MAX, $event['client_ms']);
         }
 
         $taps = [];
@@ -477,6 +590,8 @@ final readonly class OnlineReviewAssessment
                 lateMs: max(0, $event['received_at_ms'] - $momentMs),
                 heardMeanwhile: $event['heard_meanwhile'],
                 seconds: $position === OnlineReviewTap::IN_ROUND ? intdiv($momentMs - $startMs, 1000) : null,
+                continued: isset($continued[strtolower($event['id'])]),
+                takenBackAtMs: $takenBackAt[strtolower($event['id'])] ?? null,
             );
         }
 
@@ -486,13 +601,17 @@ final readonly class OnlineReviewAssessment
     /**
      * @param list<OnlineReviewEventRow> $events by moment
      * @param list<OnlineReviewTap> $taps the run's own (from its start on)
-     * @param list<OnlineReviewTap> $counting
      * @param list<string> $storedFlags
+     * @param list<OnlineReviewTap> $allTaps every tap, by moment
+     * @param array<array-key, true> $paired the devices paired with a code
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
      * @return list<OnlineReviewFlag>
      */
-    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $counting, array $storedFlags): array
+    private static function flags(RoundClock $clock, int $nowMs, array $events, array $taps, array $storedFlags, OnlineFinishRule $rule, array $allTaps, array $paired, array $holders, bool $cameraRound): array
     {
         $flags = [];
+        // Two devices (venue.md §4): only the absence of the one that films matters to the evidence
+        $evidenceEvents = self::evidenceEvents($events, $paired, $holders);
 
         $late = array_filter(
             $taps,
@@ -537,7 +656,7 @@ final readonly class OnlineReviewAssessment
             ];
 
             foreach ($outages as $code => [$down, $ups]) {
-                $outage = self::outage($events, $down, $ups, $startMs, $until);
+                $outage = self::outage($evidenceEvents, $down, $ups, $startMs, $until);
 
                 if ($outage !== null) {
                     $flags[] = new OnlineReviewFlag($code, count: $outage[0], seconds: intdiv($outage[1], 1000));
@@ -545,7 +664,7 @@ final readonly class OnlineReviewAssessment
             }
 
             $reloads = count(array_filter(
-                $events,
+                $evidenceEvents,
                 static fn (array $event): bool => $event['type'] === OnlineEventType::PageReloaded->value
                     && $event['client_ms'] >= $startMs
                     && $event['client_ms'] <= $until,
@@ -557,13 +676,34 @@ final readonly class OnlineReviewAssessment
         }
 
         $devices = $startMs === null ? [] : self::devicesOfTheRun($events, $startMs);
+        // The devices paired with a code are one - any other device is a takeover, whatever it says about itself
+        $unpaired = array_filter($devices, static fn (string $device): bool => !isset($paired[$device]));
+        $deviceCount = count($unpaired) + (count($unpaired) < count($devices) ? 1 : 0);
 
-        if (count($devices) > 1) {
-            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: count($devices));
+        if ($deviceCount > 1) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::TAKEOVER, count: $deviceCount);
         }
 
-        if (count($counting) > 1) {
-            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::SEVERAL_TAPS, count: count($counting));
+        if ($cameraRound && $startMs !== null && self::filmedByNobody($events, $startMs, $rule->finish->momentMs ?? $endMs ?? max($startMs, $nowMs))) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::NO_CAMERA);
+        }
+
+        // Taps of two devices within the undo window are one finish (OnlineFinishRule) - with one device, every counting tap
+        if ($rule->countingFinishes > 1) {
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::SEVERAL_TAPS, count: $rule->countingFinishes);
+        }
+
+        // A tap of another device that is earlier than the finish and did not move it (one that arrived late, or after a
+        // result was confirmed) - the host decides (venue.md §4)
+        if ($rule->finish !== null && $rule->earlierElsewhere !== []) {
+            $earlierBy = 0;
+
+            foreach ($rule->earlierElsewhere as $eventId) {
+                $tap = self::tapById($allTaps, $eventId);
+                $earlierBy = max($earlierBy, $tap === null ? 0 : $rule->finish->momentMs - $tap->momentMs);
+            }
+
+            $flags[] = new OnlineReviewFlag(OnlineReviewFlag::EARLIER_TAP_ELSEWHERE, count: count($rule->earlierElsewhere), seconds: intdiv($earlierBy, 1000));
         }
 
         $afterEnd = count(array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->undone === false && $tap->position === OnlineReviewTap::AFTER_END));
@@ -642,6 +782,316 @@ final readonly class OnlineReviewAssessment
         }
 
         return $least;
+    }
+
+    /**
+     * The one rule of "Keep puzzling" after a result was recorded by itself (venue.md §4): the official result is still
+     * exactly what the automatic confirmation wrote, and its puzzler took back the finish it stands on. Such a result is
+     * withdrawn (OnlineAutoConfirmation) - from then on the entry is one without a decision on every page.
+     *
+     * @param null|int $automaticMomentMs the Done confirmed by itself - null: not confirmed, by a person, or pieces
+     * @param list<int> $takenBackMomentsMs OnlineFinishRule::$takenBackMomentsMs
+     */
+    public static function automaticResultTakenBack(RoundEntryResult $official, null|int $automaticMomentMs, array $takenBackMomentsMs, int $startedAtMs): bool
+    {
+        return $automaticMomentMs !== null
+            && in_array($automaticMomentMs, $takenBackMomentsMs, true)
+            && $official->equals(RoundEntryResult::finished(intdiv($automaticMomentMs - $startedAtMs, 1000)));
+    }
+
+    /**
+     * The other half of that rule (venue.md §4): the official result is a person's - confirmed in the review, typed at the
+     * desk (typed back too), completed there (missing pieces, solved puzzles), marked qualified, or the round's results are
+     * published. Not what the automatic confirmation wrote and nobody touched since. Such a result is final: no tap reopens
+     * it (OnlineAutoConfirmation), and the puzzler's page shows it as the organiser's (OnlineRoundState
+     * `entry.decidedByPerson`) - with no "Keep puzzling".
+     *
+     * @param bool $recordedAutomatically the online entry was confirmed by itself (OnlineEntry::$autoConfirmedAt)
+     */
+    public static function decidedByPerson(CompetitionParticipantRound|CompetitionTeam $officialEntry, bool $recordedAutomatically): bool
+    {
+        if ($officialEntry->officialResult()->isNone()) {
+            return false;
+        }
+
+        if ($officialEntry->isQualified() || $officialEntry->round->areResultsPublished()) {
+            return true;
+        }
+
+        return !($recordedAutomatically
+            && $officialEntry->resultEnteredBy === null
+            && $officialEntry->resultMissingPieces === null
+            && $officialEntry->resultPuzzles === null);
+    }
+
+    /**
+     * @return null|array{eventId: string, momentMs: int, lastMomentMs: int}
+     */
+    private static function automaticTap(OnlineReviewSuggestion $suggestion, OnlineFinishRule $pageRule, bool $paired): null|array
+    {
+        $finish = $pageRule->finish;
+
+        if ($paired) {
+            // Not complete at a later moment than this finish of the other device: a person decides
+            return $finish === null || array_any($pageRule->continuedMomentsMs, static fn (int $momentMs): bool => $momentMs > $finish->momentMs) ? null : ['eventId' => $finish->eventId, 'momentMs' => $finish->momentMs, 'lastMomentMs' => $finish->lastMomentMs];
+        }
+
+        if (
+            $suggestion->kind !== OnlineReviewSuggestion::FINISHED
+            || $suggestion->source !== OnlineReviewSuggestion::SOURCE_BUTTON
+            || $suggestion->momentMs === null
+            || $suggestion->tapEventId === null
+            || in_array($suggestion->momentMs, $pageRule->continuedMomentsMs, true)
+        ) {
+            return null;
+        }
+
+        return [
+            'eventId' => $suggestion->tapEventId,
+            'momentMs' => $suggestion->momentMs,
+            'lastMomentMs' => $finish?->momentMs === $suggestion->momentMs ? $finish->lastMomentMs : $suggestion->momentMs,
+        ];
+    }
+
+    /**
+     * @param null|array{eventId: string, momentMs: int, lastMomentMs: int} $automaticTap
+     * @param list<OnlineReviewTap> $taps
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function late(null|array $automaticTap, OnlineReviewSuggestion $suggestion, array $taps, array $events, null|int $startMs, null|int $reportedPieces): null|OnlineLateReport
+    {
+        // A detected raise of hands is never confirmed by itself anyway
+        if ($startMs === null || $suggestion->source === OnlineReviewSuggestion::SOURCE_DETECTION) {
+            return null;
+        }
+
+        if ($automaticTap !== null) {
+            // The tap whose moment counts - a tap of the other device that came in time proves nothing about it
+            $tap = self::tapById($taps, $automaticTap['eventId']);
+
+            return $tap === null ? null : OnlineLateReport::of(OnlineLateReport::DONE, $tap->eventId, $tap->momentMs, $tap->receivedAtMs);
+        }
+
+        return $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $startMs);
+    }
+
+    /**
+     * None of the finish's taps (of whichever device) has a picture of its own, and no periodic one is recent enough
+     *
+     * @param array{eventId: string, momentMs: int, lastMomentMs: int} $automaticTap
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function picturesMissing(array $automaticTap, OnlineFinishRule $pageRule, array $events): bool
+    {
+        $finish = $pageRule->finish;
+        $tapIds = $finish !== null && in_array(strtolower($automaticTap['eventId']), array_map(strtolower(...), $finish->tapIds), true)
+            ? array_map(strtolower(...), $finish->tapIds)
+            : [strtolower($automaticTap['eventId'])];
+        $known = false;
+
+        foreach ($events as $event) {
+            $pictures = $event['pictures'] ?? null;
+
+            if ($pictures === null || !in_array(strtolower($event['id']), $tapIds, true)) {
+                continue;
+            }
+
+            $known = true;
+
+            if ($pictures->areEnough($automaticTap['momentMs'])) {
+                return false;
+            }
+        }
+
+        return $known;
+    }
+
+    /**
+     * The automatic confirmation had its turn: the pictures of a Done had the time to arrive
+     *
+     * @param list<OnlineReviewTap> $taps
+     */
+    private static function picturesOverdue(string $eventId, array $taps, int $nowMs): bool
+    {
+        $tap = self::tapById($taps, $eventId);
+
+        return $tap !== null && $tap->receivedAtMs + OnlineAutoConfirmTiming::DELAY_MS <= $nowMs;
+    }
+
+    /**
+     * When in the round the last picture before the Done was taken - null: none in this run
+     *
+     * @param list<OnlineReviewEventRow> $events
+     */
+    private static function lastPictureSeconds(string $eventId, array $events, null|int $startMs): null|int
+    {
+        foreach ($events as $event) {
+            $lastMs = ($event['pictures'] ?? null)?->lastPeriodicMs;
+
+            if ($event['id'] === $eventId && $lastMs !== null && $startMs !== null && $lastMs >= $startMs) {
+                return intdiv($lastMs - $startMs, 1000);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Who filmed, in order: the moments the camera holder changed and the device that held it from then on (null: the
+     * holder gave it up and nobody took it yet) - read as RecordOnlineEntryEventsHandler decides OnlineEntry::$activeDeviceId:
+     * every `device.ready` takes the camera, but that of a device paired with a code that says it is only the Done button
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param array<array-key, true> $paired
+     * @return list<array{atMs: int, deviceId: null|string}>
+     */
+    private static function cameraHolders(array $events, array $paired): array
+    {
+        $holders = [];
+        $holder = null;
+
+        foreach ($events as $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value) {
+                continue;
+            }
+
+            $next = $event['device_id'];
+
+            if (isset($paired[$event['device_id']]) && self::saysNoCamera($event)) {
+                $next = $holder === $event['device_id'] ? null : $holder;
+            }
+
+            if ($next !== $holder) {
+                $holders[] = ['atMs' => $event['client_ms'], 'deviceId' => $next];
+                $holder = $next;
+            }
+        }
+
+        return $holders;
+    }
+
+    /**
+     * The camera moved from one device of a pairing to another one while the round ran - each time
+     *
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
+     * @param array<array-key, true> $paired
+     * @return list<OnlineReviewNote>
+     */
+    private static function cameraMoves(RoundClock $clock, int $nowMs, array $holders, array $paired): array
+    {
+        [$startMs, $endMs] = self::window($clock);
+
+        if ($startMs === null || $paired === []) {
+            return [];
+        }
+
+        $untilMs = $endMs ?? max($startMs, $nowMs);
+        $notes = [];
+        $last = null;
+
+        foreach ($holders as ['atMs' => $atMs, 'deviceId' => $deviceId]) {
+            if ($deviceId === null) {
+                continue;
+            }
+
+            if ($last !== null && $last !== $deviceId && isset($paired[$last], $paired[$deviceId]) && $atMs >= $startMs && $atMs <= $untilMs) {
+                $notes[] = new OnlineReviewNote(OnlineReviewNote::CAMERA_MOVED, $atMs);
+            }
+
+            $last = $deviceId;
+        }
+
+        return $notes;
+    }
+
+    /**
+     * The events the evidence flags (camera lost, hidden, offline, reloaded) read: without those a paired device sent
+     * while another paired device held the camera. A device the camera moved away from is back from whatever it was
+     * gone for at that moment - the other one films from there on.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     * @param array<array-key, true> $paired
+     * @param list<array{atMs: int, deviceId: null|string}> $holders cameraHolders()
+     * @return list<OnlineReviewEventRow> by moment
+     */
+    private static function evidenceEvents(array $events, array $paired, array $holders): array
+    {
+        if ($paired === []) {
+            return $events;
+        }
+
+        $kept = [];
+        $holder = null;
+        $next = 0;
+
+        foreach ($events as $event) {
+            while ($next < count($holders) && $holders[$next]['atMs'] <= $event['client_ms']) {
+                $holder = $holders[$next]['deviceId'];
+
+                if ($holder !== null && isset($paired[$holder])) {
+                    foreach (array_keys($paired) as $device) {
+                        if ((string) $device !== $holder) {
+                            foreach ([OnlineEventType::CameraBack, OnlineEventType::PageVisible, OnlineEventType::NetworkOnline] as $return) {
+                                $kept[] = [...$event, 'type' => $return->value, 'device_id' => (string) $device, 'client_ms' => $holders[$next]['atMs'], 'payload' => []];
+                            }
+                        }
+                    }
+                }
+
+                $next++;
+            }
+
+            $elsewhere = $holder !== null && $holder !== $event['device_id'] && isset($paired[$holder], $paired[$event['device_id']]);
+
+            if ($elsewhere === false) {
+                $kept[] = $event;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Nobody filmed between two moments of a camera round: devices were ready, and every one that was ready then said it
+     * had no camera. Here a device's own word is believed whether it was paired or not - it says it did not film.
+     *
+     * @param list<OnlineReviewEventRow> $events by moment
+     */
+    private static function filmedByNobody(array $events, int $fromMs, int $untilMs): bool
+    {
+        $holder = null;
+        $filmed = false;
+        $ready = false;
+
+        foreach ($events as $event) {
+            if ($event['type'] !== OnlineEventType::DeviceReady->value || $event['client_ms'] > $untilMs) {
+                continue;
+            }
+
+            $ready = true;
+
+            if ($event['client_ms'] > $fromMs && $holder !== null) {
+                $filmed = true;
+            }
+
+            if (self::saysNoCamera($event) === false) {
+                $holder = $event['device_id'];
+            } elseif ($holder === $event['device_id']) {
+                $holder = null;
+            }
+        }
+
+        return $ready && $filmed === false && $holder === null;
+    }
+
+    /**
+     * @param OnlineReviewEventRow $event a `device.ready`
+     */
+    private static function saysNoCamera(array $event): bool
+    {
+        $roles = $event['payload']['roles'] ?? null;
+
+        return is_array($roles) && ($roles['camera'] ?? null) === false;
     }
 
     /**

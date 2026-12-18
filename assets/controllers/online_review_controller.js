@@ -4,12 +4,14 @@ import { formatClock } from '../online/round_state.js';
 import {
     finishMoments,
     formatAdjustment,
+    formatDelay,
     formatElapsed,
     frameSlices,
     momentConfirmation,
     nearestFrame,
     nextMoment,
     nextToReview,
+    openingMoment,
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
@@ -17,6 +19,7 @@ import {
     resultSeconds,
     reviewKey,
     stepIndex,
+    photosAround,
 } from '../online/review_logic.js';
 import { checkBadge, gapBoxes, reviewOrder } from '../online/review_check.js';
 import { gapMark, GapMarks } from '../online/review_gaps.js';
@@ -67,7 +70,7 @@ const TAP_MEDIA = ['button', 'candidate', 'burst'];
 export default class extends Controller {
     static targets = [
         'initialState', 'progress', 'notice', 'list', 'listEmpty', 'detail', 'detailPlaceholder', 'detailLoading', 'detailError',
-        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'notConnected', 'finishPanel', 'taps',
+        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'late', 'notConnected', 'finishPanel', 'taps',
         'evidence', 'canvas', 'burstStatus', 'slider', 'frameButton', 'frameLabel', 'tapPhotoLink', 'tapPhoto',
         'tapPhotoPending', 'momentBox', 'momentTime', 'momentLine', 'confirmFinishButton', 'unfinishedPanel', 'reported',
         'pieces', 'piecesOf', 'piecesError', 'confirmUnfinishedButton', 'endPhotoBox', 'endPhotoLink', 'endPhoto', 'timeline',
@@ -219,15 +222,27 @@ export default class extends Controller {
     }
 
     flagText(flag) {
-        const key = `flag_${flag.code}`;
+        // "No pictures around the finish - the last one at 00:00:20", or none in the round at all
+        const none = flag.code === 'no_finish_pictures' && !Number.isFinite(flag.seconds);
+        const key = `flag_${flag.code}${none ? '_none' : ''}`;
 
         if (this.textsValue[key] === undefined) {
             return flag.code;
         }
 
-        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0 };
+        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0, time: formatClock((flag.seconds ?? 0) * 1000) };
 
         return typeof this.textsValue[key] === 'object' ? this.tc(key, flag.count ?? 1, params) : this.t(key, params);
+    }
+
+    /**
+     * A calm note of the row (OnlineReviewNote) with its clock time - "Camera moved to the other device at 23:41"
+     */
+    noteText(note) {
+        const key = `note_${note.code}`;
+        const time = new Date(note.atMs).toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+
+        return this.textsValue[key] === undefined ? note.code : this.t(key, { time });
     }
 
     // ---------------------------------------------------------------- the list
@@ -325,6 +340,19 @@ export default class extends Controller {
         status.textContent = this.statusText(entry);
 
         button.append(name, time, status);
+
+        // Not recorded by itself because it came late - the host is asked, in words
+        if (entry.late?.waiting === true) {
+            const late = document.createElement('span');
+            late.className = 'online-review-row-late small text-body';
+            late.textContent = this.t('late_row', { late: formatDelay(entry.late.lateMs) });
+            button.append(late);
+        } else if ((entry.flags ?? []).some((flag) => flag.code === 'no_finish_pictures')) {
+            const pictures = document.createElement('span');
+            pictures.className = 'online-review-row-late small text-body';
+            pictures.textContent = this.t('pictures_row');
+            button.append(pictures);
+        }
 
         if (Array.isArray(entry.flags) && entry.flags.length > 0) {
             const flags = document.createElement('span');
@@ -451,7 +479,7 @@ export default class extends Controller {
 
     async loadDetail(participantId, { keepMoment = false } = {}) {
         const request = ++this.detailRequest;
-        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs } : null;
+        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs, continued: this.currentMoment()?.item.continued === true } : null;
 
         if (!keep) {
             this.detailPlaceholderTarget.hidden = true;
@@ -490,8 +518,9 @@ export default class extends Controller {
         this.gapMarks.load(participantId, answer.data.gaps ?? []);
 
         // What the reviewer sees now - the `from` of their confirmation. A refresh in the background (keep) leaves it:
-        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw
-        if (!keep) {
+        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw. No
+        // result any more (the participant puzzled on, the one recorded by itself went) hides nothing from them
+        if (!keep || (answer.data.entry.official ?? null) === null) {
             this.seenResult = answer.data.entry.official ?? null;
         }
 
@@ -499,30 +528,11 @@ export default class extends Controller {
         this.detailErrorTarget.hidden = true;
         this.renderDetailHeader();
 
-        const moments = this.moments();
-        const entry = this.detail.entry;
-        let tapId = null;
-        let momentMs = null;
-
-        if (keep && moments.some((moment) => moment.id === keep.tapId)) {
-            tapId = keep.tapId;
-            momentMs = keep.momentMs;
-        } else if (entry.confirmed && Number.isFinite(entry.confirmed.momentMs) && moments.length > 0) {
-            // What was confirmed - its tap or candidate (a candidate's own moment wins a tie), its moment
-            momentMs = entry.confirmed.momentMs;
-            tapId = moments.reduce((best, moment) => (Math.abs(moment.momentMs - momentMs) < Math.abs(best.momentMs - momentMs) ? moment : best)).id;
-        } else if (entry.suggestion?.candidateEventId && moments.some((moment) => moment.id === entry.suggestion.candidateEventId)) {
-            // Detection on: the first candidate - its photo decides (G moves on)
-            tapId = entry.suggestion.candidateEventId;
-        } else if (entry.suggestion?.tapEventId) {
-            tapId = entry.suggestion.tapEventId;
-        } else if (moments.length > 0) {
-            tapId = moments[moments.length - 1].id;
-        }
+        const { id, momentMs } = openingMoment({ entry: this.detail.entry, moments: this.moments(), keep });
 
         this.renderUnfinished();
         this.renderTimeline();
-        this.chooseTap(tapId, { momentMs });
+        this.chooseTap(id, { momentMs });
     }
 
     /**
@@ -574,12 +584,71 @@ export default class extends Controller {
             item.textContent = this.flagText(flag);
 
             return item;
+        }), ...(entry.notes ?? []).map((note) => {
+            // Mentioned, nothing to look into: a plain chip, not counted on the participant's row
+            const item = document.createElement('li');
+            item.className = 'online-chip';
+            item.textContent = this.noteText(note);
+
+            return item;
         }));
+
+        this.renderLate(entry.late ?? null);
 
         const connected = entry.onlineEntryId !== null;
         this.notConnectedTarget.hidden = connected;
         this.finishPanelTarget.hidden = !connected;
         this.unfinishedPanelTarget.hidden = !connected;
+    }
+
+    /**
+     * A Done (or the pieces) that came too late to be recorded by itself (OnlineLateReport): when it was made, when it
+     * arrived, how late, and the photos from around its moment - the host confirms as always
+     */
+    renderLate(late) {
+        this.lateTarget.hidden = late === null;
+        this.lateTarget.classList.toggle('alert-warning', late?.waiting === true);
+        this.lateTarget.classList.toggle('alert-secondary', late?.waiting !== true);
+
+        if (late === null) {
+            this.lateTarget.replaceChildren();
+
+            return;
+        }
+
+        const start = this.detail.round?.startedAtMs;
+        const nodes = [];
+
+        if (late.waiting === true) {
+            const title = document.createElement('p');
+            title.className = 'fw-semibold mb-1';
+            title.textContent = this.t('late_waiting');
+            nodes.push(title);
+        }
+
+        const line = document.createElement('p');
+        line.className = 'mb-1';
+        line.textContent = this.t(`late_${late.kind}`, {
+            moment: this.timeText(late.momentMs, start),
+            arrived: this.timeText(late.receivedAtMs, start),
+            late: formatDelay(late.lateMs),
+        });
+        const why = document.createElement('p');
+        why.className = 'small mb-0';
+        why.textContent = this.t(this.cameraValue ? 'late_why' : 'late_why_timer');
+        nodes.push(line, why);
+
+        const { before, after } = this.cameraValue ? photosAround(this.detail.media, late.momentMs) : { before: null, after: null };
+        const photos = [before, after].filter((photo) => photo !== null);
+
+        if (photos.length > 0) {
+            const box = document.createElement('div');
+            box.className = 'online-review-late-photos';
+            box.append(...photos.map((media) => this.thumbnail({ atMs: media.takenMs, label: this.t(`photo_${media.kind}`), media }, start)));
+            nodes.push(box);
+        }
+
+        this.lateTarget.replaceChildren(...nodes);
     }
 
     /**
@@ -776,6 +845,10 @@ export default class extends Controller {
 
             if (tap.undone) {
                 notes.push(this.t('tap_undone'));
+            }
+
+            if (tap.continued) {
+                notes.push(this.t('event_finish_button_continued'));
             }
 
             if (tap.position === 'before_start') {
@@ -1189,6 +1262,14 @@ export default class extends Controller {
         const eventItem = (event) => ({ atMs: event.atMs, label: this.eventLabel(event), kind: 'event', type: event.type });
         const photoItem = (item) => ({ atMs: item.takenMs, label: this.t(`photo_${item.kind}`), kind: 'photo', media: item });
         items.push(...events.current.map(eventItem), ...media.current.map(photoItem));
+
+        // The camera moved to the other device (venue.md §4): the last photo before it and the first one after it
+        for (const note of this.detail.entry?.notes ?? []) {
+            const { before, after } = photosAround(this.detail.media, note.atMs);
+            const photos = [before, after].filter((photo) => photo !== null);
+            items.push({ atMs: note.atMs, label: this.noteText(note), kind: 'event', photos: photos.map(photoItem) });
+        }
+
         const earlier = [...events.earlier.map(eventItem), ...media.earlier.map(photoItem)];
 
         const nodes = this.timelineNodes(items, start);
@@ -1244,6 +1325,10 @@ export default class extends Controller {
 
             if (item.kind === 'photo') {
                 node.append(this.thumbnail(item, start, false));
+            }
+
+            for (const photo of item.photos ?? []) {
+                node.append(this.thumbnail(photo, start));
             }
 
             nodes.push(node);

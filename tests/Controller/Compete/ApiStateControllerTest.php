@@ -78,7 +78,7 @@ final class ApiStateControllerTest extends WebTestCase
         self::assertNull($round['startedAtMs']);
         self::assertIsString($round['stateHash']);
 
-        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending'], $state['entry']);
+        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending', 'finish' => null, 'runTaps' => [], 'devices' => [], 'pairs' => []], $state['entry']);
 
         $mercure = $state['mercure'];
         self::assertIsArray($mercure);

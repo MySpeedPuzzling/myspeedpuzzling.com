@@ -4,7 +4,7 @@ An organisation runs a whole online competition inside MySpeedPuzzling: one last
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
 end of February 2027, 150 puzzlers.
 
-**Status:** plan, reviewed 2026-12-17. Part V is on main (behind `LIVE_VIDEO_PROVIDER`), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C is in review, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
+**Status:** plan, reviewed 2026-12-17. Part V is on main (behind `LIVE_VIDEO_PROVIDER`), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C (two devices) is built - §4 "As built" -, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
 **Decisions (Jan, 2026-12-17)** - they replace the rule "open source and self-hosted only" for live video and for the
 venue's files:
@@ -39,8 +39,8 @@ venue's files:
 - **A Done made offline keeps its original moment** (saved on the device first, the same event sent until acknowledged -
   built). No client clock can be proven, so the gain is limited instead: the most anybody can win by claiming an earlier
   moment is *arrival minus claimed moment*. Up to **15 s** the result becomes official by itself; more = "waiting,
-  offline" and a host confirms it with the photos. The moment itself is never changed. Today `ARRIVED_LATE` (30 s, and
-  only when the device was heard meanwhile) does not hold the automatic confirmation.
+  offline" and a host confirms it with the photos. The moment itself is never changed. Built with part C - §4 "As built",
+  "A late Done".
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
   The ranking is a second kind of **league**, inside the leagues' configurable rules (venue-parts.md §8).
@@ -214,7 +214,8 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - No webhooks: a guest's studio key records them on air (`RecordStudioGuestPresence`) - the heartbeat stays untouched
   and Postgres-free; the host's "Thank you" deletes their studio participant (out at once, every key refused). An
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
-  stopwatch topic (no ids) - the phone acting on it needs one line in `compete_controller.js` (after venue-devices).
+  stopwatch topic (no ids): the device that films asks the heartbeat within a second (`round_state.js pushAction()` =
+  `beat`).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making
@@ -617,6 +618,195 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   the result.
 - A device that dies: the other may take its role at any time, also mid-round.
 - Pairs and teams keep one entry: a partner's phone is a device like any other.
+
+### As built (branch `venue-devices`)
+
+- **Roles come from the device.** Each device keeps a mode per participant in localStorage (`compete_flow.js`
+  `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films: a big calm picture with "Filming your
+  puzzle" and a smaller Finished button), `controls` (the clock, Finished and undo; the simple timer's look, no camera, no
+  welcome, no detection). **Finished is on every device, always** - what a device is for only decides how it looks
+  (`deviceLook()`), and two taps are one finish. Every
+  `device.ready` says `roles {camera, controls, sound}` (and `paired`, which the server ignores); a ready without them (an
+  old page) is exactly what it always was. `OnlineEntryDevice` rows exist only for devices **paired with a code** (plus
+  `rolesAtMs` - an older declaration arriving late changes nothing).
+- **The server decides who is paired**, from its own record: `online_pairing_code` keeps the device that showed the code
+  (`device_id`) and the one that typed it (`used_by_device_id`), for the link as it is now (`OnlineDevicePairs`, the
+  state's `entry.pairs`; a chain of codes is one group). Only then are a device's roles read and its row made; the
+  device that was ready before it was paired gets its row with its partner's first ready. A device that only *says* it
+  is paired, or one paired in another group, is what a second device always was: it takes the entry, the review flags
+  `takeover`. A controls-only ready never takes `activeDeviceId` and never sets
+  `readyAt` or the clock values; a device taking the camera or the sound takes it from the others.
+- **Pairing.** "Devices → Use a second device" asks `POST /api/compete/{token}/pairing-code` → code, expiry, `/pair`
+  and a QR code of `/pair#CODE` (the fragment never reaches a server, the SVG is never cached). `online_pairing_code`
+  keeps only SHA-256 of the code and of the personal link it was made for (a link made anew kills old codes); 31
+  characters without 0/O/1/I/L; redeemed under a row lock, so two devices typing it at once never both get it.
+  `/pair` → `/{locale}/pair` (cs `/sparovat`, PreferredLocale) - one answer (422) for wrong, expired and used codes,
+  limits `online_pair_ip` 20 / 10 min (IPv6: the /64 network) and `online_pair_site` 3,000 / 10 min - **only codes that
+  open nothing count**, a whole hall pairs over one Wi-Fi - `OnlineTokenRedactor` keeps the typed code
+  out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
+  that showed the code sees the new pair (it polls every 3 s while the code works; after `expiresAtMs` the code goes
+  from the screen, with a line that says so, and so does the poll) and turns into `camera` - only
+  then, once (`compete_flow.js nextDeviceMode()`). From then on both say "Your second device is connected", also while the
+  other one is not ready yet. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
+  Done (`effectiveMode()`). **A mode never outlives its pairing:** a device in no pair of the state is `both`, and that
+  is what it keeps (a link made anew, a page opened without a code).
+- **Never a camera round without a camera.** A Done-button device is not ready in a camera round until another device of
+  the entry films: "I'm ready" stays off and the page says why, with "Film with this device" beside it
+  (`cameraMissing()`; the same notice while the round waits or runs). It is never asked for the camera by itself. The
+  server keeps its own check: the review flag `no_camera` (every device that was ready said it did not film) holds the
+  automatic confirmation. In a simple-timer round, which films nothing, the Done button alone is ready (`readyAt`).
+  Under a disabled "I'm ready" stands the first thing that is really missing (`readyBlocker()`: camera and clock, camera,
+  clock, the raised-hands test, nobody films yet - the last one with "Film with this device" beside it).
+- **One button, one thing.** "Film with this device" takes the camera (`both` - it keeps Finished; the other one becomes
+  `controls`). "Use only this device" ends the pairing: event `device.unpaired` → the codes of the two used up to its
+  moment are deleted (a tap told late never ends a newer pairing; the device rows stay for the review), the entry is
+  signalled, and the other device says "No longer connected" and records nothing until "Use this device instead". A Done
+  made on it before it heard of that (it was offline) counts - the moment of a real Done is never lost (coordinator's
+  decision, 2026-12-17) - and its page then says so with the time (`ownTapMoment()`) instead of "records nothing any more".
+  The device that stays says in its row that it films (its `device.ready` without a pairing), so a phone paired later finds
+  a device that films. The device let go while offline, once back, may still take itself for one of two and say so: a
+  `device.ready` with `paired` from a device no code pairs with anybody (let go, or never paired) never takes the entry
+  from the device that holds it, whatever roles it names (none too) - only a choice of the person does, sent with
+  `takeover` ("Use this device instead", "Film with this device", "Use only this device"; `RecordOnlineEntryEventsHandler`;
+  before, both devices ended up locked out). "Connect
+  the two devices" (a second browser on the link that was never paired) leads to `/pair`.
+- **The photos are agreed to where one stands.** A Done-button device that never agreed is asked in a panel under the
+  screen it is on (`filmConsent`, the same text as the welcome, no QR code) - Finished stays above it, and it stays the
+  Done button until it agreed. A heartbeat still naming the dead phone never sends it back to `controls` before its claim
+  is through.
+- **A round without a camera** speaks of no filming anywhere: every device is a full timer, the panel is one quiet line
+  ("Use a second device"), the words on `/pair` are the same for both kinds of round.
+- **A device that dies.** The state's `entry.devices[].lastSeenMs` = the last heartbeat of each device, from redis (a
+  field of its own in the round's presence hash, `OnlinePresence::lastSeenOfDevices()`; the heartbeat's answer is
+  unchanged and it still never touches Postgres), else when its row was last written. Judged against the same answer's
+  `serverNowMs` (`partnerSilenceMs()`), so a page without a connection claims nothing. Devices beat every 15 s: from 16 s
+  the page asks every 5 s; from 20 s the filming device's Finished has its normal size; from 45 s the page says "Your
+  other device stopped answering. No pictures are being taken." with "Film with this device" (the filming one: "Use the
+  Finished button here."), under the Finished button, gone once the device is back. The sound plays here then too.
+  **One fact, one place:** `deviceLook()` says whether the other device answers (`partner` = `answers` / `silent` with
+  `silentSinceMs`), and the warning, the Devices panel's line ("Your other device is not answering (since 18:42)" without
+  the tick, "connected" again when it is back) and the size of Finished only read it. One warning at most, the one that
+  fits the device - never "no pictures" on the one that films; "Film with this device" stands in the warning while there
+  is one, in the panel otherwise. Pinned by `online-finish-rule-harness.mjs` (each device going silent and coming back).
+- **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
+  `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
+  (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one
+  replaces it only when it shares a device and is later; for the review's suggestion a finish taken back by "Keep
+  puzzling" stays (as before) but gives way to any later finish, for the page and the automatic confirmation it is
+  gone; a confirmed result freezes the standing finish at the confirmed moment (a later-arriving earlier tap of the same
+  finish goes to `earlier_tap_elsewhere`); the undo window of a finish ends 10 s after its **last** tap (page and
+  automatic confirmation). An undo or "Keep puzzling" made on another device than the tap names that tap's id; the page
+  keeps such take-backs (`progress.takenBack`, with their moment) until the state has them. **A tap made after its finish
+  was taken back is a finish of its own** (`takenBackAtMs` = the `client_ms` of the undo or "Keep puzzling"), also within
+  the 10 seconds: a wrong tap undone on one device never swallows the real Done on the other.
+- **Where it is used:** `OnlineReviewAssessment` (suggestion and reference tap; `finishRule` for the automatic
+  confirmation), `OnlineAutoConfirmation` (no more `continuedTapMoments()`), `OnlineAccess` (a round's open end - a tap
+  after the end still answers it, as before), the state (`entry.finish`, `entry.runTaps`, `entry.devices`; `taps` kept
+  as it was). Unaffected on purpose: `OnlineAccuracy` (reads the assessment), `GetOnlineEntryRecordedMoments` /
+  `OnlineReviewMoments` (gap marks per moment). **Not yet:** the control room's tap column (`GetOnlineLiveParticipants`)
+  still shows the last tap not undone by its own id - with two devices it may show the later tap of a finish, or a tap
+  taken back through its partner (`docs/TODO.md`). Detection `on` with two devices still suggests the first tap.
+- **The automatic confirmation** of a device alone takes what it always took: the tap the review suggests, unless the
+  participant went on from it. Only with paired devices it takes the finish their pages stand on.
+- **In a camera round a finish is confirmed by itself only with pictures around it** (`OnlineFinishPictures`), one device
+  or two: a finish photo or burst of a tap of that finish, or a periodic picture taken at most 90 s before it - and only
+  one that is really in the store (`verified_bytes`). Else it waits for a host with the flag `no_finish_pictures` ("No
+  pictures around the finish - the last one was taken at 00:20"; a camera that died is the same case for one device as for
+  two). Settled without anybody once pictures come: a newly verified one asks for the confirmation again
+  (`OnlineFinishPictureArrived`), and so does the round's end. The puzzler reads why (`entry.waitsForPictures`), the control room's tile has a chip. Rounds
+  a person reviews are unchanged; the simple timer needs no pictures.
+- **"Keep puzzling" after the result was recorded by itself withdraws it** (2026-12-17, one device too). One rule, in one
+  place: `OnlineReviewAssessment::automaticResultTakenBack()` - the official result is still exactly what the automatic
+  confirmation wrote and its finish was taken back ("Keep puzzling", or an undo that arrived late;
+  `OnlineFinishRule::$takenBackMomentsMs`). `OnlineAutoConfirmation` then clears the official result through the one write
+  path and puts the online entry back to pending (`OnlineEntry::withdrawAutomaticConfirmation()`), so there is nothing to
+  teach to each page: the review, its counters and filter, the control room, the puzzler's page, the results desk, displays
+  and public results all see an entry without a decision, and a second finish that is late or has no pictures waits like any
+  first one. A second finish (or the pieces) that may be recorded by itself replaces the old one in one step.
+  - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
+  - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
+    puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)
+    = theirs, not reopened. One rule says it: `OnlineReviewAssessment::decidedByPerson()`, beside
+    `automaticResultTakenBack()` - the withdrawal asks it, and so does the state (`entry.decidedByPerson`, below).
+    Publishing and unpublishing a round's results take the participants lock (`PublishRoundResults`,
+    `UnpublishRoundResults` are `SerializedByLock`), so a publish never lands between the withdrawal's read and its write.
+    A person who types at the desk the very result the automatic confirmation wrote makes it theirs: that write is
+    applied (`resultEnteredBy` = them), not "unchanged" (`RecordRoundResultsHandler`: a result change by a person over a
+    result nobody entered), so a later "Keep puzzling" does not take it back. The results desk sends such a value
+    although it equals the server's (`PendingChanges.set(…, adopt)` for a row `enteredAutomatically`; a row a person
+    entered stays a no-op), and so does the participants sheet: its state carries `enteredAutomatically` per place and
+    team (`GetParticipantsSheetState`, live updates too), the result cell's `resultAction()` sends the same value as an
+    `adopt` change through the sheet's queue. Its undo sends nothing: only online timing writes an automatic result,
+    so the result stays the organiser's, with the same value. A desk row whose automatic result was
+    taken back shows no "Entered" time (nobody's write, no result).
+  - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
+    is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
+    finish or pieces, the old tap is the suggestion again - a person decides.
+  - Two devices: a finish of the other device made before the moment they went on from is never recorded by itself.
+- **The puzzler's page says nothing final before the server did** (`finishCaption()`): after the undo window "Your time is
+  saved, checking the pictures" (on both devices of a camera round - the round's camera, not the device's; without a camera
+  "Your time is saved", pieces "Your result is saved"), "recorded" only once
+  the state says confirmed - or `entry.decidedByPerson`, below -, "waits for the organiser" as soon as that
+  is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
+  minutes every 30 s (`confirmationPollMs()`).
+- **A result a person decided is final on the puzzler's page** (decided 2026-12-17): the state carries
+  `entry.decidedByPerson` = the official result (`{seconds}` / `{piecesPlaced}` / `{didNotStart}`) whenever
+  `decidedByPerson()` says so - in a round the organiser reviews too. The page reads it, never a rule of its own
+  (`personDecision()`): the finished screen (or the end screen) shows that time with "The organiser confirmed your time"
+  (pieces: "The organiser confirmed your result" + "Pieces placed: N") under the time - the title above it says "Your time is
+  recorded" as before, also once the results are published (no title over a person's pieces or "did not start") -, and
+  under it, quietly, "Something wrong? Tell the
+  organiser." No undo, no "Keep puzzling", nothing "saved", "waiting" or "being verified", no pieces question at time
+  up; a page still on the Finished button switches to that screen. The texts take the places of the captions they
+  replace, so nothing above them moves when the decision comes in. A tap that still arrives (an offline phone) is
+  recorded as it is (the review sees it as a later tap) and changes nothing; the let-go device's page then says "records
+  nothing any more", never "saved". Nothing pushes a person's decision to a phone, so the page asks for it: after the
+  confirmation polls of an automatic round (and once it was recorded by itself), and in a round the organiser reviews,
+  every 60 s (`DECISION_POLL_MS`) for two hours after the finish or the pieces (`DECISION_WATCH_MS`,
+  `confirmationPollMs()`), until a person decided; a result waiting for the organiser keeps its 30 s poll.
+- **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
+  page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
+  `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and
+  `no_camera`.
+- **The camera moving between two paired devices is a calm note** (Jan, 2026-12-17), no warning: "Camera moved to the
+  other device at 23:41" (`OnlineReviewNote`, the entry's `notes`), a plain chip not counted as a flag, and in the
+  timeline with the last photo before and the first one after it. Automatic results go through.
+- **A late Done waits for a host** (Jan, 2026-12-17), in **every** round that confirms by itself, the simple timer too:
+  `OnlineLateReport`, `OnlineAutoConfirmTiming::MAX_LATE_MS` = 15 000. How late = the server's **first** receipt
+  (`received_at_ms`; a resend of the same id changes nothing) minus the moment the event claims.
+  - Over 15 s it is never confirmed by itself - the Done the automatic confirmation would take (of two devices' taps the
+    one whose moment counts, also when the other came in time), or the pieces reported at time-up (the latest report by
+    its moment). The same after "Keep puzzling" - the old automatic result is gone by then.
+  - The review shows a box: the claimed moment, the arrival, how late, the photos before and after that moment; the list
+    row says "Came 02:18 late"; confirmed as always, the lateness stays readable (`late` + `waiting` on the entry). The
+    control room's tile has a chip (`waitsLateMs`). A round the organiser reviews anyway is unchanged.
+  - The puzzler's page: "Your result is saved and waits for the organiser …" - from the state (`entry.waitsForHost`, only
+    then), and already offline once the event in the outbox can only arrive too late (`compete_flow.js waitsForHost()`,
+    `LATE_MAX_MS` pinned to the PHP constant). When the event left the outbox it asks for the state
+    until that knows the event, then every 30 s for the decision.
+  - The event keeps its id and moment in IndexedDB over a reload or a closed page (`online-outbox-harness.mjs`).
+  - `ARRIVED_LATE` (30 s, the device heard meanwhile) stays a flag of the review only; a moment later than its arrival
+    (`clock_ahead`) is held as before. Part D's live results must show `waitsForHost` results as waiting.
+- **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
+  `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
+  pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a
+  one-round event still beats slowly after the end; plus a state poll every 15-17 s while a paired round runs (no clock
+  sync with it).
+- **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),
+  and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
+  still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a
+  `finish.button` of the entry up to 10 minutes after `reviewedAt`.
+  **After an automatic confirmation the run's pictures are still taken** - the round goes on, "Keep puzzling" may follow:
+  periodic ones until a minute after the end, sent up to 10 minutes after it; a photo whose tap has not arrived yet is
+  accepted too (it came 50 ms before it). After a person's confirmation it is closed as before.
+- **The control room** shows a pair as a quiet "2 devices"; the amber "Also open on another device" is for one that is not
+  paired (`otherDevice.paired`).
+- **"Tap here once"** (a page opened again): its place stays, empty, until the finger is up and the click has come
+  (`TapHold`) - any tap is that first tap and does its own thing; before, the page jumped up under the finger and the
+  button lost its click.
+- **Sound** on one device: by default the Done-button device (the one in the person's hand); "Play it here" moves it.
+- **Video (for V):** a `controls` device passes `secondScreen: true` in `planVideo`'s input only (never to
+  `screenFor()` / `recordingAllowed()`), so `hallPlan()` gives it `room: 'screen'`; the key controllers are untouched.
 
 ## 5. Time-lapse (G)
 

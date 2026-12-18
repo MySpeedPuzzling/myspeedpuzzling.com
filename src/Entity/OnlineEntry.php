@@ -130,6 +130,23 @@ class OnlineEntry
     }
 
     /**
+     * The puzzler took back the finish the automatic confirmation recorded ("Keep puzzling", or an undo that arrived
+     * late): nothing is decided any more (OnlineAutoConfirmation - the official result is cleared in the same step).
+     */
+    public function withdrawAutomaticConfirmation(): void
+    {
+        if ($this->autoConfirmedAt === null) {
+            throw new \LogicException('Only a confirmation made by itself is taken back with its tap.');
+        }
+
+        $this->confirmedMomentMs = null;
+        $this->confirmedSource = null;
+        $this->reviewStatus = OnlineReviewStatus::Pending;
+        $this->reviewedAt = null;
+        $this->autoConfirmedAt = null;
+    }
+
+    /**
      * A Reset of the round starts a fresh run (ResetRoundStopwatchHandler): what belongs to the run that was - the
      * pieces reported at its time-up and the review's decision - is cleared. The device holding the entry, its
      * readiness and clock stay (the participant set up once), and the events stay stored: the review reads them as an

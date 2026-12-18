@@ -1193,7 +1193,8 @@ export function emptyDivisionTargets(model, roundId) {
  * action whose undo sends the swapped change (three-way checked like any other).
  */
 export function resultsAction(changes, label = { key: 'results' }) {
-    const results = changes.filter((change) => JSON.stringify(change.from ?? null) !== JSON.stringify(change.to ?? null));
+    // `adopt` (officialEdit()): the same value goes all the same - an automatic result becomes the organiser's
+    const results = changes.filter((change) => change.adopt === true || JSON.stringify(change.from ?? null) !== JSON.stringify(change.to ?? null));
 
     return {
         label,
@@ -1201,6 +1202,8 @@ export function resultsAction(changes, label = { key: 'results' }) {
         inverse: [],
         errors: [],
         results,
-        inverseResults: results.slice().reverse().map((change) => ({ ...change, from: change.to, to: change.from })),
+        // An adopted value's undo sends nothing: only online timing writes an automatic result, so the result stays the
+        // organiser's (the same value) - an undo is a person's edit like any other
+        inverseResults: results.slice().reverse().map(({ adopt, ...change }) => ({ ...change, from: change.to, to: change.from })),
     };
 }

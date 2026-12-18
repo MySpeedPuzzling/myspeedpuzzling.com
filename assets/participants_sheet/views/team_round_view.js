@@ -1364,7 +1364,7 @@ export class TeamRoundView {
 
     commitResult(row, input) {
         const team = this.model.team(row);
-        const answer = this.results.resultCommit(this.editorFor(row, 'result'), team?.result ?? null, team?.enteredBy ?? null, input);
+        const answer = this.results.resultCommit(this.editorFor(row, 'result'), team?.result ?? null, team?.enteredBy ?? null, input, team?.enteredAutomatically === true);
 
         return this.afterOfficialCommit(row, answer, 'result');
     }

@@ -240,6 +240,9 @@ readonly final class OnlineReview
             detectionErrorMs: null,
             check: $entry->check,
             autoConfirmedAtMs: $entry->autoConfirmedAtMs,
+            notes: $entry->notes,
+            late: $entry->late,
+            waitsForHost: $entry->waitsForHost,
         );
     }
 
@@ -262,6 +265,29 @@ readonly final class OnlineReview
         [$entry] = self::entry($row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
 
         return self::forReviewer($entry, $detection);
+    }
+
+    /**
+     * One participant's row with its assessment (the automatic confirmation reads the finish rule from it) - null when they
+     * are not entered in the round (or not going)
+     *
+     * @return null|array{entry: OnlineReviewEntry, assessment: OnlineReviewAssessment}
+     */
+    public function assessedRow(CompetitionRound $round, string $participantId, OnlineDetectionMode $detection = OnlineDetectionMode::Off): null|array
+    {
+        $now = $this->clock->now();
+        $roundId = $round->id->toString();
+        $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
+        $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
+        [$entry, $assessment] = self::entry($row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+
+        return ['entry' => $entry, 'assessment' => $assessment];
     }
 
     /**
@@ -340,7 +366,11 @@ readonly final class OnlineReview
             storedFlags: $row['flags'],
             detection: $detection,
             gaps: $gaps,
+            pairedDevices: $row['paired_devices'],
+            cameraRound: $row['camera_round'],
+            automatic: $row['automatic'],
         );
+        $official = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']);
 
         return [new OnlineReviewEntry(
             participantId: $row['participant_id'],
@@ -350,7 +380,7 @@ readonly final class OnlineReview
             country: $row['country'],
             status: $assessment->status,
             suggestion: $assessment->suggestion,
-            official: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+            official: $official,
             confirmedMomentMs: $row['confirmed_moment_ms'],
             // Where the confirmed moment came from - an unfinished confirmation has no moment, so no source to show (it is
             // stored as `reviewer`, the one who decided - shown as "a frame picked in the review" it read wrong)
@@ -363,6 +393,11 @@ readonly final class OnlineReview
             candidates: count($assessment->candidates),
             detectionErrorMs: $assessment->detectionErrorMs,
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
+            notes: $assessment->notes,
+            late: $assessment->late,
+            waitsForHost: ($assessment->late !== null || $assessment->picturesMissing)
+                && $assessment->status !== OnlineReviewAssessment::STATUS_CONFIRMED
+                && $official->isNone(),
         ), $assessment];
     }
 

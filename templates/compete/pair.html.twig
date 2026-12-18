@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Pairing a second device (PairPageController, docs/features/online-competitions/venue.md §4): one phone-first card
+    where the code the first device shows is typed - or filled in from the QR code's `#code`
+    (assets/controllers/online_pair_controller.js). Variables: error (translation key, null), csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_devices.pair.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join">
+        <header class="online-join-head">
+            <p class="online-join-eyebrow">{{ 'online_devices.pair.eyebrow'|trans }}</p>
+            <h1>{{ 'online_devices.pair.title'|trans }}</h1>
+        </header>
+
+        <form method="post" action="{{ path('online_pair_page') }}" class="online-join-card" data-turbo="false" novalidate
+              data-controller="online-pair">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            {# Which device this is - its own id on this site, the one the compete page uses (filled in by the controller) #}
+            <input type="hidden" name="device" value="" data-online-pair-target="device">
+            <label class="form-label fw-semibold" for="online-pair-code">{{ 'online_devices.pair.code_label'|trans }}</label>
+            <input type="text" id="online-pair-code" name="code"
+                   class="form-control form-control-lg text-center text-uppercase online-pair-code{% if error %} is-invalid{% endif %}"
+                   maxlength="9" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false"
+                   inputmode="text" enterkeyhint="go" required
+                   aria-describedby="online-pair-help{% if error %} online-pair-error{% endif %}"
+                   data-online-pair-target="code">
+            {% if error %}
+                <p class="invalid-feedback d-block" id="online-pair-error" role="alert" data-pair-error>{{ error|trans }}</p>
+            {% endif %}
+            <p class="form-text" id="online-pair-help">{{ 'online_devices.pair.help'|trans }}</p>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-2" data-online-pair-target="submit">{{ 'online_devices.pair.submit'|trans }}</button>
+        </form>
+
+        <p class="text-muted small text-center">{{ 'online_devices.pair.after'|trans }}</p>
+    </div>
+{% endblock %}

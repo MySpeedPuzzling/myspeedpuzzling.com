@@ -305,6 +305,18 @@
     grid-area: status;
 }
 
+.online-review-row-late {
+    grid-column: 1 / -1;
+}
+
+// The photos around the moment of a result that came late
+.online-review-late-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
 .online-review-row-flags {
     grid-area: flags;
     font-size: 0.75rem;

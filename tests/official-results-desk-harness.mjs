@@ -20,7 +20,7 @@ function runPending(steps) {
     for (const step of steps) {
         switch (step.op) {
             case 'set':
-                pending.set(step.ref, step.field, step.to, step.server, step.group ?? null);
+                pending.set(step.ref, step.field, step.to, step.server, step.group ?? null, step.adopt === true);
                 break;
             case 'take': {
                 const taken = pending.take(newId, step.limit ?? 500);
@@ -59,7 +59,7 @@ function runPending(steps) {
                 editor = keepMineInEditor(pending, editor, step.server);
                 break;
             case 'saveEditor':
-                saveEditor(pending, editor, step.to);
+                saveEditor(pending, step.adopt === true ? { ...editor, adopt: true } : editor, step.to);
                 editor = null;
                 break;
             case 'snapshot':

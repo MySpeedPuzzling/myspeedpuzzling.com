@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict';
 import {
+    personDecision,
     answerReach,
     autoConfirmOf,
     buildEvent,
@@ -22,7 +23,13 @@ import {
     DEVICE_KEY,
     emptyProgress,
     fill,
+    browserStorage,
+    CONFIRM_LONG_MS,
     finishCaption,
+    LATE_MAX_MS,
+    reportKnown,
+    resultReport,
+    waitsForHost,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
@@ -58,6 +65,8 @@ import {
     undoLeftMs,
     UNDO_WINDOW_MS,
     WAKE_SCREENS,
+    TapHold,
+    WAKE_TAP_HOLD_MS,
     wakeTapNeeded,
     wakeTapText,
 } from '../assets/online/compete_flow.js';
@@ -730,6 +739,24 @@ const scenarios = {
         }
     },
 
+    async '"tap here once" keeps its place until the tap that answered it is over: the page never moves under the finger'() {
+        const hold = new TapHold();
+
+        assert.equal(hold.held(0), false);
+        // A click without a press before it (a keyboard) holds nothing
+        hold.up(5);
+        assert.equal(hold.held(6), false);
+
+        hold.down();
+        assert.equal(hold.held(10_000), true, 'a long press');
+        hold.up(10_000);
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS - 1), true, 'the click of that tap comes now');
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS), false);
+        // The next taps find it gone
+        hold.up(20_000);
+        assert.equal(hold.held(20_001), false);
+    },
+
     async '"tap here once": a ready participant whose page loaded again, on the round\'s screens, until the first touch'() {
         // A reload after "I'm ready" (end-to-end run 2026-10-13): no sound, no screen lock asked for, nobody touched it
         const reloaded = { ready: true, screen: 'waiting', touched: false, soundLocked: true, wakeLock: 'idle' };
@@ -1250,16 +1277,108 @@ Object.assign(scenarios, {
         assert.equal(screenAt(timer, START - 3_600_000, { consent: true, ready: false }), 'checklist');
     },
 
-    async 'automatic confirmation: the finished screen says recorded once the undo window passed'() {
+    async 'automatic confirmation: the finished screen says recorded once the server recorded it'() {
         assert.equal(autoConfirmOf(state()), false, 'no key = the organiser reviews, as before');
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: true } } })), true);
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: 'yes' } } })), false);
 
-        assert.equal(finishCaption(false, 5_000), 'verifying');
-        assert.equal(finishCaption(false, 0), 'verifying');
-        assert.equal(finishCaption(true, UNDO_WINDOW_MS), 'undo');
-        assert.equal(finishCaption(true, 1), 'undo');
-        assert.equal(finishCaption(true, 0), 'recorded');
+        const caption = (more = {}) => finishCaption({ autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+
+        assert.equal(caption({ autoConfirm: false, undoLeft: 5_000 }), 'verifying');
+        assert.equal(caption({ autoConfirm: false, waiting: true, settled: true }), 'verifying', 'a reviewed round says what it always said');
+        assert.equal(caption({ undoLeft: UNDO_WINDOW_MS, settled: true }), 'undo');
+        assert.equal(caption({ undoLeft: 1, waiting: true }), 'undo', 'the undo first');
+        assert.equal(caption(), 'saved', 'nothing final before the server recorded it');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS - 1 }), 'saved');
+        assert.equal(caption({ waiting: true }), 'waiting');
+        assert.equal(caption({ settled: true }), 'recorded');
+        assert.equal(caption({ settled: true, waiting: true }), 'recorded', 'decided meanwhile');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'verifying', 'it should have come by itself: a person looks');
+        assert.equal(caption({ ageMs: Infinity }), 'verifying', 'nothing reported here');
+    },
+
+    async 'a person decided the result: final on every screen, no Keep puzzling, no pieces question'() {
+        const decided = (decidedByPerson, more = {}) => state({ startedAtMs: START, round: { status: 'running', settings: { autoConfirm: true } }, entry: { decidedByPerson, ...more } });
+        const running = START + 120_000;
+
+        assert.equal(personDecision(state()), null);
+        assert.equal(personDecision(decided({ seconds: 754 })).seconds, 754);
+        assert.equal(personDecision(decided({ piecesPlaced: 412 })).piecesPlaced, 412);
+        assert.equal(personDecision(decided({ didNotStart: true })).didNotStart, true);
+        assert.equal(personDecision(decided(null)), null);
+        assert.equal(personDecision(decided({ seconds: 'x' })), null, 'nothing readable: nothing decided');
+
+        // The result screen - also when it came while they were still on the Finished button
+        assert.equal(screenAt(decided({ seconds: 754 }), running, { finishes: [] }), 'finished');
+        assert.equal(screenAt(state({ startedAtMs: START, round: { status: 'running' } }), running), 'running', 'nothing decided: the round goes on');
+        // Time up: no pieces question over a person's result
+        const ended = (entry) => state({ startedAtMs: START, stoppedAtMs: START + 3_600_000, round: { status: 'ended' }, entry });
+        assert.equal(screenAt(ended({}), START + 3_700_000), 'timeup');
+        assert.equal(screenAt(ended({ decidedByPerson: { piecesPlaced: 412 } }), START + 3_700_000), 'after');
+
+        // What it says: the person's word first - before the undo, the wait, the review's "being verified"
+        const caption = (more = {}) => finishCaption({ decided: true, autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+        assert.equal(caption(), 'decided');
+        assert.equal(caption({ undoLeft: 5_000, waiting: true }), 'decided', 'a tap that came after it changes nothing');
+        assert.equal(caption({ autoConfirm: false }), 'decided', 'a round the organiser reviews too');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'decided', 'never "being verified" for good');
+        assert.equal(caption({ decided: false }), 'saved');
+    },
+
+    async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {
+        const auto = state({ round: { settings: { autoConfirm: true } } });
+        const finish = { eventId: 'tap-1', momentMs: START + 600_000 };
+        const ask = (afterMs, more = {}) => waitsForHost({
+            state: auto, finish, progress: emptyProgress(), isPending: () => true, serverNowMs: finish.momentMs + afterMs, ...more,
+        });
+
+        assert.equal(ask(LATE_MAX_MS), false, 'it may still come in time');
+        assert.equal(ask(LATE_MAX_MS + 1), true);
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false }), false, 'it reached the server - the state says how');
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false, arrivedLate: 'tap-1' }), true, 'until the state is here');
+        assert.equal(ask(LATE_MAX_MS + 1, { state: state() }), false, 'in a reviewed round the organiser confirms everything');
+
+        // The server's word - about the finish shown only
+        const held = { ...auto, entry: { ...auto.entry, waitsForHost: true, finish: { eventId: 'tap-1' } } };
+        assert.equal(ask(0, { state: held, isPending: () => false }), true);
+        assert.equal(ask(0, { state: held, isPending: () => false, finish: { eventId: 'tap-2', momentMs: START } }), false);
+
+        // A state answered before the event was stored says nothing about it
+        assert.equal(reportKnown(auto, 'tap-1'), false);
+        assert.equal(reportKnown({ entry: { runTaps: [{ eventId: 'tap-1' }], reportedPieces: null } }, 'tap-1'), true);
+        assert.equal(reportKnown({ entry: { runTaps: [], reportedPieces: 0 } }, 'pieces-1'), true);
+
+        // The pieces at time-up too
+        const progress = { ...emptyProgress(), pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START } };
+        assert.equal(waitsForHost({ state: auto, finish: null, progress, isPending: (id) => id === 'pieces-1', serverNowMs: START + LATE_MAX_MS + 1 }), true);
+        assert.deepEqual(resultReport(null, progress), { eventId: 'pieces-1', momentMs: START });
+        assert.equal(resultReport(null, { pieces: { measure: 'left', pieces: 12 } }), null, 'pieces an older page kept');
+    },
+
+    async 'the pairing page and the compete page of one browser are the same device'() {
+        const storage = memoryStorage();
+        const had = globalThis.window;
+        globalThis.window = { localStorage: storage };
+
+        try {
+            let made = 0;
+            const id = () => deviceIdFrom(browserStorage() ?? memoryStorage(), () => `device-number-${made += 1}`);
+
+            assert.equal(id(), 'device-number-1', 'the pairing page, opened first');
+            assert.equal(id(), 'device-number-1', 'the compete page after it');
+        } finally {
+            globalThis.window = had;
+        }
+    },
+
+    async 'a Done and the pieces made offline survive a reload with their own event and moment'() {
+        const storage = memoryStorage();
+        const progress = { ...emptyProgress(), finishes: [{ eventId: 'tap-1', momentMs: START + 1, undone: false, continued: false }], pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START + 2 } };
+        saveProgress(storage, PARTICIPANT, 'round-1', progress, START);
+        const loaded = loadProgress(storage, PARTICIPANT, 'round-1', START);
+
+        assert.deepEqual([loaded.finishes[0].eventId, loaded.finishes[0].momentMs], ['tap-1', START + 1]);
+        assert.deepEqual(loaded.pieces, progress.pieces);
     },
 });
 

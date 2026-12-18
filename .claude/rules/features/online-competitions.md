@@ -73,9 +73,14 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`; entered by nobody - `RecordRoundResults::$enteredAutomatically`,
   readers show "Automatic (online)" by the `OnlineAutomaticResult` rule, old rows too) or `review` (default with camera) - the organiser
   confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
+  **More than 15 s late = a host decides** (`OnlineLateReport`, `MAX_LATE_MS`: the server's first receipt minus the claimed
+  moment; Done and time-up pieces, simple timer too; review box, control room chip, state `entry.waitsForHost` -
+  venue.md §4 "A late Done").
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
-  automatic result of it gives way to the next tap or to the time-up pieces. This happens only while the official
-  result is still exactly what the automatic confirmation wrote (join-link.md "As built: round ends…").
+  automatic result of it is **withdrawn** at once - official result cleared, entry pending again, so every page is right
+  without knowing the case. The one rule: `OnlineReviewAssessment::automaticResultTakenBack()`, only while the result is
+  still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule; no push carries it, the page asks every 60 s for 2 h after a finish (`DECISION_POLL_MS`). A typed same value over an automatic result is sent and becomes the organiser's - desk and participants sheet (`PendingChanges.set(…, adopt)`, `enteredAutomatically` in both states). Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
+  conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
   ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
   pieces question, get a result, a Reset happens, 15 min pass, or a round they are entered in goes live.
@@ -107,6 +112,34 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   when there is none or the old one recorded nothing. The phone holder consents for the table (D8) - asked once per
   pair/team round, a solo consent does not count there (`compete_flow.js` `photosAgreed()`). State JSON `team`
   (`everyoneHasLink` false for a join-link team: its welcome text says this link is the team's only one).
+- **Two devices of one entry** (venue.md §4, "As built"): one films, the other has the clock and Done, or one does
+  both; a pair's partner phone is a device like any other. Mode per device in localStorage (`both` alone / `camera` /
+  `controls`; `#paired` from `/pair` = controls), sent with every `device.ready` (`roles`). **The server decides who is
+  paired** (`online_pairing_code` keeps both devices → `OnlineDevicePairs`, state `entry.pairs`), never the page's
+  `paired`; a device not paired by code = a takeover as ever, its saved mode falls back to `both`. Rows
+  `online_entry_device` only for paired devices (one camera, one sound; `activeDeviceId` stays the camera device - a
+  controls-only ready never takes it). **Finish rule** `OnlineFinishRule` + twin `compete_flow.js finishOf()`, pinned by
+  `tests/fixtures/online-finish-cases.json` (a tap after its finish was taken back = a finish of its own) - used by the assessment, automatic confirmation (waits for the group's last
+  undo window), `OnlineAccess` open ends and the state (`entry.finish/runTaps/devices`; `taps` unchanged). Review flags:
+  paired devices are one unit for `takeover`, a paired device's hidden/offline is left out while another paired one films,
+  `several_taps` counts finishes, new `earlier_tap_elsewhere` + `no_camera` (holds the automatic result; a Done button
+  cannot be ready before another device films - `cameraMissing()`). The camera moving between paired devices = a calm
+  note (`OnlineReviewNote`), never a flag. Private signal topic `/online-entry/{entryId}` only while paired (the
+  characterisation test pins one device's topics) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
+  and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
+  Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
+  20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`
+  (`planVideo` input `secondScreen`). Control room still shows the last tap not undone by its own id (TODO).
+  **Finished is on every device always** (`deviceLook()`: smaller on the filming one while the other answers; a round
+  without a camera never speaks of filming). Other device silent (state `entry.devices[].lastSeenMs`, redis): 20 s =
+  full-size Finished, 45 s = said, with "Film with this device". `deviceLook()` is the only place that decides it (`partner`,
+  `silentSinceMs`, `gone` = the one warning that fits); warning, panel line and Finished's size read it, never their own rule. "Use only this device" = event `device.unpaired` (codes
+  deleted); a `device.ready` with `paired` from a device no code pairs never takes the entry, whatever its roles (only a ready
+  with `takeover` - the person's choice). Consent to the photos mid-round = a panel under Finished, never the welcome over it.
+- **Automatic confirmation in a camera round needs pictures around the finish** (`OnlineFinishPictures`, one device too):
+  a verified photo/burst of its tap or a periodic one ≤ 90 s before it; else flag `no_finish_pictures` + `waitsForPictures`,
+  re-asked when a picture is verified (`OnlineFinishPictureArrived`) and at the round's end. A test that expects an
+  automatic result in a camera round must seed `evidence(…, verified: true)`.
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
   `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a

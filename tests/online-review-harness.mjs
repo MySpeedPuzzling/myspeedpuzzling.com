@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {
     finishMoments,
+    openingMoment,
     formatAdjustment,
     formatElapsed,
     frameSlices,
@@ -13,6 +14,7 @@ import {
     nextMoment,
     nextToReview,
     piecesConfirmation,
+    photosAround,
     piecesPlaced,
     reloadedLine,
     resultSeconds,
@@ -310,6 +312,12 @@ const scenarios = {
         assert.equal(participantView(participant({ otherDevice: null }), { serverNowMs: START }).otherDevice, false);
         assert.equal(participantView(participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: null } }), { serverNowMs: START }).otherDevice, false, 'no time, no claim');
 
+        // Two devices paired with a code are one puzzler's (venue.md §4) - a stranger's is not
+        const paired = participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen, paired: true } });
+        assert.equal(participantView(paired, { serverNowMs: START }).otherDevicePaired, true);
+        assert.equal(participantView(paired, { serverNowMs: lastSeen + ONLINE_FRESH_MS + 1 }).otherDevicePaired, false);
+        assert.equal(participantView(withOther, { serverNowMs: START }).otherDevicePaired, false);
+
         // Only the other device beats - the holder's presence is not known, the other device still shows
         const onlyOther = participantView(participant({ presence: null, otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen } }), { serverNowMs: START });
         assert.equal(onlyOther.otherDevice, true);
@@ -400,6 +408,24 @@ const scenarios = {
         assert.equal(detectorStatus(withDetector({ state: 'ready' }), 'off'), null, 'the round does not detect');
         assert.equal(participantView(withDetector({ state: 'ready' }), { serverNowMs: START, detection: 'on' }).detector, 'ready');
         assert.equal(participantView(withDetector({ state: 'ready' }), { serverNowMs: START }).detector, null);
+    },
+
+    async 'review: opens on the suggested finish, never on a tap the participant went on from'() {
+        const first = { eventId: 't-1', momentMs: TAP, continued: true };
+        const second = { eventId: 't-2', momentMs: TAP + 60_000, continued: false };
+        const open = (entry, taps, keep = null) => openingMoment({ entry, moments: finishMoments(taps, []), keep });
+
+        assert.deepEqual(open({ confirmed: { momentMs: TAP + 59_000 } }, [first, second]), { id: 't-2', momentMs: TAP + 59_000 });
+        assert.deepEqual(open({ confirmed: null, suggestion: { tapEventId: 't-2' } }, [first, second]), { id: 't-2', momentMs: null });
+        assert.deepEqual(open({ suggestion: { tapEventId: null } }, [first]), { id: null, momentMs: null }, 'they puzzle still');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-1' } }, [first]), { id: 't-1', momentMs: null }, 'after the end it is better than nothing');
+        assert.deepEqual(open({}, []), { id: null, momentMs: null });
+
+        // Open in front of the reviewer while the participant goes on and finishes again
+        const stood = { tapId: 't-1', momentMs: TAP, continued: false };
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], stood).id, 't-2');
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], { ...stood, continued: true }).id, 't-1', 'the reviewer chose it');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-2' } }, [{ ...first, continued: false }, second], { ...stood, momentMs: TAP + 500 }), { id: 't-1', momentMs: TAP + 500 });
     },
 
     async 'review: taps and raised hands in time, G steps to the next, a candidate confirms as detection'() {
@@ -614,6 +640,21 @@ const scenarios = {
         assert.equal(quiet.isUnsaved('p-1', 'tap-9'), false);
         assert.equal(offline.length, 1, 'back to what the server has - nothing to send');
     },
+};
+
+scenarios['the photos around the moment the camera moved: the last before it, the first after it'] = () => {
+    const media = [
+        { id: 'p3', kind: 'periodic', takenMs: 300 },
+        { id: 'p1', kind: 'periodic', takenMs: 100 },
+        { id: 'old', kind: 'periodic', takenMs: 190, earlierRun: true },
+        { id: 'burst', kind: 'burst', takenMs: 195 },
+        { id: 'p2', kind: 'periodic', takenMs: 180 },
+        { id: 'p4', kind: 'end', takenMs: 400 },
+    ];
+
+    assert.deepEqual([photosAround(media, 200).before.id, photosAround(media, 200).after.id], ['p2', 'p3']);
+    assert.deepEqual(photosAround(media, 50), { before: null, after: media[1] });
+    assert.deepEqual(photosAround(undefined, 50), { before: null, after: null });
 };
 
 function document() {

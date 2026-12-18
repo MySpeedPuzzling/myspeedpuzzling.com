@@ -10,7 +10,10 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 
 /**
@@ -21,7 +24,8 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  * - events(): the entries' events but the upload reports (the media rows say what was uploaded) - one statement; a
  *   Finished tap (or a finish candidate) that arrived OnlineReviewAssessment::LATE_ARRIVAL_MS or more after its moment
  *   says whether another event of the entry reached the server between the moment and its arrival (`heard_meanwhile`,
- *   HEARD_GRACE_MS of slack on both sides - the phone was online and sending, yet this one came only later);
+ *   HEARD_GRACE_MS of slack on both sides - the phone was online and sending, yet this one came only later) - and which
+ *   pictures there are around a Finished tap (`pictures`, OnlineFinishPictures);
  * - media(): one entry's evidence rows, for their short-lived URLs (the entry's detail) - one statement.
  * Both lists can be narrowed to one participant / one online entry (the detail). A pair/team round reads one row per team
  * (`$teams`, OnlineTeamEntrants - docs/features/online-competitions/join-link.md §3.3).
@@ -45,6 +49,9 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     reviewed_at_ms: null|int,
  *     auto_confirmed_at_ms: null|int,
  *     flags: list<string>,
+ *     paired_devices: list<string>,
+ *     camera_round: bool,
+ *     automatic: bool,
  * }
  * @phpstan-type OnlineReviewEventRow array{
  *     online_entry_id: string,
@@ -56,6 +63,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     rtt_ms: null|float,
  *     payload: array<string, mixed>,
  *     heard_meanwhile: bool,
+ *     pictures?: null|OnlineFinishPictures,
  * }
  */
 readonly final class GetOnlineReviewData
@@ -160,7 +168,10 @@ SQL;
     oe.confirmed_source,
     (EXTRACT(EPOCH FROM oe.reviewed_at) * 1000)::bigint AS reviewed_at_ms,
     (EXTRACT(EPOCH FROM oe.auto_confirmed_at) * 1000)::bigint AS auto_confirmed_at_ms,
-    oe.flags
+    oe.flags,
+    (SELECT json_agg(d.device_id ORDER BY d.device_id) FROM online_entry_device d WHERE d.online_entry_id = oe.id) AS paired_devices,
+    (SELECT our.camera_mode FROM online_round our WHERE our.round_id = :roundId) AS camera_mode,
+    (SELECT our.confirmation FROM online_round our WHERE our.round_id = :roundId) AS confirmation
 SQL;
     }
 
@@ -189,6 +200,10 @@ SQL;
             'reviewed_at_ms' => self::integer($row['reviewed_at_ms']),
             'auto_confirmed_at_ms' => self::integer($row['auto_confirmed_at_ms']),
             'flags' => GetOnlineLiveParticipants::flags($row['flags']),
+            // The entry's devices paired with a code (venue.md §4) - none for a device alone
+            'paired_devices' => GetOnlineLiveParticipants::flags($row['paired_devices']),
+            'camera_round' => $row['camera_mode'] === OnlineCameraMode::Required->value,
+            'automatic' => $row['confirmation'] === OnlineConfirmation::Automatic->value,
         ];
     }
 
@@ -219,6 +234,7 @@ SQL;
             $parameters['onlineEntryId'] = strtolower($onlineEntryId);
         }
 
+        $pictures = OnlineFinishPictureFacts::columns('e');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -240,7 +256,8 @@ SELECT
                 AND heard.received_at_ms < e.received_at_ms - :graceMs
         )
         ELSE FALSE
-    END AS heard_meanwhile
+    END AS heard_meanwhile,
+    {$pictures}
 FROM online_entry_event e
 INNER JOIN online_entry oe ON oe.id = e.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
@@ -263,6 +280,7 @@ SQL,
             'rtt_ms' => is_numeric($row['rtt_ms']) ? (float) $row['rtt_ms'] : null,
             'payload' => self::payload($row['payload']),
             'heard_meanwhile' => $row['heard_meanwhile'] === true,
+            'pictures' => OnlineFinishPictureFacts::of($row),
         ], $rows);
     }
 

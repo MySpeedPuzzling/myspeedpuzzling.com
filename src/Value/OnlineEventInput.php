@@ -132,6 +132,44 @@ final readonly class OnlineEventInput
     }
 
     /**
+     * `device.ready` (venue.md §4): the roles the device says it has - null from a page of before two devices (it takes
+     * the camera, the controls and the sound, as it always did)
+     *
+     * @return null|array{camera: bool, controls: bool, sound: bool}
+     */
+    public function roles(): null|array
+    {
+        $roles = $this->data['roles'] ?? null;
+
+        if (!is_array($roles)) {
+            return null;
+        }
+
+        return [
+            'camera' => ($roles['camera'] ?? true) === true,
+            'controls' => ($roles['controls'] ?? true) === true,
+            'sound' => ($roles['sound'] ?? true) === true,
+        ];
+    }
+
+    /**
+     * `device.ready` (venue.md §4): the device competes together with another device of the entry
+     */
+    public function paired(): bool
+    {
+        return ($this->data['paired'] ?? false) === true;
+    }
+
+    /**
+     * `device.ready`: the person chose this device ("Use this device instead", "Film with this device", "Use only this
+     * device") - not a page telling by itself what it is
+     */
+    public function takesOver(): bool
+    {
+        return ($this->data['takeover'] ?? false) === true;
+    }
+
+    /**
      * `media.uploaded`: the uploaded media (lower case)
      */
     public function mediaId(): null|string
@@ -190,10 +228,35 @@ final readonly class OnlineEventInput
                 && self::isCandidate($data),
             OnlineEventType::DetectorChanged => self::isDetectorChange($data),
             OnlineEventType::PageReloaded => self::isReload($data),
+            // Two devices (venue.md §4): what the device is for - optional, an older page sends neither
+            OnlineEventType::DeviceReady => self::isRoles($data['roles'] ?? null)
+                && (($data['paired'] ?? null) === null || is_bool($data['paired'])),
             default => true,
         };
 
         return $valid ? $data : null;
+    }
+
+    /**
+     * `device.ready` roles: absent, or an object of booleans `camera`, `controls`, `sound` (each optional)
+     */
+    private static function isRoles(mixed $roles): bool
+    {
+        if ($roles === null) {
+            return true;
+        }
+
+        if (!is_array($roles) || ($roles !== [] && array_is_list($roles))) {
+            return false;
+        }
+
+        foreach ($roles as $role => $value) {
+            if (!in_array($role, ['camera', 'controls', 'sound'], true) || !is_bool($value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

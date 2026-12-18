@@ -1469,6 +1469,8 @@ export class SheetModel {
                 qualified: entry.qualified === true,
                 enteredAt: entry.enteredAt ?? null,
                 enteredBy: entry.enteredBy?.name ?? null,
+                // Recorded by online timing itself (a typed same value makes it the organiser's - venue.md §4)
+                enteredAutomatically: entry.enteredAutomatically === true,
                 // A `pick` round's per-puzzle record (competition toolkit A4) - only its entries carry the key
                 ...('puzzles' in (entry ?? {}) ? { puzzles: entry.puzzles ?? null } : {}),
                 // Finished with pieces missing (competition toolkit T6) - the key only when set
@@ -1606,7 +1608,7 @@ export class SheetModel {
 }
 
 function officialFields(entry) {
-    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, missingPieces: entry.missingPieces ?? null, lineUp: entry.lineUp ?? null };
+    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, enteredAutomatically: entry.enteredAutomatically === true, missingPieces: entry.missingPieces ?? null, lineUp: entry.lineUp ?? null };
 
     // A `pick` round's per-puzzle record (competition toolkit A4) - absent on every other entry
     return 'puzzles' in entry ? { ...fields, puzzles: entry.puzzles } : fields;
@@ -1625,7 +1627,7 @@ function mergeOfficial(entry, incoming) {
         return entry;
     }
 
-    const next = { ...entry, table: incoming.table, qualified: incoming.qualified, result: incoming.result, enteredAt: incoming.enteredAt, enteredBy: incoming.enteredBy, missingPieces: incoming.missingPieces ?? null, lineUp: incoming.lineUp ?? null, ...('puzzles' in incoming ? { puzzles: incoming.puzzles } : {}) };
+    const next = { ...entry, table: incoming.table, qualified: incoming.qualified, result: incoming.result, enteredAt: incoming.enteredAt, enteredBy: incoming.enteredBy, enteredAutomatically: incoming.enteredAutomatically === true, missingPieces: incoming.missingPieces ?? null, lineUp: incoming.lineUp ?? null, ...('puzzles' in incoming ? { puzzles: incoming.puzzles } : {}) };
 
     return same(officialFields(next), officialFields(entry)) ? entry : next;
 }

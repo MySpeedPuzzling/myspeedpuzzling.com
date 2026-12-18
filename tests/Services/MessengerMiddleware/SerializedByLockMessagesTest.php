@@ -84,6 +84,7 @@ use SpeedPuzzling\Web\Message\CopyRoundPeople;
 use SpeedPuzzling\Web\Message\CreateCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Message\CreateCompetitionStanding;
 use SpeedPuzzling\Web\Message\CreateLeague;
+use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\CreateOrganizationFromSeries;
 use SpeedPuzzling\Web\Message\DeleteCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
@@ -384,6 +385,10 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new RefuseParticipantClaimInvitations($competitionId, $participantId))->lockKey());
         // v2 C2: the puzzle choice of a pending proposal - never lands on one a judge decided meanwhile
         self::assertSame($key, (new ChangeTimeProposalPuzzles(strtolower($competitionId), 'proposal', 'player', null))->lockKey());
+        // Publishing waits for an official result write: the online automatic confirmation reads "published" before it
+        // withdraws a result (OnlineAutoConfirmation), so a publish never lands between the read and the write
+        self::assertSame($key, (new PublishRoundResults(strtolower($competitionId), 'round'))->lockKey());
+        self::assertSame($key, (new UnpublishRoundResults($competitionId, 'round'))->lockKey());
     }
 
     /**
@@ -716,9 +721,8 @@ final class SerializedByLockMessagesTest extends TestCase
         DeleteCompetitionSeries::class => 'deletes whole editions with everything they hold - several events in one message (one lock key per message), and nothing of theirs is meant to stay',
         DeletePlayer::class => 'account deletion only clears the player link on the rows of every event the player was in - an unbounded set of events; no spot, entry or result changes',
         OfficialRoundResultsPublished::class => 'the notification after a publish - reads only; for an unboxed round the site-wide picture hide of its secret puzzles is re-synced (SecretPuzzleHides takes its own row locks) - entries and results are not touched',
-        PublishRoundResults::class => 'shows the recorded results on the public page - writes only the round\'s published state, nothing recorded changes',
-        UnpublishRoundResults::class => 'takes the results off the public page - writes only the round\'s published state, nothing recorded changes',
         RecordOnlineEntryEvents::class => 'a participant\'s phone\'s events on their own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
+        CreateOnlinePairingCode::class => 'a pairing code row for the participant\'s personal link (online_pairing_code, venue.md §4) - reads the participant, never writes participants, entries, teams or official results',
         RegisterOnlineMedia::class => 'an evidence row on the participant\'s own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
         CheckOnlineRoundFinishPhotos::class => 'sends a round\'s finish photos to the completeness check (Phase 3) - reads the round, writes nothing but queued messages; the checks write online_media_check only',
         ScheduleRoundStart::class => 'the round\'s stopwatch only - a start ahead (the countdown)',

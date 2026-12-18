@@ -848,7 +848,7 @@ export default class extends Controller {
             const rounds = new Set();
 
             for (const change of action.results ?? []) {
-                this.queue.results(change.roundId).set(change.ref, change.field, change.to, change.from, change.group ?? null);
+                this.queue.results(change.roundId).set(change.ref, change.field, change.to, change.from, change.group ?? null, change.adopt === true);
                 rounds.add(change.roundId);
             }
 

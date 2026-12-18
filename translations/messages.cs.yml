@@ -11281,7 +11281,7 @@ compete:
         not_entered_title: "V tomto kole nejste zařazeni"
         not_entered_text: "%name% není v kole %round%. Pokud byste v něm měli být, požádejte organizátora, ať vás přidá."
         taken_over_title: "Otevřeno na jiném zařízení"
-        taken_over_text: "Váš odkaz se teď používá na jiném telefonu nebo počítači a fotky pořizuje to zařízení. Soutěžte jen na jednom zařízení."
+        taken_over_text: "Váš odkaz se teď používá na jiném telefonu nebo počítači a fotky pořizuje to zařízení."
         taken_over_button: "Použít toto zařízení"
         hidden_warning: "Tato stránka byla %time% na pozadí. Mějte ji po celé kolo otevřenou a na očích."
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
@@ -11309,7 +11309,7 @@ compete:
         setup_stand: "Telefon na stojanu, na šířku, alespoň 30 cm nad stolem a 1–1,2 m od něj."
         setup_view: "Celé místo na skládání, všechny dílky a vaše ruce po celou dobu v záběru - i zvednuté ruce."
         setup_mat: "Jednobarevná podložka v kontrastní barvě; světlo ze strany nebo shora, žádné okno za puzzle."
-        setup_one_device: "Jedno zařízení na účastníka - mějte tuto stránku po celé kolo otevřenou a na očích."
+        setup_one_device: "Mějte tuto stránku po celé kolo otevřenou a na očích. Druhé zařízení můžete přidat níže."
         frame_guide: "Celé místo na skládání musí být uvnitř rámečku"
         live_banner: "Kolo už začalo - připravte se a zapojte se. Čas se počítá od oficiálního startu."
         countdown_banner: "Kolo právě začíná."
@@ -23200,6 +23200,96 @@ event_collection:
         chosen: "Přidávají vybraní lidé"
         attendees: "Přidávají účastníci"
         everybody: "Přidávají všichni přihlášení"
+online_devices:
+    use_as_controls: "Použít toto zařízení pro tlačítko Hotovo"
+    use_as_camera: "Natáčet tímto zařízením"
+    use_both: "Používat jen toto zařízení"
+    camera:
+        filming: "Vaše puzzle se natáčí."
+        missing: "Zatím nenatáčí žádné druhé zařízení. Nejdřív připravte to druhé, nebo natáčejte tímto."
+    finish:
+        elsewhere: "Zaznamenáno na vašem druhém zařízení."
+        or_elsewhere: "nebo klepněte na druhém zařízení"
+    panel:
+        title: "Zařízení"
+        intro: "Natáčejte tímto telefonem a hodiny s tlačítkem Hotovo mějte na druhém telefonu nebo notebooku."
+        pair_button: "Použít druhé zařízení"
+        pair_failed: "Kód se nepodařilo vytvořit. Zkontrolujte připojení a zkuste to znovu."
+        partner: "Vaše druhé zařízení je připojené."
+        partner_silent: "Vaše druhé zařízení neodpovídá (od %time%)."
+        paired_notice: "Vaše druhé zařízení je připojené."
+        intro_timer: "Druhé zařízení ukazuje stejné hodiny a dokončení můžete zaznamenat na kterémkoli z nich."
+        show_code: "Zobrazit kód"
+    pairing:
+        scan: "Naskenujte tento kód druhým zařízením:"
+        or_type: "Nebo otevřete"
+        close: "Zavřít"
+        expires: "Kód platí ještě %time%, jen jednou."
+        expired: "Platnost kódu vypršela. Zobrazte si nový."
+    sound:
+        here: "Zvuk hraje na tomto zařízení."
+        elsewhere: "Zvuk hraje na druhém zařízení."
+        move_here: "Pouštět tady"
+    mode:
+        both: "Natáčí a má tlačítko Hotovo"
+        camera: "Natáčí"
+        controls: "Tlačítko Hotovo"
+    pair:
+        title: "Připojit druhé zařízení"
+        eyebrow: "Online soutěž"
+        code_label: "Kód z druhého zařízení"
+        help: "Druhé zařízení ho ukáže pod „Použít druhé zařízení“."
+        submit: "Připojit"
+        after: "Obě zařízení pak patří k sobě: ukazují stejné hodiny a dokončení můžete zaznamenat na kterémkoli z nich."
+        error:
+            not_usable: "Tento kód nefunguje. Zobrazte si na druhém zařízení nový."
+            expired: "Stránka byla otevřená moc dlouho. Zkuste to prosím znovu."
+            too_many: "Příliš mnoho pokusů. Počkejte prosím pár minut."
+    late:
+        waiting: "Váš výsledek je uložený a čeká na organizátora. Když vypadne připojení, výsledek k nám dorazí pozdě a organizátor ho potvrdí ručně. Váš čas se nemění."
+        control: "Čeká na vás v kontrole: dorazilo o %late% později"
+        review:
+            waiting: "Čeká na vás: tento výsledek se nezapsal sám"
+            done: "Hotovo v %moment%, dorazilo v %arrived%: o %late% později."
+            pieces: "Počet dílků nahlášený v %moment%, dorazil v %arrived%: o %late% později."
+            why: "Takhle pozdě posílá výsledek zařízení bez připojení. Podívejte se na fotky z té doby a pak ho potvrďte."
+            row: "Dorazilo o %late% později"
+            why_timer: "Takhle pozdě posílá výsledek zařízení bez připojení. Zkontrolujte okamžik a pak ho potvrďte."
+    review:
+        earlier_tap_elsewhere: "{1}Klepnutí na jiném zařízení o %seconds% s dřív se nepočítalo|[2,4]%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítala|[0,Inf[%count% klepnutí na jiném zařízení, až o %seconds% s dřív, se nepočítalo"
+        no_camera: "Toto kolo nikdo nenatáčel: žádné zařízení nemělo zapnutou kameru"
+        camera_moved: "Kamera přešla na druhé zařízení v %time%"
+        no_finish_pictures: "Kolem dokončení nejsou žádné fotky - poslední je z %time%"
+        no_finish_pictures_none: "Kolem dokončení nejsou žádné fotky a v tomto kole ani jiné"
+        event_unpaired: "Používá jen toto zařízení - druhé bylo odpojeno"
+    connect: "Propojit obě zařízení"
+    not_now: "Teď ne"
+    gone:
+        camera: "Vaše druhé zařízení přestalo odpovídat. Teď se nepořizují žádné fotky."
+        finish: "Vaše druhé zařízení přestalo odpovídat. Použijte tlačítko Hotovo tady."
+    ready:
+        camera: "Kamera musí být zapnutá."
+        detection: "Nejdřív vyzkoušejte zvednuté ruce, nebo zkoušku přeskočte."
+    unpaired:
+        title: "Už není propojené"
+        text: "Rozhodli jste se používat jen druhé zařízení. Toto už nic nezaznamenává."
+        tapped: "Rozhodli jste se používat jen druhé zařízení. Dokončení, které jste tady potvrdili, je uložené: %time%."
+    saved:
+        pictures: "Váš čas je uložený, kontrolujeme fotky."
+        time: "Váš čas je uložený."
+        pieces: "Váš výsledek je uložený."
+    decided:
+        time: "Organizátor potvrdil váš čas"
+        result: "Organizátor potvrdil váš výsledek"
+        did_not_start: "Zapsáno: bez startu"
+        help: "Něco nesedí? Dejte vědět organizátorovi."
+    pictures:
+        waiting: "Váš výsledek je uložený a čeká na organizátora: z doby kolem dokončení k nám nedorazily žádné fotky vašeho puzzle. Až dorazí, výsledek se zapíše sám. Váš čas se nemění."
+        control: "Čeká na vás v kontrole: kolem dokončení nejsou fotky"
+        row: "Kolem dokončení nejsou fotky"
+    control:
+        two_devices: "2 zařízení"
+
 online_venue:
     eyebrow: "Online místo"
     title: "Příchod"

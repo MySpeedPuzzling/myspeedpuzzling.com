@@ -11,6 +11,10 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineLiveParticipants;
 use SpeedPuzzling\Web\Results\OnlineLiveParticipant;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineDevicePairs;
+use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -37,6 +41,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * Statements: the participants and their photos - two, constant in the number of participants (the presence is one
  * Redis call).
+ *
+ * @phpstan-import-type OnlineLiveRow from GetOnlineLiveParticipants
  */
 readonly final class OnlineLiveState
 {
@@ -97,7 +103,7 @@ readonly final class OnlineLiveState
                 readyClockRttMs: $row['clock_rtt_ms'],
                 // Only another device beat - the holder's presence is not known
                 presence: $beat === null || !array_key_exists('lastSeenMs', $beat) ? null : self::presence($beat),
-                otherDevice: $beat === null ? null : self::otherDevice($beat),
+                otherDevice: $beat === null ? null : self::otherDevice($beat, $row),
                 finishEventId: $row['tap_id'],
                 finishMomentMs: $row['tap_ms'],
                 finishReceivedAtMs: $row['tap_received_ms'],
@@ -112,6 +118,10 @@ readonly final class OnlineLiveState
                 candidateMomentMs: $row['candidate_ms'],
                 candidateReceivedAtMs: $row['candidate_received_ms'],
                 candidates: $row['candidate_count'],
+                waitsLateMs: $onlineRound->confirmsAutomatically() ? self::waitsLateMs($row) : null,
+                waitsForPictures: $onlineRound->confirmsAutomatically()
+                    && $onlineRound->cameraMode === OnlineCameraMode::Required
+                    && self::waitsForPictures($row, RoundClock::milliseconds($asOf)),
             );
         }
 
@@ -125,6 +135,43 @@ readonly final class OnlineLiveState
             'participants' => $participants,
             'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
         ];
+    }
+
+    /**
+     * The Done shown (else the pieces) came too late to be confirmed by itself, and there is no result yet
+     *
+     * @param OnlineLiveRow $row
+     */
+    private static function waitsLateMs(array $row): null|int
+    {
+        if ($row['has_result'] || $row['review_status'] === OnlineReviewStatus::Confirmed->value) {
+            return null;
+        }
+
+        if ($row['tap_ms'] !== null && $row['tap_received_ms'] !== null) {
+            return OnlineLateReport::of(OnlineLateReport::DONE, $row['tap_id'] ?? '', $row['tap_ms'], $row['tap_received_ms'])?->lateMs();
+        }
+
+        return $row['pieces_ms'] === null || $row['pieces_received_ms'] === null
+            ? null
+            : OnlineLateReport::of(OnlineLateReport::PIECES, '', $row['pieces_ms'], $row['pieces_received_ms'])?->lateMs();
+    }
+
+    /**
+     * The Done shown has no pictures around it in a camera round (OnlineFinishPictures) - once its automatic confirmation
+     * had its turn
+     *
+     * @param OnlineLiveRow $row
+     */
+    private static function waitsForPictures(array $row, int $asOfMs): bool
+    {
+        return $row['has_result'] === false
+            && $row['review_status'] !== OnlineReviewStatus::Confirmed->value
+            && $row['pictures'] !== null
+            && $row['tap_ms'] !== null
+            && $row['tap_received_ms'] !== null
+            && $row['tap_received_ms'] + OnlineAutoConfirmTiming::DELAY_MS <= $asOfMs
+            && $row['pictures']->areEnough($row['tap_ms']) === false;
     }
 
     /**
@@ -226,15 +273,25 @@ readonly final class OnlineLiveState
 
     /**
      * @param array<string, mixed> $beat
-     * @return null|array{deviceId: null|string, lastSeenMs: null|int}
+     * @param OnlineLiveRow $row
+     * @return null|array{deviceId: null|string, lastSeenMs: null|int, paired?: true}
      */
-    private static function otherDevice(array $beat): null|array
+    private static function otherDevice(array $beat, array $row): null|array
     {
         $other = is_array($beat['otherDevice'] ?? null) ? $beat['otherDevice'] : null;
 
-        return $other === null ? null : [
-            'deviceId' => is_string($other['deviceId'] ?? null) ? $other['deviceId'] : null,
+        if ($other === null) {
+            return null;
+        }
+
+        $deviceId = is_string($other['deviceId'] ?? null) ? $other['deviceId'] : null;
+        $holder = $row['active_device_id'] ?? (is_string($beat['deviceId'] ?? null) ? $beat['deviceId'] : null);
+        $paired = $deviceId !== null && $holder !== null && in_array($holder, (new OnlineDevicePairs($row['pairs']))->partnersOf($deviceId), true);
+
+        return [
+            'deviceId' => $deviceId,
             'lastSeenMs' => self::integer($other['lastSeenMs'] ?? null),
+            ...($paired ? ['paired' => true] : []),
         ];
     }
 

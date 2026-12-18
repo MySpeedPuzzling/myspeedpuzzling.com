@@ -37,4 +37,7 @@ enum OnlineEventType: string
     // Stream RP: the page was (re)opened while the round ran, on a device that was ready - a reload, a tab the
     // browser brought back, the link opened again; `goneMs` = how long the page was gone, when the device knows
     case PageReloaded = 'page.reloaded';
+    // "Use only this device" (venue.md §4): this device and the ones it was paired with compete apart from now on - the
+    // server forgets their pairing, both pages say so
+    case DeviceUnpaired = 'device.unpaired';
 }

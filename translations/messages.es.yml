@@ -11282,7 +11282,7 @@ compete:
         not_entered_title: "No estás en esta ronda"
         not_entered_text: "%name% no está en %round%. Si crees que deberías estar, pide al organizador que te añada."
         taken_over_title: "Abierto en otro dispositivo"
-        taken_over_text: "Tu enlace se está usando ahora en otro móvil u ordenador, y es ese el que hace las fotos. Compite en un solo dispositivo."
+        taken_over_text: "Tu enlace se está usando ahora en otro móvil u ordenador, y es ese el que hace las fotos."
         taken_over_button: "Usar este dispositivo"
         hidden_warning: "Esta página estuvo %time% en segundo plano. Mantenla abierta y delante de ti durante toda la ronda."
         offline_banner: "Sin conexión: todo se guarda en este móvil y se envía cuando vuelva la conexión."
@@ -11310,7 +11310,7 @@ compete:
         setup_stand: "El móvil en un soporte, en horizontal, al menos 30 cm (12 in) por encima de la mesa y a 1-1,2 m (3-4 ft) de distancia."
         setup_view: "Toda la zona del puzzle, todas las piezas y tus manos a la vista en todo momento, también cuando levantes las manos."
         setup_mat: "Un tapete liso de un color que contraste; luz lateral o desde arriba, sin ninguna ventana detrás del puzzle."
-        setup_one_device: "Un dispositivo por participante: mantén esta página abierta y delante de ti durante toda la ronda."
+        setup_one_device: "Mantén esta página abierta y delante de ti durante toda la ronda. Puedes añadir un segundo dispositivo más abajo."
         frame_guide: "Toda tu zona de puzzle debe quedar dentro del marco"
         live_banner: "La ronda ya ha empezado: prepárate y únete. El tiempo cuenta desde el inicio oficial."
         countdown_banner: "La ronda está a punto de empezar."
@@ -23203,6 +23203,96 @@ event_collection:
         chosen: "Añaden personas elegidas"
         attendees: "Añaden los asistentes"
         everybody: "Añade cualquiera con la sesión iniciada"
+online_devices:
+    use_as_controls: "Usar este dispositivo para el botón «Terminado»"
+    use_as_camera: "Grabar con este dispositivo"
+    use_both: "Usar solo este dispositivo"
+    camera:
+        filming: "Grabando tu puzzle."
+        missing: "Todavía no graba ningún otro dispositivo. Prepara primero el otro o graba con este."
+    finish:
+        elsewhere: "Registrado en tu otro dispositivo."
+        or_elsewhere: "o tócalo en tu otro dispositivo"
+    panel:
+        title: "Dispositivos"
+        intro: "Graba con este móvil y ten el reloj y el botón «Terminado» en un segundo móvil o un portátil."
+        pair_button: "Usar un segundo dispositivo"
+        pair_failed: "No pudimos crear un código. Revisa la conexión y vuelve a intentarlo."
+        partner: "Tu segundo dispositivo está conectado."
+        partner_silent: "Tu otro dispositivo no responde (desde las %time%)."
+        paired_notice: "Tu segundo dispositivo está conectado."
+        intro_timer: "Tu segundo dispositivo muestra el mismo reloj, y puedes registrar tu final en cualquiera de los dos."
+        show_code: "Mostrar el código"
+    pairing:
+        scan: "Escanea este código con el otro dispositivo:"
+        or_type: "O abre"
+        close: "Cerrar"
+        expires: "El código vale durante %time%, una sola vez."
+        expired: "Este código ha caducado. Muestra uno nuevo."
+    sound:
+        here: "El sonido suena en este dispositivo."
+        elsewhere: "El sonido suena en el otro dispositivo."
+        move_here: "Que suene aquí"
+    mode:
+        both: "Graba y tiene el botón «Terminado»"
+        camera: "Graba"
+        controls: "Botón «Terminado»"
+    pair:
+        title: "Conectar un segundo dispositivo"
+        eyebrow: "Competición en línea"
+        code_label: "Código de tu otro dispositivo"
+        help: "Tu otro dispositivo lo muestra en «Usar un segundo dispositivo»."
+        submit: "Conectar"
+        after: "Los dos dispositivos van entonces juntos: muestran el mismo reloj, y puedes registrar tu final en cualquiera de los dos."
+        error:
+            not_usable: "Este código no funciona. Muestra uno nuevo en tu otro dispositivo."
+            expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
+            too_many: "Demasiados intentos. Espera unos minutos."
+    late:
+        waiting: "Tu resultado está guardado y espera al organizador. Cuando se corta la conexión, un resultado nos llega tarde y el organizador lo confirma a mano. Tu tiempo no cambia."
+        control: "Te espera en la revisión: llegó %late% tarde"
+        review:
+            waiting: "Te espera: este resultado no se registró solo"
+            done: "«Terminado» en %moment%, llegó en %arrived%: %late% después."
+            pieces: "Piezas indicadas en %moment%, llegaron en %arrived%: %late% después."
+            why: "Un dispositivo sin conexión envía así de tarde un resultado. Mira las fotos de ese momento y luego confírmalo."
+            row: "Llegó %late% tarde"
+            why_timer: "Un dispositivo sin conexión envía así de tarde un resultado. Comprueba el momento y luego confírmalo."
+    review:
+        earlier_tap_elsewhere: "{1}Un toque en otro dispositivo %seconds% s antes no contó|[0,Inf[%count% toques en otro dispositivo, hasta %seconds% s antes, no contaron"
+        no_camera: "Nadie grabó esta ronda: ningún dispositivo tenía la cámara encendida"
+        camera_moved: "La cámara pasó al otro dispositivo a las %time%"
+        no_finish_pictures: "No hay fotos de alrededor del final: la última es de %time%"
+        no_finish_pictures_none: "No hay fotos de alrededor del final ni ninguna otra en esta ronda"
+        event_unpaired: "Usa solo este dispositivo: el segundo se desconectó"
+    connect: "Conectar los dos dispositivos"
+    not_now: "Ahora no"
+    gone:
+        camera: "Tu otro dispositivo ha dejado de responder. No se está haciendo ninguna foto."
+        finish: "Tu otro dispositivo ha dejado de responder. Usa el botón «Terminado» de aquí."
+    ready:
+        camera: "La cámara tiene que estar encendida."
+        detection: "Primero prueba a levantar las manos, o salta la prueba."
+    unpaired:
+        title: "Ya no está conectado"
+        text: "Elegiste usar solo tu otro dispositivo. Este ya no registra nada."
+        tapped: "Elegiste usar solo tu otro dispositivo. El final que marcaste aquí está guardado: %time%."
+    saved:
+        pictures: "Tu tiempo está guardado, estamos comprobando las fotos."
+        time: "Tu tiempo está guardado."
+        pieces: "Tu resultado está guardado."
+    decided:
+        time: "El organizador confirmó tu tiempo"
+        result: "El organizador confirmó tu resultado"
+        did_not_start: "Registrado: no empezó"
+        help: "¿Algo no cuadra? Díselo al organizador."
+    pictures:
+        waiting: "Tu resultado está guardado y espera al organizador: no nos ha llegado ninguna foto de tu puzzle de alrededor de tu final. Cuando lleguen, se registrará solo. Tu tiempo no cambia."
+        control: "Te espera en la revisión: no hay fotos de alrededor del final"
+        row: "No hay fotos de alrededor del final"
+    control:
+        two_devices: "2 dispositivos"
+
 online_venue:
     eyebrow: "Sala en línea"
     title: "Entrar"

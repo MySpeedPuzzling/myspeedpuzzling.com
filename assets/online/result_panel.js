@@ -34,7 +34,7 @@ import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
 
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
-export const LENT = Object.freeze(['timelapse_video', 'board']);
+export const LENT = Object.freeze(['profile', 'timelapse_video', 'board']);
 export const TICK_MS = 250;
 // A control that appeared under the finger that tapped Finished takes no tap for this long - the page's one guard
 // (compete_flow.js UNDO_GUARD_MS: the phone's click of the Finished tap itself)

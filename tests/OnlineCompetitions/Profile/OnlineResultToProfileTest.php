@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\ChangeOnlineResultToProfile;
 use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -24,6 +26,7 @@ use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -116,7 +119,7 @@ final class OnlineResultToProfileTest extends KernelTestCase
         // A guest (no account) with the switch on: nothing, nothing recorded
         $this->switchOn(self::ARTHUR);
         $this->profile(self::ARTHUR);
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM online_profile_result'));
+        self::assertSame(0, self::number($this->connection->fetchOne('SELECT COUNT(*) FROM online_profile_result')));
 
         // On again through the switch: it follows at once
         $this->bus()->dispatch(new ChangeOnlineResultToProfile(self::COMPETITION, self::OLIVIA, true));
@@ -147,7 +150,7 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $link = $this->link();
         self::assertSame(OnlineProfileResultStatus::Hidden, $link?->status);
         self::assertSame($link->timeId->toString(), $hidden[0]['id']);
-        self::assertSame($revealsAt->format('Y-m-d H:i'), substr((string) $hidden[0]['release_at'], 0, 16));
+        self::assertSame($revealsAt->format('Y-m-d H:i'), substr(self::text($hidden[0]['release_at']), 0, 16));
     }
 
     public function testFirstTryOnlyWhenAnsweredAndACorrectionReplacesAnUntouchedResult(): void
@@ -176,7 +179,7 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertSame(10805, $corrected[0]['seconds_to_solve']);
         self::assertNotSame($first[0]['id'], $corrected[0]['id']);
         self::assertTrue($corrected[0]['first_attempt'], 'the answer stays');
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM solving_time_graveyard WHERE solving_time_id = :id', ['id' => $first[0]['id']]));
+        self::assertSame(1, self::number($this->connection->fetchOne('SELECT COUNT(*) FROM solving_time_graveyard WHERE solving_time_id = :id', ['id' => $first[0]['id']])));
 
         // The player changes the time by hand: theirs - a later correction leaves it alone
         $this->connection->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 10799 WHERE id = :id', ['id' => $corrected[0]['id']]);
@@ -254,7 +257,8 @@ final class OnlineResultToProfileTest extends KernelTestCase
             static fn (array $time): bool => $time['competition_round_id'] === $team['roundId'],
         ));
         self::assertCount(1, $times);
-        $group = json_decode((string) $times[0]['team'], true);
+        self::assertIsString($times[0]['team']);
+        $group = json_decode($times[0]['team'], true);
         self::assertIsArray($group);
         $puzzlers = $group['puzzlers'] ?? [];
         self::assertIsArray($puzzlers);
@@ -265,7 +269,95 @@ final class OnlineResultToProfileTest extends KernelTestCase
 
         // The partner's own message: nothing twice
         $this->handle(new AddOnlineResultToProfile($team['roundId'], $mike['participantId']));
-        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE competition_round_id = :round', ['round' => $team['roundId']]));
+        self::assertSame(1, self::number($this->connection->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE competition_round_id = :round', ['round' => $team['roundId']])));
+    }
+
+    public function testTheSharpestStillAfterDoneBecomesThePhotoAndRemoveTakesItOff(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $momentMs = TestClock::now()->getTimestamp() * 1000 - 600_000;
+        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = :moment WHERE id = :id', ['moment' => $momentMs, 'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+
+        // The burst: hands still on the puzzle at +0.5 s (sharpest, too early), a blurred frame at +1.5 s, a sharp one at
+        // +2.5 s - the one with the most bytes among those 1-4 s after Done
+        $early = self::jpeg(sharp: true, seed: 1);
+        $blurred = self::jpeg(sharp: false, seed: 2);
+        $sharp = self::jpeg(sharp: true, seed: 3);
+        self::assertGreaterThan(strlen($blurred), strlen($sharp));
+        $manifest = [
+            ['offset' => 0, 'length' => strlen($early), 'captureMs' => $momentMs + 500],
+            ['offset' => strlen($early), 'length' => strlen($blurred), 'captureMs' => $momentMs + 1_500],
+            ['offset' => strlen($early) + strlen($blurred), 'length' => strlen($sharp), 'captureMs' => $momentMs + 2_500.4],
+        ];
+        $burst = $this->evidence($onlineEntry, OnlineMediaKind::Burst, $momentMs - 5_000, manifest: $manifest, verified: true);
+        self::getContainer()->get(FakeOnlineMediaStorage::class)->putContent($burst->store, $burst->objectKey, $early . $blurred . $sharp);
+        // A button photo exists too - a frame of the burst wins
+        $this->evidence($onlineEntry, OnlineMediaKind::Button, $momentMs, verified: true);
+        $this->entityManager()->clear();
+
+        $photos = self::getContainer()->get(OnlineResultPhotos::class);
+        $participant = $this->entityManager()->find(CompetitionParticipant::class, self::OLIVIA);
+        assert($participant instanceof CompetitionParticipant);
+        $still = $photos->stillOf($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $participant);
+        self::assertNotNull($still);
+        self::assertSame([$burst->id->toString(), strlen($early) + strlen($blurred), strlen($sharp)], [$still->media->id->toString(), $still->offset, $still->length]);
+        $file = $photos->fileOf($still);
+        self::assertSame($sharp, file_get_contents((string) $file?->getPathname()), 'exactly the frame\'s bytes');
+        $photos->forget();
+
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->profile(self::OLIVIA);
+        $time = $this->timesOf(self::OLIVIA_PLAYER)[0];
+        self::assertNotNull($time['finished_puzzle_photo'], 'the photo went with the result');
+        self::assertSame($time['finished_puzzle_photo'], $this->link()?->photoPath);
+
+        // "Remove" in the window: the cover goes, the result stays
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: null, keepPhoto: false, photoPublic: null));
+        $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
+        $after = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertSame([$time['id'], null], [$after[0]['id'], $after[0]['finished_puzzle_photo']]);
+
+        // Consent to the photos withdrawn: no still at all
+        $this->connection->executeStatement('UPDATE online_entry SET result_photo_choice = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $participant->withdrawOnlineMediaConsent(TestClock::now());
+        self::assertNull($photos->stillOf($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $participant));
+    }
+
+    private static function jpeg(bool $sharp, int $seed): string
+    {
+        mt_srand($seed);
+        $image = imagecreatetruecolor(320, 240);
+        assert($image !== false);
+
+        for ($x = 0; $x < 320; $x += $sharp ? 2 : 40) {
+            for ($y = 0; $y < 240; $y += $sharp ? 2 : 40) {
+                $color = imagecolorallocate($image, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255));
+                assert($color !== false);
+                imagefilledrectangle($image, $x, $y, $x + ($sharp ? 1 : 39), $y + ($sharp ? 1 : 39), $color);
+            }
+        }
+
+        ob_start();
+        imagejpeg($image, null, 85);
+
+        return (string) ob_get_clean();
+    }
+
+    private static function text(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
+    }
+
+    private static function number(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
     }
 
     private function link_(string $participantId, string $playerId): void

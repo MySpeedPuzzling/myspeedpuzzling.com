@@ -23983,3 +23983,24 @@ online_timelapse:
         help: "While you puzzle, the camera takes a picture every 3 seconds for a time-lapse of your solve. The pictures are deleted after 7 days. You can change it until the round starts."
         not_possible: "You withdrew your consent to the photos, so no time-lapse pictures are taken."
         failed: "That did not save. Check your connection and try again."
+online_profile:
+    switch:
+        label: "Add my result to my profile"
+        help: "Your official result goes to your MySpeedPuzzling profile by itself - change it there whenever you like."
+    guest: "Results go to a MySpeedPuzzling profile only when you take part signed in with your account."
+    status:
+        added: "Your result is on your profile."
+        hidden: "Your result is on your profile - hidden until the organiser reveals the puzzle."
+        hidden_at: "Your result is on your profile - hidden until %moment%."
+        refused: "Your result couldn't be added to your profile - add it yourself from the round's results."
+        off: "Your result won't be added to your profile."
+        on_its_way: "Your result goes to your profile once it is official."
+    open: "Open it"
+    first_try: "Was this your first try of this puzzle?"
+    answer_yes: "Yes"
+    answer_no: "No"
+    photo:
+        alt: "Your finish photo"
+        remove: "Remove"
+        public: "Show to others"
+    failed: "Couldn't save that - try again."

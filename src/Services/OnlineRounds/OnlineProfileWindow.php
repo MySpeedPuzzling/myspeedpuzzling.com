@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineRounds;
+
+use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
+use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\OnlineEntryHolder;
+use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
+use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+/**
+ * What the profile row of the compete page shows (venue-parts.md §1 "As built: B", profile_panel.js) - the person's
+ * own: the switch, what became of their result, the first-try answer and the photo that goes with it. The link is the
+ * right; nothing of anybody else. `GET /api/compete/{token}/profile`.
+ *
+ * - `offered`: the row is proven to be an account's (CompetitionParticipant::isProvenToBeThePlayers()) - a guest or a
+ *   name merely picked gets the sentence instead of the switch.
+ * - `on`: the stored switch - null = never answered (the page shows it on and stores it at "I'm ready").
+ * - `result`: what the profile has (OnlineProfileResult): `added` (+ its page), `hidden` (+ when it shows), `refused`
+ *   (+ the reason), `removed`; null = nothing yet.
+ * - `photo`: the still that goes (or went) with the result, a 15-minute address of its object and the frame's bytes in
+ *   it (a burst is one object) - only while the switch is on and the photo is not removed.
+ */
+readonly final class OnlineProfileWindow
+{
+    public function __construct(
+        private OnlineProfileResultRepository $profileResultRepository,
+        private OnlineEntryRepository $onlineEntryRepository,
+        private OnlineResultPhotos $photos,
+        private UrlGeneratorInterface $urlGenerator,
+    ) {
+    }
+
+    /**
+     * @return array{offered: bool, on: null|bool, result: null|array{status: string, url: null|string, showsAtMs: null|int, reason: null|string}, firstTry: null|bool, photo: null|array{url: string, offset: null|int, length: null|int, kept: bool, public: bool}}
+     */
+    public function of(OnlineAccessContext $access): array
+    {
+        $participant = $access->participant;
+        $offered = $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null;
+        $answer = ['offered' => $offered, 'on' => $offered ? $participant->onlineResultToProfile : null, 'result' => null, 'firstTry' => null, 'photo' => null];
+
+        if ($offered === false || $access->round === null || $access->entry === null) {
+            return $answer;
+        }
+
+        try {
+            $entryRef = OnlineResultConfirmation::entryRef($access->entry)->toString();
+        } catch (OnlineResultRefused) {
+            return $answer;
+        }
+
+        $link = $this->profileResultRepository->ofEntry($access->round->id->toString(), $entryRef);
+        $player = $participant->player;
+
+        // A pair's/team's result added by another member is theirs: this person sees that it went, not its page
+        if ($link !== null) {
+            $own = $link->player->id->equals($player->id);
+            $answer['result'] = [
+                'status' => $link->status->value,
+                'url' => $own && $link->status === OnlineProfileResultStatus::Added
+                    ? $this->urlGenerator->generate('puzzle_result_detail', ['timeId' => $link->timeId->toString()])
+                    : null,
+                'showsAtMs' => $link->status === OnlineProfileResultStatus::Hidden && $link->revealsAt !== null ? $link->revealsAt->getTimestamp() * 1000 : null,
+                'reason' => $link->status === OnlineProfileResultStatus::Refused ? $link->reason : null,
+            ];
+        }
+
+        $holder = OnlineEntryHolder::rowOf($access->entry);
+        $onlineEntry = $holder !== null ? $this->onlineEntryRepository->ofEntry($holder->id->toString()) : null;
+
+        if ($onlineEntry === null) {
+            return $answer;
+        }
+
+        $answer['firstTry'] = $onlineEntry->resultFirstTry;
+
+        if ($participant->onlineResultToProfile === false) {
+            return $answer;
+        }
+
+        // Removed = gone from the window too (bringing it back is not built - venue-parts.md §1 "As built: B")
+        $kept = $onlineEntry->resultPhotoChoice !== OnlineResultPhotoChoice::None;
+        $still = $kept ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
+
+        if ($still !== null) {
+            $answer['photo'] = [
+                'url' => $this->photos->addressOf($still),
+                'offset' => $still->offset,
+                'length' => $still->length,
+                'kept' => $kept,
+                'public' => $onlineEntry->resultPhotoPublic ?? $player->showNewResultPhotos,
+            ];
+        }
+
+        return $answer;
+    }
+}

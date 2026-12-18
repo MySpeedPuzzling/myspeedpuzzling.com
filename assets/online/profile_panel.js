@@ -1,0 +1,402 @@
+/**
+ * "Add my result to my profile" on the compete page (docs/features/online-competitions/venue-parts.md §1 "The result
+ * goes to the profile", "As built: B") - the person's own row:
+ *
+ * - **Get ready** (checklist, waiting): the switch, on by default. The server keeps it
+ *   (`competition_participant.online_result_to_profile`, null = never answered): the switch shows on while nothing was
+ *   answered and "I'm ready" (context.readyTappedAt()) stores what it shows - a person who never looked has it on, a
+ *   person who turned it off keeps it off. A guest, or a name merely picked from the list, gets one sentence instead
+ *   (results go to a profile only for somebody taking part with their account).
+ * - **After Done** (finished, time up, after - lent into the result window by result_panel.js): what became of the
+ *   result (on the profile + its link / shown at the reveal / why not / on its way), the switch, "Was this your first
+ *   try?" with Yes and No - **nothing preselected**, never assumed - and the finish photo that goes with it (the
+ *   sharpest still after Done, chosen on the server) with "Remove" and "Show to others".
+ * - **What it reads**: `GET /api/compete/{token}/profile` (compete_api.js profile()) at mount and every POLL_MS while
+ *   the result is on its way, for at most POLL_FOR_MS; answers = `POST` of the same URL, its answer drawn at once.
+ * - A burst's frame is a slice of one object: fetched once and cut by offset/length (sliceUrl, injectable).
+ * - No DOM at import; the timers are injected (tests/online-profile-panel-harness.mjs).
+ */
+
+import { register } from './panels.js';
+
+export const SCREENS = Object.freeze(['checklist', 'waiting', 'finished', 'timeup', 'after']);
+export const GET_READY = Object.freeze(['checklist', 'waiting']);
+export const POLL_MS = 15_000;
+export const POLL_FOR_MS = 30 * 60_000;
+
+/**
+ * Whether the switch shows on: the stored answer, else on (the default)
+ */
+export function switchShowsOn(answer) {
+    return answer?.on !== false;
+}
+
+/**
+ * What the status line says: 'added' | 'hidden' | 'refused' | 'off' | 'on_its_way'
+ */
+export function statusOf(answer) {
+    if (answer?.on === false) {
+        return 'off';
+    }
+
+    const status = answer?.result?.status ?? null;
+
+    if (status === 'added' || status === 'hidden' || status === 'refused') {
+        return status;
+    }
+
+    return 'on_its_way';
+}
+
+async function defaultSliceUrl(url, offset, length) {
+    if (!Number.isInteger(offset) || !Number.isInteger(length)) {
+        return url;
+    }
+
+    const response = await fetch(url, { credentials: 'omit' });
+    const blob = await response.blob();
+
+    return URL.createObjectURL(blob.slice(offset, offset + length, 'image/jpeg'));
+}
+
+export function createProfilePanel({
+    schedule = (fn, ms) => setTimeout(fn, ms),
+    cancel = (id) => clearTimeout(id),
+    now = () => Date.now(),
+    sliceUrl = defaultSliceUrl,
+} = {}) {
+    return {
+        name: 'profile',
+        screens: SCREENS,
+        element: null,
+        context: null,
+        answer: null,
+        screen: null,
+        timer: null,
+        since: 0,
+        busy: false,
+        readyStored: false,
+        photoKey: null,
+        photoSrc: null,
+
+        mount(element, context) {
+            this.element = element;
+            this.context = context;
+            this.answer = null;
+            this.since = now();
+            this.readyStored = false;
+            this.read();
+        },
+
+        update(state, { screen } = {}) {
+            if (this.element === null) {
+                return;
+            }
+
+            if (this.context.preview) {
+                this.element.replaceChildren();
+
+                return;
+            }
+
+            const changed = screen !== this.screen;
+            this.screen = screen ?? this.screen;
+
+            // "I'm ready" stores what the switch shows - once, only while nothing was answered
+            if (!this.readyStored && this.answer?.offered === true && this.answer.on === null && this.context.readyTappedAt?.() !== null && this.context.readyTappedAt?.() !== undefined) {
+                this.readyStored = true;
+                this.send({ on: true });
+            }
+
+            if (changed) {
+                this.since = now();
+                this.draw();
+
+                if (!GET_READY.includes(this.screen) && this.timer === null && !this.busy) {
+                    this.read();
+                }
+            }
+        },
+
+        unmount() {
+            this.stop();
+
+            if (this.element !== null) {
+                this.element.replaceChildren();
+            }
+
+            this.element = null;
+            this.context = null;
+            this.answer = null;
+            this.screen = null;
+            this.photoKey = null;
+            this.photoSrc = null;
+        },
+
+        // ---- internals
+
+        async read() {
+            this.busy = true;
+            let answer = null;
+
+            try {
+                answer = await this.context.api.profile();
+            } catch (e) {
+                answer = null;
+            }
+
+            this.busy = false;
+
+            if (this.element === null) {
+                return;
+            }
+
+            if (answer?.kind === 'ok' && answer.data !== null && typeof answer.data === 'object') {
+                this.answer = answer.data;
+                this.draw();
+            }
+
+            this.later();
+        },
+
+        later() {
+            this.stop();
+
+            const waiting = this.answer === null || (this.answer.offered === true && statusOf(this.answer) === 'on_its_way');
+
+            if (!GET_READY.includes(this.screen) && waiting && now() - this.since < POLL_FOR_MS) {
+                this.timer = schedule(() => {
+                    this.timer = null;
+
+                    if (this.element !== null) {
+                        this.read();
+                    }
+                }, POLL_MS);
+            }
+        },
+
+        stop() {
+            if (this.timer !== null) {
+                cancel(this.timer);
+                this.timer = null;
+            }
+        },
+
+        async send(body) {
+            let answer = null;
+
+            try {
+                answer = await this.context.api.profile(body);
+            } catch (e) {
+                answer = null;
+            }
+
+            if (this.element === null) {
+                return false;
+            }
+
+            if (answer?.kind === 'ok' && answer.data !== null && typeof answer.data === 'object') {
+                this.answer = answer.data;
+                this.draw();
+                this.later();
+
+                return true;
+            }
+
+            this.context.notify?.(this.context.t('profile_failed'), 'warning');
+            this.draw();
+
+            return false;
+        },
+
+        draw() {
+            if (this.element === null || this.answer === null || this.screen === null) {
+                return;
+            }
+
+            const { t } = this.context;
+            const box = document.createElement('div');
+            box.className = 'compete-profile';
+
+            if (this.answer.offered !== true) {
+                const line = document.createElement('p');
+                line.className = 'compete-profile__guest form-text';
+                line.textContent = t('profile_guest');
+                box.append(line);
+                this.element.replaceChildren(box);
+
+                return;
+            }
+
+            const afterDone = !GET_READY.includes(this.screen);
+
+            if (afterDone) {
+                box.append(this.status());
+            }
+
+            box.append(this.switchRow());
+
+            if (afterDone && this.answer.on !== false) {
+                box.append(this.firstTry());
+                const photo = this.photo();
+
+                if (photo !== null) {
+                    box.append(photo);
+                }
+            }
+
+            this.element.replaceChildren(box);
+        },
+
+        status() {
+            const { t } = this.context;
+            const line = document.createElement('p');
+            line.className = 'compete-profile__status';
+            line.setAttribute('role', 'status');
+            const status = statusOf(this.answer);
+            line.dataset.status = status;
+            const words = {
+                added: t('profile_status_added'),
+                hidden: t('profile_status_hidden'),
+                refused: t('profile_status_refused'),
+                off: t('profile_status_off'),
+                on_its_way: t('profile_status_on_its_way'),
+            };
+            line.textContent = words[status];
+
+            if (status === 'hidden' && Number.isFinite(this.answer.result?.showsAtMs)) {
+                line.textContent = t('profile_status_hidden_at').replace('%moment%', new Date(this.answer.result.showsAtMs).toLocaleString());
+            }
+
+            if (status === 'added' && typeof this.answer.result?.url === 'string') {
+                const link = document.createElement('a');
+                link.className = 'compete-profile__link';
+                link.href = this.answer.result.url;
+                link.setAttribute('data-turbo', 'false');
+                link.textContent = t('profile_open');
+                line.append(' ', link);
+            }
+
+            return line;
+        },
+
+        switchRow() {
+            const { t } = this.context;
+            const row = document.createElement('div');
+            row.className = 'form-check form-switch compete-profile__switch';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.className = 'form-check-input';
+            input.id = 'compete-profile-switch';
+            input.setAttribute('role', 'switch');
+            input.checked = switchShowsOn(this.answer);
+            input.addEventListener('change', async () => {
+                input.disabled = true;
+                const sent = await this.send({ on: input.checked });
+
+                if (!sent) {
+                    input.checked = !input.checked;
+                }
+
+                input.disabled = false;
+            });
+            const label = document.createElement('label');
+            label.className = 'form-check-label fw-semibold';
+            label.htmlFor = input.id;
+            label.textContent = t('profile_switch');
+            const help = document.createElement('div');
+            help.className = 'form-text';
+            help.textContent = t('profile_switch_help');
+            row.append(input, label, help);
+
+            return row;
+        },
+
+        firstTry() {
+            const { t } = this.context;
+            const row = document.createElement('div');
+            row.className = 'compete-profile__first-try';
+            const question = document.createElement('span');
+            question.textContent = t('profile_first_try');
+            row.append(question);
+
+            for (const [value, word] of [[true, t('profile_yes')], [false, t('profile_no')]]) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                const chosen = this.answer.firstTry === value;
+                button.className = `btn btn-sm ${chosen ? 'btn-primary' : 'btn-outline-primary'}`;
+                button.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+                button.textContent = word;
+                button.addEventListener('click', () => {
+                    button.disabled = true;
+                    this.send({ firstTry: value });
+                });
+                row.append(button);
+            }
+
+            return row;
+        },
+
+        photo() {
+            const photo = this.answer.photo;
+
+            if (photo === null || typeof photo !== 'object' || typeof photo.url !== 'string' || photo.kept !== true) {
+                return null;
+            }
+
+            const { t } = this.context;
+            const figure = document.createElement('div');
+            figure.className = 'compete-profile__photo';
+            const image = document.createElement('img');
+            image.className = 'compete-profile__image';
+            image.alt = t('profile_photo');
+            const key = `${photo.url.split('?')[0]}#${photo.offset}`;
+
+            if (key === this.photoKey && this.photoSrc !== null) {
+                image.src = this.photoSrc;
+            } else {
+                this.photoKey = key;
+                this.photoSrc = null;
+                Promise.resolve(sliceUrl(photo.url, photo.offset, photo.length)).then((src) => {
+                    if (this.photoKey === key) {
+                        this.photoSrc = src;
+                        image.src = src;
+                    }
+                }).catch(() => {});
+            }
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-sm btn-outline-danger compete-profile__remove';
+            remove.textContent = t('profile_photo_remove');
+            remove.addEventListener('click', () => {
+                remove.disabled = true;
+                this.send({ keepPhoto: false });
+            });
+
+            const share = document.createElement('div');
+            share.className = 'form-check form-switch';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.className = 'form-check-input';
+            input.id = 'compete-profile-photo-public';
+            input.setAttribute('role', 'switch');
+            input.checked = photo.public === true;
+            input.addEventListener('change', () => {
+                input.disabled = true;
+                this.send({ photoPublic: input.checked });
+            });
+            const label = document.createElement('label');
+            label.className = 'form-check-label';
+            label.htmlFor = input.id;
+            label.textContent = t('profile_photo_public');
+            share.append(input, label);
+
+            figure.append(image, remove, share);
+
+            return figure;
+        },
+    };
+}
+
+export default register(createProfilePanel());

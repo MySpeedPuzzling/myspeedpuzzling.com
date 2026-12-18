@@ -23722,3 +23722,24 @@ online_timelapse:
         help: "Während du puzzelst, macht die Kamera alle 3 Sekunden ein Bild für einen Zeitraffer deines Puzzles. Die Bilder werden nach 7 Tagen gelöscht. Du kannst das bis zum Start der Runde ändern."
         not_possible: "Du hast deine Einwilligung zu den Fotos widerrufen, deshalb werden keine Zeitraffer-Bilder gemacht."
         failed: "Das wurde nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal."
+online_profile:
+    switch:
+        label: "Mein Ergebnis zu meinem Profil hinzufügen"
+        help: "Dein offizielles Ergebnis kommt von selbst in dein MySpeedPuzzling-Profil - dort kannst du es jederzeit ändern."
+    guest: "Ergebnisse kommen nur in ein MySpeedPuzzling-Profil, wenn du mit deinem Konto angemeldet teilnimmst."
+    status:
+        added: "Dein Ergebnis ist in deinem Profil."
+        hidden: "Dein Ergebnis ist in deinem Profil - verborgen, bis der Veranstalter das Puzzle enthüllt."
+        hidden_at: "Dein Ergebnis ist in deinem Profil - verborgen bis %moment%."
+        refused: "Dein Ergebnis konnte nicht zu deinem Profil hinzugefügt werden - füge es selbst über die Ergebnisse der Runde hinzu."
+        off: "Dein Ergebnis wird nicht zu deinem Profil hinzugefügt."
+        on_its_way: "Dein Ergebnis kommt in dein Profil, sobald es offiziell ist."
+    open: "Öffnen"
+    first_try: "War das dein erster Versuch mit diesem Puzzle?"
+    answer_yes: "Ja"
+    answer_no: "Nein"
+    photo:
+        alt: "Dein Foto vom fertigen Puzzle"
+        remove: "Entfernen"
+        public: "Anderen zeigen"
+    failed: "Das konnte nicht gespeichert werden - versuch es noch einmal."

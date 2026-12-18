@@ -736,6 +736,75 @@ pages with the chat open.
 **Built last:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
 out.
 
+### As built: F1 - voices, chat and moderation (2026-12-18, branch `venue-lounge-voices`)
+
+- **The lounge's day** = the hall's scope `hall:{competitionId}:{Y-m-d}` (`LiveVideoScope::hall()`); `LoungeDays` groups
+  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's start (its clock's
+  start when it ran) until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
+  (`KEPT_OPEN_UNTIL`), Close shuts it. `online_lounge` (one row per day, made on the first switch): chat open / slow /
+  closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
+  `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).
+- **Who gets in** = `LoungeAccess` (the one rule, asked by every lounge write and read): `closed`, `taken_out` (a
+  `LiveVideoBan` of the row or its player), `still_solving` (entered in the link's round while its clock runs and in no
+  row of `OnlineBoard` - a standing finish; handlers read the board fresh). People not in the running round get in. A
+  Done undone = solving again: the events controller asks `LoungeSolvingAgain`, which dispatches `StopSpeaking`.
+- **Voices**: `POST /api/compete/{token}/lounge/voice` `{action: open|hand|stop}` → `AskToSpeak` / `StopSpeaking`.
+  `AskToSpeak` (fresh refusal, then `not_in_room` without a video identity) counts the open voices of the day, frees a
+  voice whose page has not beaten for 45 s (`LiveVideoVoices::isGone()`, presence stored on the voice row: round +
+  team or participant), opens the voice below 12 (`LoungeVoices::MAX_OPEN`) without Hands only, else raises the hand
+  (`online_raised_hand`, place = order raised) - nobody is let in from the line by itself. Hosts: Let speak (beyond 12
+  too, lowers the hand), Lower, Mute, Mute everyone, Hands only / free. `LiveVideoVoices::of()` = `h:*` + the open
+  voices' identities (the studio stays `*`); the shared answer `GET …/venue` (`LoungeVenue`, ids only, 1 s cache with
+  a generation) carries `heard` and `me` (refused / voice / hand).
+- **The providers** (pages call only `live_session.js`; `SESSION_METHODS` is the contract both adapters' harnesses
+  check): `setVoices()` on both - a microphone not on the list is reported as none, so no page subscribes to it or plays
+  it. RealtimeKit: no new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
+  LiveKit: the hall camera key may publish the microphone now (`LiveKitTokens`), take out = `removeParticipant` of the
+  person and their `:screen` identity in the round's room. **Degraded, said here on purpose:** with both providers the
+  rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); LiveKit's hall
+  is a room per round, so voices do not cross rounds there; while a person speaks their device's LiveKit track
+  permission is "all" (their camera may then be subscribed by the hall too); a person without an entry in a round of the
+  day has no hall key, so is chat-only.
+- **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
+  only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
+  closes both on `letGo` / unmount.
+- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered; texts
+  `compete/panels/_lounge_texts.html.twig`): two `PacedReader`s - the venue on `online.venue`, the chat on
+  `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
+  and the place in line; "Hear the talk" (`msp:compete:lounge-hear`, on by default); video down (`video_reach.js`
+  unreachable, no video, the microphone refused, no room on this device) = voices off with Try again where it helps,
+  the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
+  from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
+  not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
+  device, `msp:compete:lounge-hidden`), composer 500 characters with a counter; a refusal says why (`too_soon` keeps the
+  text).
+- **Chat**: `online_message` channel `lounge` with `scope` + `scope_seq` (numbered under the lounge's lock, unique),
+  ≤ 500 characters (the column grew), `deleted_at` / `deleted_by`. `SendLoungeMessage` (idempotent by id, `taken` for
+  another writer): one line per 2 s, slow 30 s, closed = hosts only. `GET …/lounge?after=<seq>`
+  (`GetLoungeMessages::forViewer()`): the last 50, then pages of 50, deleted ids of the last 200, **lines of writers whose
+  player the link's player blocked left out on the server**; a taken-out person reads nothing. Delete (own, or a host);
+  Report (`online_message_report`, once per person, not one's own): a signed-in reporter's also becomes a
+  `content_report` (type `online_message`) at once, a guest's when no host answered within a day
+  (`EscalateOnlineMessageReports`, run by `myspeedpuzzling:prune-online-messages` - its daily lily cron exists). The
+  guest "Block" beside Hide is not built (see TODO).
+- **Moderation** `online_moderation` (`/en/online-competitions/{id}/moderation`, COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE,
+  no-store; linked from the event's "More" page): day and round switch, the round's messages box (the control room's
+  `_messages.html.twig`, once), and a list part (`online_moderation_list`, live by `/online-lounge/moderation/{id}` + the
+  20 s poll of `online-messages-host`): hands + voices, tapped Done and waiting (→ review), reports (Delete / Keep /
+  Remove = for the rest of the event), switches, chat (host line, delete), people (Only take out / For the rest of the
+  event - by person: `TakePersonOutOfVenue` takes every row of the same player out of every voice and hand, a ban is a
+  `LiveVideoBan` of the row and player until the event ends; the round is never touched), the log
+  (`online_moderation_action`, 30 days). Actions `POST …/moderation/act` → messages, JSON `{level, message}` to fetch,
+  else flash + 303. **Reply** to one person: `online_round_message_reply` → `SendOnlineReply` (`to_one` with a
+  recipient; the participant's messages read shows it with `reply: true`).
+- **Keeping**: `PruneOnlineMessagesHandler` also deletes the log; reports go with their line (FK). Account deletion
+  deletes a player's reports before the messages.
+- **Tests**: `LoungeHandlersTest` (12 of 20 then hands in order, Hands only, mute everyone, still solving / closed /
+  reopened / not in room, a ban across two rows of one player, text limits and pace, blocklist + deleted lines, reports
+  and escalation, prune), `OnlineModerationControllerTest` (another event's organiser 403), canaries (Blocklist,
+  PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in both
+  adapter harnesses, `setVoices()` on LiveKit.
+
 ## 5. Part H - unofficial results
 
 Somebody who did not take part live: a time for the record, beside the ranking and never in it.

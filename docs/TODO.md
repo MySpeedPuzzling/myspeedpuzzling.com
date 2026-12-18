@@ -4,9 +4,19 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
+- [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
+- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [ ] A "Block" beside "Hide this person" in the chat for a signed-in person (today Hide is per device; blocks made
+      elsewhere are honoured)
+- [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
+- [ ] Apps: the microphone in the iOS / Android shells (permission prompt, WKWebView media capture) - walk it before F2
+- [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
+- [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
+
 ## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
 - [x] lily cron for `myspeedpuzzling:prune-online-messages` (daily 03:52, production and sandbox, since 2026-12-18)
-- [ ] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F)
+- [x] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F1, `venue-lounge-voices`)
 - [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
 

@@ -285,3 +285,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   bounded; OK answers all up to the newest shown, kept per device; only news
   since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1"): one lounge per event day (`LoungeDays`,
+  hall scope, open first start → last end + 2 h, `online_lounge` switches, `LoungeLock`). Who gets in = `LoungeAccess`
+  only (closed / taken_out / still_solving). **The server decides voices**: `AskToSpeak` (≤ 12 open, then hands in
+  order, Hands only), hosts let speak / mute; `LiveVideoVoices::of()` → `…/venue` `heard` → `setVoices()` on both
+  adapters (`live_session.js` `SESSION_METHODS`). Chat = `online_message` channel `lounge` (`scope_seq`, ≤ 500, 2 s /
+  30 s / closed), blocked writers left out by `GetLoungeMessages::forViewer()`, names only from `people`
+  (`inTheLoungeOf()`); reports → `content_report` (signed in at once, guests after a day). Panel `lounge_panel.js`
+  (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
+  (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`).

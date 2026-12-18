@@ -52,6 +52,7 @@ final class CopyPhotosCoverageTest extends TestCase
         'MessageHandler/CaptionCopyPhotoHandler.php' => self::WRITE,
         'Services/CopyPhotos/CopyPhotoStorage.php' => 'Writes the owner\'s photo and its thumbnail under CopyPhotoLimits::directoryOf(owner) - returns the keys to the handler, never a URL.',
         'Services/CollectionItemRows.php' => self::ROWS,
+        'MessageHandler/RemovePuzzleFromSharedCollectionHandler.php' => 'Asks only whether the owner\'s item has a photo - then nobody else takes the puzzle off; the refusal says no reason, no key leaves the handler.',
 
         // The clean-ups
         'MessageHandler/PruneCopyPhotosHandler.php' => self::LIFECYCLE,

@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * "You organize" (docs/features/events-page/README.md): the header button and the organized_events page share one
+ * "Manage events" (docs/features/events-page/README.md): the header button and the organized_events page share one
  * rule, and every item carries its status and its actions.
  */
 final class OrganizedEventsPageTest extends WebTestCase
@@ -30,7 +30,7 @@ final class OrganizedEventsPageTest extends WebTestCase
         $button = $crawler->filter('a.ev-organize-button');
         self::assertCount(1, $button);
         self::assertSame('/en/you-organize', $button->attr('href'));
-        self::assertStringContainsString('You organize', $button->text());
+        self::assertStringContainsString('Manage events', $button->text());
         $count = (int) $button->filter('.ev-organize-count')->text();
         self::assertSame(3, $count);
 
@@ -73,7 +73,7 @@ final class OrganizedEventsPageTest extends WebTestCase
         self::assertStringContainsString('/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE, (string) $edit->attr('href'));
         parse_str((string) parse_url((string) $edit->attr('href'), PHP_URL_QUERY), $query);
         self::assertSame('/en/you-organize', $query['return'] ?? null);
-        self::assertSame('You organize', $query['return_title'] ?? null);
+        self::assertSame('Manage events', $query['return_title'] ?? null);
 
         // The creator deletes it, confirmed in place, back to this page
         $delete = $item->filter('form[data-delete]');

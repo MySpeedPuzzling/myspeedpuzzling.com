@@ -163,7 +163,7 @@ Jan: "retire now, keep classic only for single updates, i would like the wizzard
 button - the classic form ever makes sense only for some specific update".
 
 - **Every create entry point is the wizard**: "Add event" on the events page (header, agenda, search results, foot),
-  "You organize", For organizers, an organization's ⋯ menu and its empty "Coming up" (→ `event_wizard` with
+  "Manage events", For organizers, an organization's ⋯ menu and its empty "Coming up" (→ `event_wizard` with
   `?organization=`); a series' manage page, its ⋯ menu and its empty upcoming list (→ `event_wizard_series_next_dates`,
   one picked day or many - the classic "Add edition" and "Add several dates" buttons are gone). The entry's "Prefer one
   form? Use the classic form" link is gone (`event_wizard.entry.classic` removed).

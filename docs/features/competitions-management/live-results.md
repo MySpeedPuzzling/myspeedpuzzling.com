@@ -199,7 +199,7 @@ player; an edition is a competition - series owners and maintainers stay full or
   the day ("16 Nov 10:42") when it was not today there; "No results yet" when they changed none. A result changed later
   by somebody else counts for them; a cleared one counts nothing but moves "last". Below 768 px the column folds into
   the player cell. Per-save counts would need a player on `round_result_change_receipt` (v3).
-- **"You referee"** (2026-12-17, `events/_refereed.html.twig`): the first card of "You organize", also for somebody who organises
+- **"You referee"** (2026-12-17, `events/_refereed.html.twig`): the first card of "Manage events", also for somebody who organises
   nothing - the account menu shows the entry then. Published events of others until the day after their last one
   (`RefereedCompetitions`, drafts and rejected events never), on its day one row per round of today with "Enter times"; never
   a link to an organiser's page.

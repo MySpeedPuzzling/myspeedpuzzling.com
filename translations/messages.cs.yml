@@ -189,6 +189,8 @@ live_refresh:
     meta_description: "Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžících, s časy a položenými dílky."
     connect: "Je tu vaše jméno?"
     connect_link: "Propojte ho se svým profilem"
+    league_night: "Tento večer se počítá do ligy %league% podle jejích pravidel."
+    league_table: "Zobrazit tabulku ligy"
   challenge:
     nav_label: "Pořadí"
     overall: "Celé kolo"
@@ -204,11 +206,15 @@ live_refresh:
     round_result: "Kolo: %rank%. · %result%"
   division:
     filter_label: "Divize"
-    all: "Vše"
     place: "%division% · %place%"
     ranked: "{0}%count% v pořadí v divizi %division%|{1}%count% v pořadí v divizi %division%|[2,Inf[%count% v pořadí v divizi %division%"
     overall: "%rank% celkově"
     overall_title: "Oficiální umístění mezi všemi záznamy kola"
+    by_division: "Podle divizí"
+    all_together: "Všichni dohromady"
+    all_together_note: "Všechny divize v jednom seznamu - u každého řádku je jeho pořadí v jeho divizi."
+    caption: "Oficiální výsledky – %round% – %division%"
+    without: "Bez divize"
 "badge":
   "relax": "Relax"
   "suspicious": "Vyžaduje ověření"
@@ -2702,7 +2708,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -4248,28 +4254,6 @@ recap_progress:
       "push_opened": "Otevřená / odeslaná oznámení"
       "guest_opens": "Otevřeno bez přihlášení"
       "clicks": "Kliknutí na odkaz na aplikaci"
-  "free_trial":
-    "title": "Zkušební období a oznamovací okna"
-    "intro": "Kolika hráčům se zobrazilo které oznamovací okno a co se stalo se zkušebními obdobími."
-    "modals_title": "Oznamovací okna"
-    "modals_intro": "Každý hráč dostane okno nejvýše jednou, navždy - „zobrazeno“ je tedy počet hráčů. „Skutečně otevřeno“ je to, co nahlásily prohlížeče; bývá o něco nižší (zavřené panely, blokované požadavky)."
-    "modals_empty": "Zatím se nezobrazilo žádné okno."
-    "modal": "Okno"
-    "displayed": "Zobrazeno"
-    "seen": "Skutečně otevřeno"
-    "last_24_hours": "Posledních 24 h"
-    "last_7_days": "Posledních 7 dní"
-    "first_displayed": "Poprvé"
-    "last_displayed": "Naposledy"
-    "funnel_title": "Zkušební období"
-    "eligible_players": "Hráči, kteří ho ještě mohou spustit"
-    "started": "Spuštěno"
-    "running": "Právě běží"
-    "ended": "Skončilo"
-    "subscribed_during_trial": "Předplatili během zkoušky"
-    "subscribed_total": "Předplatili (kdykoli)"
-    "conversion": "%percent% % spuštěných zkušebních období skončilo předplatným."
-    "source": "Spuštěno z"
   "competition_approvals":
     "back_title": "Admin — schvalování"
   "puzzle_change_request":
@@ -6597,6 +6581,12 @@ results_desk:
     save: "Uložit"
     cancel: "Zrušit"
     error_time_one: "Zadej čas, např. 4110 = 41:10."
+    count_switch: "Počítat chybějící nebo položené dílky"
+    preview_unfinished: "chybí %missing% → položeno %placed% z %pieces%"
+    league_counts: "v lize se počítá jako %time%"
+    league_counts_in: "v lize %league% se počítá jako %time%"
+    did_you_mean: "%placed% složeno = %missing% chybí. Myslíš %placed% chybějících?"
+    did_you_mean_yes: "Ano, %placed% chybí"
   status:
     saving: "Ukládání…"
     waiting: "Zatím neuloženo - čeká na připojení"
@@ -6902,6 +6892,8 @@ official_results:
     pieces_placed: "%placed% dílků"
     pieces_placed_of: "%placed% / %pieces% dílků"
     did_not_start: "Bez startu"
+    unfinished_of: "%placed% z %pieces% dílků"
+    unfinished_missing: "chybí %missing%"
   reason:
     invalid_change: "Tuto změnu se nepodařilo přečíst."
     entry_not_found: "Tento soutěžící už v kole není (nebo nebyl)."
@@ -10226,8 +10218,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Pořádáš"
-    "title": "Pořádané události"
+    "button": "Správa událostí"
+    "title": "Správa událostí"
     "note": "Události a série, které jsi vytvořil/a nebo spravuješ. Tlačítko ⋯ na jejich řádcích otevře stejné akce."
     "empty": "Zatím nepořádáš žádnou událost."
     "reason": "Důvod: %reason%"
@@ -10521,6 +10513,34 @@ collection_sharing:
     with_you:
         intro: "Sbírky, které ti ostatní hráči chtěli ukázat."
         title: "Sdíleno s tebou"
+    level:
+        label: "Co může %name%"
+        see: "Může vidět"
+        add: "Může přidávat"
+        manage: "Může spravovat"
+        help: "„Může přidávat“: přidává puzzle a odebírá jen ty svoje. „Může spravovat“: odebírá kterékoliv. Všechno na seznamu je pořád tvoje."
+        paused: "Členství ti skončilo, takže teď můžou všichni tady sbírku jen vidět."
+        members_only: "Nechat ostatní přidávat puzzle je součástí členství."
+        changed: "Uloženo."
+        save: "Uložit"
+
+shared_collection:
+    on_the_list: "Na seznamu"
+    added_by: "Přidal(a) %name%"
+    added_by_hidden: "Přidal Utajený Puzzler"
+    added_by_you: "Tohle jsi přidal(a) ty"
+    added_by_former: "Přidal někdo, kdo už tu nemá účet"
+    former_player: "Hráč, který už tu nemá účet"
+    you_can_add: "Můžeš přidávat"
+    not_allowed: "Tuhle sbírku už měnit nemůžeš."
+    only_owner_removes: "Tohle puzzle může odebrat jen %name%."
+    remove: "Odebrat z této sbírky"
+    remove_label: "Odebrat „%name%“ z této sbírky"
+    remove_confirm: "Odebrat „%name%“ z této sbírky?"
+    remove_comment: "Smaže se i komentář u něj."
+    remove_copies: "Je u něj zapsáno víc kusů (%count%)."
+    remove_comment_and_copies: "Smaže se i komentář u něj a je u něj zapsáno víc kusů (%count%)."
+
 puzzle_selection:
     add_to_collection: "Přidat do sbírky…"
     add_to_collection_short: "Přidat do…"
@@ -16147,7 +16167,6 @@ competition_toolkit:
             not_finished: "Nedokončeno - klepněte, pokud dokončeno"
             total: "Položeno celkem dílků: %placed%"
             type_all: "Zadejte počet u každého nedokončeného puzzle."
-            desk_mode: "Nedokončeno (chybějící dílky)"
             desk_row_invalid: "Puzzle %position%: zadejte 0 až %max% chybějících dílků."
     round_page:
         puzzles: "Puzzle, která tento soutěžící složil, v pořadí"
@@ -17804,7 +17823,7 @@ finished_missing:
         field: "Chybějící dílky"
         none: "žádné chybějící dílky"
     desk:
-        label: "chybějící dílky:"
+        label: "Dokončeno, ale chyběly dílky:"
 
 event_result_solo:
     button: "Tohle jsem byl(a) já"
@@ -18425,6 +18444,7 @@ native_app:
         puzzle_library: "Puzzle knihovna"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Správa událostí"
     gate:
         add:
             title: "Přidávej své časy"

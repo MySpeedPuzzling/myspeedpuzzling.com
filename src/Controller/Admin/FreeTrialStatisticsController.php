@@ -27,8 +27,9 @@ final class FreeTrialStatisticsController extends AbstractController
         $now = $this->clock->now();
 
         return $this->render('admin/free_trial.html.twig', [
+            'now' => $now,
+            'statistics' => $this->getFreeTrialStatistics->statistics($now),
             'modals' => $this->getFreeTrialStatistics->modalImpressions($now),
-            'funnel' => $this->getFreeTrialStatistics->funnel($now),
         ]);
     }
 }

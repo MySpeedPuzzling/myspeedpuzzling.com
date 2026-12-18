@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\AchievementHolder;
 use SpeedPuzzling\Web\Results\AchievementTierHolders;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Value\ActiveMembership;
 use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -31,14 +32,8 @@ readonly class GetAchievementHolders
   p.is_private = false
   AND p.experience_system_opted_out = false
   AND p.achievements_opted_out = false
-  AND (
-    (m.ends_at IS NULL AND m.billing_period_ends_at IS NOT NULL)
-    OR GREATEST(
-        COALESCE(m.ends_at, m.billing_period_ends_at, '1970-01-01'::timestamp),
-        COALESCE(m.granted_until, '1970-01-01'::timestamp)
-    ) > CAST(:now AS timestamp)
-  )
-SQL;
+  AND
+SQL . ActiveMembership::SQL;
 
     public function __construct(
         private Connection $database,

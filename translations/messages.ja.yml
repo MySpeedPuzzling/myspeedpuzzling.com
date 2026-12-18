@@ -170,6 +170,8 @@
     meta_description: "%event%の%round%の公式結果：主催者による%count%組の出場者の順位を、タイムとはめたピース数とともに掲載しています。"
     connect: "あなたのお名前はありますか？"
     connect_link: "プロフィールに紐付ける"
+    league_night: "この夜は%league%でリーグのルールに従って集計されます。"
+    league_table: "リーグ表を見る"
   challenge:
     nav_label: "順位"
     overall: "ラウンド全体"
@@ -185,11 +187,15 @@
     round_result: "ラウンド: %rank%位 · %result%"
   division:
     filter_label: "部門"
-    all: "すべて"
     place: "%division% · %place%"
     ranked: "{0}%division% で %count% 件の順位|{1}%division% で %count% 件の順位|]1,Inf[%division% で %count% 件の順位"
     overall: "総合 %rank%"
     overall_title: "ラウンドの全エントリー中の公式順位"
+    by_division: "部門別"
+    all_together: "全員まとめて"
+    all_together_note: "全部門を1つのリストに表示しています。各行に部門内の順位があります。"
+    caption: "%round% の公式結果 - %division%"
+    without: "部門なし"
 "badge":
   "relax": "リラックス"
   "suspicious": "確認が必要"
@@ -839,7 +845,7 @@
         "text": "一緒に解く仲間とどれくらいうまくいっているかがわかります。"
       "collections":
         "title": "自分だけのコレクション"
-        "text": "いくつでも作れて、手持ち・ウィッシュリストの一部・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
+        "text": "いくつでも作れて、手持ち・ウィッシュリストの一部・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有し、許可すればその人にもパズルを追加してもらえます。"
         "short": "いくつでも"
       "multiscan":
         "title": "まとめてスキャン"
@@ -4172,28 +4178,6 @@ badges:
       "push_opened": "開封した通知 / 送信した通知"
       "guest_opens": "サインインせずに起動"
       "clicks": "アプリへのリンクのクリック"
-  "free_trial":
-    "title": "無料トライアルとお知らせモーダル"
-    "intro": "各お知らせモーダルが何人のプレイヤーに表示されたか、無料トライアルがその後どうなったか。"
-    "modals_title": "お知らせモーダル"
-    "modals_intro": "各プレイヤーにモーダルが表示されるのは一度きりです。したがって「表示」はプレイヤー数です。「実際に開いた」はブラウザからの報告で、常に少し低くなります（タブを閉じた、リクエストがブロックされた等）。"
-    "modals_empty": "まだモーダルは表示されていません。"
-    "modal": "モーダル"
-    "displayed": "表示"
-    "seen": "実際に開いた"
-    "last_24_hours": "過去24時間"
-    "last_7_days": "過去7日間"
-    "first_displayed": "最初"
-    "last_displayed": "最新"
-    "funnel_title": "無料トライアル"
-    "eligible_players": "まだ開始できるプレイヤー"
-    "started": "開始"
-    "running": "実施中"
-    "ended": "終了"
-    "subscribed_during_trial": "トライアル中に登録"
-    "subscribed_total": "登録（時期を問わず）"
-    "conversion": "開始されたトライアルの%percent% %が登録につながりました。"
-    "source": "開始元"
   "puzzle_change_request":
     "approved": "変更リクエストが承認され、パズルが更新されました。"
     "rejected": "変更リクエストが却下されました。"
@@ -6521,6 +6505,12 @@ results_desk:
     save: "保存"
     cancel: "キャンセル"
     error_time_one: "タイムを入力してください。例：4110 = 41:10"
+    count_switch: "足りないピース数か、はめたピース数で数える"
+    preview_unfinished: "残り%missing%ピース → %pieces%ピース中%placed%ピース"
+    league_counts: "リーグでは%time%として計算"
+    league_counts_in: "%league%では%time%として計算"
+    did_you_mean: "%placed%個配置 = %missing%個不足。%placed%個不足のことですか？"
+    did_you_mean_yes: "はい、%placed%個不足"
   status:
     saving: "保存中…"
     waiting: "未保存 - 接続を待っています"
@@ -6826,6 +6816,8 @@ official_results:
     pieces_placed: "%placed%ピース"
     pieces_placed_of: "%placed% / %pieces% ピース"
     did_not_start: "未開始"
+    unfinished_of: "%pieces%ピース中%placed%ピース"
+    unfinished_missing: "残り%missing%ピース"
   reason:
     invalid_change: "この変更を読み取れませんでした。"
     entry_not_found: "この出場者は（もう）ラウンドにいません。"
@@ -10136,8 +10128,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "主催イベント"
-    "title": "主催イベント"
+    "button": "イベント管理"
+    "title": "イベント管理"
     "note": "あなたが作成または管理しているイベントとシリーズです。各行の⋯ボタンからも同じ操作ができます。"
     "empty": "主催しているイベントはまだありません。"
     "reason": "理由：%reason%"
@@ -10435,6 +10427,33 @@ collection_sharing:
     with_you:
         intro: "ほかのプレイヤーがあなたに見せているコレクションです。"
         title: "あなたと共有中"
+    level:
+        label: "%name%ができること"
+        see: "見るだけ"
+        add: "追加できる"
+        manage: "管理できる"
+        help: "「追加できる」：パズルを追加し、自分が追加したものを削除できます。「管理できる」：どのパズルでも削除できます。リストのパズルはすべてあなたのもののままです。"
+        paused: "メンバーシップが終了したため、今はここにいる全員が見ることだけできます。"
+        members_only: "ほかの人にパズルを追加してもらうのはメンバーシップの機能です。"
+        changed: "保存しました。"
+        save: "保存"
+
+shared_collection:
+    on_the_list: "リストにあります"
+    added_by: "%name%が追加"
+    added_by_hidden: "秘密のパズラーが追加"
+    added_by_you: "あなたが追加"
+    added_by_former: "退会したプレイヤーが追加"
+    former_player: "退会したプレイヤー"
+    you_can_add: "追加できます"
+    not_allowed: "このコレクションはもう変更できません。"
+    only_owner_removes: "このパズルを削除できるのは%name%だけです。"
+    remove: "このコレクションから削除"
+    remove_label: "「%name%」をこのコレクションから削除"
+    remove_confirm: "「%name%」をこのコレクションから削除しますか？"
+    remove_comment: "コメントも削除されます。"
+    remove_copies: "%count%個持っていると記録されています。"
+    remove_comment_and_copies: "コメントも削除されます。また、%count%個持っていると記録されています。"
 
 puzzle_selection:
     add_to_collection: "コレクションに追加…"
@@ -16141,7 +16160,6 @@ competition_toolkit:
             not_finished: "未完成 - 完成ならタップ"
             total: "合計%placed%ピースをはめました"
             type_all: "未完成のパズルごとに数を入力してください。"
-            desk_mode: "未完成（欠けたピース）"
             desk_row_invalid: "パズル%position%：欠けたピース数を0〜%max%で入力してください。"
     round_page:
         puzzles: "この出場者が解いたパズル（順番どおり）"
@@ -17798,7 +17816,7 @@ finished_missing:
         field: "欠けたピース"
         none: "欠けたピースなし"
     desk:
-        label: "欠けたピース："
+        label: "完成したが欠けたピースあり："
 
 event_result_solo:
     button: "これは私でした"
@@ -18391,6 +18409,7 @@ native_app:
         puzzle_library: "パズルライブラリ"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "イベント管理"
     gate:
         add:
             title: "パズルのタイムを記録しよう"

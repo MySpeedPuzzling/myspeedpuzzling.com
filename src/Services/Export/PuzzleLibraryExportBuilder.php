@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
 use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
 use SpeedPuzzling\Web\Query\GetExportableEventPuzzles;
+use SpeedPuzzling\Web\Query\GetWhoAddedPuzzles;
 use SpeedPuzzling\Web\Query\GetExportableComments;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleQa;
 use SpeedPuzzling\Web\Query\GetExportableReactions;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Query\GetExportableSellSwap;
 use SpeedPuzzling\Web\Query\GetExportableSellSwapEvents;
 use SpeedPuzzling\Web\Query\GetExportableSoldSwapped;
 use SpeedPuzzling\Web\Query\GetExportableWishList;
+use SpeedPuzzling\Web\Results\WhoAddedPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableCollection;
 use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
@@ -104,6 +106,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
         private GetExportableEventPhotos $getExportableEventPhotos,
         private GetExportableEventPuzzles $getExportableEventPuzzles,
+        private GetWhoAddedPuzzles $getWhoAddedPuzzles,
         private GetExportableReactions $getExportableReactions,
         private GetExportableComments $getExportableComments,
         private GetExportablePuzzleQa $getExportablePuzzleQa,
@@ -167,6 +170,7 @@ readonly final class PuzzleLibraryExportBuilder
 
         $puzzleColumns = fn (null|ExportablePuzzle $puzzle): array => $this->puzzleColumns($puzzle, $solves, $insights);
         $systemCollectionName = $this->translator->trans('collections.system_name');
+        $addedBy = $this->addedBy($playerId, $collectionItems);
         $currency = $this->listCurrency($player);
 
         $sections = [
@@ -176,7 +180,7 @@ readonly final class PuzzleLibraryExportBuilder
                 description: 'Every puzzle in your collections; a puzzle in several collections has a row for each.',
                 columns: [...ExportableCollectionItem::COLUMNS, ...self::PUZZLE_COLUMNS],
                 rows: array_map(
-                    static fn (ExportableCollectionItem $item): array => [...$item->toColumns($systemCollectionName), ...$puzzleColumns($item->puzzle)],
+                    static fn (ExportableCollectionItem $item): array => [...$item->toColumns($systemCollectionName, $addedBy[$item->collectionItemId] ?? null), ...$puzzleColumns($item->puzzle)],
                     $collectionItems,
                 ),
                 customColumns: $collectionItemFields->labels,
@@ -325,6 +329,23 @@ readonly final class PuzzleLibraryExportBuilder
         ];
 
         return new ExportDocument(self::ROOT_NAME, $this->about($player, $currency), $sections);
+    }
+
+    /**
+     * @param list<ExportableCollectionItem> $items
+     * @return array<string, string> item id => who added it, when it was not the player
+     */
+    private function addedBy(string $playerId, array $items): array
+    {
+        if (array_any($items, static fn (ExportableCollectionItem $item): bool => $item->addedBySomeoneElse) === false) {
+            return [];
+        }
+
+        return array_map(
+            fn (WhoAddedPuzzle $who): string => $who->displayName()
+                ?? $this->translator->trans($who->isFormer ? 'shared_collection.former_player' : 'secret_puzzler_name'),
+            $this->getWhoAddedPuzzles->inCollectionsOf($playerId),
+        );
     }
 
     /**

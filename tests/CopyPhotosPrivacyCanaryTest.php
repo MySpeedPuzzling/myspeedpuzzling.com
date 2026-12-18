@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\SharedCollection\SharedCollectionSetup;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -83,6 +84,19 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
             $browser->request('GET', '/en/your-copy/' . $itemId . '/photos');
             self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
             $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, 'the section');
+        }
+    }
+
+    /**
+     * "Adding together": a person who may remove any puzzle of the list still gets no photo of a copy
+     */
+    public function testAPersonWhoManagesTheListGetsNoPhoto(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+
+        foreach (SharedCollectionSetup::whatAManagerGets($browser, self::OTHER, CollectionFixture::COLLECTION_PUBLIC, PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_1000_04) as $where => $content) {
+            $this->assertCarriesNoPhoto($content, $secrets, $where);
         }
     }
 

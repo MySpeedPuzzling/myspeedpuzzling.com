@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * "Continue setting up" a draft (W2 links it from the draft's banner, "You organize" and the checklist): the first step
+ * "Continue setting up" a draft (W2 links it from the draft's banner, "Manage events" and the checklist): the first step
  * of its path not done yet (EventWizardSteps) - derived from the draft, nothing stored. A published event, or a draft
  * whose path has no wizard steps yet, goes to its Overview; nights of a league not published yet to the league wizard.
  */

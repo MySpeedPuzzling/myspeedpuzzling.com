@@ -498,7 +498,7 @@ No new entity, column or table is required for v1. Resume needs no storage: the 
 | Risk | Mitigation |
 |---|---|
 | **Existing organisers** (WJPC, WI-JPA, Sarah Does Puzzles, Minnesota, CSP…) know the classic pages | Wizard only *creates*; every management page stays; "Use the classic form" link during rollout; ~~feature flag (new `EVENT_CREATION_WIZARD`), admins first~~ - as built: no flag since WF (2026-11-17, Jan: "no feature flags"), the wizard is every player's "Add event" (`docs/features/feature_flags.md` "Retired") |
-| Abandoned drafts pile up | drafts are invisible anyway; "You organize" already lists them; optional later prune/nudge |
+| Abandoned drafts pile up | drafts are invisible anyway; "Manage events" already lists them; optional later prune/nudge |
 | Hidden defaults surprise (round name, zone, reveal delay) | Review step shows every inferred value with "edit"; nothing inferred is invisible |
 | **Secret puzzles revealed early** ("would be a disaster") | wizard writes through the same messages with `shownAutomaticRevealAt` / `SecretPuzzleAccess`; draft events are invisible until publish; secret default reveal mode must be shown on Review |
 | Re-entering Structure after people registered | Structure/Dates steps read-only once entries or results exist; edits go to the normal pages |

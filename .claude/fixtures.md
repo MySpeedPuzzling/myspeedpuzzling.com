@@ -323,12 +323,12 @@ weeks after the test DB is built (upcoming ones at least 20 days ahead, past one
 | `COMPETITION_ENDLESS_RELAY` "Endless Online Puzzle Relay" | online, no dates | "Ongoing" |
 | `COMPETITION_VALLEY_CUP_LAST_YEAR` "Valley Speed Puzzle Cup <last year>" | in person, `cz`, 14 March last year, results link | archive, Results |
 | `COMPETITION_VALLEY_CUP_TWO_YEARS_AGO` | the same two years ago, no results | a second archive year |
-| `COMPETITION_GARDEN_SWAP_REJECTED` "Garden Swap Evening" | `cz`, +50 days, created by PLAYER_REGULAR, rejected ("A swap meet without timed rounds.") | "You organize": Rejected + reason; never listed |
+| `COMPETITION_GARDEN_SWAP_REJECTED` "Garden Swap Evening" | `cz`, +50 days, created by PLAYER_REGULAR, rejected ("A swap meet without timed rounds.") | "Manage events": Rejected + reason; never listed |
 | `SERIES_SUMMIT_LEAGUE` "Summit Puzzle League" | in person, `at`, approved, no editions | "No dates yet" |
 | `SERIES_OLD_MILL_REJECTED` "Old Mill Puzzle Nights" | approved **and** rejected later, one edition (`EDITION_OLD_MILL`, +10 days) | never listed |
 | `FOLLOW_REGULAR_HARBOR`, `FOLLOW_REGULAR_MEADOW`, `FOLLOW_FAVORITES_RIVERSIDE` | `followed_competition` rows | PLAYER_REGULAR follows Harbor (series) and Meadow; PLAYER_WITH_FAVORITES follows Riverside |
 
-PLAYER_REGULAR organises 3 items ("You organize (3)"): `COMPETITION_UNAPPROVED`, `COMPETITION_RECURRING_ONLINE` and
+PLAYER_REGULAR organises 3 items ("Manage events (3)"): `COMPETITION_UNAPPROVED`, `COMPETITION_RECURRING_ONLINE` and
 Garden Swap; it is going to WJPC 2024 and Puzzle Swap Fair. Admins also see `COMPETITION_UNAPPROVED` and
 `SERIES_UNAPPROVED` (+ its edition) on the events page, tagged "Waiting for approval".
 
@@ -371,7 +371,7 @@ are at least 20 days ahead, past ones in last year. Approvals are by PLAYER_ADMI
 | `COMPETITION_DRAFT_PAST` "Old Harbor Draft Classic" | one-time, `cz`, 20 May last year, approved, **draft**, created by PLAYER_WITH_STRIPE | not in the archive |
 | `FOLLOW_REGULAR_RIVERBEND` / `FOLLOW_REGULAR_LANTERN` / `FOLLOW_REGULAR_QUIET_PINES` | PLAYER_REGULAR follows Riverbend, the Lantern nights and Quiet Pines (a row from before it went back to draft) | "Your events" through an organization, deduplication, a draft never reaches it |
 
-PLAYER_REGULAR's "You organize (3)" is unchanged; PLAYER_REGULAR now has 5 follows. PLAYER_WITH_FAVORITES is on the
+PLAYER_REGULAR's "Manage events (3)" is unchanged; PLAYER_REGULAR now has 5 follows. PLAYER_WITH_FAVORITES is on the
 teams of Riverbend, Maple and Cedar; PLAYER_WITH_STRIPE of Riverbend and the Harbor Puzzle Club.
 
 ### Official results (`OfficialResultsFixture`, ids `018d0020-…`)

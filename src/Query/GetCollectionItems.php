@@ -38,13 +38,15 @@ readonly final class GetCollectionItems
         }
 
         $open = OpenCollectionItem::condition('ci');
+        $addedAt = self::sqlAddedAt('ci');
 
         $query = <<<SQL
 SELECT
     ci.id as collection_item_id,
     ci.comment,
     ci.copies,
-    ci.added_at,
+    {$addedAt} AS added_at,
+    ci.added_by_someone_else,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -59,7 +61,7 @@ FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}
-ORDER BY ci.added_at DESC
+ORDER BY {$addedAt} DESC
 SQL;
 
         $data = $this->database
@@ -72,6 +74,7 @@ SQL;
              *     comment: string|null,
              *     copies: int,
              *     added_at: string,
+             *     added_by_someone_else: bool,
              *     puzzle_id: string,
              *     puzzle_name: string,
              *     puzzle_alternative_names: string,
@@ -100,6 +103,7 @@ SQL;
                 addedAt: new DateTimeImmutable($row['added_at']),
                 copies: $row['copies'],
                 ean: $row['ean'],
+                addedBySomeoneElse: $row['added_by_someone_else'],
             );
         }, $data);
     }
@@ -165,13 +169,15 @@ SQL;
         }
 
         $open = OpenCollectionItem::condition('ci');
+        $addedAt = self::sqlAddedAt('ci');
 
         $query = <<<SQL
 SELECT
     ci.id as collection_item_id,
     ci.comment,
     ci.copies,
-    ci.added_at,
+    {$addedAt} AS added_at,
+    ci.added_by_someone_else,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -193,6 +199,7 @@ SQL;
          *     comment: string|null,
          *     copies: int,
          *     added_at: string,
+         *     added_by_someone_else: bool,
          *     puzzle_id: string,
          *     puzzle_name: string,
          *     puzzle_alternative_names: string,
@@ -228,6 +235,16 @@ SQL;
             addedAt: new DateTimeImmutable($row['added_at']),
             copies: $row['copies'],
             ean: $row['ean'],
+            addedBySomeoneElse: $row['added_by_someone_else'],
         );
+    }
+
+    /**
+     * Since when a puzzle is on the list for everybody who sees it. One the owner had finished and somebody else added
+     * once more came with that: its older date would tell that it had been there before.
+     */
+    private static function sqlAddedAt(string $alias): string
+    {
+        return "CASE WHEN {$alias}.earlier_done_at IS NULL THEN {$alias}.added_at ELSE COALESCE({$alias}.open_since, {$alias}.added_at) END";
     }
 }

@@ -426,7 +426,7 @@ organization_rejected:
         <p>Lamentablemente, tu organización <strong>%organizationName%</strong> no fue aprobada.</p>
         <p><strong>Razón:</strong> %reason%</p>
         <p>Si tienes preguntas o deseas discutir esto, contáctanos en <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "Abrir «Organizas»"
+    button: "Abrir «Gestionar eventos»"
 
 activity_digest:
     puzzler: "puzzlero"

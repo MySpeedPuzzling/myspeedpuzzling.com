@@ -106,12 +106,15 @@
             <p class="mb-0">{{ 'collection_sharing.empty'|trans }}</p>
         </div>
     {% else %}
+        {% if collection_id is not null %}
+            <p class="fs-sm text-muted mb-2" data-testid="collection-sharing-level-help">{{ (can_add ? 'collection_sharing.level.help' : 'collection_sharing.level.paused')|trans }}</p>
+        {% endif %}
         <ul class="list-group" data-testid="collection-sharing-list">
             {% for viewer in viewers %}
                 {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
                 {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
-                <li class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
-                    <div class="d-flex align-items-center min-width-0">
+                <li class="list-group-item d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between py-3 gap-2">
+                    <div class="d-flex align-items-center min-width-0 collection-sharing-person">
                         <div class="me-2 me-sm-3 flex-shrink-0">
                             {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 44}) }}
                         </div>
@@ -134,6 +137,18 @@
                             {% endif %}
                         </div>
                     </div>
+                    {% if collection_id is not null %}
+                        {# What the person may do (docs/features/collections/types-and-look.md "Adding together"); without a membership only taking it back #}
+                        <form action="{{ path('collection_sharing_level', {collectionId: route_collection_id, playerId: viewer.playerId}) }}" method="post" class="d-flex gap-1" data-controller="auto-submit" data-action="change->auto-submit#submit">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <select name="level" class="form-select form-select-sm collection-sharing-target" aria-label="{{ 'collection_sharing.level.label'|trans({'%name%': viewer_name}) }}" data-testid="collection-sharing-level">
+                                {% for level in enum('SpeedPuzzling\\Web\\Value\\CollectionLevel').cases %}
+                                    <option value="{{ level.value }}"{{ level == viewer.level ? ' selected' }}{{ level.adds and not can_add and level != viewer.level ? ' disabled' }}>{{ ('collection_sharing.level.' ~ level.value)|trans }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary collection-sharing-target" data-auto-submit-target="fallback">{{ 'collection_sharing.level.save'|trans }}</button>
+                        </form>
+                    {% endif %}
                     <form action="{{ path('collection_sharing_remove', {collectionId: route_collection_id, playerId: viewer.playerId}) }}" method="post" class="flex-shrink-0">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <button type="submit" class="btn btn-sm btn-outline-secondary collection-sharing-target" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': viewer_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>

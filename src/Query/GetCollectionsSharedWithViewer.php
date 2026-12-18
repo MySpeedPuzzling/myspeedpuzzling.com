@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SharedCollectionOverview;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Results\AddableSharedCollection;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
@@ -22,6 +25,7 @@ readonly final class GetCollectionsSharedWithViewer
 {
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -36,6 +40,8 @@ readonly final class GetCollectionsSharedWithViewer
 
         $counts = CollectionAccess::sqlViewerRowCounts('cv', ':viewerId');
 
+        $level = CollectionAccess::sqlLevel('cv');
+
         // What the collection's page lists for them - a number with the finished ones would give those away
         $open = OpenCollectionItem::joinedCondition('ci', 'c');
 
@@ -47,6 +53,7 @@ SELECT
     owner.country AS owner_country,
     owner.avatar AS owner_avatar,
     cv.collection_id,
+    {$level} AS level,
     c.name AS collection_name,
     c.type AS collection_type,
     CASE WHEN cv.collection_id IS NULL THEN owner.collection_icon ELSE c.icon END AS collection_icon,
@@ -69,7 +76,7 @@ WHERE cv.viewer_id = :viewerId
 ORDER BY cv.added_at DESC, cv.id
 SQL;
 
-        $rows = $this->database->executeQuery($query, ['viewerId' => strtolower($viewerId)])->fetchAllAssociative();
+        $rows = $this->database->executeQuery($query, $this->parameters($viewerId))->fetchAllAssociative();
 
         return array_map(static function (array $row): SharedCollectionOverview {
             /**
@@ -80,6 +87,7 @@ SQL;
              *     owner_country: null|string,
              *     owner_avatar: null|string,
              *     collection_id: null|string,
+             *     level: string,
              *     collection_name: null|string,
              *     collection_type: null|string,
              *     collection_icon: null|string,
@@ -98,7 +106,71 @@ SQL;
                 collectionName: $row['collection_name'],
                 itemCount: (int) $row['item_count'],
                 look: CollectionLook::fromStored($row['collection_type'], $row['collection_icon'], $row['collection_color']),
+                level: CollectionLevel::from($row['level']),
             );
         }, $rows);
+    }
+
+    /**
+     * The collections of others the viewer may add a puzzle to, for its "Add to collection" window - with whether it is
+     * on the list, as the viewer sees it. The owner's finished ones say "not on it" like everywhere (OpenCollectionItem).
+     *
+     * @return list<AddableSharedCollection> by name
+     */
+    public function addableFor(string $viewerId, string $puzzleId): array
+    {
+        if (Uuid::isValid($viewerId) === false || Uuid::isValid($puzzleId) === false) {
+            return [];
+        }
+
+        $counts = CollectionAccess::sqlViewerRowCounts('cv', ':viewerId');
+        $level = CollectionAccess::sqlLevel('cv');
+        $open = OpenCollectionItem::joinedCondition('ci', 'c');
+
+        /** @var list<array{collection_id: string, collection_name: string, owner_name: null|string, owner_code: string, type: string, icon: null|string, color: null|string, has_puzzle: bool, added_by_viewer: bool}> $rows */
+        $rows = $this->database
+            ->executeQuery(
+                <<<SQL
+SELECT
+    c.id AS collection_id,
+    c.name AS collection_name,
+    owner.name AS owner_name,
+    owner.code AS owner_code,
+    c.type,
+    c.icon,
+    c.color,
+    ci.id IS NOT NULL AS has_puzzle,
+    COALESCE(ci.added_by_id = cv.viewer_id, false) AS added_by_viewer
+FROM collection_viewer cv
+INNER JOIN collection c ON c.id = cv.collection_id
+INNER JOIN player owner ON owner.id = cv.owner_id
+LEFT JOIN collection_item ci ON ci.collection_id = c.id AND ci.puzzle_id = :puzzleId AND {$open}
+WHERE cv.viewer_id = :viewerId
+    AND cv.level <> 'see'
+    AND {$level} <> 'see'
+    AND {$counts}
+ORDER BY LOWER(c.name), c.id
+SQL,
+                [...$this->parameters($viewerId), 'puzzleId' => $puzzleId],
+            )
+            ->fetchAllAssociative();
+
+        return array_map(static fn (array $row): AddableSharedCollection => new AddableSharedCollection(
+            collectionId: $row['collection_id'],
+            collectionName: $row['collection_name'],
+            ownerName: $row['owner_name'],
+            ownerCode: $row['owner_code'],
+            look: CollectionLook::fromStored($row['type'], $row['icon'], $row['color']),
+            hasPuzzle: $row['has_puzzle'],
+            addedByViewer: $row['added_by_viewer'],
+        ), $rows);
+    }
+
+    /**
+     * @return array{viewerId: string, now: string}
+     */
+    private function parameters(string $viewerId): array
+    {
+        return ['viewerId' => strtolower($viewerId), 'now' => $this->clock->now()->format('Y-m-d H:i:s')];
     }
 }

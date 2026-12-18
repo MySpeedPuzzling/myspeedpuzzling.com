@@ -21,9 +21,11 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * The public side of divisions (shared-puzzles-and-divisions.md D5) on St. Paul's divisions (DivisionsSetup): Group A
  * (solo, published) - Anna Regular 1st, Ben and Cara Senior 55+ tied 2nd overall, Dan Senior unfinished 4th, Eva Junior
- * did not start. The round page's division labels, chips and `?division=` filter (ranks, counts - A12 -, a hidden player
- * keeps everybody's ranks - A13), the competitor page's "Senior 55+ · 1st", the tags' division label. A round without
- * divisions stays as it was (OfficialRoundResultsGoldenTest, CompetitionNameTagsGoldenTest).
+ * did not start. The round page opens on each division's own ranking (round-results.md "Divisions", 2026-12-18); all
+ * together (`?division=all`) with the division labels, the chips and the `?division=` filter (ranks, counts - A12 -, a
+ * hidden player keeps everybody's ranks - A13), the event page's top 3 per division, the competitor page's "Senior 55+
+ * · 1st", the tags' division label. A round without divisions stays as it was (OfficialRoundResultsGoldenTest,
+ * CompetitionNameTagsGoldenTest).
  */
 final class PublicDivisionsPagesTest extends WebTestCase
 {
@@ -41,9 +43,46 @@ final class PublicDivisionsPagesTest extends WebTestCase
         $this->setUpStPaulDivisions(self::getContainer()->get(MessageBusInterface::class));
     }
 
-    public function testTheRoundPageLabelsEveryEntryWithItsDivisionAndRankWithinIt(): void
+    public function testTheRoundPageOpensOnEachDivisionsOwnRanking(): void
     {
         $page = $this->browser->request('GET', self::GROUP_A);
+        self::assertResponseIsSuccessful();
+
+        // A heading and a table per division with somebody ranked, in the event's order - Junior has nobody ranked
+        self::assertSame([$this->regular, $this->senior], $page->filter('[data-official-division-section]')->each(static fn (Crawler $heading): string => (string) $heading->attr('data-official-division-section')));
+        self::assertSame(['Regular', 'Senior 55+'], $page->filter('[data-official-division-section]')->each(static fn (Crawler $heading): string => trim($heading->text())));
+        self::assertCount(2, $page->filter('[data-official-results] table'));
+        // Each division its own 1st: the division rank is the big number, podium coloured by it, no division chip
+        self::assertSame([F::ENTRY_A_ANNA, F::ENTRY_A_BEN, F::ENTRY_A_CARA, F::ENTRY_A_DAN], array_keys($this->rows($page)));
+        self::assertSame(['1', '1', '1', '3'], $page->filter('[data-official-entry] .lb-rank')->each(static fn (Crawler $rank): string => trim($rank->text())));
+        self::assertCount(3, $page->filter('[data-official-entry] .lb-rank-podium-1'));
+        self::assertCount(0, $page->filter('[data-official-division-badge], [data-official-overall-rank], [data-official-division-count]'));
+        self::assertSame('page', $page->filter('[data-official-division-chip="by-division"]')->attr('aria-current'));
+        self::assertSame(self::GROUP_A, $page->filter('[data-official-division-chip="by-division"]')->attr('href'));
+        self::assertSame(self::GROUP_A . '?division=all', $page->filter('[data-official-division-chip="all"]')->attr('href'));
+        self::assertNull($page->filter('[data-official-division-chip="all"]')->attr('aria-current'));
+        // Dan did not finish: placed of the puzzle's pieces, and how many are missing
+        self::assertSame('850 of 1000 pieces · 150 missing', trim((string) preg_replace('/\s+/', ' ', $page->filter('[data-official-entry="participant_round:' . F::ENTRY_A_DAN . '"] .lb-time-value')->text())));
+
+        // The event page's latest results: the top 3 of each division under its name, with its own places
+        $event = $this->browser->request('GET', '/en/events/results-cup');
+        self::assertResponseIsSuccessful();
+        $preview = $event->filter('[data-results-preview]');
+        self::assertSame(['Regular', 'Senior 55+'], $preview->filter('[data-results-preview-division]')->each(static fn (Crawler $heading): string => trim($heading->text())));
+        self::assertSame(['1', '1', '1', '3'], $preview->filter('.lb-rank')->each(static fn (Crawler $rank): string => trim($rank->text())));
+
+        // An entry no division holds comes last, with its overall place
+        $this->database->executeStatement('UPDATE competition_participant_round SET division_id = NULL WHERE id = :id', ['id' => F::ENTRY_A_ANNA]);
+        $page = $this->browser->request('GET', self::GROUP_A);
+        self::assertSame([$this->senior, 'none'], $page->filter('[data-official-division-section]')->each(static fn (Crawler $heading): string => (string) $heading->attr('data-official-division-section')));
+        self::assertSame('Not in a division', trim($page->filter('[data-official-division-section="none"]')->text()));
+        self::assertSame([F::ENTRY_A_BEN, F::ENTRY_A_CARA, F::ENTRY_A_DAN, F::ENTRY_A_ANNA], array_keys($this->rows($page)));
+        self::assertSame(['1', '1', '3', '1'], $page->filter('[data-official-entry] .lb-rank')->each(static fn (Crawler $rank): string => trim($rank->text())));
+    }
+
+    public function testAllTogetherLabelsEveryEntryWithItsDivisionAndRankWithinIt(): void
+    {
+        $page = $this->browser->request('GET', self::GROUP_A . '?division=all');
         self::assertResponseIsSuccessful();
 
         self::assertSame([
@@ -54,10 +93,12 @@ final class PublicDivisionsPagesTest extends WebTestCase
         ], $this->rows($page));
         self::assertSame('Senior 55+', $page->filter('[data-official-entry="participant_round:' . F::ENTRY_A_BEN . '"] [data-official-division-badge]')->attr('title'));
 
-        // The chips: All (chosen), then the round's divisions in the event's order - a short label in the URL when there is one
-        self::assertSame(['All', 'Regular', 'Senior 55+', 'Junior U16'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
+        // The chips: By division, the round's divisions somebody is ranked in, in the event's order - a short label in the
+        // URL when there is one -, All together (chosen); Junior has nobody ranked, so no chip (an old link still works)
+        self::assertSame(['By division', 'Regular', 'Senior 55+', 'All together'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
         self::assertSame('page', $page->filter('[data-official-division-chip="all"]')->attr('aria-current'));
-        self::assertSame(self::GROUP_A, $page->filter('[data-official-division-chip="all"]')->attr('href'));
+        self::assertCount(1, $page->filter('[data-official-all-together]'));
+        self::assertCount(0, $page->filter('[data-official-division-section]'));
         self::assertSame(self::GROUP_A . '?division=' . $this->regular, $page->filter('[data-official-division-chip="' . $this->regular . '"]')->attr('href'));
         self::assertSame(self::GROUP_A . '?division=S', $page->filter('[data-official-division-chip="' . $this->senior . '"]')->attr('href'));
         self::assertCount(0, $page->filter('[data-official-division-count]'));
@@ -86,12 +127,13 @@ final class PublicDivisionsPagesTest extends WebTestCase
             self::assertSame('1', $page->filter('[data-official-division-count]')->attr('data-official-division-count'));
         }
 
-        // A division nobody is ranked in (Eva did not start): nothing to show, 0 ranked - the chips stay
+        // A division nobody is ranked in (Eva did not start), by an old link: nothing to show, 0 ranked - its chip stays
+        // while the page is filtered to it
         $page = $this->browser->request('GET', self::GROUP_A . '?division=J');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('[data-official-entry]'));
         self::assertSame('0', $page->filter('[data-official-division-count]')->attr('data-official-division-count'));
-        self::assertCount(4, $page->filter('[data-official-division-chip]'));
+        self::assertCount(5, $page->filter('[data-official-division-chip]'));
 
         // An unknown value: every entry, as without it
         $page = $this->browser->request('GET', self::GROUP_A . '?division=nope');
@@ -120,7 +162,7 @@ final class PublicDivisionsPagesTest extends WebTestCase
         // "N ranked" counts every ranked entry of the division, the hidden one too - like the overall count
         self::assertSame('3', $page->filter('[data-official-division-count]')->attr('data-official-division-count'));
 
-        $page = $this->browser->request('GET', self::GROUP_A);
+        $page = $this->browser->request('GET', self::GROUP_A . '?division=all');
         self::assertSame([
             F::ENTRY_A_ANNA => ['1', $this->regular, '1', 'Regular · 1st'],
             F::ENTRY_A_CARA => ['2', $this->senior, '1', 'S · 1st'],
@@ -141,7 +183,7 @@ final class PublicDivisionsPagesTest extends WebTestCase
             ],
         ));
 
-        $page = $this->browser->request('GET', '/en/events/results-cup/results/pairs');
+        $page = $this->browser->request('GET', '/en/events/results-cup/results/pairs?division=all');
         self::assertResponseIsSuccessful();
         self::assertSame([
             F::TEAM_SHARKS => ['1', $this->senior, '1', 'S · 1st'],
@@ -149,7 +191,7 @@ final class PublicDivisionsPagesTest extends WebTestCase
             F::TEAM_CORNERS => ['3', $this->senior, '2', 'S · 2nd'],
         ], $this->rows($page));
         // Pairs uses Regular + Senior only
-        self::assertSame(['All', 'Regular', 'Senior 55+'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
+        self::assertSame(['By division', 'Regular', 'Senior 55+', 'All together'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
     }
 
     public function testARoundWithoutDivisionsIgnoresTheFilter(): void

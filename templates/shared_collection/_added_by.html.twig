@@ -1,0 +1,11 @@
+{#
+    "Added by …" on a puzzle of a shared collection - only for somebody who may know (CollectionAccess::seesWhoAdded()).
+    A masked person is a "Hidden Puzzler" - nothing of them is in the markup. Variables: who (WhoAddedPuzzle)
+#}
+<small class="d-block text-muted" data-testid="collection-added-by"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+    {%- if who.isViewer -%}{{ 'shared_collection.added_by_you'|trans }}
+    {%- elseif who.isFormer -%}{{ 'shared_collection.added_by_former'|trans }}
+    {%- elseif who.isMasked -%}{{ 'shared_collection.added_by_hidden'|trans }}
+    {%- else -%}{{ 'shared_collection.added_by'|trans({'%name%': player_display_name(who.playerName, who.playerCode)}) }}
+    {%- endif -%}
+</small>

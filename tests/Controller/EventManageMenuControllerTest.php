@@ -211,13 +211,13 @@ final class EventManageMenuControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE . '?return=' . rawurlencode('/en/you-organize') . '&return_title=You%20organize');
+        $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE . '?return=' . rawurlencode('/en/you-organize') . '&return_title=Manage%20events');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
         self::assertCount(0, $crawler->filter('turbo-frame#event-manage-menu'));
         self::assertSame('/en/you-organize', $crawler->filter('.ev-menu-back a')->attr('href'));
-        self::assertSelectorTextContains('.ev-menu-back', 'Back to You organize');
+        self::assertSelectorTextContains('.ev-menu-back', 'Back to Manage events');
 
         // An off-site return falls back to the events page
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE . '?return=' . rawurlencode('//evil.example/'));

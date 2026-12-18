@@ -1600,6 +1600,29 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The round page of a league night links the league's table (round-results.md "Divisions") - a published league only
+     */
+    public function testTheRoundPageOfALeagueNightLinksOnlyAPublishedLeague(): void
+    {
+        $browser = self::createClient();
+        $browser->followRedirects();
+        $url = '/en/events/maplewood-taproom-league-nights/results/week-1-competitive';
+        $line = sprintf('[data-official-league="%s"]', LeagueFixture::LEAGUE_PAIRS_SLUG);
+
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter($line), 'No canary: the league night does not link its league.');
+        self::assertSame('This night counts in ' . LeagueFixture::LEAGUE_PAIRS_NAME . ' by the league\'s own rules. See the league table', $page->filter($line)->text());
+        self::assertStringEndsWith('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $page->filter($line . ' a')->attr('href'));
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-official-league]'), 'The round page links an unpublished league.');
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
      * A league whose home is an organization (leagues H): public while the organization is, a 404 on every public surface
      * (API v1 too) once it is a draft or still waits for approval - and its page no longer lists it.
      */

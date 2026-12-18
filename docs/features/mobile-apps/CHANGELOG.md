@@ -7,6 +7,22 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
+## 1.2.2 - not released yet
+
+Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). All its lines are copies of the
+server's path configuration, which already reaches every installed version, so none needs this release on its own.
+
+- The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
+  rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
+  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
+- Adding puzzles to a collection somebody shared with the player does not reload when pulled down. The server's rules bring it
+  to every installed version; the copy inside the app is in this one *(both)* -
+  [types-and-look.md](../collections/types-and-look.md)
+- The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
+  installed version; the copy inside the app is in this one *(both)* - [ranking.md](../leagues/ranking.md)
+
 ## 1.2.1 - sent 2026-12-18: App Store build 1493, Google Play build 1595 (both in review, released automatically when approved)
 
 Both apps go out with it together (Jan, 2026-12-17). The iPhone skips 1.2.0: it gets the *(both)* lines of 1.2.0 with this
@@ -30,13 +46,6 @@ version, next to the lines here.
   [types-and-look.md](../collections/types-and-look.md)
 - Adding puzzles to an event and the organiser's settings of its list do not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [event-collections.md](../collections/event-collections.md)
-- The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
-  installed version; the copy inside the app comes with the next build of each *(both)* - [ranking.md](../leagues/ranking.md)
-- The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
-  rules bring it to every installed version; the copy inside the app is in this one *(both)* -
-  [venue.md](../online-competitions/venue.md)
-- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
-  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
 
 ## 1.2.0 - Google Play 2026-12-17 (build 1577)
 

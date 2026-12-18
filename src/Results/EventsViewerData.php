@@ -147,7 +147,7 @@ readonly final class EventsViewerData
     }
 
     /**
-     * The one rule shared by the "You organize (n)" button and the "You organize" page (docs/features/organizations/
+     * The one rule shared by the "Manage events (n)" button and the "Manage events" page (docs/features/organizations/
      * README.md, P9): the viewer's organizations, plus the series and events not under one of them (those are listed
      * under their organization).
      */

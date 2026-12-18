@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\EventDetail;
 
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
+use SpeedPuzzling\Web\Results\PublishedDivisionRanking;
 use SpeedPuzzling\Web\Results\PublishedRoundEntry;
 use SpeedPuzzling\Web\Results\RoundResult;
 
@@ -23,6 +24,8 @@ readonly final class RoundResultsPreview
     /**
      * @param list<RoundResult> $results the first SHOWN of the round's list (of its first puzzle with results, or its relay teams)
      * @param list<PublishedRoundEntry> $officialEntries the first SHOWN published official entries - set instead of $results
+     * @param list<PublishedDivisionRanking> $officialRankings a round with divisions: the first SHOWN of each division's
+     *     own ranking (round-results.md "Divisions") - empty otherwise
      */
     public function __construct(
         public string $competitionId,
@@ -36,7 +39,18 @@ readonly final class RoundResultsPreview
         public array $officialEntries = [],
         // the edition's or event's name - the series page names what the podium is of
         public null|string $eventName = null,
+        public array $officialRankings = [],
     ) {
+    }
+
+    /**
+     * The official rankings the preview shows: each division's top SHOWN on a round with divisions, else the round's
+     *
+     * @return list<PublishedDivisionRanking>
+     */
+    public function rankings(): array
+    {
+        return $this->officialRankings !== [] ? $this->officialRankings : [new PublishedDivisionRanking(null, $this->officialEntries)];
     }
 
     /**

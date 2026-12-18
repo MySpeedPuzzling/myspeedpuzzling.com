@@ -1015,6 +1015,8 @@ export class RoundResultsCells {
         return {
             piecesPlaced: this.t('result_pieces_placed'),
             piecesPlacedOf: this.t('result_pieces_placed_of'),
+            unfinishedOf: this.t('result_unfinished_of'),
+            unfinishedMissing: this.t('result_unfinished_missing'),
             didNotStart: this.t('result_did_not_start'),
         };
     }

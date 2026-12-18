@@ -14,7 +14,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * What the signed-in player organizes (docs/features/leagues/README.md "The way to your leagues"): whether the account
- * menu shows "You organize", the links from their own profile to their organizations, whether a league's public page
+ * menu shows "Manage events", the links from their own profile to their organizations, whether a league's public page
  * asks if they may manage it. **It takes no player id** - the answer is only ever about the viewer.
  *
  * The menu is on every page and few players organize anything, so the answer is remembered in the session (the pattern

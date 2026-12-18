@@ -14,7 +14,7 @@ use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Every date on the events pages (agenda, archive, "You organize"), in the page's language: an ICU skeleton
+ * Every date on the events pages (agenda, archive, "Manage events"), in the page's language: an ICU skeleton
  * ("yMMMM", "MMMd", "yMMMEd" …) picks the locale's own order, month form and punctuation - "October 2026",
  * "Oktober 2026", "říjen 2026", "2026年10月". A date is its own calendar day (its Y-m-d, whatever its zone).
  * English pages read "12 Oct 2026" (en_GB), as the page was designed.

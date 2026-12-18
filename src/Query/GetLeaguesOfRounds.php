@@ -51,4 +51,37 @@ SQL,
 
         return $leagues;
     }
+
+    /**
+     * The leagues one round is a night of, with their stored rules (the results desk's "counts as … in the league") -
+     * organiser side only, like ofRounds()
+     *
+     * @return list<array{name: string, rules: array<mixed>}> by name
+     */
+    public function rulesOfRound(string $roundId): array
+    {
+        /** @var list<array{name: string, rules: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT l.name, l.rules
+FROM league l
+WHERE EXISTS (
+    SELECT 1
+    FROM league_week_round lwr
+    INNER JOIN league_week lw ON lw.id = lwr.week_id
+    WHERE lw.league_id = l.id AND lwr.round_id = :roundId
+)
+ORDER BY l.name, l.id
+SQL,
+            ['roundId' => $roundId],
+        );
+
+        $leagues = [];
+        foreach ($rows as $row) {
+            $rules = json_decode($row['rules'], true);
+            $leagues[] = ['name' => $row['name'], 'rules' => is_array($rules) ? $rules : []];
+        }
+
+        return $leagues;
+    }
 }

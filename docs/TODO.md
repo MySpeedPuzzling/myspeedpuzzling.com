@@ -22,8 +22,8 @@ that would otherwise be forgotten. Newest section on top.
   really is 12:00 cannot be told from "not known" and stays not known
 - [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
 - [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
-- [ ] "You organize": drafts whose day is long over fold with the past ones
-- [ ] "You organize": a search field from about 30 rows
+- [ ] "Manage events": drafts whose day is long over fold with the past ones
+- [ ] "Manage events": a search field from about 30 rows
 - [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
 - [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
@@ -1177,7 +1177,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 - [ ] An early stopwatch start beats the schedule on the event/edition timeline and the round results page
       (`EditionRoundDetail::startedAt()`), not yet on the events agenda (`/en/events` "Live"), the series page and
-      "You organize" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
+      "Manage events" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
       A published round ahead of its schedule is done everywhere "next / current" is decided (§9); those three pages
       have no "next round" and date by the schedule.
 - [ ] Results desk at 375 px: the Pairs/Teams table still scrolls ~20-100 px sideways (the Qualified column and the
@@ -2229,14 +2229,17 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
-      borrow") are built, the library page with its own order too. Left: tell the member who asked (MSP #691, follow-up
-      F336), and adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+      borrow"), the library page with its own order and adding together are built. Left: tell the member who asked (MSP
+      #691, follow-up F336). Design + delivery record: `docs/features/collections/types-and-look.md`.
 - [ ] Reordering collections in the apps, two things seen on 2026-12-17 and not explained or not fixed:
       - iOS simulator on a very busy computer: 4 handle drags in the first three runs left the row where it was, all 10
         in the last runs landed. Cause unknown (a save that failed would look the same; not reproduced in Chromium with
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
+      `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
+      adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
@@ -3507,7 +3510,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
 - [ ] A night named "Make-up night" comes with "make-up" ticked
 - [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
-- [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
+- [ ] The breadcrumb says "Your leagues" here and "Manage events" elsewhere - one way back
 - [ ] Teams: choose the division of several teams at once
 - [ ] "Who sees the plan" (after PR #991):
   - [ ] The public page says "Your puzzle(s)": a small line under that heading "Only your team sees this."
@@ -3518,3 +3521,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
     "1 thing to check"
   - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
     every row only when the event has several leagues
+
+## Results that read right (organiser asks 2026-12-17, package A)
+Doc: `docs/features/competitions-management/results-desk.md` "Didn't finish", `round-results.md` "Divisions".
+- [ ] The participants sheet's result cell still takes pieces *placed* (`480p`, `480/500`) - the Missing reading of the
+  desk and the live entry could come there too.
+- [ ] The desk's "counts as … in the league" is said only where the pieces missing are known exactly - a pick entry
+  without its full choice and a "solve all" round of several puzzles say nothing yet.

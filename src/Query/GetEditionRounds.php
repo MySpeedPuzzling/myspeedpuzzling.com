@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\RoundPuzzleSlot;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -33,6 +34,9 @@ readonly final class GetEditionRounds
      */
     public function forCompetition(string $competitionId): array
     {
+        // A published round that is a night of public leagues: its round results page says where it counts (round-results.md
+        // "Divisions") - published leagues with a public home only, in this statement so the pages pay nothing for it
+        $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT league_lw.league_id FROM league_week_round league_lwr INNER JOIN league_week league_lw ON league_lw.id = league_lwr.week_id WHERE league_lwr.round_id = cr.id)');
         $roundsQuery = <<<SQL
 SELECT
     cr.id,
@@ -56,7 +60,8 @@ SELECT
     tz_cs.location_country_code AS series_country_code,
     -- The round's online timing has live video on - its watch page (docs/features/online-competitions/), in this
     -- statement so the pages pay nothing for it
-    COALESCE(o_r.video_enabled, false) AS online_video
+    COALESCE(o_r.video_enabled, false) AS online_video,
+    CASE WHEN cr.results_published_at IS NOT NULL THEN {$publicLeagues} END AS public_leagues
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series tz_cs ON tz_cs.id = c.series_id
@@ -103,7 +108,7 @@ SQL;
 
         // Rounds come ordered by start, so the index is the round's position in the schedule
         return array_map(static function (array $row, int $schedulePosition) use ($puzzlesByRound, $slotsByRound): EditionRoundDetail {
-            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool} $row */
+            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, public_leagues: null|string} $row */
 
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
             $puzzleFormat = RoundPuzzleFormat::tryFrom($row['puzzle_format']) ?? RoundPuzzleFormat::Total;
@@ -131,6 +136,7 @@ SQL;
                 // A pick round's places - what its entries' records name (competition toolkit A5 chips)
                 puzzleSlots: $puzzleFormat === RoundPuzzleFormat::Pick ? ($slotsByRound[$row['id']] ?? []) : [],
                 stopwatchStartedAt: $row['stopwatch_first_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_first_started_at'], new \DateTimeZone('UTC')) : null,
+                leagues: LeagueLink::listFromJson($row['public_leagues']),
             );
         }, $rounds, array_keys($rounds));
     }

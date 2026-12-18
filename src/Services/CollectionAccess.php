@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\ActiveMembership;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Service\ResetInterface;
@@ -20,6 +23,9 @@ use Symfony\Contracts\Service\ResetInterface;
  * unless a block stands between the two (either direction, whoever wrote it) or the owner's profile is private and
  * the viewer is not on the profile's allow list (being chosen for a collection never reveals a private profile).
  * A `collection_viewer` row alone never grants anything: rows outlive a switch back to public or private.
+ *
+ * What a chosen person may do there - only see, add, remove (types-and-look.md "Adding together") - is decided here too:
+ * {@see self::canAdd()} / {@see self::canRemove()} for pages and the API, {@see self::levelNow()} for handlers.
  *
  * Controllers and API providers ask {@see self::canView()}. Queries that list collections embed the SQL fragments
  * {@see self::sqlSharedCustomCollection()} / {@see self::sqlSharedMainCollection()} for an explicit viewer id
@@ -36,7 +42,7 @@ final class CollectionAccess implements ResetInterface
 
     private null|string $viewerId = null;
 
-    /** @var null|array<string, true> "<owner id>|<collection id or main>" */
+    /** @var null|array<string, CollectionLevel> "<owner id>|<collection id or main>" */
     private null|array $shared = null;
 
     private bool $shownShared = false;
@@ -45,6 +51,7 @@ final class CollectionAccess implements ResetInterface
         readonly private Security $security,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private Connection $database,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -105,6 +112,52 @@ final class CollectionAccess implements ResetInterface
         }
 
         return $visible;
+    }
+
+    /**
+     * May the current viewer add puzzles to this custom collection? The owner, and chosen people with the level for it
+     * while the collection is shared with them.
+     */
+    public function canAdd(string $ownerId, string $collectionId, CollectionVisibility $visibility): bool
+    {
+        return $this->isViewer($ownerId) || $this->level($ownerId, $collectionId, $visibility)->adds();
+    }
+
+    /**
+     * May the current viewer take this puzzle off? `$addedByViewer`: they put it there themselves.
+     */
+    public function canRemove(string $ownerId, string $collectionId, CollectionVisibility $visibility, bool $addedByViewer): bool
+    {
+        return $this->isViewer($ownerId) || $this->level($ownerId, $collectionId, $visibility)->removes($addedByViewer);
+    }
+
+    /**
+     * May the current viewer learn who put a puzzle there? The owner, and the chosen people while the collection is
+     * shared - never the visitors of a public one: whoever added did it on a list for chosen people.
+     */
+    public function seesWhoAdded(string $ownerId, string $collectionId, CollectionVisibility $visibility): bool
+    {
+        return $this->isViewer($ownerId)
+            || ($visibility === CollectionVisibility::Shared && $this->canView($ownerId, $collectionId, $visibility));
+    }
+
+    /**
+     * The level a player has on somebody else's collection at this moment, null = it is not shared with them. Asked
+     * afresh for handlers: a right may have been taken away since the page was opened.
+     */
+    public function levelNow(string $collectionId, string $playerId): null|CollectionLevel
+    {
+        $counts = self::sqlViewerRowCounts('cv', ':viewerId');
+        $level = self::sqlLevel('cv');
+
+        $stored = $this->database
+            ->executeQuery(
+                "SELECT {$level} FROM collection_viewer cv WHERE cv.collection_id = :collectionId AND cv.viewer_id = :viewerId AND {$counts}",
+                ['collectionId' => $collectionId, 'viewerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+            )
+            ->fetchOne();
+
+        return is_string($stored) ? CollectionLevel::from($stored) : null;
     }
 
     /**
@@ -196,6 +249,24 @@ SQL;
 SQL;
     }
 
+    /**
+     * The level of a `collection_viewer` row (alias `$rowAlias`) that counts right now: adding together is for the
+     * owner's custom collections while the owner is a member - else the person only sees it. The statement brings `:now`.
+     */
+    public static function sqlLevel(string $rowAlias): string
+    {
+        $activeMembership = ActiveMembership::SQL;
+
+        return <<<SQL
+CASE
+        WHEN {$rowAlias}.level <> 'see' AND {$rowAlias}.collection_id IS NOT NULL AND EXISTS (
+            SELECT 1 FROM membership m WHERE m.player_id = {$rowAlias}.owner_id AND {$activeMembership}
+        ) THEN {$rowAlias}.level
+        ELSE 'see'
+    END
+SQL;
+    }
+
     public function reset(): void
     {
         $this->viewerResolved = false;
@@ -229,8 +300,20 @@ NOT EXISTS (
 SQL;
     }
 
+    private function isViewer(string $playerId): bool
+    {
+        return $this->viewerId() === strtolower($playerId);
+    }
+
+    private function level(string $ownerId, string $collectionId, CollectionVisibility $visibility): CollectionLevel
+    {
+        return $visibility === CollectionVisibility::Shared
+            ? $this->sharedWithViewer()[self::key($ownerId, $collectionId)] ?? CollectionLevel::See
+            : CollectionLevel::See;
+    }
+
     /**
-     * @return array<string, true>
+     * @return array<string, CollectionLevel>
      */
     private function sharedWithViewer(): array
     {
@@ -246,22 +329,23 @@ SQL;
         }
 
         $counts = self::sqlViewerRowCounts('cv', ':viewerId');
+        $level = self::sqlLevel('cv');
 
-        /** @var list<array{owner_id: string, collection_id: null|string}> $rows */
+        /** @var list<array{owner_id: string, collection_id: null|string, level: string}> $rows */
         $rows = $this->database
             ->executeQuery(
                 <<<SQL
-SELECT cv.owner_id, cv.collection_id
+SELECT cv.owner_id, cv.collection_id, {$level} AS level
 FROM collection_viewer cv
 WHERE cv.viewer_id = :viewerId
     AND {$counts}
 SQL,
-                ['viewerId' => $viewerId],
+                ['viewerId' => $viewerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
             )
             ->fetchAllAssociative();
 
         foreach ($rows as $row) {
-            $this->shared[self::key($row['owner_id'], $row['collection_id'])] = true;
+            $this->shared[self::key($row['owner_id'], $row['collection_id'])] = CollectionLevel::from($row['level']);
         }
 
         return $this->shared;

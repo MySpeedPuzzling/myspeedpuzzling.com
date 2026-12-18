@@ -1,0 +1,15 @@
+{# A chosen person took a puzzle off the collection's page. Variables: puzzle_id, remaining_count, refusal #}
+{% if refusal %}
+{{ include('_toast_stream.html.twig', {message: refusal, type: 'warning'}) }}
+{% else %}
+{{ include('_library_item_stream.html.twig', {action: 'remove', page_context: 'collection', puzzle_id: puzzle_id}) }}
+<turbo-stream action="update" target="collection-count">
+    <template>{{ remaining_count }}</template>
+</turbo-stream>
+{% if remaining_count == 0 %}
+<turbo-stream action="update" target="collection-list-container">
+    <template>{{ include('collections/_empty_state.html.twig') }}</template>
+</turbo-stream>
+{% endif %}
+{{ include('_toast_stream.html.twig', {message: 'event_collection.removed'|trans}) }}
+{% endif %}

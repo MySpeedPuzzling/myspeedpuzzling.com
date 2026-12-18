@@ -407,6 +407,14 @@ a.ev-round-puzzle-name {
         font-size: .875rem;
     }
 
+    // A round with divisions: each division's top 3 under its name (round-results.md "Divisions")
+    .ev-results-preview-division {
+        margin: .75rem 0 .375rem;
+        color: $ev-ink;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+
     .custom-table-wrapper {
         margin-bottom: .5rem !important;
     }

@@ -201,9 +201,9 @@ time runs out we count missing pieces to show how many pieces were placed".
   written down during the round). Taps after time's up: table (unique) → type missing → Review/Enter → Save = 2 taps
   (before: + the "Didn't finish" tap and the subtraction in the head = 3); a finished time: table → Back to the time
   → type → Review → Save = 3 taps (before: the focus was on "Finished now", so a tap into the time field = 3).
-- **Results desk**: "Didn't finish (missing pieces)" in the result editor (rounds with a piece count) and the
-  per-puzzle editor (per puzzle; the preview lists both numbers per puzzle); switching between the two Didn't-finish
-  modes converts the counts. **Participants sheet**: unchanged - its result cell keeps pieces *placed* (`480p`,
+- **Results desk** (since 2026-12-18): one "Didn't finish" with the same Missing | Placed switch and the same per-device
+  choice as the judge page, in the result editor and the per-puzzle editor (per puzzle; the preview lists both numbers
+  per puzzle); switching converts the counts - results-desk.md "Didn't finish". **Participants sheet**: unchanged - its result cell keeps pieces *placed* (`480p`,
   `480/500`); "-" already means did not start, so no missing syntax was added. Its recompute of a record
   (`consistentRecord()` → `recordFor()`) keeps every puzzle not finished open and gives the change to the last of them.
 

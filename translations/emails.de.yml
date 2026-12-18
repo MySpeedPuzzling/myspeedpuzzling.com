@@ -426,7 +426,7 @@ organization_rejected:
         <p>Leider wurde Ihre Organisation <strong>%organizationName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
         <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "„Von Ihnen organisiert“ öffnen"
+    button: "„Veranstaltungen verwalten“ öffnen"
 
 activity_digest:
     achievement_teaser: "{1}Du hast einen Erfolg verdient. Werde Mitglied, um herauszufinden, welchen.|[0,Inf[Du hast %count% Erfolge verdient. Werde Mitglied, um herauszufinden, welche."

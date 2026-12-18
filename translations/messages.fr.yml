@@ -187,6 +187,8 @@
     meta_description: "Résultats officiels de %round% à %event% : le classement de l'organisateur de %count% concurrent, avec temps et pièces posées.|Résultats officiels de %round% à %event% : le classement de l'organisateur de %count% concurrents, avec temps et pièces posées."
     connect: "Votre nom est ici ?"
     connect_link: "Reliez-le à votre profil"
+    league_night: "Cette soirée compte dans %league% selon les règles de la ligue."
+    league_table: "Voir le classement de la ligue"
   challenge:
     nav_label: "Classement"
     overall: "Manche entière"
@@ -202,11 +204,15 @@
     round_result: "Manche : %rank%. · %result%"
   division:
     filter_label: "Divisions"
-    all: "Toutes"
     place: "%division% · %place%"
     ranked: "[0,1]%count% classé en %division%|]1,Inf[%count% classés en %division%"
     overall: "%rank% au général"
     overall_title: "Place officielle parmi tous les concurrents de la manche"
+    by_division: "Par division"
+    all_together: "Tous ensemble"
+    all_together_note: "Toutes les divisions dans une seule liste - chaque ligne indique sa place dans sa division."
+    caption: "Résultats officiels de %round% - %division%"
+    without: "Sans division"
 "badge":
   "relax": "Relax"
   "suspicious": "Vérification requise"
@@ -2694,7 +2700,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix, qui peuvent aussi y ajouter des puzzles si vous le permettez."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
@@ -4239,28 +4245,6 @@ competition_referees:
       "push_opened": "Notifications ouvertes / envoyées"
       "guest_opens": "Ouverte sans connexion"
       "clicks": "Clics sur le lien de l'application"
-  "free_trial":
-    "title": "Essai gratuit et fenêtres d'annonce"
-    "intro": "À combien de joueurs chaque fenêtre d'annonce a été montrée, et ce que sont devenus les essais gratuits."
-    "modals_title": "Fenêtres d'annonce"
-    "modals_intro": "Chaque joueur reçoit une fenêtre une seule fois au plus - « affichée » est donc un nombre de joueurs. « Réellement ouverte » est ce que les navigateurs ont signalé ; c'est toujours un peu moins (onglets fermés, requêtes bloquées)."
-    "modals_empty": "Aucune fenêtre n'a encore été affichée."
-    "modal": "Fenêtre"
-    "displayed": "Affichée"
-    "seen": "Réellement ouverte"
-    "last_24_hours": "Dernières 24 h"
-    "last_7_days": "7 derniers jours"
-    "first_displayed": "Première"
-    "last_displayed": "Dernière"
-    "funnel_title": "Essais gratuits"
-    "eligible_players": "Joueurs pouvant encore en commencer un"
-    "started": "Commencés"
-    "running": "En cours"
-    "ended": "Terminés"
-    "subscribed_during_trial": "Abonnés pendant l'essai"
-    "subscribed_total": "Abonnés (à tout moment)"
-    "conversion": "%percent% % des essais commencés se sont transformés en abonnement."
-    "source": "Commencé depuis"
   "puzzle_change_request":
     "approved": "La demande de modification a été approuvée et le puzzle mis à jour."
     "proposal_image_outdated": "L'image du puzzle a changé depuis que cette proposition a été faite à partir d'elle : l'image proposée ne peut plus être appliquée. Garde l'image actuelle ou rejette la proposition."
@@ -6588,6 +6572,12 @@ results_desk:
     save: "Enregistrer"
     cancel: "Annuler"
     error_time_one: "Saisissez le temps, p. ex. 4110 = 41:10."
+    count_switch: "Compter les pièces manquantes ou posées"
+    preview_unfinished: "%missing% manquantes → %placed% posées sur %pieces%"
+    league_counts: "compte pour %time% dans la ligue"
+    league_counts_in: "compte pour %time% dans %league%"
+    did_you_mean: "%placed% posées = %missing% manquantes. Vouliez-vous dire %placed% manquantes ?"
+    did_you_mean_yes: "Oui, %placed% manquantes"
   status:
     saving: "Enregistrement…"
     waiting: "Pas encore enregistré - en attente de la connexion"
@@ -6893,6 +6883,8 @@ official_results:
     pieces_placed: "%placed% pièces"
     pieces_placed_of: "%placed% / %pieces% pièces"
     did_not_start: "N'a pas pris le départ"
+    unfinished_of: "%placed% sur %pieces% pièces"
+    unfinished_missing: "%missing% manquantes"
   reason:
     invalid_change: "Cette modification n'a pas pu être lue."
     entry_not_found: "Ce concurrent n'est pas (ou plus) dans la manche."
@@ -10218,8 +10210,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Vous organisez"
-    "title": "Vous organisez"
+    "button": "Gérer les événements"
+    "title": "Gérer les événements"
     "note": "Les événements et séries que vous avez créés ou dont vous êtes responsable. Le bouton ⋯ sur leurs lignes ouvre les mêmes actions."
     "empty": "Vous n'organisez aucun événement pour l'instant."
     "reason": "Motif : %reason%"
@@ -10517,6 +10509,33 @@ collection_sharing:
     with_you:
         intro: "Les collections que d'autres joueurs ont choisi de vous montrer."
         title: "Partagées avec vous"
+    level:
+        label: "Ce que %name% peut faire"
+        see: "Peut voir"
+        add: "Peut ajouter"
+        manage: "Peut gérer"
+        help: "« Peut ajouter » : ajoute des puzzles et retire ceux ajoutés par cette personne. « Peut gérer » : retire n'importe quel puzzle. Tout ce qui est sur la liste reste à vous."
+        paused: "Votre adhésion a pris fin : pour l'instant, tout le monde ici peut seulement voir."
+        members_only: "Laisser d'autres personnes ajouter des puzzles fait partie de l'adhésion."
+        changed: "Enregistré."
+        save: "Enregistrer"
+
+shared_collection:
+    on_the_list: "Sur la liste"
+    added_by: "Ajouté par %name%"
+    added_by_hidden: "Ajouté par un puzzleur masqué"
+    added_by_you: "Ajouté par vous"
+    added_by_former: "Ajouté par quelqu'un qui n'a plus de compte"
+    former_player: "Quelqu'un qui n'a plus de compte"
+    you_can_add: "Vous pouvez ajouter"
+    not_allowed: "Vous ne pouvez plus modifier cette collection."
+    only_owner_removes: "Seul(e) %name% peut retirer ce puzzle."
+    remove: "Retirer de cette collection"
+    remove_label: "Retirer « %name% » de cette collection"
+    remove_confirm: "Retirer « %name% » de cette collection ?"
+    remove_comment: "Son commentaire sera aussi supprimé."
+    remove_copies: "%count% exemplaires y sont notés."
+    remove_comment_and_copies: "Son commentaire sera aussi supprimé, et %count% exemplaires y sont notés."
 
 puzzle_selection:
     add_to_collection: "Ajouter à une collection…"
@@ -16145,7 +16164,6 @@ competition_toolkit:
             not_finished: "Pas terminé - touchez si terminé"
             total: "%placed% pièces posées au total"
             type_all: "Saisissez un nombre pour chaque puzzle non terminé."
-            desk_mode: "N'a pas terminé (pièces manquantes)"
             desk_row_invalid: "Puzzle %position% : saisissez 0 à %max% pièces manquantes."
     round_page:
         puzzles: "Puzzles assemblés par ce concurrent, dans l'ordre"
@@ -17802,7 +17820,7 @@ finished_missing:
         field: "Pièces manquantes"
         none: "aucune pièce manquante"
     desk:
-        label: "pièces manquantes :"
+        label: "Terminé, mais il manquait des pièces :"
 
 event_result_solo:
     button: "C’était moi"
@@ -18423,6 +18441,7 @@ native_app:
         puzzle_library: "Bibliothèque"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Gérer les événements"
     gate:
         add:
             title: "Ajoutez vos temps"

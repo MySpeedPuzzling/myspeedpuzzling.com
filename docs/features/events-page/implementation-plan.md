@@ -189,7 +189,7 @@ with its `series_id`), `organize_series` (competition_series created by the play
 `follows(FollowTarget)`, `followedSeriesIds()`, `followedCompetitionIds()`,
 `organizedCompetitionIds(): list<string>` (standalone, plus editions whose series the player does not organise),
 `organizedSeriesIds(): list<string>`, `organizedCount(): int` (= the two lists' sizes - the one rule shared by the
-header button and the "You organize" page).
+header button and the "Manage events" page).
 
 **`GetOrganizedEvents::byIds(list<string> $competitionIds, list<string> $seriesIds): list<OrganizedEvent>`** - for
 the `organized_events` page (two statements: competitions incl. unapproved and rejected, series incl. unapproved and
@@ -532,8 +532,8 @@ events_calendar:
 # Events page - organisers and following (workstream C)
 events_organizer:
     organize:
-        button: "You organize"
-        title: "You organize"
+        button: "Manage events"
+        title: "Manage events"
         note: "Events and series you created or maintain. The ⋯ button on their rows opens the same actions."
         empty: "You don't organise any event yet."
         reason: "Reason: %reason%"
@@ -621,7 +621,7 @@ are anchored so they hold for weeks after the test DB is built (the cache keeps 
 | `COMPETITION_ENDLESS_RELAY` (33) "Endless Online Puzzle Relay" | online, no dates | Ongoing |
 | `COMPETITION_VALLEY_CUP_LAST_YEAR` (34) "Valley Speed Puzzle Cup" | in person, `cz`, 14 March last year, results link | archive, Results tag |
 | `COMPETITION_VALLEY_CUP_TWO_YEARS_AGO` (35) | the same, two years ago, no results | second archive year |
-| `COMPETITION_GARDEN_SWAP_REJECTED` (36) "Garden Swap Evening" | in person, `cz`, +50 days, created by PLAYER_REGULAR, rejected with reason "A swap meet without timed rounds." | "You organize" shows Rejected + reason; never listed |
+| `COMPETITION_GARDEN_SWAP_REJECTED` (36) "Garden Swap Evening" | in person, `cz`, +50 days, created by PLAYER_REGULAR, rejected with reason "A swap meet without timed rounds." | "Manage events" shows Rejected + reason; never listed |
 | `SERIES_SUMMIT_LEAGUE` (03) "Summit Puzzle League" | in person, `at`, approved, no editions | "No dates yet" |
 | `SERIES_OLD_MILL_REJECTED` (04) "Old Mill Puzzle Nights" | approved **and** rejected later, one edition (18) +10 days | never listed (the old `allApproved()` bug) |
 | `FOLLOW_REGULAR_HARBOR` (41), `FOLLOW_REGULAR_MEADOW` (42), `FOLLOW_FAVORITES_RIVERSIDE` (43) | `FollowedCompetition` rows | Your events: next Harbor session (Following), Meadow (Following, undated last); PLAYER_REGULAR is already going to WJPC 2024 (CompetitionParticipantFixture) |
@@ -742,7 +742,7 @@ something, the agent writes it down in its final report instead of changing a fo
 block; `tests/Controller/EventsListUiTest.php`.
 
 Builds:
-- Header (title, summary, Add event → `add_competition` with `return`, guide link), "You organize" include point.
+- Header (title, summary, Add event → `add_competition` with `return`, guide link), "Manage events" include point.
 - Toolbar sticky at `top: var(--header-height)`, publishes `--ev-toolbar-height`; phone (< 992 px): slides away on
   scroll down (after 160 px, 6 px hysteresis), back on the first scroll up, never while the search has focus or the
   sheet is open; month headers stick below it (`top: calc(var(--header-height) + var(--ev-toolbar-height))`, moving
@@ -851,7 +851,7 @@ Builds:
 - **Return support** (small edits): the 4 admin controllers and the 3 delete controllers redirect to
   `ReturnUrl::tryFrom($request->request->getString('return'))` when valid, else exactly as today. Reject keeps
   requiring a reason (empty → flash + back to `return` or the queue).
-- **"You organize"**: the header button (labelled, count, calendar icon on desktop) only when
+- **"Manage events"**: the header button (labelled, count, calendar icon on desktop) only when
   `page.organizedCount > 0`; the `organized_events` page lists `items` with badge (`OrganizerBadge`), type, date ·
   place or "Next: … · 3 editions", "Reason: …" for rejected, and the actions inline (same routes, same voters, delete
   in place); breadcrumb back to `events`; `noindex`.
@@ -859,7 +859,7 @@ Builds:
 
 Tests: menu items per role (owner, maintainer - no Delete, admin - Approve/Reject on pending, stranger → 403,
 guest → login); delete/approve/reject honour `return` and reject an off-site `return`; star forms present for players,
-sign-in buttons for guests, none on past rows; "You organize (n)" count for PLAYER_REGULAR equals the page's item
+sign-in buttons for guests, none on past rows; "Manage events (n)" count for PLAYER_REGULAR equals the page's item
 count and shows Garden Swap as Rejected with its reason; the page for a player organising nothing has no button.
 
 ### D. Archive route, SEO and cleanup (`events-seo`)
@@ -962,7 +962,7 @@ navigation-failure one? (section 9).
    `translations/messages.en.yml` (separate blocks) and `app.scss` (pre-created imports) - resolve by keeping both.
 4. **Translations** (section 5).
 5. **Docs**: `CLAUDE.md` feature list - one entry "Events page" pointing here (agenda of occurrences, client-side
-   search/scope/calendar over the embedded index, `followed_competition` + "Your events", "You organize" +
+   search/scope/calendar over the embedded index, `followed_competition` + "Your events", "Manage events" +
    lazy ⋯ menu, `events_archive`, statement budget); `docs/features/competitions-management/README.md` - replace
    "4. Public Listing" and the "Events listing" bullets with a short "Events page" section linking here;
    `.claude/fixtures.md`; `docs/TODO.md` - new section "Events page" (phase 2: marketplace "sellers bringing puzzles"
@@ -991,7 +991,7 @@ navigation-failure one? (section 9).
    `return`. Approve/Reject have no CSRF check today (admin-only, POST) - unchanged; worth a separate hardening.
 6. **Delete forms use session-backed per-id CSRF tokens**; rendering them in every row for admins would write ~230
    tokens into the session. Hence the lazy ⋯ menu (one Turbo Frame).
-7. The prototype opens "You organize" as a sheet; the spec makes it a page (`organized_events`) - the plan follows
+7. The prototype opens "Manage events" as a sheet; the spec makes it a page (`organized_events`) - the plan follows
    the spec.
 8. The prototype groups the country sheet by continents; the plan uses the site's existing regions (already
    translated in 6 locales). Country names become localised (they are English enum values elsewhere on the site).
@@ -1004,12 +1004,12 @@ navigation-failure one? (section 9).
 2. H1 is "Events" (prototype) instead of today's "Speed Puzzling Competitions & Events" - the `<title>` keeps the long
    form. OK?
 3. Followed one-time events that are past drop out of "Your events" (only coming ones are listed) - OK?
-4. Should a maintainer of a single edition (not of its series) see that edition under "You organize"? Plan: yes.
+4. Should a maintainer of a single edition (not of its series) see that edition under "Manage events"? Plan: yes.
 
 ### Answers (orchestrator, 2026-10-08 - Jan delegated delivery; flagged to him in the PR)
 
 1. GA events through the existing GA setup (`window.gtag` when loaded, guarded - never an error when GA is absent or blocked). No new beacon.
 2. H1 "Events"; `<title>` and meta keep the long form.
 3. Yes: "Your events" lists only live and coming occurrences.
-4. Yes: an edition maintainer sees that edition under "You organize".
+4. Yes: an edition maintainer sees that edition under "Manage events".
 Section 8 decisions stand as written.

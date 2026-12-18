@@ -113,12 +113,20 @@ readonly final class ToDoItems
             $solves = $this->getSolvesOfPuzzles->ofPlayer($playerId, $puzzleIds);
 
             foreach ($playersItems as $item) {
+                $solvesOfPuzzle = $solves[$item->puzzle->id->toString()] ?? [];
+
+                // The result behind the owner's earlier Done is gone: as if it had never been, the puzzle was open on
+                // their list all along - theirs, whoever added it once more
+                if ($item->earlierDoneByResultId !== null && self::has($solvesOfPuzzle, $item->earlierDoneByResultId->toString()) === false) {
+                    $item->becomeTheOwners();
+                }
+
                 // Marked done by hand
                 if ($item->doneAt !== null && $item->doneByResultId === null) {
                     continue;
                 }
 
-                $solve = $this->finishing($item, $solves[$item->puzzle->id->toString()] ?? []);
+                $solve = $this->finishing($item, $solvesOfPuzzle);
 
                 if ($solve === null) {
                     if ($item->doneByResultId !== null) {
@@ -138,6 +146,14 @@ readonly final class ToDoItems
                 }
             }
         }
+    }
+
+    /**
+     * @param list<SolveOfPuzzle> $solves
+     */
+    private static function has(array $solves, string $resultId): bool
+    {
+        return array_any($solves, static fn (SolveOfPuzzle $solve): bool => $solve->resultId === $resultId);
     }
 
     /**

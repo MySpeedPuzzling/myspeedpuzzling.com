@@ -42,7 +42,7 @@ Organization ──< Results source (sheet + format) ──< Source item (a tab 
 
 - `/{_locale}/organizations/{slug}/results-import` - the organization's sources (one → straight to it).
 - `/{_locale}/organizations/{slug}/results-import/{sourceId}` - the flow. Organization team + admins
-  (`GetCompetitionPermissions` organization legs); linked from the organization page's ⋯ menu and "You organize" only
+  (`GetCompetitionPermissions` organization legs); linked from the organization page's ⋯ menu and "Manage events" only
   where a source exists. All 6 locales. Plain server-rendered pages + forms; shared partials (status list, event card,
   ranked preview, difference table, problems), only the guide differs per format.
 - Statuses: **New** / **Changed** (ticked by default), **Unchanged**, **Waiting for puzzle**, **Needs fixing** (cannot
@@ -110,7 +110,7 @@ Organization ──< Results source (sheet + format) ──< Source item (a tab 
 - **Access**: `ResultsImportPage::organization()` - the kill switch (404), the organization by slug (404),
   `ORGANIZATION_EDIT` (its creator, maintainers and admins - the organization legs of `GetCompetitionPermissions`):
   another player 403, a guest is sent to sign in, like the organization's edit page. `sourceOf()` = 404 for a source of
-  another organization. Linked from the organization's ⋯ menu and "You organize" (`events/_manage_items.html.twig`,
+  another organization. Linked from the organization's ⋯ menu and "Manage events" (`events/_manage_items.html.twig`,
   "Results import") only when `OrganizedEvent::$resultsSourceCount > 0` - a subquery of the existing statement, no
   statement more.
 - **Check**: `CheckResultsSource` (`HandledOutsideTransaction`) reads `GoogleSheetReader::snapshot()` - never parses -

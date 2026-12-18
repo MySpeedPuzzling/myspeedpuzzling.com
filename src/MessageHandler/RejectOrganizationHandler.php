@@ -57,7 +57,7 @@ readonly final class RejectOrganizationHandler
             ->context([
                 'organizationName' => $organization->name,
                 'reason' => $message->reason,
-                // Its creator sees the reason under "You organize" too
+                // Its creator sees the reason under "Manage events" too
                 'organizedUrl' => $this->urlGenerator->generate('organized_events', ['_locale' => $playerLocale], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

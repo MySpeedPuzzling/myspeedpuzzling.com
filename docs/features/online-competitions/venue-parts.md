@@ -935,6 +935,21 @@ out.
     `people` - without a name nothing is subscribed. `people.js` `missed()` gives somebody given up on one fresh round of
     tries each time they matter more (a shown camera, then a microphone the server lists - `live_session.js` passes
     `voice`), so their name, and with it their sound, comes within a read of the venue's signal.
+- **After the re-walk** (2026-12-19, same branch):
+  - **Light mode AA for the quiet buttons**: the lounge's `.btn-link` buttons (Report, Hide this person, Delete, Close,
+    Cancel of the Block question, Mute the talk) took the site's coral link (2.8:1 on white; the page's override was in
+    its dark block only). `.compete-lounge .btn-link` now takes `--compete-info` (colour + Bootstrap's `--cz-btn-*`
+    states), outside any media query and after the page's dark rule, so both schemes pass on the surface and on the
+    Block question's warn background (the harness compiles `compete.scss` and checks both).
+  - **A host's click right after a redraw went nowhere**: `FreshControls` matched the buttons of the new list to the old
+    ones by `data-venue-*` marks, which the moderation and messages lists do not have - so every button of a redrawn list
+    counted as new and refused clicks for 0.7 s, while the old "Done." stayed above. The hosts' lists now match a button
+    by its form (`formControlKeyOf()`: address + the form's own fields - act, person, report, message - never the CSRF
+    token): a button that stood still takes the click, one that moved or appeared still waits 0.7 s, and a swallowed
+    tap clears the old answer (`swallowFreshTap()`, shared with the attendance view).
+  - **Taken out or banned while the chat is open**: once the venue read refuses the person (`taken_out` - a ban too -,
+    `closed`, `still_solving`) the Send box goes, the lines read so far stay and one calm line says why; let back in, the
+    box returns with what was typed.
 - **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
   for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
   deletes a player's reports before the messages.

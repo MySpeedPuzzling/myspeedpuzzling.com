@@ -19,7 +19,8 @@
  *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
  * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
  *   most MAX_TEXT characters with a counter, Delete on one's own, Report and "Hide this person" (this device only,
- *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text.
+ *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text. Once the venue read refuses the person
+ *   (taken out, banned, the lounge closed) the Send box goes: the lines read so far stay, one calm line says why.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
@@ -273,17 +274,20 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         close.addEventListener('click', () => box.close());
         const refusal = make('p', 'small mb-0 compete-lounge__said');
         refusal.setAttribute('role', 'status');
+        // Why there is no Send box (taken out, banned, the lounge closed): the lines read so far stay above it
+        const outside = make('p', 'small mb-1 compete-lounge__outside');
+        outside.hidden = true;
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             sendLine();
         });
-        form.append(label, text, counter, send, close, refusal);
+        form.append(outside, label, text, counter, send, close, refusal);
         box.append(boxTitle, list, form);
 
         card.append(title, line, voice, openChat, box);
         element.replaceChildren(card);
 
-        return { card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal };
+        return { card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside };
     };
 
     const drawCounter = () => {
@@ -366,7 +370,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
     const sendLine = async () => {
         const value = parts.text.value.trim();
 
-        if (value === '' || busy) {
+        if (value === '' || busy || voiceView(answer).state === 'off') {
             return;
         }
 
@@ -581,6 +585,15 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         parts.send.disabled = closed;
         parts.text.placeholder = closed ? context.t('lounge_refused_chat_closed') : '';
         drawCounter();
+
+        // The venue read says they may not be in any more (taken out, banned, the lounge closed): the server would
+        // refuse every line - no Send box, the lines already read stay, one calm line says why (the box may be open)
+        const out = view.state === 'off';
+        parts.text.hidden = out;
+        parts.counter.hidden = out;
+        parts.send.hidden = out;
+        parts.outside.hidden = !out;
+        parts.outside.textContent = out ? refusalText(view.reason) : '';
 
         if (people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
             chat.unknownIds.forEach((id) => people.missedId(id));

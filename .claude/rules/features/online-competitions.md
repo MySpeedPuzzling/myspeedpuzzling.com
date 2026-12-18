@@ -296,7 +296,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   signed-in player, `BlockUser`; guests keep Hide). Keys carry `voices` for both providers (LiveKit starts `h:*` too);
   LiveKit hall token 10 min (no deny list). Panel `lounge_panel.js` (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
   (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`). Forms post `act`, never `action` (shadows `form.action`).
-  A board move sends `online.venue` (`LoungeSolvingAgain`), so the lounge opens after Done at once; no video for the
+  A board move sends `online.venue` (`LoungeSolvingAgain`), so the lounge opens after Done at once; refused by the
+  venue read = no Send box (lines stay, a calm line); the hosts' lists match buttons across a redraw by their form
+  (`formControlKeyOf()` for `FreshControls`); lounge `.btn-link` = `--compete-info` (AA in light mode); no video for the
   person (`LiveVideoKeys::mayBeInTheHall()`) = chat only; own Microphone and a host's Let speak = one rule
   `hallIdentityOf()` on the person's link round; the hall rejoins after a removal (a ban refused at the key) with the
   microphone unpublished until a venue read after the join (`speaksNow()`); one "Hear the talk" key (`hearTalk`:

@@ -1964,6 +1964,15 @@ html:has(.compete) body {
     text-align: start;
     overflow-wrap: anywhere;
 
+    // The quiet buttons (Report, Hide this person, Delete, Close, Cancel, Mute the talk): the messages link's colour,
+    // AA in both schemes - the site's coral link is 2.8:1 on white (re-walk of #1043)
+    .btn-link {
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-active-color: var(--compete-info);
+        color: var(--compete-info);
+    }
+
     &__title,
     &__box-title {
         margin: 0 0 0.375rem;

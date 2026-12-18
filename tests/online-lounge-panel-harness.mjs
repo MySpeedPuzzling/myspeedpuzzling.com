@@ -749,6 +749,45 @@ const scenarios = {
         panel.unmount();
     },
 
+    'taken out or banned while the chat is open: the Send box goes, the lines read stay, one calm line says why - let back in, it returns': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi all', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element, log, timers } = await mounted({ chats: [chat], venues: [venue(), venue({ refused: 'taken_out' }), venue()] });
+        const box = element.find((node) => node.tagName === 'dialog');
+        const text = box.find((node) => node.tagName === 'textarea');
+        const send = box.find((node) => node.tagName === 'button' && node.textContent === 'lounge_send');
+        const outside = box.find(byClass('compete-lounge__outside'));
+        const form = box.find((node) => node.tagName === 'form');
+        assert.equal(text.hidden, false);
+        assert.equal(send.hidden, false);
+        assert.equal(outside.hidden, true, 'nothing to say while they may write');
+        assert.equal(lines(element).length, 1);
+        text.input('Still here?');
+
+        // The hosts took them out (a ban says the same: taken_out) - the next venue read knows it
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(text.hidden, true, 'no box to type into');
+        assert.equal(send.hidden, true, 'no Send');
+        assert.equal(element.find(byClass('compete-lounge__count')).hidden, true);
+        assert.equal(outside.hidden, false);
+        assert.equal(outside.textContent, 'lounge_refused_taken_out', 'a calm line says why');
+        assert.equal(lines(element).length, 1, 'the lines read so far stay');
+        assert.equal(lines(element)[0].find(byClass('compete-lounge__words')).textContent, 'Hi all');
+        const sent = log.send.length;
+        form.submit();
+        await flush();
+        assert.equal(log.send.length, sent, 'nothing is sent that the server would refuse');
+
+        // Let back in: the box returns with what was typed
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(text.hidden, false);
+        assert.equal(send.hidden, false);
+        assert.equal(outside.hidden, true);
+        assert.equal(text.value, 'Still here?');
+        panel.unmount();
+    },
+
     'a closed chat cannot be written to': async () => {
         const { panel, element } = await mounted({ venues: [venue({ chat: 'closed' })] });
         const text = element.find((node) => node.tagName === 'textarea');
@@ -893,9 +932,28 @@ const scenarios = {
         };
         const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
         for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
-            for (const [text, background] of [['text', 'surface'], ['muted', 'surface'], ['info', 'surface'], ['text', 'warn-bg']]) {
+            for (const [text, background] of [['text', 'surface'], ['muted', 'surface'], ['info', 'surface'], ['text', 'warn-bg'], ['info', 'warn-bg']]) {
                 assert.ok(colours[text] && colours[background], `${scheme}: --compete-${text} / --compete-${background}`);
                 assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${text} ${colours[text]} on ${background} ${colours[background]}`);
+            }
+        }
+
+        // The quiet buttons (Report, Hide this person, Delete, Close, Cancel on the block question, Mute the talk) are
+        // `.btn-link`: in light mode too a token that passes AA (the site's coral link is 2.8:1 on white), outside any
+        // media query, and the lounge's own rule comes after the page's dark one, so it wins in both schemes
+        const linkRule = '.compete-lounge .btn-link';
+        const linkAt = css.lastIndexOf(`${linkRule} {`);
+        assert.ok(linkAt > css.lastIndexOf('.compete .btn-link'), 'the lounge\'s link colour comes after the page\'s dark one');
+        const before = css.slice(0, linkAt);
+        assert.ok(linkAt > 0 && before.split('{').length === before.split('}').length, 'the lounge\'s link colour is in no media query: light mode has it');
+        const link = rulesOf(linkRule);
+        for (const property of ['color', '--cz-btn-color', '--cz-btn-hover-color', '--cz-btn-active-color']) {
+            const value = link.match(new RegExp(`(?:^|;)\\s*${property}:\\s*var\\(--compete-([a-z-]+)\\)`))?.[1];
+            assert.ok(value, `${linkRule} ${property} is a page token`);
+            for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+                for (const background of ['surface', 'warn-bg']) {
+                    assert.ok(contrast(colours[value], colours[background]) >= 4.5, `${scheme}: ${property} ${value} ${colours[value]} on ${background} ${colours[background]}`);
+                }
             }
         }
 

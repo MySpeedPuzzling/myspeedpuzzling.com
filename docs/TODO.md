@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
+- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
+      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
+      Ship with the January release of both apps (normal icon)
+- [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
+      Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
+- [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
+      "speed puzzling"? If not, the Play title is the next lever ("puzzle tracker" first)
+
 ## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
 - [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
       timing, the settings and the join link (`settings-top.jpg`, `join-card.jpg`…) still show the old ones - take them again

@@ -80,6 +80,8 @@ final class StoreLinksTest extends TestCase
         self::assertSame('https://apps.apple.com/app/id6700000001', $links->appStorePage());
         self::assertSame('https://play.google.com/store/apps/details?id=com.example.app', $links->googlePlayPage());
         self::assertNull(new StoreLinks(self::launched(), '', '', '')->appStorePage());
+        self::assertSame('6700000001', $links->appStoreAppId());
+        self::assertNull(new StoreLinks(self::launched(), '', '', '')->appStoreAppId());
     }
 
     private static function launched(): AppLaunch

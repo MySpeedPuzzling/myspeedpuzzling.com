@@ -44,6 +44,7 @@ final class PlatformTwigExtension extends AbstractExtension
             // The store pages without a campaign (followed links, JSON-LD) - null while that app is not public
             new TwigFunction('app_store_page', $this->storeLinks->appStorePage(...)),
             new TwigFunction('google_play_page', $this->storeLinks->googlePlayPage(...)),
+            new TwigFunction('app_store_app_id', $this->storeLinks->appStoreAppId(...)),
             // May the members' list name the home-screen widget with the streak?
             new TwigFunction('streak_widget_is_out', $this->streakWidget->isOut(...)),
         ];

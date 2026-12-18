@@ -49,6 +49,18 @@ readonly class StoreLinks
         return 'https://apps.apple.com/app/id' . rawurlencode($this->appStoreAppId);
     }
 
+    /**
+     * The App Store id for Safari's Smart App Banner (`apple-itunes-app`); null while the iPhone app is not public.
+     */
+    public function appStoreAppId(): null|string
+    {
+        if ($this->appStoreAppId === '' || $this->appLaunch->isPublic(Platform::Ios) === false) {
+            return null;
+        }
+
+        return $this->appStoreAppId;
+    }
+
     public function googlePlayPage(): null|string
     {
         if ($this->googlePlayPackageName === '' || $this->appLaunch->isPublic(Platform::Android) === false) {

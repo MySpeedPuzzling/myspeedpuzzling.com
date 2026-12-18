@@ -35,7 +35,15 @@ readonly final class CollectionOverviewWithCount
         public null|CollectionColor $color = null,
         // Stands above the main collection (CollectionOrder)
         public bool $beforeMain = false,
+        // The organization it belongs to (organization-collections.md) - listed only to its holder
+        public null|string $organizationId = null,
+        public null|string $organizationName = null,
     ) {
+    }
+
+    public function belongsToOrganization(): bool
+    {
+        return $this->organizationId !== null;
     }
 
     /**

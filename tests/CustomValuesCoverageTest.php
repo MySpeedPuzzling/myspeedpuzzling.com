@@ -60,6 +60,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Repository/CopyPhotoRepository.php' => self::NAMES_PREVIOUSLY_OWNED,
         'Repository/CustomFieldRepository.php' => 'Write-side repository: a player\'s own fields (getOwnedBy refuses anybody else\'s).',
         'Repository/SolvingTimeCustomValuesRepository.php' => 'Write-side repository: rows by result and player, for the writer and the clean-ups - never for display.',
+        'Services/OrganizationCollections/OrganizationCollectionHolders.php' => 'Hands an organization\'s collection over (docs/features/collections/organization-collections.md O16): clears the former holder\'s own values on its items (changeCustomValues) so they never reach the new holder - reads none, shows none.',
 
         // The two readers
         'Query/GetCustomFields.php' => 'THE reader of a player\'s fields. Callers pass the signed-in player\'s id (see each caller\'s reason).',

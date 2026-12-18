@@ -17,6 +17,8 @@ readonly final class LendingTransferCompleted
         public null|UuidInterface $fromPlayerId = null,
         public null|UuidInterface $toPlayerId = null,
         public null|UuidInterface $ownerPlayerId = null,
+        // A loan of an organization's puzzle (docs/features/collections/organization-collections.md O7)
+        public null|UuidInterface $organizationId = null,
     ) {
     }
 }

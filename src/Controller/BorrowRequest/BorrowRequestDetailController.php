@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\AnswerBorrowRequest;
 use SpeedPuzzling\Web\Query\GetBorrowRequests;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,7 @@ final class BorrowRequestDetailController extends AbstractController
         readonly private ConversationRepository $conversationRepository,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -61,7 +63,8 @@ final class BorrowRequestDetailController extends AbstractController
             throw new BorrowRequestNotFound();
         }
 
-        $isOwner = $overview->ownerId === $viewer->playerId;
+        // The owner - or, of a club's ask, a member of the organization's team (forViewer() let only them through)
+        $isOwner = $overview->askerId !== $viewer->playerId;
 
         if ($request->isMethod('POST')) {
             if ($isOwner === false) {
@@ -122,7 +125,7 @@ final class BorrowRequestDetailController extends AbstractController
 
         $borrowRequest = $this->borrowRequestRepository->get($requestId);
         $conversation = $borrowRequest->isReplied()
-            ? $this->conversationRepository->findAcceptedBetween($borrowRequest->owner, $borrowRequest->asker)
+            ? $this->conversationRepository->findAcceptedBetween($this->playerRepository->get($ownerId), $borrowRequest->asker)
             : null;
 
         if ($conversation !== null && ($openChat || in_array('yes', $answers, true))) {

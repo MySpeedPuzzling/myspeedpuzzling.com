@@ -109,6 +109,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetLendBorrowCounterparties' => self::BILATERAL,
         'GetLendBorrowHistory' => self::BILATERAL,
         'GetLentPuzzleHistory' => self::BILATERAL,
+        'GetOrganizationCollectionLoans' => 'An organization\'s own loans, shown only to its team (docs/features/collections/organization-collections.md O7): the borrower is who the team lent to - bilateral history like the lend/borrow lists; it names no player to anybody outside the team.',
         'GetLentPuzzleIds' => self::BILATERAL,
         'GetLentPuzzles' => self::BILATERAL,
         'GetMessages' => self::BILATERAL,

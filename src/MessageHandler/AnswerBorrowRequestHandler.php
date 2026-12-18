@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\BorrowRequest;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\MessagingMuted;
@@ -17,11 +18,13 @@ use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -48,6 +51,8 @@ readonly final class AnswerBorrowRequestHandler
         private MessageBusInterface $messageBus,
         private TranslatorInterface $translator,
         private ClockInterface $clock,
+        private CollectionAccess $collectionAccess,
+        private PlayerRepository $playerRepository,
     ) {
     }
 
@@ -58,12 +63,9 @@ readonly final class AnswerBorrowRequestHandler
     public function __invoke(AnswerBorrowRequest $message): void
     {
         $request = $this->borrowRequestRepository->get($message->requestId);
-        $owner = $request->owner;
         $asker = $request->asker;
-
-        if ($owner->id->toString() !== strtolower($message->playerId)) {
-            throw new BorrowRequestNotFound();
-        }
+        // Who answers: the owner - or, of a club's ask, whichever member of its team does it (organization-collections.md O14)
+        $owner = $this->replier($request, $message->playerId);
 
         $now = $this->clock->now();
         $blocked = $this->userBlockRepository->findByBlockerAndBlocked($asker, $owner) !== null
@@ -101,7 +103,8 @@ readonly final class AnswerBorrowRequestHandler
             ),
         ));
 
-        if ($leavingCollection !== []) {
+        // A club never takes puzzles off its shelf from here (O14)
+        if ($leavingCollection !== [] && $request->organization === null) {
             $this->messageBus->dispatch(new RemovePuzzlesFromAllCollections($owner->id->toString(), $leavingCollection));
         }
 
@@ -115,22 +118,42 @@ readonly final class AnswerBorrowRequestHandler
                 $asker,
                 NotificationType::BorrowRequestAnswered,
                 $now,
-                actorPlayer: $owner,
+                // An organization answers as itself: the asker reads its name, not who on the team it was (O13)
+                actorPlayer: $request->organization === null ? $owner : null,
                 targetBorrowRequest: $request,
             ));
         }
 
         if (($saidYes && $muted === false) || $message->openChat) {
-            $this->openChat($request, $items, $message->locale);
+            $this->openChat($request, $owner, $items, $message->locale);
         }
+    }
+
+    /**
+     * @throws BorrowRequestNotFound
+     */
+    private function replier(BorrowRequest $request, string $playerId): Player
+    {
+        if ($request->organization === null) {
+            if ($request->owner === null || $request->owner->id->toString() !== strtolower($playerId)) {
+                throw new BorrowRequestNotFound();
+            }
+
+            return $request->owner;
+        }
+
+        if ($this->collectionAccess->isTeamNow($request->organization->id->toString(), $playerId) === false) {
+            throw new BorrowRequestNotFound();
+        }
+
+        return $this->playerRepository->get($playerId);
     }
 
     /**
      * @param list<BorrowRequestItem> $items
      */
-    private function openChat(BorrowRequest $request, array $items, null|string $locale): void
+    private function openChat(BorrowRequest $request, Player $owner, array $items, null|string $locale): void
     {
-        $owner = $request->owner;
         $asker = $request->asker;
 
         if ($request->isReplied() && $this->conversationRepository->findAcceptedBetween($owner, $asker) !== null) {
@@ -143,14 +166,17 @@ readonly final class AnswerBorrowRequestHandler
             array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes),
         ));
         $askerName = PlayerDisplayName::of($asker->name, $asker->code);
+        $organizationName = $request->organization?->name;
 
         $this->messageBus->dispatch(new StartConversation(
             initiatorId: $owner->id->toString(),
             recipientId: $asker->id->toString(),
             initialMessage: $yes !== []
-                ? $this->translator->trans('borrow_request.chat.yes', [
+                // A club's yes says whose puzzles they are - the team member writes for the organization (O14)
+                ? $this->translator->trans($organizationName !== null ? 'borrow_request.chat.yes_club' : 'borrow_request.chat.yes', [
                     '%name%' => $askerName,
                     '%puzzles%' => implode(', ', $yes),
+                    '%organization%' => $organizationName ?? '',
                 ], locale: $locale)
                 : $this->translator->trans('borrow_request.chat.reply', ['%name%' => $askerName], locale: $locale),
             borrowRequestId: $request->id->toString(),

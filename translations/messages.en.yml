@@ -10872,6 +10872,7 @@ organization:
         rejected: "The organization is rejected."
         deleted: "The organization is deleted."
         not_empty: "The organization still has series, events or leagues - move them to another organization or out of it first."
+        not_empty_collections: "The organization still has collections or puzzles lent out - detach its collections and record the returns first."
     menu:
         edit: "Edit organization"
     directory_title: "Organizations"
@@ -13800,12 +13801,14 @@ borrow_request:
             settings_hint: "You can switch them on again any time in Settings → Notifications."
     notification:
         requested: "{1}%player% would like to borrow a puzzle from you.|[0,Inf[%player% would like to borrow %count% puzzles from you."
+        requested_club: "{1}%player% would like to borrow a puzzle from %organization%.|[0,Inf[%player% would like to borrow %count% puzzles from %organization%."
         answered: "{0}%player% answered your borrow request - not this time.|]0,Inf[%player% answered your borrow request: yes to %count% of %total%."
         expired: "Your borrow request to %player% has expired."
         answer: "Answer"
         open: "Open"
     chat:
         yes: "Hi %name%, yes, you can borrow %puzzles% from me. How would you like to hand them over?"
+        yes_club: "Hi %name%, yes, you can borrow %puzzles% from the collection of %organization%. How would you like to hand them over?"
         reply: "Hi %name%, about the puzzles you would like to borrow:"
     sheet:
         title: "Ask to borrow"
@@ -23761,3 +23764,79 @@ line_up:
             everyone: "Everyone played"
             one_missing: "Someone missing"
             substitute: "Substitute"
+
+# Organization collections (docs/features/collections/organization-collections.md)
+organization_collection:
+    belongs_to: "Collection of %organization%"
+    edit_link: "Belongs to an organization…"
+    manage:
+        button: "Organization"
+        title: "Organization's collection"
+        lead: "%collection% belongs to %organization%. Everybody on its team adds, removes, edits and lends its puzzles."
+        holder:
+            title: "Who keeps it"
+            you: "You keep this collection: it is stored with your account."
+            someone: "%name% keeps this collection: it is stored with their account."
+            why: "Only the team knows - nobody else sees who keeps it."
+        hand_over:
+            label: "Hand it over to"
+            button: "Hand over"
+            help: "The puzzles move to their account. The previous keeper's own fields and photos of these copies are deleted."
+            nobody: "Nobody else is on the team yet."
+        detach:
+            title: "Take it out of the organization"
+            lead: "The collection becomes its keeper's own again and leaves the page of %organization%."
+            loans_going_back: "{1}One puzzle the organization lent out goes back to the keeper's own loans.|[0,Inf[%count% puzzles the organization lent out go back to the keeper's own loans."
+            button: "Take it out"
+    attach:
+        title: "Belongs to an organization"
+        lead: "Give %collection% to an organization you are on the team of: its puzzles become the organization's shelf to lend."
+        no_organization: "You are not on the team of any organization yet."
+        which: "Which organization?"
+        loans_moving: "{1}One puzzle you lent out becomes the organization's loan.|[0,Inf[%count% puzzles you lent out become the organization's loans."
+        effect:
+            team: "Everybody on the team can add, remove, edit and lend its puzzles - free."
+            not_yours: "Its puzzles stop counting as your own: not in your owned count, Unsolved or Insights."
+            private: "Your own fields and photos of these copies stay yours and are never shown to the team."
+            hidden_holder: "The organization's page shows the collection; nobody outside the team learns that you keep it."
+            listings: "{1}One of these puzzles is on your sell/swap list - it stays there.|[0,Inf[%count% of these puzzles are on your sell/swap list - they stay there."
+        button: "Give it to the organization"
+    refused:
+        not_my_puzzles: "Only a collection of your own puzzles can belong to an organization."
+        still_attached: "This collection belongs to an organization - take it out of the organization before deleting it."
+        not_on_team: "Only somebody on the organization's team can do that."
+        already_attached: "This collection belongs to an organization already."
+        not_attached: "This collection does not belong to an organization."
+        not_on_shelf: "That puzzle is not in the organization's collections."
+        loans_can_not_go_back: "The keeper has lent out a puzzle of this collection themselves too - record that return first."
+    flash:
+        attach: "The collection belongs to the organization now."
+        detach: "The collection is its keeper's own again."
+        hand_over: "Handed over."
+    lend:
+        returned_flash: "Back in the collection of %organization%."
+        returned_button: "Returned"
+        title: "Lend for %organization%"
+        lead: "The loan is the organization's: everybody on the team sees it and can record the return."
+    ask:
+        team_items: "The organization's collection has these puzzles. Could %name% borrow them? Answer for each puzzle - nothing changes hands yet."
+        not_owned: "Not in our collection any more"
+        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it in the organization's collection with \"Lend to player\" - everybody on the team sees the loan."
+        lent_out: "Lent out right now"
+        button: "Ask to borrow"
+        hint: "Want one? Ask %organization% to lend it."
+        title: "Ask %organization%"
+        lead: "The organization's team gets your ask and answers in MySpeedPuzzling."
+        note: "A note (optional)"
+        send: "Send the ask"
+        team_explain: "%name% asks %organization% - you answer for the organization."
+        lend_from_collection: "Lend it from the organization's collection"
+        flash:
+            sent: "Asked. %organization% will answer you here."
+            lent_out: "%organization% has lent this puzzle out right now."
+            already_asked: "You have asked %organization% for this puzzle already."
+            unavailable: "This puzzle can not be asked for right now."
+    page:
+        title: "Our puzzles"
+        lead: "Puzzles to borrow - open a collection and ask for one."
+        lead_team: "Your organization's collections. Only the public ones show to others."

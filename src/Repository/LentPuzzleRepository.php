@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
+use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
@@ -41,6 +42,15 @@ readonly final class LentPuzzleRepository
         return $this->entityManager->getRepository(LentPuzzle::class)
             ->findOneBy([
                 'ownerPlayer' => $owner,
+                'puzzle' => $puzzle,
+            ]);
+    }
+
+    public function findByOrganizationAndPuzzle(Organization $organization, Puzzle $puzzle): null|LentPuzzle
+    {
+        return $this->entityManager->getRepository(LentPuzzle::class)
+            ->findOneBy([
+                'organization' => $organization,
                 'puzzle' => $puzzle,
             ]);
     }

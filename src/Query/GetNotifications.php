@@ -243,6 +243,7 @@ SQL;
         $initiatorNotHidden = $this->hiddenPlayers->sqlExclude('initiator.id');
         $actorNotHidden = $this->hiddenPlayers->sqlExclude('actor.id');
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
+        $asClub = "(club.id IS NOT NULL AND notification.type <> 'BorrowRequested')";
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
         $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
         $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
@@ -385,6 +386,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -586,6 +588,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -736,6 +739,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -876,6 +880,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1023,6 +1028,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1167,6 +1173,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1309,6 +1316,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1449,6 +1457,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1590,6 +1599,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1731,6 +1741,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -1872,6 +1883,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2015,6 +2027,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2167,6 +2180,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2221,18 +2235,19 @@ SELECT * FROM (
 
     -- "Could I borrow these?" (docs/features/wishlist-availability.md): asked of the reader (actor = who asks - named
     -- even when private, asking was their consent), answered or expired for the reader (actor = the owner, shown like
-    -- anybody else); the player shown is the actor, linked only when the reader may see them
+    -- anybody else); the player shown is the actor, linked only when the reader may see them. An organization's ask
+    -- (organization-collections.md O13) names the organization to the asker, never who on its team answered
     SELECT
         notification.id AS notification_id,
         notification.notified_at,
         notification.read_at,
         notification.type AS notification_type,
-        actor.id AS target_player_id,
-        CASE WHEN notification.type <> 'BorrowRequested' AND {$actorIsPrivate} THEN NULL ELSE actor.name END AS target_player_name,
-        actor.code AS target_player_code,
-        actor.country AS target_player_country,
-        CASE WHEN {$actorIsPrivate} THEN NULL ELSE actor.avatar END AS target_player_avatar,
-        {$actorIsPrivate} AS target_player_is_private,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.id END AS target_player_id,
+        CASE WHEN {$asClub} THEN club.name WHEN notification.type <> 'BorrowRequested' AND {$actorIsPrivate} THEN NULL ELSE actor.name END AS target_player_name,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.code END AS target_player_code,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.country END AS target_player_country,
+        CASE WHEN {$asClub} OR {$actorIsPrivate} THEN NULL ELSE actor.avatar END AS target_player_avatar,
+        CASE WHEN {$asClub} THEN false ELSE {$actorIsPrivate} END AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
         NULL::boolean AS puzzle_is_secret,
@@ -2311,6 +2326,7 @@ SELECT * FROM (
         -- Borrow request fields
         borrow_request.id AS borrow_request_id,
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id)::int AS borrow_items_total,
+        club.name AS borrow_organization_name,
         (SELECT COUNT(item.id) FROM borrow_request_item item WHERE item.request_id = borrow_request.id AND item.status IN ('yes', 'lent'))::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2355,8 +2371,10 @@ SELECT * FROM (
         NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
-    INNER JOIN player actor ON actor.id = notification.actor_player_id
+    LEFT JOIN organization club ON club.id = borrow_request.organization_id
+    LEFT JOIN player actor ON actor.id = notification.actor_player_id
     WHERE notification.target_borrow_request_id IS NOT NULL
+        AND (actor.id IS NOT NULL OR club.id IS NOT NULL)
         {$actorNotHidden}
 
     UNION ALL
@@ -2453,6 +2471,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields: listing_items_yes = the agreed listings (yes, sold), for ListingRequestUnavailable the
         -- listings that became unavailable
@@ -2601,6 +2620,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2757,6 +2777,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -2907,6 +2928,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,
@@ -3047,6 +3069,7 @@ SELECT * FROM (
         -- Borrow request fields (NULL)
         NULL::uuid AS borrow_request_id,
         NULL::int AS borrow_items_total,
+        NULL::varchar AS borrow_organization_name,
         NULL::int AS borrow_items_yes,
         -- Listing request fields (NULL)
         NULL::uuid AS listing_request_id,

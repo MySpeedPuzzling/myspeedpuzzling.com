@@ -575,11 +575,17 @@ readonly final class ApprovePuzzleMergeRequestHandler
             foreach ($lentPuzzles as $item) {
                 // Check if owner already has survivor puzzle in lent puzzles - a lending without a registered owner has
                 // no unique key to clash on (NULLs are distinct)
-                $key = $item->ownerPlayer !== null ? 'lent|' . $item->ownerPlayer->id->toString() : null;
-                $existing = ($key !== null && isset($onSurvivor[$key])) || $this->entityManager->getRepository(LentPuzzle::class)->findOneBy([
-                    'ownerPlayer' => $item->ownerPlayer,
-                    'puzzle' => $survivorPuzzle,
-                ]) !== null;
+                // A club's loan is unique on organization + puzzle (organization-collections.md O7)
+                $key = match (true) {
+                    $item->organization !== null => 'lent-club|' . $item->organization->id->toString(),
+                    $item->ownerPlayer !== null => 'lent|' . $item->ownerPlayer->id->toString(),
+                    default => null,
+                };
+                $existing = ($key !== null && isset($onSurvivor[$key])) || $this->entityManager->getRepository(LentPuzzle::class)->findOneBy(
+                    $item->organization !== null
+                        ? ['organization' => $item->organization, 'puzzle' => $survivorPuzzle]
+                        : ['ownerPlayer' => $item->ownerPlayer, 'organization' => null, 'puzzle' => $survivorPuzzle],
+                ) !== null;
                 if ($existing) {
                     $this->entityManager->remove($item);
                     $inventory['lentPuzzles']['droppedAsDuplicate'][] = $item->id->toString();
@@ -772,7 +778,9 @@ readonly final class ApprovePuzzleMergeRequestHandler
             // survivor, or the same asker is already waiting for it at the same owner (custom_borrow_item_one_waiting)
             foreach ($this->entityManager->getRepository(BorrowRequestItem::class)->findBy(['puzzle' => $puzzleToMerge]) as $borrowItem) {
                 $requestKey = 'borrow-request|' . $borrowItem->request->id->toString();
-                $waitingKey = 'borrow-waiting|' . $borrowItem->asker->id->toString() . '|' . $borrowItem->owner->id->toString();
+                // A club's ask is keyed on the organization (custom_borrow_item_one_waiting_club)
+                $waitingKey = 'borrow-waiting|' . $borrowItem->asker->id->toString() . '|'
+                    . ($borrowItem->organization !== null ? 'club:' . $borrowItem->organization->id->toString() : $borrowItem->owner?->id->toString());
                 $isWaiting = $borrowItem->status === BorrowRequestItemStatus::Waiting;
                 $sameRequest = isset($onSurvivor[$requestKey]) || $this->entityManager->getRepository(BorrowRequestItem::class)->findOneBy([
                     'request' => $borrowItem->request,
@@ -780,7 +788,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 ]) !== null;
                 $sameWaiting = $isWaiting && (isset($onSurvivor[$waitingKey]) || $this->entityManager->getRepository(BorrowRequestItem::class)->findOneBy([
                     'asker' => $borrowItem->asker,
-                    'owner' => $borrowItem->owner,
+                    ...($borrowItem->organization !== null ? ['organization' => $borrowItem->organization] : ['owner' => $borrowItem->owner]),
                     'puzzle' => $survivorPuzzle,
                     'status' => BorrowRequestItemStatus::Waiting,
                 ]) !== null);

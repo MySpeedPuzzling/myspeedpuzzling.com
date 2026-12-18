@@ -42,7 +42,20 @@ final class OwnedCollectionItemTest extends KernelTestCase
             }
 
             $this->seedOwned($player, $puzzle, $collection);
-            $expected[$puzzle] = OwnedCollectionItem::in($type);
+            $expected[$puzzle] = OwnedCollectionItem::in($type, false);
+        }
+
+        // A collection of an organization: never the holder's own puzzles, whatever its type (organization-collections.md O2)
+        $organizationId = $database->fetchOne('SELECT id FROM organization LIMIT 1');
+        self::assertIsString($organizationId);
+
+        foreach (CollectionType::cases() as $type) {
+            $puzzle = $this->seedPuzzle(500, 'org-' . $type->value);
+            $collection = $this->seedCustomCollection($player, true);
+            $database->update('collection', ['type' => $type->value, 'organization_id' => $organizationId], ['id' => $collection]);
+            $this->seedOwned($player, $puzzle, $collection);
+            $expected[$puzzle] = OwnedCollectionItem::in($type, true);
+            self::assertFalse($expected[$puzzle]);
         }
 
         self::assertContains(true, $expected);

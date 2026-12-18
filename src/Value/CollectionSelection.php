@@ -26,6 +26,8 @@ readonly final class CollectionSelection
         public string $collectionName,
         // Null = the system collection
         public null|CollectionType $type,
+        // The organization the collection belongs to (organization-collections.md)
+        public null|string $organizationId = null,
     ) {
     }
 
@@ -48,7 +50,7 @@ readonly final class CollectionSelection
 
         foreach ($playerCollections as $collection) {
             if ($collection->collectionId === $collectionId) {
-                return new self($puzzleIds, $collectionId, $collection->name, $collection->type);
+                return new self($puzzleIds, $collectionId, $collection->name, $collection->type, $collection->organizationId);
             }
         }
 
@@ -60,7 +62,7 @@ readonly final class CollectionSelection
      */
     public function countsAsOwned(): bool
     {
-        return OwnedCollectionItem::in($this->type);
+        return OwnedCollectionItem::in($this->type, $this->organizationId !== null);
     }
 
     public function routeCollectionId(): string

@@ -42,7 +42,7 @@ readonly final class GetPlayerCollections
         }
 
         $shared = CollectionAccess::sqlSharedCustomCollection('collection', ':viewerId');
-        $collections = $this->fetch($playerId, "AND (collection.visibility = 'public' OR {$shared})", ['viewerId' => $viewerId]);
+        $collections = $this->fetch($playerId, "AND collection.organization_id IS NULL AND (collection.visibility = 'public' OR {$shared})", ['viewerId' => $viewerId]);
 
         foreach ($collections as $collection) {
             if ($collection->visibility === CollectionVisibility::Shared) {
@@ -60,7 +60,9 @@ readonly final class GetPlayerCollections
      */
     public function byPlayerId(string $playerId, bool $includePrivate = true): array
     {
-        return $this->fetch($playerId, $includePrivate ? '' : "AND collection.visibility = 'public'", []);
+        // An organization's collection is listed only to its holder: anybody else would learn who is on its team
+        // (organization-collections.md O13) - it shows on the organization's page
+        return $this->fetch($playerId, $includePrivate ? '' : "AND collection.visibility = 'public' AND collection.organization_id IS NULL", []);
     }
 
     /**
@@ -83,9 +85,12 @@ SELECT
     collection.icon,
     collection.color,
     collection.player_id,
+    collection.organization_id,
+    organization.name AS organization_name,
     {$beforeMain} AS before_main
 FROM collection
 JOIN player owner ON owner.id = collection.player_id
+LEFT JOIN organization ON organization.id = collection.organization_id
 WHERE collection.player_id = :playerId {$visibilityCondition}
 ORDER BY {$order}
 SQL;
@@ -107,6 +112,8 @@ SQL;
              *     icon: null|string,
              *     color: null|string,
              *     player_id: string,
+             *     organization_id: null|string,
+             *     organization_name: null|string,
              *     before_main: bool,
              * } $row
              */
@@ -121,6 +128,8 @@ SQL;
                 icon: CollectionIcon::tryFrom($row['icon'] ?? ''),
                 color: CollectionColor::tryFrom($row['color'] ?? ''),
                 beforeMain: $row['before_main'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
             );
         }, $data);
     }

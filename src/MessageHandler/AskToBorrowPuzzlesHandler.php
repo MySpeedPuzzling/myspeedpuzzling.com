@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\BorrowRequest;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Entity\Notification;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestLimitReached;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestTooLarge;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -18,8 +20,10 @@ use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Repository\UserBlockRepository;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Value\BorrowAskOutcome;
 use SpeedPuzzling\Web\Value\BorrowAskSkipReason;
@@ -50,6 +54,8 @@ readonly final class AskToBorrowPuzzlesHandler
         private NotificationRepository $notificationRepository,
         private GetBorrowCandidates $getBorrowCandidates,
         private RateLimiterFactoryInterface $borrowRequestLimiter,
+        private OrganizationRepository $organizationRepository,
+        private UserBlockRepository $userBlockRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -67,9 +73,11 @@ readonly final class AskToBorrowPuzzlesHandler
         $askerId = $asker->id->toString();
 
         $puzzlesByOwner = $this->normalized($message->puzzlesByOwner);
-        $puzzleCount = array_sum(array_map(count(...), $puzzlesByOwner));
+        // A puzzle is asked of one owner or club only: an owner's comes first
+        $puzzlesByOrganization = $this->normalized($message->puzzlesByOrganization, array_merge([], ...array_values($puzzlesByOwner)));
+        $puzzleCount = array_sum(array_map(count(...), $puzzlesByOwner)) + array_sum(array_map(count(...), $puzzlesByOrganization));
 
-        if (count($puzzlesByOwner) > AskToBorrowPuzzles::MAX_OWNERS || $puzzleCount > AskToBorrowPuzzles::MAX_PUZZLES) {
+        if (count($puzzlesByOwner) + count($puzzlesByOrganization) > AskToBorrowPuzzles::MAX_OWNERS || $puzzleCount > AskToBorrowPuzzles::MAX_PUZZLES) {
             throw new BorrowRequestTooLarge();
         }
 
@@ -81,7 +89,7 @@ readonly final class AskToBorrowPuzzlesHandler
             return new BorrowAskOutcome(requestsSent: count($alreadySent), puzzlesAsked: $items);
         }
 
-        if ($puzzlesByOwner === []) {
+        if ($puzzlesByOwner === [] && $puzzlesByOrganization === []) {
             return new BorrowAskOutcome(requestsSent: 0, puzzlesAsked: 0);
         }
 
@@ -89,14 +97,14 @@ readonly final class AskToBorrowPuzzlesHandler
             throw new BorrowRequestLimitReached();
         }
 
-        $candidates = $this->candidatesByPuzzleAndOwner(
+        $candidates = $puzzlesByOwner === [] ? [] : $this->candidatesByPuzzleAndOwner(
             $this->getBorrowCandidates->forPuzzles($askerId, array_merge(...array_values($puzzlesByOwner))),
         );
 
         $waiting = [];
 
         foreach ($this->borrowRequestRepository->waitingItemsOf($askerId, array_keys($puzzlesByOwner)) as $item) {
-            $waiting[$item->owner->id->toString() . '|' . $item->puzzle->id->toString()] = true;
+            $waiting[$item->owner?->id->toString() . '|' . $item->puzzle->id->toString()] = true;
         }
 
         $now = $this->clock->now();
@@ -162,19 +170,129 @@ readonly final class AskToBorrowPuzzlesHandler
             $puzzlesAsked += count($asked);
         }
 
+        if ($puzzlesByOrganization !== []) {
+            $clubs = $this->askOrganizations($asker, $puzzlesByOrganization, $message, $now);
+            $requestsSent += $clubs['sent'];
+            $puzzlesAsked += $clubs['asked'];
+            $skipped = [...$skipped, ...$clubs['skipped']];
+        }
+
         return new BorrowAskOutcome($requestsSent, $puzzlesAsked, $skipped);
     }
 
     /**
-     * Lower-case valid ids, each puzzle with the first owner it is assigned to, empty owners dropped.
+     * Asking clubs (docs/features/collections/organization-collections.md O14): one request per organization, read
+     * by its whole team. Every team member gets the notification and the e-mail - except one with a block either way
+     * with the asker; with nobody left the puzzles are "unavailable", like any other refusal.
+     *
+     * @param array<string, list<string>> $puzzlesByOrganization
+     * @return array{sent: int, asked: int, skipped: array<string, BorrowAskSkipReason>}
+     */
+    private function askOrganizations(Player $asker, array $puzzlesByOrganization, AskToBorrowPuzzles $message, DateTimeImmutable $now): array
+    {
+        $askerId = $asker->id->toString();
+        $candidates = [];
+
+        foreach ($this->getBorrowCandidates->fromOrganizations($askerId, array_merge(...array_values($puzzlesByOrganization))) as $candidate) {
+            $candidates[$candidate->puzzleId][$candidate->organizationId] = $candidate;
+        }
+
+        $waiting = [];
+
+        foreach ($this->borrowRequestRepository->waitingItemsOfOrganizations($askerId, array_keys($puzzlesByOrganization)) as $item) {
+            $waiting[$item->organization?->id->toString() . '|' . $item->puzzle->id->toString()] = true;
+        }
+
+        $skipped = [];
+        $sent = 0;
+        $askedCount = 0;
+
+        foreach ($puzzlesByOrganization as $organizationId => $puzzleIds) {
+            $asked = [];
+
+            foreach ($puzzleIds as $puzzleId) {
+                $candidate = $candidates[$puzzleId][$organizationId] ?? null;
+
+                if ($candidate === null) {
+                    $skipped[$puzzleId] = BorrowAskSkipReason::Unavailable;
+                } elseif ($candidate->lentOut) {
+                    $skipped[$puzzleId] = BorrowAskSkipReason::LentOut;
+                } elseif (isset($waiting[$organizationId . '|' . $puzzleId])) {
+                    $skipped[$puzzleId] = BorrowAskSkipReason::AlreadyAsked;
+                } else {
+                    $asked[] = $puzzleId;
+                }
+            }
+
+            if ($asked === []) {
+                continue;
+            }
+
+            $organization = $this->organizationRepository->get($organizationId);
+            $recipients = array_values(array_filter(
+                $organization->teamMembers(),
+                fn (Player $member): bool => $member->id->equals($asker->id) === false
+                    && $this->userBlockRepository->findByBlockerAndBlocked($asker, $member) === null
+                    && $this->userBlockRepository->findByBlockerAndBlocked($member, $asker) === null,
+            ));
+
+            if ($recipients === []) {
+                foreach ($asked as $puzzleId) {
+                    $skipped[$puzzleId] = BorrowAskSkipReason::Unavailable;
+                }
+
+                continue;
+            }
+
+            $request = BorrowRequest::ofOrganization(
+                id: Uuid::uuid7(),
+                asker: $asker,
+                organization: $organization,
+                sendId: Uuid::fromString($message->sendId),
+                note: $message->organizationNotes[$organizationId] ?? null,
+                createdAt: $now,
+            );
+            $this->borrowRequestRepository->save($request);
+
+            foreach ($asked as $puzzleId) {
+                $this->borrowRequestRepository->saveItem(new BorrowRequestItem(Uuid::uuid7(), $request, $this->puzzleRepository->get($puzzleId)));
+            }
+
+            foreach ($recipients as $recipient) {
+                $this->notificationRepository->save(new Notification(
+                    Uuid::uuid7(),
+                    $recipient,
+                    NotificationType::BorrowRequested,
+                    $now,
+                    actorPlayer: $asker,
+                    targetBorrowRequest: $request,
+                ));
+
+                $this->messageBus->dispatch(
+                    new SendBorrowRequestEmail($request->id->toString(), $recipient->id->toString()),
+                    [new DispatchAfterCurrentBusStamp()],
+                );
+            }
+
+            $sent++;
+            $askedCount += count($asked);
+        }
+
+        return ['sent' => $sent, 'asked' => $askedCount, 'skipped' => $skipped];
+    }
+
+    /**
+     * Lower-case valid ids, each puzzle with the first owner it is assigned to, empty owners dropped. `$taken`: puzzles
+     * assigned elsewhere already.
      *
      * @param array<string, list<string>> $puzzlesByOwner
+     * @param list<string> $taken
      * @return array<string, list<string>>
      */
-    private function normalized(array $puzzlesByOwner): array
+    private function normalized(array $puzzlesByOwner, array $taken = []): array
     {
         $normalized = [];
-        $seen = [];
+        $seen = array_fill_keys($taken, true);
 
         foreach ($puzzlesByOwner as $ownerId => $puzzleIds) {
             $ownerId = strtolower((string) $ownerId);

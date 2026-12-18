@@ -130,6 +130,8 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
             // Wishes leave the wishlist only when they come into a collection of puzzles the player has
             $targetTypes = array_column($collections, 'type', 'collectionId');
             $targetType = $targetCollectionId === null ? null : $targetTypes[$targetCollectionId] ?? $formData->collectionType;
+            $targetOrganizations = array_column($collections, 'organizationId', 'collectionId');
+            $targetOfOrganization = $targetCollectionId !== null && ($targetOrganizations[$targetCollectionId] ?? null) !== null;
 
             return $this->responder->respond(
                 request: $request,
@@ -144,7 +146,7 @@ final class AddSelectedListPuzzlesToCollectionController extends AbstractControl
                     '%count%' => count($report->eligible),
                     '%collection%' => $targetName,
                 ]),
-                refreshPage: $list === PuzzleList::Wishlist && OwnedCollectionItem::in($targetType) && $report->eligible !== [],
+                refreshPage: $list === PuzzleList::Wishlist && OwnedCollectionItem::in($targetType, $targetOfOrganization) && $report->eligible !== [],
                 openUrl: $targetCollectionId === null
                     ? $this->generateUrl('system_collection_detail', ['playerId' => $player->playerId])
                     : $this->generateUrl('collection_detail', ['collectionId' => $targetCollectionId]),

@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
+- [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
+      today one puzzle at a time from its card
+- [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
+- [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
+- [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
+
 ## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
 
 - [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not

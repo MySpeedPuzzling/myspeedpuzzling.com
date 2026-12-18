@@ -48,9 +48,10 @@ readonly final class ExpireBorrowRequestsHandler
 
             $expired++;
             $askerId = $request->asker->id->toString();
-            $ownerId = $request->owner->id->toString();
+            // An organization's ask expires in its name (organization-collections.md O13)
+            $ownerId = $request->owner?->id->toString();
 
-            if ($this->getUserBlocks->isBlocked($askerId, $ownerId) || $this->getUserBlocks->isBlocked($ownerId, $askerId)) {
+            if ($ownerId !== null && ($this->getUserBlocks->isBlocked($askerId, $ownerId) || $this->getUserBlocks->isBlocked($ownerId, $askerId))) {
                 continue;
             }
 

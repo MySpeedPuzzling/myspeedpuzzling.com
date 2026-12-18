@@ -22,6 +22,9 @@ server's path configuration, which already reaches every installed version, so n
   [types-and-look.md](../collections/types-and-look.md)
 - The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [ranking.md](../leagues/ranking.md)
+- The page where a team says which organization a collection belongs to does not reload when pulled down. The server's rules
+  bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [organization-collections.md](../collections/organization-collections.md)
 
 ## 1.2.1 - sent 2026-12-18: App Store build 1493, Google Play build 1595 (both in review, released automatically when approved)
 

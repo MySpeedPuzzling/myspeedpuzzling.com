@@ -207,6 +207,9 @@ final class DraftCanaryTest extends WebTestCase
             "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES ('018d0042-0000-0000-0000-0000000c1a1e', 'Nora Nightowl', 'cz', '" . OrganizationFixture::COMPETITION_DRAFT_NIGHT . "', 'imported')",
         ]];
 
+        // An organization's collection of a draft organization (organization-collections.md O12): its page answers like a
+        // missing collection (a redirect, no surface for this provider) - OrganizationCollectionCanaryTest covers it
+
         yield 'sitemap - draft one-time event' => [...$draftNight, self::SITEMAP, null, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '<'];
         yield 'sitemap - draft edition' => [...$lanternDraft, self::SITEMAP, null, '/' . OrganizationFixture::EDITION_LANTERN_DRAFT_SLUG . '<'];
         yield 'sitemap - draft series and its editions' => [...$quietPines, self::SITEMAP, null, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG];

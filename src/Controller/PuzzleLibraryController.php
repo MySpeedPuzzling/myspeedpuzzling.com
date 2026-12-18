@@ -85,7 +85,7 @@ final class PuzzleLibraryController extends AbstractController
         foreach (CollectionOrder::withMain($customCollections) as $collection) {
             if ($collection !== null) {
                 $collections[] = $collection;
-            } elseif ($this->collectionAccess->canView($player->playerId, null, $player->puzzleCollectionVisibility)) {
+            } elseif ($this->collectionAccess->canView($player->playerId, null, $player->puzzleCollectionVisibility, organizationId: null, organizationIsPublic: true)) {
                 $collections[] = new CollectionOverviewWithCount(
                     collectionId: null,
                     name: $this->translator->trans('collections.system_name'),

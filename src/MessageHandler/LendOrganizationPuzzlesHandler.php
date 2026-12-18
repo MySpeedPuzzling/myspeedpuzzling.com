@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\LentPuzzle;
+use SpeedPuzzling\Web\Entity\LentPuzzleTransfer;
+use SpeedPuzzling\Web\Events\LendingTransferCompleted;
+use SpeedPuzzling\Web\Events\PuzzleBorrowed;
+use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
+use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
+use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
+use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
+use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
+use SpeedPuzzling\Web\Repository\OrganizationRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\TransferType;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * docs/features/collections/organization-collections.md O7: the club lends - free, any team member, only puzzles that
+ * are in one of the organization's collections. All or nothing: a puzzle outside them refuses the whole batch.
+ */
+#[AsMessageHandler]
+readonly final class LendOrganizationPuzzlesHandler
+{
+    public function __construct(
+        private OrganizationRepository $organizationRepository,
+        private PlayerRepository $playerRepository,
+        private PuzzleRepository $puzzleRepository,
+        private LentPuzzleRepository $lentPuzzleRepository,
+        private LentPuzzleTransferRepository $lentPuzzleTransferRepository,
+        private CollectionAccess $collectionAccess,
+        private SecretPuzzleAccess $secretPuzzleAccess,
+        private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        private MessageBusInterface $messageBus,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @throws CollectionNotFound not on the team (any more)
+     * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections
+     * @throws PlayerNotFound
+     * @throws PuzzleNotFound
+     * @throws PuzzleNotRevealedYet
+     */
+    public function __invoke(LendOrganizationPuzzles $message): void
+    {
+        $organization = $this->organizationRepository->get($message->organizationId);
+        $organizationId = $organization->id->toString();
+
+        if ($this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId) === false) {
+            throw new CollectionNotFound();
+        }
+
+        $puzzleIds = array_values(array_unique(array_filter($message->puzzleIds, static fn (string $id): bool => Uuid::isValid($id))));
+
+        $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds);
+
+        if ($puzzleIds === [] || count($shelved) !== count($puzzleIds)) {
+            throw OrganizationCollectionNotPossible::notOnShelf();
+        }
+
+        $borrower = $message->borrowerPlayerId !== null ? $this->playerRepository->get($message->borrowerPlayerId) : null;
+        $borrowerName = $borrower === null ? $message->borrowerName : null;
+        $actingPlayerId = Uuid::fromString($message->actingPlayerId);
+        $now = $this->clock->now();
+
+        foreach ($puzzleIds as $puzzleId) {
+            $puzzle = $this->puzzleRepository->get($puzzleId);
+            $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $message->actingPlayerId);
+
+            $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzle($organization, $puzzle);
+            $type = TransferType::InitialLend;
+            $previousHolder = null;
+            $previousHolderName = null;
+
+            if ($loan !== null) {
+                // Out already: the club hands it to somebody else
+                $type = TransferType::Pass;
+                $previousHolder = $loan->currentHolderPlayer;
+                $previousHolderName = $loan->currentHolderName;
+                $loan->changeCurrentHolder($borrower, $borrowerName);
+                $loan->changeNotes($message->notes);
+            } else {
+                $loan = LentPuzzle::ofOrganization(Uuid::uuid7(), $puzzle, $organization, $borrower, $borrowerName, $now, $message->notes);
+                $this->lentPuzzleRepository->save($loan);
+            }
+
+            // The club's side names no player (O7)
+            $transfer = new LentPuzzleTransfer(
+                Uuid::uuid7(),
+                $loan,
+                $previousHolder,
+                $previousHolderName,
+                $borrower,
+                $borrowerName,
+                $now,
+                $type,
+                $puzzle,
+                null,
+                null,
+                $organization,
+            );
+            $this->lentPuzzleTransferRepository->save($transfer);
+
+            $this->messageBus->dispatch(new LendingTransferCompleted(
+                $transfer->id,
+                $puzzle->id,
+                $type,
+                $actingPlayerId,
+                $previousHolder?->id,
+                $borrower?->id,
+                null,
+                $organization->id,
+            ));
+
+            if ($borrower !== null) {
+                $this->messageBus->dispatch(new PuzzleBorrowed($borrower->id->toString(), $puzzle->id->toString()));
+            }
+        }
+    }
+}

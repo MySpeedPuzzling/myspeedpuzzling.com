@@ -144,7 +144,7 @@ class CollectionItem implements EntityWithEvents
      */
     public function countsAsOwned(): bool
     {
-        return OwnedCollectionItem::in($this->collection?->type);
+        return OwnedCollectionItem::in($this->collection?->type, $this->collection?->organization !== null);
     }
 
     /**

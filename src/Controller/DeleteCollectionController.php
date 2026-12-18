@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\DeleteCollection;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
@@ -57,12 +58,18 @@ final class DeleteCollectionController extends AbstractController
             throw new CollectionNotFound();
         }
 
-        $this->messageBus->dispatch(
-            new DeleteCollection(
-                collectionId: $collectionId,
-                playerId: $player->playerId,
-            ),
-        );
+        try {
+            $this->messageBus->dispatch(
+                new DeleteCollection(
+                    collectionId: $collectionId,
+                    playerId: $player->playerId,
+                ),
+            );
+        } catch (OrganizationCollectionNotPossible $refused) {
+            $this->addFlash('warning', $this->translator->trans('organization_collection.refused.' . $refused->reason));
+
+            return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
+        }
 
         $this->addFlash('success', $this->translator->trans('collections.flash.deleted'));
 

@@ -77,7 +77,7 @@ final class SystemCollectionDetailController extends AbstractController
         $isOwner = $player->playerId === $loggedPlayerProfile?->playerId;
 
         // Public, the owner, or a viewer the owner chose - everything else is the private page (fails closed)
-        if ($this->collectionAccess->canView($player->playerId, null, $visibility) === false) {
+        if ($this->collectionAccess->canView($player->playerId, null, $visibility, organizationId: null, organizationIsPublic: true) === false) {
             return $this->render('collections/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $collectionName,

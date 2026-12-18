@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
+/**
+ * What attaching a collection to an organization, or detaching it, does to the open loans and listings around it
+ * (docs/features/collections/organization-collections.md O8, O9) - read by the page that asks first and by the
+ * handlers that do it, so both say the same.
+ */
+readonly final class GetOrganizationCollectionLoans
+{
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    /**
+     * The holder's open loans that become the club's when the collection is attached: the puzzle is in the collection,
+     * the holder has it among no other own puzzles (then we can not tell which box went out), and the club lends none
+     * of it yet (one open loan per owner and puzzle).
+     *
+     * @return list<string>
+     */
+    public function movingOnAttach(string $collectionId, string $holderId, string $organizationId): array
+    {
+        $ownElsewhere = OwnedCollectionItem::condition('own');
+
+        /** @var list<string> $ids */
+        $ids = $this->database->executeQuery(<<<SQL
+SELECT lp.id
+FROM lent_puzzle lp
+WHERE lp.owner_player_id = :holderId
+    AND EXISTS (
+        SELECT 1 FROM collection_item ci
+        WHERE ci.collection_id = :collectionId AND ci.player_id = :holderId AND ci.puzzle_id = lp.puzzle_id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM collection_item own
+        WHERE own.player_id = :holderId AND own.puzzle_id = lp.puzzle_id
+            AND own.collection_id IS DISTINCT FROM CAST(:collectionId AS uuid)
+            AND {$ownElsewhere}
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM lent_puzzle club WHERE club.organization_id = :organizationId AND club.puzzle_id = lp.puzzle_id
+    )
+ORDER BY lp.id
+SQL, ['collectionId' => $collectionId, 'holderId' => $holderId, 'organizationId' => $organizationId])->fetchFirstColumn();
+
+        return $ids;
+    }
+
+    /**
+     * The club's open loans that go back to the holder when the collection is detached: the puzzle is in this
+     * collection and in no other collection of the organization.
+     *
+     * @return list<string>
+     */
+    public function movingOnDetach(string $collectionId, string $organizationId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->executeQuery(<<<SQL
+SELECT lp.id
+FROM lent_puzzle lp
+WHERE lp.organization_id = :organizationId
+    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = lp.puzzle_id)
+    AND NOT EXISTS (
+        SELECT 1 FROM collection_item other
+        JOIN collection other_collection ON other_collection.id = other.collection_id
+        WHERE other_collection.organization_id = :organizationId
+            AND other_collection.id <> :collectionId
+            AND other.puzzle_id = lp.puzzle_id
+    )
+ORDER BY lp.id
+SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId])->fetchFirstColumn();
+
+        return $ids;
+    }
+
+    /**
+     * Of the loans that would go back to the holder: how many of their puzzles the holder lends out personally right
+     * now as well - two open loans of one owner and puzzle can not be, so detaching waits for a return.
+     */
+    public function blockingDetach(string $collectionId, string $organizationId, string $holderId): int
+    {
+        $moving = $this->movingOnDetach($collectionId, $organizationId);
+
+        if ($moving === []) {
+            return 0;
+        }
+
+        $count = $this->database->executeQuery(<<<SQL
+SELECT COUNT(*)
+FROM lent_puzzle club
+WHERE club.id IN (:ids)
+    AND EXISTS (SELECT 1 FROM lent_puzzle personal WHERE personal.owner_player_id = :holderId AND personal.puzzle_id = club.puzzle_id)
+SQL, ['ids' => $moving, 'holderId' => $holderId], ['ids' => ArrayParameterType::STRING])->fetchOne();
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * How many of the collection's puzzles the holder offers on their sell/swap list - they stay the holder's listings.
+     */
+    public function listingsAmong(string $collectionId, string $holderId): int
+    {
+        $count = $this->database->executeQuery(<<<SQL
+SELECT COUNT(DISTINCT ssli.puzzle_id)
+FROM sell_swap_list_item ssli
+WHERE ssli.player_id = :holderId
+    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = ssli.puzzle_id)
+SQL, ['collectionId' => $collectionId, 'holderId' => $holderId])->fetchOne();
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * Which of these puzzles are on the organization's shelf - in one of its collections. A club lends only those (O7).
+     *
+     * @param list<string> $puzzleIds
+     * @return list<string>
+     */
+    public function onShelf(string $organizationId, array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        /** @var list<string> $shelved */
+        $shelved = $this->database->executeQuery(
+            <<<SQL
+SELECT DISTINCT ci.puzzle_id
+FROM collection_item ci
+JOIN collection c ON c.id = ci.collection_id
+WHERE c.organization_id = :organizationId AND ci.puzzle_id IN (:puzzleIds)
+SQL,
+            ['organizationId' => $organizationId, 'puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        )->fetchFirstColumn();
+
+        return $shelved;
+    }
+
+    /**
+     * The puzzles the organization has lent out now - for anybody who may ask it: a lent puzzle is shown as lent out,
+     * not askable (O14). Never who has it.
+     *
+     * @return list<string>
+     */
+    public function lentOut(string $organizationId): array
+    {
+        /** @var list<string> $lent */
+        $lent = $this->database->executeQuery(
+            'SELECT puzzle_id FROM lent_puzzle WHERE organization_id = :organizationId',
+            ['organizationId' => $organizationId],
+        )->fetchFirstColumn();
+
+        return $lent;
+    }
+
+    /**
+     * The club's open loans as the statuses a collection page of the organization draws its "Lent to …" badges and
+     * Return buttons from - for the organization's team only (O7). Nothing else of anybody's lists is in it.
+     */
+    public function teamStatuses(string $organizationId): UserPuzzleStatuses
+    {
+        /** @var list<array{id: string, puzzle_id: string, holder_name: null|string, holder_code: null|string}> $rows */
+        $rows = $this->database->executeQuery(
+            <<<SQL
+SELECT lp.id, lp.puzzle_id, COALESCE(holder.name, lp.current_holder_name) AS holder_name, holder.code AS holder_code
+FROM lent_puzzle lp
+LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
+WHERE lp.organization_id = :organizationId
+SQL,
+            ['organizationId' => $organizationId],
+        )->fetchAllAssociative();
+
+        $lent = [];
+        $lentPuzzleIds = [];
+        $lentToNames = [];
+
+        foreach ($rows as $row) {
+            $lent[] = $row['puzzle_id'];
+            $lentPuzzleIds[$row['puzzle_id']] = $row['id'];
+            $lentToNames[$row['puzzle_id']] = $row['holder_code'] !== null
+                ? PlayerDisplayName::of($row['holder_name'], $row['holder_code'])
+                : ($row['holder_name'] ?? '');
+        }
+
+        return new UserPuzzleStatuses(
+            solved: [],
+            wishlist: [],
+            unsolved: [],
+            collection: [],
+            borrowed: [],
+            lent: $lent,
+            sellSwap: [],
+            lentPuzzleIds: $lentPuzzleIds,
+            lentToNames: $lentToNames,
+        );
+    }
+
+    /**
+     * Statuses with nothing in them: an organization's collection page for anybody outside its team - the holder's own
+     * lists never show there (O13).
+     */
+    public static function noStatuses(): UserPuzzleStatuses
+    {
+        return new UserPuzzleStatuses([], [], [], [], [], [], []);
+    }
+}

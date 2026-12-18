@@ -40,6 +40,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, string> $sellSwapReservedNames Mapping puzzleId -> reservee player name
      * @param array<string, CollectionType> $collectionTypes Mapping collectionId -> its type, of the custom collections in $puzzleCollections
      * @param array<string, CollectionLook> $collectionLooks Mapping collectionId -> its look, the same collections
+     * @param array<string, true> $organizationCollections The collections among them that belong to an organization: the club's puzzles, never the player's own (organization-collections.md)
      */
     public function __construct(
         public array $solved,
@@ -60,6 +61,7 @@ readonly final class UserPuzzleStatuses
         public array $sellSwapReservedNames = [],
         public array $collectionTypes = [],
         public array $collectionLooks = [],
+        public array $organizationCollections = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -130,7 +132,7 @@ readonly final class UserPuzzleStatuses
         foreach ($this->puzzleCollections[$puzzleId] ?? [] as $collectionId => $name) {
             $type = $this->collectionTypes[$collectionId] ?? null;
 
-            if ($type === null || $type === CollectionType::Ordered || $type->countsAsWished() || OwnedCollectionItem::in($type)) {
+            if ($type === null || $type === CollectionType::Ordered || $type->countsAsWished() || OwnedCollectionItem::in($type, isset($this->organizationCollections[$collectionId]))) {
                 continue;
             }
 
@@ -146,7 +148,7 @@ readonly final class UserPuzzleStatuses
      */
     public function isNotOwnedList(null|string $collectionId): bool
     {
-        return OwnedCollectionItem::in($this->collectionType($collectionId)) === false;
+        return OwnedCollectionItem::in($this->collectionType($collectionId), $collectionId !== null && isset($this->organizationCollections[$collectionId])) === false;
     }
 
     public static function empty(): self

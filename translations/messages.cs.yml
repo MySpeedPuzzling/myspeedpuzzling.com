@@ -10623,6 +10623,7 @@ organization:
         rejected: "Organizace byla zamítnuta."
         deleted: "Organizace byla smazána."
         not_empty: "Organizace má stále série, události nebo ligy – nejprve je přesuň k jiné organizaci nebo je z této organizace vyjmi."
+        not_empty_collections: "Organizace má ještě kolekce nebo půjčené puzzle – nejdřív kolekce odeber a zapiš vrácení."
     menu:
         edit: "Upravit organizaci"
     directory_title: "Organizace"
@@ -13552,12 +13553,14 @@ borrow_request:
             settings_hint: "Kdykoli je můžete znovu zapnout v Nastavení → Notifikace."
     notification:
         requested: "{1}%player% si od vás chce půjčit puzzle.|[2,4]%player% si od vás chce půjčit %count% puzzle.|[0,Inf[%player% si od vás chce půjčit %count% puzzlí."
+        requested_club: "{1}%player% si chce půjčit puzzle z kolekce %organization%.|[2,4]%player% si chce půjčit %count% puzzle z kolekce %organization%.|[0,Inf[%player% si chce půjčit %count% puzzlí z kolekce %organization%."
         answered: "{0}Odpověď od %player% na vaši žádost o půjčení: tentokrát ne.|]0,Inf[Odpověď od %player% na vaši žádost o půjčení: ano u %count% z %total%."
         expired: "Vaše žádost o půjčení pro %player% vypršela."
         answer: "Odpovědět"
         open: "Otevřít"
     chat:
         yes: "Ahoj %name%, ano, %puzzles% si ode mě můžeš půjčit. Jak si je předáme?"
+        yes_club: "Ahoj %name%, ano, %puzzles% si z kolekce %organization% půjčit můžeš. Jak se domluvíme na předání?"
         reply: "Ahoj %name%, k tvé žádosti o půjčení:"
     sheet:
         title: "Požádat o půjčení"
@@ -23500,3 +23503,79 @@ line_up:
             everyone: "Hráli všichni"
             one_missing: "Někdo chyběl"
             substitute: "Náhradník"
+
+# Organization collections (docs/features/collections/organization-collections.md)
+organization_collection:
+    belongs_to: "Kolekce: %organization%"
+    edit_link: "Patří organizaci…"
+    manage:
+        button: "Organizace"
+        title: "Kolekce organizace"
+        lead: "%collection% patří organizaci %organization%. Každý z jejího týmu přidává, odebírá, upravuje a půjčuje její puzzle."
+        holder:
+            title: "Kdo ji drží"
+            you: "Tuhle kolekci držíš ty: je uložená u tvého účtu."
+            someone: "Tuhle kolekci drží %name%: je uložená u tohoto účtu."
+            why: "Ví to jen tým – nikdo jiný nevidí, kdo ji drží."
+        hand_over:
+            label: "Předat komu"
+            button: "Předat"
+            help: "Puzzle se přesunou k účtu nového držitele. Vlastní pole a fotky těchto kusů od předchozího držitele se smažou."
+            nobody: "V týmu zatím nikdo další není."
+        detach:
+            title: "Vyjmout z organizace"
+            lead: "Kolekce bude zase vlastní kolekcí svého držitele a zmizí ze stránky organizace %organization%."
+            loans_going_back: "{1}Jedno puzzle půjčené organizací se vrátí mezi výpůjčky držitele.|[2,4]%count% puzzle půjčená organizací se vrátí mezi výpůjčky držitele.|[0,Inf[%count% puzzlí půjčených organizací se vrátí mezi výpůjčky držitele."
+            button: "Vyjmout"
+    attach:
+        title: "Patří organizaci"
+        lead: "Dej kolekci %collection% organizaci, v jejímž týmu jsi: její puzzle budou police organizace k půjčování."
+        no_organization: "Zatím nejsi v týmu žádné organizace."
+        which: "Které organizaci?"
+        loans_moving: "{1}Jedno puzzle, které máš půjčené, bude výpůjčkou organizace.|[2,4]%count% puzzle, která máš půjčená, budou výpůjčkami organizace.|[0,Inf[%count% puzzlí, která máš půjčená, budou výpůjčkami organizace."
+        effect:
+            team: "Každý z týmu může její puzzle přidávat, odebírat, upravovat a půjčovat – zdarma."
+            not_yours: "Její puzzle se přestanou počítat jako tvoje: ne do počtu tvých puzzlí, Nesložených ani Insights."
+            private: "Tvoje vlastní pole a fotky těchto kusů zůstanou tvoje a tým je nikdy neuvidí."
+            hidden_holder: "Kolekci ukáže stránka organizace; nikdo mimo tým se nedozví, že ji držíš ty."
+            listings: "{1}Jedno z těchto puzzlí máš v nabídce k prodeji/výměně – zůstane tam.|[2,4]%count% z těchto puzzlí máš v nabídce k prodeji/výměně – zůstanou tam.|[0,Inf[%count% z těchto puzzlí máš v nabídce k prodeji/výměně – zůstanou tam."
+        button: "Dát organizaci"
+    refused:
+        not_my_puzzles: "Organizaci může patřit jen kolekce tvých vlastních puzzlí."
+        still_attached: "Tahle kolekce patří organizaci – než ji smažeš, vyjmi ji z organizace."
+        not_on_team: "To může jen někdo z týmu organizace."
+        already_attached: "Tahle kolekce už organizaci patří."
+        not_attached: "Tahle kolekce žádné organizaci nepatří."
+        not_on_shelf: "Tohle puzzle v kolekcích organizace není."
+        loans_can_not_go_back: "Držitel půjčil puzzle z téhle kolekce i sám – nejdřív zapiš jeho vrácení."
+    flash:
+        attach: "Kolekce teď patří organizaci."
+        detach: "Kolekce je zase vlastní kolekcí svého držitele."
+        hand_over: "Předáno."
+    lend:
+        returned_flash: "Puzzle je zpátky v kolekci %organization%."
+        returned_button: "Vráceno"
+        title: "Půjčit za %organization%"
+        lead: "Výpůjčka patří organizaci: vidí ji celý tým a kdokoli z něj zapíše vrácení."
+    ask:
+        team_items: "Tahle puzzle jsou v kolekci organizace. Může si je %name% půjčit? Odpověz u každého puzzle - zatím se nic nepředává."
+        not_owned: "Už v naší kolekci není"
+        team_hint: "Ano otevře chat s hráčem %name%, kde se domluvíte na předání. Až puzzle předáš, zapiš to v kolekci organizace přes \"Půjčit hráči\" - půjčku uvidí celý tým."
+        lent_out: "Právě je půjčené"
+        button: "Požádat o půjčení"
+        hint: "Chceš si nějaké půjčit? Požádej %organization%."
+        title: "Požádat %organization%"
+        lead: "Tvou žádost dostane tým organizace a odpoví ti v MySpeedPuzzling."
+        note: "Vzkaz (nepovinný)"
+        send: "Poslat žádost"
+        team_explain: "%name% žádá %organization% – odpovídáš za organizaci."
+        lend_from_collection: "Půjčit z kolekce organizace"
+        flash:
+            sent: "Hotovo. %organization% ti odpoví tady."
+            lent_out: "%organization% má tohle puzzle právě půjčené."
+            already_asked: "O tohle puzzle už %organization% žádáš."
+            unavailable: "O tohle puzzle teď požádat nejde."
+    page:
+        title: "Naše puzzle"
+        lead: "Puzzle k půjčení – otevři kolekci a požádej o některé."
+        lead_team: "Kolekce vaší organizace. Ostatním se ukážou jen ty veřejné."

@@ -34,6 +34,7 @@ final class CopyPhotosCoverageTest extends TestCase
         'Entity/CopyPhoto.php' => 'The entity: one photo of one copy, of one player.',
         'Repository/CopyPhotoRepository.php' => 'Write-side repository: get / getOnItemOf (somebody else\'s photo is "not found"), save, delete, the rows of given items for the writers - never for display.',
         'Value/CopyPhotoLimits.php' => 'The limits and the storage prefix themselves.',
+        'Services/OrganizationCollections/OrganizationCollectionHolders.php' => 'Hand-over of an organization\'s collection (organization-collections.md O16): deletes the former holder\'s copy photos of its items through the repository and queues their objects for deletion - reads no path for display.',
         'Entity/ListingPhoto.php' => 'A listing photo may be one of the seller\'s copy photos (S5): names the entity as its own relation, reads no path.',
 
         // THE reader and THE URLs

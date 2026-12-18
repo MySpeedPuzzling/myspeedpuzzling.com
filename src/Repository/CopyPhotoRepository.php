@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\Player;
@@ -95,6 +96,26 @@ readonly final class CopyPhotoRepository
             ))), ArrayParameterType::STRING)
             ->orderBy('photo.position', 'ASC')
             ->addOrderBy('photo.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $photos;
+    }
+
+    /**
+     * The photos on every item of one collection - its holder's (organization-collections.md: a hand-over deletes them).
+     *
+     * @return list<CopyPhoto>
+     */
+    public function ofCollection(Collection $collection): array
+    {
+        /** @var list<CopyPhoto> $photos */
+        $photos = $this->entityManager->createQueryBuilder()
+            ->select('photo')
+            ->from(CopyPhoto::class, 'photo')
+            ->join('photo.collectionItem', 'item')
+            ->where('item.collection = :collection')
+            ->setParameter('collection', $collection->id->toString())
             ->getQuery()
             ->getResult();
 

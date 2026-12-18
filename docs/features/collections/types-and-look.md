@@ -363,6 +363,12 @@ Decided by Jan on 2026-12-17:
   named in the question before the puzzle goes.
 - **No notification** to the owner when somebody adds or removes a puzzle, for now.
 
+## An organization's collection
+
+A My puzzles collection can belong to an organization (a club's shelf): its whole team manages it, its puzzles are not
+the holder's own (`OwnedCollectionItem` excludes it), outsiders ask the club to borrow. Design and as built:
+`organization-collections.md`.
+
 ## Every step is done only when
 
 All 6 locales; membership benefits updated; export (`FORMAT_VERSION` rules) and API v1 fields; privacy canaries and

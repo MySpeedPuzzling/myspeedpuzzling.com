@@ -106,6 +106,7 @@ readonly final class PlayerNotification
         // puzzles it holds and how many the owner said yes to
         public null|string $borrowRequestId = null,
         public int $borrowItemsTotal = 0,
+        public null|string $borrowOrganizationName = null,
         public int $borrowItemsYes = 0,
         // ListingRequested / ListingRequestAnswered / ListingRequestExpired / ListingRequestUnavailable: the request (who =
         // targetPlayer*), how many listings it holds and how many the seller agreed to (for Unavailable: how many went)
@@ -305,6 +306,7 @@ readonly final class PlayerNotification
             partnerReaderListed: ($row['partner_reader_listed'] ?? false) === true,
             borrowRequestId: is_string($row['borrow_request_id'] ?? null) ? $row['borrow_request_id'] : null,
             borrowItemsTotal: is_int($row['borrow_items_total'] ?? null) ? $row['borrow_items_total'] : 0,
+            borrowOrganizationName: is_string($row['borrow_organization_name'] ?? null) ? $row['borrow_organization_name'] : null,
             borrowItemsYes: is_int($row['borrow_items_yes'] ?? null) ? $row['borrow_items_yes'] : 0,
             listingRequestId: is_string($row['listing_request_id'] ?? null) ? $row['listing_request_id'] : null,
             listingItemsTotal: is_int($row['listing_items_total'] ?? null) ? $row['listing_items_total'] : 0,

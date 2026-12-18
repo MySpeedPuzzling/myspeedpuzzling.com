@@ -111,6 +111,7 @@ readonly final class PassLentPuzzleHandler
                 $lentPuzzle->puzzle,
                 $lentPuzzle->ownerPlayer,
                 $lentPuzzle->ownerName,
+                $lentPuzzle->organization,
             );
 
             $this->lentPuzzleTransferRepository->save($transfer);
@@ -123,6 +124,7 @@ readonly final class PassLentPuzzleHandler
                 $previousHolder?->id,
                 $newHolder?->id,
                 $lentPuzzle->ownerPlayer?->id,
+                $lentPuzzle->organization?->id,
             ));
 
             $lentPuzzle->changeCurrentHolder($newHolder, $newHolderName);

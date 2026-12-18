@@ -33,6 +33,8 @@ readonly final class YourCopy
         public null|string $collectionId,
         public null|string $collectionName,
         public null|CollectionType $collectionType,
+        // The collection belongs to an organization: its puzzles are the club's (organization-collections.md O3)
+        public bool $collectionOfOrganization,
         // Who can see the collection - and so the comment and the number of copies
         public CollectionVisibility $collectionVisibility,
         public array $alsoIn,
@@ -47,7 +49,7 @@ readonly final class YourCopy
      */
     public function countsAsOwned(): bool
     {
-        return OwnedCollectionItem::in($this->collectionType);
+        return OwnedCollectionItem::in($this->collectionType, $this->collectionOfOrganization);
     }
 
     /**

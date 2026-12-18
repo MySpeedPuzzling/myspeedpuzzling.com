@@ -167,7 +167,10 @@ final readonly class PushComposer
             NotificationType::BorrowRequestAnswered,
             NotificationType::BorrowRequestExpired => [
                 match ($type) {
-                    NotificationType::BorrowRequested => $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
+                    // An organization's ask (organization-collections.md O13): its team reads which organization was asked
+                    NotificationType::BorrowRequested => $n->borrowOrganizationName !== null
+                        ? $this->trans('borrow_request.notification.requested_club', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal, '%organization%' => $n->borrowOrganizationName])
+                        : $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                     NotificationType::BorrowRequestAnswered => $this->trans('borrow_request.notification.answered', ['%player%' => $actor, '%count%' => $n->borrowItemsYes, '%total%' => $n->borrowItemsTotal]),
                     default => $this->trans('borrow_request.notification.expired', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                 },

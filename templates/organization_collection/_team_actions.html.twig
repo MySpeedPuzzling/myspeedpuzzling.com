@@ -1,0 +1,13 @@
+{# The header actions of an organization's collection (organization-collections.md O5): the team edits it and says what
+   belongs where; anybody signed in outside the team is told how to borrow. Adding sits in `adds_here` beside this.
+   Variables: collection (CollectionOverview), organization, is_team, asks_club, items #}
+{% if is_team %}
+    <a href="{{ path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary" data-testid="organization-collection-edit">
+        <i class="ci-edit me-1" aria-hidden="true"></i> {{ 'edit'|trans }}
+    </a>
+    <a href="{{ path('organization_collection', {collectionId: collection.collectionId}) }}" class="btn btn-sm btn-outline-primary" data-testid="organization-collection-manage">
+        <i class="bi bi-people me-1" aria-hidden="true"></i> {{ 'organization_collection.manage.button'|trans }}
+    </a>
+{% elseif asks_club and items is not empty %}
+    <span class="text-muted small" data-testid="organization-collection-ask-hint">{{ 'organization_collection.ask.hint'|trans({'%organization%': organization.name}) }}</span>
+{% endif %}

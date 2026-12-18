@@ -383,6 +383,13 @@ other end without a 500.
 website, Approve / Reject with reason). Drafts are not listed. The admin-menu badge counts pending organizations, series
 and one-time events that are not drafts.
 
+## Collections of an organization
+
+A club's puzzles: a team member's My puzzles collection attached to the organization, managed by the whole team, shown
+in "Our puzzles" on the organization page (never naming who keeps it), lent and asked for in the organization's name.
+An organization with collections or club loans is not empty (P4). Design and as built:
+`../collections/organization-collections.md`.
+
 ## Follow
 
 `followed_competition.organization_id`: `FollowedCompetition::ofOrganization()`, `FollowTarget::organization()`

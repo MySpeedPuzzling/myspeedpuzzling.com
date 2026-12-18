@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +37,8 @@ final class EditCollectionController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private CollectionPeople $collectionPeople,
+        readonly private CollectionAccess $collectionAccess,
+        readonly private GetCompetitionPermissions $getCompetitionPermissions,
     ) {
     }
 
@@ -65,7 +69,11 @@ final class EditCollectionController extends AbstractController
 
         $collection = $this->collectionRepository->get($collectionId);
 
-        if ($collection->player->id->toString() !== $player->playerId) {
+        // An organization's collection: its team edits it, free, its type fixed (organization-collections.md O1, O5, O11)
+        $attached = $collection->organization !== null;
+        $holderId = $collection->player->id->toString();
+
+        if ($holderId !== $player->playerId && ($collection->organization === null || $this->collectionAccess->isTeam($collection->organization->id->toString()) === false)) {
             throw new CollectionNotFound();
         }
 
@@ -82,21 +90,22 @@ final class EditCollectionController extends AbstractController
 
         $formData = CollectionFormData::fromCollectionOverview($collectionOverview);
 
-        $wasDefault = CollectionPreselection::defaultOf($player) === $collectionId;
+        $wasDefault = $attached === false && CollectionPreselection::defaultOf($player) === $collectionId;
         $formData->isDefault = $wasDefault;
 
         // The type, the look and adding people need a membership, like the collection itself; a lapsed member keeps them
-        $member = $player->activeMembership;
-        $chosen = $member ? $this->collectionPeople->chosen($player->playerId, $collectionId) : [];
+        $member = $player->activeMembership || $attached;
+        // The people are chosen on the holder's behalf - collection_viewer is the holder's
+        $chosen = $member ? $this->collectionPeople->chosen($holderId, $collectionId) : [];
         $formData->players = array_map(static fn (array $option): string => $option['value'], $chosen);
-        $types = CollectionType::offered();
+        $types = $attached ? [$collection->type] : CollectionType::offered();
 
         if (in_array($collection->type, $types, true) === false) {
             $types[] = $collection->type;
         }
 
         $form = $this->createForm(CollectionFormType::class, $formData, [
-            'with_default' => $member,
+            'with_default' => $member && $attached === false,
             'with_look' => $member,
             'with_people' => $member,
             'types' => $types,
@@ -113,7 +122,7 @@ final class EditCollectionController extends AbstractController
                     name: $formData->name ?? '',
                     description: $formData->description,
                     visibility: $formData->visibility,
-                    type: $member ? ($formData->type ?? $collection->type) : $collection->type,
+                    type: $member && $attached === false ? ($formData->type ?? $collection->type) : $collection->type,
                     icon: $member ? $formData->icon : $collection->icon,
                     color: $member ? $formData->color : $collection->color,
                 ),
@@ -123,7 +132,7 @@ final class EditCollectionController extends AbstractController
             // (a list that is not of own puzzles can not be it - changing the type forgot it already)
             $isDefault = $formData->isDefault && ($formData->type ?? $collection->type)->countsAsOwned();
 
-            if ($player->activeMembership && $isDefault !== $wasDefault) {
+            if ($player->activeMembership && $attached === false && $isDefault !== $wasDefault) {
                 $this->messageBus->dispatch(new ChangeDefaultCollection(
                     playerId: $player->playerId,
                     collectionId: $isDefault ? $collectionId : null,
@@ -132,7 +141,7 @@ final class EditCollectionController extends AbstractController
 
             // "Only people I choose": members pick the people right in the form; asked from the sharing page = back there
             if ($formData->visibility === CollectionVisibility::Shared) {
-                if ($member && CreateCollectionController::peopleSent($request, $form->getName()) && $this->collectionPeople->save($player->playerId, $collectionId, $formData->players) === false) {
+                if ($member && CreateCollectionController::peopleSent($request, $form->getName()) && $this->collectionPeople->save($holderId, $collectionId, $formData->players) === false) {
                     $this->addFlash('warning', $this->translator->trans('collection_sharing.limit_reached', ['%limit%' => CollectionViewer::MAX_PER_COLLECTION]));
                 }
 
@@ -145,7 +154,7 @@ final class EditCollectionController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('collections.flash.updated'));
 
-            if ($returnTo === 'detail') {
+            if ($returnTo === 'detail' || $attached) {
                 return $this->redirectToRoute('collection_detail', ['collectionId' => $collectionId]);
             }
 
@@ -166,6 +175,10 @@ final class EditCollectionController extends AbstractController
             'sharing_url' => $this->generateUrl('collection_sharing', ['collectionId' => $collectionId]),
             'player' => $player,
             'cancelUrl' => $cancelUrl,
+            // "Belongs to an organization": the holder of a collection of their own puzzles, on an organization's team
+            'organization_link' => $attached || ($collection->type === CollectionType::Owned && $this->getCompetitionPermissions->forPlayer($player->playerId)->organizationIds() !== [])
+                ? $this->generateUrl('organization_collection', ['collectionId' => $collectionId])
+                : null,
         ]);
     }
 }

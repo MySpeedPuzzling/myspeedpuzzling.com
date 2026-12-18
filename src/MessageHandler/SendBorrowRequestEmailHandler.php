@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
+use SpeedPuzzling\Web\Entity\Organization;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
@@ -55,8 +57,13 @@ readonly final class SendBorrowRequestEmailHandler
             return;
         }
 
-        $owner = $request->owner;
         $asker = $request->asker;
+        // A club's ask goes to each member of its team on their own - still on the team when it is sent
+        $owner = $request->organization === null ? $request->owner : $this->teamRecipient($request->organization, $message->recipientId);
+
+        if ($owner === null) {
+            return;
+        }
 
         $waiting = array_values(array_filter(
             $this->borrowRequestRepository->itemsOf($request),
@@ -85,15 +92,17 @@ readonly final class SendBorrowRequestEmailHandler
             ->from(new Address('notify@notify.myspeedpuzzling.com', 'MySpeedPuzzling'))
             ->to($ownerEmail)
             ->locale($locale)
-            ->subject($this->translator->trans('borrow_request.subject', [
+            ->subject($this->translator->trans($request->organization !== null ? 'borrow_request.club_subject' : 'borrow_request.subject', [
                 '%asker%' => $askerName,
                 '%count%' => count($waiting),
+                '%organization%' => $request->organization?->name,
             ], domain: 'emails', locale: $locale))
             ->htmlTemplate('emails/borrow_request.html.twig')
             ->context([
                 'locale' => $locale,
                 'ownerName' => PlayerDisplayName::of($owner->name, $owner->code),
                 'askerName' => $askerName,
+                'organizationName' => $request->organization?->name,
                 'puzzles' => array_map(static fn (BorrowRequestItem $item): array => [
                     'image' => $item->puzzle->isImageHiddenAt($now) ? null : $item->puzzle->image,
                     'name' => $item->puzzle->name,
@@ -114,5 +123,16 @@ readonly final class SendBorrowRequestEmailHandler
         $email->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
 
         $this->mailer->send($email);
+    }
+
+    private function teamRecipient(Organization $organization, null|string $recipientId): null|Player
+    {
+        foreach ($organization->teamMembers() as $member) {
+            if ($member->id->toString() === $recipientId) {
+                return $member;
+            }
+        }
+
+        return null;
     }
 }

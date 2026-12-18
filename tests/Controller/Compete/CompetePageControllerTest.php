@@ -121,7 +121,7 @@ final class CompetePageControllerTest extends WebTestCase
         // The panel seam (venue-parts.md §0, assets/online/panels.js): one mount element per panel, empty and hidden
         // until a registered panel mounts there - without a panel the page shows nothing new
         $panels = $root->filter('[data-compete-panel]');
-        self::assertSame(['stage', 'practice', 'lobby', 'board', 'result', 'lounge', 'messages', 'winner', 'advance', 'settings'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
+        self::assertSame(['stage', 'practice', 'lobby', 'board', 'result', 'lounge', 'messages', 'winner', 'advance', 'player_card', 'profile', 'settings'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
 
         foreach ($panels as $panel) {
             self::assertInstanceOf(\DOMElement::class, $panel);

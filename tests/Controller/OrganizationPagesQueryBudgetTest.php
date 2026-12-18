@@ -85,7 +85,7 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
 
         foreach ($viewers as $i => $viewer) {
             self::assertSame($before[$i], $this->measureAs($browser, $viewer), ($viewer ?? 'guest') . ': collections must not add statements to the page');
-            self::assertSame($viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]')->count());
+            self::assertCount($viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]'));
         }
     }
 

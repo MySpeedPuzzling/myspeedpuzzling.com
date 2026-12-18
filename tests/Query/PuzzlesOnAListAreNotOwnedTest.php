@@ -88,31 +88,30 @@ final class PuzzlesOnAListAreNotOwnedTest extends KernelTestCase
         $this->seedPricePaid(12);
 
         $surfaces = $this->ownedSurfaces($asker);
-        $answers = static fn (): array => array_map(static fn (\Closure $owns): bool => $owns(), $surfaces);
         $everywhere = array_fill_keys(array_keys($surfaces), true);
         $nowhere = array_fill_keys(array_keys($surfaces), false);
 
-        self::assertSame($everywhere, $answers(), 'In a collection of "My puzzles"');
+        self::assertSame($everywhere, $this->answers($surfaces), 'In a collection of "My puzzles"');
 
         // A "My puzzles" collection of an organization (docs/features/collections/organization-collections.md O2): the
         // club's puzzles, not its holder's
         $this->database()->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => $this->collection]);
-        self::assertSame($nowhere, $answers(), 'In a collection of an organization');
+        self::assertSame($nowhere, $this->answers($surfaces), 'In a collection of an organization');
         $this->database()->executeStatement('UPDATE collection SET organization_id = NULL WHERE id = :id', ['id' => $this->collection]);
-        self::assertSame($everywhere, $answers(), 'Detached again');
+        self::assertSame($everywhere, $this->answers($surfaces), 'Detached again');
 
         $this->changeType($this->collection, CollectionType::Ordered);
-        self::assertSame($nowhere, $answers(), 'In a collection that does not count as owned');
+        self::assertSame($nowhere, $this->answers($surfaces), 'In a collection that does not count as owned');
 
         // In the main collection too: owned again, whatever the list says
         $this->seedOwned($this->player, $this->puzzle);
         $this->seedOwned($this->player, $this->otherPuzzle);
         $this->seedCollectionVisibility($this->player, true);
-        self::assertSame([...$everywhere, 'My data: the sum of "Price paid"' => false], $answers(), 'On the list and in the main collection');
+        self::assertSame([...$everywhere, 'My data: the sum of "Price paid"' => false], $this->answers($surfaces), 'On the list and in the main collection');
 
         $this->database()->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND collection_id IS NULL', ['player' => $this->player]);
         $this->changeType($this->collection, CollectionType::Owned);
-        self::assertSame($everywhere, $answers(), 'Back as "My puzzles", with everything the items held');
+        self::assertSame($everywhere, $this->answers($surfaces), 'Back as "My puzzles", with everything the items held');
     }
 
     public function testTheListItselfStillShowsItsPuzzles(): void
@@ -243,6 +242,18 @@ final class PuzzlesOnAListAreNotOwnedTest extends KernelTestCase
             ]], $player, TestClock::now())[0]['isPlayers'],
             'Getting started: a puzzle you own' => static fn (): bool => $container->get(GetGettingStartedProgress::class)->forPlayer($container->get(GetPlayerProfile::class)->byId($player))->hasPuzzleInLibrary,
         ];
+    }
+
+    /**
+     * What every surface answers now - asked again each time, the data changes between the calls
+     *
+     * @phpstan-impure
+     * @param array<string, \Closure(): bool> $surfaces
+     * @return array<string, bool>
+     */
+    private function answers(array $surfaces): array
+    {
+        return array_map(static fn (\Closure $owns): bool => $owns(), $surfaces);
     }
 
     private function statuses(): UserPuzzleStatuses

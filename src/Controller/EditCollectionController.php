@@ -73,7 +73,7 @@ final class EditCollectionController extends AbstractController
         $attached = $collection->organization !== null;
         $holderId = $collection->player->id->toString();
 
-        if ($holderId !== $player->playerId && ($attached === false || $this->collectionAccess->isTeam($collection->organization?->id->toString()) === false)) {
+        if ($holderId !== $player->playerId && ($collection->organization === null || $this->collectionAccess->isTeam($collection->organization->id->toString()) === false)) {
             throw new CollectionNotFound();
         }
 

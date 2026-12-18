@@ -77,8 +77,10 @@ final class OrganizationCollectionController extends AbstractController
         $isHolder = $collection->player->id->toString() === $player->playerId;
 
         // Not attached: the holder's page. Attached: the team's. Anybody else: it is not there
-        if (($organization === null && $isHolder === false)
-            || ($organization !== null && $this->collectionAccess->isTeam($organization->id->toString()) === false)) {
+        if (
+            ($organization === null && $isHolder === false)
+            || ($organization !== null && $this->collectionAccess->isTeam($organization->id->toString()) === false)
+        ) {
             throw new CollectionNotFound();
         }
 
@@ -126,19 +128,19 @@ final class OrganizationCollectionController extends AbstractController
         $collectionId = $collection->id->toString();
         $action = $request->request->getString('action');
 
-        $message = match ($action) {
-            'attach' => new AttachCollectionToOrganization($playerId, $collectionId, $request->request->getString('organizationId')),
-            'detach' => new DetachCollectionFromOrganization($playerId, $collectionId),
-            'hand_over' => new HandOverOrganizationCollection($playerId, $collectionId, $request->request->getString('newHolderId')),
-            default => null,
-        };
-
-        if ($message === null) {
+        if (in_array($action, ['attach', 'detach', 'hand_over'], true) === false) {
             return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
         }
 
         try {
-            $this->messageBus->dispatch($message);
+            // One dispatch per message, so what each handler may throw is known here
+            if ($action === 'attach') {
+                $this->messageBus->dispatch(new AttachCollectionToOrganization($playerId, $collectionId, $request->request->getString('organizationId')));
+            } elseif ($action === 'detach') {
+                $this->messageBus->dispatch(new DetachCollectionFromOrganization($playerId, $collectionId));
+            } else {
+                $this->messageBus->dispatch(new HandOverOrganizationCollection($playerId, $collectionId, $request->request->getString('newHolderId')));
+            }
         } catch (OrganizationCollectionNotPossible $refusal) {
             // An HTTP exception: the bus hands it over unwrapped (UnwrapHttpExceptionMiddleware)
             $this->addFlash('warning', $this->translator->trans('organization_collection.refused.' . $refusal->reason));

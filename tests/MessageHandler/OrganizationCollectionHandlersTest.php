@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
@@ -204,7 +205,7 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :id', ['id' => $itemId]));
         self::assertSame(
             [self::MAINTAINER],
-            array_values(array_unique($this->database->fetchFirstColumn('SELECT player_id FROM collection_item WHERE collection_id = :id', ['id' => self::COLLECTION]))),
+            $this->database->fetchFirstColumn('SELECT DISTINCT player_id FROM collection_item WHERE collection_id = :id', ['id' => self::COLLECTION]),
         );
         // The former holder's items become "added by" them for the team
         self::assertSame(self::HOLDER, $this->database->fetchOne('SELECT added_by_id FROM collection_item WHERE id = :id', ['id' => $itemId]));
@@ -304,13 +305,16 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         self::assertSame(1, $this->database->fetchOne("SELECT COUNT(*) FROM borrow_request_item WHERE asker_id = :asker AND organization_id = :org AND status = 'waiting'", ['asker' => self::OUTSIDER, 'org' => self::ORGANIZATION]));
 
         // Somebody outside the team can not answer
+        $requestId = $request['id'];
+        self::assertIsString($requestId);
+
         try {
-            $this->messageBus->dispatch(new AnswerBorrowRequest(requestId: $request['id'], playerId: PlayerFixture::PLAYER_ADMIN, answers: [$itemId => 'declined']));
+            $this->messageBus->dispatch(new AnswerBorrowRequest(requestId: $requestId, playerId: PlayerFixture::PLAYER_ADMIN, answers: [$itemId => 'declined']));
             self::fail('Somebody outside the team answered the organization\'s ask.');
-        } catch (\Throwable) {
+        } catch (BorrowRequestNotFound) {
         }
 
-        $this->messageBus->dispatch(new AnswerBorrowRequest(requestId: $request['id'], playerId: self::MAINTAINER, answers: [$itemId => 'yes']));
+        $this->messageBus->dispatch(new AnswerBorrowRequest(requestId: $requestId, playerId: self::MAINTAINER, answers: [$itemId => 'yes']));
 
         self::assertSame('yes', $this->database->fetchOne('SELECT status FROM borrow_request_item WHERE id = :id', ['id' => $itemId]));
         // The asker reads the organization's name: no team member is the actor (O13)

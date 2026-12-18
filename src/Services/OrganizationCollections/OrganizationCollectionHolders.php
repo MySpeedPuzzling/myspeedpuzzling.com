@@ -109,8 +109,10 @@ readonly final class OrganizationCollectionHolders
 
             $next = $team[0] ?? null;
 
-            if ($next !== null) {
-                $this->handOver($collection, $this->entityManager->getReference(Player::class, $next));
+            $nextHolder = $next !== null ? $this->entityManager->find(Player::class, $next) : null;
+
+            if ($nextHolder !== null) {
+                $this->handOver($collection, $nextHolder);
             }
         }
     }
@@ -137,8 +139,10 @@ readonly final class OrganizationCollectionHolders
             assert($organization !== null);
             $next = $this->teamOf($organization, $player)[0] ?? null;
 
-            if ($next !== null) {
-                $this->handOver($collection, $this->entityManager->getReference(Player::class, $next));
+            $nextHolder = $next !== null ? $this->entityManager->find(Player::class, $next) : null;
+
+            if ($nextHolder !== null) {
+                $this->handOver($collection, $nextHolder);
             }
         }
     }

@@ -139,12 +139,14 @@ final class SharedCollectionSetup
         TestingLogin::asPlayer($browser, $teamMemberId);
         $pages = [];
 
-        foreach ([
+        $urls = [
             '/en/collection/' . $collectionId,
             '/en/collection/' . $collectionId . '/organization',
             '/en/collection/' . $collectionId . '/add-puzzles?q=' . urlencode($puzzleName),
             '/en/collection/' . $collectionId . '/lend/' . $puzzleId,
-        ] as $url) {
+        ];
+
+        foreach ($urls as $url) {
             $browser->request('GET', $url);
             Assert::assertSame(200, $browser->getResponse()->getStatusCode(), $url);
             $pages[$url] = (string) $browser->getResponse()->getContent();

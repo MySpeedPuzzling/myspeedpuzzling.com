@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
+- [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
+- [ ] "Hear the talk": wire the stored switch to the lounge's voices once part F builds them (today stored + "available when the hosts open the talk")
+- [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
+- [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
+- [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
+  Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode
+- [ ] The board itself still shows the server's rows only - an offline Finished is in the window (context `result()`), not on the board
+
 ## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
 - [ ] lily cron for `myspeedpuzzling:prune-online-messages` (daily, 30 days)
 - [ ] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F)

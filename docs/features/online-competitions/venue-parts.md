@@ -348,7 +348,9 @@ Only people of the event with a personal link, and its hosts, see this before pu
 page's own progress on the device (`compete_flow.js` `saveProgress()`, the event outbox) until it is sent - it is not
 in `state`, which is all a panel gets in `update()`. So the board and the result window cannot show "my time, just now"
 while offline from what the seam passes. To decide before D builds them: pass the page's own finish (`shownFinish()`,
-`pageFinish()`) beside the state in `update(state, {screen, …})`, or let the board read the outbox itself. Not built.
+`pageFinish()`) beside the state in `update(state, {screen, …})`, or let the board read the outbox itself. **Decided
+for the window** (PR 3, "As built: screens"): the page passes its own finish beside the state as the context getter
+`result()` (what `paintFinish()` shows, an offline Done too). The board still shows the server's rows only.
 
 ### Publishing
 
@@ -498,6 +500,66 @@ message to the hosts.
 - **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
   board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
   own line. Reply to one person and the Moderation page come with part F.
+
+### As built: screens (2026-12-18, branch `venue-round-screens`)
+
+Get ready, the lobby, the practice and the window after Done - panels on the seam, plus a minimal change to the
+controller, listed below.
+
+- **Switches** (`assets/online/round_settings.js`, the one reader): Live results (on), Hear the talk (off), Beeps before
+  the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Live results is the board's switch (same
+  key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
+  (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
+  count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
+  (part B; no fake switch).
+- **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
+  camera-only device (`look: camera`) gets no switches; the Done device and the simple timer (always `both`) get them.
+  The camera part is today's checklist, unchanged.
+- **Test my microphone** (`mic_level.js`): `getUserMedia({audio})`, an AnalyserNode level bar for 10 s, then the tracks
+  stop and the audio context closes - every way out (stop, time, refusal, leaving the screen). Nothing is sent. The tap
+  asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
+  (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
+  delegate. Only the iOS `NSMicrophoneUsageDescription` text does not mention this yet (docs/TODO.md).
+- **Hear the talk**: stored and shown with "Available when the hosts open the talk", **not wired**. `live_session.js`
+  has no per-device "subscribe to the lounge's voices" (the hall plays the hosts' `voices`; `setVoices()` is the
+  server's list of who may be heard). Wiring it to the hall would silence the hosts' instructions by default. It is
+  wired with part F's lounge.
+- **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
+  (the switch on and `soundsHere()`).
+- **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
+  answer's `counts` - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
+  `online.board`. The hosts' last message is the messages panel's own (`compete-messages__last`, on `waiting` only,
+  stays after OK). "Change my settings" is the settings panel. The stage keeps its mount element (part E).
+- **Practice**: the yellow bar on the practice screen ("Practice · nothing is sent or saved" + "Round 1 starts in 12
+  minutes" - `compete.practice.starts_in`, painted by the controller from the real round's view - + "End the
+  practice"). The panel `practice_panel.js` draws the four dots and steps by `practiceStep()`, the robots' list from
+  `practiceBoard()` with the board's own row drawing (`drawBoardRow()`), "I tapped by mistake" (context
+  `undoPractice()` → `practiceUndone()`, the real undo's guard and 10 s), and in step 4 a local hand and the microphone
+  with its level (only this device hears it) + "You are ready" (context `endPractice()`). Nothing reads, sends, stores or
+  refreshes; the robots exist in this panel only. `practiceEndsNow()` closes it when the real countdown starts or the
+  round runs.
+- **Window after Done** (`result_panel.js`, mount `result`, screens `finished` + `after`): a non-modal `<dialog>` that
+  opens by itself on `finished`. It is full screen on a phone and a wide panel over a dimmed page from 62rem; it stays
+  below the hosts' notice. Its order: the time, "Place 3 so far" / "Place 3" (`ownPlace()` of the board's last answer,
+  `boardShare` - no reader of its own, nothing while Live results is off), the undo (context `undo()` =
+  `undoFinish()`), then "Final" (`decided`/`recorded`) or "Waiting for the organiser" with the finished screen's own
+  caption (late, pictures, verifying). The status comes only from context `result()`, which `paintFinish()` fills
+  (`finishCaption()`, `waitsForHost`, `personDecision()`); the window has no rule of its own. Then the time-lapse and
+  the live results: the `timelapse_video` and `board` mount elements are **lent** into the window while it is open and
+  go back to their place on close (a comment marker keeps it). One video and one board, never copies. Photo row (B) and
+  "Join the talk" (F) are not built. A control that appears under the Finished finger takes no tap for 700 ms. Close,
+  Escape, the backdrop and Android's Back (`native_overlay_controller.js` closes `dialog[open]`) close it. In the iOS app
+  (`leave-guard` advertised) a `native-leave-guard` element is held while it is open, so the back swipe closes the
+  window instead of leaving the round. "My result" under the screen opens it again (finished and after). "Keep puzzling"
+  and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
+- **Layout**: the screens and the panels now stand in one column `.compete-main` (page.html.twig), so on a wide screen
+  the panels sit under the screen beside the camera instead of becoming extra columns.
+- **Controller changes** (beyond the seam, minimal): panel context getters `result()`, `undo()`, `device()`,
+  `practice()`, `undoPractice()`, `endPractice()`; `paintFinish()` stores `resultFacts`; `undoPractice()`; the beeps
+  gate; `practiceEndsNow()` in place of the inline condition; the bar's `practiceStartsIn` field.
+- **Tests**: `tests/online-round-screens-harness.mjs` (`OnlineRoundScreensScriptTest`, with the texts Twig renders in all
+  six locales - no `%` left anywhere), new scenarios in `online-compete-harness.mjs` (practice functions) and
+  `online-messages-panel-harness.mjs` (the lobby's last message).
 
 ## 3. Part E - stage and studio
 

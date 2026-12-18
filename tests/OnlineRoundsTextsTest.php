@@ -100,7 +100,10 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         }
 
         foreach (OnlineMediaKind::cases() as $kind) {
-            $used[] = 'photo_' . $kind->value;
+            // Time-lapse chunks never reach the review (GetOnlineReviewData leaves them out - venue.md §5)
+            if ($kind->isTimelapse() === false) {
+                $used[] = 'photo_' . $kind->value;
+            }
         }
 
         // A reload with the time the page was gone (assets/online/review_logic.js reloadedLine(), stream RP)

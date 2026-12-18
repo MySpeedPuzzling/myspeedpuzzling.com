@@ -12,8 +12,9 @@
  *   never closer than 3 s, every 20 s without a live stream (paced_reader.js); again in resumed().
  * - **The server decides who is heard**: "Microphone" asks (`open`) - the answer is a place or a hand in line; the page
  *   publishes its microphone only while the venue answer lists it (CompeteVideoPage lounge({speak})), and plays only the
- *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (HEAR_KEY, kept on
- *   the device, default on). A host's Mute takes the voice off the list: the microphone closes at the next read.
+ *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (round_settings.js
+ *   `hearTalk`, the one key of the device: in the lounge on unless the device said off - its toggle writes the same key;
+ *   while solving lounge_talk_panel.js plays them by the switch, off by default). A host's Mute takes the voice off the list: the microphone closes at the next read.
  * - **Video down** (video_reach.js: the page's video says it cannot reach the server, or there is no video): the
  *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
  * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
@@ -25,29 +26,13 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
+import { hearTheTalk, saveSetting } from './round_settings.js';
 
 export const VENUE_SIGNAL = 'online.venue';
 export const CHAT_SIGNAL = 'online.lounge';
-export const HEAR_KEY = 'msp:compete:lounge-hear';
 export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
 export const MAX_TEXT = 500;
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
-
-export function hearOn(storage) {
-    try {
-        return storage?.getItem?.(HEAR_KEY) !== 'off';
-    } catch (e) {
-        return true;
-    }
-}
-
-function saveHear(storage, on) {
-    try {
-        storage?.setItem?.(HEAR_KEY, on ? 'on' : 'off');
-    } catch (e) {
-        // A private window: holds for this page
-    }
-}
 
 function loadHidden(storage) {
     try {
@@ -156,7 +141,7 @@ export function voiceView(answer) {
     return { state: lounge.handsForced ? 'forced' : 'free' };
 }
 
-export function createLoungePanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
+export function createLoungePanel({ storage = globalThis.localStorage ?? null, readerOptions = {}, now = () => Date.now() } = {}) {
     let element = null;
     // The stateless CSRF token of "Block" - only on the page of the link's own signed-in player (compete_lounge_block)
     let blockToken = null;
@@ -169,6 +154,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
     let people = null;
     let offPeople = null;
     let answer = null;
+    // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
+    let answerAsOfMs = null;
     let failing = false;
     let messages = new Map();
     let last = null;
@@ -243,7 +230,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         hearSwitch.type = 'button';
         hearSwitch.addEventListener('click', () => {
             hear = !hear;
-            saveHear(storage, hear);
+            saveSetting(storage, 'hearTalk', hear);
             draw();
         });
         const videoLine = make('p', 'compete-lounge__video small mb-0');
@@ -345,6 +332,9 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
             hear: inside && hear,
             speak: inside && view.state === 'speaking',
+            // A rejoined hall publishes nothing on an answer from before it (compete_video_runtime.js speaksNow())
+            speakAsOfMs: answerAsOfMs,
+            onHallJoined: leaving ? null : () => venueReader?.signal(),
         });
     };
 
@@ -639,14 +629,18 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         listenToPeople();
         venueReader = new PacedReader({
             load: async () => {
+                const startedAtMs = now();
                 const read = await context.api.venue();
 
-                return read?.kind === 'ok' ? read.data : null;
+                return read?.kind === 'ok' && read.data !== null && typeof read.data === 'object' ? { data: read.data, startedAtMs } : null;
             },
-            onAnswer: (read) => {
+            onAnswer: (got) => {
+                const read = got?.data ?? null;
+
                 if (read !== null && typeof read === 'object' && 'lounge' in read) {
                     const before = voiceView(answer);
                     answer = read;
+                    answerAsOfMs = got.startedAtMs;
                     failing = false;
 
                     // Let back in ("Only take out" ended, a ban lifted): the room the server took them out of is joined
@@ -698,7 +692,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             element = mountElement;
             blockToken = mountElement?.dataset?.competeLoungeBlockToken || null;
             context = panelContext;
-            hear = hearOn(storage);
+            hear = hearTheTalk(storage, { inLounge: true });
             hidden = loadHidden(storage);
             parts = build();
             start();
@@ -747,6 +741,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             confirmingBlock = null;
             lastAccessKey = null;
             answer = null;
+            answerAsOfMs = null;
             failing = false;
             messages = new Map();
             last = null;

@@ -18,9 +18,11 @@ use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
-use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -57,11 +59,11 @@ final class OnlineModerationActController extends AbstractController
 
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
-        private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
+        private readonly CompetitionParticipantRepository $participantRepository,
+        private readonly OnlineAccess $onlineAccess,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LoungeDays $loungeDays,
         private readonly LiveVideoKeys $liveVideoKeys,
-        private readonly OnlineRoundRepository $onlineRoundRepository,
         private readonly LoungeSignal $signal,
         private readonly LoungeRemoval $removal,
         private readonly MessageBusInterface $messageBus,
@@ -107,14 +109,12 @@ final class OnlineModerationActController extends AbstractController
                     break;
 
                 case $action === 'let_speak':
-                    $entered = $this->enteredRoundOf($day, $participantId);
-                    // Without video in their round (a simple timer) nobody could hear them: chat only, as the lounge's
-                    // own Microphone (LiveVideoKeys::mayBeInTheHall()) - the same answer for both providers
-                    $hasVideo = $entered !== null
-                        && $this->liveVideoKeys->roundHasVideo($this->onlineRoundRepository->ofRound($entered['round']->id->toString()));
-                    $identity = $hasVideo ? $this->liveVideoKeys->identityOf($entered['round'], $participantId) : null;
+                    // The person's own Microphone's rule (LiveVideoKeys::hallIdentityOf()): the round of their personal
+                    // link that day - without video there (a simple timer) nobody could hear them, for both providers
+                    $link = $this->linkOf($competitionId, $participantId, $day);
+                    $identity = $link === null ? null : $this->liveVideoKeys->hallIdentityOf($link);
 
-                    if ($identity === null) {
+                    if ($link === null || $identity === null || $link->round === null) {
                         return $this->answer($request, $competitionId, $day, 'warning', 'not_in_room');
                     }
 
@@ -124,8 +124,8 @@ final class OnlineModerationActController extends AbstractController
                         customParticipantId: $identity,
                         allowedByPlayerId: $host,
                         participantId: $participantId,
-                        presenceRoundId: $entered['round']->id->toString(),
-                        presenceKey: $entered['team'] ?? $participantId,
+                        presenceRoundId: $link->round->id->toString(),
+                        presenceKey: $link->team?->id->toString() ?? $participantId,
                     ));
                     $this->signal->venueChanged($day);
                     break;
@@ -221,23 +221,30 @@ final class OnlineModerationActController extends AbstractController
     }
 
     /**
-     * The round of the day the participant is entered in (the latest), and their team there - where their heartbeat is
-     *
-     * @return null|array{round: \SpeedPuzzling\Web\Entity\CompetitionRound, team: null|string}
+     * What the participant's personal link resolves to now (OnlineAccess, as their own page) - null without a link, or
+     * when that round is not one of this day's
      */
-    private function enteredRoundOf(LoungeDay $day, string $participantId): null|array
+    private function linkOf(string $competitionId, string $participantId, LoungeDay $day): null|OnlineAccessContext
     {
-        $found = null;
+        $token = $this->participantRepository->getOfCompetition($competitionId, $participantId)->onlineToken;
+
+        if ($token === null) {
+            return null;
+        }
+
+        try {
+            $link = $this->onlineAccess->forToken($token);
+        } catch (OnlineLinkNotFound) {
+            return null;
+        }
 
         foreach ($day->rounds as $round) {
-            $entry = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString());
-
-            if ($entry !== null) {
-                $found = ['round' => $round, 'team' => $entry->team?->id->toString()];
+            if ($link->round !== null && $round->id->equals($link->round->id)) {
+                return $link;
             }
         }
 
-        return $found;
+        return null;
     }
 
     private function answer(Request $request, string $competitionId, null|LoungeDay $day, string $level, string $key): Response

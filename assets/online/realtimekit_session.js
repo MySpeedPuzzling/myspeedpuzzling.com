@@ -781,6 +781,8 @@ export async function joinRoom({
         if (state === 'left') {
             reportConnection('disconnected', CLIENT_INITIATED);
         } else if (state === 'kicked' || state === 'ended') {
+            // A meeting that ended counts as a removal too: the hall then asks for a key again (RoomLink
+            // rejoinAfterRemoval, with its waits) - nothing of ours ends a hall meeting on purpose
             reportConnection('disconnected', PARTICIPANT_REMOVED);
         } else {
             reportConnection('disconnected', null);

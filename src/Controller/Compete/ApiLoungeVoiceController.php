@@ -73,7 +73,7 @@ final class ApiLoungeVoiceController extends AbstractController
             roundId: $round->id->toString(),
             participantId: $participantId,
             // No video for them (a simple-timer round, no entry, video off): nobody could hear them - `not_in_room`
-            identity: $this->liveVideoKeys->mayBeInTheHall($access) ? $this->liveVideoKeys->identityOf($round, $participantId) : null,
+            identity: $this->liveVideoKeys->hallIdentityOf($access),
             presenceKey: $access->team?->id->toString() ?? $participantId,
             handOnly: $action === 'hand',
         ));

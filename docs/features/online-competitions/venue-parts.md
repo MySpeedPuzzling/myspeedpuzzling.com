@@ -524,10 +524,9 @@ controller, listed below.
   asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
   (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
   delegate. Only the iOS `NSMicrophoneUsageDescription` text does not mention this yet (docs/TODO.md).
-- **Hear the talk**: stored and shown with "Available when the hosts open the talk", **not wired**. `live_session.js`
-  has no per-device "subscribe to the lounge's voices" (the hall plays the hosts' `voices`; `setVoices()` is the
-  server's list of who may be heard). Wiring it to the hall would silence the hosts' instructions by default. It is
-  wired with part F's lounge.
+- **Hear the talk**: wired by part F (§4 "As built: F1"): one key of the device, `hearTalk` - while solving the
+  lounge's voices play by it (off by default, `lounge_talk_panel.js`), in the lounge after one's round it is on unless
+  the device said off, and the lounge's speaker toggle writes the same key.
 - **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
   (the switch on and `soundsHere()`).
 - **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
@@ -862,7 +861,7 @@ out.
 - **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered; texts
   `compete/panels/_lounge_texts.html.twig`): two `PacedReader`s - the venue on `online.venue`, the chat on
   `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
-  and the place in line; "Hear the talk" (`msp:compete:lounge-hear`, on by default); video down (`video_reach.js`
+  and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`
   unreachable, no video, the microphone refused, no room on this device) = voices off with Try again where it helps,
   the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
@@ -910,8 +909,20 @@ out.
   - Styles: `.compete-lounge*` in `compete.scss` with the page's `--compete-*` tokens (dark mode included), long words
     wrap (`overflow-wrap: anywhere`), the chat a card like the messages sheet.
   - **No video for the person = chat only**: `LiveVideoKeys::mayBeInTheHall()` (video available, the link's round films
-    with video, an entry) - `venue` `me.video` false, the panel says so calmly and shows no Microphone or hand, `AskToSpeak`
-    is refused `not_in_room`, and a host's Let speak too (`roundHasVideo()`) - the same for both providers.
+    with video, an entry) - `venue` `me.video` false, the panel says so calmly and shows no Microphone or hand.
+    **One rule for a voice**: `LiveVideoKeys::hallIdentityOf()` - the person's own Microphone (`AskToSpeak`) and a
+    host's Let speak both ask it with what the person's personal link resolves to (`OnlineAccess::forToken()`: the round
+    they are entered in that day, their next; Let speak only when that round is the page's day) - no video there =
+    `not_in_room` for both, for both providers; the voice's heartbeat is that round.
+  - **One "Hear the talk"** (`round_settings.js` `hearTalk`, `msp:compete:hear-talk`; `hearTheTalk()` decides):
+    while solving it follows the switch, off by default - `lounge_talk_panel.js` (running screen, nothing to see) reads
+    the venue only while it is on and plays `heard` while the lounge is open and the person is not taken out, only on
+    the device with the sound, never a microphone; in the lounge after one's round it is on unless the device said off
+    (Get ready or the lounge's own toggle - one key, so off in the lounge stays off on that device, also while solving
+    next time, and on in the lounge is on while solving too). The lounge's own key is gone.
+  - **After a rejoin the microphone starts unpublished**: the panel hands every plan the moment its venue read
+    started (`speakAsOfMs`); `ParticipantVideo::speaksNow()` publishes only for a read that started after the hall's
+    join, and the hall tells the panel it joined (`onHallJoined` → a read). An old answer redrawn never publishes.
   - **Let back in = joined again**: the hall's link asks for a fresh key after the server removed it (`RoomLink`
     `rejoinAfterRemoval`, the hall only, both providers - RealtimeKit's kick arrives as the same reason; a ban is refused
     by the key endpoint, the studio's "Thank you" ends it for good). "Only take out" stores no ban, so the person is back

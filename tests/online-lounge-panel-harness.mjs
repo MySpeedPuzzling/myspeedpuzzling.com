@@ -7,7 +7,9 @@
 
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { chatView, createLoungePanel, HEAR_KEY, HIDDEN_KEY, MAX_TEXT, voiceView } from '../assets/online/lounge_panel.js';
+import { chatView, createLoungePanel, HIDDEN_KEY, MAX_TEXT, voiceView } from '../assets/online/lounge_panel.js';
+import { createLoungeTalkPanel, talkAudible } from '../assets/online/lounge_talk_panel.js';
+import { SETTINGS } from '../assets/online/round_settings.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 import { fill } from '../assets/online/compete_flow.js';
 import { chooseTranslation } from '../assets/translation_choice.js';
@@ -203,13 +205,17 @@ function venue({ voice = false, hand = null, refused = null, handsForced = false
 
 function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false } } = {}) {
     const calls = [];
+    // The whole plan - with the microphone's freshness (`speakAsOfMs`) and `onHallJoined`
+    const plans = [];
 
     return {
         calls,
+        plans,
         status,
         retried: 0,
         lounge(plan) {
-            calls.push(plan);
+            calls.push({ voices: plan.voices, hear: plan.hear, speak: plan.speak });
+            plans.push(plan);
         },
         loungeStatus() {
             return this.status;
@@ -220,6 +226,9 @@ function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, 
         retryLoungeMicrophone() {},
         last() {
             return calls[calls.length - 1] ?? null;
+        },
+        lastPlan() {
+            return plans[plans.length - 1] ?? null;
         },
     };
 }
@@ -251,7 +260,7 @@ function setUpPanel({
     const voiceQueue = [...voiceAnswers];
     const sendQueue = [...sendAnswers];
     const take = (queue) => (queue.length > 1 ? queue.shift() : queue[0]);
-    const panel = createLoungePanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers } });
+    const panel = createLoungePanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers }, now: timers.now });
     const context = {
         api: {
             venue: async () => {
@@ -314,6 +323,31 @@ async function mounted(options) {
     return setup;
 }
 
+function talkPanel({ storage = memoryStorage(), venues = [venue()] } = {}) {
+    const timers = fakeTimers();
+    const doc = fakeDocument();
+    const element = fakeElement(doc, 'div');
+    const log = { venue: [] };
+    const queue = [...venues];
+    const video = fakeVideo();
+    const device = { look: 'both', sound: true };
+    const panel = createLoungeTalkPanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers } });
+    const context = {
+        api: {
+            venue: async () => {
+                log.venue.push(timers.now());
+
+                return { kind: 'ok', data: queue.length > 1 ? queue.shift() : queue[0] };
+            },
+        },
+        streamLive: () => true,
+        video: () => video,
+        device: () => device,
+    };
+
+    return { panel, element, context, timers, log, video, device };
+}
+
 // ---- scenarios
 
 const scenarios = {
@@ -321,6 +355,9 @@ const scenarios = {
         const lounge = registeredPanels().list().find((panel) => panel.name === 'lounge');
         assert.ok(lounge);
         assert.deepEqual([...lounge.screens].sort(), ['after', 'finished', 'not_entered', 'timeup', 'waiting']);
+        const talk = registeredPanels().list().find((panel) => panel.name === 'lounge_talk');
+        assert.ok(talk, 'and "Hear the talk" while solving');
+        assert.deepEqual([...talk.screens], ['running']);
     },
 
     'the voice row follows the server: refused, speaking, in line, hands only, free': () => {
@@ -468,20 +505,91 @@ const scenarios = {
         panel.unmount();
     },
 
-    '"Hear the talk" is kept on the device and turns the voices off and on': async () => {
+    '"Hear the talk" is one switch of the device: off while solving, on in the lounge, the lounge\'s toggle kept': async () => {
         const storage = memoryStorage();
-        const { panel, element, video } = await mounted({ storage });
-        const hear = element.find(byClass('compete-lounge__hear'));
-        assert.equal(video.last().hear, true, 'on by default');
+        const KEY = SETTINGS.hearTalk.key;
 
-        hear.click();
-        assert.equal(storage.data.get(HEAR_KEY), 'off');
+        // Solving, the switch untouched (Get ready's default: off): nothing read, nothing played
+        const solving = talkPanel({ storage });
+        solving.panel.mount(solving.element, solving.context);
+        await solving.timers.advance(WITHOUT_STREAM_MS * 2);
+        assert.deepEqual(solving.log.venue, [], 'off: not even a read');
+        assert.equal(solving.video.last(), null);
+        solving.panel.unmount();
+
+        // Done, the lounge: that is what they came for - on, nothing written
+        const { panel, element, video } = await mounted({ storage });
+        assert.equal(video.last().hear, true, 'on in the lounge');
+        assert.equal(storage.data.has(KEY), false);
+
+        // Its speaker toggle writes the one key
+        element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(storage.data.get(KEY), 'off');
         assert.equal(video.last().hear, false);
         panel.unmount();
 
+        // Next time: off in the lounge too, and off while solving
         const again = await mounted({ storage });
-        assert.equal(again.video.last().hear, false, 'remembered');
+        assert.equal(again.video.last().hear, false, 'kept on the device');
+        again.element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(storage.data.get(KEY), 'on');
         again.panel.unmount();
+
+        // Turned on in the lounge = on while solving next round as well (the same switch as Get ready)
+        const next = talkPanel({ storage });
+        next.panel.mount(next.element, next.context);
+        await next.timers.advance(0);
+        assert.equal(next.log.venue.length, 1);
+        assert.equal(next.video.last().hear, true);
+        next.panel.unmount();
+    },
+
+    '"Hear the talk" while solving: the voices of an open lounge, never a microphone, on the device with the sound only': async () => {
+        const storage = memoryStorage();
+        storage.setItem(SETTINGS.hearTalk.key, 'on');
+        const heard = ['h:*', 'p:' + ID(1)];
+        const { panel, element, context, timers, log, video, device } = talkPanel({
+            storage,
+            venues: [venue({ refused: 'still_solving', heard }), venue({ refused: 'taken_out', heard }), venue({ open: false, heard })],
+        });
+        panel.mount(element, context);
+        await timers.advance(0);
+        assert.deepEqual(video.last(), { voices: heard, hear: true, speak: false }, 'still solving: they listen, never speak');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2, 'the venue signal reads again');
+        assert.equal(video.last().hear, false, 'taken out: nothing');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.last().hear, false, 'the lounge is closed');
+
+        // The other device of the entry has the sound: silent here
+        assert.equal(talkAudible(venue({ refused: 'still_solving' })), true);
+        device.sound = false;
+        panel.update({}, { screen: 'running' });
+        assert.equal(video.last().hear, false);
+
+        panel.unmount();
+        assert.equal(video.last().hear, false, 'leaving the round: silent until the lounge decides');
+        assert.ok(video.calls.every((plan) => plan.speak === false));
+    },
+
+    'the microphone waits for a venue read after the hall joined: the read\'s start goes with every plan, a join asks for a read': async () => {
+        const { panel, timers, log, video } = await mounted({ venues: [venue({ voice: true })] });
+        assert.equal(video.last().speak, true);
+        assert.equal(video.lastPlan().speakAsOfMs, log.venue[0], 'as of the moment the read started');
+
+        // The hall joined again (after a take out, a lost connection): the panel reads the venue again
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        const reads = log.venue.length;
+        video.lastPlan().onHallJoined();
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1);
+        assert.equal(video.lastPlan().speakAsOfMs, log.venue.at(-1), 'the new read\'s moment');
+        panel.unmount();
+        assert.equal(video.lastPlan().onHallJoined, null, 'nobody is asked after the panel went');
     },
 
     'chat lines are text only, a line without a name is not drawn and its name asked for': async () => {

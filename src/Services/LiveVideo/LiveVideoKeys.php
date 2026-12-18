@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\LiveVideo;
 
-use SpeedPuzzling\Web\Entity\OnlineRound;
 use DateTimeImmutable;
 use LogicException;
 use Psr\Clock\ClockInterface;
@@ -96,15 +95,25 @@ final readonly class LiveVideoKeys
      */
     public function mayBeInTheHall(OnlineAccessContext $context): bool
     {
-        return $this->roundHasVideo($context->onlineRound) && $context->entry !== null;
+        return $this->settings->isAvailable()
+            && $context->onlineRound !== null
+            && $context->onlineRound->videoEnabled
+            && $context->entry !== null;
     }
 
     /**
-     * Live video is on and the round films with video - the round's half of mayBeInTheHall() (a host letting somebody speak)
+     * The one rule of a lounge voice (venue-parts.md §4), for the person's own Microphone (AskToSpeak) and a host's Let
+     * speak alike: decided by the round of the person's personal link (OnlineAccess - the round they are entered in that
+     * day), its video and their entry there (mayBeInTheHall()) - their id in the hall's video, or null = nobody could hear
+     * them (`not_in_room`, both providers)
      */
-    public function roundHasVideo(null|OnlineRound $onlineRound): bool
+    public function hallIdentityOf(OnlineAccessContext $context): null|string
     {
-        return $this->settings->isAvailable() && $onlineRound !== null && $onlineRound->videoEnabled;
+        if ($context->round === null || !$this->mayBeInTheHall($context)) {
+            return null;
+        }
+
+        return $this->identityOf($context->round, $context->participant->id->toString());
     }
 
     /**

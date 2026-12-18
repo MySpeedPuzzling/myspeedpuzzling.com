@@ -1174,6 +1174,52 @@ const scenarios = {
         assert.ok(LEAVE_WAIT_MS > 0);
     },
 
+    async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {
+        const { video, livekit, timers, microphones } = runtime();
+        let joined = 0;
+        const voices = ['h:*', 'p:me'];
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const microphoneOf = (session) => session.published().filter(({ source }) => source === 'microphone');
+
+        // A speak decided before the hall was there never publishes; the hall tells the panel it joined
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now() - 1, onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[0]), [], 'an answer from before the join');
+        assert.equal(video.loungeStatus().micOn, false);
+
+        // A read after the join: the microphone goes out
+        await timers.advance(1_000);
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.equal(microphoneOf(livekit.sessions[0]).length, 1);
+        assert.equal(video.loungeStatus().micOn, true);
+
+        // Taken out: the server removes them - back in the hall at once, the microphone NOT published from the old answer
+        livekit.sessions[0].disconnect(PARTICIPANT_REMOVED);
+        await settle();
+        await timers.advance(10_000);
+        await settle();
+        assert.equal(livekit.sessions.length, 2, 'joined again');
+        assert.equal(joined, 1, 'the panel is told: it reads the venue again');
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), [], 'the stale speak publishes nothing');
+        assert.equal(video.loungeStatus().micOn, false);
+        // The panel draws again with the same old answer: still nothing
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now() - 10_000, onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), []);
+
+        // The fresh read: the take out closed the voice - nothing; had the voice stayed, it goes out again
+        await timers.advance(500);
+        video.lounge({ voices: ['h:*'], hear: true, speak: false, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), []);
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.equal(microphoneOf(livekit.sessions[1]).length, 1, 'let speak again');
+        assert.ok(microphones.length >= 1);
+    },
+
     async 'the hall after "Only take out" joins again with a fresh key by itself, a ban is refused; the studio never'() {
         const run = async (rejoinAfterRemoval, answers) => {
             const timers = fakeTimers();

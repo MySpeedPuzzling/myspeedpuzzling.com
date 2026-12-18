@@ -69,7 +69,7 @@
 
     <div class="row g-2 g-md-3 mb-4" data-testid="free-trial-funnel">
         {% for tile in [
-            {key: 'started', icon: 'bi-play-circle', value: total.started|plain_number, label: 'Trials started', help: 'All trials, web and apps' ~ (statistics.firstStartedAt.web is defined ? ', since ' ~ statistics.firstStartedAt.web|date('j M Y') : '')},
+            {key: 'started', icon: 'bi-play-circle', value: total.started|plain_number, label: 'Trials started', help: 'All trials, web and apps' ~ (statistics.firstStartedAt.web is defined ? ', since ' ~ statistics.firstStartedAt.web|date('j M Y', 'UTC') : '')},
             {key: 'in-trial', icon: 'bi-hourglass-split', value: total.inTrial|plain_number, label: 'Still in trial', help: 'Free days not over yet, no subscription yet'},
             {key: 'subscribed', icon: 'bi-credit-card', value: total.subscribed|plain_number, label: 'Subscribed', help: total.stillSubscribed|plain_number ~ ' of them still subscribed today', color: 'text-success'},
             {key: 'ended', icon: 'bi-x-circle', value: total.endedWithoutPaying|plain_number, label: 'Ended without paying', help: 'Free days over, never subscribed'},
@@ -103,7 +103,7 @@
                     <tbody>
                         {% for month, counts in statistics.byMonth %}
                             <tr data-month="{{ month }}">
-                                <td class="text-nowrap ps-3">{{ (month ~ '-01')|date('M Y') }}</td>
+                                <td class="text-nowrap ps-3">{{ (month ~ '-01')|date('M Y', 'UTC') }}</td>
                                 {{ _self.count_cells(counts) }}
                             </tr>
                         {% endfor %}
@@ -131,7 +131,7 @@
                             <td class="ps-3">
                                 <i class="bi {{ info.icon }} me-1" aria-hidden="true"></i><span class="fw-medium">{{ info.name }}</span>
                                 <div class="fs-xs text-muted lh-sm">
-                                    {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|date('j M Y') }}{% endif %}
+                                    {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|date('j M Y', 'UTC') }}{% endif %}
                                 </div>
                             </td>
                             {{ _self.count_cells(counts) }}
@@ -184,7 +184,7 @@
                                 <td class="text-end fw-medium">{{ modal.displayed|plain_number }}</td>
                                 <td class="text-end text-nowrap">{{ modal.seenPercent is not null ? modal.seenPercent ~ ' %' : '-' }}</td>
                                 <td class="text-end d-none d-sm-table-cell">{{ modal.displayedLast7Days|plain_number }}</td>
-                                <td class="text-nowrap fs-sm pe-3"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i') }} UTC"{% endif %}>
+                                <td class="text-nowrap fs-sm pe-3"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i', 'UTC') }} UTC"{% endif %}>
                                     {{ modal.lastDisplayedAt ? modal.lastDisplayedAt|ago : '-' }}
                                 </td>
                             </tr>

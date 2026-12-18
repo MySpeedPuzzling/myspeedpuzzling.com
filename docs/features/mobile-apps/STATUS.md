@@ -599,7 +599,7 @@ advertises the `store-subscription` bridge component (WP5/WP6) and the paywall e
 
 **Deviations from H (and why)**
 - Store trials do **not** write `trial_*` (H §11.2/§13.3 win over the §8 table / §18.1 line). Their record is
-  `store_subscription.free_trial_started_at` (set once, never cleared - 2026-12-18), counted on `/admin/free-trial`.
+  `store_subscription.free_trial_started_at` / `free_trial_ends_at` (never cleared - 2026-12-18), counted on `/admin/free-trial`.
 - One writer is guarded by the membership **row lock** (H §12.4), not the `membership-player-` lock key of §18.1/R4.
 - Access comes back when the store says alive again (H §11.2) - **confirmed by Jan 2026-12-02** ("a reversed refund
   gives the membership back").

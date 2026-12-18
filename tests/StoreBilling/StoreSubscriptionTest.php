@@ -108,11 +108,14 @@ final class StoreSubscriptionTest extends TestCase
         $trialStart = TestClock::now()->modify('-2 days');
         $subscription->applySnapshot(StoreSnapshots::make(offerPhase: 'free_trial', startedAt: $trialStart), TestClock::now());
         self::assertEquals($trialStart, $subscription->freeTrialStartedAt);
+        self::assertEquals($subscription->offerEndsAt, $subscription->freeTrialEndsAt);
+        $trialEnd = $subscription->freeTrialEndsAt;
 
         // The first paid period: the store no longer reports the offer, the trial stays on record
         $subscription->applySnapshot(StoreSnapshots::make(startedAt: $trialStart), TestClock::now()->modify('+1 week'));
         self::assertNull($subscription->offerPhase);
         self::assertEquals($trialStart, $subscription->freeTrialStartedAt);
+        self::assertEquals($trialEnd, $subscription->freeTrialEndsAt);
     }
 
     private function ledger(StoreKind $store = StoreKind::AppStore, bool $acknowledged = true, null|string $token = null): StoreSubscription

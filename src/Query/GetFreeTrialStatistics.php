@@ -88,20 +88,22 @@ WITH trials AS (
 
     UNION ALL
 
-    -- offer_phase is the store's current state: still `free_trial` = the trial was never followed by a paid period
+    -- Subscribed = a paid period: the offer is over and the chain runs past the trial's end (a cancelled trial that
+    -- lapsed never does, whatever offer phase the store reports afterwards). Only chains that ever had access count.
     SELECT
         s.store,
         NULL,
         s.free_trial_started_at,
         CASE
-            WHEN s.offer_phase IS NULL THEN 'subscribed'
-            WHEN s.state IN ('active', 'grace') THEN 'in_trial'
+            WHEN s.offer_phase IS NULL AND (s.free_trial_ends_at IS NULL OR s.expires_at > s.free_trial_ends_at) THEN 'subscribed'
+            WHEN s.offer_phase = 'free_trial' AND s.state IN ('active', 'grace') THEN 'in_trial'
             ELSE 'ended'
         END,
         false,
-        s.offer_phase IS NULL AND s.state IN ('active', 'grace')
+        s.offer_phase IS NULL AND (s.free_trial_ends_at IS NULL OR s.expires_at > s.free_trial_ends_at) AND s.state IN ('active', 'grace')
     FROM store_subscription s
     WHERE s.free_trial_started_at IS NOT NULL
+        AND s.access_granted_at IS NOT NULL
         AND s.environment = 'production'
 )
 SELECT

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\StoreEnvironment;
 use SpeedPuzzling\Web\Value\StoreKind;
+use SpeedPuzzling\Web\Value\StoreSubscriptionState;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -21,7 +22,7 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
 {
     /**
      * One render, every block: web trials in each outcome, an iPhone trial still running, an Android trial that turned
-     * paid (and so no longer reports the offer) and a sandbox trial that must not count.
+     * paid, one that lapsed, and a sandbox and a pending one that must not count.
      */
     public function testAdminSeesWhatBecameOfWebAndAppTrials(): void
     {
@@ -47,8 +48,15 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
         $trialStart = TestClock::now()->modify('-3 days');
         $entityManager->persist(new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-trial', TestClock::now(), StoreSnapshots::make(storeKey: 'apple-trial', offerPhase: 'free_trial', startedAt: $trialStart)));
         $turnedPaid = new StoreSubscription(Uuid::uuid7(), StoreKind::GooglePlay, 'google-trial', TestClock::now(), StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-trial', offerPhase: 'free_trial', startedAt: $trialStart));
-        $turnedPaid->applySnapshot(StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-trial', startedAt: $trialStart), TestClock::now());
+        $turnedPaid->applySnapshot(StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-trial', expiresAt: TestClock::now()->modify('+1 month'), startedAt: $trialStart), TestClock::now());
         $entityManager->persist($turnedPaid);
+        // Cancelled during the trial and lapsed - even with no offer phase reported any more it never ran past the trial
+        $trialEnd = TestClock::now()->modify('-1 hour');
+        $lapsed = new StoreSubscription(Uuid::uuid7(), StoreKind::GooglePlay, 'google-lapsed', TestClock::now()->modify('-8 days'), StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-lapsed', expiresAt: $trialEnd, offerPhase: 'free_trial', startedAt: $trialStart));
+        $lapsed->applySnapshot(StoreSnapshots::make(state: StoreSubscriptionState::Expired, store: StoreKind::GooglePlay, storeKey: 'google-lapsed', expiresAt: $trialEnd, startedAt: $trialStart), TestClock::now());
+        $entityManager->persist($lapsed);
+        // A purchase still pending never had access - no trial yet
+        $entityManager->persist(new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-pending', TestClock::now(), StoreSnapshots::make(state: StoreSubscriptionState::Pending, storeKey: 'apple-pending', offerPhase: 'free_trial', startedAt: $trialStart)));
         $entityManager->persist(new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-sandbox', TestClock::now(), StoreSnapshots::make(storeKey: 'apple-sandbox', environment: StoreEnvironment::Sandbox, offerPhase: 'free_trial', startedAt: $trialStart)));
         $entityManager->flush();
 
@@ -56,26 +64,26 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
 
-        // Funnel: 3 web + 2 app trials (the sandbox one left out); rate = 2 subscribed of 3 decided
+        // Funnel: 3 web + 3 app trials (sandbox and pending left out); rate = 2 subscribed of 4 decided
         $tile = static fn (string $key): string => $crawler->filter('[data-testid="tile-' . $key . '"] [data-testid="tile-value"]')->text();
-        self::assertSame('5', $tile('started'));
+        self::assertSame('6', $tile('started'));
         self::assertSame('2', $tile('in-trial'));
         self::assertSame('2', $tile('subscribed'));
-        self::assertSame('1', $tile('ended'));
-        self::assertSame('66.7 %', $tile('rate'));
+        self::assertSame('2', $tile('ended'));
+        self::assertSame('50.0 %', $tile('rate'));
         self::assertStringContainsString('2 of them still subscribed today', $crawler->filter('[data-testid="tile-subscribed"]')->text());
 
         // Columns: Started, In trial, Subscribed, Ended, Rate
         $cells = static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => trim($cell->text()));
         $months = $crawler->filter('[data-testid="free-trial-months"] tbody tr');
         self::assertSame('2026-10', $months->eq(0)->attr('data-month'), 'newest month first');
-        self::assertSame(['Oct 2026', '3', '2', '1', '0', '100.0 %'], $cells($months->eq(0)));
+        self::assertSame(['Oct 2026', '4', '2', '1', '1', '50.0 %'], $cells($months->eq(0)));
         self::assertSame(['Sep 2026', '2', '0', '1', '1', '50.0 %'], $cells($months->eq(1)));
 
         $platforms = $crawler->filter('[data-testid="free-trial-platforms"]');
         self::assertSame(['3', '1', '1', '1', '50.0 %'], array_slice($cells($platforms->filter('tr[data-platform="web"]')), 1));
         self::assertSame(['1', '1', '0', '0', '-'], array_slice($cells($platforms->filter('tr[data-platform="app_store"]')), 1));
-        self::assertSame(['1', '0', '1', '0', '100.0 %'], array_slice($cells($platforms->filter('tr[data-platform="google_play"]')), 1));
+        self::assertSame(['2', '0', '1', '1', '50.0 %'], array_slice($cells($platforms->filter('tr[data-platform="google_play"]')), 1));
         self::assertSame('2', $cells($platforms->filter('tr[data-place="offer_modal"]'))[1]);
         self::assertStringContainsString('shown to 2 players', $platforms->filter('tr[data-place="offer_modal"]')->text());
 

@@ -6,6 +6,10 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Message\AllowPrivateProfileViewer;
@@ -18,6 +22,7 @@ use SpeedPuzzling\Web\Message\UnblockUser;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
@@ -291,19 +296,26 @@ final class OnlinePeopleTest extends WebTestCase
     }
 
     /**
-     * With the switch off, a participant a host lets speak in the hall is heard by everybody - so they are known to everybody
+     * With the switch off, a participant a host lets speak in the hall is heard by everybody - so they are known to
+     * everybody. The voice is kept by their number of the day (RealtimeKit) or by `p:{participant}` (LiveKit).
      */
-    public function testWhoMaySpeakInTheHallIsKnownToEverybody(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testWhoMaySpeakInTheHallIsKnownToEverybody(bool $realtimeKit): void
     {
-        $this->useRealtimeKit();
+        if ($realtimeKit) {
+            $this->useRealtimeKit();
+        }
+
         $this->start();
         self::turnRoundVideoOn($this->database, seeEachOther: false);
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
-        $number = self::string(self::json($this->browser)['identity']);
+        $number = $realtimeKit ? self::string(self::json($this->browser)['identity']) : 'p:' . strtolower(self::ARTHUR);
         $this->forget();
         self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
 
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        self::assertSame($number, self::getContainer()->get(LiveVideoKeys::class)->identityOf($round, self::ARTHUR), 'the voice is kept as the host page sends it');
         $this->database->insert('live_video_voice', [
             'id' => Uuid::uuid7()->toString(),
             'competition_id' => self::EVENT,
@@ -456,6 +468,40 @@ final class OnlinePeopleTest extends WebTestCase
 
         self::assertSame([[['/round-stopwatch/' . self::ROUND], ['type' => 'online.people', 'roundId' => self::ROUND]]], $this->signals());
         self::assertSame('Nora Renamed', self::people($this->asOlivia())[self::NORA]['name'], 'at once, though the directory was cached');
+    }
+
+    /**
+     * The organiser turns "Participants see each other" on: the open pages are told at once (the re-walk saw them
+     * waiting 35-50 s for the minute's read); a save that changes nobody's view tells nobody
+     */
+    public function testTurningSeeEachOtherOnIsSignalled(): void
+    {
+        $this->start();
+        self::turnRoundVideoOn($this->database, seeEachOther: false);
+        $this->forget();
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
+        $settings = function (bool $seeEachOther): void {
+            $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND);
+            self::assertNotNull($onlineRound);
+            self::bus()->dispatch(new UpdateOnlineRoundSettings(
+                roundId: self::ROUND,
+                detectionMode: $onlineRound->detectionMode,
+                videoEnabled: true,
+                participantsSeeEachOther: $seeEachOther,
+                studioEnabled: $onlineRound->studioEnabled,
+                recordingEnabled: $onlineRound->recordingEnabled,
+                unfinishedMeasure: $onlineRound->unfinishedMeasure,
+                missingPieceRule: $onlineRound->missingPieceRule,
+            ));
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        };
+
+        $settings(false);
+        self::assertSame([], $this->signals(), 'nothing changed');
+
+        $settings(true);
+        self::assertSame([[['/round-stopwatch/' . self::ROUND], ['type' => 'online.people', 'roundId' => self::ROUND]]], $this->signals());
+        self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys(self::people($this->asOlivia())));
     }
 
     /**

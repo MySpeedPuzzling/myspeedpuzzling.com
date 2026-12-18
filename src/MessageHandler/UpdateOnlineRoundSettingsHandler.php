@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
@@ -34,6 +37,7 @@ readonly final class UpdateOnlineRoundSettingsHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
         private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -59,6 +63,7 @@ readonly final class UpdateOnlineRoundSettingsHandler
         }
 
         $switchedToAutomatic = $message->confirmation === OnlineConfirmation::Automatic && $onlineRound->confirmsAutomatically() === false;
+        $whoMeetsWhom = [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
 
         $onlineRound->changeSettings(
             detectionMode: $message->detectionMode,
@@ -74,6 +79,15 @@ readonly final class UpdateOnlineRoundSettingsHandler
 
         if ($switchedToAutomatic) {
             $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+        }
+
+        // Whom a participant may meet changed (venue.md §2.7): the open pages read the people again at once, not after
+        // their minute's read
+        if ($whoMeetsWhom !== [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled]) {
+            $this->messageBus->dispatch(
+                new SignalOnlineEventPeopleChanged($onlineRound->round->competition->id->toString()),
+                [new DispatchAfterCurrentBusStamp()],
+            );
         }
     }
 }

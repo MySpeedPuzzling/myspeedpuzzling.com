@@ -110,6 +110,49 @@ const scenarios = {
         assert.equal(world.changes, 2);
     },
 
+    async aSwitchTurnedOnBringsTheNamesWithinSeconds() {
+        // "Participants see each other" off: four cameras the page may not know, given up on after UNKNOWN_TRIES reads
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+        const others = ['p:c1', 'p:c2', 'p:c3', 'p:c4'];
+
+        for (let i = 0; i < 40; i++) {
+            others.forEach((identity) => world.people.missed(identity));
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, 1 + UNKNOWN_TRIES);
+
+        // The organiser turns it on: the server's signal, and the cameras render again
+        // - the first read after it still gets the old answer (a server a moment behind), so the page keeps asking
+        const after = { people: [ANN, ...others.map((video, i) => ({ id: `c-${i}`, name: `C${i}`, country: null, avatar: null, video }))], hosts: [] };
+        const signalledAt = world.now;
+        const readsBefore = world.reads.length;
+        world.people.changed();
+
+        for (let i = 0; i < 40 && world.people.person('p:c4') === null; i++) {
+            if (world.reads.length > readsBefore) {
+                world.answer = after;
+            }
+
+            others.forEach((identity) => world.people.missed(identity));
+            await world.pass(250);
+        }
+
+        assert.equal(world.people.person('p:c4')?.name, 'C3');
+        assert.ok(world.now - signalledAt <= 2 * MIN_BETWEEN_READS_MS + SPREAD_MS, `names after ${world.now - signalledAt} ms`);
+        const reads = world.reads.length;
+
+        // Somebody it still does not know (blocked) is given up on again after UNKNOWN_TRIES reads
+        for (let i = 0; i < 100; i++) {
+            world.people.missed('p:blocked');
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, reads + UNKNOWN_TRIES);
+    },
+
     async 'a newcomer is known with the next read; the next one gets tries of their own'() {
         const world = directory();
         world.listen();

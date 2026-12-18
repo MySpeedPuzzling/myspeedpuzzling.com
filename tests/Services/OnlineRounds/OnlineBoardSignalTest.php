@@ -19,7 +19,6 @@ use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -40,7 +39,9 @@ final class OnlineBoardSignalTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->hub = self::getContainer()->get(NullMercureHub::class);
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+        $this->hub = $hub;
         $this->hub->reset();
     }
 
@@ -48,7 +49,7 @@ final class OnlineBoardSignalTest extends KernelTestCase
     {
         $liveUpdates = self::getContainer()->get(OfficialResultsLiveUpdates::class);
 
-        $liveUpdates->entriesChanged(self::ROUND, [RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED)]);
+        $liveUpdates->entriesChanged(self::ROUND, [RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED)->toString()]);
         self::assertSame([self::ROUND], $this->signalledRounds(), 'a result typed, confirmed or withdrawn');
 
         $liveUpdates->refresh(strtoupper(self::ROUND));
@@ -132,7 +133,6 @@ final class OnlineBoardSignalTest extends KernelTestCase
         $rounds = [];
 
         foreach ($this->hub->getPublishedUpdates() as $update) {
-            assert($update instanceof Update);
             $data = json_decode($update->getData(), true);
 
             if (!is_array($data) || ($data['type'] ?? null) !== OnlineBoardSignal::MESSAGE_TYPE) {

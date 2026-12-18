@@ -33,6 +33,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   host confirms it (a confirmed result of a published round is public at once).
  *
  * @see \SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet the first ask, at the round's end
+ *
+ * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
  */
 #[AsMessageHandler]
 readonly final class PublishOnlineRoundWhenDoneHandler
@@ -89,7 +91,7 @@ readonly final class PublishOnlineRoundWhenDoneHandler
     /**
      * The rule above, from the board as the database has it now
      *
-     * @param null|array{counts: array{total: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{state: string}>} $board
+     * @param null|OnlineBoardAnswer $board
      */
     public static function mayPublish(null|array $board, int $sinceEndMs): bool
     {

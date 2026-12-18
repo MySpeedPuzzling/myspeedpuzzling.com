@@ -125,7 +125,6 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  */
 readonly final class OnlineRoundState
 {
-
     public function __construct(
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,

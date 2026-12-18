@@ -259,10 +259,11 @@ SQL,
         $events = [];
 
         foreach (is_array($decoded) ? $decoded : [] as $event) {
-            if (!is_array($event)) {
+            if (!is_array($event) || array_is_list($event)) {
                 continue;
             }
 
+            /** @var array<string, mixed> $event */
             $payload = $event['payload'] ?? null;
             /** @var array<string, mixed> $payload */
             $payload = is_array($payload) && ($payload === [] || !array_is_list($payload)) ? $payload : [];

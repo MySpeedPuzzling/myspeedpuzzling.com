@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
-use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -171,10 +170,12 @@ final class OnlineBoardTest extends KernelTestCase
 
         // A tap is written: kept as it was until the signal (its write path sends it after the commit)
         $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 600_000);
-        self::assertSame([], $this->board()->of(self::ROUND)['rows'] ?? null);
+        $before = $this->board()->of(self::ROUND);
+        self::assertSame([], $before['rows'] ?? null);
 
         self::getContainer()->get(OnlineBoardSignal::class)->changed(self::ROUND);
-        self::assertSame('just_now', $this->board()->of(self::ROUND)['rows'][0]['state'] ?? null);
+        $after = $this->board()->of(self::ROUND);
+        self::assertSame('just_now', $after['rows'][0]['state'] ?? null);
 
         self::assertNull($this->board()->of('not-a-round'));
         self::assertNull($this->board()->of(Uuid::uuid7()->toString()));

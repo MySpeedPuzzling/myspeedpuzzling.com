@@ -297,6 +297,7 @@ final class ApplyParticipantSheetChangesControllerTest extends WebTestCase
             $container->get(ParticipantsSheetLiveUpdates::class),
             $container->get(TranslatorInterface::class),
             $container->get(CompetitionDisplayLiveUpdates::class),
+            $container->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal::class),
         );
         $controller->setContainer($container);
         $container->set(ApplyParticipantSheetChangesController::class, $controller);

@@ -226,8 +226,10 @@ final class ApiEventsControllerTest extends WebTestCase
         foreach ($sent as $what => [$event, $signals]) {
             $this->sendConnected([$event]);
             self::assertResponseIsSuccessful();
+            $hub = $this->browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(NullMercureHub::class, $hub);
             $boards = array_values(array_filter(
-                $this->browser->getContainer()->get(NullMercureHub::class)->getPublishedUpdates(),
+                $hub->getPublishedUpdates(),
                 static fn (Update $update): bool => str_contains($update->getData(), 'online.board'),
             ));
             self::assertCount($signals, $boards, $what);

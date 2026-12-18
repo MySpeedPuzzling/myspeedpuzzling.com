@@ -43,6 +43,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * or the time-up questions had 5 minutes - at the latest 30 minutes after the end; never in review mode, never with the
  * switch off, never again after a host unpublished, never for an end that is not the round's any more. The first ask
  * is queued with the round's end, and when the switch is turned on after it.
+ *
+ * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
  */
 final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
 {
@@ -58,13 +60,17 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{0: null|array{counts: array{total: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{state: string}>}, 1: int, 2: bool}>
+     * @return iterable<string, array{0: null|OnlineBoardAnswer, 1: int, 2: bool}>
      */
     public static function rules(): iterable
     {
-        $board = static fn (array $states, int $total, int $puzzling): array => [
-            'counts' => ['total' => $total, 'finished' => count($states), 'unfinished' => 0, 'puzzling' => $puzzling],
-            'rows' => array_map(static fn (string $state): array => ['state' => $state], $states),
+        $board = static fn (array $states, int $total, int $puzzling, int $unfinished = 0): array => [
+            'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            'asOfMs' => 0,
+            'status' => 'ended',
+            'review' => false,
+            'counts' => ['total' => $total, 'ready' => 0, 'finished' => count($states) - $unfinished, 'unfinished' => $unfinished, 'puzzling' => $puzzling],
+            'rows' => array_map(static fn (string $state): array => ['ids' => [], 'state' => $state, 'place' => null, 'seconds' => null, 'pieces' => null], $states),
         ];
 
         yield 'everybody official at once' => [$board(['official', 'official'], 2, 0), 45_000, true];
@@ -73,14 +79,14 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         yield 'somebody silent after 5 minutes' => [$board(['official'], 2, 1), 300_000, true];
         yield 'a result just now waits for its confirmation' => [$board(['official', 'just_now'], 2, 0), 600_000, false];
         yield 'waiting for the host' => [$board(['waiting'], 1, 0), 29 * 60_000, false];
-        yield 'pieces not official yet' => [['counts' => ['total' => 1, 'finished' => 0, 'unfinished' => 1, 'puzzling' => 0], 'rows' => [['state' => 'unfinished']]], 600_000, false];
+        yield 'pieces not official yet' => [$board(['unfinished'], 1, 0, unfinished: 1), 600_000, false];
         yield 'waiting at 30 minutes: published all the same' => [$board(['waiting'], 1, 0), 30 * 60_000, true];
         yield 'no board' => [null, 600_000, false];
         yield 'no board at 30 minutes' => [null, 30 * 60_000, true];
     }
 
     /**
-     * @param null|array{counts: array{total: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{state: string}>} $board
+     * @param null|OnlineBoardAnswer $board
      */
     #[DataProvider('rules')]
     public function testTheRule(null|array $board, int $sinceEndMs, bool $publishes): void
@@ -120,7 +126,9 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         self::assertNull($this->publishedAt());
         $queued = $this->queued();
         self::assertCount(1, $queued);
-        self::assertSame($endsAtMs, $queued[0]->getMessage()->endsAtMs);
+        $ask = $queued[0]->getMessage();
+        self::assertInstanceOf(PublishOnlineRoundWhenDone::class, $ask);
+        self::assertSame($endsAtMs, $ask->endsAtMs);
         self::assertSame(120_000, $queued[0]->last(DelayStamp::class)?->getDelay());
 
         // 4 minutes after the end: the next ask is the end of the time-up questions, not 2 minutes later
@@ -193,9 +201,11 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new StopRoundStopwatch(self::ROUND));
         $asks = $this->queued();
         self::assertCount(1, $asks);
-        self::assertSame($this->endsAtMs(), $asks[0]->getMessage()->endsAtMs);
+        $ask = $asks[0]->getMessage();
+        self::assertInstanceOf(PublishOnlineRoundWhenDone::class, $ask);
+        self::assertSame($this->endsAtMs(), $ask->endsAtMs);
         self::assertSame(PublishOnlineRoundWhenDoneHandler::FIRST_ASK_AFTER_END_MS, $asks[0]->last(DelayStamp::class)?->getDelay());
-        self::assertSame(CompetitionParticipantsLock::key(self::COMPETITION), $asks[0]->getMessage()->lockKey());
+        self::assertSame(CompetitionParticipantsLock::key(self::COMPETITION), $ask->lockKey());
 
         // The switch off, then on again after the end: asked from now on
         $this->onlineRoundEntity()->changePublishing(false);

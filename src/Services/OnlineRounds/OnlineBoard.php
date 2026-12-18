@@ -151,7 +151,7 @@ final readonly class OnlineBoard
         $review = $round['confirmation'] === OnlineConfirmation::Review->value;
         [$fromMs, $toMs] = OnlineReviewAssessment::window($clock);
 
-        $counts = ['total' => count($entries), 'ready' => 0, 'finished' => 0, 'unfinished' => 0, 'puzzling' => 0];
+        $counts = ['total' => count($entries), 'ready' => 0, 'finished' => 0, 'unfinished' => 0];
         /** @var list<array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}> $rows */
         $rows = [];
         $done = 0;
@@ -161,7 +161,7 @@ final readonly class OnlineBoard
                 $counts['ready']++;
             }
 
-            $row = self::rowOf($entry, $round, $clock, $fromMs, $toMs, $review, $nowMs);
+            $row = self::rowOf($entry, ['confirmation' => $round['confirmation'], 'cameraMode' => $round['cameraMode'], 'piecesTotal' => $round['piecesTotal']], $clock, $fromMs, $toMs, $review, $nowMs);
 
             if ($row === null) {
                 if ($entry['resultDidNotStart']) {
@@ -181,6 +181,7 @@ final readonly class OnlineBoard
         }
 
         $counts['puzzling'] = max(0, $counts['total'] - $counts['finished'] - $counts['unfinished'] - $done);
+        /** @var array{total: int, ready: int, finished: int, unfinished: int, puzzling: int} $counts */
 
         // Places by the one ranking of official results - over the rows that get one
         $ranked = [];

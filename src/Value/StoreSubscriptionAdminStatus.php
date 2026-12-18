@@ -124,7 +124,7 @@ readonly final class StoreSubscriptionAdminStatus
     }
 
     /**
-     * @param array{state: string, auto_renew: bool, offer_phase?: null|string, expires_at?: null|string, grace_expires_at?: null|string, revoked_at?: null|string, conflict: null|string, shared_ownership: bool, environment?: string, player_id?: null|string} $row
+     * @param array{state: string, auto_renew: bool, offer_phase?: null|string, expires_at?: null|string, grace_expires_at?: null|string, revoked_at?: null|string, conflict: null|string, shared_ownership: bool, environment?: string, player_id?: null|string, ...} $row
      * @param bool $acceptSandbox STORE_BILLING_ACCEPT_SANDBOX - off, a test-app purchase never gives access
      */
     public static function of(array $row, bool $acceptSandbox = true): self

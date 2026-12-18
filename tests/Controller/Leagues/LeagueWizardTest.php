@@ -449,6 +449,15 @@ final class LeagueWizardTest extends WebTestCase
             self::assertSame('/en/manage-league/' . $leagueId, $note->filter('[data-event-league-places-league]')->attr('href'));
             self::assertStringNotContainsString('Hidden Cove', (string) $this->browser->getResponse()->getContent());
         }
+
+        // Only places the viewer does not manage left: said in one sentence, nobody named
+        $this->database->executeStatement(
+            'DELETE FROM league_week_round WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = :event)',
+            ['event' => $cafe],
+        );
+        $note = $this->browser->request('GET', '/en/manage-event/' . $hall)->filter('[data-event-league-places-others]');
+        self::assertSame("The league's other place is an event you don't manage.", $note->text());
+        self::assertCount(0, $note->filter('a'));
     }
 
     public function testACountryWithSeveralTimeZonesAsksForThePlacesZone(): void

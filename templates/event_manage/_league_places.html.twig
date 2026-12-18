@@ -16,11 +16,15 @@
     } only %}
         {% block body %}
             <p class="mb-1" data-event-league-places-others>
-                {{- 'event_manage.league_places.others'|trans({'%count%': note.otherEvents|length + note.otherPlacesHidden}) }}
+                {%- if note.otherEvents is empty -%}
+                {{ 'event_manage.league_places.others_not_yours'|trans({'%count%': note.otherPlacesHidden}) }}
+                {%- else -%}
+                {{ 'event_manage.league_places.others'|trans({'%count%': note.otherEvents|length + note.otherPlacesHidden}) }}
                 {% for event in note.otherEvents -%}
                     {% if not loop.first %} · {% endif %}<a href="{{ path('manage_competition', {competitionId: event.competitionId}) }}">{{ event.name }}</a>
                 {%- endfor %}
-                {%- if note.otherPlacesHidden > 0 %}{% if note.otherEvents is not empty %} · {% endif %}{{ 'event_manage.league_places.others_hidden'|trans({'%count%': note.otherPlacesHidden}) }}{% endif %}
+                {%- if note.otherPlacesHidden > 0 %} · {{ 'event_manage.league_places.others_hidden'|trans({'%count%': note.otherPlacesHidden}) }}{% endif %}
+                {%- endif %}
             </p>
             <p class="mb-0">{{ 'event_manage.league_places.only_here'|trans({'%places%': places}) }}</p>
         {% endblock %}

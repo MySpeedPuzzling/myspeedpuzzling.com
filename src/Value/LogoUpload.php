@@ -33,6 +33,8 @@ final class LogoUpload
             mimeTypes: self::MIME_TYPES,
             maxSizeMessage: 'logo_upload.too_big',
             mimeTypesMessage: 'logo_upload.wrong_type',
+            // A file that says it is a picture but cannot be read as one
+            sizeNotDetectedMessage: 'logo_upload.wrong_type',
         );
     }
 

@@ -37,7 +37,8 @@ final readonly class LeagueCountingWeekDays
         $weekdays = [];
 
         foreach ($nights as $night) {
-            $day = $night['day']->setTime(0, 0);
+            // A plain calendar day: places in other zones compare by their own local day
+            $day = new DateTimeImmutable($night['day']->format('Y-m-d'));
             $weekdays[$day->format('N')] = true;
 
             if (isset($firstNights[$night['weekId']]) === false || $day < $firstNights[$night['weekId']]) {

@@ -22872,6 +22872,7 @@ event_manage:
         others_hidden: "{1}1 autre lieu que vous ne gérez pas|[0,Inf[%count% autres lieux que vous ne gérez pas"
         only_here: "Le lieu, le lien d'inscription et le logo ici concernent uniquement %places%."
         open_league: "Ouvrir la ligue"
+        others_not_yours: "{1}L'autre lieu de la ligue est un événement que vous ne gérez pas.|[0,Inf[Les %count% autres lieux de la ligue sont des événements que vous ne gérez pas."
 series_manage:
     tabs:
         dates: "Dates"

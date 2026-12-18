@@ -22840,6 +22840,7 @@ event_manage:
         others_hidden: "あなたが管理していない場所があと%count%か所"
         only_here: "ここの会場・登録リンク・ロゴは%places%だけのものです。"
         open_league: "リーグを開く"
+        others_not_yours: "リーグのほかの%count%か所は、あなたが管理していない別のイベントです。"
 series_manage:
     tabs:
         dates: "開催日"

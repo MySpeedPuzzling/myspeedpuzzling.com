@@ -23137,6 +23137,7 @@ event_manage:
         others_hidden: "{1}1 more place you don't manage|[0,Inf[%count% more places you don't manage"
         only_here: "The location, registration link and logo here are for %places% only."
         open_league: "Open the league"
+        others_not_yours: "{1}The league's other place is an event you don't manage.|[0,Inf[The league's other %count% places are events you don't manage."
 series_manage:
     tabs:
         dates: "Dates"

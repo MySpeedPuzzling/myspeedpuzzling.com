@@ -22876,6 +22876,7 @@ event_manage:
         others_hidden: "{1}ještě 1 místo, které nespravuješ|[2,4]ještě %count% místa, která nespravuješ|[0,Inf[ještě %count% míst, která nespravuješ"
         only_here: "Místo konání, odkaz na registraci a logo tady platí jen pro %places%."
         open_league: "Otevřít ligu"
+        others_not_yours: "{1}Druhé místo ligy je událost, kterou nespravuješ.|[2,4]Další %count% místa ligy jsou události, které nespravuješ.|[0,Inf[Dalších %count% míst ligy jsou události, které nespravuješ."
 series_manage:
     tabs:
         dates: "Termíny"

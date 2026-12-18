@@ -532,8 +532,10 @@ controller, listed below.
   (the switch on and `soundsHere()`).
 - **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
   answer's `counts` - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
-  `online.board`. The own phone counts at once (+1, never over the total, `shownCount()`) until a read started
-  `SELF_SETTLE_MS` (4 s) after the lobby came - asked for then, so the count is right within seconds, not 20 s. The hosts' last message is the messages panel's own (`compete-messages__last`, on `waiting` only,
+  `online.board`. Right after "I'm ready" on this page (`readyTappedAt()` in the panel context, set by the tap only)
+  the own phone counts at once (+1, never over the total, `shownCount()`) until a read started `SELF_SETTLE_MS` (4 s)
+  after the tap - asked for then, so the count is right within seconds, not 20 s. A reload, or the lobby again later,
+  shows the server's count as it is: the server already holds this phone (the walk saw "3 of 3" for 6 s, then "2 of 3"). The hosts' last message is the messages panel's own (`compete-messages__last`, on `waiting` only,
   stays after OK). "Change my settings" is the settings panel. The stage keeps its mount element (part E).
 - **Practice**: the yellow bar on the practice screen ("Practice · nothing is sent or saved" + "Round 1 starts in 12
   minutes" - `compete.practice.starts_in`, painted by the controller from the real round's view - + "End the
@@ -564,8 +566,11 @@ controller, listed below.
 - **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
   `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
   stay free, the notice stays above the window.
-- **Dark mode**: the theme's headings and the site's white outline buttons are overridden inside `.compete` (headings
-  `--compete-text`, outline buttons transparent: 7:1). The harness checks the compiled CSS.
+- **Dark mode**: the theme's headings and the site's white outline buttons are overridden inside `.compete`: every
+  heading (`.compete :where(h1…h6, .h1….h6)`, one class, so a heading's own colour - time's up - wins) and each of our
+  heading classes (`.compete-title`, the panels' titles) take `--compete-text` (#373f50 was 1.7:1); outline buttons are
+  transparent (7:1); `.form-text` takes `--compete-muted`, `.text-danger` `--compete-bad`. The harness checks the
+  compiled CSS and sweeps every heading class of `templates/compete/` and the panels for a colour of its own.
 - **Layout**: the screens and the panels now stand in one column `.compete-main` (page.html.twig), so on a wide screen
   the panels sit under the screen beside the camera instead of becoming extra columns.
 - **Controller changes** (beyond the seam, minimal): panel context getters `result()`, `undo()`, `device()`,

@@ -403,7 +403,7 @@ const scenarios = {
         element.remove();
     },
 
-    'lobby: "96 of 150 people are ready" - the own phone counted at once, the read that holds it at 4 s, then every 20 s': async () => {
+    'lobby: right after the "I\'m ready" tap the own phone counts at once; the read at 4 s holds it - no double count; then every 20 s': async () => {
         assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, total: 150 });
         assert.equal(readyCount({ counts: { total: 0, ready: 0 } }), null);
         assert.equal(readyCount(null), null);
@@ -426,6 +426,8 @@ const scenarios = {
                     return { kind: 'ok', data: { counts: { total: 150, ready }, rows: [] } };
                 },
             },
+            // "I'm ready" tapped on this page just now
+            context: { readyTappedAt: () => 0 },
         });
         panel.mount(element, context);
         panel.update({ round: { id: 'r1' } }, { screen: 'waiting' });
@@ -449,16 +451,50 @@ const scenarios = {
         element.remove();
     },
 
-    'lobby: a first read that already holds the own phone (a reload) is corrected by the read at 4 s': async () => {
+    'lobby: a reload (ready before this page) shows the server\'s count at once - no +1, no extra read': async () => {
+        for (const [why, readyTappedAt, at] of [['a reload', () => null, 0], ['no tap getter', undefined, 0], ['a tap long ago, the lobby again', () => 1_000, 60_000]]) {
+            const timers = fakeTimers();
+            await timers.advance(at);
+            let reads = 0;
+            const element = mountElement('lobby');
+            const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+            const { context } = contextFor('en', 'lobby', {
+                api: {
+                    board: async () => {
+                        reads++;
+
+                        return { kind: 'ok', data: { counts: { total: 3, ready: 2 }, rows: [] } };
+                    },
+                },
+                context: readyTappedAt === undefined ? {} : { readyTappedAt },
+            });
+            panel.mount(element, context);
+            await timers.advance(0);
+            // The walk's case: "3 of 3" for 6 s, then "2 of 3" - the server already counted this phone among the 2
+            assert.equal(text(element), '2 of 3 people are ready', why);
+            await timers.advance(SELF_SETTLE_MS + 2_000);
+            assert.equal(reads, 1, `${why}: the 20 s cadence only`);
+            assert.equal(text(element), '2 of 3 people are ready', why);
+            panel.unmount();
+            element.remove();
+        }
+
+        // The tap's case on a small round: 2 on the server before this phone's ready arrives - 3 at once, 3 after the read
         const timers = fakeTimers();
+        const answers = [2, 3];
+        let reads = 0;
         const element = mountElement('lobby');
         const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
-        const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total: 150, ready: 96 }, rows: [] } }) } });
+        const { context } = contextFor('en', 'lobby', {
+            api: { board: async () => ({ kind: 'ok', data: { counts: { total: 3, ready: answers[Math.min(reads++, 1)] }, rows: [] } }) },
+            context: { readyTappedAt: () => 0 },
+        });
         panel.mount(element, context);
         await timers.advance(0);
-        assert.equal(text(element), '97 of 150 people are ready');
+        assert.equal(text(element), '3 of 3 people are ready');
         await timers.advance(SELF_SETTLE_MS);
-        assert.equal(text(element), '96 of 150 people are ready');
+        assert.equal(reads, 2);
+        assert.equal(text(element), '3 of 3 people are ready', 'never 4 of 3, never back to 2');
         panel.unmount();
         element.remove();
     },
@@ -1017,7 +1053,7 @@ const scenarios = {
         assert.ok(zIndex('.compete-messages__notice') > zIndex('.compete-window'), 'the notice stays above the window - a host\'s word is never covered');
     },
 
-    'dark mode: the panels\' headings take the text token, outline buttons lose the site\'s white background (compete.scss)': async () => {
+    'dark mode: every heading of the page takes a colour token, outline buttons lose the site\'s white background (compete.scss)': async () => {
         const sass = require('sass');
         const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
         const rulesOf = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -1025,9 +1061,40 @@ const scenarios = {
             .map(([, , body]) => body)
             .join(';');
 
-        // Bootstrap's headings carry a grey of their own (1.5:1 on the dark card)
-        for (const heading of ['.compete-board__title', '.compete-settings__title', '.compete-practice-lounge__title', '.compete-window__title', '.compete-messages__title', '.compete-timelapse-video__title']) {
+        // Bootstrap's headings carry a grey of their own (#373f50: 1.7:1 on the dark page)
+        for (const heading of ['.compete-title', '.compete-board__title', '.compete-settings__title', '.compete-practice-lounge__title', '.compete-window__title', '.compete-messages__title', '.compete-timelapse-video__title']) {
             assert.match(rulesOf(heading), /color:\s*var\(--compete-text\)/, heading);
+        }
+        assert.match(rulesOf('.compete-timeup-title'), /color:\s*var\(--compete-bad\)/, '.compete-timeup-title');
+
+        // Every heading inside .compete, with or without a class of ours (.h5 / .h6 in the welcome, a bare one), at one class
+        const anyHeading = /\.compete :where\(([^)]*)\)\s*\{([^{}]*)\}/.exec(css);
+        assert.ok(anyHeading !== null, 'the rule for every heading inside .compete');
+        assert.deepEqual(anyHeading[1].split(',').map((one) => one.trim()), ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', '.h1', '.h2', '.h3', '.h4', '.h5', '.h6']);
+        assert.match(anyHeading[2], /color:\s*var\(--compete-text\)/);
+        assert.ok(css.indexOf(anyHeading[0]) < css.indexOf('.compete-timeup-title'), 'before the headings with a colour of their own');
+
+        // The sweep: every class of ours on a heading of the page (templates, panels) says its colour itself
+        const fs = require('fs');
+        const path = require('path');
+        const root = new URL('..', import.meta.url).pathname;
+        const files = (dir, ending) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory()
+            ? files(path.join(dir, entry.name), ending)
+            : entry.name.endsWith(ending) ? [path.join(dir, entry.name)] : []));
+        const headingClasses = new Set();
+        for (const file of files(path.join(root, 'templates/compete'), '.twig')) {
+            for (const [, classes] of fs.readFileSync(file, 'utf8').matchAll(/<h[1-6][^>]*\bclass="([^"]*)"/g)) {
+                classes.split(/\s+/).filter((one) => one.startsWith('compete-')).forEach((one) => headingClasses.add(one));
+            }
+        }
+        for (const file of [...files(path.join(root, 'assets/online'), '_panel.js'), path.join(root, 'assets/controllers/compete_controller.js')]) {
+            for (const [, classes] of fs.readFileSync(file, 'utf8').matchAll(/\(\s*'h[1-6]'\s*,\s*'([^']*)'/g)) {
+                classes.split(/\s+/).filter((one) => one.startsWith('compete-')).forEach((one) => headingClasses.add(one));
+            }
+        }
+        assert.ok(headingClasses.size >= 8, [...headingClasses].join(' '));
+        for (const name of headingClasses) {
+            assert.match(rulesOf(`.${name}`), /(^|;)\s*color:/, `.${name} relies on Bootstrap's heading grey`);
         }
 
         // app.scss paints .btn-outline-primary white: in the dark it would be pink on white (2.3:1)
@@ -1039,6 +1106,12 @@ const scenarios = {
                 .join(';');
             assert.match(body, /background-color:\s*transparent/, button);
         }
+        const inDark = (selector) => [...dark.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selectors]) => selectors.split(',').map((one) => one.trim()).includes(selector))
+            .map(([, , found]) => found)
+            .join(';');
+        assert.match(inDark('.compete .form-text'), /color:\s*var\(--compete-muted\)/, 'help text (#7d879c was 4.45:1)');
+        assert.match(inDark('.compete .text-danger'), /color:\s*var\(--compete-bad\)/, 'the site\'s red');
 
         // And the colours that remain pass AA: the dark outline text on the dark surface and page, white on the hover red
         const luminance = (hex) => {
@@ -1047,7 +1120,7 @@ const scenarios = {
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
         };
         const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
-        for (const [text, background] of [['#ff8a8b', '#1b2130'], ['#ff8a8b', '#11151d'], ['#ff8c80', '#1b2130'], ['#ffffff', '#c0353b'], ['#c0353b', '#ffffff']]) {
+        for (const [text, background] of [['#ff8a8b', '#1b2130'], ['#ff8a8b', '#11151d'], ['#ff8c80', '#1b2130'], ['#ffffff', '#c0353b'], ['#c0353b', '#ffffff'], ['#eef1f6', '#1b2130'], ['#b4bccb', '#1b2130'], ['#ff8c80', '#1b2130']]) {
             assert.ok(contrast(text, background) >= 4.5, `${text} on ${background}`);
         }
     },

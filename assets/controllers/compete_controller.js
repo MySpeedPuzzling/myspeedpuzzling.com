@@ -557,6 +557,8 @@ export default class extends Controller {
         }
 
         this.progress.ready = true;
+        // The lobby counts this device itself until a read surely holds it - only after this tap, never after a reload
+        this.readyTappedAt = Date.now();
         this.saveProgress();
         this.finishClaim(this.startClaim(), this.recordDeviceReady(false));
         this.beat();
@@ -3923,6 +3925,9 @@ export default class extends Controller {
             practice: () => (this.practice === null ? null : { startedAtMs: this.practice.startedAtMs, finishMs: this.practice.finishMs }),
             undoPractice: () => this.undoPractice(),
             endPractice: () => this.endPractice(),
+            // When "I'm ready" was tapped on this page (Date.now()), null when it was ready before (a reload) - the
+            // lobby's own +1 (lobby_panel.js)
+            readyTappedAt: () => this.readyTappedAt ?? null,
         });
     }
 

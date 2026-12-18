@@ -288,7 +288,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk stored, not wired until part F; Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
-  `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s), `practice` (browser only:
+  `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.

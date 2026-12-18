@@ -17,8 +17,9 @@ import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 
 export const BOARD_MESSAGE = 'online.board';
-// This device just said it is ready (the lobby comes right after "I'm ready"): a read started this long after that holds
-// it (the ready event's way + the board answer's 2 s cache) - until then the lobby counts it itself, and asks again then
+// This device just said it is ready ("I'm ready" tapped on this page - context.readyTappedAt()): a read started this
+// long after the tap holds it (the ready event's way + the board answer's 2 s cache) - until then the lobby counts it
+// itself, and asks again then. A page that was ready before (a reload) counts nothing itself: the server has it
 export const SELF_SETTLE_MS = 4000;
 
 /**
@@ -55,7 +56,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
     let line = null;
     let count = null;
     let roundId = null;
-    let mountedAt = 0;
+    let tappedAt = null;
     let selfPending = false;
     let settleTimer = null;
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
@@ -85,8 +86,9 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             line.setAttribute('role', 'status');
             box.append(line);
             element.replaceChildren(box);
-            mountedAt = now();
-            selfPending = true;
+            const tapped = typeof context.readyTappedAt === 'function' ? context.readyTappedAt() : null;
+            tappedAt = Number.isFinite(tapped) && now() - tapped < SELF_SETTLE_MS ? tapped : null;
+            selfPending = tappedAt !== null;
 
             reader = new PacedReader({
                 load: async () => {
@@ -99,7 +101,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
                     const next = readyCount(answer?.data ?? null);
 
                     if (next !== null) {
-                        if (answer.startedAt - mountedAt >= SELF_SETTLE_MS) {
+                        if (tappedAt === null || answer.startedAt - tappedAt >= SELF_SETTLE_MS) {
                             selfPending = false;
                         }
 
@@ -112,11 +114,14 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
                 ...readerOptions,
             });
             reader.start();
+
             // The read that holds this device: asked for once it surely does, not 20 s later
-            settleTimer = timers.set(() => {
-                settleTimer = null;
-                reader?.signal();
-            }, SELF_SETTLE_MS);
+            if (tappedAt !== null) {
+                settleTimer = timers.set(() => {
+                    settleTimer = null;
+                    reader?.signal();
+                }, Math.max(0, tappedAt + SELF_SETTLE_MS - now()));
+            }
         },
 
         update(state) {
@@ -147,6 +152,7 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             reader?.stop();
             reader = null;
             selfPending = false;
+            tappedAt = null;
             element?.replaceChildren();
             element = null;
             context = null;

@@ -37,6 +37,12 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+// Every heading takes the page's text colour: the site's own ($headings-color, #373f50) is a fixed dark grey - 1.7:1 on
+// the dark page. :where() keeps it at one class, so a heading with a colour of its own further down (time's up) keeps it
+.compete :where(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+    color: var(--compete-text);
+}
+
 // The brand's #fe696a carries white text below 3:1 - the page's buttons take the darker red (4.6:1)
 .compete .btn-primary {
     --cz-btn-bg: #d63c42;
@@ -142,6 +148,15 @@ html:has(.compete) body {
 
         .text-muted {
             color: var(--compete-muted) !important;
+        }
+
+        // The site's help text (#7d879c, 4.45:1 on a dark card) and its red (#f34770, 4.55:1) take the page's tokens
+        .form-text {
+            color: var(--compete-muted);
+        }
+
+        .text-danger {
+            color: var(--compete-bad) !important;
         }
 
         .form-control {
@@ -466,6 +481,7 @@ html:has(.compete) body {
 
 .compete-title {
     margin: 0;
+    color: var(--compete-text);
     font-size: 1.5rem;
     font-weight: 700;
 }

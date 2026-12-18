@@ -211,7 +211,7 @@ final class EventManageMenuControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE . '?return=' . rawurlencode('/en/you-organize') . '&return_title=You%20organize');
+        $crawler = $browser->request('GET', '/en/event-actions/competition/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE . '?return=' . rawurlencode('/en/you-organize') . '&return_title=Manage%20events');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');

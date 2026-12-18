@@ -75,7 +75,7 @@ final class ApiMessagesControllerTest extends WebTestCase
         self::assertNoCookie($this->browser);
         $read = self::json($this->browser);
         self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $read['roundId']);
-        self::assertSame([['id' => $hostMessage, 'text' => 'Restart in 2 minutes', 'atMs' => RoundClock::milliseconds(TestClock::now())]], $read['messages']);
+        self::assertSame([['id' => $hostMessage, 'text' => 'Restart in 2 minutes', 'atMs' => RoundClock::milliseconds(TestClock::now()), 'reply' => false]], $read['messages']);
         self::assertIsArray($read['mine']);
         self::assertSame([$id], array_column($read['mine'], 'id'));
         self::assertIsInt($read['serverNowMs'] ?? null);

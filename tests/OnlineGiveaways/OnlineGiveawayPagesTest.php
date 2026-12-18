@@ -41,7 +41,9 @@ final class OnlineGiveawayPagesTest extends WebTestCase
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM online_giveaway');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        // Where hosts find it: the event's More tab and the round's control room
+        // Where hosts find it: the event's More tab, the lounge's moderation page and the round's control room
+        $browser->request('GET', '/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/moderation');
+        self::assertSelectorExists('a[data-online-giveaways-moderation-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
         $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION . '/more');
         self::assertSelectorExists('a[data-online-giveaways-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
         $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control');

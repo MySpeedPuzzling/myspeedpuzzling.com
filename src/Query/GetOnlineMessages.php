@@ -17,13 +17,14 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   who wrote them. Without `after` the last HISTORY ("the last three can be read again"); with `after` (a message id
  *   the page has) the ones committed after it - in `seq` order, which follows the commits (OnlineMessage), never the
  *   arrival or the id - at most PAGE (`more` = there are further ones - the page asks again).
- *   An `after` the round does not know (another round's, pruned) gives nothing.
+ *   An `after` the round does not know (another round's, pruned) gives nothing. A host's reply to the link's participant
+ *   (`to_one`, venue-parts.md §4 "Moderation") comes along in the same order, `reply: true` - nobody else's reply ever.
  * - `mine`: the link's own participant's messages to the hosts in the round, newest first (MINE) - kind, the claimed
  *   moment and whether a host read or handled it; never another participant's, not even a pair partner's.
  *
  * Two statements.
  *
- * @phpstan-type HostMessage array{id: string, text: string, atMs: int}
+ * @phpstan-type HostMessage array{id: string, text: string, atMs: int, reply: bool}
  * @phpstan-type OwnMessage array{id: string, kind: string, claimedMs: null|int, receivedMs: int, read: bool, handled: bool}
  */
 readonly final class GetOnlineMessages
@@ -47,32 +48,32 @@ readonly final class GetOnlineMessages
         if ($after !== null && Uuid::isValid($after)) {
             $rows = $this->database->fetchAllAssociative(
                 <<<SQL
-SELECT message.id, message.text, message.received_at
+SELECT message.id, message.text, message.received_at, message.channel
 FROM online_message message
 WHERE message.round_id = :roundId
-    AND message.channel = 'to_all'
+    AND {$this->readable('message')}
     AND message.seq > (
         SELECT known.seq
         FROM online_message known
-        WHERE known.id = :after AND known.round_id = :roundId AND known.channel = 'to_all'
+        WHERE known.id = :after AND known.round_id = :roundId AND {$this->readable('known')}
     )
 ORDER BY message.seq
 LIMIT :limit
 SQL,
-                ['roundId' => $roundId, 'after' => strtolower($after), 'limit' => self::PAGE + 1],
+                ['roundId' => $roundId, 'after' => strtolower($after), 'limit' => self::PAGE + 1, 'participantId' => self::participantParameter($participantId)],
             );
             $more = count($rows) > self::PAGE;
             $rows = array_slice($rows, 0, self::PAGE);
         } else {
             $rows = array_reverse($this->database->fetchAllAssociative(
                 <<<SQL
-SELECT message.id, message.text, message.received_at
+SELECT message.id, message.text, message.received_at, message.channel
 FROM online_message message
-WHERE message.round_id = :roundId AND message.channel = 'to_all'
+WHERE message.round_id = :roundId AND {$this->readable('message')}
 ORDER BY message.seq DESC
 LIMIT :limit
 SQL,
-                ['roundId' => $roundId, 'limit' => self::HISTORY],
+                ['roundId' => $roundId, 'limit' => self::HISTORY, 'participantId' => self::participantParameter($participantId)],
             ));
             $more = false;
         }
@@ -80,11 +81,12 @@ SQL,
         $messages = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, text: null|string, received_at: string} $row */
+            /** @var array{id: string, text: null|string, received_at: string, channel: string} $row */
             $messages[] = [
                 'id' => strtolower($row['id']),
                 'text' => (string) $row['text'],
                 'atMs' => RoundClock::milliseconds(new DateTimeImmutable($row['received_at'])),
+                'reply' => $row['channel'] === 'to_one',
             ];
         }
 
@@ -116,5 +118,21 @@ SQL,
         }
 
         return ['messages' => $messages, 'more' => $more, 'mine' => $mine];
+    }
+
+    /**
+     * The messages of the round a participant reads: to everybody, or a reply to them
+     */
+    private function readable(string $alias): string
+    {
+        return "({$alias}.channel = 'to_all' OR ({$alias}.channel = 'to_one' AND {$alias}.recipient_id = :participantId))";
+    }
+
+    /**
+     * A participant id that matches nothing when it is no id (a reply is never anybody's then)
+     */
+    private static function participantParameter(string $participantId): string
+    {
+        return Uuid::isValid($participantId) ? strtolower($participantId) : '00000000-0000-0000-0000-000000000000';
     }
 }

@@ -59,6 +59,7 @@ use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
+use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
 use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
@@ -119,6 +120,7 @@ final class DeletePlayerHandler
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
+        private readonly OnlineMessageReportRepository $onlineMessageReportRepository,
         private readonly RoundUnofficialResultRepository $roundUnofficialResultRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
@@ -218,8 +220,13 @@ final class DeletePlayerHandler
         // stay go too (venue.md §5, below)
         $participantIds = $this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId);
 
-        // What they wrote to the hosts of an online round goes with them (venue-parts.md §2) - the rows whose entries stay
-        // would otherwise keep their words; a host's message to everybody keeps no author (SET NULL)
+        // What they wrote to the hosts of an online round and in its lounge goes with them (venue-parts.md §2, §4) - the
+        // rows whose entries stay would otherwise keep their words; a host's message keeps no author (SET NULL). Their
+        // reports of others' lounge messages go too (a report keeps a copy of the text, not of the reporter)
+        foreach ($this->onlineMessageReportRepository->ofReporters($participantIds) as $report) {
+            $this->onlineMessageReportRepository->delete($report);
+        }
+
         foreach ($this->onlineMessageRepository->toHostsOfParticipants($participantIds) as $onlineMessage) {
             $this->onlineMessageRepository->delete($onlineMessage);
         }

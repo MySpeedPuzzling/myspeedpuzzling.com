@@ -1,0 +1,1007 @@
+// Runs the lounge panel (assets/online/lounge_panel.js, venue-parts.md §4) through its scenarios and prints
+// {scenario: "ok" | error} as JSON - tests/OnlineLoungePanelScriptTest.php asserts every one is "ok": a raised hand and
+// its place, a host's mute reflected (the microphone closes at the next read), "Hear the talk", the chat drawn as text
+// only (a line without a name is not drawn and its name asked for, hidden people, own / others' actions), a refusal that
+// keeps the text, the pacing of both reads, resumed(), the non-modal <dialog> Android's Back closes, video down and
+// letting go on unmount. Pure: a fake document and fake timers, no DOM, no waits.
+
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { chatView, createLoungePanel, HIDDEN_KEY, MAX_TEXT, voiceView } from '../assets/online/lounge_panel.js';
+import { createLoungeTalkPanel, talkAudible } from '../assets/online/lounge_talk_panel.js';
+import { SETTINGS } from '../assets/online/round_settings.js';
+import { panelTexts, registeredPanels } from '../assets/online/panels.js';
+import { fill } from '../assets/online/compete_flow.js';
+import { chooseTranslation } from '../assets/translation_choice.js';
+import { MIN_BETWEEN_READS_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+
+// ---- fakes
+
+function fakeTimers() {
+    let now = 0;
+    let next = 1;
+    const tasks = new Map();
+
+    return {
+        now: () => now,
+        set: (task, ms) => {
+            const id = next++;
+            tasks.set(id, { at: now + Math.max(0, ms), task });
+
+            return id;
+        },
+        clear: (id) => tasks.delete(id),
+        async advance(ms) {
+            const until = now + ms;
+
+            for (;;) {
+                const due = [...tasks.entries()].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+
+                if (due === undefined) {
+                    break;
+                }
+
+                tasks.delete(due[0]);
+                now = due[1].at;
+                due[1].task();
+                await flush();
+            }
+
+            now = until;
+            await flush();
+        },
+    };
+}
+
+async function flush() {
+    for (let i = 0; i < 8; i++) {
+        await Promise.resolve();
+    }
+}
+
+function fakeElement(doc, tag) {
+    const listeners = {};
+    const attributes = {};
+    const element = {
+        tagName: tag,
+        ownerDocument: doc,
+        children: [],
+        hidden: false,
+        disabled: false,
+        open: false,
+        shownModal: false,
+        value: '',
+        type: '',
+        id: '',
+        className: '',
+        placeholder: '',
+        _text: '',
+        get textContent() {
+            return this._text + this.children.map((child) => child.textContent).join('');
+        },
+        set textContent(value) {
+            this._text = String(value);
+            this.children = [];
+        },
+        set innerHTML(value) {
+            throw new Error('innerHTML is never used: ' + value);
+        },
+        setAttribute: (name, value) => { attributes[name] = String(value); },
+        getAttribute: (name) => attributes[name] ?? null,
+        addEventListener: (type, fn) => { listeners[type] = fn; },
+        click() {
+            listeners.click?.();
+        },
+        submit() {
+            listeners.submit?.({ preventDefault: () => {} });
+        },
+        input(value) {
+            this.value = value;
+            listeners.input?.();
+        },
+        focus() {},
+        show() {
+            this.open = true;
+        },
+        showModal() {
+            this.open = true;
+            this.shownModal = true;
+        },
+        close() {
+            this.open = false;
+        },
+        append(...nodes) {
+            this.children.push(...nodes);
+        },
+        replaceChildren(...nodes) {
+            this._text = '';
+            this.children = [...nodes];
+        },
+        find(predicate) {
+            if (predicate(this)) {
+                return this;
+            }
+
+            for (const child of this.children) {
+                const found = child.find?.(predicate);
+
+                if (found) {
+                    return found;
+                }
+            }
+
+            return null;
+        },
+        findAll(predicate, out = []) {
+            if (predicate(this)) {
+                out.push(this);
+            }
+
+            this.children.forEach((child) => child.findAll?.(predicate, out));
+
+            return out;
+        },
+    };
+
+    return element;
+}
+
+function fakeDocument() {
+    const created = [];
+    const doc = {
+        created,
+        createElement: (tag) => {
+            created.push(tag);
+
+            return fakeElement(doc, tag);
+        },
+        createTextNode: (text) => ({ textContent: String(text) }),
+    };
+
+    return doc;
+}
+
+function memoryStorage(values = {}) {
+    const data = new Map(Object.entries(values));
+
+    return {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, String(value)),
+        data,
+    };
+}
+
+const ME = '0190a000-0000-7000-8000-00000000000a';
+const ID = (n) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const PAYLOAD = '<img src=x onerror=alert(1)>';
+
+function directory(names, { state = 'ready' } = {}) {
+    const listeners = new Set();
+    const missed = [];
+    const changes = { count: 0 };
+
+    return {
+        personById: (id) => (names[id] === undefined ? null : { id, name: names[id] }),
+        onChange: (fn) => {
+            listeners.add(fn);
+
+            return () => listeners.delete(fn);
+        },
+        missedId: (id) => missed.push(id),
+        changed: () => { changes.count += 1; },
+        state: () => state,
+        listeners,
+        missed,
+        changes,
+    };
+}
+
+function venue({ voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true } = {}) {
+    return {
+        lounge: { open, opensAtMs: 0, closesAtMs: 1, chat, handsForced, maxVoices: 12, voices, hands: [], heard },
+        me: { id: ME, refused, voice, hand, video },
+    };
+}
+
+function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false } } = {}) {
+    const calls = [];
+    // The whole plan - with the microphone's freshness (`speakAsOfMs`) and `onHallJoined`
+    const plans = [];
+
+    return {
+        calls,
+        plans,
+        status,
+        retried: 0,
+        lounge(plan) {
+            calls.push({ voices: plan.voices, hear: plan.hear, speak: plan.speak });
+            plans.push(plan);
+        },
+        loungeStatus() {
+            return this.status;
+        },
+        retryVideo() {
+            this.retried++;
+        },
+        retryLoungeMicrophone() {},
+        last() {
+            return calls[calls.length - 1] ?? null;
+        },
+        lastPlan() {
+            return plans[plans.length - 1] ?? null;
+        },
+    };
+}
+
+function setUpPanel({
+    storage = memoryStorage(),
+    venues = [venue()],
+    chats = [{ messages: [], more: false, deleted: [], last: 0 }],
+    names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben' },
+    people = directory(names),
+    video = fakeVideo(),
+    streamLive = true,
+    voiceAnswers = [{ done: true }],
+    sendAnswers = [{ done: true }],
+    reportAnswers = [{ done: true }],
+    blockAnswers = [{ done: true }],
+    blockToken = null,
+} = {}) {
+    const timers = fakeTimers();
+    const doc = fakeDocument();
+    const element = fakeElement(doc, 'div');
+    // The page puts the token of "Block" only for the link's own signed-in player
+    element.dataset = blockToken === null ? {} : { competeLoungeBlockToken: blockToken };
+    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [] };
+    const reportQueue = [...reportAnswers];
+    const blockQueue = [...blockAnswers];
+    const venueQueue = [...venues];
+    const chatQueue = [...chats];
+    const voiceQueue = [...voiceAnswers];
+    const sendQueue = [...sendAnswers];
+    const take = (queue) => (queue.length > 1 ? queue.shift() : queue[0]);
+    const panel = createLoungePanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers }, now: timers.now });
+    const context = {
+        api: {
+            venue: async () => {
+                log.venue.push(timers.now());
+                const next = take(venueQueue);
+
+                return next === 'offline' ? { kind: 'offline' } : { kind: 'ok', data: next };
+            },
+            lounge: async ({ after }) => {
+                log.lounge.push({ at: timers.now(), after });
+
+                return { kind: 'ok', data: take(chatQueue) };
+            },
+            loungeVoice: async ({ action }) => {
+                log.voice.push(action);
+
+                return { kind: 'ok', data: take(voiceQueue) };
+            },
+            loungeSend: async ({ id, text }) => {
+                log.send.push({ id, text });
+
+                return { kind: 'ok', data: take(sendQueue) };
+            },
+            loungeDelete: async ({ id }) => {
+                log.deleted.push(id);
+
+                return { kind: 'ok', data: { done: true } };
+            },
+            loungeReport: async ({ id }) => {
+                log.reported.push(id);
+
+                return { kind: 'ok', data: take(reportQueue) };
+            },
+            loungeBlock: async ({ id, csrfToken }) => {
+                log.blocked.push({ id, csrfToken });
+
+                return { kind: 'ok', data: take(blockQueue) };
+            },
+        },
+        t: (key) => key,
+        tc: (key, count) => `${key}:${count}`,
+        participantId: ME,
+        people: () => people,
+        streamLive: () => streamLive,
+        video: () => video,
+    };
+
+    return { panel, element, context, timers, log, people, video, storage, doc };
+}
+
+const byClass = (name) => (node) => typeof node.className === 'string' && node.className.split(' ').includes(name);
+const lines = (element) => element.find(byClass('compete-lounge__lines')).children.filter((node) => byClass('compete-lounge__line-item')(node));
+
+async function mounted(options) {
+    const setup = setUpPanel(options);
+    setup.panel.mount(setup.element, setup.context);
+    setup.panel.update({}, { screen: 'finished' });
+    await setup.timers.advance(0);
+
+    return setup;
+}
+
+function talkPanel({ storage = memoryStorage(), venues = [venue()] } = {}) {
+    const timers = fakeTimers();
+    const doc = fakeDocument();
+    const element = fakeElement(doc, 'div');
+    const log = { venue: [] };
+    const queue = [...venues];
+    const video = fakeVideo();
+    const device = { look: 'both', sound: true };
+    const panel = createLoungeTalkPanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers } });
+    const context = {
+        api: {
+            venue: async () => {
+                log.venue.push(timers.now());
+
+                return { kind: 'ok', data: queue.length > 1 ? queue.shift() : queue[0] };
+            },
+        },
+        streamLive: () => true,
+        video: () => video,
+        device: () => device,
+    };
+
+    return { panel, element, context, timers, log, video, device };
+}
+
+// ---- scenarios
+
+const scenarios = {
+    'the module registers the lounge panel on the screens after one\'s own round': () => {
+        const lounge = registeredPanels().list().find((panel) => panel.name === 'lounge');
+        assert.ok(lounge);
+        assert.deepEqual([...lounge.screens].sort(), ['after', 'finished', 'not_entered', 'timeup', 'waiting']);
+        const talk = registeredPanels().list().find((panel) => panel.name === 'lounge_talk');
+        assert.ok(talk, 'and "Hear the talk" while solving');
+        assert.deepEqual([...talk.screens], ['running']);
+    },
+
+    'the voice row follows the server: refused, speaking, in line, hands only, free': () => {
+        assert.deepEqual(voiceView(venue({ refused: 'still_solving' })), { state: 'off', reason: 'still_solving' });
+        assert.deepEqual(voiceView(venue({ voice: true })), { state: 'speaking' });
+        assert.deepEqual(voiceView(venue({ hand: 3 })), { state: 'in_line', place: 3 });
+        assert.deepEqual(voiceView(venue({ handsForced: true })), { state: 'forced' });
+        assert.deepEqual(voiceView(venue()), { state: 'free' });
+        assert.deepEqual(voiceView(null), { state: 'none' });
+    },
+
+    'a raised hand shows its place, and lowering it asks the server': async () => {
+        const { panel, element, log, timers } = await mounted({
+            venues: [venue({ handsForced: true }), venue({ handsForced: true, hand: 2 })],
+        });
+        const mic = element.find(byClass('compete-lounge__mic'));
+        const hand = element.find(byClass('compete-lounge__hand'));
+        assert.equal(mic.hidden, true, 'Hands only: no microphone button');
+        assert.equal(hand.hidden, false);
+        assert.equal(hand.textContent, 'lounge_hand');
+
+        hand.click();
+        await flush();
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(log.voice, ['hand']);
+        assert.match(element.find(byClass('compete-lounge__line')).textContent, /lounge_in_line:2/);
+        assert.equal(hand.textContent, 'lounge_hand_down');
+
+        hand.click();
+        await flush();
+        assert.deepEqual(log.voice, ['hand', 'stop'], 'a raised hand is lowered by "stop"');
+        panel.unmount();
+    },
+
+    'the microphone opens only while the server lists it, and a host\'s mute closes it at the next read': async () => {
+        const { panel, element, video, timers } = await mounted({
+            venues: [venue({ voice: true, heard: ['h:*', 'p:' + ME] }), venue({ voice: false, heard: ['h:*'] })],
+        });
+        assert.deepEqual(video.last(), { voices: ['h:*', 'p:' + ME], hear: true, speak: true });
+        assert.equal(element.find(byClass('compete-lounge__mic')).getAttribute('aria-pressed'), 'true');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(video.last(), { voices: ['h:*'], hear: true, speak: false }, 'muted by a host: the microphone closes');
+        assert.equal(element.find(byClass('compete-lounge__mic')).getAttribute('aria-pressed'), 'false');
+        panel.unmount();
+    },
+
+    'a person refused (still solving) hears nothing, speaks never and gets no chat button': async () => {
+        const { panel, element, video } = await mounted({ venues: [venue({ refused: 'still_solving', voice: true })] });
+        assert.deepEqual(video.last(), { voices: ['h:*'], hear: false, speak: false });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        assert.equal(element.find(byClass('compete-lounge__open')).hidden, true);
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'lounge_refused_still_solving');
+        panel.unmount();
+    },
+
+    'Done: the lounge opens without a reload - a change of the finish reads the venue again within the pace': async () => {
+        const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'still_solving' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true, 'still solving: no voices yet');
+        assert.equal(log.venue.length, 1);
+
+        // The same state again: nothing to ask
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 1, 'no read without a change');
+
+        // The finish stands (the state's taps of the run): asked again, spread and paced
+        panel.update({ round: { id: 'r1', status: 'running' }, entry: { runTaps: [{ eventId: 'e1' }] } }, { screen: 'finished' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2, 'the venue is read again');
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false, 'the lounge is open now');
+        assert.equal(element.find(byClass('compete-lounge__mic')).hidden, false);
+        panel.unmount();
+    },
+
+    'the server\'s online.venue signal reads the venue again (a host opens, a ban, somebody\'s finish)': async () => {
+        const { panel, element, log, timers } = await mounted({ venues: [venue({ refused: 'closed' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2);
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
+        panel.unmount();
+    },
+
+    'every text is filled - no %placeholder% left (the page\'s real fill and plural choice)': async () => {
+        const own = {
+            lounge_voices: { message: '{0}No microphones open (of %max%)|{1}%count% of %max% microphones open|]1,Inf]%count% of %max% microphones open', locale: 'en' },
+            lounge_in_line: { message: 'You are number %count% in line', locale: 'en' },
+            lounge_chars_left: { message: '{1}%count% character left|]1,Inf]%count% characters left', locale: 'en' },
+            lounge_block_confirm: 'Block %name%? They won\'t be told.',
+        };
+        const texts = panelTexts(own, () => ({}), { fill, choose: chooseTranslation });
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, account: true, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const setup = setUpPanel({ venues: [venue({ voices: [ID(1)] }), venue({ hand: 2, handsForced: true })], chats: [chat], blockToken: 'tok' });
+        setup.context.t = texts.t;
+        setup.context.tc = texts.tc;
+        setup.panel.mount(setup.element, setup.context);
+        setup.panel.update({}, { screen: 'finished' });
+        await setup.timers.advance(0);
+        const { panel, element, timers } = setup;
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, '1 of 12 microphones open');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'You are number 2 in line');
+
+        element.find(byClass('compete-lounge__open')).click();
+        element.find((node) => node.tagName === 'textarea').input('Hey');
+        assert.equal(element.find(byClass('compete-lounge__count')).textContent, '497 characters left');
+
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        assert.match(lines(element)[0].find(byClass('compete-lounge__block-ask')).textContent, /^Block Anna\? /);
+        assert.doesNotMatch(element.textContent, /%[a-z]+%/, 'a placeholder is left');
+        panel.unmount();
+    },
+
+    'no video for this person today (a simple-timer round): no microphone, no hand, a calm line, the chat open': async () => {
+        const { panel, element, video } = await mounted({ venues: [venue({ video: false })] });
+        assert.deepEqual(voiceView(venue({ video: false })), { state: 'chat_only' });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true, 'neither Microphone nor Raise hand');
+        assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'lounge_chat_only');
+        assert.equal(element.find(byClass('compete-lounge__open')).hidden, false, 'the chat stays');
+        assert.equal(video.last().speak, false);
+        assert.equal(video.last().hear, false, 'nothing to hear without a room');
+        panel.unmount();
+    },
+
+    'let back in (a ban lifted): the next venue read that allows them joins the room again - no reload': async () => {
+        const { panel, element, video, timers } = await mounted({ venues: [venue({ refused: 'taken_out' }), venue()] });
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true);
+        assert.equal(video.retried, 0);
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.retried, 1, 'the room is asked again');
+        assert.equal(element.find(byClass('compete-lounge__voice')).hidden, false);
+        assert.equal(video.last().hear, true, 'the voices play again');
+
+        // Allowed again and again: nothing more to ask
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.retried, 1);
+        panel.unmount();
+    },
+
+    '"Hear the talk" is one switch of the device: off while solving, on in the lounge, the lounge\'s toggle kept': async () => {
+        const storage = memoryStorage();
+        const KEY = SETTINGS.hearTalk.key;
+
+        // Solving, the switch untouched (Get ready's default: off): nothing read, nothing played
+        const solving = talkPanel({ storage });
+        solving.panel.mount(solving.element, solving.context);
+        await solving.timers.advance(WITHOUT_STREAM_MS * 2);
+        assert.deepEqual(solving.log.venue, [], 'off: not even a read');
+        assert.equal(solving.video.last(), null);
+        solving.panel.unmount();
+
+        // Done, the lounge: that is what they came for - on, nothing written
+        const { panel, element, video } = await mounted({ storage });
+        assert.equal(video.last().hear, true, 'on in the lounge');
+        assert.equal(storage.data.has(KEY), false);
+
+        // Its speaker toggle writes the one key
+        element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(storage.data.get(KEY), 'off');
+        assert.equal(video.last().hear, false);
+        panel.unmount();
+
+        // Next time: off in the lounge too, and off while solving
+        const again = await mounted({ storage });
+        assert.equal(again.video.last().hear, false, 'kept on the device');
+        again.element.find(byClass('compete-lounge__hear')).click();
+        assert.equal(storage.data.get(KEY), 'on');
+        again.panel.unmount();
+
+        // Turned on in the lounge = on while solving next round as well (the same switch as Get ready)
+        const next = talkPanel({ storage });
+        next.panel.mount(next.element, next.context);
+        await next.timers.advance(0);
+        assert.equal(next.log.venue.length, 1);
+        assert.equal(next.video.last().hear, true);
+        next.panel.unmount();
+    },
+
+    '"Hear the talk" while solving: the voices of an open lounge, never a microphone, on the device with the sound only': async () => {
+        const storage = memoryStorage();
+        storage.setItem(SETTINGS.hearTalk.key, 'on');
+        const heard = ['h:*', 'p:' + ID(1)];
+        const { panel, element, context, timers, log, video, device } = talkPanel({
+            storage,
+            venues: [venue({ refused: 'still_solving', heard }), venue({ refused: 'taken_out', heard }), venue({ open: false, heard })],
+        });
+        panel.mount(element, context);
+        await timers.advance(0);
+        assert.deepEqual(video.last(), { voices: heard, hear: true, speak: false }, 'still solving: they listen, never speak');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2, 'the venue signal reads again');
+        assert.equal(video.last().hear, false, 'taken out: nothing');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.last().hear, false, 'the lounge is closed');
+
+        // The other device of the entry has the sound: silent here
+        assert.equal(talkAudible(venue({ refused: 'still_solving' })), true);
+        device.sound = false;
+        panel.update({}, { screen: 'running' });
+        assert.equal(video.last().hear, false);
+
+        panel.unmount();
+        assert.equal(video.last().hear, false, 'leaving the round: silent until the lounge decides');
+        assert.ok(video.calls.every((plan) => plan.speak === false));
+    },
+
+    'the microphone waits for a venue read after the hall joined: the read\'s start goes with every plan, a join asks for a read': async () => {
+        const { panel, timers, log, video } = await mounted({ venues: [venue({ voice: true })] });
+        assert.equal(video.last().speak, true);
+        assert.equal(video.lastPlan().speakAsOfMs, log.venue[0], 'as of the moment the read started');
+
+        // The hall joined again (after a take out, a lost connection): the panel reads the venue again
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        const reads = log.venue.length;
+        video.lastPlan().onHallJoined();
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1);
+        assert.equal(video.lastPlan().speakAsOfMs, log.venue.at(-1), 'the new read\'s moment');
+        panel.unmount();
+        assert.equal(video.lastPlan().onHallJoined, null, 'nobody is asked after the panel went');
+    },
+
+    'chat lines are text only, a line without a name is not drawn and its name asked for': async () => {
+        const chat = {
+            messages: [
+                { id: 'm1', from: ID(1), host: false, text: PAYLOAD, atMs: 1, seq: 1 },
+                { id: 'm2', from: ID(9), host: false, text: 'Who am I?', atMs: 2, seq: 2 },
+                { id: 'm3', from: null, host: true, text: 'Welcome all', atMs: 3, seq: 3 },
+                { id: 'm4', from: ME, host: false, text: 'Mine', atMs: 4, seq: 4 },
+            ],
+            more: false,
+            deleted: [],
+            last: 4,
+        };
+        const { panel, element, people, doc } = await mounted({ chats: [chat] });
+        const drawn = lines(element);
+        assert.equal(drawn.length, 3, 'the line of somebody unknown (blocked, or not read yet) is left out');
+        assert.equal(drawn[0].find(byClass('compete-lounge__words')).textContent, PAYLOAD, 'the typed text stays text');
+        assert.ok(!doc.created.includes('img'), 'no element made from the text');
+        assert.equal(drawn[0].find(byClass('compete-lounge__who')).textContent, 'Anna');
+        assert.equal(drawn[1].find(byClass('compete-lounge__who')).textContent, 'lounge_host');
+        assert.equal(drawn[2].find(byClass('compete-lounge__who')).textContent, 'lounge_you');
+        assert.ok(people.missed.includes(ID(9)), 'the unknown name is asked for');
+
+        // Own line: Delete; others': Report and Hide; the host's: nothing
+        assert.ok(drawn[2].find(byClass('compete-lounge__delete')));
+        assert.equal(drawn[2].find(byClass('compete-lounge__report')), null);
+        assert.ok(drawn[0].find(byClass('compete-lounge__report')));
+        assert.ok(drawn[0].find(byClass('compete-lounge__hide')));
+        assert.equal(drawn[1].find(byClass('compete-lounge__report')), null);
+        panel.unmount();
+    },
+
+    'hiding a person is kept on the device and leaves their lines out': async () => {
+        const storage = memoryStorage();
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi', atMs: 1, seq: 1 }, { id: 'm2', from: ID(2), host: false, text: 'Hey', atMs: 2, seq: 2 }], more: false, deleted: [], last: 2 };
+        const { panel, element } = await mounted({ storage, chats: [chat] });
+        lines(element)[0].find(byClass('compete-lounge__hide')).click();
+        await flush();
+        assert.deepEqual(lines(element).map((line) => line.find(byClass('compete-lounge__who')).textContent), ['Ben']);
+        assert.deepEqual(JSON.parse(storage.data.get(HIDDEN_KEY)), [ID(1)]);
+        panel.unmount();
+    },
+
+    'reporting and deleting ask the server': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Rude', atMs: 1, seq: 1 }, { id: 'm2', from: ME, host: false, text: 'Oops', atMs: 2, seq: 2 }], more: false, deleted: [], last: 2 };
+        const { panel, element, log } = await mounted({ chats: [chat] });
+        lines(element)[0].find(byClass('compete-lounge__report')).click();
+        await flush();
+        assert.deepEqual(log.reported, ['m1']);
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_reported');
+        lines(element)[1].find(byClass('compete-lounge__delete')).click();
+        await flush();
+        assert.deepEqual(log.deleted, ['m2']);
+        assert.equal(lines(element).length, 1, 'the deleted line is gone at once');
+        panel.unmount();
+    },
+
+    'a report said twice is "already reported", too many reports a day says so': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Rude', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element } = await mounted({ chats: [chat], reportAnswers: [{ done: true, already: true }, { done: false, refused: 'too_many' }] });
+        lines(element)[0].find(byClass('compete-lounge__report')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_already_reported');
+        lines(element)[0].find(byClass('compete-lounge__report')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_too_many');
+        panel.unmount();
+    },
+
+    'Block: only for the link\'s signed-in player and a writer with an account, asked first, then their lines are gone': async () => {
+        const chat = {
+            messages: [
+                { id: 'm1', from: ID(1), host: false, account: true, text: 'Rude', atMs: 1, seq: 1 },
+                { id: 'm2', from: ID(2), host: false, account: false, text: 'A guest', atMs: 2, seq: 2 },
+                { id: 'm3', from: ID(1), host: false, account: true, text: 'Ruder', atMs: 3, seq: 3 },
+                { id: 'm4', from: ME, host: false, account: true, text: 'Mine', atMs: 4, seq: 4 },
+            ],
+            more: false,
+            deleted: [],
+            last: 4,
+        };
+
+        // A page without the token (a guest, somebody else's link): no Block anywhere
+        const plain = await mounted({ chats: [chat] });
+        assert.equal(lines(plain.element).some((line) => line.find(byClass('compete-lounge__block'))), false);
+        plain.panel.unmount();
+
+        const { panel, element, log, people } = await mounted({ chats: [chat], blockToken: 'tok' });
+        let drawn = lines(element);
+        assert.ok(drawn[0].find(byClass('compete-lounge__block')), 'a writer with an account: Block');
+        assert.ok(drawn[0].find(byClass('compete-lounge__hide')), 'Hide stays beside it');
+        assert.equal(drawn[1].find(byClass('compete-lounge__block')), null, 'a guest: no Block');
+        assert.ok(drawn[1].find(byClass('compete-lounge__hide')), 'a guest: Hide this person');
+        assert.equal(drawn[3].find(byClass('compete-lounge__block')), null, 'never one\'s own line');
+
+        // Asked first, in the line; Cancel changes nothing
+        drawn[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        assert.deepEqual(log.blocked, [], 'nothing is sent before the answer');
+        let ask = lines(element)[0].find(byClass('compete-lounge__block-ask'));
+        assert.ok(ask);
+        assert.match(ask.textContent, /lounge_block_confirm/);
+        ask.find(byClass('compete-lounge__block-no')).click();
+        await flush();
+        assert.equal(lines(element)[0].find(byClass('compete-lounge__block-ask')), null);
+        assert.deepEqual(log.blocked, []);
+
+        // Block: the server is asked with the line and the token; every line of the writer goes, people are read again
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        ask = lines(element)[0].find(byClass('compete-lounge__block-ask'));
+        ask.find(byClass('compete-lounge__block-yes')).click();
+        await flush();
+        assert.deepEqual(log.blocked, [{ id: 'm1', csrfToken: 'tok' }]);
+        drawn = lines(element);
+        assert.deepEqual(drawn.map((line) => line.find(byClass('compete-lounge__words')).textContent), ['A guest', 'Mine']);
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_blocked lounge_block_undo');
+        assert.equal(people.changes.count, 1, 'names, voices, hands and cameras follow the server\'s new answers');
+        panel.unmount();
+    },
+
+    'Block refused (a guest, offline) says why and removes nothing': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, account: true, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element } = await mounted({ chats: [chat], blockToken: 'tok', blockAnswers: [{ done: false, refused: 'guest' }] });
+        lines(element)[0].find(byClass('compete-lounge__block')).click();
+        await flush();
+        lines(element)[0].find(byClass('compete-lounge__block-yes')).click();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_guest');
+        assert.equal(lines(element).length, 1);
+        panel.unmount();
+    },
+
+    'sending: at most 500 characters, a refusal keeps the text, a sent line clears it and reads the chat': async () => {
+        const { panel, element, log, timers } = await mounted({ sendAnswers: [{ done: false, refused: 'too_soon' }, { done: true }] });
+        const box = element.find((node) => node.tagName === 'dialog');
+        const text = box.find((node) => node.tagName === 'textarea');
+        const form = box.find((node) => node.tagName === 'form');
+        assert.equal(text.maxLength, MAX_TEXT);
+
+        text.input('Hello there');
+        assert.equal(element.find(byClass('compete-lounge__count')).textContent, `lounge_chars_left:${MAX_TEXT - 11}`);
+        form.submit();
+        await flush();
+        assert.equal(text.value, 'Hello there', 'too soon: the text stays');
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_too_soon');
+
+        const readsBefore = log.lounge.length;
+        form.submit();
+        await flush();
+        assert.equal(text.value, '');
+        assert.equal(log.send.length, 2);
+        assert.notEqual(log.send[0].id, log.send[1].id, 'a new line is a new id');
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.ok(log.lounge.length > readsBefore, 'the chat is read after a sent line');
+        panel.unmount();
+    },
+
+    'taken out or banned while the chat is open: the Send box goes, the lines read stay, one calm line says why - let back in, it returns': async () => {
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi all', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        // What ApiLoungeController answers once LoungeAccess refuses: no lines, `last` 0
+        const refusedRead = { messages: [], more: false, deleted: [], last: 0, refused: 'taken_out' };
+        const { panel, element, log, timers } = await mounted({ chats: [chat, refusedRead], venues: [venue(), venue({ refused: 'taken_out' }), venue()] });
+        const box = element.find((node) => node.tagName === 'dialog');
+        const text = box.find((node) => node.tagName === 'textarea');
+        const send = box.find((node) => node.tagName === 'button' && node.textContent === 'lounge_send');
+        const outside = box.find(byClass('compete-lounge__outside'));
+        const form = box.find((node) => node.tagName === 'form');
+        assert.equal(text.hidden, false);
+        assert.equal(send.hidden, false);
+        assert.equal(outside.hidden, true, 'nothing to say while they may write');
+        assert.equal(lines(element).length, 1);
+        text.input('Still here?');
+
+        // The hosts took them out (a ban says the same: taken_out) - the next venue read knows it, the chat read is empty
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        panel.received({ type: 'online.lounge', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.lounge.at(-1).after, 1);
+        assert.equal(text.hidden, true, 'no box to type into');
+        assert.equal(send.hidden, true, 'no Send');
+        assert.equal(element.find(byClass('compete-lounge__count')).hidden, true);
+        assert.equal(outside.hidden, false);
+        assert.equal(outside.textContent, 'lounge_refused_taken_out', 'a calm line says why');
+        assert.equal(lines(element).length, 1, 'the lines read so far stay');
+        assert.equal(lines(element)[0].find(byClass('compete-lounge__words')).textContent, 'Hi all');
+        const sent = log.send.length;
+        form.submit();
+        await flush();
+        assert.equal(log.send.length, sent, 'nothing is sent that the server would refuse');
+        panel.received({ type: 'online.lounge', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.lounge.at(-1).after, 1, 'the empty refused read forgets nothing');
+        assert.equal(lines(element).length, 1);
+
+        // Let back in: the box returns with what was typed
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(text.hidden, false);
+        assert.equal(send.hidden, false);
+        assert.equal(outside.hidden, true);
+        assert.equal(text.value, 'Still here?');
+        panel.unmount();
+    },
+
+    'a line refused because they may not be in (taken out, closed) reads the venue at once - the Send box goes without waiting for the next poll': async () => {
+        const { panel, element, log, timers } = await mounted({
+            streamLive: false,
+            sendAnswers: [{ done: false, refused: 'taken_out' }],
+            venues: [venue(), venue({ refused: 'taken_out' })],
+        });
+        const box = element.find((node) => node.tagName === 'dialog');
+        const text = box.find((node) => node.tagName === 'textarea');
+        const reads = log.venue.length;
+        text.input('Hello?');
+        box.find((node) => node.tagName === 'form').submit();
+        await flush();
+        assert.equal(element.find(byClass('compete-lounge__said')).textContent, 'lounge_refused_taken_out');
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1, 'the venue is read again within the pace, not after 20 s');
+        assert.equal(text.hidden, true);
+        assert.equal(box.find(byClass('compete-lounge__outside')).textContent, 'lounge_refused_taken_out');
+        panel.unmount();
+    },
+
+    'a closed chat cannot be written to': async () => {
+        const { panel, element } = await mounted({ venues: [venue({ chat: 'closed' })] });
+        const text = element.find((node) => node.tagName === 'textarea');
+        assert.equal(text.disabled, true);
+        panel.unmount();
+    },
+
+    'reads: at once, a signal spread over 0-2 s, never closer than 3 s, the chat after its last number': async () => {
+        const chat1 = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi', atMs: 1, seq: 7 }], more: false, deleted: [], last: 7 };
+        const chat2 = { messages: [], more: false, deleted: [], last: 7 };
+        const { panel, log, timers } = await mounted({ chats: [chat1, chat2] });
+        assert.deepEqual(log.venue, [0]);
+        assert.deepEqual(log.lounge.map((read) => read.after), [null]);
+
+        panel.received({ type: 'online.lounge', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(log.lounge.map((read) => read.at), [0, MIN_BETWEEN_READS_MS], 'never closer than 3 s');
+        assert.equal(log.lounge[1].after, 7, 'only lines after the last one');
+        assert.deepEqual(log.venue, [0], 'a chat signal does not read the venue');
+
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(1_000);
+        assert.deepEqual(log.venue, [0, MIN_BETWEEN_READS_MS + 1_000], 'a signal is spread (here half of 2 s)');
+        panel.received({ type: 'online.board', roundId: 'r1' });
+        await timers.advance(10_000);
+        assert.equal(log.venue.length, 2, 'other signals are not the lounge\'s');
+        panel.unmount();
+    },
+
+    'without a live stream both are read every 20 s': async () => {
+        const { panel, log, timers } = await mounted({ streamLive: false });
+        await timers.advance(WITHOUT_STREAM_MS);
+        assert.equal(log.venue.length, 2);
+        assert.equal(log.lounge.length, 2);
+        panel.unmount();
+    },
+
+    'resumed() reads both again': async () => {
+        const { panel, log, timers } = await mounted();
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        panel.resumed();
+        await timers.advance(2_000);
+        assert.equal(log.venue.length, 2);
+        assert.equal(log.lounge.length, 2);
+        panel.unmount();
+    },
+
+    'the chat is a non-modal <dialog> (Android\'s Back closes it) and closing keeps the typed text': async () => {
+        const { panel, element } = await mounted();
+        const box = element.find((node) => node.tagName === 'dialog');
+        element.find(byClass('compete-lounge__open')).click();
+        assert.equal(box.open, true);
+        assert.equal(box.shownModal, false, 'show(), never showModal() - native_overlay_controller closes dialog[open] on Back');
+        const text = box.find((node) => node.tagName === 'textarea');
+        text.input('half a sentence');
+        box.close();
+        assert.equal(text.value, 'half a sentence');
+        panel.unmount();
+        assert.equal(box.open, false, 'unmount closes it');
+    },
+
+    'video down: no voices, Try again asks the video again, the chat works on': async () => {
+        const video = fakeVideo({ status: { inHall: false, unreachable: true, micOn: false, micError: null, hearing: 0, audioBlocked: false } });
+        const chat = { messages: [{ id: 'm1', from: ID(1), host: false, text: 'Still here', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 };
+        const { panel, element } = await mounted({ video, chats: [chat] });
+        assert.equal(element.find(byClass('compete-lounge__mic')).disabled, true);
+        assert.equal(element.find(byClass('compete-lounge__hand')).disabled, true);
+        assert.equal(element.find(byClass('compete-lounge__video')).textContent, 'lounge_video_down');
+        const retry = element.find(byClass('compete-lounge__retry'));
+        assert.equal(retry.hidden, false);
+        retry.click();
+        assert.equal(video.retried, 1);
+        assert.equal(lines(element).length, 1, 'the chat works on');
+        panel.unmount();
+    },
+
+    'no video on this page: voices off, no Try again, the chat works': async () => {
+        const setup = setUpPanel({ chats: [{ messages: [{ id: 'm1', from: ID(1), host: false, text: 'Hi', atMs: 1, seq: 1 }], more: false, deleted: [], last: 1 }] });
+        setup.context.video = () => null;
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        assert.equal(setup.element.find(byClass('compete-lounge__video')).textContent, 'lounge_video_none');
+        assert.equal(setup.element.find(byClass('compete-lounge__retry')).hidden, true);
+        assert.equal(lines(setup.element).length, 1);
+        setup.panel.unmount();
+    },
+
+    'unmount lets go: the microphone closes, nobody is played, no more reads': async () => {
+        const { panel, video, log, timers } = await mounted({ venues: [venue({ voice: true, heard: ['h:*', 'p:' + ME] })] });
+        panel.unmount();
+        assert.deepEqual(video.last(), { voices: ['h:*', 'p:' + ME], hear: false, speak: false });
+        const reads = log.venue.length + log.lounge.length;
+        await timers.advance(5 * WITHOUT_STREAM_MS);
+        assert.equal(log.venue.length + log.lounge.length, reads);
+    },
+
+    'chatView: deleted lines go, order by number, hidden ones are left out': () => {
+        const messages = new Map([
+            ['b', { id: 'b', from: ID(2), host: false, text: 'second', seq: 2 }],
+            ['a', { id: 'a', from: ID(1), host: false, text: 'first', seq: 1 }],
+        ]);
+        const person = (id) => ({ name: id === ID(1) ? 'Anna' : 'Ben' });
+        assert.deepEqual(chatView(messages, { person, self: ME, hidden: new Set() }).lines.map((line) => line.text), ['first', 'second']);
+        assert.deepEqual(chatView(messages, { person, self: ME, hidden: new Set([ID(1)]) }).lines.map((line) => line.text), ['second']);
+    },
+
+    'the lounge\'s look (compete.scss): page tokens only, AA in light and dark, typed text wraps, the dialog is no white box': () => {
+        const require = createRequire(import.meta.url);
+        const css = require('sass').compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(',').map((one) => one.trim()), body }));
+        const rulesOf = (selector) => rules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body).join(';');
+        const lounge = rules.filter((rule) => rule.selectors.some((one) => one.startsWith('.compete-lounge')));
+        assert.ok(lounge.length >= 10, 'the lounge has its styles');
+
+        // Every colour is a page token: no fixed white, no Bootstrap grey - dark mode follows by itself
+        for (const rule of lounge) {
+            for (const [, property, value] of rule.body.matchAll(/(color|background|background-color|border-top):\s*([^;]+)/g)) {
+                assert.ok(/var\(--compete-[a-z-]+\)|transparent/.test(value) || property === 'border-top', `${rule.selectors.join(',')} ${property}: ${value}`);
+            }
+        }
+
+        assert.match(rulesOf('.compete-lounge'), /overflow-wrap:\s*anywhere/, 'a 500-character word wraps');
+        assert.match(rulesOf('.compete-lounge'), /max-width:\s*34rem/, 'bounded like the messages box');
+        assert.match(rulesOf('.compete-lounge__line-item'), /overflow-wrap:\s*anywhere/);
+        const box = rulesOf('.compete-lounge__box');
+        assert.match(box, /position:\s*static/, 'in the flow');
+        assert.match(box, /width:\s*100%/, 'never wider than the card');
+        assert.match(box, /background:\s*transparent/, 'not the browser\'s white dialog');
+        assert.match(box, /color:\s*var\(--compete-text\)/);
+        for (const heading of ['.compete-lounge__title', '.compete-lounge__box-title']) {
+            assert.match(rulesOf(heading), /color:\s*var\(--compete-text\)/, `${heading}: not Bootstrap's heading grey`);
+        }
+
+        // The tokens the lounge uses pass AA on what they stand on, in both schemes
+        const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+        const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
+        const dark = tokens(css.slice(css.indexOf('@media (prefers-color-scheme: dark)')).match(/\.compete\s*\{([^{}]*)/)[1]);
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+        for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+            for (const [text, background] of [['text', 'surface'], ['muted', 'surface'], ['info', 'surface'], ['text', 'warn-bg'], ['info', 'warn-bg']]) {
+                assert.ok(colours[text] && colours[background], `${scheme}: --compete-${text} / --compete-${background}`);
+                assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${text} ${colours[text]} on ${background} ${colours[background]}`);
+            }
+        }
+
+        // The quiet buttons (Report, Hide this person, Delete, Close, Cancel on the block question, Mute the talk) are
+        // `.btn-link`: in light mode too a token that passes AA (the site's coral link is 2.8:1 on white), outside any
+        // media query, and the lounge's own rule comes after the page's dark one, so it wins in both schemes
+        const linkRule = '.compete-lounge .btn-link';
+        const linkAt = css.lastIndexOf(`${linkRule} {`);
+        assert.ok(linkAt > css.lastIndexOf('.compete .btn-link'), 'the lounge\'s link colour comes after the page\'s dark one');
+        const before = css.slice(0, linkAt);
+        assert.ok(linkAt > 0 && before.split('{').length === before.split('}').length, 'the lounge\'s link colour is in no media query: light mode has it');
+        const link = rulesOf(linkRule);
+        for (const property of ['color', '--cz-btn-color', '--cz-btn-hover-color', '--cz-btn-active-color']) {
+            const value = link.match(new RegExp(`(?:^|;)\\s*${property}:\\s*var\\(--compete-([a-z-]+)\\)`))?.[1];
+            assert.ok(value, `${linkRule} ${property} is a page token`);
+            for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+                for (const background of ['surface', 'warn-bg']) {
+                    assert.ok(contrast(colours[value], colours[background]) >= 4.5, `${scheme}: ${property} ${value} ${colours[value]} on ${background} ${colours[background]}`);
+                }
+            }
+        }
+
+        // The buttons the lounge uses lose the site's white in the dark (the page's sweep, #1044)
+        const darkCss = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
+        for (const button of ['.compete .btn-outline-primary', '.compete .btn-outline-danger', '.compete .btn-outline-secondary']) {
+            assert.ok([...darkCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some(([, selectors, body]) => selectors.split(',').map((one) => one.trim()).includes(button) && /background-color:\s*transparent/.test(body)), button);
+        }
+    },
+};
+
+const results = {};
+
+for (const [name, run] of Object.entries(scenarios)) {
+    try {
+        await run();
+        results[name] = 'ok';
+    } catch (e) {
+        results[name] = String(e?.stack ?? e);
+    }
+}
+
+process.stdout.write(JSON.stringify(results, null, 2));

@@ -110,6 +110,68 @@ const scenarios = {
         assert.equal(world.changes, 2);
     },
 
+    async 'a camera given up on whose voice then opens in the lounge is asked for again at once - not a minute later'() {
+        // The hall: a camera this page does not show (not waited for) - its person is not named to this viewer
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (let i = 0; i < 100; i++) {
+            world.people.missed('p:cccc', { soon: false });
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, 1 + UNKNOWN_TRIES, 'given up on');
+
+        // A host lets them speak: the server names them now, and the page would play their microphone
+        world.answer = { people: [ANN, { id: 'cccc-3', name: 'Cleo', country: null, avatar: null, video: 'p:cccc' }], hosts: [] };
+        const openedAt = world.now;
+
+        for (let i = 0; i < 20 && world.people.person('p:cccc') === null; i++) {
+            world.people.missed('p:cccc', { soon: true });
+            await world.pass(250);
+        }
+
+        assert.equal(world.people.person('p:cccc')?.name, 'Cleo');
+        assert.ok(world.now - openedAt <= MIN_BETWEEN_READS_MS, `named after ${world.now - openedAt} ms`);
+
+        // Never a loop: somebody still unknown after their fresh tries is given up on again
+        const reads = world.reads.length;
+
+        for (let i = 0; i < 60; i++) {
+            world.people.missed('p:dddd', { soon: i >= 20 });
+            await world.pass(300);
+        }
+
+        assert.ok(world.reads.length <= reads + 2 * UNKNOWN_TRIES, `${world.reads.length - reads} reads`);
+    },
+
+    async 'a shown camera given up on whose voice then opens is asked for again at once too'() {
+        // The strip shows cameras (soon), but "Participants see each other" is off: their name never comes - given up on
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (let i = 0; i < 40; i++) {
+            world.people.missed('p:eeee', { soon: true });
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, 1 + UNKNOWN_TRIES, 'given up on');
+
+        // A host lets them speak: named from now on, and a voice
+        world.answer = { people: [ANN, { id: 'eeee-5', name: 'Eve', country: null, avatar: null, video: 'p:eeee' }], hosts: [] };
+        const openedAt = world.now;
+
+        for (let i = 0; i < 20 && world.people.person('p:eeee') === null; i++) {
+            world.people.missed('p:eeee', { soon: true, voice: true });
+            await world.pass(250);
+        }
+
+        assert.equal(world.people.person('p:eeee')?.name, 'Eve');
+        assert.ok(world.now - openedAt <= MIN_BETWEEN_READS_MS, `named after ${world.now - openedAt} ms`);
+    },
+
     async aSwitchTurnedOnBringsTheNamesWithinSeconds() {
         // "Participants see each other" off: four cameras the page may not know, given up on after UNKNOWN_TRIES reads
         const world = directory({ answer: { people: [ANN], hosts: [] } });

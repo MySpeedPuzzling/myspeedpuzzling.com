@@ -154,43 +154,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
   ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
   HtmlEscaping canaries.
-- **Online venue - address and check-in** (venue.md §3 "As built: A", 2026-12-17): `online_venue` (one per organisation,
-  `slug` 3-20 `[a-z0-9-]`, `passcode` compared without case/spaces, `is_open`; set up closed by `SetUpOnlineVenue`, page
-  `online_venue_settings` = ORGANIZATION_EDIT, linked from the edit organisation page). `/play/{slug}` → 302 to
-  `online_venue_page` (`/en/play/{slug}`, cs `/hrat/{slug}`). Events = the organisation's **public** online events with
-  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`; finished ones
-  last, never preselected).
-  `CheckInToVenue` (event lock, every check first): a wrong passcode and a closed venue = one refusal (`door`) and one
-  422 page; a signed-in player linked to a going row is in at once only when the link is **proven**
-  (`CompetitionParticipant::isProvenToBeThePlayers()` - a name merely picked with "This is me" (`claim`) never hands out a link); a guest's name (ParticipantNameKey, first/last
-  swapped - `VenueNameMatcher`) is in at once **only** as the one free exact match (not linked, not used = no check-in,
-  confirmed link, online entry, taken-back/declined check-in; no similar name beside it); anything else that matches,
-  "I'm playing instead of …", or nobody while the join link takes nobody = `online_check_in_request` `pending`. No match
-  + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
-  `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
-  `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
-  row; a substitute takes over the rounds the host ticked, as far as they may still go under the lock - `VenueSubstitution`,
-  the one rule for the view and the handler - onto a new row or their own proven one; the original's link changes only with
-  no round left; or `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time,
-  an account link made by the yes or since the check-in is undone, an older one loses its confirmation, a linked player's
-  next tap is a request). A yes opens the link from the wait cookie until the first round's clock starts (at least 60 min),
-  while the row is unchanged and, for a player's request, only with that player signed in; a guest who signs in while
-  waiting gets the one-tap form. Limits = `OnlineVenueAttempts` (wrong passcodes strict per address, right ones wide, the
-  venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
-  link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
-  `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
-  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap): the form carries a random `form_key` (the
-  record's future `wait_token`, only in the page, redacted from logs); under the lock the same key, event and typed name
-  within `VenueCheckInRepeat::FRESH_MINUTES` (5) give the same outcome (the link and cookie again while the row is still
-  what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
-  (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
-  the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
-  fetch (JSON `{level, message, card}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
-  questions, focus, ticks and the place on the screen stay). **Nothing moves under a host's finger:** an answered row stays
-  in its place as "X is in" + Undo (`_answered.html.twig`), every swap waits for 3 s without a touch (`HeldList`), a button
-  that appeared or moved < 700 ms ago takes no tap (`FreshControls`), answers to different people run side by side.
-  `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
-  others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
+- **Online venue - address and check-in** (venue.md §3 "As built: A" - **read it, the full summary is there**):
+  `online_venue` (one per organisation, `/play/{slug}` → `online_venue_page`, passcode, `is_open`), `CheckInToVenue` (event
+  lock; wrong passcode = closed venue = one 422 `door`; in at once only by a **proven** link or the one free exact name -
+  `VenueNameMatcher`; else `online_check_in_request` pending), hosts' `online_venue_attendance` +
+  `AnswerVenueCheckInRequest` (`VenueSubstitution`) / `TakeBackVenueCheckIn`; cookies `msp_venue` / `msp_venue_wait`
+  (redacted); a double tap = same `form_key` → same outcome; nothing moves under a host's finger (`HeldList`,
+  `FreshControls`). In the Draft and HtmlEscaping canaries.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
@@ -285,8 +255,17 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   bounded; OK answers all up to the newest shown, kept per device; only news
   since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one lounge per event day
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `LiveVideoVoices::of()` → `…/venue` `heard` →
+  `setVoices()` on both adapters; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
+  only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
+  non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
+  `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
-  `msp:compete:<name>`, Live results = the board's key; Hear the talk stored, not wired until part F; Beeps gate the
+  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
   `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
@@ -308,8 +287,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
-- **Giveaways** (venue-parts.md §6 "As built: I"): `online_giveaway` (+ prize, winner) per event. Pool = one rule
-  `OnlineGiveawayPoolRule` over `GetOnlineGiveawayPool` (hosts, bans, taken out, drawn here never; one per player). Draw,
-  choice, replace under the participants lock; each winner row stores its pool + pick (`isDrawnFromItsPool()`). Turns:
-  `OnlineGiveawayTurns`. Hosts' page `online_giveaways` (More tab), XLSX sheet "Giveaways", panel `winner_panel.js` +
-  `/api/compete/{token}/giveaways`, public `online_giveaways/_public.html.twig`. In the four canaries (`OnlineGiveawaysScene`).
+- **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
+  participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).

@@ -8,7 +8,8 @@ namespace SpeedPuzzling\Web\Value;
  * A key to one live video room - the answer of every video key endpoint (docs/features/online-competitions/
  * contracts/phase-1b.md §5, venue.md §2.4): `provider` tells the page which adapter to load
  * (assets/online/live_session.js).
- * - LiveKit: `{provider, url, token, identity, room}` - the signed JWT and where to connect (LiveKitTokens).
+ * - LiveKit: `{provider, url, token, identity, room, voices}` - the signed JWT, where to connect (LiveKitTokens) and
+ *   who may be heard there now, as for RealtimeKit (livekit_session.js starts with them, hosts only without).
  * - RealtimeKit: `{provider, token, identity, room, voices}` - the participant's key (it says where to connect
  *   itself), the `customParticipantId` everybody in the room sees, the room's scope, and who may be heard there now
  *   (LiveVideoVoices; `*` = everybody in the room).
@@ -42,7 +43,10 @@ final readonly class LiveVideoKey
         return new self($this->provider, $this->token, $this->identity, $this->room, $this->expiresAtMs, $this->url, $this->voices, $hidden);
     }
 
-    public static function fromLiveKit(LiveKitToken $token): self
+    /**
+     * @param list<string> $voices
+     */
+    public static function fromLiveKit(LiveKitToken $token, array $voices): self
     {
         return new self(
             provider: LiveVideoProvider::LiveKit,
@@ -51,6 +55,7 @@ final readonly class LiveVideoKey
             room: $token->room,
             expiresAtMs: $token->expiresAtMs,
             url: $token->url,
+            voices: $voices,
         );
     }
 
@@ -66,6 +71,7 @@ final readonly class LiveVideoKey
                 'token' => $this->token,
                 'identity' => $this->identity,
                 'room' => $this->room,
+                'voices' => $this->voices,
                 ...($this->hidden === [] ? [] : ['hidden' => $this->hidden]),
             ];
         }

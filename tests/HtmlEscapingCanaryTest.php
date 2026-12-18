@@ -579,6 +579,39 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * The lounge's moderation page (venue-parts.md §4): a chat line and a report typed by a puzzler, their name, a host's
+     * line - on the puzzler's phone the lounge panel sets them with textContent (tests/online-lounge-panel-harness.mjs)
+     */
+    public function testTheLoungesModerationPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => 'Arthur ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $line = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (:line, :competition, :round, 'lounge', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . ", NULL, :scope, 1),
+                    (gen_uuid_v7(), :competition, :round, 'lounge', 'text', NULL, :host, :text, " . TestClock::SQL_NOW . ', NULL, :scope, 2)',
+            ['line' => $line, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'host' => PlayerFixture::PLAYER_ADMIN, 'text' => 'Rude ' . self::PAYLOAD, 'scope' => $scope],
+        );
+        $connection->executeStatement(
+            'INSERT INTO online_message_report (id, message_id, reporter_id, text, reported_at) VALUES (gen_uuid_v7(), :line, :reporter, :text, ' . TestClock::SQL_NOW . ')',
+            ['line' => $line, 'reporter' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'text' => 'Rude ' . self::PAYLOAD],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['' => 'moderation page', '/list' => 'moderation lists'] as $part => $surface) {
+            $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation' . $part);
+            self::assertResponseIsSuccessful($surface);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Rude ', $content, 'No line listed - no canary: ' . $surface);
+            $this->assertEscaped($content, $surface);
+        }
+    }
+
+    /**
      * The join link's pages (join-link.md §3.4): the event's and the round's names on the form, the joiner's and their
      * partner's and team's names on "You're in"
      */

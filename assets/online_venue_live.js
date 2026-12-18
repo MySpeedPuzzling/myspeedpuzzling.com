@@ -253,10 +253,16 @@ export class HeldList {
  * half of a double tap). `around(change)` runs a change of the list and compares the places before and after it.
  */
 export class FreshControls {
-    constructor({ root, freshMs = FRESH_MS, now = () => performance.now() }) {
+    /**
+     * @param {object} options
+     * @param {function(Element): (string|null)} [options.keyOf]  which control of the new list is the same one as before
+     *        (default: the venue's `data-venue-*` marks; the hosts' messages and lounge lists: formControlKeyOf)
+     */
+    constructor({ root, freshMs = FRESH_MS, now = () => performance.now(), keyOf = focusKeyOf }) {
         this.root = root;
         this.freshMs = freshMs;
         this.now = now;
+        this.keyOf = keyOf;
         this.since = new WeakMap();
     }
 
@@ -286,9 +292,62 @@ export class FreshControls {
         return [...this.root.querySelectorAll('button, summary, a[href]')].map((element) => {
             const { left, top } = element.getBoundingClientRect();
 
-            return { element, key: focusKeyOf(element), left, top };
+            return { element, key: this.keyOf(element), left, top };
         });
     }
+}
+
+/**
+ * A tap on a control that appeared or moved a moment ago does nothing (the second half of a double tap). `detail` 0 = the
+ * keyboard or a script: nothing moved under a finger.
+ *
+ * @returns {boolean} whether the tap was swallowed - the page then shows nothing stale (an old "Done." would say the tap did something)
+ */
+export function swallowFreshTap(event, controls) {
+    const control = event.target !== null && typeof event.target?.closest === 'function' ? event.target.closest('button, summary, a[href]') : null;
+
+    if (control === null || event.detail === 0 || !controls.isFresh(control)) {
+        return false;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    return true;
+}
+
+/**
+ * The same control of a list whose rows carry no `data-venue-*` marks (the hosts' messages and the lounge's moderation
+ * lists, venue-parts.md §4): a submit button is its form's address + the form's own fields (the act and the person, the
+ * report or the message it answers - never the CSRF token) + its own name/value, a `summary` is the first such button
+ * inside its `details`, a link its address. Two renders of the same row give the same key, so a redraw marks only the
+ * buttons that appeared or moved as fresh - a click on one that stood still goes through (re-walk of #1043: every button
+ * of the redrawn moderation list refused clicks for 0.7 s).
+ */
+export function formControlKeyOf(element) {
+    const tag = String(element.tagName ?? '').toLowerCase();
+
+    if (tag === 'a') {
+        return `a ${element.getAttribute('href')}`;
+    }
+
+    if (tag === 'summary') {
+        const button = element.closest('details')?.querySelector('form button');
+
+        return button ? `summary ${formControlKeyOf(button)}` : null;
+    }
+
+    const form = element.closest('form');
+
+    if (!form) {
+        return null;
+    }
+
+    const fields = [...form.querySelectorAll('input[type="hidden"]')]
+        .filter((field) => field.name !== '_token')
+        .map((field) => `${field.name}=${field.value}`);
+
+    return `${form.getAttribute('action') ?? ''} ${fields.join('&')} ${element.name ?? ''}=${element.value ?? ''}`;
 }
 
 /**

@@ -203,7 +203,7 @@ final class ApiEventsControllerTest extends WebTestCase
     /**
      * The live board's signal (venue-parts.md §2): `online.board`, data-free on the round's public stopwatch topic, after
      * the commit of every event that moves the board - a tap, its undo, "Keep puzzling", the pieces at time-up - and
-     * never for one that does not
+     * never for one that does not; the lounge's `online.venue` with it (LoungeSolvingAgain), so the lounge opens after Done
      */
     public function testEveryEventThatMovesTheBoardSignalsIt(): void
     {
@@ -233,6 +233,9 @@ final class ApiEventsControllerTest extends WebTestCase
                 static fn (Update $update): bool => str_contains($update->getData(), 'online.board'),
             ));
             self::assertCount($signals, $boards, $what);
+            // The lounge's pages too (venue-parts.md §4): a Done standing or undone changes who may be in the lounge
+            $venues = array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"online.venue"'));
+            self::assertCount($signals, $venues, $what . ' (lounge)');
 
             foreach ($boards as $update) {
                 self::assertSame([OfficialResultsSubscription::stopwatchTopic(OnlineRoundsFixture::ROUND_ONLINE_SOLO)], $update->getTopics());

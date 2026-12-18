@@ -2702,7 +2702,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -10499,6 +10499,34 @@ collection_sharing:
     with_you:
         intro: "Sbírky, které ti ostatní hráči chtěli ukázat."
         title: "Sdíleno s tebou"
+    level:
+        label: "Co může %name%"
+        see: "Může vidět"
+        add: "Může přidávat"
+        manage: "Může spravovat"
+        help: "„Může přidávat“: přidává puzzle a odebírá jen ty svoje. „Může spravovat“: odebírá kterékoliv. Všechno na seznamu je pořád tvoje."
+        paused: "Členství ti skončilo, takže teď můžou všichni tady sbírku jen vidět."
+        members_only: "Nechat ostatní přidávat puzzle je součástí členství."
+        changed: "Uloženo."
+        save: "Uložit"
+
+shared_collection:
+    on_the_list: "Na seznamu"
+    added_by: "Přidal(a) %name%"
+    added_by_hidden: "Přidal Utajený Puzzler"
+    added_by_you: "Tohle jsi přidal(a) ty"
+    added_by_former: "Přidal někdo, kdo už tu nemá účet"
+    former_player: "Hráč, který už tu nemá účet"
+    you_can_add: "Můžeš přidávat"
+    not_allowed: "Tuhle sbírku už měnit nemůžeš."
+    only_owner_removes: "Tohle puzzle může odebrat jen %name%."
+    remove: "Odebrat z této sbírky"
+    remove_label: "Odebrat „%name%“ z této sbírky"
+    remove_confirm: "Odebrat „%name%“ z této sbírky?"
+    remove_comment: "Smaže se i komentář u něj."
+    remove_copies: "Je u něj zapsáno víc kusů (%count%)."
+    remove_comment_and_copies: "Smaže se i komentář u něj a je u něj zapsáno víc kusů (%count%)."
+
 puzzle_selection:
     add_to_collection: "Přidat do sbírky…"
     add_to_collection_short: "Přidat do…"

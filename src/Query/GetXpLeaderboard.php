@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\ProgressBoardRow;
 use SpeedPuzzling\Web\Results\XpLeaderboardRow;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\Karma\KarmaDerivation;
+use SpeedPuzzling\Web\Value\ActiveMembership;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\KarmaGroup;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
@@ -37,16 +38,6 @@ readonly class GetXpLeaderboard
     private const string PUBLIC_ELIGIBILITY = <<<SQL
   p.is_private = false
   AND p.experience_system_opted_out = false
-SQL;
-
-    private const string ACTIVE_MEMBERSHIP = <<<SQL
-  (
-    (m.ends_at IS NULL AND m.billing_period_ends_at IS NOT NULL)
-    OR GREATEST(
-        COALESCE(m.ends_at, m.billing_period_ends_at, '1970-01-01'::timestamp),
-        COALESCE(m.granted_until, '1970-01-01'::timestamp)
-    ) > CAST(:now AS timestamp)
-  )
 SQL;
 
     public function __construct(
@@ -118,7 +109,7 @@ SQL;
             $prelude = 'WITH';
 
             if ($tab === ProgressLeaderboardTab::AchievementPoints) {
-                $membership = self::ACTIVE_MEMBERSHIP;
+                $membership = ActiveMembership::SQL;
                 $params['now'] = $this->clock->now()->format('Y-m-d H:i:s');
                 $value = 'p.achievement_points';
                 $from = <<<SQL

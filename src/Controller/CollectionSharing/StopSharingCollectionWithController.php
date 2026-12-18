@@ -36,8 +36,9 @@ final class StopSharingCollectionWithController extends AbstractController
      * @throws PlayerNotFound
      */
     #[Route(
-        path: '/en/who-can-see-collection/{collectionId}/{playerId}/remove',
+        path: '/{_locale}/who-can-see-collection/{collectionId}/{playerId}/remove',
         name: 'collection_sharing_remove',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

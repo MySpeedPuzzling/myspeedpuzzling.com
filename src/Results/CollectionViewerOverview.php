@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
@@ -21,6 +22,8 @@ readonly final class CollectionViewerOverview
         public bool $seesProfile,
         // Private to the owner (PrivateProfileAccess): name, country and picture are null - a masked row
         public bool $isPrivate = false,
+        // What the owner lets them do (it counts for nothing while the owner has no membership - CollectionAccess)
+        public CollectionLevel $level = CollectionLevel::See,
     ) {
     }
 
@@ -32,6 +35,7 @@ readonly final class CollectionViewerOverview
      *     player_country: null|string,
      *     player_avatar: null|string,
      *     is_private?: bool,
+     *     level?: string,
      *     sees_profile: bool,
      * } $row
      */
@@ -45,6 +49,7 @@ readonly final class CollectionViewerOverview
             playerAvatar: $row['player_avatar'],
             seesProfile: $row['sees_profile'],
             isPrivate: $row['is_private'] ?? false,
+            level: CollectionLevel::tryFrom($row['level'] ?? '') ?? CollectionLevel::See,
         );
     }
 }

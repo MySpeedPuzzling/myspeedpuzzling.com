@@ -32,6 +32,10 @@ choose" brings the same people back. Blocks never delete rows either; unblocking
   private profile subscriber's) answers `Cache-Control: private, no-store` whenever a request showed somebody a
   collection only the chosen may see.
 
+**What a chosen person may do there** - see, add, manage - is decided in the same class (`canAdd()`, `canRemove()`,
+`seesWhoAdded()`, `levelNow()` for handlers): `docs/features/collections/types-and-look.md` "Adding together". The main
+collection is only ever seen.
+
 ## Where the rule is asked
 
 | Surface | How |
@@ -72,7 +76,7 @@ by the owner") only while her Solved puzzles list is public to everybody - a sha
 
 ## UI
 
-- **"Who can see <collection>"** - `collection_sharing` (`/en/who-can-see-collection/{collectionId|main}`): status line
+- **"Who can see <collection>"** - `collection_sharing` (`/{_locale}/who-can-see-collection/{collectionId|main}`, all 6 locales): status line
   (shared / public / private with a "Change visibility" link), private-profile warning, the player-search picker,
   favourites as one-tap chips (`collection_sharing_add`, CSRF `collection-sharing`), the list with avatars and Remove
   (`collection_sharing_remove`), an empty state, the cap message. A chosen person private to the owner (found by

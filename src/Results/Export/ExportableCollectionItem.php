@@ -13,7 +13,9 @@ readonly final class ExportableCollectionItem
     // unchanged. `photos` = how many photos of the copy the player keeps on the item - a count, never a URL: the photos
     // are private objects reached only by short-lived URLs minted for their owner.
     // `done_at` (1b, docs/features/collections/types-and-look.md): when a To do, Ordered or Wishlist item was done, else empty.
-    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies', 'photos', 'done_at'];
+    // `added_by` (4, types-and-look.md "Adding together"): somebody the collection is shared with put it there - as the owner
+    // sees them (a masked or former player without a name); empty = the owner.
+    public const array COLUMNS = ['collection_item_id', 'collection_id', 'collection_name', 'added_at', 'comment', 'copies', 'photos', 'done_at', 'added_by'];
 
     public function __construct(
         public string $collectionItemId,
@@ -25,6 +27,7 @@ readonly final class ExportableCollectionItem
         public int $copies = 1,
         public int $photos = 0,
         public null|DateTimeImmutable $doneAt = null,
+        public bool $addedBySomeoneElse = false,
     ) {
     }
 
@@ -33,7 +36,7 @@ readonly final class ExportableCollectionItem
      */
     public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
     {
-        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string, copies: int, photos?: int|string, done_at?: null|string} $row */
+        /** @var array{collection_item_id: string, collection_id: null|string, collection_name: null|string, added_at: string, comment: null|string, copies: int, photos?: int|string, done_at?: null|string, added_by_someone_else?: bool} $row */
         return new self(
             collectionItemId: $row['collection_item_id'],
             collectionId: $row['collection_id'],
@@ -44,6 +47,7 @@ readonly final class ExportableCollectionItem
             copies: $row['copies'],
             photos: (int) ($row['photos'] ?? 0),
             doneAt: isset($row['done_at']) ? new DateTimeImmutable($row['done_at']) : null,
+            addedBySomeoneElse: $row['added_by_someone_else'] ?? false,
         );
     }
 
@@ -52,7 +56,7 @@ readonly final class ExportableCollectionItem
      *
      * @return array<string, scalar|null>
      */
-    public function toColumns(string $systemCollectionName): array
+    public function toColumns(string $systemCollectionName, null|string $addedBy): array
     {
         return [
             'collection_item_id' => $this->collectionItemId,
@@ -63,6 +67,7 @@ readonly final class ExportableCollectionItem
             'copies' => $this->copies,
             'photos' => $this->photos,
             'done_at' => $this->doneAt?->format('Y-m-d H:i:s'),
+            'added_by' => $addedBy,
         ];
     }
 }

@@ -24,6 +24,8 @@ enum ScanSurface: string
     case SiteSearch = 'site_search';
     /** "Add puzzles" to what people bring to an event (event_collection/add) - reported by the scanner itself */
     case EventPuzzles = 'event_puzzles';
+    /** "Add puzzles" to a collection shared with the player (shared_collection/add) - reported by the scanner itself */
+    case SharedCollection = 'shared_collection';
     case Unknown = 'unknown';
 
     public static function fromInput(null|string $value): self
@@ -41,6 +43,7 @@ enum ScanSurface: string
             self::PuzzleSearch => 'Puzzle search',
             self::SiteSearch => 'Site search',
             self::EventPuzzles => 'Event puzzles',
+            self::SharedCollection => 'Shared collection',
             self::Unknown => 'Unknown',
         };
     }

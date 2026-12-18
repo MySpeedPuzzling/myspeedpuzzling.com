@@ -9,13 +9,16 @@ use SpeedPuzzling\Web\Entity\CollectionViewer;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\CollectionViewersLimitReached;
 use SpeedPuzzling\Web\Message\BlockUser;
+use SpeedPuzzling\Web\Message\ChangeCollectionViewerLevel;
 use SpeedPuzzling\Web\Message\ShareCollectionWith;
 use SpeedPuzzling\Web\Message\StopSharingCollectionWith;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Results\CollectionViewerOverview;
+use SpeedPuzzling\Web\Services\CollectionPeople;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -47,6 +50,21 @@ final class CollectionSharingHandlersTest extends KernelTestCase
         self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->viewersOf(self::COLLECTION));
         self::assertSame([], $this->viewersOf(null));
         self::assertSame(1, $this->getCollectionViewers->countOf(self::OWNER, self::COLLECTION));
+    }
+
+    /**
+     * The collection form saves its people in the same submit: the same people again leave each one's level alone
+     */
+    public function testSavingTheSamePeopleKeepsTheirLevels(): void
+    {
+        $this->messageBus->dispatch(new ShareCollectionWith(self::OWNER, self::COLLECTION, PlayerFixture::PLAYER_ADMIN));
+        $this->messageBus->dispatch(new ChangeCollectionViewerLevel(self::OWNER, self::COLLECTION, PlayerFixture::PLAYER_ADMIN, CollectionLevel::Manage));
+
+        self::getContainer()->get(CollectionPeople::class)->save(self::OWNER, self::COLLECTION, [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR]);
+        $this->messageBus->dispatch(new ShareCollectionWith(self::OWNER, self::COLLECTION, PlayerFixture::PLAYER_ADMIN));
+
+        $levels = self::getContainer()->get(Connection::class)->fetchAllKeyValue('SELECT viewer_id, level FROM collection_viewer WHERE collection_id = :id', ['id' => self::COLLECTION]);
+        self::assertEqualsCanonicalizing([PlayerFixture::PLAYER_ADMIN => 'manage', PlayerFixture::PLAYER_REGULAR => 'see'], $levels);
     }
 
     public function testTheMainCollectionHasItsOwnList(): void

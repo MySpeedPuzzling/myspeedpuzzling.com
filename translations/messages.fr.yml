@@ -2694,7 +2694,7 @@ competition_referees:
         "text": "Voyez comment vous vous en sortez avec les personnes avec qui vous faites des puzzles."
       "collections":
         "title": "Vos propres collections"
-        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix."
+        "text": "Autant que vous voulez, chacune pour ce qu'elle contient - vos puzzles, une partie de votre liste de souhaits, vos commandes, ceux à faire, l'entraînement ou ceux que vous n'avez plus - avec son icône et sa couleur. L'une est choisie par défaut quand vous ajoutez un puzzle, vos temps et prédictions s'affichent sur chaque puzzle, et vous les partagez avec les personnes de votre choix, qui peuvent aussi y ajouter des puzzles si vous le permettez."
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
@@ -10495,6 +10495,33 @@ collection_sharing:
     with_you:
         intro: "Les collections que d'autres joueurs ont choisi de vous montrer."
         title: "Partagées avec vous"
+    level:
+        label: "Ce que %name% peut faire"
+        see: "Peut voir"
+        add: "Peut ajouter"
+        manage: "Peut gérer"
+        help: "« Peut ajouter » : ajoute des puzzles et retire ceux ajoutés par cette personne. « Peut gérer » : retire n'importe quel puzzle. Tout ce qui est sur la liste reste à vous."
+        paused: "Votre adhésion a pris fin : pour l'instant, tout le monde ici peut seulement voir."
+        members_only: "Laisser d'autres personnes ajouter des puzzles fait partie de l'adhésion."
+        changed: "Enregistré."
+        save: "Enregistrer"
+
+shared_collection:
+    on_the_list: "Sur la liste"
+    added_by: "Ajouté par %name%"
+    added_by_hidden: "Ajouté par un puzzleur masqué"
+    added_by_you: "Ajouté par vous"
+    added_by_former: "Ajouté par quelqu'un qui n'a plus de compte"
+    former_player: "Quelqu'un qui n'a plus de compte"
+    you_can_add: "Vous pouvez ajouter"
+    not_allowed: "Vous ne pouvez plus modifier cette collection."
+    only_owner_removes: "Seul(e) %name% peut retirer ce puzzle."
+    remove: "Retirer de cette collection"
+    remove_label: "Retirer « %name% » de cette collection"
+    remove_confirm: "Retirer « %name% » de cette collection ?"
+    remove_comment: "Son commentaire sera aussi supprimé."
+    remove_copies: "%count% exemplaires y sont notés."
+    remove_comment_and_copies: "Son commentaire sera aussi supprimé, et %count% exemplaires y sont notés."
 
 puzzle_selection:
     add_to_collection: "Ajouter à une collection…"

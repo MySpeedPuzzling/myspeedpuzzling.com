@@ -3174,7 +3174,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose."
+                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
@@ -10748,6 +10748,33 @@ collection_sharing:
     with_you:
         intro: "Collections other players chose to show you."
         title: "Shared with you"
+    level:
+        label: "What %name% can do"
+        see: "Can see"
+        add: "Can add"
+        manage: "Can manage"
+        help: "“Can add”: adds puzzles and removes those they added. “Can manage”: removes any puzzle. Everything on the list stays yours."
+        paused: "Your membership has ended, so for now everybody here can only see."
+        members_only: "Letting others add puzzles is part of the membership."
+        changed: "Saved."
+        save: "Save"
+
+shared_collection:
+    on_the_list: "On the list"
+    added_by: "Added by %name%"
+    added_by_hidden: "Added by Hidden Puzzler"
+    added_by_you: "Added by you"
+    added_by_former: "Added by a former player"
+    former_player: "Former player"
+    you_can_add: "You can add"
+    not_allowed: "You can no longer change this collection."
+    only_owner_removes: "Only %name% can remove this puzzle."
+    remove: "Remove from this collection"
+    remove_label: "Remove “%name%” from this collection"
+    remove_confirm: "Remove “%name%” from this collection?"
+    remove_comment: "Its comment will be deleted too."
+    remove_copies: "%count% copies are noted on it."
+    remove_comment_and_copies: "Its comment will be deleted too, and %count% copies are noted on it."
 
 puzzle_selection:
     add_to_collection: "Add to collection…"

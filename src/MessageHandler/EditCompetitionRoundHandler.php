@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
@@ -39,6 +40,7 @@ readonly final class EditCompetitionRoundHandler
         private PickRoundRecords $pickRoundRecords,
         private GetRoundPuzzlePiecesCounts $getRoundPuzzlePiecesCounts,
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
+        private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
     ) {
     }
 
@@ -182,6 +184,14 @@ readonly final class EditCompetitionRoundHandler
         // The time limit is the same for everyone in the round - its unfinished results follow it
         if ($round->minutesLimit !== $minutesLimitBefore) {
             $this->unfinishedResultsFollowRoundLimit->follow($round);
+
+            // A started online round ends at another moment now: its safety net and its publishing by itself are planned
+            // for the new end (after the commit) - the ones planned for the old end stop by themselves
+            $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+            if ($onlineRound !== null) {
+                $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+            }
         }
 
         // Null for a solo or pair round (a pair always has 2)

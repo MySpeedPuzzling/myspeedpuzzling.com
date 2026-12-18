@@ -240,7 +240,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, board: null|string, people: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -254,6 +254,9 @@ final class CompetePageController extends AbstractController
             'pairingCode' => $this->pathOrNull('compete_api_pairing_code', ['token' => $token]) ?? '/api/compete/' . $token . '/pairing-code',
             // Where a device without a code types one (venue.md §4)
             'pairPage' => $this->generateUrl('online_pair_page'),
+            // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
+            'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
+            'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
         ];
     }
 

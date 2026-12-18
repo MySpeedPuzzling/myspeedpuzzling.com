@@ -131,6 +131,7 @@ import {
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
+import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -366,7 +367,8 @@ export default class extends Controller {
                 ...this.urlsValue,
                 connect: this.connectValue?.url ?? null,
                 videoToken: this.videoConfig?.urls?.token ?? null,
-                people: this.videoConfig?.urls?.people ?? null,
+                // Names for live video and the live board (people.js) - the page has the address with or without video
+                people: this.videoConfig?.urls?.people ?? this.urlsValue?.people ?? null,
                 studioAnswer: this.videoConfig?.urls?.studioAnswer ?? null,
             },
             // The light requests only (Redis, a few reads): events and photos write to the database and come in bursts -
@@ -1512,6 +1514,11 @@ export default class extends Controller {
             return;
         }
 
+        // Somebody's name changed, a block, a private profile: the page's one directory reads again (people.js)
+        if (data?.type === PEOPLE_MESSAGE) {
+            this.people?.changed();
+        }
+
         this.videoPage?.received(data);
         // The panels' signals (`online.board`, `online.venue`…) - they read again themselves (panels.js received())
         this.panels.received(data);
@@ -1969,8 +1976,9 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
-        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js)
-        if (name === 'connect' || (name === 'people' && !isDeadLink(answer))) {
+        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js),
+        // nor the live board's (board_panel.js says it on the board)
+        if (name === 'connect' || ((name === 'people' || name === 'board') && !isDeadLink(answer))) {
             return;
         }
 
@@ -3489,6 +3497,7 @@ export default class extends Controller {
 
             this.videoPage = new CompeteVideoPage({
                 api: this.api,
+                people: this.peopleDirectory(),
                 deviceId: this.deviceId,
                 storage: this.storage,
                 parts: this.videoParts,
@@ -3802,7 +3811,21 @@ export default class extends Controller {
             notify: (text, level) => this.notify(text, level),
             participantId: this.participantId,
             preview: this.preview,
+            // Who is who (people.js): the page's one directory, live video's too - read only while somebody listens
+            people: () => this.peopleDirectory(),
+            // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)
+            streamLive: () => this.stream?.isLive() === true,
         });
+    }
+
+    /**
+     * The page's one PeopleDirectory (people.js), made on first use - live video and the panels share it, so one read
+     * names both
+     */
+    peopleDirectory() {
+        this.people ??= new PeopleDirectory({ load: () => this.api.people() });
+
+        return this.people;
     }
 
     /**

@@ -52,6 +52,7 @@ final class CompeteApiGuardsTest extends WebTestCase
             ['POST', self::api($token, 'video-token'), ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']],
             ['POST', self::api($token, 'studio-invites/' . self::UNKNOWN_INVITE), ['answer' => 'join']],
             ['GET', self::api($token, 'events'), null],
+            ['GET', self::api($token, 'board'), null],
             ['GET', self::api('NoSuchLinkAnywhere2222', 'state'), null],
             ['GET', '/-/time', null],
         ];
@@ -99,6 +100,9 @@ final class CompeteApiGuardsTest extends WebTestCase
 
         self::postJson($this->browser, self::api($token, 'studio-invites/' . self::UNKNOWN_INVITE), ['answer' => 'join']);
         self::assertRefused($this->browser, 404, 'unknown_link');
+
+        $this->browser->request('GET', self::api($token, 'board'));
+        self::assertRefused($this->browser, 404, 'unknown_link');
     }
 
     public function testAMethodOrPathTheApiDoesNotHaveIsAnsweredInJson(): void
@@ -126,6 +130,10 @@ final class CompeteApiGuardsTest extends WebTestCase
         self::assertLessThanOrEqual(61, (int) $retryAfter);
 
         self::postJson($this->browser, self::api($token, 'heartbeat'), ['deviceId' => 'phone-a']);
+        self::assertRefused($this->browser, 429, 'rate_limited');
+
+        // The live board shares the link's limit (venue-parts.md §2)
+        $this->browser->request('GET', self::api($token, 'board'));
         self::assertRefused($this->browser, 429, 'rate_limited');
 
         // Another link is not held up
@@ -205,10 +213,10 @@ final class CompeteApiGuardsTest extends WebTestCase
         $this->browser->request('GET', self::api($token, 'state'));
         self::assertRefused($this->browser, 404, 'unknown_link');
 
-        foreach (['state', 'heartbeat', 'events', 'media', 'video-token', 'studio-invites/' . self::UNKNOWN_INVITE] as $endpoint) {
+        foreach (['state', 'board', 'heartbeat', 'events', 'media', 'video-token', 'studio-invites/' . self::UNKNOWN_INVITE] as $endpoint) {
             $this->startCountingQueries($this->browser);
 
-            if ($endpoint === 'state') {
+            if ($endpoint === 'state' || $endpoint === 'board') {
                 $this->browser->request('GET', self::api($token, $endpoint));
             } else {
                 self::postJson($this->browser, self::api($token, $endpoint), ['deviceId' => 'phone-a', 'events' => [], 'room' => 'hall', 'answer' => 'join']);

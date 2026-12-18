@@ -11227,6 +11227,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Výsledky živě"
+        hide: "Skrýt"
+        show: "Ukázat výsledky živě"
+        off: "Výsledky živě jsou vypnuté. Váš čas se počítá stejně."
+        offline: "Bez připojení - váš čas je uložený."
+        loading: "Načítám výsledky živě…"
+        finished: "{1}1 dokončil|[2,4]%count% dokončili|[0,Inf[%count% dokončilo"
+        puzzling: "{1}1 ještě skládá|[2,4]%count% ještě skládají|[0,Inf[%count% ještě skládá"
+        pieces: "{1}1 dílek|[2,4]%count% dílky|[0,Inf[%count% dílků"
+        you: "Vy"
+        just_now: "právě teď"
+        waiting: "čeká na organizátora"
     page:
         meta_description: "Osobní stránka účastníka online kola na MySpeedPuzzling."
         no_script: "Tato stránka potřebuje JavaScript. Zapněte ho v prohlížeči, nebo otevřete odkaz v jiném prohlížeči."
@@ -11582,6 +11595,12 @@ online_rounds:
             enabled: "Živé video"
             enabled_help: "Telefony účastníků ukazují kameru na puzzle živě ve velíně. Moderátor může mluvit ke všem a zvát do studia ty, kdo dokončili."
             see_each_other: "Účastníci se vidí navzájem"
+        publishing:
+            title: "Zveřejnění výsledků"
+            is_on: "Samo na konci"
+            is_off: "Až je zveřejníte"
+            enabled: "Zveřejnit výsledky na konci automaticky"
+            help: "Jen s automatickými výsledky. Kolo zveřejní oficiální výsledky, jakmile skončí čas a žádný výsledek na vás nečeká - nejpozději 30 minut po konci. Výsledek, který tehdy ještě čeká, se objeví, jakmile ho potvrdíte. Když zveřejnění zrušíte, kolo už je samo znovu nezveřejní."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:

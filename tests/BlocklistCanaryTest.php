@@ -287,6 +287,46 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): the shared answer holds
+     * participant ids only, never a name, and the names come from the viewer's own `people` - which leaves the blocked
+     * player out, so the page draws no row for them (tests/online-board-panel-harness.mjs)
+     */
+    public function testTheLiveBoardNamesNobodyAndItsPeopleLeaveTheBlockedPlayerOut(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        $forget = static function (): void {
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        };
+        $read = static function (string $endpoint) use ($browser): string {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        $forget();
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('board'), 'No row of the blocked player - no canary.');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('people'), 'Not named before the block - no canary.');
+
+        $this->block();
+        $forget();
+
+        $board = $read('board');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $board);
+        self::assertStringNotContainsString(self::BLOCKED, $board);
+        self::assertStringNotContainsString('Arthur', $board);
+        $people = $read('people');
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'The blocked player is named for the board.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $people);
+    }
+
+    /**
      * The join link (docs/features/online-competitions/join-link.md D5): the pick list of co-puzzlers on the join page
      * never offers a player blocked either way, and a team request sent before the block is neither a bell row nor an
      * open invite page for the blocker afterwards

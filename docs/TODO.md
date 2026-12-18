@@ -215,6 +215,24 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
 
+## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
+- [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`
+      keeps entries with a participant id, and a RealtimeKit number carries none until the answer came (LiveKit's
+      `p:{id}` does). To place it at once: keep unnamed entries by video identity, let `console_grid.js` draw them as
+      "Unnamed camera" tiles after the list (no studio, spotlight or paging by id) and merge each into its participant's
+      tile when `people` names it. Larger than this pull request (the grid, its order and paging are by participant id).
+- [ ] Live results per division (the board ranks the whole round today).
+- [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
+      "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
+      none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
+      not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
+- [ ] `CompetitionRound::fillMinutesLimitFromResult()` gives a limit to a round without one and plans nothing - harmless
+      while online timing needs a limit; plan the safety net there too if that ever changes.
+- [ ] The offline Finished on the board (§2 "Open question for the board panel") - Jan to decide.
+- [ ] Move the "Live results" switch to "Get ready" once that screen is built.
+- [ ] Browser walk of the board on a phone and a computer, both stream states, before merge.
+
 ## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
 
 - [ ] Jan decides: while a round a person is not entered in runs, their page stays on it, so they can't get ready for their

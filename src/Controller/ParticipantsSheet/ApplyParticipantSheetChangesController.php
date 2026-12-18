@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Results\SheetGroupOutcome;
 use SpeedPuzzling\Web\Results\SheetWarning;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesParser;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Value\SheetChangeStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,6 +48,7 @@ final class ApplyParticipantSheetChangesController extends AbstractController
         private readonly ParticipantsSheetLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
+        private readonly OnlineBoardSignal $onlineBoardSignal,
     ) {
     }
 
@@ -127,6 +129,8 @@ final class ApplyParticipantSheetChangesController extends AbstractController
             // Results may be among the changes: the event's displays showing results read them again (competition
             // toolkit D5 - nothing for an event without such a display)
             $this->displayLiveUpdates->resultsChangedInCompetition($competitionId);
+            // A result, a name, somebody added or taken out: the participants' live boards of its online rounds
+            $this->onlineBoardSignal->eventChanged($competitionId);
         }
 
         return OfficialResultsApi::json([

@@ -657,7 +657,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         $read = function () use ($browser): string {
             $content = '';
 
-            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED] as $url) {
+            // The live board (venue-parts.md §2) carries no puzzle at all - here so it never starts to
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful($url);
                 $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));

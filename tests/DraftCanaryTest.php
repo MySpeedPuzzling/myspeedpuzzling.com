@@ -681,6 +681,32 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): behind a personal link (the
+     * link is the right, as on the compete page - a draft's test run included), and its shared answer never names the
+     * event, its round or its puzzle - so a draft has nothing to leak there
+     */
+    public function testTheLiveBoardOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board');
+        $content = (string) $browser->getResponse()->getContent();
+
+        if ($browser->getResponse()->isSuccessful()) {
+            self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content, 'No row - no canary.');
+        }
+
+        foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+            self::assertStringNotContainsStringIgnoringCase($never, $content);
+        }
+    }
+
+    /**
      * The watch page of an online round's studio and its token and people (docs/features/online-competitions/contracts/
      * phase-1b.md §5 `online_watch`, `online_watch_token`, `online_watch_people`) - a page of an event's own, so not a list: open to anybody once the event
      * is published, a 404 for a guest and a player off its team while it is a draft (or its series is). Both items get

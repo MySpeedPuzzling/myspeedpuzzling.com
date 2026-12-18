@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
+use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -24,6 +26,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * early or stale one is harmless - only settled finishes without a result are ever confirmed, under the lock. An
  * organiser switching a started round to automatic queues one too (UpdateOnlineRoundSettingsHandler): the taps made
  * before the switch had no message of their own.
+ *
+ * The same end plans the round's publishing by itself (planPublishing(), venue-parts.md §2 "Publishing"): the first
+ * PublishOnlineRoundWhenDone, with the end it is for - a later Start, End or Reset plans a chain of its own and the old
+ * one stops at its next ask.
  */
 readonly final class OnlineRoundEndSafetyNet
 {
@@ -49,6 +55,36 @@ readonly final class OnlineRoundEndSafetyNet
 
         $this->messageBus->dispatch(
             new AutoConfirmOnlineRound($round->competition->id->toString(), $round->id->toString()),
+            [new DelayStamp($delayMs), new DispatchAfterCurrentBusStamp()],
+        );
+
+        $this->planPublishing($onlineRound, $now);
+    }
+
+    /**
+     * The first ask of the round's publishing by itself (venue-parts.md §2 "Publishing", PublishOnlineRoundWhenDone):
+     * after the safety net had its turn - also when the switch is turned on after the end (UpdateOnlineRoundSettingsHandler).
+     * Nothing for a round that does not publish itself, has no end yet or was published before.
+     */
+    public function planPublishing(OnlineRound $onlineRound, DateTimeImmutable $now): void
+    {
+        $round = $onlineRound->round;
+
+        if ($onlineRound->publishesItselfNow() === false || $round->resultsFirstPublishedAt !== null) {
+            return;
+        }
+
+        $clock = RoundClock::fromRound($round, $now);
+
+        if ($clock->endsAtMs === null) {
+            return;
+        }
+
+        // The first ask once the time-up questions had their time - nothing is published before (venue-parts.md §2)
+        $delayMs = max(0, $clock->endsAtMs + PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS - RoundClock::milliseconds($now));
+
+        $this->messageBus->dispatch(
+            new PublishOnlineRoundWhenDone($round->competition->id->toString(), $round->id->toString(), $clock->endsAtMs),
             [new DelayStamp($delayMs), new DispatchAfterCurrentBusStamp()],
         );
     }

@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * A round that uses online timing (docs/features/online-competitions/README.md): participants compete at home on
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
- * changeTimingMode(), changeJoining(), changeYoutubeUrl() and changeReferenceImage().
+ * changeTimingMode(), changeJoining(), changePublishing(), changeYoutubeUrl() and changeReferenceImage().
  */
 #[Entity]
 class OnlineRound
@@ -57,6 +57,16 @@ class OnlineRound
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 16, enumType: OnlineConfirmation::class, options: ['default' => 'review'])]
     public OnlineConfirmation $confirmation = OnlineConfirmation::Review;
+
+    /**
+     * The round publishes its official results by itself at the end (docs/features/online-competitions/venue-parts.md §2
+     * "Publishing", Jan 2026-12-17): once nothing waits for a host, at the latest PublishOnlineRoundWhenDone::GIVE_UP_MS
+     * after the end - never in review mode (publishesItselfNow()). On for rounds set up while the organisation has a
+     * venue; every older round keeps the database default
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $publishesItself = false;
 
     public function __construct(
         #[Id]
@@ -223,5 +233,22 @@ class OnlineRound
     public function confirmsAutomatically(): bool
     {
         return $this->confirmation === OnlineConfirmation::Automatic;
+    }
+
+    /**
+     * Whether the round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
+     */
+    public function changePublishing(bool $publishesItself): void
+    {
+        $this->publishesItself = $publishesItself;
+    }
+
+    /**
+     * The switch counts only while the results are recorded automatically - a round in review mode is never published by
+     * itself, whatever the switch says
+     */
+    public function publishesItselfNow(): bool
+    {
+        return $this->publishesItself && $this->confirmsAutomatically();
     }
 }

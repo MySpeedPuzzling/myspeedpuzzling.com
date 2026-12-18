@@ -1,0 +1,16 @@
+{#- The live board's own texts (assets/online/board_panel.js, venue-parts.md §2) - one JSON object, plain texts with
+    |trans, plural ones with browser_translation(). Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    board_title: 'compete.board.title'|trans,
+    board_hide: 'compete.board.hide'|trans,
+    board_show: 'compete.board.show'|trans,
+    board_off: 'compete.board.off'|trans,
+    board_offline: 'compete.board.offline'|trans,
+    board_loading: 'compete.board.loading'|trans,
+    board_finished: browser_translation('compete.board.finished'),
+    board_puzzling: browser_translation('compete.board.puzzling'),
+    board_pieces: browser_translation('compete.board.pieces'),
+    board_you: 'compete.board.you'|trans,
+    board_just_now: 'compete.board.just_now'|trans,
+    board_waiting: 'compete.board.waiting'|trans,
+}|json_encode|raw -}}

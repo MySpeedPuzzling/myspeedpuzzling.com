@@ -328,7 +328,7 @@ final class DatePickerScriptTest extends TestCase
                 ['options' => $options, 'given' => '18:00', 'marks' => true, 'unreadable' => 'Type it like 18:00', 'typed' => ['half past six', '6:30p', 'noon?', '', '7 pm']],
                 // A bare hour read as a morning is said next to the field, the value kept; "07:00", "7 am", "noon" and a
                 // 24-hour evening are meant as typed
-                ['options' => $options, 'marks' => true, 'morning' => '%time% in the morning? For the evening type %evening%.', 'typed' => ['7', '6.30', '07:00', '7 am', '19:00', '11:15', 'noon']],
+                ['options' => $options, 'marks' => true, 'morning' => '%time% in the morning? For the evening type %evening%.', 'typed' => ['7', '6.30', '07:00', '7 am', '19:00', '11:15', 'Noon ']],
             ],
         ]);
 

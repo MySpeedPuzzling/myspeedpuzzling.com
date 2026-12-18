@@ -27,7 +27,7 @@ final class OnlineProfileApiTest extends WebTestCase
 
         $answer = self::read($browser, 'GET', OnlineRoundsFixture::TOKEN_CONNECTED);
         self::assertTrue($answer['offered']);
-        self::assertNull($answer['on'], 'never answered: the page shows it on and stores it at "I\'m ready"');
+        self::assertTrue($answer['on'], 'never answered counts as on (Jan, 2026-12-18)');
         self::assertNull($answer['firstTry'], 'first try is never preselected');
 
         $answer = self::read($browser, 'POST', OnlineRoundsFixture::TOKEN_CONNECTED, ['on' => false]);

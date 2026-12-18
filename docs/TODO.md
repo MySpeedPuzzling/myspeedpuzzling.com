@@ -9,7 +9,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting
 - [ ] The switch on the connect / claim pages, and `AddOnlineResultToProfile` right after a later sign-in or claim
 - [ ] A photo that arrives after the add (for a day, unless removed); "Choose another" (other stills, an upload)
-- [ ] The switch inside the outbox's ready event (today a POST at "I'm ready", stored again by the window after Done)
+- [ ] Desk results that only clear an official result after publishing, and unfinished desk results, queue no add/follow
+      (`RecordRoundResultsHandler` dispatches `OfficialRoundResultsPublished` for finished results only) - the next
+      publish / trigger catches up
+- [ ] Jan to confirm: with "never answered = on" a camera still goes onto the profile of a proven player who never
+      opened the window, shown to others when their "Show new photos to others" default is on
 - [ ] Badges on the card (`GetBadges`, up to 5); Report / "Hide this person" from a camera or chat (part F)
 - [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
 - [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)

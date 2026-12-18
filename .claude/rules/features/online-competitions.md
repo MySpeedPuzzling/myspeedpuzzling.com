@@ -295,8 +295,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The result to the profile + player cards** (venue-parts.md §1 "As built: B"): `OnlineResultConfirmation` queues
   `AddOnlineResultToProfile` after the commit (and results publishing, `QueueOnlineResultsToProfileWhenPublished`); its
   handler reconciles the entry with `online_profile_result` - adds through the unchanged add messages (`created_via =
-  online_round`, uuid5 id) only for a proven link whose `online_result_to_profile` is `true` (null adds nothing), a secret
-  puzzle through `SaveHiddenResult` + `onlineRoundId` (the server checks the confirmed online result, never trusts it), first
-  try only on the window's Yes, follows an untouched result by delete + add. Photo = `OnlineResultPhotoPick` over the
-  evidence. Page: `/api/compete/{token}/profile` + `profile_panel.js` (Get ready + lent into the window). `people` rows
+  online_round`, uuid5 id; our id found = adopted) for a proven link whose switch is not `false` (**null = on**, Jan
+  12-18), a secret puzzle through `SaveHiddenResult` + `onlineRoundId` (server-checked; "for now" refusals retried at the
+  reveal), first try only on the window's Yes, follows only while `fingerprint` (`OnlineProfileFingerprint`) still
+  matches - touched by anybody = never deleted or overwritten. "Show to others" set again only when the window's answer
+  changes. Teammates by code only: proven, not off, no block either way. Photo = `OnlineResultPhotoPick`. Page: `/api/compete/{token}/profile` + `profile_panel.js` (Get ready + lent into the window). `people` rows
   carry `following` + `card`; the card = `/api/compete/{token}/people/{id}/card` / `online_live_card`, `player_card.js`.

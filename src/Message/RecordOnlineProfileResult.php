@@ -27,6 +27,8 @@ readonly final class RecordOnlineProfileResult implements SerializedByLock
         public bool $firstTry = false,
         public null|string $photoPath = null,
         public null|DateTimeImmutable $revealsAt = null,
+        public null|string $fingerprint = null,
+        public null|bool $photosPublic = null,
     ) {
     }
 

@@ -1,6 +1,6 @@
 // Runs "Add my result to my profile" (assets/online/profile_panel.js, venue-parts.md §1 "As built: B") through its
 // scenarios and prints {scenario: "ok" | error} as JSON - tests/OnlineProfilePanelScriptTest.php asserts every one is
-// "ok": the Get ready switch (on by default, "I'm ready" stores what it shows once, an answer kept), a guest's sentence,
+// "ok": the Get ready switch (on as the server answers it, nothing stored by itself, an answer kept), a guest's sentence,
 // the window after Done (status, the link, first try with nothing preselected, the photo with Remove and Show to others,
 // a burst's frame sliced), the reads (every POLL_MS while on its way, never after), never in an organiser's preview.
 // Pure: a fake document and fake timers, no DOM, no waits.
@@ -110,7 +110,7 @@ function fakeElement(tag) {
 globalThis.document = { createElement: (tag) => fakeElement(tag) };
 
 const t = (key) => key;
-const ON_ITS_WAY = { offered: true, on: null, result: null, firstTry: null, photo: null };
+const ON_ITS_WAY = { offered: true, on: true, result: null, firstTry: null, photo: null };
 const ADDED = { offered: true, on: true, result: { status: 'added', url: '/en/result/abc', showsAtMs: null, reason: null }, firstTry: null, photo: null };
 const PHOTO = { url: 'https://r2.example/burst.bin?sig=1', offset: 2000, length: 1500, kept: true, public: false };
 
@@ -165,18 +165,17 @@ const scenarios = {
         assert.equal(statusOf({ on: true, result: { status: 'hidden' } }), 'hidden');
     },
 
-    'Get ready: on by default, "I\'m ready" stores it once; a turned-off switch stays off and is never stored again': async () => {
-        const { panel, element, calls, tapReady } = setUp({ answers: [ON_ITS_WAY, { ...ON_ITS_WAY, on: true }] });
+    'Get ready: on as the server answers it (never answered = on), nothing stored by itself; a turned-off switch stays off': async () => {
+        const { panel, element, calls, tapReady } = setUp({ answers: [ON_ITS_WAY] });
         await flush();
         panel.update({}, { screen: 'checklist' });
         assert.equal(input(element, 'compete-profile-switch').checked, true);
         assert.equal(statusLine(element), null, 'no status before Done');
-        assert.deepEqual(calls, [null]);
         tapReady();
-        panel.update({}, { screen: 'checklist' });
         panel.update({}, { screen: 'waiting' });
+        panel.update({}, { screen: 'finished' });
         await flush();
-        assert.deepEqual(calls, [null, { on: true }], 'stored once');
+        assert.deepEqual(calls.filter((body) => body !== null), [], 'nothing stored by itself');
 
         const off = setUp({ answers: [{ ...ON_ITS_WAY, on: false }] });
         await flush();
@@ -258,49 +257,6 @@ const scenarios = {
         await flush();
         assert.deepEqual(calls.at(-1), { keepPhoto: false });
         assert.equal(element.find((node) => node.tagName === 'img'), null, 'removed = gone');
-    },
-
-    'the window after Done stores the switch shown on once when it was never answered (a page loaded again)': async () => {
-        const { panel, calls } = setUp({ answers: [ON_ITS_WAY, { ...ON_ITS_WAY, on: true }] });
-        await flush();
-        panel.update({}, { screen: 'finished' });
-        await flush();
-        panel.update({}, { screen: 'after' });
-        await flush();
-        assert.deepEqual(calls.filter((body) => body !== null), [{ on: true }]);
-    },
-
-    'storing the switch by itself fails quietly and is tried again at the next state': async () => {
-        let fail = true;
-        const element = fakeElement('div');
-        const calls = [];
-        const notes = [];
-        const timers = fakeTimers();
-        const panel = createProfilePanel({ schedule: timers.set, cancel: timers.clear, now: timers.now, sliceUrl: async () => '' });
-        const api = {
-            profile: async (body = null) => {
-                calls.push(body);
-
-                if (body !== null && fail) {
-                    return { kind: 'error', status: 503 };
-                }
-
-                return { kind: 'ok', data: body === null ? ON_ITS_WAY : { ...ON_ITS_WAY, on: true } };
-            },
-        };
-        panel.mount(element, { api, preview: false, t, notify: (message) => notes.push(message), readyTappedAt: () => 1 });
-        await flush();
-        panel.update({}, { screen: 'waiting' });
-        await flush();
-        assert.deepEqual(notes, [], 'nothing the person tapped failed');
-        fail = false;
-        panel.update({}, { screen: 'waiting' });
-        await flush();
-        assert.deepEqual(calls.filter((body) => body !== null), [{ on: true }, { on: true }]);
-        panel.update({}, { screen: 'waiting' });
-        await flush();
-        assert.equal(calls.filter((body) => body !== null).length, 2, 'stored: never again');
-        panel.unmount();
     },
 
     'an organiser\'s preview shows nothing': async () => {

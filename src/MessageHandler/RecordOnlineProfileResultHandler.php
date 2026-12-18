@@ -48,6 +48,8 @@ readonly final class RecordOnlineProfileResultHandler
                 firstTry: $message->firstTry,
                 photoPath: $message->photoPath,
                 revealsAt: $message->revealsAt,
+                fingerprint: $message->fingerprint,
+                photosPublic: $message->photosPublic,
             ));
 
             return;
@@ -64,6 +66,8 @@ readonly final class RecordOnlineProfileResultHandler
             $message->firstTry,
             $message->photoPath,
             $message->revealsAt,
+            $message->fingerprint,
+            $message->photosPublic,
         );
     }
 }

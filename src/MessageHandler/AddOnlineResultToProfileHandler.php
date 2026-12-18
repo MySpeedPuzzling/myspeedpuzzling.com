@@ -56,6 +56,7 @@ use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileFingerprint;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -73,33 +74,42 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  * The profile follows an online round's official result (docs/features/online-competitions/venue-parts.md §1 "The
  * result goes to the profile", "As built: B"). Everything is read again here; every write is an existing message:
  *
  * - **Who adds it**: a member of the entry (a pair's/team's captain first) whose row is proven to be theirs
- *   (CompetitionParticipant::isProvenToBeThePlayers()), who has an account and whose switch is on (null = never asked
- *   = nothing). Guests and names merely picked get nothing. The others of a pair/team are filled in as the round page's
- *   "Add to my profile" fills them in: by their code when the adder may see them (GetOnlineProfileFacts::codesShownTo())
- *   and their own switch is not off, else by the name on the list.
+ *   (CompetitionParticipant::isProvenToBeThePlayers()), who has an account and whose switch is not off (never answered =
+ *   on - Jan, 2026-12-18: "on at first, it goes to my profile by itself"). Guests and names merely picked get nothing.
+ *   The others of a pair/team are filled in by their code only when proven, their own switch is not off, no block stands
+ *   either way and the adder may see them (GetOnlineProfileFacts::codesShownTo()) - else by the name on the list.
  * - **When**: an official result (finished or unfinished, never "did not start"; a pair/team whose result says somebody
  *   was missing or stood in gets nothing - nobody knows whose it is), the event public (a draft adds when it is
  *   published - QueueOnlineResultsToProfileWhenPublished), a round with exactly one puzzle (no pick round), and the
  *   adder has no result of the round yet (added by hand = theirs).
  * - **A secret puzzle**: saved hidden (SaveHiddenResult), shown at the reveal (or 1 minute from now, whichever is later
- *   - the release waits for the reveal anyway); the proof for the save is the confirmed result, read there.
+ *   - the release waits for the reveal anyway); the proof for the save is the confirmed result, read there. What the
+ *   hidden save refuses only for now (twenty waiting, a first try of the puzzle waiting - WAITING_REFUSALS; the add form
+ *   refuses the same and adds nothing) is recorded with its reason and tried again at the reveal (one delayed message)
+ *   and on any change before.
  * - **First try** only when the person answered Yes in the window - never by itself. A first try taken elsewhere: the
  *   result goes without it (reason `first_try_taken`).
- * - **The photo**: OnlineResultPhotos (the sharpest still after Done; none when removed or the consent withdrawn).
- * - **Afterwards**, while the result is untouched (its tracker, time and pieces as added): a corrected official result
- *   replaces it (a new id, deterministic), no official result any more / the switch off takes it off, Yes to first try
- *   edits it, Remove takes the cover off (only while it is the one added and the result has no other photo), "Show to
- *   others" follows. A result the player changed or deleted is theirs - never touched or added again.
+ * - **The photo**: OnlineResultPhotos (the sharpest still after Done; none when removed or the consent withdrawn). The add
+ *   leaves it private (no switch = private); "Show to others" is set right after it, then only when the window's answer
+ *   changes (OnlineProfileResult::$photosPublic) - a choice made on the result page stays.
+ * - **Afterwards**, while the result is untouched - exactly as our last write left it (OnlineProfileFingerprint: time,
+ *   pieces, comment, day, unboxed, team, event link, photos, own fields): a corrected official result replaces it (a new
+ *   id, deterministic), no official result any more / the switch off takes it off, Yes to first try edits first try only
+ *   (the row's own team kept), Remove takes the cover off (only while it is the one added and the result has no other
+ *   photo). A result anybody changed or deleted is theirs - never touched, taken off or added again.
  *
  * Idempotent: the result's id is a name-based UUID of the entry, the adder, the result and the id it replaces, so two
- * messages at once (two members, a resend) meet in SolvingTimeAlreadySaved. A final refusal of the add is recorded
- * (status `refused` + reason) and never fails anything; anything else is thrown (the transport tries again).
+ * messages at once (two members, a resend) meet in SolvingTimeAlreadySaved / HiddenResultAlreadySaved. A row with our id
+ * and no record (the record after the add lost) is adopted, never refused; a twin the player saved by hand is theirs. A
+ * final refusal of the add is recorded (status `refused` + reason) and never fails anything; anything else is thrown
+ * (the transport tries again).
  */
 #[AsMessageHandler]
 readonly final class AddOnlineResultToProfileHandler
@@ -108,6 +118,14 @@ readonly final class AddOnlineResultToProfileHandler
     public const string HIDDEN_PHOTO = 'hidden';
 
     private const string ID_NAMESPACE = 'b4a1f3a2-7d0e-5a8c-9a51-6f2f0e6d1c33';
+
+    /**
+     * What the hidden save refuses for now, not for good - the reason recorded meanwhile
+     */
+    private const array WAITING_REFUSALS = [
+        HiddenResultRefused::FIRST_TRY_WAITING => 'hidden_waiting',
+        HiddenResultRefused::TOO_MANY => 'hidden_too_many',
+    ];
 
     /**
      * What the add handlers refuse for good (ReleaseHiddenResultHandler::PERMANENT_REFUSALS + the hidden save's own)
@@ -143,6 +161,7 @@ readonly final class AddOnlineResultToProfileHandler
         private GetOnlineProfileFacts $facts,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private OnlineResultPhotos $photos,
+        private OnlineProfileFingerprint $fingerprint,
         private MessageBusInterface $messageBus,
         private ManagerRegistry $doctrine,
         private ClockInterface $clock,
@@ -224,9 +243,15 @@ readonly final class AddOnlineResultToProfileHandler
             return;
         }
 
-        $untouched = $time !== null
-            ? $time->player?->id->equals($player->id) === true && $time->secondsToSolve === $link->seconds && $time->piecesPlaced === $link->piecesPlaced
-            : $hidden->isTrackedBy($player->id->toString()) && self::hiddenHolds($hidden->readablePayload(), $link);
+        // Untouched = exactly as our last write left it (OnlineProfileFingerprint). A hidden one shown meanwhile is a row
+        // new to us: ours while it holds what we saved hidden - from then on its own fingerprint counts
+        $untouched = match (true) {
+            $time === null => $hidden->isTrackedBy($player->id->toString())
+                && $link->fingerprint !== null
+                && OnlineProfileFingerprint::ofHidden($hidden) === $link->fingerprint,
+            $link->status === OnlineProfileResultStatus::Hidden => $this->fingerprint->looksAsAdded($time, $player, $link->seconds, $link->piecesPlaced, self::roundDay($round), count($members)),
+            default => $link->fingerprint !== null && $this->fingerprint->ofTime($time) === $link->fingerprint,
+        };
 
         if ($untouched === false) {
             return;
@@ -236,7 +261,8 @@ readonly final class AddOnlineResultToProfileHandler
 
         foreach ($members as $member) {
             if ($member->participant->player?->id->equals($player->id) === true) {
-                $adderStillWants = $member->participant->onlineResultToProfile === true && $member->participant->isGoing();
+                // Never answered (null) = on (Jan, 2026-12-18)
+                $adderStillWants = $member->participant->onlineResultToProfile !== false && $member->participant->isGoing();
             }
         }
 
@@ -270,24 +296,38 @@ readonly final class AddOnlineResultToProfileHandler
         $linkPhoto = $link->photoPath === self::HIDDEN_PHOTO ? $time->finishedPuzzlePhoto : $link->photoPath;
         $photoPath = $linkPhoto;
 
+        $roundId = $link->round->id->toString();
+        $playerId = $player->id->toString();
+
         if ($wantsFirstTry && $link->firstTry === false && $time->firstAttempt === false && $time->piecesPlaced === null) {
-            $firstTry = $this->editFirstTry($time, $player, $round, $members);
+            $firstTry = $this->editFirstTry($time, $player);
         }
 
         if ($removesPhoto && $linkPhoto !== null && $time->finishedPuzzlePhoto === $linkPhoto && $this->resultPhotoRepository->ofSolvingTime($time) === []) {
-            $this->messageBus->dispatch(new ArrangeResultPhotos($timeId, $player->id->toString(), []));
+            $this->messageBus->dispatch(new ArrangeResultPhotos($timeId, $playerId, []));
             $photoPath = null;
         }
 
-        if ($photoPath !== null && $onlineEntry?->resultPhotoPublic !== null) {
-            $this->messageBus->dispatch(new SetResultPhotosPublic($timeId, $player->id->toString(), $onlineEntry->resultPhotoPublic));
+        // "Show to others" is set again only when the window's answer changed since it was last applied - a choice made
+        // on the result page meanwhile stays
+        $photosPublic = $link->photosPublic;
+        $answer = $onlineEntry?->resultPhotoPublic;
+
+        if ($photoPath !== null && $answer !== null && $answer !== $link->photosPublic) {
+            $this->messageBus->dispatch(new SetResultPhotosPublic($timeId, $playerId, $answer));
+            $photosPublic = $answer;
         }
 
-        if ($firstTry !== $link->firstTry || $photoPath !== $link->photoPath || $link->status !== OnlineProfileResultStatus::Added) {
+        // What our writes left is the new untouched state
+        $this->freshEntityManager();
+        $after = $this->solvingTimeRepository->findById($link->timeId);
+        $fingerprint = $after !== null ? $this->fingerprint->ofTime($after) : null;
+
+        if ($firstTry !== $link->firstTry || $photoPath !== $link->photoPath || $link->status !== OnlineProfileResultStatus::Added || $fingerprint !== $link->fingerprint || $photosPublic !== $link->photosPublic) {
             $this->messageBus->dispatch(new RecordOnlineProfileResult(
-                roundId: $link->round->id->toString(),
+                roundId: $roundId,
                 entryRef: $link->entryRef,
-                playerId: $player->id->toString(),
+                playerId: $playerId,
                 timeId: $timeId,
                 status: OnlineProfileResultStatus::Added,
                 reason: $link->reason,
@@ -296,6 +336,8 @@ readonly final class AddOnlineResultToProfileHandler
                 firstTry: $firstTry,
                 photoPath: $photoPath,
                 revealsAt: null,
+                fingerprint: $fingerprint,
+                photosPublic: $photosPublic,
             ));
         }
     }
@@ -348,6 +390,11 @@ readonly final class AddOnlineResultToProfileHandler
             $result->seconds ?? 'p' . $result->piecesPlaced,
             $previousTimeId,
         ]));
+
+        // Ours already (the record after the add never made it - a crash, a lost connection): adopted, never refused
+        if ($this->adopted($roundId, $entryRef, $player, $timeId->toString(), $result, $round, count($members), $onlineEntry)) {
+            return;
+        }
 
         if ($this->facts->hasTimeInRound($playerId, $roundId)) {
             $this->record($roundId, $entryRef, $player, $timeId->toString(), OnlineProfileResultStatus::Refused, 'already_there', null, $result);
@@ -427,8 +474,31 @@ readonly final class AddOnlineResultToProfileHandler
             $refusal = self::refusalOf($exception);
 
             if ($refusal instanceof SolvingTimeAlreadySaved || $refusal instanceof HiddenResultAlreadySaved) {
-                // A resend, or another member's message first - the result is there
+                // Ours (a resend, another member's message first) = adopted; a twin with another id the player saved
+                // by hand = theirs, never followed
                 $this->freshEntityManager();
+                $savedId = $refusal instanceof SolvingTimeAlreadySaved ? $refusal->timeId : $refusal->hiddenResultId;
+
+                if (strtolower($savedId) !== $timeId->toString() || $this->adopted($roundId, $entryRef, $player, $savedId, $result, $round, count($members), $onlineEntry) === false) {
+                    $this->record($roundId, $entryRef, $player, $timeId->toString(), OnlineProfileResultStatus::Refused, 'already_there', null, $result);
+                }
+
+                return;
+            }
+
+            // Waiting results the hidden save refuses for now (twenty waiting, a first try of this puzzle waiting - the
+            // add form refuses the same and adds nothing): tried again at the reveal, when the plain add takes it, and on
+            // any change before
+            $waitingReason = $refusal instanceof HiddenResultRefused ? self::WAITING_REFUSALS[$refusal->reason] ?? null : null;
+
+            if ($waitingReason !== null) {
+                $this->freshEntityManager();
+                $this->record($roundId, $entryRef, $player, $timeId->toString(), OnlineProfileResultStatus::Refused, $waitingReason, null, $result);
+
+                if ($pending?->revealsAt !== null) {
+                    $delayMs = max(1_000, ($pending->revealsAt->getTimestamp() - $now->getTimestamp() + 1) * 1_000);
+                    $this->messageBus->dispatch(new AddOnlineResultToProfile($roundId, $adder->participant->id->toString()), [new DelayStamp($delayMs)]);
+                }
 
                 return;
             }
@@ -448,16 +518,23 @@ readonly final class AddOnlineResultToProfileHandler
         }
 
         $this->freshEntityManager();
-        $photoPath = null;
 
         if ($pending === null) {
             $photoPath = $this->solvingTimeRepository->findById($timeId)?->finishedPuzzlePhoto;
 
+            // The add leaves the photo private (no switch = private, ResultPhotosVisibility): it is shown only from here,
+            // and only with the answer / the player's default "Show new photos to others"
             if ($photoPath !== null) {
                 $this->messageBus->dispatch(new SetResultPhotosPublic($timeId->toString(), $playerId, $photosPublic));
+                $this->freshEntityManager();
             }
-        } elseif ($photo !== null) {
-            $photoPath = self::HIDDEN_PHOTO;
+
+            $saved = $this->solvingTimeRepository->findById($timeId);
+            $fingerprint = $saved !== null ? $this->fingerprint->ofTime($saved) : null;
+        } else {
+            $photoPath = $photo !== null ? self::HIDDEN_PHOTO : null;
+            $saved = $this->hiddenResultRepository->find($timeId->toString());
+            $fingerprint = $saved !== null ? OnlineProfileFingerprint::ofHidden($saved) : null;
         }
 
         $this->messageBus->dispatch(new RecordOnlineProfileResult(
@@ -472,7 +549,76 @@ readonly final class AddOnlineResultToProfileHandler
             firstTry: $firstTry,
             photoPath: $photoPath,
             revealsAt: $revealsAt,
+            fingerprint: $fingerprint,
+            photosPublic: $onlineEntry?->resultPhotoPublic,
         ));
+    }
+
+    /**
+     * The result with our id is there already - ours when its tracker is the adder and it came from the online round
+     * (a shown one) or is the adder's (a waiting one). Recorded as it stands: followed only while it looks exactly as
+     * the add leaves it (else a fingerprint of null - ours, never followed). False = not ours, nothing recorded.
+     */
+    private function adopted(
+        string $roundId,
+        string $entryRef,
+        Player $player,
+        string $timeId,
+        RoundEntryResult $result,
+        CompetitionRound $round,
+        int $memberCount,
+        null|OnlineEntry $onlineEntry,
+    ): bool {
+        $time = $this->solvingTimeRepository->findById(Uuid::fromString($timeId));
+
+        if ($time !== null) {
+            if ($time->player?->id->equals($player->id) !== true || $time->createdVia !== SolvingTimeSource::OnlineRound) {
+                return false;
+            }
+
+            $untouched = $this->fingerprint->looksAsAdded($time, $player, $result->seconds, $result->piecesPlaced, self::roundDay($round), $memberCount);
+
+            $this->messageBus->dispatch(new RecordOnlineProfileResult(
+                roundId: $roundId,
+                entryRef: $entryRef,
+                playerId: $player->id->toString(),
+                timeId: $time->id->toString(),
+                status: OnlineProfileResultStatus::Added,
+                seconds: $result->seconds,
+                piecesPlaced: $result->piecesPlaced,
+                firstTry: $time->firstAttempt,
+                photoPath: $time->finishedPuzzlePhoto,
+                fingerprint: $untouched ? $this->fingerprint->ofTime($time) : null,
+                photosPublic: $onlineEntry?->resultPhotoPublic,
+            ));
+
+            return true;
+        }
+
+        $hidden = $this->hiddenResultRepository->find($timeId);
+
+        if ($hidden === null || $hidden->isTrackedBy($player->id->toString()) === false) {
+            return false;
+        }
+
+        $payload = $hidden->readablePayload();
+
+        $this->messageBus->dispatch(new RecordOnlineProfileResult(
+            roundId: $roundId,
+            entryRef: $entryRef,
+            playerId: $player->id->toString(),
+            timeId: $hidden->id->toString(),
+            status: OnlineProfileResultStatus::Hidden,
+            seconds: $result->seconds,
+            piecesPlaced: $result->piecesPlaced,
+            firstTry: $payload?->firstAttempt === true,
+            photoPath: $payload?->cover !== null ? self::HIDDEN_PHOTO : null,
+            revealsAt: $hidden->releaseAt,
+            fingerprint: OnlineProfileFingerprint::ofHidden($hidden),
+            photosPublic: $onlineEntry?->resultPhotoPublic,
+        ));
+
+        return true;
     }
 
     private function dispatchAdd(
@@ -502,9 +648,10 @@ readonly final class AddOnlineResultToProfileHandler
     }
 
     /**
-     * @param list<CompetitionParticipantRound> $members
+     * First try only - every other value as the row holds it, its people by the row's own team (a teammate's code read
+     * again, a guest by the name stored), never the list's again. Anything it can not say as it stands = left alone.
      */
-    private function editFirstTry(PuzzleSolvingTime $time, Player $player, CompetitionRound $round, array $members): bool
+    private function editFirstTry(PuzzleSolvingTime $time, Player $player): bool
     {
         $userId = $player->userId;
 
@@ -512,14 +659,31 @@ readonly final class AddOnlineResultToProfileHandler
             return false;
         }
 
+        $groupPlayers = [];
+
+        foreach ($time->team->puzzlers ?? [] as $puzzler) {
+            if ($puzzler->playerId !== null && strtolower($puzzler->playerId) === $player->id->toString()) {
+                continue;
+            }
+
+            $code = $puzzler->playerId !== null ? $this->doctrine->getManager()->find(Player::class, $puzzler->playerId)?->code : null;
+            $input = $code !== null ? '#' . $code : ($puzzler->playerId === null && $puzzler->anonymousSlot === null ? $puzzler->playerName : null);
+
+            if ($input === null) {
+                return false;
+            }
+
+            $groupPlayers[] = $input;
+        }
+
         try {
             $this->messageBus->dispatch(new EditPuzzleSolvingTime(
                 currentUserId: $userId,
                 puzzleSolvingTimeId: $time->id->toString(),
-                competitionId: $round->competition->id->toString(),
+                competitionId: $time->competition?->id->toString(),
                 time: (string) (new SolvingTime($time->secondsToSolve))->toTimeString(),
                 comment: $time->comment,
-                groupPlayers: $this->groupPlayersFor($player, $members),
+                groupPlayers: $groupPlayers,
                 finishedAt: $time->finishedAt,
                 finishedPuzzlesPhoto: null,
                 firstAttempt: true,
@@ -617,7 +781,8 @@ readonly final class AddOnlineResultToProfileHandler
         foreach ($members as $member) {
             $participant = $member->participant;
 
-            if ($participant->onlineResultToProfile === true && $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null) {
+            // Never answered (null) = on (Jan, 2026-12-18)
+            if ($participant->onlineResultToProfile !== false && $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null) {
                 return $member;
             }
         }
@@ -677,17 +842,6 @@ readonly final class AddOnlineResultToProfileHandler
         }
 
         return $result;
-    }
-
-    private static function hiddenHolds(null|HiddenResultPayload $payload, OnlineProfileResult $link): bool
-    {
-        if ($payload === null) {
-            return false;
-        }
-
-        return $link->seconds !== null
-            ? HiddenResultPayload::secondsOf($payload->time) === $link->seconds
-            : $payload->piecesPlaced === $link->piecesPlaced;
     }
 
     /**

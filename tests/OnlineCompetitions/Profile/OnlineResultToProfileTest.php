@@ -5,34 +5,54 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\Profile;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\Event\PostFlushEventArgs;
+use Doctrine\ORM\Events;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\AnswerOnlineResultWindow;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\ChangeOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\PublishRoundResults;
+use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
+use SpeedPuzzling\Web\Message\SetResultPhotosPublic;
+use SpeedPuzzling\Web\Query\GetOnlineProfileFacts;
 use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
+use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundResultChange;
+use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
+use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -97,29 +117,38 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER));
     }
 
-    public function testNothingWithoutTheSwitchForAGuestOrWhileTheEventIsADraft(): void
+    public function testANeverAnsweredSwitchCountsAsOnButNothingWithItOffForAGuestOrWhileTheEventIsADraft(): void
     {
         $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
         $this->officialResult(OnlineRoundsFixture::ENTRY_ANONYMOUS, RoundEntryResult::finished(11000));
+        // She never opened the page: the switch was never answered
+        $this->connection->executeStatement('UPDATE competition_participant SET online_result_to_profile = NULL WHERE id = :id', ['id' => self::OLIVIA]);
 
-        // Draft: nothing yet, even with the switch on
-        $this->switchOn(self::OLIVIA);
+        // Draft: nothing yet
         $this->profile(self::OLIVIA);
         self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER));
 
-        // Public, switch never answered (null) or off: nothing
+        // Public: a never answered switch counts as on (Jan, 2026-12-18)
         $this->publishEvent();
-        $this->connection->executeStatement('UPDATE competition_participant SET online_result_to_profile = NULL WHERE id = :id', ['id' => self::OLIVIA]);
         $this->profile(self::OLIVIA);
+        self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER), 'a proven player who never opened the page gets the result');
+        self::assertSame(OnlineProfileResultStatus::Added, $this->link()?->status);
+
+        // Off: taken off, and nothing comes back while it is off
         $this->bus()->dispatch(new ChangeOnlineResultToProfile(self::COMPETITION, self::OLIVIA, false));
         $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
         $this->profile(self::OLIVIA);
         self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER));
 
-        // A guest (no account) with the switch on: nothing, nothing recorded
+        // A guest (no account), whatever the switch: nothing, nothing recorded for the guest's entry
+        $this->profile(self::ARTHUR);
         $this->switchOn(self::ARTHUR);
         $this->profile(self::ARTHUR);
-        self::assertSame(0, self::number($this->connection->fetchOne('SELECT COUNT(*) FROM online_profile_result')));
+        self::assertSame(0, self::number($this->connection->fetchOne(
+            'SELECT COUNT(*) FROM online_profile_result WHERE entry_ref = :ref',
+            ['ref' => 'participant_round:' . strtolower(OnlineRoundsFixture::ENTRY_ANONYMOUS)],
+        )));
 
         // On again through the switch: it follows at once
         $this->bus()->dispatch(new ChangeOnlineResultToProfile(self::COMPETITION, self::OLIVIA, true));
@@ -128,6 +157,207 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertNotEmpty($queued);
         $this->handle($queued[0]);
         self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER));
+    }
+
+    public function testADeskEnteredResultIsAddedForAPlayerWhoNeverOpenedThePage(): void
+    {
+        $this->publishEvent();
+        $this->connection->executeStatement('UPDATE competition_participant SET online_result_to_profile = NULL WHERE id = :id', ['id' => self::OLIVIA]);
+        $this->bus()->dispatch(new PublishRoundResults(self::COMPETITION, self::ROUND));
+        $this->entityManager()->clear();
+        $this->transport()->reset();
+
+        self::assertNotFalse($this->connection->fetchOne('SELECT 1 FROM competition_round WHERE id = :id AND results_published_at IS NOT NULL', ['id' => self::ROUND]));
+
+        // The host types her time at the desk on the published results
+        $recorded = $this->bus()->dispatch(new RecordRoundResults(
+            competitionId: self::COMPETITION,
+            roundId: self::ROUND,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED),
+                field: RoundResultField::Result,
+                from: RoundEntryResult::none(),
+                to: RoundEntryResult::finished(10800),
+            )],
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(RecordedRoundResults::class, $recorded);
+        self::assertSame(RoundResultChangeStatus::Applied, $recorded->outcomes[0]->status);
+        $this->entityManager()->clear();
+        $published = array_values(array_filter(
+            array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $this->transport()->getSent()),
+            static fn (object $message): bool => $message instanceof OfficialRoundResultsPublished,
+        ));
+        self::assertCount(1, $published, 'a finished result on published results is news');
+        $this->transport()->reset();
+        $this->handle($published[0]);
+
+        $queued = array_values(array_filter(
+            $this->queuedProfileMessages(),
+            static fn (AddOnlineResultToProfile $message): bool => strtolower($message->participantId) === strtolower(self::OLIVIA),
+        ));
+        self::assertCount(1, $queued, 'the desk\'s result queues the profile');
+        $this->handle($queued[0]);
+
+        $times = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertCount(1, $times);
+        self::assertSame(10800, $times[0]['seconds_to_solve']);
+    }
+
+    public function testACommentWrittenByHandKeepsTheResultFromACorrectionAndATakeBack(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->profile(self::OLIVIA);
+        $added = $this->timesOf(self::OLIVIA_PLAYER)[0];
+
+        $this->connection->executeStatement('UPDATE puzzle_solving_time SET comment = :comment WHERE id = :id', ['comment' => 'My best day', 'id' => $added['id']]);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10805));
+        $this->profile(self::OLIVIA);
+        $kept = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertCount(1, $kept);
+        self::assertSame([$added['id'], 10800, 'My best day'], [$kept[0]['id'], $kept[0]['seconds_to_solve'], $kept[0]['comment']]);
+
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::none());
+        $this->profile(self::OLIVIA);
+        self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER), 'a touched result never goes');
+    }
+
+    public function testACoPuzzlerAddedByHandStaysWhenFirstTryIsAnswered(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->profile(self::OLIVIA);
+        $added = $this->timesOf(self::OLIVIA_PLAYER)[0];
+
+        $puzzler = static fn (null|string $id, null|string $name): array => ['player_id' => $id, 'player_name' => $name, 'player_code' => null, 'player_country' => null, 'is_private' => false];
+        $this->connection->executeStatement('UPDATE puzzle_solving_time SET team = :team, puzzlers_count = 2 WHERE id = :id', [
+            'team' => json_encode(['team_id' => null, 'puzzlers' => [$puzzler(strtolower(self::OLIVIA_PLAYER), null), $puzzler(null, 'Gina Guest')]], JSON_THROW_ON_ERROR),
+            'id' => $added['id'],
+        ]);
+
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: true, keepPhoto: null, photoPublic: null));
+        $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
+
+        $after = $this->timesOf(self::OLIVIA_PLAYER)[0];
+        self::assertSame($added['id'], $after['id']);
+        self::assertIsString($after['team'], 'the team typed by hand stays');
+        self::assertStringContainsString('Gina Guest', $after['team']);
+        self::assertFalse($after['first_attempt'], 'a touched result is left alone');
+    }
+
+    public function testATeammateIsNamedNotLinkedWhileABlockStandsEitherWay(): void
+    {
+        foreach ([[PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES]] as $index => [$blocker, $blocked]) {
+            $team = $this->seedTeam(RoundCategory::Duo, ['Olivia Duo', 'Mike Duo']);
+            $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $team['competitionId']]);
+            [$olivia, $mike] = $team['members'];
+            $this->linkMember($olivia['participantId'], PlayerFixture::PLAYER_REGULAR);
+            $this->linkMember($mike['participantId'], PlayerFixture::PLAYER_WITH_FAVORITES);
+            $this->switchOn($olivia['participantId']);
+            $this->switchOn($mike['participantId']);
+            $this->connection->executeStatement(
+                'INSERT INTO user_block (id, blocked_at, blocker_id, blocked_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :blocker, :blocked)',
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+            );
+
+            $teamEntity = $this->entityManager()->find(CompetitionTeam::class, $team['teamId']);
+            assert($teamEntity instanceof CompetitionTeam);
+            $teamEntity->recordResult(RoundEntryResult::finished(1500 + $index), null, TestClock::now());
+            $this->entityManager()->flush();
+            $this->entityManager()->clear();
+
+            $this->handle(new AddOnlineResultToProfile($team['roundId'], $olivia['participantId']));
+
+            $saved = $this->connection->fetchOne('SELECT team FROM puzzle_solving_time WHERE competition_round_id = :round AND player_id = :player', ['round' => $team['roundId'], 'player' => PlayerFixture::PLAYER_REGULAR]);
+            self::assertIsString($saved, 'the pair\'s result is added');
+            self::assertStringNotContainsString(strtolower(PlayerFixture::PLAYER_WITH_FAVORITES), $saved, 'never linked across a block');
+            self::assertStringContainsString('Mike Duo', $saved, 'the name on the list instead');
+
+            $this->connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => $blocker, 'blocked' => $blocked]);
+        }
+    }
+
+    public function testAWaitingFirstTryOfTheSecretPuzzleIsTriedAgainAtTheReveal(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $now = TestClock::now();
+        // She keeps a first try of this very puzzle hidden already
+        $this->bus()->dispatch(new SaveHiddenResult(
+            hiddenResultId: Uuid::uuid7(),
+            playerId: self::OLIVIA_PLAYER,
+            puzzleId: PuzzleFixture::PUZZLE_3000,
+            hiddenUntil: HiddenUntil::at($now->modify('+5 days'), 'UTC', $now),
+            payload: new HiddenResultPayload(kind: HiddenResultKind::Finished, time: '3:10:00', comment: null, groupPlayers: [], finishedAt: $now->modify('-1 day'), firstAttempt: true),
+        ));
+        $revealsAt = $now->modify('+3 days');
+        $this->connection->executeStatement('UPDATE puzzle SET hide_until = :at WHERE id = :id', ['at' => $revealsAt->format('Y-m-d H:i:s'), 'id' => PuzzleFixture::PUZZLE_3000]);
+        $this->connection->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = true WHERE round_id = :round', ['round' => self::ROUND]);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->connection->executeStatement('UPDATE online_entry SET result_first_try = true WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $this->transport()->reset();
+
+        $this->profile(self::OLIVIA);
+
+        self::assertSame([OnlineProfileResultStatus::Refused, 'hidden_waiting'], [$this->link()?->status, $this->link()?->reason], 'not final - tried again');
+        $retries = array_values(array_filter(
+            $this->transport()->getSent(),
+            static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof AddOnlineResultToProfile && $envelope->last(DelayStamp::class) !== null,
+        ));
+        self::assertCount(1, $retries, 'once more at the reveal');
+        $delay = $retries[0]->last(DelayStamp::class)?->getDelay() ?? 0;
+        self::assertGreaterThanOrEqual(3 * 86400 * 1000 - 60_000, $delay);
+        self::assertLessThanOrEqual(3 * 86400 * 1000 + 120_000, $delay);
+
+        // The reveal has passed: the retry adds it
+        $this->connection->executeStatement('UPDATE puzzle SET hide_until = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_3000]);
+        $this->connection->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = false WHERE round_id = :round', ['round' => self::ROUND]);
+        $retry = $retries[0]->getMessage();
+        assert($retry instanceof AddOnlineResultToProfile);
+        $this->handle($retry);
+        self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER));
+        self::assertSame(OnlineProfileResultStatus::Added, $this->link()?->status);
+    }
+
+    public function testAResultAddedBeforeACrashIsAdoptedAndFollowed(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->profile(self::OLIVIA);
+        $added = $this->timesOf(self::OLIVIA_PLAYER)[0];
+
+        // The record never made it (a crash between the add and its record)
+        $this->connection->executeStatement('DELETE FROM online_profile_result');
+        $this->profile(self::OLIVIA);
+        self::assertSame([OnlineProfileResultStatus::Added, $added['id']], [$this->link()?->status, $this->link()?->timeId->toString()]);
+
+        // Ours again: it follows a correction
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10805));
+        $this->profile(self::OLIVIA);
+        $corrected = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertCount(1, $corrected);
+        self::assertSame(10805, $corrected[0]['seconds_to_solve']);
+    }
+
+    public function testTheProofForASecretPuzzleNeedsAGoingRowProvenToBeThePlayers(): void
+    {
+        $facts = self::getContainer()->get(GetOnlineProfileFacts::class);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        self::assertTrue($facts->hasConfirmedOnlineResult(self::OLIVIA_PLAYER, self::ROUND, PuzzleFixture::PUZZLE_3000));
+
+        // A name merely picked ("This is me") proves nothing
+        $this->connection->executeStatement("UPDATE competition_participant SET connected_via = 'claim', online_link_confirmed_at = NULL WHERE id = :id", ['id' => self::OLIVIA]);
+        self::assertFalse($facts->hasConfirmedOnlineResult(self::OLIVIA_PLAYER, self::ROUND, PuzzleFixture::PUZZLE_3000));
+
+        // On the waitlist: not going
+        $this->connection->executeStatement("UPDATE competition_participant SET connected_via = 'online_link', registration_status = 'waitlisted' WHERE id = :id", ['id' => self::OLIVIA]);
+        self::assertFalse($facts->hasConfirmedOnlineResult(self::OLIVIA_PLAYER, self::ROUND, PuzzleFixture::PUZZLE_3000));
     }
 
     public function testASecretPuzzleIsSavedHiddenUntilItsReveal(): void
@@ -151,6 +381,19 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertSame(OnlineProfileResultStatus::Hidden, $link?->status);
         self::assertSame($link->timeId->toString(), $hidden[0]['id']);
         self::assertSame($revealsAt->format('Y-m-d H:i'), substr(self::text($hidden[0]['release_at']), 0, 16));
+
+        // The reveal: the release shows it - a row new to us, ours while it holds what was saved hidden, so it follows a
+        // correction
+        $this->connection->executeStatement('UPDATE puzzle SET hide_until = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_3000]);
+        $this->connection->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = false WHERE round_id = :round', ['round' => self::ROUND]);
+        $this->bus()->dispatch(new ReleaseHiddenResult($link->timeId->toString(), evenIfNotDue: true));
+        $this->entityManager()->clear();
+        self::assertSame([$link->timeId->toString()], array_column($this->timesOf(self::OLIVIA_PLAYER), 'id'));
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10805));
+        $this->profile(self::OLIVIA);
+        $corrected = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertCount(1, $corrected);
+        self::assertSame(10805, $corrected[0]['seconds_to_solve']);
     }
 
     public function testFirstTryOnlyWhenAnsweredAndACorrectionReplacesAnUntouchedResult(): void
@@ -276,33 +519,14 @@ final class OnlineResultToProfileTest extends KernelTestCase
     {
         $this->publishEvent();
         $this->switchOn(self::OLIVIA);
-        $momentMs = TestClock::now()->getTimestamp() * 1000 - 600_000;
-        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = :moment WHERE id = :id', ['moment' => $momentMs, 'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
-        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
-
-        // The burst: hands still on the puzzle at +0.5 s (sharpest, too early), a blurred frame at +1.5 s, a sharp one at
-        // +2.5 s - the one with the most bytes among those 1-4 s after Done
-        $early = self::jpeg(sharp: true, seed: 1);
-        $blurred = self::jpeg(sharp: false, seed: 2);
-        $sharp = self::jpeg(sharp: true, seed: 3);
-        self::assertGreaterThan(strlen($blurred), strlen($sharp));
-        $manifest = [
-            ['offset' => 0, 'length' => strlen($early), 'captureMs' => $momentMs + 500],
-            ['offset' => strlen($early), 'length' => strlen($blurred), 'captureMs' => $momentMs + 1_500],
-            ['offset' => strlen($early) + strlen($blurred), 'length' => strlen($sharp), 'captureMs' => $momentMs + 2_500.4],
-        ];
-        $burst = $this->evidence($onlineEntry, OnlineMediaKind::Burst, $momentMs - 5_000, manifest: $manifest, verified: true);
-        self::getContainer()->get(FakeOnlineMediaStorage::class)->putContent($burst->store, $burst->objectKey, $early . $blurred . $sharp);
-        // A button photo exists too - a frame of the burst wins
-        $this->evidence($onlineEntry, OnlineMediaKind::Button, $momentMs, verified: true);
-        $this->entityManager()->clear();
+        [$burstId, $sharpOffset, $sharp] = $this->seedFinishBurst();
 
         $photos = self::getContainer()->get(OnlineResultPhotos::class);
         $participant = $this->entityManager()->find(CompetitionParticipant::class, self::OLIVIA);
         assert($participant instanceof CompetitionParticipant);
         $still = $photos->stillOf($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $participant);
         self::assertNotNull($still);
-        self::assertSame([$burst->id->toString(), strlen($early) + strlen($blurred), strlen($sharp)], [$still->media->id->toString(), $still->offset, $still->length]);
+        self::assertSame([$burstId, $sharpOffset, strlen($sharp)], [$still->media->id->toString(), $still->offset, $still->length]);
         $file = $photos->fileOf($still);
         self::assertSame($sharp, file_get_contents((string) $file?->getPathname()), 'exactly the frame\'s bytes');
         $photos->forget();
@@ -324,6 +548,108 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $this->connection->executeStatement('UPDATE online_entry SET result_photo_choice = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
         $participant->withdrawOnlineMediaConsent(TestClock::now());
         self::assertNull($photos->stillOf($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $participant));
+    }
+
+    public function testAPrivatePhotoIsNeverShownAndAHideOnTheResultPageStays(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->seedFinishBurst();
+        // "Show to others": no - answered before the result exists
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: null, keepPhoto: null, photoPublic: false));
+        $this->entityManager()->clear();
+        $this->transport()->reset();
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+
+        // Every write on the way is watched: the photo is never shown to others, not for a moment
+        $watch = new class ($this->connection) {
+            /** @var list<bool> */
+            public array $seen = [];
+
+            public function __construct(private readonly Connection $connection)
+            {
+            }
+
+            public function postFlush(PostFlushEventArgs $args): void
+            {
+                $shown = $this->connection->fetchFirstColumn(
+                    'SELECT ' . ResultPhotosVisibility::sqlShownToEveryone('pst', 'p') . ' FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id'
+                    . ' WHERE pst.player_id = :player AND pst.puzzle_id = :puzzle AND pst.finished_puzzle_photo IS NOT NULL',
+                    ['player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_3000, 'now' => TestClock::now()->format('Y-m-d H:i:s')],
+                );
+
+                foreach ($shown as $value) {
+                    $this->seen[] = (bool) $value;
+                }
+            }
+        };
+        $events = $this->entityManager()->getEventManager();
+        $events->addEventListener([Events::postFlush], $watch);
+
+        try {
+            $this->profile(self::OLIVIA);
+        } finally {
+            $events->removeEventListener([Events::postFlush], $watch);
+        }
+
+        $time = $this->timesOf(self::OLIVIA_PLAYER)[0];
+        self::assertNotNull($time['finished_puzzle_photo']);
+        self::assertNotSame([], $watch->seen, 'the result with its photo was watched');
+        self::assertNotContains(true, $watch->seen, 'never shown to others on the way');
+        self::assertFalse($this->shownToEveryone($time['id']));
+
+        // Yes in the window: shown
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: null, keepPhoto: null, photoPublic: true));
+        $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
+        self::assertTrue($this->shownToEveryone($time['id']));
+
+        // Hidden again on the result page - a later answer about something else leaves it hidden
+        $this->bus()->dispatch(new SetResultPhotosPublic($time['id'], self::OLIVIA_PLAYER, false));
+        $this->entityManager()->clear();
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: true, keepPhoto: null, photoPublic: null));
+        $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
+        self::assertTrue($this->timesOf(self::OLIVIA_PLAYER)[0]['first_attempt'], 'the answer went through');
+        self::assertFalse($this->shownToEveryone($time['id']), 'the result page\'s choice stays');
+    }
+
+    /**
+     * The burst around Done: hands still on the puzzle at +0.5 s (sharpest, too early), a blurred frame at +1.5 s, a sharp
+     * one at +2.5 s - the one with the most bytes among those 1-4 s after Done; a button photo too (a frame of the burst
+     * wins)
+     *
+     * @return array{string, int, string} the burst's id, the sharp frame's offset, its bytes
+     */
+    private function seedFinishBurst(): array
+    {
+        $momentMs = TestClock::now()->getTimestamp() * 1000 - 600_000;
+        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = :moment WHERE id = :id', ['moment' => $momentMs, 'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+
+        $early = self::jpeg(sharp: true, seed: 1);
+        $blurred = self::jpeg(sharp: false, seed: 2);
+        $sharp = self::jpeg(sharp: true, seed: 3);
+        self::assertGreaterThan(strlen($blurred), strlen($sharp));
+        $manifest = [
+            ['offset' => 0, 'length' => strlen($early), 'captureMs' => $momentMs + 500],
+            ['offset' => strlen($early), 'length' => strlen($blurred), 'captureMs' => $momentMs + 1_500],
+            ['offset' => strlen($early) + strlen($blurred), 'length' => strlen($sharp), 'captureMs' => $momentMs + 2_500.4],
+        ];
+        $burst = $this->evidence($onlineEntry, OnlineMediaKind::Burst, $momentMs - 5_000, manifest: $manifest, verified: true);
+        self::getContainer()->get(FakeOnlineMediaStorage::class)->putContent($burst->store, $burst->objectKey, $early . $blurred . $sharp);
+        $this->evidence($onlineEntry, OnlineMediaKind::Button, $momentMs, verified: true);
+        $this->entityManager()->clear();
+
+        return [$burst->id->toString(), strlen($early) + strlen($blurred), $sharp];
+    }
+
+    private function shownToEveryone(string $timeId): bool
+    {
+        return (bool) $this->connection->fetchOne(
+            'SELECT ' . ResultPhotosVisibility::sqlShownToEveryone('pst', 'p') . ' FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id WHERE pst.id = :id',
+            ['id' => $timeId, 'now' => TestClock::now()->format('Y-m-d H:i:s')],
+        );
     }
 
     private static function jpeg(bool $sharp, int $seed): string
@@ -403,13 +729,13 @@ final class OnlineResultToProfileTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{id: string, seconds_to_solve: null|int, created_via: null|string, competition_round_id: null|string, first_attempt: bool, team: null|string, finished_puzzle_photo: null|string}>
+     * @return list<array{id: string, seconds_to_solve: null|int, created_via: null|string, competition_round_id: null|string, first_attempt: bool, team: null|string, finished_puzzle_photo: null|string, comment: null|string}>
      */
     private function timesOf(string $playerId, string $puzzleId = PuzzleFixture::PUZZLE_3000): array
     {
-        /** @var list<array{id: string, seconds_to_solve: null|int, created_via: null|string, competition_round_id: null|string, first_attempt: bool, team: null|string, finished_puzzle_photo: null|string}> $rows */
+        /** @var list<array{id: string, seconds_to_solve: null|int, created_via: null|string, competition_round_id: null|string, first_attempt: bool, team: null|string, finished_puzzle_photo: null|string, comment: null|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, seconds_to_solve, created_via, competition_round_id, first_attempt, team, finished_puzzle_photo FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle ORDER BY tracked_at',
+            'SELECT id, seconds_to_solve, created_via, competition_round_id, first_attempt, team, finished_puzzle_photo, comment FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle ORDER BY tracked_at',
             ['player' => $playerId, 'puzzle' => $puzzleId],
         );
 

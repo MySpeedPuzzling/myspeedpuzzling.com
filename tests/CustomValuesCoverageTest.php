@@ -79,6 +79,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Services/CustomFields/SubmittedValuesChange.php' => 'The one rule of both writers: checks submitted values against the acting player\'s fields and returns what the row holds afterwards - pure, runs no query, shows nothing.',
         'Services/CustomFields/CustomValuesOfRemovedCopy.php' => self::COPY_REMOVED,
         'Services/CustomFields/SubmittedCustomValues.php' => 'Reads the `my_fields[…]` inputs of the current request (their name is CustomFieldsForm::INPUT) - what the signed-in player just typed, never stored values.',
+        'Services/OnlineRounds/OnlineProfileFingerprint.php' => 'Whether an online result on the profile is still as the site added it (venue-parts.md §1 "Untouched"): counts the own-field rows on one result - anybody\'s row = touched by a person. Reads no value, hands nothing out.',
         'Services/CustomFields/CustomFieldLabels.php' => 'Words a field and a value (ready-made names in the page language) - formats what it is given, reads nothing.',
         'Services/CustomFields/CustomFieldRefusalMessage.php' => 'Words a refused add/edit of the player\'s own field - names the entity for its limits only.',
         'Services/Sentry/OwnFieldsSentryScrubber.php' => self::SENTRY,

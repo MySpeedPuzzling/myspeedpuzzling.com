@@ -23,9 +23,12 @@ use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
  * row per official entry of a round - a solo row or a pair's/team's (`entryRef`, RoundEntryRef) - so a team's result goes
  * to one profile only, whoever's message comes first.
  *
- * `seconds` / `piecesPlaced` / `firstTry` / `photoPath` are what WE wrote: while the result still holds exactly them,
- * nobody touched it, and the profile follows the official result (a correction, "Keep puzzling", the switch turned off,
- * the first-try answer, Remove). Touched by the player: it is theirs and stays.
+ * `seconds` / `piecesPlaced` / `firstTry` / `photoPath` are what WE wrote, `fingerprint` is the result as it stood after
+ * our last write (OnlineProfileFingerprint: tracker, time, pieces, comment, day, unboxed, team, event link, photos, own
+ * fields - null = never ours to follow): while the result still has it, nobody touched it, and the profile follows the
+ * official result (a correction, "Keep puzzling", the switch turned off, the first-try answer, Remove). Touched by
+ * anybody: it is theirs and stays. `photosPublic` is the window's "Show to others" answer last applied (null = the
+ * player's default was): the switch is set again only when the answer changes, never over a choice on the result page.
  *
  * Written only by RecordOnlineProfileResult (its own transaction, under the entry's lock); read by
  * AddOnlineResultToProfileHandler and the window after Done (GetOnlineProfileResult). Cascades with the round and the
@@ -74,6 +77,10 @@ class OnlineProfileResult
         // A hidden result: when the puzzle is out (null = when the organiser reveals it)
         #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
         public null|DateTimeImmutable $revealsAt = null,
+        #[Column(length: 40, nullable: true)]
+        public null|string $fingerprint = null,
+        #[Column(nullable: true)]
+        public null|bool $photosPublic = null,
     ) {
     }
 
@@ -88,6 +95,8 @@ class OnlineProfileResult
         bool $firstTry,
         null|string $photoPath,
         null|DateTimeImmutable $revealsAt,
+        null|string $fingerprint,
+        null|bool $photosPublic,
     ): void {
         $this->player = $player;
         $this->timeId = $timeId;
@@ -99,5 +108,7 @@ class OnlineProfileResult
         $this->firstTry = $firstTry;
         $this->photoPath = $photoPath;
         $this->revealsAt = $revealsAt;
+        $this->fingerprint = $fingerprint;
+        $this->photosPublic = $photosPublic;
     }
 }

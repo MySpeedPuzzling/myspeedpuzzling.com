@@ -2,10 +2,9 @@
  * "Add my result to my profile" on the compete page (docs/features/online-competitions/venue-parts.md §1 "The result
  * goes to the profile", "As built: B") - the person's own row:
  *
- * - **Get ready** (checklist, waiting): the switch, on by default. The server keeps it
- *   (`competition_participant.online_result_to_profile`, null = never answered): the switch shows on while nothing was
- *   answered and "I'm ready" (context.readyTappedAt()) stores what it shows - a person who never looked has it on, a
- *   person who turned it off keeps it off; the window after Done stores it too (a page loaded again after "I'm ready").
+ * - **Get ready** (checklist, waiting): the switch, on at first. The server keeps it
+ *   (`competition_participant.online_result_to_profile`; never answered counts as on - Jan, 2026-12-18 - and the
+ *   server answers it as on): nothing is stored until the person taps it.
  *   A guest, or a name merely picked from the list, gets one sentence instead
  *   (results go to a profile only for somebody taking part with their account).
  * - **After Done** (finished, time up, after - lent into the result window by result_panel.js): what became of the
@@ -76,7 +75,6 @@ export function createProfilePanel({
         timer: null,
         since: 0,
         busy: false,
-        readyStored: false,
         photoKey: null,
         photoSrc: null,
 
@@ -85,7 +83,6 @@ export function createProfilePanel({
             this.context = context;
             this.answer = null;
             this.since = now();
-            this.readyStored = false;
             this.read();
         },
 
@@ -102,15 +99,6 @@ export function createProfilePanel({
 
             const changed = screen !== this.screen;
             this.screen = screen ?? this.screen;
-
-            // "I'm ready" stores what the switch shows - once, only while nothing was answered; so does the window after Done,
-            // which says the result goes to the profile (a page loaded again after "I'm ready" never saw the tap)
-            const tapped = this.context.readyTappedAt?.() ?? null;
-
-            if (!this.readyStored && this.answer?.offered === true && this.answer.on === null && (tapped !== null || !GET_READY.includes(this.screen))) {
-                this.readyStored = true;
-                this.storeShown();
-            }
 
             if (changed) {
                 this.since = now();
@@ -158,13 +146,6 @@ export function createProfilePanel({
             if (answer?.kind === 'ok' && answer.data !== null && typeof answer.data === 'object') {
                 this.answer = answer.data;
                 this.draw();
-
-                if (this.screen !== null && !this.readyStored && this.answer.offered === true && this.answer.on === null && !GET_READY.includes(this.screen)) {
-                    this.readyStored = true;
-                    this.storeShown();
-
-                    return;
-                }
             }
 
             this.later();
@@ -193,14 +174,7 @@ export function createProfilePanel({
             }
         },
 
-        // The switch as shown (on), stored by itself: quiet - a failure is no tap of the person's, the next state asks again
-        async storeShown() {
-            if (!(await this.send({ on: true }, { quiet: true }))) {
-                this.readyStored = false;
-            }
-        },
-
-        async send(body, { quiet = false } = {}) {
+        async send(body) {
             let answer = null;
 
             try {
@@ -221,9 +195,7 @@ export function createProfilePanel({
                 return true;
             }
 
-            if (!quiet) {
-                this.context.notify?.(this.context.t('profile_failed'), 'warning');
-            }
+            this.context.notify?.(this.context.t('profile_failed'), 'warning');
 
             this.draw();
 

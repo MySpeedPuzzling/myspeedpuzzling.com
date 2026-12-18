@@ -232,10 +232,10 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 
 ### Data, messages, files
 
-- `competition_participant.online_result_to_profile` (null = never asked, **then nothing is added by itself** - also
-  everybody of rounds before this feature). **"I am ready" writes the value shown on the switch**, also when nobody
-  touched it: this is what makes "on by default" true. It travels with the ready event of the outbox, so it survives a bad
-  connection; the switch in the window after Done writes it again.
+- `competition_participant.online_result_to_profile` (null = never answered = **on**: Jan, 2026-12-18, "initially on →
+  automatically goes to my profile" - a proven player who never opened the page gets the result too, a desk-entered one
+  as well). Nothing is written until the person taps the switch; only `false` stops it. (Superseded: "null adds nothing,
+  'I am ready' writes the value shown".)
 - `online_profile_result`, the three columns on `online_entry`.
 - `ChangeOnlineResultToProfile`, `ChooseOnlineResultPhoto`, `AddOnlineResultToProfile`, `FollowCorrectedOnlineResult`.
 - Branch `venue-profile` owns `src/Services/OnlineRounds/OnlinePeople.php`, the profile handlers,
@@ -253,30 +253,46 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   `added` / `hidden` / `refused` + reason / `removed`): nothing there and a result + an adder → add; there and untouched →
   follow. Idempotent: the result's id is a uuid5 of entry + player + time (or pieces) + the id it replaces, so a repeated
   message changes nothing and a deleted id never comes back.
-- **Who adds:** the going members of the entry, captain first; the first whose switch is **on** (`true` - null adds nothing)
-  and whose link is proven (`isProvenToBeThePlayers()`) adds it. A guest adds nothing. The other members are filled in by
-  `#CODE` where the adder may see their profile (`GetOnlineProfileFacts::codesShownTo()`: public or the adder on the allow
-  list, no block either way), else by the organiser's name (a guest of the result). Team name = `CompetitionTeam::cleanName`.
+- **Who adds:** the going members of the entry, captain first; the first whose switch is **not off** (null = never
+  answered = on) and whose link is proven (`isProvenToBeThePlayers()`) adds it. A guest adds nothing. The other members are
+  filled in by `#CODE` only when proven, their own switch is not off, **no block stands either way** and the adder may see
+  their profile (`GetOnlineProfileFacts::codesShownTo()`: public or the adder on the allow list) - else by the organiser's
+  name (a guest of the result; when in doubt, the name). Team name = `CompetitionTeam::cleanName`.
 - **What is added:** the unchanged `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` with the round, the event, the
   round's local day and `createdVia = online_round` (new `SolvingTimeSource`). Refused (`refused`): a draft or non-public
   event waits (nothing recorded - publishing the results catches up), a round with ≠ 1 puzzle or a pick round (`puzzles`),
   a time of the player in the round already (`already_there`: their own add wins), the final refusals of the add (too fast,
-  …). A first try taken → added without it (`first_try_taken`).
+  …). A first try taken → added without it (`first_try_taken`). **Our own id there already** (the add went through, its
+  record was lost - a crash): adopted as `added` / `hidden`, followed only while it looks exactly as the add leaves it;
+  `SolvingTimeAlreadySaved` / `HiddenResultAlreadySaved` with another id (a twin saved by hand) = `already_there`, theirs.
 - **Secret puzzle:** `SecretPuzzleAccess::pendingReveal()` → `SaveHiddenResult` with `HiddenUntil` at the reveal (clamped
   into its 60 s … 90 days window; the release waits for the reveal anyway) and `onlineRoundId`: `SaveHiddenResultHandler`
   skips `assertPuzzleUsableBy()` only when `GetOnlineProfileFacts::hasConfirmedOnlineResult()` finds the player's confirmed
-  online result with that puzzle in that round - checked on the server, the field is no proof itself.
+  online result with that puzzle in that round (the row going and proven to be the player's) - checked on the server, the
+  field is no proof itself. The hidden save's refusals for now - a first try of the puzzle waiting (`hidden_waiting`),
+  twenty waiting (`hidden_too_many`) - are not final: the add form refuses the same and adds nothing, so the entry is
+  recorded `refused` with that reason and one `AddOnlineResultToProfile` is queued for the reveal (`DelayStamp`), when the
+  plain add takes it; any change before tries again too.
 - **First try:** only `online_entry.result_first_try === true` (the window's Yes) sets it; nothing preselected. A Yes after
   the add goes through `EditPuzzleSolvingTime` (finished results only).
-- **Follow:** "untouched" = the same tracker, seconds and pieces (for a hidden one the payload's). A correction or "Keep
-  puzzling" of an untouched result = `DeletePuzzleSolvingTime(via: online_round)` (new `SolvingTimeDeletedVia`) + a new add
-  (replace, not edit); the switch turned off = the untouched result goes (`removed`). Touched = left alone.
+- **Follow:** "untouched" = exactly as our last write left it: `online_profile_result.fingerprint`
+  (`OnlineProfileFingerprint`, read from the stored row after every write of ours - tracker, seconds, pieces, comment,
+  day, unboxed, team, event link, cover + photos 2-5, anybody's own fields; a waiting one: its payload). Not part of it:
+  first try (the window's), "Show to others", what the site sets by itself (round link, predictions, the verification
+  mark); a collection holds puzzles, nothing of one is on a result. A hidden one shown by its release is a row new to us:
+  ours while it looks as the add leaves it, then its own fingerprint counts. A correction or "Keep puzzling" of an
+  untouched result = `DeletePuzzleSolvingTime(via: online_round)` (new `SolvingTimeDeletedVia`) + a new add (replace, not
+  edit); the switch turned off = the untouched result goes (`removed`). Touched by anybody = left alone, never deleted or
+  overwritten; Yes to first try edits first try only, the row's own team kept.
 - **The photo:** `OnlineResultPhotoPick` chooses from the evidence there is (no `finish_still` kind yet): a burst frame
   1-4 s after the finish (inside the verified bytes; the largest JPEG = sharpest), else the Done photo (0-5 s), else the last
   end photo. `OnlineResultPhotos` (ResetInterface) copies the frame's bytes into the add's `finishedPuzzlePhoto` - the
   result's own storage, so the 7 days of the evidence do not matter; "Show to others" = `online_entry.result_photo_public`
-  ?? the player's `showNewResultPhotos`. Withdrawn media consent or Remove (`result_photo_choice = none`) = no photo; Remove
-  after the add = `ArrangeResultPhotos([])` when the cover is still ours.
+  ?? the player's `showNewResultPhotos`. The add writes no switch (no row = private, `ResultPhotosVisibility`), so the photo
+  is private until `SetResultPhotosPublic` right after it - a private one never shows for a moment. Later the switch is set
+  only when the window's answer changed since it was applied (`online_profile_result.photos_public`): a choice on the
+  result page stays. Withdrawn media consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
+  `ArrangeResultPhotos([])` when the cover is still ours.
 - Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
   `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
   `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),
@@ -285,8 +301,8 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 **The page:** `GET/POST /api/compete/{token}/profile` (`ApiProfileController` + `OnlineProfileWindow`: `{offered, on,
 result: {status, url, showsAtMs, reason}, firstTry, photo: {url (15 min), offset, length, kept, public}}`; POST
 `{on?, firstTry?, keepPhoto?, photoPublic?}`, 403 `not_offered` for a guest, 422 for anything not a boolean). Panel
-`profile_panel.js` on Get ready (checklist, waiting: the switch, shown on while unanswered; "I'm ready" - or the window
-after Done on a page loaded again - stores it once) and lent into the window after Done first (`result_panel.js` `LENT`):
+`profile_panel.js` on Get ready (checklist, waiting: the switch - the server answers a never answered one as on; nothing
+is stored until a tap) and lent into the window after Done first (`result_panel.js` `LENT`):
 status + link, the switch, "Was this your first try?" Yes / No with neither pressed, the photo (a burst frame sliced from
 its object in the browser) with Remove and Show to others. Texts `online_profile.*`, 6 locales.
 

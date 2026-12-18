@@ -20,7 +20,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * - `offered`: the row is proven to be an account's (CompetitionParticipant::isProvenToBeThePlayers()) - a guest or a
  *   name merely picked gets the sentence instead of the switch.
- * - `on`: the stored switch - null = never answered (the page shows it on and stores it at "I'm ready").
+ * - `on`: the switch - never answered counts as on (Jan, 2026-12-18: "on at first, it goes to my profile by itself"),
+ *   null only when not offered.
  * - `result`: what the profile has (OnlineProfileResult): `added` (+ its page), `hidden` (+ when it shows), `refused`
  *   (+ the reason), `removed`; null = nothing yet.
  * - `photo`: the still that goes (or went) with the result, a 15-minute address of its object and the frame's bytes in
@@ -43,7 +44,7 @@ readonly final class OnlineProfileWindow
     {
         $participant = $access->participant;
         $offered = $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null;
-        $answer = ['offered' => $offered, 'on' => $offered ? $participant->onlineResultToProfile : null, 'result' => null, 'firstTry' => null, 'photo' => null];
+        $answer = ['offered' => $offered, 'on' => $offered ? $participant->onlineResultToProfile ?? true : null, 'result' => null, 'firstTry' => null, 'photo' => null];
 
         if ($offered === false || $access->round === null || $access->entry === null) {
             return $answer;

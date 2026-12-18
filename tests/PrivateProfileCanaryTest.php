@@ -91,9 +91,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $database->executeStatement(
-            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at)
-             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'problem', :participant, NULL, NULL, " . TestClock::SQL_NOW . "),
-                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, :owner, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ')',
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'problem', :participant, NULL, NULL, " . TestClock::SQL_NOW . ", NULL),
+                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, :owner, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ', 1)',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'owner' => self::OWNER],
         );
         self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));

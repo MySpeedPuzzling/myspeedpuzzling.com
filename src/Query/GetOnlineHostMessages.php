@@ -50,7 +50,7 @@ readonly final class GetOnlineHostMessages
 SELECT message.id, message.text, message.received_at
 FROM online_message message
 WHERE message.round_id = :roundId AND message.channel = 'to_all'
-ORDER BY message.received_at DESC, message.id DESC
+ORDER BY message.seq DESC
 LIMIT :limit
 SQL,
             ['roundId' => strtolower($roundId), 'limit' => self::SENT],

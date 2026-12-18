@@ -64,6 +64,22 @@ readonly final class OnlineMessageRepository
     }
 
     /**
+     * The number of the round's next message to everybody - asked under OnlineMessage::lockKeyOfRound() only
+     */
+    public function nextSeqOfRound(string $roundId): int
+    {
+        $last = $this->entityManager->createQueryBuilder()
+            ->select('MAX(message.seq)')
+            ->from(OnlineMessage::class, 'message')
+            ->where('message.round = :roundId')
+            ->setParameter('roundId', strtolower($roundId))
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $last + 1;
+    }
+
+    /**
      * The messages to the hosts written through these participants' links - account deletion
      *
      * @param list<string> $participantIds

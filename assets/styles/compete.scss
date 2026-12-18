@@ -1933,6 +1933,12 @@ html:has(.compete) body {
         text-align: center;
     }
 
+    // A non-modal <dialog> in the page's flow (Android's system Back closes it - native_overlay_controller.js)
+    &__box {
+        position: static;
+        border: 0;
+    }
+
     &__box,
     &__history {
         width: 100%;

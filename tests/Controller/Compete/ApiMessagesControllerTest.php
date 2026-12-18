@@ -64,8 +64,8 @@ final class ApiMessagesControllerTest extends WebTestCase
 
         // A host answers everybody; Olivia reads it and her own message - Arthur reads the host's message, not hers
         $this->connection()->executeStatement(
-            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, author_id, text, received_at)
-             VALUES (:id, :competition, :round, 'to_all', 'text', :author, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ')',
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, author_id, text, received_at, seq)
+             VALUES (:id, :competition, :round, 'to_all', 'text', :author, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ', 1)',
             ['id' => $hostMessage = Uuid::uuid7()->toString(), 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'author' => PlayerFixture::PLAYER_ADMIN],
         );
 

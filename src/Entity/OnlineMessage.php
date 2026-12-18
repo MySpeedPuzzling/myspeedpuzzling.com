@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
@@ -28,6 +29,10 @@ use SpeedPuzzling\Web\Value\OnlineMessageKind;
  *   result: a host reads it, and "Use this time" opens the review or the results desk where the host saves.
  * - `to_all`: a host's message to everybody in the round - `author` the host, no participant, no name of anybody.
  *
+ * `seq` numbers a round's `to_all` messages 1, 2, 3… in the order they were committed - the pages' `after=` cursor
+ * follows it, never the arrival time or the id (SendOnlineHostMessageHandler takes the next one under the round's lock,
+ * held until the commit, so a later number is never committed before an earlier one).
+ *
  * `id` is the page's for a puzzler's message (a repeat changes nothing), ours for a host's. Read = a host used its time
  * ("Use this time"), handled = a host marked it done. Pruned after PruneOnlineMessages' 30 days; account deletion takes
  * the puzzler's messages to the hosts (a host's own message stays, without its author).
@@ -35,9 +40,19 @@ use SpeedPuzzling\Web\Value\OnlineMessageKind;
 #[Entity]
 #[Index(name: 'online_message_round_channel', columns: ['round_id', 'channel', 'received_at'])]
 #[Index(name: 'online_message_received_at', columns: ['received_at'])]
+#[UniqueConstraint(name: 'online_message_round_seq', columns: ['round_id', 'seq'])]
 class OnlineMessage
 {
     public const int MAX_TEXT_LENGTH = 300;
+
+    /**
+     * The key SendOnlineHostMessage is serialized by (LockUntilCommittedMiddleware): the round's `seq` follows the
+     * commits, a message id sent twice at once is one message
+     */
+    public static function lockKeyOfRound(string $roundId): string
+    {
+        return 'online-messages:' . strtolower($roundId);
+    }
 
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $readAt = null;
@@ -93,6 +108,9 @@ class OnlineMessage
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $receivedAt,
+        #[Immutable]
+        #[Column(type: Types::BIGINT, nullable: true)]
+        public null|int $seq = null,
     ) {
     }
 

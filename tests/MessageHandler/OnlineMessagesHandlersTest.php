@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageRefused;
+use SpeedPuzzling\Web\Entity\OnlineMessage;
 use SpeedPuzzling\Web\Message\MarkOnlineMessageHandled;
 use SpeedPuzzling\Web\Message\MarkOnlineMessageRead;
 use SpeedPuzzling\Web\Message\PruneOnlineMessages;
@@ -188,6 +189,31 @@ final class OnlineMessagesHandlersTest extends KernelTestCase
         self::assertFalse($after['more']);
         self::assertSame([], $read->forParticipant(self::ROUND, self::ME, $hostMessages[3])['messages']);
         self::assertSame([], $read->forParticipant(self::ROUND, self::ME, $mine)['messages'], 'a message to the hosts is no cursor');
+    }
+
+    /**
+     * A phone's `after=` cursor follows the order the host messages were committed in (`seq`, taken under the round's
+     * lock) - never the arrival (stored to the second, taken before the commit) nor the id (a page's)
+     */
+    public function testTheCursorFollowsTheCommitsNotTheArrivalOrTheId(): void
+    {
+        // Ids that sort backwards, all in the same second - and the last one's arrival even earlier
+        $ids = [Uuid::uuid7()->toString(), Uuid::uuid7()->toString(), Uuid::uuid7()->toString()];
+        rsort($ids);
+
+        foreach (['First', 'Second', 'Third'] as $i => $text) {
+            $this->bus->dispatch(new SendOnlineHostMessage($ids[$i], self::ROUND, PlayerFixture::PLAYER_WITH_STRIPE, $text));
+        }
+
+        $this->connection->executeStatement("UPDATE online_message SET received_at = received_at - INTERVAL '5 seconds' WHERE id = :id", ['id' => $ids[2]]);
+        self::assertEquals([1, 2, 3], $this->connection->fetchFirstColumn("SELECT seq FROM online_message WHERE channel = 'to_all' ORDER BY text = 'Third', text = 'Second'"));
+        self::assertSame(OnlineMessage::lockKeyOfRound(self::ROUND), new SendOnlineHostMessage($ids[0], strtoupper(self::ROUND), PlayerFixture::PLAYER_WITH_STRIPE, 'x')->lockKey());
+
+        $read = self::getContainer()->get(GetOnlineMessages::class);
+        self::assertSame(['First', 'Second', 'Third'], array_column($read->forParticipant(self::ROUND, self::ME, null)['messages'], 'text'));
+        self::assertSame(['Second', 'Third'], array_column($read->forParticipant(self::ROUND, self::ME, $ids[0])['messages'], 'text'));
+        self::assertSame(['Third'], array_column($read->forParticipant(self::ROUND, self::ME, $ids[1])['messages'], 'text'));
+        self::assertSame([], $read->forParticipant(self::ROUND, self::ME, $ids[2])['messages']);
     }
 
     public function testHostsSeeReadAndHandleTheMessagesOfTheirRound(): void

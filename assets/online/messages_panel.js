@@ -9,10 +9,17 @@
  * outbox in localStorage (per participant, the id made at the tap): a lost connection keeps it, a resend is one message
  * (the server is idempotent per id). It never makes a result - a host decides in the control room.
  *
- * **From the hosts**: their message to everybody in the round covers the top of the screen, with a sound, until OK. OK
- * is kept per device (`OK_KEY`), so a reload shows only what was not answered yet. The last HISTORY can be read again.
- * A device that films while another device of the entry has the sound (compete_flow.js devicePlan()) shows it quietly.
- * The messages carry no name of anybody.
+ * The sheet is a non-modal `<dialog>`: Android's system Back closes it first (native_overlay_controller.js closes
+ * `dialog[open]`), the typed text stays for the next opening.
+ *
+ * **From the hosts**: their message to everybody in the round covers the top of the screen, with a sound, until OK - OK
+ * answers every message up to the newest one shown. OK is kept per device (`OK_KEY`), so a reload shows only what was
+ * not answered yet. **Only what is news to this device alerts**: a message that arrived at most FRESH_MS before the
+ * device first read this link's messages (`SINCE_KEY`, the server's clock of that answer), or after it. Older ones - the
+ * round's last three a device opened mid-round gets with its first read - are only in "read again", as seen. The last
+ * HISTORY can be read again. A device that films while another device of the entry has the sound (compete_flow.js
+ * devicePlan()) shows it quietly. The messages carry no name of anybody; their order is the server's (`seq`, the
+ * order they were committed in).
  *
  * **When it reads** `GET …/messages?after=<id>` (compete_api.js messages()): at once when it mounts; on the data-free
  * signal `online.message` of the round's stopwatch topic after a random 0-2 s; never closer than 3 s; every 20 s without
@@ -27,6 +34,10 @@ import { uuidv7 } from '../uuid_v7.js';
 
 export const MESSAGE_SIGNAL = 'online.message';
 export const OK_KEY = 'msp:compete:messages-ok:';
+export const SINCE_KEY = 'msp:compete:messages-since:';
+// A host's message this long before the device's first read still alerts: "Restart in 2 minutes" sent just before a
+// puzzler opened the link is news to them, the round's start an hour ago is not
+export const FRESH_MS = 120_000;
 export const OUTBOX_KEY = 'msp:compete:messages-outbox:';
 export const MAX_TEXT = 300;
 export const HISTORY = 3;
@@ -87,6 +98,19 @@ export function saveOk(storage, participantId, ids) {
 }
 
 /**
+ * When this device first read the link's messages (the server's clock), null before its first read
+ */
+export function loadSince(storage, participantId) {
+    const since = readJson(storage, SINCE_KEY + participantId);
+
+    return Number.isFinite(since) ? since : null;
+}
+
+export function saveSince(storage, participantId, sinceMs) {
+    writeJson(storage, SINCE_KEY + participantId, sinceMs);
+}
+
+/**
  * The messages to the hosts not sent yet, oldest first
  */
 export function loadOutbox(storage, participantId) {
@@ -124,25 +148,51 @@ export function deviceHasSound(storage, participantId, state) {
 }
 
 /**
- * The host messages known after an answer: by arrival, each once, the newest HISTORY × 4 kept
+ * The host messages known after an answer: in the server's order (each answer continues where the last one ended -
+ * `seq`, never re-sorted by arrival or id), each once, the newest HISTORY × 4 kept
  */
 export function mergeMessages(known, incoming) {
-    const byId = new Map(known.map((message) => [message.id, message]));
+    const merged = [...known];
+    const ids = new Set(known.map((message) => message.id));
 
     for (const message of Array.isArray(incoming) ? incoming : []) {
-        if (typeof message?.id === 'string' && typeof message.text === 'string') {
-            byId.set(message.id, { id: message.id, text: message.text, atMs: Number.isFinite(message.atMs) ? message.atMs : 0 });
+        if (typeof message?.id === 'string' && typeof message.text === 'string' && !ids.has(message.id)) {
+            ids.add(message.id);
+            merged.push({ id: message.id, text: message.text, atMs: Number.isFinite(message.atMs) ? message.atMs : 0 });
         }
     }
 
-    return [...byId.values()].sort((a, b) => a.atMs - b.atMs || (a.id < b.id ? -1 : 1)).slice(-HISTORY * 4);
+    return merged.slice(-HISTORY * 4);
 }
 
 /**
- * What the top of the screen shows: the host messages not answered with OK, oldest first (at most HISTORY)
+ * Whether a host message is news to this device: it arrived after - or at most FRESH_MS before - the device's first read
  */
-export function unanswered(messages, okIds) {
-    return messages.filter((message) => !okIds.has(message.id)).slice(-HISTORY);
+export function isNews(message, sinceMs) {
+    return sinceMs === null || message.atMs >= sinceMs - FRESH_MS;
+}
+
+/**
+ * What the top of the screen shows: the host messages news to this device and not answered with OK, oldest first (at
+ * most HISTORY)
+ */
+export function unanswered(messages, okIds, sinceMs = null) {
+    return messages.filter((message) => !okIds.has(message.id) && isNews(message, sinceMs)).slice(-HISTORY);
+}
+
+/**
+ * The ids OK answers: every message up to the newest one shown - also the older ones the top had no room for
+ */
+export function answeredByOk(messages, okIds, sinceMs = null) {
+    const shown = unanswered(messages, okIds, sinceMs);
+
+    if (shown.length === 0) {
+        return [];
+    }
+
+    const newest = messages.findIndex((message) => message.id === shown[shown.length - 1].id);
+
+    return messages.slice(0, newest + 1).map((message) => message.id);
 }
 
 /**
@@ -176,11 +226,17 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     let messages = [];
     let mine = [];
     let okIds = new Set();
+    // When this device first read the link's messages (SINCE_KEY) - null until the first answer
+    let sinceMs = null;
     let announced = new Set();
     let outbox = [];
     let sending = false;
     let retryTimer = null;
     let sheet = null;
+    // The text typed into a sheet Back closed - the next sheet starts with it
+    let draft = '';
+    // The sheet drawn into the box now - drawn anew only when another one opens, never under the puzzler's finger
+    let drawnSheet = null;
     let historyOpen = false;
     let note = '';
     let sound = null;
@@ -210,8 +266,16 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         notice.setAttribute('aria-live', 'assertive');
         notice.hidden = true;
         const bar = make('div', 'compete-messages__bar');
-        const box = make('div', 'compete-messages__box');
-        box.hidden = true;
+        // A non-modal <dialog>: Android's system Back closes it (native_overlay_controller.js), the text stays
+        const box = make('dialog', 'compete-messages__box');
+        box.addEventListener('close', () => {
+            // Closed by Back (or the browser) while a sheet was meant to be open - not the close draw() made itself
+            if (sheet !== null && !box.open) {
+                draft = sheet.text;
+                sheet = null;
+                draw();
+            }
+        });
         const status = make('p', 'compete-messages__status');
         status.setAttribute('role', 'status');
         const history = make('div', 'compete-messages__history');
@@ -251,6 +315,13 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             return;
         }
 
+        // The device's first read: what arrived before it (and FRESH_MS more) is no news here
+        if (sinceMs === null) {
+            const atMs = (Array.isArray(data.messages) ? data.messages : []).map((message) => (Number.isFinite(message?.atMs) ? message.atMs : 0));
+            sinceMs = Number.isFinite(data.serverNowMs) ? data.serverNowMs : Math.max(0, ...atMs);
+            saveSince(store, participantId, sinceMs);
+        }
+
         messages = mergeMessages(messages, data.messages);
         mine = Array.isArray(data.mine) ? data.mine : mine;
         const last = Array.isArray(data.messages) && data.messages.length > 0 ? data.messages[data.messages.length - 1] : null;
@@ -269,7 +340,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
 
     // A message shown for the first time on this page: the sound, on the device that has it
     const announce = () => {
-        const fresh = unanswered(messages, okIds).filter((message) => !announced.has(message.id));
+        const fresh = unanswered(messages, okIds, sinceMs).filter((message) => !announced.has(message.id));
 
         if (fresh.length === 0) {
             return;
@@ -287,7 +358,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     };
 
     const ok = () => {
-        unanswered(messages, okIds).forEach((message) => okIds.add(message.id));
+        answeredByOk(messages, okIds, sinceMs).forEach((id) => okIds.add(id));
         saveOk(store, participantId, okIds);
         draw();
     };
@@ -296,13 +367,14 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
 
     const openSheet = () => {
         const claimedMs = Math.round(context.clock?.serverNow?.() ?? Date.now());
-        sheet = { claimedMs, elapsedMs: timeAtTap(state, claimedMs), roundId, text: '' };
+        sheet = { claimedMs, elapsedMs: timeAtTap(state, claimedMs), roundId, text: draft };
         note = '';
         draw();
     };
 
     const closeSheet = () => {
         sheet = null;
+        draft = '';
         draw();
     };
 
@@ -320,6 +392,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         outbox.push(item);
         saveOutbox(store, participantId, outbox);
         sheet = null;
+        draft = '';
         note = context.t('messages_sending');
         draw();
         flush();
@@ -378,7 +451,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     // ---- drawing
 
     const drawNotice = () => {
-        const shown = unanswered(messages, okIds);
+        const shown = unanswered(messages, okIds, sinceMs);
         parts.notice.hidden = shown.length === 0;
 
         if (shown.length === 0) {
@@ -417,13 +490,32 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     };
 
     const drawSheet = () => {
-        parts.box.hidden = sheet === null;
+        const box = parts.box;
 
         if (sheet === null) {
-            parts.box.replaceChildren();
+            drawnSheet = null;
+
+            if (box.open) {
+                box.close();
+            }
+
+            box.replaceChildren();
 
             return;
         }
+
+        if (!box.open) {
+            box.show();
+            // What is open over the page is reported on `toggle` (native_overlay_controller.js) - a WebView older than
+            // the dialog's own toggle event gets this one
+            box.dispatchEvent?.(new Event('toggle'));
+        }
+
+        if (drawnSheet === sheet) {
+            return;
+        }
+
+        drawnSheet = sheet;
 
         const title = make('h2', 'compete-messages__title');
         title.textContent = context.t('messages_title');
@@ -519,6 +611,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             // An organiser's preview keeps nothing on the device
             store = context.preview === true ? null : storage;
             okIds = loadOk(store, participantId);
+            sinceMs = loadSince(store, participantId);
             outbox = loadOutbox(store, participantId);
             sound = beeps;
             parts = build();
@@ -595,6 +688,9 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             mine = [];
             announced = new Set();
             sheet = null;
+            draft = '';
+            drawnSheet = null;
+            sinceMs = null;
             historyOpen = false;
             note = '';
             sending = false;

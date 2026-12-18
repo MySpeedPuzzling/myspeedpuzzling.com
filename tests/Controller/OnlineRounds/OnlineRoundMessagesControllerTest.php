@@ -57,6 +57,50 @@ final class OnlineRoundMessagesControllerTest extends WebTestCase
     }
 
     /**
+     * An organiser of another event - no admin - is refused on every host page of the messages; made an organiser of
+     * this event, the same player gets them all
+     */
+    public function testAnOrganiserOfAnotherEventIsRefusedAndOfThisOneLetIn(): void
+    {
+        $browser = self::createClient();
+        // The Results Cup's organiser - not an organiser of the Online Test Cup
+        $organiser = PlayerFixture::PLAYER_WITH_STRIPE;
+        $id = $this->toHosts($browser, 'done', null, RoundClock::milliseconds(TestClock::now()));
+        TestingLogin::asPlayer($browser, $organiser);
+
+        $browser->request('GET', self::CONTROL);
+        self::assertResponseStatusCodeSame(403, 'control room');
+        $browser->request('GET', self::MESSAGES);
+        self::assertResponseStatusCodeSame(403, 'messages list');
+
+        foreach (['/send', '/' . $id . '/handled', '/' . $id . '/use-time'] as $action) {
+            $browser->request('POST', self::MESSAGES . $action, ['_token' => 'csrf-token', 'text' => 'Hi'], server: ['HTTP_ACCEPT' => 'application/json']);
+            self::assertResponseStatusCodeSame(403, $action);
+        }
+
+        $connection = $this->connection($browser);
+        self::assertEquals(1, $connection->fetchOne('SELECT COUNT(*) FROM online_message'), 'nothing sent');
+        self::assertNull($connection->fetchOne('SELECT read_at FROM online_message'));
+
+        $connection->insert('competition_maintainer', ['competition_id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'player_id' => $organiser]);
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, $organiser);
+
+        $crawler = $browser->request('GET', self::CONTROL);
+        self::assertResponseIsSuccessful('control room');
+        $token = (string) $crawler->filter('#online-messages input[name="_token"]')->attr('value');
+        $browser->request('GET', self::MESSAGES);
+        self::assertResponseIsSuccessful('messages list');
+        $browser->request('POST', self::MESSAGES . '/send', ['_token' => $token, 'text' => 'Hi'], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful('send');
+        $browser->request('POST', self::MESSAGES . '/' . $id . '/handled', ['_token' => $token], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful('handled');
+        $browser->request('POST', self::MESSAGES . '/' . $id . '/use-time', ['_token' => $token]);
+        self::assertResponseRedirects(null, 303, 'use-time leads to the desk');
+    }
+
+    /**
      * Typed text and names reach the page as text (HtmlEscapingCanaryTest has the same case among the canaries)
      */
     public function testTheControlRoomListsThemNewestFirstWithEveryTextEscaped(): void

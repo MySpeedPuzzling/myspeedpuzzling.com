@@ -7,12 +7,15 @@
 
 import assert from 'node:assert/strict';
 import {
+    answeredByOk,
     createMessagesPanel,
+    FRESH_MS,
     HISTORY,
     MAX_TEXT,
     OK_KEY,
     OUTBOX_KEY,
     RETRY_MS,
+    SINCE_KEY,
 } from '../assets/online/messages_panel.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 import { DEVICE_KEY, saveDeviceMode } from '../assets/online/compete_flow.js';
@@ -84,6 +87,18 @@ function fakeElement(doc, tag) {
         set innerHTML(value) {
             throw new Error('innerHTML used: ' + value);
         },
+        open: false,
+        // <dialog>: show() / close() - a close fires the element's `close` like the browser (also when Back closes it)
+        show() {
+            this.open = true;
+        },
+        close() {
+            if (this.open) {
+                this.open = false;
+                listeners.close?.();
+            }
+        },
+        dispatchEvent: () => true,
         setAttribute: (name, value) => { attributes[name] = String(value); },
         getAttribute: (name) => attributes[name] ?? null,
         addEventListener: (type, fn) => { listeners[type] = fn; },
@@ -358,7 +373,8 @@ const scenarios = {
         linkButton(scene.element).click();
 
         const box = scene.element.children[3];
-        assert.equal(box.hidden, false);
+        assert.equal(box.tagName, 'dialog');
+        assert.equal(box.open, true);
         const done = box.children.find((node) => node._text?.startsWith("I'm done"));
         assert.equal(done._text, "I'm done - my time is 00:12:34", 'the round time at the tap, as the clock shows it');
         const field = box.find((node) => node.tagName === 'textarea');
@@ -374,6 +390,116 @@ const scenarios = {
         preview.panel.mount(preview.element, preview.context);
         preview.panel.update(running(), { screen: 'running' });
         assert.equal(linkButton(preview.element), null);
+    },
+
+    "Android's Back closes the sheet (a <dialog>) and keeps the typed text; a host's message stays until OK": async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1, 'Wait a minute')], more: false, mine: [] }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+        const field = box.find((node) => node.tagName === 'textarea');
+        field.value = 'My table wobbles';
+        field.fire('input');
+
+        // A read while typing never draws the sheet anew under the finger
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(box.find((node) => node.tagName === 'textarea'), field);
+
+        // native_overlay_controller.js closes `dialog[open]` on Back - the host's notice is no dialog, it stays
+        assert.notEqual(notice(scene.element).tagName, 'dialog');
+        box.close();
+        assert.equal(box.open, false);
+        assert.deepEqual(shownTexts(scene.element), ['Wait a minute'], 'the notice waits for OK');
+        assert.ok(linkButton(scene.element), 'the link is back');
+        assert.equal(scene.sent.length, 0, 'nothing sent by Back');
+
+        linkButton(scene.element).click();
+        assert.equal(box.open, true);
+        assert.equal(box.find((node) => node.tagName === 'textarea').value, 'My table wobbles', 'the text is still there');
+
+        // Cancel forgets it
+        box.find((node) => node._text === TEXTS.messages_cancel).click();
+        linkButton(scene.element).click();
+        assert.equal(box.find((node) => node.tagName === 'textarea').value, '');
+    },
+
+    'a device opened mid-round: the old messages are only to read again, news alerts': async () => {
+        const now = STARTED_AT + 3_600_000;
+        const old = (n, text, agoMs) => ({ ...message(n, text), atMs: now - agoMs });
+        const scene = setUp({
+            answers: [
+                { roundId: ROUND, messages: [old(1, 'Welcome', 3_000_000), old(2, 'Go!', 2_000_000), old(3, 'Half time', 900_000)], more: false, mine: [], serverNowMs: now },
+                { roundId: ROUND, messages: [old(4, 'Ten minutes left', -5_000)], more: false, mine: [], serverNowMs: now + 6_000 },
+            ],
+        });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+
+        assert.deepEqual(shownTexts(scene.element), [], 'no replay of what happened before this device came');
+        assert.equal(scene.beeps.notices, 0);
+        assert.equal(JSON.parse(scene.storage.getItem(SINCE_KEY + ME)), now);
+        assert.ok(scene.element.children[1].children.find((node) => node._text === `messages_history:${HISTORY}`), 'they can be read again');
+
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(shownTexts(scene.element), ['Ten minutes left']);
+        assert.equal(scene.beeps.notices, 1);
+        scene.panel.unmount();
+
+        // A message sent just before the device came is still news to it
+        const fresh = setUp({ answers: [{ roundId: ROUND, messages: [old(1, 'Welcome', 3_000_000), old(2, 'Restart in 2 minutes', FRESH_MS - 1_000)], more: false, mine: [], serverNowMs: now }] });
+        fresh.panel.mount(fresh.element, fresh.context);
+        fresh.panel.update(running(), { screen: 'waiting' });
+        await fresh.timers.advance(0);
+        assert.deepEqual(shownTexts(fresh.element), ['Restart in 2 minutes']);
+        assert.equal(fresh.beeps.notices, 1);
+    },
+
+    'OK answers every message up to the newest shown - five waiting, three on top, none after a reload': async () => {
+        const storage = memoryStorage();
+        const five = [1, 2, 3, 4, 5].map((n) => message(n));
+        const scene = setUp({ storage, answers: [{ roundId: ROUND, messages: five, more: false, mine: [], serverNowMs: STARTED_AT + 6_000 }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        assert.deepEqual(shownTexts(scene.element), ['Message 3', 'Message 4', 'Message 5'], `the newest ${HISTORY}`);
+
+        okButton(scene.element).click();
+        assert.equal(notice(scene.element).hidden, true);
+        assert.deepEqual(JSON.parse(storage.getItem(OK_KEY + ME)), five.map((item) => item.id));
+        scene.panel.unmount();
+
+        const reload = setUp({ storage, answers: [{ roundId: ROUND, messages: five.slice(-HISTORY), more: false, mine: [], serverNowMs: STARTED_AT + 9_000 }] });
+        reload.panel.mount(reload.element, reload.context);
+        reload.panel.update(running(), { screen: 'running' });
+        await reload.timers.advance(0);
+        assert.deepEqual(shownTexts(reload.element), []);
+        assert.equal(reload.beeps.notices, 0);
+
+        // The rule alone: a message newer than the newest shown is not answered by it
+        assert.deepEqual(answeredByOk([...five, message(6)], new Set([five[4].id, message(6).id]), null), five.slice(0, 4).map((item) => item.id));
+    },
+
+    'the server order is kept: a message committed later stays later whatever its arrival': async () => {
+        const scene = setUp({
+            answers: [
+                { roundId: ROUND, messages: [message(5, 'First')], more: false, mine: [] },
+                { roundId: ROUND, messages: [{ ...message(6, 'Second'), atMs: STARTED_AT + 1 }], more: false, mine: [] },
+            ],
+        });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(scene.reads.map((read) => read.after), [null, message(5).id]);
+        okButton(scene.element).click();
+        scene.element.children[1].children.find((node) => node._text === 'messages_history:2').click();
+        assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Second', 'First'], 'newest first, by the server');
     },
 
     'a message waits in the outbox through a lost connection, a refusal is dropped': async () => {

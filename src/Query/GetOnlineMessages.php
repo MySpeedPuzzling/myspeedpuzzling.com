@@ -15,7 +15,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * - `messages`: the hosts' messages to everybody in the round (`to_all`), oldest first - their text and arrival, never
  *   who wrote them. Without `after` the last HISTORY ("the last three can be read again"); with `after` (a message id
- *   the page has) the ones that arrived after it, at most PAGE (`more` = there are further ones - the page asks again).
+ *   the page has) the ones committed after it - in `seq` order, which follows the commits (OnlineMessage), never the
+ *   arrival or the id - at most PAGE (`more` = there are further ones - the page asks again).
  *   An `after` the round does not know (another round's, pruned) gives nothing.
  * - `mine`: the link's own participant's messages to the hosts in the round, newest first (MINE) - kind, the claimed
  *   moment and whether a host read or handled it; never another participant's, not even a pair partner's.
@@ -50,12 +51,12 @@ SELECT message.id, message.text, message.received_at
 FROM online_message message
 WHERE message.round_id = :roundId
     AND message.channel = 'to_all'
-    AND (message.received_at, message.id) > (
-        SELECT known.received_at, known.id
+    AND message.seq > (
+        SELECT known.seq
         FROM online_message known
         WHERE known.id = :after AND known.round_id = :roundId AND known.channel = 'to_all'
     )
-ORDER BY message.received_at, message.id
+ORDER BY message.seq
 LIMIT :limit
 SQL,
                 ['roundId' => $roundId, 'after' => strtolower($after), 'limit' => self::PAGE + 1],
@@ -68,7 +69,7 @@ SQL,
 SELECT message.id, message.text, message.received_at
 FROM online_message message
 WHERE message.round_id = :roundId AND message.channel = 'to_all'
-ORDER BY message.received_at DESC, message.id DESC
+ORDER BY message.seq DESC
 LIMIT :limit
 SQL,
                 ['roundId' => $roundId, 'limit' => self::HISTORY],

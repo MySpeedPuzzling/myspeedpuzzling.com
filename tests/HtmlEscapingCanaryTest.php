@@ -560,9 +560,9 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => 'Arthur ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
         $connection->executeStatement(
-            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at)
-             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . "),
-                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, NULL, :text, " . TestClock::SQL_NOW . ')',
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . ", NULL),
+                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, NULL, :text, " . TestClock::SQL_NOW . ', 1)',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'text' => 'Help ' . self::PAYLOAD],
         );
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);

@@ -22,7 +22,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * A host's message to everybody in an online round (docs/features/online-competitions/venue-parts.md §2 "A host's
  * message"): one `to_all` row - the text and its author, no participant. The pages learn of it by the data-free
  * `online.message` signal the controller sends after the commit (OnlineMessageSignal) and read it through
- * `/api/compete/{token}/messages`. A repeat of the same id changes nothing.
+ * `/api/compete/{token}/messages`. A repeat of the same id changes nothing. The round's next `seq` is taken under the
+ * round's lock (the message is SerializedByLock), so the pages' cursor follows the commits.
  */
 #[AsMessageHandler]
 readonly final class SendOnlineHostMessageHandler
@@ -64,6 +65,7 @@ readonly final class SendOnlineHostMessageHandler
             text: $text,
             claimedMs: null,
             receivedAt: $this->clock->now(),
+            seq: $this->messageRepository->nextSeqOfRound($round->id->toString()),
         ));
     }
 }

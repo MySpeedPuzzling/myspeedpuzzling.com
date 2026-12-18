@@ -29,7 +29,7 @@ import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { Beeps } from '../online/beeps.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
-import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
     autoConfirmOf,
@@ -1981,9 +1981,9 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
-        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js),
-        // nor the live board's (board_panel.js says it on the board)
-        if (name === 'connect' || ((name === 'people' || name === 'board') && !isDeadLink(answer))) {
+        // Nothing to do with the round: its state is fine while the names of the cameras, the live board or the messages
+        // are not (compete_api.js countsForConnection())
+        if (!countsForConnection(name, answer)) {
             return;
         }
 

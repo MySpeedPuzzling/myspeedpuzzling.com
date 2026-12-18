@@ -82,6 +82,17 @@ export function isDeadLink(answer) {
     return (answer?.kind === 'client' || answer?.kind === 'forbidden') && answer.data?.error === 'unknown_link';
 }
 
+// Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
+// they have and say it in their own line): their answers never move the page's connection line - a dead link still does
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage']);
+
+/**
+ * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
+ */
+export function countsForConnection(name, answer) {
+    return name !== 'connect' && (!PANEL_REQUESTS.includes(name) || isDeadLink(answer));
+}
+
 /**
  * @param {object} options
  * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, studioAnswer?: string|null}} options.urls

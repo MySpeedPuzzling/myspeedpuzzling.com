@@ -441,7 +441,10 @@ message to the hosts.
 - **Table** `online_message` (id from the page or the host's form, competition, round, `channel` `to_hosts` / `to_all`,
   `kind` done / problem / text, participant + entry for a puzzler's, `author_id` for a host's (SET NULL), `text` ≤ 300
   characters, `claimed_ms` = the tap on the synced clock, `received_at` = the server's arrival, `read_at`, `handled_at`
-  + by whom). Parts F's `lounge` / `table` channels and "deleted by" come with F. A repeat of an id changes nothing.
+  + by whom, `seq` = the round's `to_all` messages numbered in commit order). Parts F's `lounge` / `table` channels and
+  "deleted by" come with F. A repeat of an id changes nothing - also the same id from two devices at once: a puzzler's
+  message is serialized by the event's participants lock, a host's by the round's message lock
+  (`OnlineMessage::lockKeyOfRound()`), each held until the commit.
 - **Puzzler → hosts**: `POST /api/compete/{token}/messages` (`ApiSendMessageController`) → `SendOnlineMessageToHosts`
   (under the participants lock): a round of the link's online rounds, ≤ 5 a minute and ≤ 30 a round per participant,
   text trimmed, Done carries no text; a moment ahead of the arrival or older than 12 h is kept as no moment (null).
@@ -450,16 +453,24 @@ message to the hosts.
   `/online-round/messages/{roundId}`).
 - **The panel** `assets/online/messages_panel.js` (every screen but a dead link; the link only on `running`,
   `finished`, `timeup`, `after`, `taken_over`, `second_screen`, never in a preview): the sheet keeps the moment of the tap on the link and shows the
-  round's time then ("I'm done - my time is 0:12:34"); a message waits in an outbox on the device (`msp:compete:messages-outbox:`)
+  round's time then ("I'm done - my time is 0:12:34"). The sheet is a non-modal `<dialog>`: Android's system Back closes
+  it first (`native_overlay_controller.js` closes `dialog[open]`) and the typed text waits for the next opening (Cancel
+  and Send forget it); it is never drawn anew while open. A message waits in an outbox on the device (`msp:compete:messages-outbox:`)
   and is sent again every 15 s until answered - a refusal drops it, `too_many_now` keeps it. The status line reads
   the newest own message (sent / seen / dealt with).
 - **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
   include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
   + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
-  the round's `to_all` messages after the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
+  the round's `to_all` messages after the id **in `seq` order** - the next number is taken under the round's lock, so a
+  later number is never committed before an earlier one; never the arrival (to the second, taken before the commit) or
+  the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
   board's pacing (`assets/online/paced_reader.js`, shared now: 0-2 s spread, ≥ 3 s apart, every 20 s only without a
-  live stream). A message not answered covers the top (`role="alertdialog"`) until OK; OK is kept per device and
-  participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). The sound
+  live stream). A message not answered covers the top (`role="alertdialog"`, no dialog: Back leaves it) until OK; OK
+  answers every message up to the newest one shown (five waiting, three on top: all five) and is kept per device and
+  participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). **Only news
+  alerts**: the device keeps when it first read the link's messages (`msp:compete:messages-since:`, the server's
+  clock of that answer); a message that arrived more than 2 minutes before that (`FRESH_MS`) - a device opened
+  mid-round gets the round's last three - is only in "read again", as seen. The page keeps the server's order. The sound
   (`Beeps.notice()`) only on the device that has it (`devicePlan().sound` - a camera-only device stays quiet).
 - **Hosts see them**: `online_round_messages` (the list part, no-store) in the control room, newest first, name =
   the entered name only (never a profile's), kind, the round time claimed, tap + arrival in the event's zone, "late"
@@ -470,8 +481,9 @@ message to the hosts.
   marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
 - **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
   `myspeedpuzzling:prune-online-messages` (30 days) - its cron on lily is still to add.
-- **Not through the seam**: the page counts a failed messages read toward its connection line like any read (exempting it
-  needs a `compete_controller.js` change). Reply to one person and the Moderation page come with part F.
+- **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
+  board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
+  own line. Reply to one person and the Moderation page come with part F.
 
 ## 3. Part E - stage and studio
 

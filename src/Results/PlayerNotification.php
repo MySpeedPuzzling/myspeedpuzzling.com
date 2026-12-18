@@ -481,6 +481,11 @@ readonly final class PlayerNotification
         return $this->notificationType === NotificationType::OfficialResultPublished && $this->roundId !== null;
     }
 
+    public function isOnlineTimelapseReadyNotification(): bool
+    {
+        return $this->notificationType === NotificationType::OnlineTimelapseReady && $this->roundId !== null;
+    }
+
     public function isPartnerRequestNotification(): bool
     {
         return $this->notificationType === NotificationType::PartnerRequest && $this->partnerRequestId !== null;

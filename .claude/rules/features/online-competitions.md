@@ -248,7 +248,21 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   chunk upload; a chunk's trouble never pauses evidence nor feeds the breaker; given up first for room, never thinning
   evidence; not in `pendingCount()`). Storage: `OnlineMediaStore::Dedicated` = `ONLINE_MEDIA_PRIMARY_*` (R2), where new
   uploads go while configured (`OnlineMediaStores::uploadStore()`); `primary` stays the site's `S3_*` bucket, so rows
-  never move. Rendering/watching = PR 2 (seam: chunks by entry + run).
+  never move. **Videos** (PR 2, venue.md §5 "As built: G, pull request 2"): `RenderOnlineTimelapse` on its own
+  transport **`timelapse`** (never `async`; consumer on lily, ffmpeg in the image), one `online_timelapse_video` per
+  entry + run (claim under a row lock, made once, a failure recorded and tried once more - `MAX_ATTEMPTS`, `too_large`
+  never; a claim older than 60 min retaken, a stuck one by the daily prune or failed `stuck`). **Every claim has its own
+  `claim_token`** (work directory, object key; only the current token records - a stale attempt's upload is deleted).
+  **A chunk is hostile until read**: manifest slices follow one another inside the signed size (refused on report,
+  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and the run's most common size, `frames.mjpeg` ≤ 600 MB,
+  ffmpeg `-max_alloc` 256 MB, dead attempts' work directories swept by age; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
+  the last short chunk after the undo window, round end + 3 min; a chunk after its video is ignored. The handler is
+  `HandledOutsideTransaction`, clears the EntityManager after the claim, and the record re-reads under a lock (a
+  withdrawal mid-render deletes the MP4). Ready = panel `timelapse_video_panel.js` + bell/push (`OnlineTimelapseReady`,
+  proven links only). Watching only through `OnlineTimelapseViewer` / `GetOnlineTimelapseVideos` (15-min presigned links,
+  `no-store`; others: shared by the owner - off by default -, results published, public event, not private, no block
+  either way; download = owner only); results page partial `round_results/_timelapse_videos.html.twig`. In the Blocklist,
+  PrivateProfile and Draft canaries (`OnlineTimelapseScene`).
 - **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
   window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
   mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that

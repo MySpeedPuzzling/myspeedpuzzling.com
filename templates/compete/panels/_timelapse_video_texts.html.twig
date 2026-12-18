@@ -1,0 +1,12 @@
+{#- "Your time-lapse is ready" (assets/online/timelapse_video_panel.js, venue.md §5) - one JSON object, checked by
+    tests/CompeteTextsTest.php. -#}
+{{- {
+    timelapse_video_rendering: 'online_timelapse.video.rendering'|trans,
+    timelapse_video_rendering_help: 'online_timelapse.video.rendering_help'|trans,
+    timelapse_video_ready: 'online_timelapse.video.ready'|trans,
+    timelapse_video_failed: 'online_timelapse.video.failed'|trans,
+    timelapse_video_download: 'online_timelapse.video.download'|trans,
+    timelapse_video_share: 'online_timelapse.video.share'|trans,
+    timelapse_video_share_help: 'online_timelapse.video.share_help'|trans,
+    timelapse_video_share_failed: 'online_timelapse.video.share_failed'|trans,
+}|json_encode|raw -}}

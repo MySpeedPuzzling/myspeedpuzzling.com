@@ -179,6 +179,19 @@ final class S3OnlineMediaStorageTest extends TestCase
         self::assertSame('120', $query['X-Amz-Expires'] ?? null);
     }
 
+    /**
+     * The time-lapse video's download (venue.md §5): the browser saves it under the name given - plain ASCII in
+     * `filename`, the whole name in `filename*`, nothing that could end the header's quoted string
+     */
+    public function testADownloadIsAShortLivedGetSavedUnderItsName(): void
+    {
+        $url = $this->storage(new MockHttpClient())->presignGet($this->media(OnlineMediaStore::Primary), 900, 'Olivia "Online" - Cup é/x.mp4');
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('900', $query['X-Amz-Expires'] ?? null);
+        self::assertSame('attachment; filename="Olivia Online - Cup -x.mp4"; filename*=UTF-8\'\'Olivia%20Online%20-%20Cup%20%C3%A9x.mp4', $query['response-content-disposition'] ?? null);
+    }
+
     public function testHeadAsksTheServersOwnEndpointForTheSize(): void
     {
         $requests = [];

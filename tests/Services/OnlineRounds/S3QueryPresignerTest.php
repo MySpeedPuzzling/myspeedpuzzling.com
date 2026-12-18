@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
+use AsyncAws\Core\Credentials\Credentials;
+use AsyncAws\Core\Request;
+use AsyncAws\Core\RequestContext;
+use AsyncAws\Core\Stream\StringStream;
+use AsyncAws\S3\Signer\SignerV4ForS3;
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -43,6 +48,36 @@ final class S3QueryPresignerTest extends TestCase
             . '&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404',
             $url,
         );
+    }
+
+    /**
+     * A download link (the time-lapse video's, venue.md §5) signs `response-content-disposition` with the rest - the
+     * same signature as async-aws' own S3 signer (SignerV4ForS3) for the same request, query parameter included
+     */
+    public function testAnExtraParameterIsSignedLikeTheS3SdkSignsIt(): void
+    {
+        $disposition = 'attachment; filename="Olivia Online - Cup.mp4"; filename*=UTF-8\'\'Olivia%20Online%20%C3%A9';
+        $now = new DateTimeImmutable('2026-12-18 12:00:00', new DateTimeZone('UTC'));
+        $endpoint = 'https://0123abcd.eu.r2.cloudflarestorage.com';
+
+        $request = new Request('GET', '/venue-media/online/a/b/c.mp4', [], [], StringStream::create('')); // @phpstan-ignore staticMethod.internalClass (the request's empty body, only to compare signatures)
+        $request->setEndpoint($endpoint . '/venue-media/online/a/b/c.mp4?response-content-disposition=' . rawurlencode($disposition));
+        new SignerV4ForS3('s3', 'auto')->presign($request, new Credentials('ak', 'sk'), new RequestContext(['currentDate' => $now, 'expirationDate' => $now->modify('+900 seconds')]));
+
+        $url = new S3QueryPresigner()->presign(
+            new OnlineMediaStoreLocation($endpoint, 'auto', 'venue-media', 'ak', 'sk'),
+            'GET',
+            'online/a/b/c.mp4',
+            [],
+            $now,
+            900,
+            // async-aws always signs this one too - ours only for the comparison
+            ['response-content-disposition' => $disposition, 'X-Amz-Content-Sha256' => 'UNSIGNED-PAYLOAD'],
+        );
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        self::assertSame($request->getQuery()['X-Amz-Signature'] ?? null, $query['X-Amz-Signature'] ?? null);
+        self::assertSame($disposition, $query['response-content-disposition'] ?? null);
     }
 
     public function testAnUploadIsSignedForItsTypeAndLength(): void

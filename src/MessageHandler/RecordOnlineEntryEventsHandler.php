@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Query\GetLatestOnlineEntryEventMoment;
@@ -91,6 +93,7 @@ readonly final class RecordOnlineEntryEventsHandler
         private GetOnlineEntryUsage $getOnlineEntryUsage,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -150,6 +153,8 @@ readonly final class RecordOnlineEntryEventsHandler
         };
         /** @var array<string, true> $takenBackQueued round id => an undo or "Keep puzzling" of this batch queued one */
         $takenBackQueued = [];
+        /** @var array<string, true> $timelapsePlanned online entry id => its time-lapse video is planned by this batch */
+        $timelapsePlanned = [];
         /** @var array<string, true> $autoConfirmQueued round id => an AutoConfirmOnlineFinish is queued by this batch */
         $autoConfirmQueued = [];
         /** @var array<string, list<OnlineEntryDevice>> $devices online entry id => its devices in a pairing */
@@ -185,7 +190,8 @@ readonly final class RecordOnlineEntryEventsHandler
             if ($input->type === OnlineEventType::MediaUploaded) {
                 $media = $this->participantsMedia($participant, $onlineEntry, $input->mediaId());
 
-                if ($media === null) {
+                // A manifest pointing past the object's signed size is no upload of ours (the time-lapse worker reads by it)
+                if ($media === null || $input->manifestFitsIn($media->declaredBytes) === false) {
                     $refused[] = ['id' => $input->id, 'reason' => OnlineEventInput::INVALID_FIELDS];
 
                     continue;
@@ -292,6 +298,25 @@ readonly final class RecordOnlineEntryEventsHandler
                     $this->messageBus->dispatch(
                         self::autoConfirm($participant, $onlineEntry),
                         [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
+                    );
+                }
+            }
+
+            // The time-lapse video 3 minutes after Done or the pieces at time-up, unless its last chunk came first
+            // (venue.md §5) - the planner decides then, from what the run looks like at that moment
+            if (
+                ($input->type === OnlineEventType::FinishButton || $input->type === OnlineEventType::TimeUpPieces)
+                && !isset($timelapsePlanned[$entryId])
+                && $onlineEntry->entry->participant->wantsOnlineTimelapse()
+                && $this->onlineTimelapseSettings->isOn()
+            ) {
+                $runStartedAtMs = RoundClock::fromRound($onlineEntry->entry->round, $now)->startedAtMs;
+
+                if ($runStartedAtMs !== null && $input->clientMs >= $runStartedAtMs) {
+                    $timelapsePlanned[$entryId] = true;
+                    $this->messageBus->dispatch(
+                        new PlanOnlineTimelapseRender($entryId, $runStartedAtMs),
+                        [new DelayStamp(PlanOnlineTimelapseRenderHandler::AFTER_DONE_MS), new DispatchAfterCurrentBusStamp()],
                     );
                 }
             }

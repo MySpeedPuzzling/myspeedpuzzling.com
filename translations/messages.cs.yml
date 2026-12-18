@@ -23653,6 +23653,26 @@ organization_collection:
         lead: "Puzzle k půjčení – otevři kolekci a požádej o některé."
         lead_team: "Kolekce vaší organizace. Ostatním se ukážou jen ty veřejné."
 online_timelapse:
+    notification:
+        ready: "Tvůj časosběr z kola %round% (%competition%) je hotový"
+    video:
+        rendering: "Tvůj časosběr se připravuje"
+        rendering_help: "Trvá to pár minut. Vrať se na tuhle stránku a pusť si ho."
+        ready: "Tvůj časosběr je hotový"
+        failed: "Tvůj časosběr se nepodařilo vytvořit."
+        download: "Stáhnout"
+        share: "Ostatní se můžou dívat"
+        share_help: "Ostatní ho uvidí u výsledků kola, jakmile budou zveřejněné, dokud se 30 dní po vytvoření nesmaže. Stáhnout si ho můžeš jen ty."
+        share_failed: "Nepodařilo se to uložit. Zkontroluj připojení a zkus to znovu."
+    watch:
+        title: "Časosběr: %name%"
+        shared: "Na tohle video se můžou dívat i ostatní."
+        not_shared: "Na tohle video se můžeš dívat jen ty."
+        start_sharing: "Ukázat ostatním"
+        stop_sharing: "Nechat jen pro mě"
+        kept_until: "Video se smaže %date%."
+    results:
+        title: "Časosběry"
     switch:
         label: "Udělat můj časosběr"
         help: "Zatímco skládáš, kamera každé 3 sekundy pořídí snímek pro časosběrné video tvého skládání. Snímky se po 7 dnech smažou. Změnit to můžeš až do startu kola."

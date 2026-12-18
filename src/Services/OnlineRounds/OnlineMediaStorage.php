@@ -41,9 +41,25 @@ interface OnlineMediaStorage
     public function presignPut(OnlineEntryMedia $media): PresignedUpload;
 
     /**
-     * A short-lived URL to look at the object (control room thumbnails, the review)
+     * A short-lived URL to look at the object (control room thumbnails, the review, a time-lapse video). With
+     * `$downloadName` the store answers it as an attachment of that name (`response-content-disposition`, signed) - the
+     * owner's "Download" of a time-lapse (venue.md §5); without it the browser plays or shows it
      */
-    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string;
+    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string;
+
+    /**
+     * An object into a local file (the time-lapse renderer's chunks) - streamed, never held in memory
+     *
+     * @return int the bytes written
+     */
+    public function downloadTo(OnlineMediaStore $store, string $key, string $path): int;
+
+    /**
+     * A local file into a store under a key (the time-lapse renderer's video) - an object of that key is replaced
+     *
+     * @return int the bytes stored
+     */
+    public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int;
 
     /**
      * The object's size in bytes - null when it is not there (yet)

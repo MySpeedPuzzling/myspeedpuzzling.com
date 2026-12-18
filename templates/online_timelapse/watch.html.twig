@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A time-lapse video (docs/features/online-competitions/venue.md §5 "Watching", OnlineTimelapseWatchController): the
+    owner watches, downloads and switches "Others can watch it"; anybody else only watches. The video's link is
+    presigned for this answer (private, no-store).
+#}
+
+{% block title %}{{ 'online_timelapse.watch.title'|trans({'%name%': video.participantName}) }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 48rem" data-testid="online-timelapse-watch">
+    <h1 class="h3 mb-1">{{ 'online_timelapse.watch.title'|trans({'%name%': video.participantName}) }}</h1>
+    <p class="text-muted mb-3">{{ video.competitionName }} · {{ video.roundName }}</p>
+
+    {% if watch_url is not null %}
+        <video class="w-100 rounded bg-dark" style="max-height: 70vh" src="{{ watch_url }}" controls playsinline preload="metadata" data-testid="online-timelapse-player"></video>
+    {% elseif video.status.value == 'rendering' %}
+        <p class="alert alert-info">{{ 'online_timelapse.video.rendering_help'|trans }}</p>
+    {% else %}
+        <p class="alert alert-warning">{{ 'online_timelapse.video.failed'|trans }}</p>
+    {% endif %}
+
+    {% if is_owner %}
+        {% if watch_url is not null %}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="btn btn-outline-primary" href="{{ path('online_timelapse_download', {videoId: video.videoId}) }}" rel="nofollow" data-turbo="false" data-testid="online-timelapse-download"><i class="bi bi-download me-1"></i>{{ 'online_timelapse.video.download'|trans }}</a>
+            </div>
+
+            <form class="mt-3" method="post" action="{{ path('online_timelapse_share', {videoId: video.videoId}) }}" data-testid="online-timelapse-share">
+                <input type="hidden" name="_token" value="{{ csrf_token('online_timelapse_share') }}">
+                <input type="hidden" name="shared" value="{{ video.shared ? '0' : '1' }}">
+                <p class="mb-2">{{ (video.shared ? 'online_timelapse.watch.shared' : 'online_timelapse.watch.not_shared')|trans }}</p>
+                <button type="submit" class="btn btn-sm {{ video.shared ? 'btn-outline-secondary' : 'btn-primary' }}">{{ (video.shared ? 'online_timelapse.watch.stop_sharing' : 'online_timelapse.watch.start_sharing')|trans }}</button>
+                <div class="form-text">{{ 'online_timelapse.video.share_help'|trans }}</div>
+            </form>
+        {% endif %}
+
+        {% set kept_until = video.keptUntil(retention_days) %}
+        {% if kept_until is not null %}
+            <p class="small text-muted mt-3">{{ 'online_timelapse.watch.kept_until'|trans({'%date%': kept_until|format_date('long')}) }}</p>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

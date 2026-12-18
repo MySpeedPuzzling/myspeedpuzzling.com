@@ -97,6 +97,11 @@ final class OnlineEventInputTest extends TestCase
         yield 'time-up in an unknown measure' => [[...$valid, 'type' => 'timeup.pieces', 'data' => ['pieces' => 3, 'measure' => 'missing']], strtolower(self::ID)];
         yield 'an upload without its media' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['bytes' => 10]], strtolower(self::ID)];
         yield 'an upload with a broken manifest' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['mediaId' => self::MEDIA, 'manifest' => [['offset' => 0, 'length' => 0, 'captureMs' => 1]]]], strtolower(self::ID)];
+        // A hostile chunk (venue.md §5 "Limits of a hostile chunk"): the worker would read one picture 300 times
+        yield 'a manifest whose frames overlap' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['mediaId' => self::MEDIA, 'manifest' => [['offset' => 0, 'length' => 100, 'captureMs' => 1], ['offset' => 99, 'length' => 100, 'captureMs' => 2]]]], strtolower(self::ID)];
+        yield 'a manifest going back' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['mediaId' => self::MEDIA, 'manifest' => [['offset' => 100, 'length' => 100, 'captureMs' => 1], ['offset' => 0, 'length' => 100, 'captureMs' => 2]]]], strtolower(self::ID)];
+        yield 'a manifest of one frame many times' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['mediaId' => self::MEDIA, 'manifest' => array_fill(0, 3, ['offset' => 0, 'length' => 8_000_000, 'captureMs' => 1])]], strtolower(self::ID)];
+        yield 'a frame larger than any upload' => [[...$valid, 'type' => 'media.uploaded', 'data' => ['mediaId' => self::MEDIA, 'manifest' => [['offset' => 0, 'length' => OnlineEntryQuota::MAX_MEDIA_BYTES + 1, 'captureMs' => 1]]]], strtolower(self::ID)];
         yield 'a tap naming no media' => [[...$valid, 'type' => 'finish.button', 'data' => ['burstMediaId' => 'burst']], strtolower(self::ID)];
     }
 
@@ -120,6 +125,36 @@ final class OnlineEventInputTest extends TestCase
 
         self::assertInstanceOf(OnlineEventInput::class, $input);
         self::assertCount(OnlineEntryQuota::MAX_MANIFEST_FRAMES, (array) $input->manifest());
+    }
+
+    /**
+     * The manifest against the object's signed size (RecordOnlineEntryEventsHandler refuses what does not fit) - a huge
+     * offset never overflows into a fit
+     */
+    public function testAManifestFitsOnlyInsideItsObject(): void
+    {
+        $two = self::upload([['offset' => 0, 'length' => 15_000, 'captureMs' => 1], ['offset' => 15_000, 'length' => 14_000, 'captureMs' => 2]]);
+        self::assertTrue($two->manifestFitsIn(29_000));
+        self::assertFalse($two->manifestFitsIn(28_999));
+        self::assertFalse(self::upload([['offset' => PHP_INT_MAX - 10, 'length' => 1_000, 'captureMs' => 1]])->manifestFitsIn(29_000));
+        self::assertTrue(self::upload(null)->manifestFitsIn(0), 'a photo has no manifest');
+    }
+
+    /**
+     * @param null|list<array{offset: int, length: int, captureMs: int}> $manifest
+     */
+    private static function upload(null|array $manifest): OnlineEventInput
+    {
+        $data = ['mediaId' => self::MEDIA];
+
+        if ($manifest !== null) {
+            $data['manifest'] = $manifest;
+        }
+
+        $input = OnlineEventInput::read(['id' => self::ID, 'type' => 'media.uploaded', 'clientMs' => 1_792_002_832_345, 'data' => $data], self::ROUND);
+        self::assertInstanceOf(OnlineEventInput::class, $input);
+
+        return $input;
     }
 
     public function testAnEchoedIdIsCut(): void

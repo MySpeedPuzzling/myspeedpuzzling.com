@@ -903,6 +903,8 @@ return static function (ContainerConfigurator $configurator): void {
             '$configurationLogger' => service('logger'),
         ]);
     $services->alias(OnlineMediaStorage::class, S3OnlineMediaStorage::class);
+    // The time-lapse worker's ffmpeg (venue.md §5) - tests swap in FakeOnlineTimelapseFfmpeg (config/services_test.php)
+    $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseFfmpeg::class, \SpeedPuzzling\Web\Services\OnlineRounds\ProcessOnlineTimelapseFfmpeg::class);
 
     // Sentry Traces Sampler with profiling trigger support
     $services->set(SentryTracesSampler::class)

@@ -31,7 +31,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 #[AsCommand(
     name: 'myspeedpuzzling:prune-online-media',
-    description: 'Delete online competition evidence past its retention (time-lapse pictures after 7 days, periodic photos after the given number of days, everything else after 365 days), mark uploads that never arrived and delete objects whose evidence row is gone',
+    description: 'Delete online competition evidence past its retention (time-lapse pictures after 7 days, time-lapse videos after 30 days, periodic photos after the given number of days, everything else after 365 days), mark uploads that never arrived and delete objects whose evidence row is gone',
 )]
 final class PruneOnlineMediaCommand extends Command
 {
@@ -68,6 +68,7 @@ final class PruneOnlineMediaCommand extends Command
         $periodic = 0;
         $evidence = 0;
         $timelapse = 0;
+        $videos = 0;
         $failed = 0;
         $skipped = 0;
         $afterCreatedAt = null;
@@ -80,6 +81,7 @@ final class PruneOnlineMediaCommand extends Command
             $periodic += $pruned->periodic;
             $evidence += $pruned->evidence;
             $timelapse += $pruned->timelapse;
+            $videos += $pruned->timelapseVideos;
             $failed += $pruned->failed;
             $skipped += $pruned->skipped;
 
@@ -98,9 +100,11 @@ final class PruneOnlineMediaCommand extends Command
         }
 
         $io->success(sprintf(
-            'Deleted %d time-lapse chunks older than %d days, %d periodic photos older than %d days and %d other evidence objects older than %d days (%d failed, %d skipped).',
+            'Deleted %d time-lapse chunks older than %d days, %d time-lapse videos older than %d days, %d periodic photos older than %d days and %d other evidence objects older than %d days (%d failed, %d skipped).',
             $timelapse,
             PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS,
+            $videos,
+            PruneOnlineMediaHandler::TIMELAPSE_VIDEO_RETENTION_DAYS,
             $periodic,
             $days,
             $evidence,

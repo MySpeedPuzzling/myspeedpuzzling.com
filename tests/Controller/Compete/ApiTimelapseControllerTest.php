@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -61,6 +62,8 @@ final class ApiTimelapseControllerTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::PAGE . OnlineRoundsFixture::TOKEN_CONNECTED);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-compete-panel="timelapse"]'));
+        self::assertCount(0, $crawler->filter('[data-compete-panel="timelapse_video"]'));
+        self::assertStringNotContainsString('timelapse/video', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString('Make my time-lapse', (string) $this->browser->getResponse()->getContent());
 
         $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'state'));
@@ -74,6 +77,9 @@ final class ApiTimelapseControllerTest extends WebTestCase
 
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'media'), self::chunk($run));
         self::assertRefused($this->browser, 409, 'timelapse_off');
+
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'timelapse/video'));
+        self::assertRefused($this->browser, 404, 'timelapse_off');
     }
 
     /**
@@ -152,6 +158,56 @@ final class ApiTimelapseControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertFalse(self::json($this->browser)['timelapse'] ?? null);
+    }
+
+    /**
+     * "Your time-lapse is ready" on the person's own page (timelapse_video_panel.js): nothing before the worker made it,
+     * then short-lived links - watch and download, both the owner's, a guest's link included - and the share switch,
+     * which takes a boolean only and nothing before the video is ready; another person's link never gets it
+     */
+    public function testTheOwnLinkWatchesDownloadsAndSharesItsVideo(): void
+    {
+        $video = self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'timelapse/video');
+
+        $this->browser->request('GET', $video);
+        self::assertResponseIsSuccessful();
+        self::assertPrivateNoStore($this->browser);
+        self::assertNoVideo($this->browser);
+        self::postJson($this->browser, $video, ['shared' => true]);
+        self::assertRefused($this->browser, 409, 'timelapse_video_not_ready');
+
+        $videoId = OnlineTimelapseScene::seed($this->browser->getContainer(), shared: false);
+        $this->browser->request('GET', $video);
+        $answer = self::json($this->browser)['video'] ?? null;
+        self::assertIsArray($answer);
+        self::assertSame('ready', $answer['status']);
+        self::assertFalse($answer['shared']);
+        self::assertIsString($answer['watchUrl']);
+        self::assertStringContainsString('/' . $videoId . '-' . OnlineTimelapseScene::CLAIM_TOKEN . '.mp4?X-Fake-Signature=get&X-Fake-Expires=900', $answer['watchUrl']);
+        self::assertIsString($answer['downloadUrl']);
+        self::assertStringContainsString('response-content-disposition=attachment', $answer['downloadUrl']);
+        self::assertSame('/en/time-lapse/' . $videoId, $answer['pageUrl']);
+        self::assertSame(4334, $answer['durationMs']);
+
+        self::postJson($this->browser, $video, ['shared' => 'yes']);
+        self::assertRefused($this->browser, 422, 'invalid_fields');
+        self::postJson($this->browser, $video, ['shared' => true]);
+        self::assertResponseIsSuccessful();
+        $shared = self::json($this->browser)['video'] ?? null;
+        self::assertIsArray($shared);
+        self::assertTrue($shared['shared']);
+
+        // Another person's link: not theirs
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'timelapse/video'));
+        self::assertNoVideo($this->browser);
+    }
+
+    private static function assertNoVideo(KernelBrowser $browser): void
+    {
+        self::assertResponseIsSuccessful();
+        $answer = self::json($browser);
+        self::assertArrayHasKey('video', $answer);
+        self::assertNull($answer['video']);
     }
 
     private function startRound(): int

@@ -23649,6 +23649,26 @@ organization_collection:
         lead: "Des puzzles à emprunter – ouvrez une collection et demandez-en un."
         lead_team: "Les collections de votre organisation. Les autres ne voient que les publiques."
 online_timelapse:
+    notification:
+        ready: "Ton timelapse de %round% (%competition%) est prêt"
+    video:
+        rendering: "Ton timelapse est en préparation"
+        rendering_help: "Cela prend quelques minutes. Reviens sur cette page pour le regarder."
+        ready: "Ton timelapse est prêt"
+        failed: "Ton timelapse n'a pas pu être créé."
+        download: "Télécharger"
+        share: "Les autres peuvent le regarder"
+        share_help: "Les autres le voient avec les résultats de la manche une fois publiés, jusqu'à sa suppression 30 jours après sa création. Toi seul(e) peux le télécharger."
+        share_failed: "Ce n'a pas été enregistré. Vérifie ta connexion et réessaie."
+    watch:
+        title: "Timelapse de %name%"
+        shared: "Les autres peuvent regarder cette vidéo."
+        not_shared: "Toi seul(e) peux regarder cette vidéo."
+        start_sharing: "Laisser les autres la regarder"
+        stop_sharing: "La garder pour moi"
+        kept_until: "La vidéo sera supprimée le %date%."
+    results:
+        title: "Timelapses"
     switch:
         label: "Faire mon time-lapse"
         help: "Pendant que vous faites le puzzle, la caméra prend une photo toutes les 3 secondes pour un time-lapse de votre puzzle. Les photos sont supprimées après 7 jours. Vous pouvez changer cela jusqu'au début de la manche."

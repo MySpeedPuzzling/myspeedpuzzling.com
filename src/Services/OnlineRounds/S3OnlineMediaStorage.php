@@ -67,7 +67,7 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
         );
     }
 
-    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string
+    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string
     {
         return $this->presigner->presign(
             $this->stores->publicLocation($media->store),
@@ -76,7 +76,76 @@ final readonly class S3OnlineMediaStorage implements OnlineMediaStorage
             [],
             $this->clock->now(),
             $ttlSeconds,
+            $downloadName === null ? [] : ['response-content-disposition' => self::attachment($downloadName)],
         );
+    }
+
+    public function downloadTo(OnlineMediaStore $store, string $key, string $path): int
+    {
+        return $this->tracing->trace(ObjectStorageOperation::ReadStream, $key, function () use ($store, $key, $path): int {
+            $result = $this->stores->client($store)->getObject([
+                'Bucket' => $this->stores->bucket($store),
+                'Key' => $key,
+            ]);
+
+            $file = fopen($path, 'wb');
+
+            if ($file === false) {
+                throw new \RuntimeException('The local file for an online media object could not be opened.');
+            }
+
+            $bytes = 0;
+
+            try {
+                foreach ($result->getBody()->getChunks() as $chunk) {
+                    $written = fwrite($file, $chunk);
+                    $bytes += $written === false ? 0 : $written;
+                }
+            } finally {
+                fclose($file);
+            }
+
+            return $bytes;
+        });
+    }
+
+    public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int
+    {
+        return $this->tracing->trace(ObjectStorageOperation::WriteStream, $key, function () use ($store, $key, $path, $contentType): int {
+            $bytes = filesize($path);
+            $file = fopen($path, 'rb');
+
+            if ($file === false || $bytes === false) {
+                throw new \RuntimeException('The local file for an online media object could not be read.');
+            }
+
+            try {
+                $this->stores->client($store)->putObject([
+                    'Bucket' => $this->stores->bucket($store),
+                    'Key' => $key,
+                    'Body' => $file,
+                    'ContentLength' => $bytes,
+                    'ContentType' => $contentType,
+                ])->resolve();
+            } finally {
+                if (is_resource($file)) {
+                    fclose($file);
+                }
+            }
+
+            return $bytes;
+        });
+    }
+
+    /**
+     * `attachment` with an ASCII fallback and the UTF-8 name (RFC 6266) - quotes, slashes and control characters out
+     */
+    private static function attachment(string $name): string
+    {
+        $name = (string) preg_replace('/[\x00-\x1F\x7F"\\\\\/]+/u', '', $name);
+        $ascii = (string) preg_replace('/[^A-Za-z0-9._ -]+/', '-', $name);
+
+        return sprintf('attachment; filename="%s"; filename*=UTF-8\'\'%s', $ascii !== '' ? $ascii : 'timelapse.mp4', rawurlencode($name !== '' ? $name : 'timelapse.mp4'));
     }
 
     public function head(OnlineEntryMedia $media): null|int

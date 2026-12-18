@@ -23656,6 +23656,26 @@ organization_collection:
         lead: "Puzzles para pedir prestados: abre una colección y pide uno."
         lead_team: "Las colecciones de vuestra organización. Los demás solo ven las públicas."
 online_timelapse:
+    notification:
+        ready: "Tu timelapse de %round% (%competition%) está listo"
+    video:
+        rendering: "Estamos preparando tu timelapse"
+        rendering_help: "Tarda unos minutos. Vuelve a esta página para verlo."
+        ready: "Tu timelapse está listo"
+        failed: "No se pudo crear tu timelapse."
+        download: "Descargar"
+        share: "Otros pueden verlo"
+        share_help: "Otros lo verán con los resultados de la ronda cuando se publiquen, hasta que se borre 30 días después de crearse. Solo tú puedes descargarlo."
+        share_failed: "No se guardó. Revisa tu conexión e inténtalo de nuevo."
+    watch:
+        title: "Timelapse de %name%"
+        shared: "Otros pueden ver este vídeo."
+        not_shared: "Solo tú puedes ver este vídeo."
+        start_sharing: "Dejar que otros lo vean"
+        stop_sharing: "Solo para mí"
+        kept_until: "El vídeo se borrará el %date%."
+    results:
+        title: "Timelapses"
     switch:
         label: "Hacer mi timelapse"
         help: "Mientras haces el puzzle, la cámara toma una foto cada 3 segundos para un timelapse de tu montaje. Las fotos se borran a los 7 días. Puedes cambiarlo hasta que empiece la ronda."

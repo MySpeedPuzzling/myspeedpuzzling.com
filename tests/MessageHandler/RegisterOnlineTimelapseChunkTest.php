@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\OnlineEventInput;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
@@ -159,6 +160,46 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         self::assertSame($run + 3_600_000 + 120_000, $stored->uploadedAtMs);
         self::assertEquals($manifest, $stored->manifest, 'jsonb keeps the frames, not the order of their keys');
         self::assertSame(2_400_000, $stored->verifiedBytes);
+    }
+
+    /**
+     * The worker reads a chunk by its manifest: one pointing past the object's signed size (here 20 bytes past it) is
+     * no report of ours - refused, nothing kept (venue.md §5 "Limits of a hostile chunk")
+     */
+    public function testAManifestPastTheChunksSizeIsRefused(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+        $chunk = $this->chunk($run, $run + 60_000);
+        $manifest = [];
+
+        for ($frame = 0; $frame < 20; $frame++) {
+            $manifest[] = ['offset' => $frame * 120_001, 'length' => 120_001, 'captureMs' => $run + 60_000 + $frame * 3_000];
+        }
+
+        $eventId = Uuid::uuid7()->toString();
+        $recorded = $this->bus->dispatch(new RecordOnlineEntryEvents(
+            participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED,
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            deviceId: OnlineRoundsFixture::DEVICE_CONNECTED,
+            events: [[
+                'id' => $eventId,
+                'type' => 'media.uploaded',
+                'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+                'clientMs' => $run + 125_000,
+                'offsetMs' => -3.25,
+                'rttMs' => 22,
+                'data' => ['mediaId' => $chunk->id->toString(), 'bytes' => 2_400_000, 'kind' => 'timelapse_chunk', 'manifest' => $manifest],
+            ]],
+        ))->last(HandledStamp::class)?->getResult();
+
+        self::assertInstanceOf(RecordedOnlineEntryEvents::class, $recorded);
+        self::assertSame([['id' => $eventId, 'reason' => OnlineEventInput::INVALID_FIELDS]], $recorded->refused);
+        $this->entityManager->clear();
+        $stored = $this->entityManager->find(OnlineEntryMedia::class, $chunk->id->toString());
+        self::assertNotNull($stored);
+        self::assertNull($stored->manifest);
+        self::assertNull($stored->uploadedAtMs);
     }
 
     /**

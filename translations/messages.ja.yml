@@ -8927,22 +8927,6 @@ api_usage:
     open: "API利用状況"
     requests_last_30_days: "過去30日間のリクエスト %count% 件"
     app_requests_last_30_days: "過去30日間のリクエスト %count% 件（全利用者）"
-    admin:
-        title: "API利用状況"
-        intro: "公開API（/api/v1）への認証済みリクエストすべてを、呼び出し元とリクエストの種類ごとに表示します。5分ごとに更新、日付はUTCです。"
-        everything: "すべて"
-        kind:
-            pat: "個人アクセストークン"
-            oauth: "プレイヤーのためのアプリ"
-            client: "アプリ（client credentials）"
-        clear_filter: "フィルターを解除"
-        too_many_requests: "上限超過（429）"
-        callers: "呼び出し元"
-        per_caller: "呼び出し元別"
-        caller: "呼び出し元"
-        kind_column: "種類"
-        player_profile: "プレイヤーのプロフィール"
-        per_status: "ステータス別"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.

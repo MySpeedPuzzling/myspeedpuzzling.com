@@ -9360,22 +9360,6 @@ api_usage:
     open: "API usage"
     requests_last_30_days: "{0}No requests in the last 30 days|{1}1 request in the last 30 days|]1,Inf[%count% requests in the last 30 days"
     app_requests_last_30_days: "{0}No requests in the last 30 days|{1}1 request in the last 30 days (all users)|]1,Inf[%count% requests in the last 30 days (all users)"
-    admin:
-        title: "API usage"
-        intro: "Every authenticated request to the public API (/api/v1), per caller and request type. Updated every 5 minutes, days in UTC."
-        everything: "Everything"
-        kind:
-            pat: "Personal access tokens"
-            oauth: "Apps for players"
-            client: "Apps (client credentials)"
-        clear_filter: "Clear filter"
-        too_many_requests: "Rate limited (429)"
-        callers: "Callers"
-        per_caller: "Per caller"
-        caller: "Caller"
-        kind_column: "Kind"
-        player_profile: "Player profile"
-        per_status: "Per status"
 
 official_results:
     entered_automatically: "Automatic (online)"

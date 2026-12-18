@@ -9,7 +9,7 @@
             {# A row added later brings its own date picker; what is typed ("1800", "6 pm") becomes 18:00 #}
             <div data-controller="datepicker">
                 <div {{ start_time_hint.controller({label: start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), zone_select: '#' ~ place.timezone.vars.id}) }}>
-                    {{ form_row(place.startTime, {label_attr: {class: 'required'}, attr: {'data-start-time-hint-target': 'field'}, row_attr: {class: 'mb-0'}}) }}
+                    {{ form_row(place.startTime, {label_attr: {class: 'required'}, attr: {'data-start-time-hint-target': 'field', 'data-datepicker-morning': 'start_time_hint.morning'|trans}, row_attr: {class: 'mb-0'}}) }}
                     {{ start_time_hint.alert(place.startTime.vars.value, start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), 'mt-2') }}
                 </div>
             </div>

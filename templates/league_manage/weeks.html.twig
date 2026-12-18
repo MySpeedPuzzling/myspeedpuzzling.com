@@ -10,7 +10,8 @@
     that could fill them), events and other_events (competition id => name - where a new night can be created:
     the league's own, the organiser's others), add (null, or the week whose "Add a night" opens and what was
     chosen there: a save that named no night, or the way back from creating one), version (LeagueWeeksVersion as read), error, refused_round_id, unsaved (a
-    refused save: what was typed stands here and is not saved).
+    refused save: what was typed stands here and is not saved), typed_starts (round id => the date and start time typed
+    for that night, shown again after a refused save).
 #}
 
 {% set league_id = league.id.toString %}
@@ -173,6 +174,10 @@
                                     many_events: events_of_nights|length > 1,
                                     league: league,
                                     error: unsaved and night.roundId == refused_round_id ? error : null,
+                                    error_field: refused_start_field,
+                                    week_nights: week.nights,
+                                    nights: nights,
+                                    typed_start: unsaved ? typed_starts[night.roundId] ?? null : null,
                                     is_main: now.main and now.main.roundId == night.roundId,
                                 }, with_context: false) }}
                             {% endfor %}

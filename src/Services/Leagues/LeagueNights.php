@@ -66,6 +66,9 @@ readonly final class LeagueNights
                 entries: $editable ? $fact['entries'] : null,
                 withResult: $editable ? $fact['with_result'] : null,
                 puzzles: $puzzles[$roundId],
+                timezone: $fact['timezone'],
+                eventFrom: $fact['event_from'],
+                eventTo: $fact['event_to'],
             );
         }
 

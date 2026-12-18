@@ -26,10 +26,11 @@
     {%- if options.country_select is defined and options.country_select is not null %} data-start-time-hint-country-select-value="{{ options.country_select }}" data-start-time-hint-country-zones-value="{{ (options.country_zones ?? {})|json_encode }}" data-start-time-hint-fallback-zone-value="{{ options.fallback_zone ?? '' }}"{% endif %}
 {%- endmacro %}
 
-{% macro help(label, classes = 'form-text') -%}
+{% macro help(label, classes = 'form-text', typed = false) -%}
     {%- set zone = '<span data-start-time-hint-target="zone">' ~ label|e ~ '</span>' -%}
-    {#- Our 24-hour picker on a desktop, the device's own clock on a phone (assets/styles/_start-time-hint.scss) -#}
-    <div class="{{ classes }}" data-start-time-hint-help><span class="start-time-hint-desk">{{ 'start_time_hint.help'|trans({'%zone%': zone})|raw }}</span><span class="start-time-hint-touch">{{ 'start_time_hint.help_touch'|trans({'%zone%': zone})|raw }}</span></div>
+    {#- Our 24-hour picker on a desktop, the device's own clock on a phone (assets/styles/_start-time-hint.scss); `typed`
+        = a field that reads what people type ("6 pm" too, TypedClockTime) says so, as its refusal does -#}
+    <div class="{{ classes }}" data-start-time-hint-help><span class="start-time-hint-desk">{{ (typed ? 'start_time_hint.help_typed' : 'start_time_hint.help')|trans({'%zone%': zone})|raw }}</span><span class="start-time-hint-touch">{{ 'start_time_hint.help_touch'|trans({'%zone%': zone})|raw }}</span></div>
 {%- endmacro %}
 
 {% macro alert(value, label, classes = 'mt-2') -%}

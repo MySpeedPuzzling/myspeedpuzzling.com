@@ -3,8 +3,11 @@
     choices behind "Edit". A night shared by several divisions is ONE row (LeagueWeekRows). Variables: name (the field
     prefix), night (LeagueWeekRows night), fact (LeagueNight|null - null for a night that no longer exists), week_index,
     weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
-    night), is_main (the ONE night of the page with the solid button).
+    night), error_field ('day'|'time' when the error is about the night's date or start time - said at that field),
+    week_nights (the week's nights) + nights (round id => LeagueNight) for the rest of its evening, is_main (the ONE
+    night of the page with the solid button), typed_start ({day, time} typed before a refused save, else null).
 #}
+{% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
 {# The place it is played at now; its own name stands in the facts when it says more #}
@@ -35,9 +38,61 @@
     <details class="mng-edit" data-organizer-edit-form-panel{{ night.open ? ' open' }}{% if night.open %} id="{{ night.anchor }}-edit"{% endif %}>
         {{ include('organizer/_edit_summary.html.twig', {of: full_name}, with_context: false) }}
         <div class="mng-edit-panel">
-            {% if error %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
+            {% set field_error = error and error_field in ['day', 'time'] ? error_field : null %}
+            {% if error and field_error is null %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
             {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
             <div class="mng-fields">
+                {#- Its date and start time, at the night's place (LeagueNightStarts) - the night stays in its week -#}
+                {% if fact and fact.mayEdit and night.saved %}
+                    {% set shown = (typed_start ?? null) ?: {day: fact.day|date('Y-m-d', 'UTC'), time: fact.time ? fact.startsAt|date('H:i', fact.timezone) : ''} %}
+                    {% set zone_label = start_time_zone_label(fact.timezone) %}
+                    {#- Its week's 7 days and its event's days: a date outside them is said before saving (league_night_day_controller.js) -#}
+                    {% set week_from = (weeks[week_index].startsOn ?? '') ?: null %}
+                    {% set week_to = week_from ? week_from|date_modify('+6 days')|date('Y-m-d') : null %}
+                    {% set week_name = (weeks[week_index].name ?? '') ?: 'league_manage.week_label'|trans({'%n%': week_index + 1}) %}
+                    <div data-controller="league-night-day"
+                         data-league-night-day-week-from-value="{{ week_from }}" data-league-night-day-week-to-value="{{ week_to }}"
+                         data-league-night-day-event-from-value="{{ fact.eventFrom }}" data-league-night-day-event-to-value="{{ fact.eventTo }}">
+                        <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.night_day'|trans }}</span>
+                            <input type="text" class="form-control date-picker{{ field_error == 'day' ? ' is-invalid' }}" name="{{ name }}[day]" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day data-league-night-day-target="field"
+                                   {%- if field_error == 'day' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-day-error"{% endif %}
+                                   data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (field_error == 'day' ? ' is-invalid')}|json_encode }}">
+                        </label>
+                        {% if field_error == 'day' %}<span class="invalid-feedback d-block" id="{{ night.anchor }}-day-error" data-league-week-round-error>{{ error }}</span>{% endif %}
+                        <span class="form-text d-block">{{ 'league_manage.weeks.night_day_help'|trans }}</span>
+                        {% set outside_week = week_from and (shown.day < week_from or shown.day > week_to) %}
+                        {% set outside_event = fact.eventFrom and fact.eventTo and (shown.day < fact.eventFrom or shown.day > fact.eventTo) %}
+                        <span class="mng-field-note" data-league-night-day-target="outsideWeek" data-league-night-outside="week"{% if not outside_week %} hidden{% endif %}>
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ 'league_manage.weeks.outside_week'|trans({'%week%': week_name, '%dates%': week_from ? events_date_range(date(week_from, 'UTC'), date(week_to, 'UTC'), 'MMMd') : ''}) }}</span>
+                        </span>
+                        <span class="mng-field-note" data-league-night-day-target="outsideEvent" data-league-night-outside="event"{% if not outside_event %} hidden{% endif %}>
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{{ 'league_manage.weeks.outside_event'|trans({'%event%': fact.competitionName, '%dates%': fact.eventFrom and fact.eventTo ? events_date_range(date(fact.eventFrom, 'UTC'), date(fact.eventTo, 'UTC'), 'yMMMd') : ''}) }}</span>
+                        </span>
+                        {#- The rest of its evening: another division's night at the same place on the same day moves along -#}
+                        {% set evening = week_nights|filter(other => other.roundId != night.roundId and other.saved and nights[other.roundId] is defined
+                            and nights[other.roundId].mayEdit and nights[other.roundId].competitionId == fact.competitionId
+                            and (other.place ?? '')|lower == (night.place ?? '')|lower and nights[other.roundId].day == fact.day) %}
+                        {% for other in evening %}
+                            {% set other_fact = nights[other.roundId] %}
+                            {% set other_divisions = divisions|filter(d => d.id.toString|lower in other.divisionIds)|map(d => d.name)|join(' & ') %}
+                            <label class="mng-check mt-2" data-league-week-round-also-move="{{ other.roundId }}">
+                                <input type="checkbox" class="form-check-input" name="{{ name }}[alsoMove][]" value="{{ other.roundId }}" checked>
+                                <span>{{ 'league_manage.weeks.also_move'|trans({'%night%': other_divisions ?: (other_fact.ownName ?: other_fact.roundName), '%when%': other_fact.day|events_date('MMMEd') ~ (other_fact.time ? ', ' ~ other_fact.startsAt|date('H:i', other_fact.timezone))}) }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <div {{ start_time_hint.controller({label: zone_label}) }}>
+                        <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.night_time'|trans }}</span>
+                            <input type="text" class="form-control date-picker{{ field_error == 'time' ? ' is-invalid' }}" name="{{ name }}[time]" value="{{ shown.time }}" placeholder="18:30" autocomplete="off" data-league-week-round-time data-start-time-hint-target="field"
+                                   data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}" data-datepicker-morning="{{ 'start_time_hint.morning'|trans }}"
+                                   {%- if field_error == 'time' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-time-error"{% endif %}
+                                   data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
+                        </label>
+                        {% if field_error == 'time' %}<span class="invalid-feedback d-block" id="{{ night.anchor }}-time-error" data-league-week-round-error>{{ error }}</span>{% endif %}
+                        {{ start_time_hint.help(zone_label, 'form-text', true) }}
+                        {{ start_time_hint.alert(shown.time, zone_label) }}
+                    </div>
+                {% endif %}
                 {% if divisions is not empty %}
                     <fieldset class="mng-field--wide" data-league-week-round-divisions>
                         <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>

@@ -1141,6 +1141,19 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-weight: 500;
 }
 
+// A heads-up under a field, never a refusal (a night's date outside its week or event: league_night_day_controller.js)
+.mng-field-note {
+    display: flex;
+    gap: .375rem;
+    margin: .375rem 0 0;
+    color: $mng-warn;
+    font-size: .875rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 // ---- Fields ------------------------------------------------------------------------------------------------------
 
 .mng-fields {

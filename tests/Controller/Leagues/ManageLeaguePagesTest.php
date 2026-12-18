@@ -577,6 +577,7 @@ SQL,
     public function testTheWeeksPageSavesWhatItShowsUnchanged(): void
     {
         $before = $this->weekRounds(LeagueFixture::LEAGUE_PAIRS);
+        $startsBefore = $this->database->fetchAllKeyValue('SELECT id::text, starts_at FROM competition_round ORDER BY id');
         self::assertNotSame([], $before);
 
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -585,6 +586,88 @@ SQL,
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame($before, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+        // Every night's date and time rode along unchanged: no round was written
+        self::assertSame($startsBefore, $this->database->fetchAllKeyValue('SELECT id::text, starts_at FROM competition_round ORDER BY id'));
+    }
+
+    public function testANightsDateAndStartTimeAreChangedOnTheWeeksPage(): void
+    {
+        $roundId = LeagueFixture::round('a', 'competitive', 1);
+        $night = sprintf('[data-league-week-round="%s"]', $roundId);
+        $weekBefore = $this->weekOf($roundId);
+        $startBefore = $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $dayField = (string) $page->filter($night . ' [data-league-week-round-day]')->attr('name');
+        $timeField = (string) $page->filter($night . ' [data-league-week-round-time]')->attr('name');
+        // Shown as the round has it, in its own zone
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $page->filter($night . ' [data-league-week-round-day]')->attr('value'));
+
+        // An emptied date is asked again, not silently kept
+        $form[$dayField] = '';
+        $form[$timeField] = '19:00';
+        $emptied = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        // Said at the field, the field marked
+        self::assertSame('Pick the date from the calendar.', $emptied->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertStringContainsString('is-invalid', (string) $emptied->filter($night . ' [data-league-week-round-day]')->attr('class'));
+        self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        // A time that cannot be read: nothing saved, said on the night, what was typed stays
+        $form = $emptied->filter('[data-league-weeks-save]')->form();
+        $form[$dayField] = '2027-01-14';
+        $form[$timeField] = '25:99';
+        $refused = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Type the start time like 18:00 or 6 pm.', $refused->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertSame('25:99', $refused->filter($night . ' [data-league-week-round-time]')->attr('value'));
+        self::assertStringContainsString('is-invalid', (string) $refused->filter($night . ' [data-league-week-round-time]')->attr('class'));
+        // The help says what the field reads, as the refusal does
+        self::assertStringContainsString('For example 18:00 or 6 pm', $refused->filter($night . ' [data-start-time-hint-help]')->text());
+        self::assertSame('2027-01-14', $refused->filter($night . ' [data-league-week-round-day]')->attr('value'));
+        // A date outside the night's week and its event's days is said before saving (the page shown again says it too)
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        self::assertStringContainsString('the night still counts for Week 1', $refused->filter($night . ' [data-league-night-outside="week"]')->text());
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="event"][hidden]'));
+        self::assertCount(1, $page->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        // The rest of its evening moves along unless unticked: the relaxed division's night at the same place that day
+        $relaxed = LeagueFixture::round('a', 'relaxed', 1);
+        $relaxedBefore = $this->database->fetchOne("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]);
+        self::assertNotNull($refused->filter(sprintf('%s [data-league-week-round-also-move="%s"] input', $night, $relaxed))->attr('checked'));
+        self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        // "6:30 pm" on another day: the round's start moves, the night stays in its week
+        $form = $refused->filter('[data-league-weeks-save]')->form();
+        $form[$timeField] = '6:30 pm';
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertTrue($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
+        self::assertSame($weekBefore, $this->weekOf($roundId));
+        $after = $this->browser->followRedirect();
+        self::assertSame('2027-01-14', $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
+        self::assertSame('18:30', $after->filter($night . ' [data-league-week-round-time]')->attr('value'));
+        // Each night named by its place and division
+        self::assertStringContainsString(' Competitive is now on Thu, 14 Jan 2027, 18:30 (Chicago Time). ', $after->text());
+        self::assertStringContainsString(' Relaxed is now on Thu, 14 Jan 2027, ', $after->text());
+        self::assertSame(['2027-01-14', $relaxedBefore], $this->database->fetchNumeric("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD'), to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]));
+
+        // An emptied time: only the day is known (noon there) - the night is later in its week now, so another field.
+        // With a secret puzzle on the night that would show it earlier: the night keeps its start and the page says so
+        $timeField = (string) $after->filter($night . ' [data-league-week-round-time]')->attr('name');
+        $this->copyRoundPuzzle(LeagueFixture::round('a', 'competitive', 2), $roundId);
+        $this->database->executeStatement("UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely' WHERE round_id = :id", ['id' => $roundId]);
+        $form = $after->filter('[data-league-weeks-save]')->form();
+        $form[$timeField] = '';
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertStringContainsString('keeps its date: the new one would show its secret puzzle earlier', $this->browser->followRedirect()->text());
+        self::assertTrue($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        $this->database->executeStatement('UPDATE competition_round_puzzle SET hide_until_round_starts = false WHERE round_id = :id', ['id' => $roundId]);
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertFalse($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
     }
 
     public function testWeeksChangedMeanwhileAnswer409(): void

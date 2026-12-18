@@ -18,7 +18,7 @@
 {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
 {% set no_puzzles = round.puzzleCount == 0 and item.toCome %}
 <li class="mng-row mng-row--menu" id="round-{{ round.id }}" data-round="{{ round.id }}">
-    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear, week: not item.round.dayKnown}, with_context: false) }}
     <div class="mng-row-main">
         <div class="mng-row-title">
             <span class="mng-round-name" data-round-badge style="--round-color: {{ round.color }}">{{ round.name }}</span>

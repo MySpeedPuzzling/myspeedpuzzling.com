@@ -87,7 +87,8 @@ SELECT
             'category', cr.category,
             'team_size', cr.team_size,
             'minutes_limit', cr.minutes_limit,
-            'start_time_known', cr.start_time_known
+            'start_time_known', cr.start_time_known,
+            'day_known', cr.day_known
         ) ORDER BY cr.starts_at, cr.id), '[]')
         FROM competition_round cr
         WHERE cr.competition_id = c.id
@@ -130,7 +131,7 @@ SQL;
      */
     private static function rounds(string $json): array
     {
-        /** @var list<array{id: string, name: string, starts_at: string, timezone: null|string, category: string, team_size: null|int, minutes_limit: null|int, start_time_known: bool}> $rounds */
+        /** @var list<array{id: string, name: string, starts_at: string, timezone: null|string, category: string, team_size: null|int, minutes_limit: null|int, start_time_known: bool, day_known?: bool}> $rounds */
         $rounds = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         $utc = new DateTimeZone('UTC');
 
@@ -144,6 +145,7 @@ SQL;
             teamSize: $round['team_size'],
             minutesLimit: $round['minutes_limit'],
             startTimeKnown: $round['start_time_known'],
+            dayKnown: $round['day_known'] ?? true,
         ), $rounds);
     }
 }

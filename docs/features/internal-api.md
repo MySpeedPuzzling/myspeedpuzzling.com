@@ -1383,7 +1383,7 @@ their own messages (`SetCompetitionRoundPuzzles`, `SetCompetitionPuzzles`, `AddA
 | `POST` | `/internal-api/competitions/{competitionId}/approve` | Approve a pending competition | `204` |
 | `PUT` | `/internal-api/competitions/{competitionId}/puzzles` | Set the competition's own ("Competition puzzles") puzzles | `200` competition |
 | `POST` | `/internal-api/competitions/{competitionId}/rounds` | Add a round (optionally with its `puzzleIds`) | `201` round |
-| `PATCH` | `/internal-api/rounds/{roundId}` | Change only the round fields sent | `200` round |
+| `PATCH` | `/internal-api/rounds/{roundId}` | Change only the round fields sent (`dayKnown`: false = played on one of the 7 days from `startsAt`, with `startsAt` only) | `200` round (`dayKnown`) |
 | `DELETE` | `/internal-api/rounds/{roundId}` | Delete a round nobody has a result in | `204` |
 | `PUT` | `/internal-api/rounds/{roundId}/puzzles` | Set the round's puzzles | `200` round |
 | `POST` | `/internal-api/rounds/{roundId}/move` | Move the round to another event or edition - see [Organizations, series and drafts](#organizations-series-and-drafts) | `200` round |

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterEvent;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterRound;
 use SpeedPuzzling\Web\Results\LeagueRoster\LeagueRosterTargets;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -45,7 +46,7 @@ SQL, ['leagueId' => $leagueId]);
         }
 
         $rounds = $this->database->fetchAllAssociative(<<<SQL
-SELECT c.id AS competition_id, c.name AS competition_name, cr.id AS round_id, cr.name AS round_name, cr.starts_at,
+SELECT c.id AS competition_id, c.name AS competition_name, cr.id AS round_id, cr.name AS round_name, cr.starts_at, cr.day_known,
     cr.timezone, c.location_country_code, cs.location_country_code AS series_country_code,
     lwr.league_division_id, lwr.make_up, lw.position AS week, lwr.place, lwr.league_group_id,
     EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.round_id = cr.id AND cpr.result_entered_at IS NOT NULL)
@@ -136,13 +137,14 @@ SQL, ['leagueId' => $leagueId]);
                 id: self::text($row['round_id']),
                 name: self::text($row['round_name']),
                 startsAt: $startsAt,
-                weekday: (int) $startsAt->setTimezone($zone)->format('N'),
+                weekday: (bool) $row['day_known'] ? (int) $startsAt->setTimezone($zone)->format('N') : null,
                 divisionId: self::nullable($row['league_division_id']),
                 makeUp: (bool) $row['make_up'],
                 week: (int) self::text($row['week']),
                 place: self::nullable($row['place']),
                 sideId: self::nullable($row['league_group_id']),
                 recorded: (bool) $row['recorded'],
+                latestStartsAt: RoundDay::latestStart($startsAt, (bool) $row['day_known']),
             );
         }
 

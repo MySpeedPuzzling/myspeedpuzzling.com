@@ -60,6 +60,7 @@ readonly final class AddCompetitionRoundHandler
             teamSize: $teamSize,
             startTimeKnown: $message->startTimeKnown,
             stopwatchRevealDelayMinutes: $message->stopwatchRevealDelayMinutes,
+            dayKnown: $message->dayKnown,
         );
 
         $this->competitionRoundRepository->save($round);

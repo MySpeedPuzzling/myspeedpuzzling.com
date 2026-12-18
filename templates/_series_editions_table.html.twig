@@ -13,7 +13,7 @@
         {% set own_head = {id: edition.competitionId, name: edition.name, isEdition: true, isOrganization: false, isSeries: false, isApproved: true, isRejected: head.isRejected, seriesId: head.id, seriesIsDraft: head.isDraft} %}
         <li class="mng-row mng-row--menu mng-row--open" id="edition-{{ edition.competitionId }}" data-series-edition="{{ edition.competitionId }}">
             {% if day %}
-                {{ include('organizer/_day.html.twig', {day: day, today: day|date('Y-m-d', false) == now()|date('Y-m-d', edition.timezone), year: day|date('Y', false) != now()|date('Y', edition.timezone)}, with_context: false) }}
+                {{ include('organizer/_day.html.twig', {day: day, week: edition.startsAt and not edition.firstDayKnown, today: edition.firstDayKnown and day|date('Y-m-d', false) == now()|date('Y-m-d', edition.timezone), year: day|date('Y', false) != now()|date('Y', edition.timezone)}, with_context: false) }}
             {% else %}
                 <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
             {% endif %}
@@ -25,6 +25,8 @@
                     {% for round in rounds %}
                         {% set kind = ('competition.round.category.' ~ round.category.value)|trans %}
                         {% set time = round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone ?? edition.timezone) : null %}
+                        {# Its day not known yet: its week before the time, never a made-up day (RoundDay) #}
+                        {% if not round.dayKnown %}{% set time = [week_of(round.startsAt, round.timezone ?? edition.timezone, 'MMMd'), time]|filter(part => part is not null)|join(', ') %}{% endif %}
                         {# A round named after its kind ("Solo") does not say it twice #}
                         <li{% if rounds|length > 1 %} class="mng-fact-line"{% endif %}><a href="{{ path('edit_competition_round', {roundId: round.id}|merge(here)) }}" data-series-round-edit>{{ [[time, round.name]|filter(part => part is not null)|join(' '), kind|lower in round.name|lower ? null : kind, round.minutesLimit ? 'event_manage.round.limit'|trans({'%minutes%': round.minutesLimit}) : null]|filter(part => part is not null)|join(', ') }}</a></li>
                     {% else %}

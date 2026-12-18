@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -39,6 +40,16 @@ readonly final class LeagueViewRound
         // The IANA zone the night is shown in (RoundTimezone) and whether its start time is known (else only the day)
         public string $timezone = RoundTimezone::FALLBACK,
         public bool $startTimeKnown = true,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (RoundDay)
+        public bool $dayKnown = true,
     ) {
+    }
+
+    /**
+     * The start clock-driven things read (RoundDay)
+     */
+    public function latestStartsAt(): DateTimeImmutable
+    {
+        return RoundDay::latestStart($this->startsAt, $this->dayKnown);
     }
 }

@@ -56,6 +56,8 @@ readonly final class CompetitionRoundForManagement
         public int $labelledPuzzleCount = 0,
         // false = only the day is known, $startsAt is noon of it - pages show no time (CompetitionRound::$startTimeKnown)
         public bool $startTimeKnown = true,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (CompetitionRound::$dayKnown, RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 }

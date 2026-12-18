@@ -68,6 +68,8 @@ final class LeagueOrganiserJson
                     'competitionId' => $round->competitionId,
                     'competitionName' => $round->competitionName,
                     'startsAt' => $round->startsAt->format(DATE_ATOM),
+                    // false = played on one of the 7 days from startsAt, which one is not known yet (RoundDay)
+                    'dayKnown' => $round->dayKnown,
                     'published' => $round->published,
                     'recorded' => $round->recorded,
                     'makeUp' => $round->makeUp,

@@ -17,7 +17,7 @@
 {% set advances = phase == 'empty' and feeders_qualified %}
 {% set named %}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
 <li class="mng-row mng-row--menu" data-overview-round="{{ round.id }}" data-overview-phase="{{ phase }}" data-overview-qualified="{{ results.entriesQualified }}"{% if state == 'published' %} data-overview-closed{% endif %}{% if feeders is not empty %} data-overview-feeders="{{ feeders|join(' ') }}"{% endif %}>
-    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear}, with_context: false) }}
+    {{ include('organizer/_day.html.twig', {day: item.day, today: item.today, year: item.otherYear, week: not item.round.dayKnown}, with_context: false) }}
     <div class="mng-row-main">
         <div class="mng-row-title">
             <span class="mng-round-name" style="--round-color: {{ round.color }}" data-overview-name>{{ round.name }}</span>

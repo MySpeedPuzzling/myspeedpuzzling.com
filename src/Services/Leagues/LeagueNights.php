@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
+use SpeedPuzzling\Web\Value\RoundDay;
 
 /**
  * The nights of a league for its manage pages (overview, weeks): day, place to enter times, how many results are in.
@@ -48,6 +49,9 @@ readonly final class LeagueNights
             $timezone = new DateTimeZone($fact['timezone']);
             $day = new DateTimeImmutable($fact['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
             $today = $now->setTimezone($timezone)->format('Y-m-d');
+            $dayKnown = $fact['day_known'];
+            // A night whose day is not known yet may be on any day of its week (RoundDay)
+            $lastDay = $dayKnown ? $day : $day->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1));
 
             $nights[$roundId] = new LeagueNight(
                 roundId: $roundId,
@@ -59,14 +63,15 @@ readonly final class LeagueNights
                 startsAt: $fact['starts_at'],
                 day: $day,
                 time: $fact['time_known'] ? new EventTime($fact['starts_at'], $fact['timezone']) : null,
-                today: $day->format('Y-m-d') === $today,
-                toCome: $day->format('Y-m-d') > $today,
+                today: $dayKnown && $day->format('Y-m-d') === $today,
+                toCome: $dayKnown ? $day->format('Y-m-d') > $today : $lastDay->format('Y-m-d') >= $today,
                 mayEdit: $editable,
-                state: $editable ? LeagueNightState::of($fact['published'], $fact['starts_at'] <= $now, $fact['entries'], $fact['with_result'], $day->format('Y-m-d'), $today) : null,
+                state: $editable ? LeagueNightState::of($fact['published'], RoundDay::latestStart($fact['starts_at'], $dayKnown) <= $now, $fact['entries'], $fact['with_result'], $day->format('Y-m-d'), $today) : null,
                 entries: $editable ? $fact['entries'] : null,
                 withResult: $editable ? $fact['with_result'] : null,
                 puzzles: $puzzles[$roundId],
                 timezone: $fact['timezone'],
+                dayKnown: $dayKnown,
                 eventFrom: $fact['event_from'],
                 eventTo: $fact['event_to'],
             );

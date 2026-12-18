@@ -105,7 +105,7 @@ final class LeaguePuzzlePlanJson
     }
 
     /**
-     * @return array{roundId: string, weekId: string, competitionId: string, startsAt: string, place: null|string, groupId: null|string, recorded: bool, lacksPuzzles: bool, used: list<array<string, mixed>>}
+     * @return array{roundId: string, weekId: string, competitionId: string, startsAt: string, dayKnown: bool, place: null|string, groupId: null|string, recorded: bool, lacksPuzzles: bool, used: list<array<string, mixed>>}
      */
     private static function night(LeaguePuzzlePlan $plan, LeaguePuzzlePlanNight $night): array
     {
@@ -114,6 +114,7 @@ final class LeaguePuzzlePlanJson
             'weekId' => $night->weekId,
             'competitionId' => $night->competitionId,
             'startsAt' => $night->startsAt->format(DATE_ATOM),
+            'dayKnown' => $night->dayKnown,
             'place' => $night->place,
             'groupId' => $night->sideId,
             'recorded' => $night->recorded,

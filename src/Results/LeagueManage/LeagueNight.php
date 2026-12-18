@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\RoundPuzzlesNow;
 use SpeedPuzzling\Web\Results\RoundToWorkOn;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
+use SpeedPuzzling\Web\Value\RoundDay;
 
 /**
  * A night (round) of a league as its manage pages show it. The counts and the state are told only for a night the viewer
@@ -31,9 +32,9 @@ readonly final class LeagueNight implements RoundToWorkOn
         public DateTimeImmutable $day,
         // Null when only the day is known
         public null|EventTime $time,
-        // It is that day now, there
+        // It is that day now, there (never for a night whose day is not known yet)
         public bool $today,
-        // On a later day
+        // On a later day (a night whose day is not known yet: its week is not over)
         public bool $toCome,
         public bool $mayEdit,
         public null|LeagueNightState $state,
@@ -44,10 +45,20 @@ readonly final class LeagueNight implements RoundToWorkOn
         public RoundPuzzlesNow $puzzles,
         // The zone its start is typed and shown in (the round's own, else its event's country's)
         public string $timezone,
+        // false = played on one of the 7 days from $day, which one is not known yet - $day is its week's first day (RoundDay)
+        public bool $dayKnown = true,
         // The event's days ("Y-m-d", null when it has none): a night moved outside them is said before saving
         public null|string $eventFrom = null,
         public null|string $eventTo = null,
     ) {
+    }
+
+    /**
+     * The last moment it may start - its start, or for a night whose day is not known yet its week's last day (RoundDay)
+     */
+    public function latestStartsAt(): DateTimeImmutable
+    {
+        return RoundDay::latestStart($this->startsAt, $this->dayKnown);
     }
 
     public function puzzlesCount(): int

@@ -112,6 +112,8 @@
                         {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
                     </div>
                     {{ form_row(form.timezone) }}
+                    {# A league night whose day is not known yet (RoundDay) #}
+                    {% if form.dayUnknown is defined %}<div class="mng-field--wide" data-round-day-unknown>{{ form_row(form.dayUnknown) }}</div>{% endif %}
                 </div>
                 {{ start_time_hint.alert(start.vars.value, start_zone_label) }}
             </div>

@@ -68,7 +68,7 @@ use SpeedPuzzling\Web\Value\UnfinishedPiecesCount;
  * "This is me" (participant-linking.md §6.4, R9): a signed-in viewer who is not on the page's person or line-up gets
  * the header's people nobody is linked to - from the entries statement (+0). Never for a guest, a table or an entry tag.
  *
- * @phpstan-type RoundRow array{id: string, name: string, category: RoundCategory, starts_at: DateTimeImmutable, zone: string, zone_assumed: bool, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, published: bool, table_numbers_off: bool, table_labels: null|TableLabels, puzzle_format: string, puzzles_to_solve: null|int}
+ * @phpstan-type RoundRow array{id: string, name: string, category: RoundCategory, starts_at: DateTimeImmutable, zone: string, zone_assumed: bool, day_known: bool, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, published: bool, table_numbers_off: bool, table_labels: null|TableLabels, puzzle_format: string, puzzles_to_solve: null|int}
  * @phpstan-type EntryRow array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, puzzles: null|RoundEntryPuzzles, team_name: null|string, entrants: list<PublishedRoundEntrant>, unlinked: list<ParticipantClaimCandidate>}
  */
 readonly final class GetCompetitorPage
@@ -277,6 +277,7 @@ readonly final class GetCompetitorPage
             category: $round['category'],
             startsAt: new EventTime($round['starts_at'], $round['zone'], $round['zone_assumed']),
             minutesLimit: $round['minutes_limit'],
+            dayKnown: $round['day_known'],
             tableNumber: $round['table_numbers_off'] ? null : $row['table_number'],
             // The table's name on a round with table labels (table-labels-and-plates.md); a table page names its table
             tableLabel: $round['table_numbers_off'] || $row['table_number'] === null ? null : $round['table_labels']?->labelOf($row['table_number']),
@@ -427,6 +428,7 @@ SELECT
     cr.category,
     cr.starts_at,
     cr.timezone,
+    cr.day_known,
     cr.minutes_limit,
     cr.stopwatch_status,
     cr.stopwatch_started_at,
@@ -454,7 +456,7 @@ SQL,
         $rounds = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_id: null|string, round_name: string, category: string, starts_at: string, timezone: null|string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, published: bool, table_numbers_off: bool, table_labels: null|string, puzzle_format: string, puzzles_to_solve: null|int, location_country_code: null|string, series_country_code: null|string} $row */
+            /** @var array{round_id: null|string, round_name: string, category: string, starts_at: string, timezone: null|string, day_known: bool, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, published: bool, table_numbers_off: bool, table_labels: null|string, puzzle_format: string, puzzles_to_solve: null|int, location_country_code: null|string, series_country_code: null|string} $row */
             if ($row['round_id'] === null) {
                 continue;
             }
@@ -467,6 +469,7 @@ SQL,
                 'starts_at' => new DateTimeImmutable($row['starts_at']),
                 'zone' => RoundTimezone::resolve($row['timezone'], $row['location_country_code'], $row['series_country_code']),
                 'zone_assumed' => RoundTimezone::isAssumed($row['timezone'], $row['location_country_code'], $row['series_country_code']),
+                'day_known' => $row['day_known'],
                 'minutes_limit' => $row['minutes_limit'],
                 'stopwatch_status' => $row['stopwatch_status'],
                 'stopwatch_started_at' => $row['stopwatch_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_started_at']) : null,

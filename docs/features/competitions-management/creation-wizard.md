@@ -366,6 +366,11 @@ pages say "%event% is managed by someone else".
 | Check and publish | every answer with "Edit", puzzles set n of m, teams, J17 awards explainer, a draft series home it publishes too / a draft organization it does not | `PublishLeagueWizard` = `PublishCompetitionSeries` (draft home only, never other dates of the series) + `PublishCompetition` per draft event of the league's nights the player may edit + `PublishLeague`; nothing again once published. The message after it tells the truth (`GetLeaguePublicHead`): public, public with events still waiting, waiting for the admins' check, or hidden behind a draft organization. Both buttons end on "All set" |
 
 ### Season, sides and start times of the places step (2026-12-16)
+- **"The day changes"** (2026-12): the last choice of a place's weekday, appended after Sunday (the guide's words and
+  order stay). The season strip then lists the place's played weeks, each with an optional date limited to that week
+  (`places[places][n][days][<week's first day>]`, checked on the server too); a week without one is created with its
+  day not known yet - the week's first day at the place's time, "Week of …" everywhere (leagues README "A night whose
+  day is not known yet"). The season and the event's last day count such a place's weeks whole.
 - **Weeks without puzzling:** a strip of the season's weeks under "How many weeks", each a checkbox
   (`places[skippedWeeks][]` = the week's first day, `Y-m-d`); the first week cannot be skipped. A skipped week pushes the end on until the
   asked number of weeks is played, and only played weeks get a number (`LeagueWizardSeason::calendar()` - the one place

@@ -199,12 +199,14 @@ final class ManageLeagueWeeksController extends AbstractController
                     }
                 }
 
-                $moved = $this->saveStarts($starts, $rounds, $labels, $names);
-                $this->leagueLiveUpdates->changed($leagueId);
                 $weekRoundsAfter = $this->leagueWeekRoundRepository->ofLeague($league);
+                $rowsAfter = self::rowsOf($this->leagueWeekRepository->ofLeague($league), $weekRoundsAfter);
+                // A night whose day is not known yet moved to another week goes along with its start (RoundDay)
+                $moved = $this->saveStarts(LeagueNightStarts::withWeekMoves($starts, $savedRows, $rowsAfter, $rounds), $rounds, $labels, $names);
+                $this->leagueLiveUpdates->changed($leagueId);
                 $change = $this->leagueWeeksChange->of(
                     $savedRows,
-                    self::rowsOf($this->leagueWeekRepository->ofLeague($league), $weekRoundsAfter),
+                    $rowsAfter,
                     [...$weekRounds, ...$weekRoundsAfter],
                     self::changedPlaces($request, $placesBefore),
                 );
@@ -387,7 +389,7 @@ final class ManageLeagueWeeksController extends AbstractController
             $moved[] = [
                 'message' => $this->translator->trans('league_manage.weeks.done.night_starts', [
                     '%night%' => $names[$roundId] ?? $round->name,
-                    '%when%' => $this->organizerMoment->format($start->startsAt, $round->displayTimezone(), $round->isTimezoneAssumed(), $start->timeKnown),
+                    '%when%' => $this->organizerMoment->format($start->startsAt, $round->displayTimezone(), $round->isTimezoneAssumed(), $start->timeKnown, $start->dayKnown),
                 ]),
                 'target' => LeagueWeekRows::anchor($roundId),
             ];

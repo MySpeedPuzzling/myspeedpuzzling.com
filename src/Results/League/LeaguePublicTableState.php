@@ -30,6 +30,8 @@ readonly final class LeaguePublicTableState
         public string $behindSign,
         public null|DateTimeImmutable $nextNight,
         public bool $nextNightTimeKnown,
+        // false = the next night's day is not known yet: $nextNight is the first day of its week (RoundDay)
+        public bool $nextNightDayKnown,
         public array $playedNotCounted,
         public array $chips,
         public TranslatableMessage $describe,

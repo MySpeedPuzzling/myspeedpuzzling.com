@@ -73,7 +73,8 @@ readonly final class LeaguePublicTablesBuilder
             $nights = array_values(array_filter($week->rounds, static fn (LeagueViewRound $round): bool => self::forDivision($round, $divisionId)));
 
             foreach ($nights as $night) {
-                if ($night->startsAt > $now && ($nextNight === null || $night->startsAt < $nextNight->startsAt)) {
+                // A night whose day is not known yet is to come until the last day of its week (RoundDay)
+                if ($night->latestStartsAt() > $now && ($nextNight === null || $night->startsAt < $nextNight->startsAt)) {
                     $nextNight = $night;
                 }
             }
@@ -84,7 +85,7 @@ readonly final class LeaguePublicTablesBuilder
 
             // Played (a regular night of it has started) but not counted: its results are not all published yet - dated by
             // that night (a night may fall on any day of its week)
-            $started = array_values(array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false && $round->startsAt <= $now));
+            $started = array_values(array_filter($nights, static fn (LeagueViewRound $round): bool => $round->makeUp === false && $round->latestStartsAt() <= $now));
             $isCounted = isset($counted[$week->id]);
             $publicWeek = new LeaguePublicWeek(
                 $week->id,
@@ -93,6 +94,7 @@ readonly final class LeaguePublicTablesBuilder
                 self::day($week, $nights),
                 $isCounted,
                 $isCounted === false && $started !== [] ? self::localDay($started[0]) : null,
+                $started === [] || $started[0]->dayKnown,
             );
             $weeks[] = $publicWeek;
 
@@ -136,6 +138,7 @@ readonly final class LeaguePublicTablesBuilder
             behindSign: $lowerIsBetter ? '+' : '−',
             nextNight: $nextNight !== null ? $nextNight->startsAt->setTimezone(new DateTimeZone($nextNight->timezone)) : null,
             nextNightTimeKnown: $nextNight !== null && $nextNight->startTimeKnown,
+            nextNightDayKnown: $nextNight === null || $nextNight->dayKnown,
             playedNotCounted: $playedNotCounted,
             chips: [
                 $scoringRule,

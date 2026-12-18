@@ -2,7 +2,9 @@
     The season of the league wizard as a strip of weeks with their dates: tap a week to leave it without puzzling, the
     season then runs on until every week is played (LeagueWizardSeason). Empty until the first night and the number of
     weeks are known. Read again for every change of the answers (the turbo frame's src, league_places_controller.js) -
-    the calendar is counted on the server only; without JavaScript the ticks count with "Show the nights".
+    the calendar is counted on the server only; without JavaScript the ticks count with "Show the nights". A place whose
+    day changes gets an optional day per played week below (`places[places][n][days][<week's first day>]`, only a day
+    of that week - LeagueWizardPlacesFormData::pickedDays()); a week without one stays "Week of …" (RoundDay).
     Required: data (LeagueWizardPlacesFormData)
 #}
 {%- set calendar = data.calendar -%}
@@ -34,5 +36,26 @@
                 {% endfor %}
             </div>
         </fieldset>
+        {#- Every place whose day changes, by its row of the form (its fields travel with the answers) -#}
+        {% for index, place in data.places %}
+            {% if place.dayChanges %}
+                {% set place_name = place.name|trim %}
+                <fieldset class="lw-days" data-controller="datepicker" data-league-wizard-changing-days="{{ index }}">
+                    <legend class="lw-days-title">{{ 'league_wizard.places.changing_days_title'|trans({'%place%': place_name is not empty ? place_name : 'league_wizard.places.changing_place'|trans}) }}</legend>
+                    <p class="form-text mt-0 mb-2">{{ 'league_wizard.places.changing_days_help'|trans }}</p>
+                    <div class="lw-days-grid">
+                        {% for week in calendar|filter(week => week.week is not null) %}
+                            {%- set day = week.startsOn|date('Y-m-d') -%}
+                            <label data-league-wizard-changing-day="{{ day }}">
+                                <span class="lw-week-label">{{ 'league_wizard.puzzles.week'|trans({'%week%': week.week}) }} · {{ week.startsOn|events_date('MMMd') }}</span>
+                                <input type="text" class="form-control date-picker" name="places[places][{{ index }}][days][{{ day }}]" value="{{ place.days[day] ?? '' }}" autocomplete="off"
+                                       placeholder="{{ 'league_wizard.places.changing_day_placeholder'|trans }}"
+                                       data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: day, maxDate: week.startsOn|date_modify('+6 days')|date('Y-m-d')}|json_encode }}">
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+            {% endif %}
+        {% endfor %}
     {% endif %}
 </turbo-frame>

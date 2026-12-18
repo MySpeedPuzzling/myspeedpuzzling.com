@@ -20,6 +20,8 @@ readonly final class LeaguePublicWeek
         public null|DateTimeImmutable $day,
         public bool $counted,
         public null|DateTimeImmutable $playedOn = null,
+        // false = that night's day is not known yet: $playedOn is the first day of its week ("week of …", RoundDay)
+        public bool $playedOnDayKnown = true,
     ) {
     }
 }

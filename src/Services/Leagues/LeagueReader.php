@@ -452,6 +452,7 @@ readonly class LeagueReader
                     sideId: $shown['round']['side_id'],
                     timezone: $shown['round']['timezone'],
                     startTimeKnown: $shown['round']['time_known'],
+                    dayKnown: $shown['round']['day_known'],
                 ), $roundsOfWeek[$week->id] ?? [])),
             ), $weekInputs),
             divisions: $divisions,

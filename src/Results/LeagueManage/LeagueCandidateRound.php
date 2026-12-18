@@ -27,6 +27,8 @@ readonly final class LeagueCandidateRound
         public array $puzzles,
         // It sits in a week of another league already
         public bool $inAnotherLeague = false,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (RoundDay) - shown as its week
+        public bool $dayKnown = true,
     ) {
     }
 

@@ -56,6 +56,33 @@
     font-weight: 600;
 }
 
+// A place whose day changes: an optional day per played week (RoundDay)
+.lw-days {
+    margin-top: 1rem;
+
+    .lw-week-label {
+        display: block;
+        margin-bottom: .25rem;
+        font-weight: 500;
+    }
+}
+
+.lw-days-title {
+    margin-bottom: .25rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.lw-days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: .5rem .75rem;
+
+    > label {
+        margin: 0;
+    }
+}
+
 .lw-week-day {
     color: $text-muted;
     font-size: .8125rem;

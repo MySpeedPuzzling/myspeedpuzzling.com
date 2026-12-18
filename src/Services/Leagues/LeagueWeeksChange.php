@@ -9,6 +9,7 @@ use DateTimeZone;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
+use SpeedPuzzling\Web\Services\RoundWeekOf;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,6 +25,7 @@ readonly final class LeagueWeeksChange
     public function __construct(
         private EventsPageDates $eventsPageDates,
         private TranslatorInterface $translator,
+        private RoundWeekOf $roundWeekOf,
     ) {
     }
 
@@ -137,6 +139,11 @@ readonly final class LeagueWeeksChange
 
     private function dayOf(LeagueWeekRound $weekRound): string
     {
+        // Its day not known yet: its week, never a made-up day (RoundDay)
+        if ($weekRound->round->dayKnown === false) {
+            return $this->roundWeekOf->format($weekRound->round->startsAt, $weekRound->round->displayTimezone(), 'MMMd', inline: true);
+        }
+
         $day = $weekRound->round->startsAt->setTimezone(new DateTimeZone($weekRound->round->displayTimezone()))->format('Y-m-d');
 
         return $this->eventsPageDates->format(new DateTimeImmutable($day, new DateTimeZone('UTC')), 'MMMEd');
@@ -144,7 +151,9 @@ readonly final class LeagueWeeksChange
 
     public function labelOfNew(LeagueNight $night): string
     {
-        return $this->eventsPageDates->format($night->day, 'MMMEd') . ', ' . ($night->ownName !== '' ? $night->ownName : $night->competitionName);
+        $day = $night->dayKnown ? $this->eventsPageDates->format($night->day, 'MMMEd') : $this->roundWeekOf->format($night->startsAt, $night->timezone, 'MMMd', inline: true);
+
+        return $day . ', ' . ($night->ownName !== '' ? $night->ownName : $night->competitionName);
     }
 
     /**

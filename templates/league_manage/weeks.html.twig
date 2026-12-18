@@ -200,13 +200,13 @@
                                                 {% set of_event = free|filter(c => c.competitionId == event_id) %}
                                                 {% if of_event is not empty %}
                                                 <optgroup label="{{ event_name }}">
-                                                    {% for candidate in of_event %}<option value="{{ candidate.roundId }}">{{ candidate.localDay|events_date('MMMEd') }} · {{ candidate.roundName }}</option>{% endfor %}
+                                                    {% for candidate in of_event %}<option value="{{ candidate.roundId }}">{{ candidate.dayKnown ? candidate.localDay|events_date('MMMEd') : week_of(candidate.startsAt, candidate.timezone, 'MMMd') }} · {{ candidate.roundName }}</option>{% endfor %}
                                                 </optgroup>
                                                 {% endif %}
                                             {% endfor %}{% endfor %}
                                             {% if taken is not empty %}
                                                 <optgroup label="{{ 'league_manage.weeks.already_in_league'|trans }}">
-                                                    {% for candidate in taken %}<option value="{{ candidate.roundId }}">{{ candidate.localDay|events_date('MMMEd') }} · {{ candidate.roundName }} · {{ 'league_manage.weeks.already_in'|trans({'%week%': in_weeks[candidate.roundId]}) }}</option>{% endfor %}
+                                                    {% for candidate in taken %}<option value="{{ candidate.roundId }}">{{ candidate.dayKnown ? candidate.localDay|events_date('MMMEd') : week_of(candidate.startsAt, candidate.timezone, 'MMMd') }} · {{ candidate.roundName }} · {{ 'league_manage.weeks.already_in'|trans({'%week%': in_weeks[candidate.roundId]}) }}</option>{% endfor %}
                                                 </optgroup>
                                             {% endif %}
                                         </select>

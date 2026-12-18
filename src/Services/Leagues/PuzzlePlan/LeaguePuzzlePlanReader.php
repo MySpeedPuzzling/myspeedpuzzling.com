@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanPuzzle;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanSet;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
@@ -235,6 +236,7 @@ readonly final class LeaguePuzzlePlanReader
     private static function night(array $round, bool $mayEdit, bool $readable, DateTimeImmutable $now): LeaguePuzzlePlanNight
     {
         $competitionId = strtolower($round['competition_id']);
+        $latestStart = RoundDay::latestStart($round['starts_at'], $round['day_known']);
 
         return new LeaguePuzzlePlanNight(
             roundId: strtolower($round['round_id']),
@@ -248,8 +250,9 @@ readonly final class LeaguePuzzlePlanReader
             startsAt: $round['starts_at'],
             timezone: $round['timezone'],
             timeKnown: $round['time_known'],
-            // A night with a day only is over with its day
-            started: $now >= ($round['time_known'] ? $round['starts_at'] : $round['starts_at']->modify('+1 day')),
+            dayKnown: $round['day_known'],
+            // A night with a day only is over with its day; a day not known yet = the last day of its week (RoundDay)
+            started: $now >= ($round['time_known'] ? $latestStart : $latestStart->modify('+1 day')),
             recorded: $readable && $round['recorded'],
             mayEdit: $mayEdit,
             tablesKey: $competitionId . '|' . mb_strtolower((string) $round['place']) . '|' . $round['starts_at']->getTimestamp(),
@@ -393,7 +396,7 @@ readonly final class LeaguePuzzlePlanReader
                 $entry !== null && $entry['result'] => LeaguePuzzlePlanCellState::Played,
                 $entry !== null && $entry['missed'] => LeaguePuzzlePlanCellState::Missed,
                 $night->started === false => LeaguePuzzlePlanCellState::Upcoming,
-                $night->recorded && $now >= $night->startsAt->modify(self::EVENING) => LeaguePuzzlePlanCellState::Missed,
+                $night->recorded && $now >= $night->latestStartsAt()->modify(self::EVENING) => LeaguePuzzlePlanCellState::Missed,
                 default => LeaguePuzzlePlanCellState::Waiting,
             };
             $puzzleIds = $entry !== null && $state === LeaguePuzzlePlanCellState::Played ? $entry['puzzleIds'] : [];

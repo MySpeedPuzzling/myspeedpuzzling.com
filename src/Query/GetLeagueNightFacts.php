@@ -24,13 +24,13 @@ readonly final class GetLeagueNightFacts
     /**
      * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
      *
-     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
      */
     public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
@@ -44,6 +44,7 @@ SELECT
     c.location_country_code AS competition_country,
     cs.location_country_code AS series_country,
     cr.start_time_known AS time_known,
+    cr.day_known,
     cr.results_published_at IS NOT NULL AS published,
     (
         SELECT MIN(placed.place)
@@ -95,6 +96,7 @@ SQL, [
                 'starts_at' => new DateTimeImmutable($row['starts_at'], new \DateTimeZone('UTC')),
                 'timezone' => RoundTimezone::resolve($row['timezone'], $row['competition_country'], $row['series_country']),
                 'time_known' => $row['time_known'],
+                'day_known' => $row['day_known'],
                 'published' => $row['published'],
                 'place' => $row['place'] ?? '',
                 'entries' => $row['entries'],

@@ -695,6 +695,11 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     font-weight: 500;
 }
 
+// Its day is not known yet: "Week of" may take two lines
+.mng-day--week .mng-day-name {
+    white-space: normal;
+}
+
 .mng-day--today {
     border-color: $mng-coral-ink;
 

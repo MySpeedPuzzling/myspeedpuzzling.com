@@ -70,6 +70,8 @@ readonly final class EditCompetitionRoundHandler
         // Kept fields come from the round as it is now, under the lock - never from a read before it
         $keep = static fn (string $field): bool => in_array($field, $message->keepFields, true);
         $startsAt = $keep('startsAt') ? $round->startsAt : $message->startsAt;
+        // Null = as the round has it now, under the lock
+        $dayKnown = $keep('startsAt') ? $round->dayKnown : ($message->dayKnown ?? $round->dayKnown);
         $category = $keep('category') ? $round->category : $message->category;
         // Null = the round's delay as it is now, under the lock
         $revealDelayMinutes = $message->revealDelayMinutes ?? $round->revealDelayMinutes;
@@ -135,7 +137,7 @@ readonly final class EditCompetitionRoundHandler
         // only on a yes for exactly that list (SecretRevealPreview), checked again here, after the locks. A later moment
         // never reveals anything early.
         if ($message->refuseToReveal || $message->confirmedRevealHash !== null) {
-            $revealed = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes);
+            $revealed = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes, $dayKnown);
 
             if (SecretRevealPreview::refuses($revealed, $message->refuseToReveal, $message->confirmedRevealHash)) {
                 throw new SecretPuzzlesWouldBeRevealed($revealed);
@@ -166,6 +168,7 @@ readonly final class EditCompetitionRoundHandler
             resultsLink: $keep('resultsLink') ? $round->resultsLink : $message->resultsLink,
             // A kept start stays as known as it was
             startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : $message->startTimeKnown,
+            dayKnown: $dayKnown,
         );
         $round->changeRevealDelay($revealDelayMinutes);
         $round->changeStopwatchRevealDelay($stopwatchRevealDelayMinutes);

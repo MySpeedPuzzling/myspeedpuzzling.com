@@ -20,6 +20,8 @@ final class CompetitionRoundResponse
         public null|int $minutesLimit,
         public string $category,
         array $puzzles,
+        // false = played on one of the 7 days from startsAt, which one is not known yet (a league night)
+        public bool $dayKnown = true,
     ) {
         $this->puzzles = $puzzles;
     }

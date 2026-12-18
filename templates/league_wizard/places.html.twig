@@ -5,7 +5,12 @@
     <div class="wz-place" data-optional-rows-target="row" data-league-places-target="place" data-league-wizard-place>
         <div class="wz-place-fields">
             <div class="wz-place-name">{{ form_row(place.name, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
-            <div>{{ form_row(place.weekday, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}</div>
+            <div>
+                {{ form_row(place.weekday, {label_attr: {class: 'required'}, row_attr: {class: 'mb-0'}}) }}
+                {#- "The day changes": its days are asked in the season strip (_season.html.twig), what is wrong said here -#}
+                {{ form_errors(place.days) }}
+                {% do place.days.setRendered %}
+            </div>
             {# A row added later brings its own date picker; what is typed ("1800", "6 pm") becomes 18:00 #}
             <div data-controller="datepicker">
                 <div {{ start_time_hint.controller({label: start_time_zone_label(place.timezone.vars.value ?: zone, not place.timezone.vars.value), zone_select: '#' ~ place.timezone.vars.id}) }}>
@@ -59,9 +64,10 @@
                                     {% for place in event.places|filter(p => p.side is same as(side)) %}
                                         <li data-league-wizard-preview-place>
                                             <span>{{ place.name }}</span>
+                                            {#- A night whose day is not known yet is its week (RoundDay) -#}
                                             <small class="d-block">{{ 'league_wizard.places.preview_place'|trans({
-                                                '%first%': place.first|events_date('yMMMEd') ~ ' ' ~ place.first|date('H:i', false),
-                                                '%last%': place.last|events_date('yMMMEd') ~ ' ' ~ place.last|date('H:i', false),
+                                                '%first%': (place.firstDayKnown ? place.first|events_date('yMMMEd') : week_of(place.first, place.timezone, 'yMMMd', true)) ~ ' ' ~ place.first|date('H:i', false),
+                                                '%last%': (place.lastDayKnown ? place.last|events_date('yMMMEd') : week_of(place.last, place.timezone, 'yMMMd', true)) ~ ' ' ~ place.last|date('H:i', false),
                                                 '%zone%': place.timezone|replace({'_': ' '}),
                                             }) }}</small>
                                         </li>

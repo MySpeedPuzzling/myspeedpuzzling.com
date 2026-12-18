@@ -1,0 +1,168 @@
+{#
+    The lounge's live lists for its hosts (venue-parts.md §4 "Moderation"): raised hands, open microphones, Tapped Done
+    waiting, reports, the switches, the chat, the people of the day and "What happened". Rendered inside the moderation page
+    and alone by online_moderation_list. Every form posts `action` + `day` to online_moderation_act (marked
+    data-online-messages-answer: the page's script sends it as JSON). Names are the organiser's (view.names); every typed
+    text is escaped (HtmlEscapingCanaryTest). Variables: competition, view.
+#}
+{% set act = path('online_moderation_act', {competitionId: competition.id}) %}
+{% set day = view.day %}
+{% set venue = view.venue %}
+{% set timezone = view.round.displayTimezone %}
+{% macro act_form(act, day, action, label, extra = {}, style = 'btn-outline-secondary') %}
+    <form method="post" action="{{ act }}" class="d-inline" data-online-messages-answer>
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <input type="hidden" name="day" value="{{ day.scope }}">
+        <input type="hidden" name="action" value="{{ action }}">
+        {% for name, value in extra %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="btn btn-sm {{ style }}">{{ label }}</button>
+    </form>
+{% endmacro %}
+{% import _self as moderation %}
+<div class="online-moderation-lists">
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-hands-title" data-moderation-hands>
+        <div class="card-body">
+            <h2 class="h5" id="moderation-hands-title">{{ 'online_moderation.hands.title'|trans }}</h2>
+            {% if venue.hands is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.hands.empty'|trans }}</p>
+            {% else %}
+                <ol class="mb-0">
+                    {% for participantId in venue.hands %}
+                        <li class="mb-1" data-moderation-hand="{{ participantId }}">
+                            <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
+                            {{ moderation.act_form(act, day, 'let_speak', 'online_moderation.hands.let_speak'|trans, {participant_id: participantId}, 'btn-primary') }}
+                            {{ moderation.act_form(act, day, 'lower_hand', 'online_moderation.hands.lower'|trans, {participant_id: participantId}) }}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+
+            <h3 class="h6 mt-3">{{ 'online_moderation.voices.title'|trans({'%count%': venue.voices|length, '%max%': venue.maxVoices}) }}</h3>
+            {% if venue.voices is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.voices.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for participantId in venue.voices %}
+                        <li class="mb-1" data-moderation-voice="{{ participantId }}">
+                            <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
+                            {{ moderation.act_form(act, day, 'mute', 'online_moderation.voices.mute'|trans, {participant_id: participantId}) }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-waiting-title">
+        <div class="card-body">
+            <h2 class="h5" id="moderation-waiting-title">{{ 'online_moderation.waiting.title'|trans }}</h2>
+            <ul class="list-unstyled mb-0">
+                {% for waiting in view.waiting %}
+                    <li>{{ waiting.round.name }}: {{ 'online_moderation.waiting.count'|trans({'%count%': waiting.toConfirm}) }}{% if waiting.toConfirm > 0 %} · <a href="{{ path('online_review', {roundId: waiting.round.id}) }}">{{ 'online_moderation.waiting.review'|trans }}</a>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-reports-title" data-moderation-reports>
+        <div class="card-body">
+            <h2 class="h5" id="moderation-reports-title">{{ 'online_moderation.reports.title'|trans }}</h2>
+            {% if view.reports is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.reports.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for report in view.reports %}
+                        <li class="mb-2" data-moderation-report="{{ report.id }}">
+                            <div class="small text-body-secondary">{{ report.from is null ? 'online_moderation.from_host'|trans : (view.names[report.from] ?? 'online_moderation.unknown'|trans) }} · {{ 'online_moderation.reports.count'|trans({'%count%': report.count}) }}</div>
+                            <p class="mb-1 online-moderation-text">{{ report.text }}</p>
+                            {{ moderation.act_form(act, day, 'answer_report', 'online_moderation.reports.delete'|trans, {report_id: report.id, answer: 'deleted'}) }}
+                            {{ moderation.act_form(act, day, 'answer_report', 'online_moderation.reports.keep'|trans, {report_id: report.id, answer: 'kept'}) }}
+                            {% if report.from is not null %}{{ moderation.act_form(act, day, 'answer_report', 'online_moderation.reports.remove'|trans, {report_id: report.id, answer: 'removed'}, 'btn-outline-danger') }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-switches-title" data-moderation-switches>
+        <div class="card-body">
+            <h2 class="h5" id="moderation-switches-title">{{ 'online_moderation.switches.title'|trans }}</h2>
+            <p class="small mb-2">{{ ('online_moderation.switches.chat_is.' ~ venue.chat)|trans }} · {{ (venue.handsForced ? 'online_moderation.switches.hands_forced' : 'online_moderation.switches.hands_free_now')|trans }}</p>
+            <div class="d-flex flex-wrap gap-2">
+                {{ moderation.act_form(act, day, 'mute_everyone', 'online_moderation.switches.mute_everyone'|trans, {}, 'btn-outline-danger') }}
+                {{ moderation.act_form(act, day, venue.handsForced ? 'hands_free' : 'hands_only', (venue.handsForced ? 'online_moderation.switches.hands_free' : 'online_moderation.switches.hands_only')|trans) }}
+                {% for chat in ['open', 'slow', 'closed']|filter(chat => chat != venue.chat) %}
+                    {{ moderation.act_form(act, day, 'chat_' ~ chat, ('online_moderation.switches.chat_' ~ chat)|trans) }}
+                {% endfor %}
+                {% if venue.open %}
+                    {{ moderation.act_form(act, day, 'close_lounge', 'online_moderation.switches.close'|trans, {}, 'btn-outline-danger') }}
+                {% else %}
+                    {{ moderation.act_form(act, day, 'reopen_lounge', 'online_moderation.switches.reopen'|trans) }}
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-chat-title" data-moderation-chat>
+        <div class="card-body">
+            <h2 class="h5" id="moderation-chat-title">{{ 'online_moderation.chat.title'|trans }}</h2>
+            <form method="post" action="{{ act }}" class="mb-3" data-online-messages-answer>
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <input type="hidden" name="day" value="{{ day.scope }}">
+                <input type="hidden" name="action" value="host_message">
+                <label class="form-label small fw-semibold mb-1" for="moderation-chat-text">{{ 'online_moderation.chat.write'|trans }}</label>
+                <textarea class="form-control form-control-sm" id="moderation-chat-text" name="text" rows="2" maxlength="500" required></textarea>
+                <button type="submit" class="btn btn-sm btn-primary mt-1">{{ 'online_moderation.chat.send'|trans }}</button>
+            </form>
+            {% if view.chat is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.chat.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for line in view.chat %}
+                        <li class="mb-1{{ line.deleted ? ' text-body-secondary' }}" data-moderation-line="{{ line.id }}">
+                            <span class="small text-body-secondary">{{ line.at|date('H:i', timezone) }}</span>
+                            <strong>{{ line.host ? 'online_moderation.from_host'|trans : (view.names[line.from] ?? 'online_moderation.unknown'|trans) }}</strong>
+                            {% if line.deleted %}<em>{{ 'online_moderation.chat.deleted'|trans }}</em>{% else %}<span class="online-moderation-text">{{ line.text }}</span>
+                                {{ moderation.act_form(act, day, 'delete_message', 'online_moderation.chat.delete'|trans, {message_id: line.id}, 'btn-link p-0 ms-1') }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-people-title">
+        <div class="card-body">
+            <h2 class="h5" id="moderation-people-title">{{ 'online_moderation.people.title'|trans }}</h2>
+            <p class="small text-body-secondary">{{ 'online_moderation.people.intro'|trans }}</p>
+            <details>
+                <summary>{{ 'online_moderation.people.show'|trans({'%count%': view.people|length}) }}</summary>
+                <ul class="list-unstyled mt-2 mb-0">
+                    {% for participantId, name in view.people %}
+                        <li class="mb-1" data-moderation-person="{{ participantId }}">
+                            <span class="me-2">{{ name }}</span>
+                            {{ moderation.act_form(act, day, 'take_out', 'online_moderation.people.take_out'|trans, {participant_id: participantId}) }}
+                            {{ moderation.act_form(act, day, 'ban', 'online_moderation.people.ban'|trans, {participant_id: participantId}, 'btn-outline-danger') }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="moderation-log-title">
+        <div class="card-body">
+            <h2 class="h5" id="moderation-log-title">{{ 'online_moderation.log.title'|trans }}</h2>
+            {% if view.log is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.log.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled small mb-0">
+                    {% for line in view.log %}
+                        <li><span class="text-body-secondary">{{ line.at|date('H:i', timezone) }}</span> {{ line.hostName ?? 'online_moderation.a_host'|trans }}: {{ ('online_moderation.log.action.' ~ line.action)|trans }}{% if line.participantId is not null %} - {{ view.names[line.participantId] ?? 'online_moderation.unknown'|trans }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </section>
+</div>

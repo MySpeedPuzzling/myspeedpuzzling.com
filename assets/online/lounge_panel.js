@@ -1,0 +1,597 @@
+/**
+ * The lounge on the compete page (docs/features/online-competitions/venue-parts.md §4 "Lounge") - a panel on the seam
+ * (panels.js): the event day's talk after one's own round, its microphones and its chat.
+ *
+ * - **What it reads**: `GET …/venue` (compete_api.js venue(), LoungeVenue) - the same answer for everybody of the day,
+ *   participant ids only: whether the lounge is open, the chat's pace, "Hands only", whose microphone is open, who is in
+ *   line, and `heard` (who may be heard, LiveVideoVoices) - plus `me` (why this person may not be in: `still_solving`,
+ *   `closed`, `taken_out`; their microphone; their place in line). And `GET …/lounge?after=<seq>` (the chat: personal,
+ *   whom the link's player blocked is left out on the server already). Names come from `people` (context.people(),
+ *   people.js): **a line whose writer is not in it is not drawn** (blocked, or not known yet - asked for a few times).
+ * - **When**: at once when it mounts; on the data-free signals `online.venue` / `online.lounge` after a random 0-2 s,
+ *   never closer than 3 s, every 20 s without a live stream (paced_reader.js); again in resumed().
+ * - **The server decides who is heard**: "Microphone" asks (`open`) - the answer is a place or a hand in line; the page
+ *   publishes its microphone only while the venue answer lists it (CompeteVideoPage lounge({speak})), and plays only the
+ *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (HEAR_KEY, kept on
+ *   the device, default on). A host's Mute takes the voice off the list: the microphone closes at the next read.
+ * - **Video down** (video_reach.js: the page's video says it cannot reach the server, or there is no video): the
+ *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
+ * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
+ *   most MAX_TEXT characters with a counter, Delete on one's own, Report and "Hide this person" (this device only,
+ *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text.
+ *
+ * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
+ */
+import { register } from './panels.js';
+import { PacedReader } from './paced_reader.js';
+import { uuidv7 } from '../uuid_v7.js';
+
+export const VENUE_SIGNAL = 'online.venue';
+export const CHAT_SIGNAL = 'online.lounge';
+export const HEAR_KEY = 'msp:compete:lounge-hear';
+export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
+export const MAX_TEXT = 500;
+export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
+const REFUSALS = ['still_solving', 'closed', 'taken_out', 'not_in_room', 'chat_closed', 'too_soon', 'empty', 'too_long', 'own', 'not_found', 'taken', 'no_lounge'];
+
+export function hearOn(storage) {
+    try {
+        return storage?.getItem?.(HEAR_KEY) !== 'off';
+    } catch (e) {
+        return true;
+    }
+}
+
+function saveHear(storage, on) {
+    try {
+        storage?.setItem?.(HEAR_KEY, on ? 'on' : 'off');
+    } catch (e) {
+        // A private window: holds for this page
+    }
+}
+
+function loadHidden(storage) {
+    try {
+        const list = JSON.parse(storage?.getItem?.(HIDDEN_KEY) ?? '[]');
+
+        return new Set(Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
+    } catch (e) {
+        return new Set();
+    }
+}
+
+function saveHidden(storage, hidden) {
+    try {
+        storage?.setItem?.(HIDDEN_KEY, JSON.stringify([...hidden].slice(-200)));
+    } catch (e) {
+        // A private window: holds for this page
+    }
+}
+
+/**
+ * The chat as drawn: the known lines by number, without deleted ones, writers the viewer may not see or hid left out
+ *
+ * @returns {{lines: Array<{id: string, own: boolean, host: boolean, name: string, text: string, from: string|null}>, unknownIds: string[]}}
+ */
+export function chatView(messages, { person, self, hidden }) {
+    const lines = [];
+    const unknownIds = new Set();
+    const me = typeof self === 'string' ? self.toLowerCase() : null;
+
+    for (const message of [...messages.values()].sort((a, b) => a.seq - b.seq)) {
+        if (message.host) {
+            lines.push({ id: message.id, own: false, host: true, name: '', text: message.text, from: null });
+
+            continue;
+        }
+
+        const own = message.from === me;
+
+        if (!own && hidden.has(message.from)) {
+            continue;
+        }
+
+        const found = own ? null : person(message.from);
+
+        if (!own && (found === null || typeof found?.name !== 'string')) {
+            unknownIds.add(message.from);
+
+            continue;
+        }
+
+        lines.push({ id: message.id, own, host: false, name: own ? '' : found.name, text: message.text, from: message.from });
+    }
+
+    return { lines, unknownIds: [...unknownIds] };
+}
+
+/**
+ * What the voice row says (one rule for the button, the line and the video):
+ * `off` (the lounge is not for them now: why), `speaking`, `in_line` (place), `forced` (hands only), `free`
+ */
+export function voiceView(answer) {
+    const lounge = answer?.lounge ?? null;
+    const me = answer?.me ?? null;
+
+    if (lounge === null || me === null) {
+        return { state: 'none' };
+    }
+
+    if (me.refused) {
+        return { state: 'off', reason: me.refused };
+    }
+
+    if (me.voice === true) {
+        return { state: 'speaking' };
+    }
+
+    if (Number.isInteger(me.hand)) {
+        return { state: 'in_line', place: me.hand };
+    }
+
+    return { state: lounge.handsForced ? 'forced' : 'free' };
+}
+
+export function createLoungePanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
+    let element = null;
+    let context = null;
+    let parts = null;
+    let venueReader = null;
+    let chatReader = null;
+    let people = null;
+    let offPeople = null;
+    let answer = null;
+    let failing = false;
+    let messages = new Map();
+    let last = null;
+    let hear = true;
+    let hidden = new Set();
+    let said = '';
+    let busy = false;
+
+    const t = (key, parameters) => context.t(key, parameters);
+
+    const build = () => {
+        const doc = element.ownerDocument;
+        const make = (tag, className, text = null) => {
+            const node = doc.createElement(tag);
+            node.className = className;
+
+            if (text !== null) {
+                node.textContent = text;
+            }
+
+            return node;
+        };
+
+        const card = make('section', 'compete-lounge');
+        const title = make('h2', 'compete-lounge__title', t('lounge_title'));
+        const line = make('p', 'compete-lounge__line');
+        line.setAttribute('role', 'status');
+
+        const voice = make('div', 'compete-lounge__voice');
+        const mic = make('button', 'btn btn-primary btn-sm compete-lounge__mic');
+        mic.type = 'button';
+        mic.addEventListener('click', () => micPressed());
+        const hand = make('button', 'btn btn-outline-secondary btn-sm compete-lounge__hand');
+        hand.type = 'button';
+        hand.addEventListener('click', () => handPressed());
+        const hearSwitch = make('button', 'btn btn-link btn-sm compete-lounge__hear');
+        hearSwitch.type = 'button';
+        hearSwitch.addEventListener('click', () => {
+            hear = !hear;
+            saveHear(storage, hear);
+            draw();
+        });
+        const videoLine = make('p', 'compete-lounge__video small mb-0');
+        const retry = make('button', 'btn btn-link btn-sm p-0 compete-lounge__retry', t('lounge_retry'));
+        retry.type = 'button';
+        retry.addEventListener('click', () => {
+            context.video?.()?.retryVideo?.();
+            context.video?.()?.retryLoungeMicrophone?.();
+        });
+        voice.append(mic, hand, hearSwitch, videoLine, retry);
+
+        const openChat = make('button', 'btn btn-outline-primary btn-sm compete-lounge__open');
+        openChat.type = 'button';
+        openChat.addEventListener('click', () => {
+            if (!box.open) {
+                box.show();
+                text.focus?.();
+            }
+        });
+
+        // A non-modal <dialog>: Android's system Back closes it (native_overlay_controller.js), the typed text stays
+        const box = make('dialog', 'compete-lounge__box');
+        box.setAttribute('aria-label', t('lounge_chat_title'));
+        const boxTitle = make('h3', 'compete-lounge__box-title', t('lounge_chat_title'));
+        const list = make('ol', 'compete-lounge__lines list-unstyled');
+        list.setAttribute('aria-live', 'polite');
+        const form = make('form', 'compete-lounge__form');
+        const label = make('label', 'visually-hidden', t('lounge_text_label'));
+        label.htmlFor = 'compete-lounge-text';
+        const text = make('textarea', 'form-control form-control-sm');
+        text.id = 'compete-lounge-text';
+        text.rows = 2;
+        text.maxLength = MAX_TEXT;
+        const counter = make('span', 'small text-body-secondary compete-lounge__count');
+        text.addEventListener('input', () => drawCounter());
+        const send = make('button', 'btn btn-primary btn-sm', t('lounge_send'));
+        send.type = 'submit';
+        const close = make('button', 'btn btn-link btn-sm', t('lounge_close'));
+        close.type = 'button';
+        close.addEventListener('click', () => box.close());
+        const refusal = make('p', 'small text-danger mb-0 compete-lounge__said');
+        refusal.setAttribute('role', 'status');
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            sendLine();
+        });
+        form.append(label, text, counter, send, close, refusal);
+        box.append(boxTitle, list, form);
+
+        card.append(title, line, voice, openChat, box);
+        element.replaceChildren(card);
+
+        return { card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal };
+    };
+
+    const drawCounter = () => {
+        const left = MAX_TEXT - parts.text.value.length;
+        parts.counter.textContent = context.tc('lounge_chars_left', left, { '%count%': left });
+    };
+
+    const listenToPeople = () => {
+        people = typeof context.people === 'function' ? context.people() : null;
+        offPeople = people?.onChange?.(() => draw()) ?? null;
+    };
+
+    // Video down (video_reach.js) or none: no voices, the chat works on. `away`: no room of the day for this device (no
+    // entry, a second screen) - only the chat
+    const videoState = () => {
+        const video = context.video?.() ?? null;
+        const status = video?.loungeStatus?.() ?? null;
+
+        if (status === null) {
+            return 'none';
+        }
+
+        if (status.unreachable === true) {
+            return 'down';
+        }
+
+        if (status.micError) {
+            return 'mic_refused';
+        }
+
+        return status.inHall === true ? 'ok' : 'away';
+    };
+
+    // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
+    const syncVideo = (leaving = false) => {
+        const video = context?.video?.() ?? null;
+
+        if (video === null || typeof video.lounge !== 'function') {
+            return;
+        }
+
+        const lounge = answer?.lounge ?? null;
+        const view = voiceView(answer);
+        const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off';
+        video.lounge({
+            voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
+            hear: inside && hear,
+            speak: inside && view.state === 'speaking',
+        });
+    };
+
+    const voice = async (action) => {
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        said = '';
+        draw();
+        const read = await context.api.loungeVoice({ action });
+        busy = false;
+        const data = read?.kind === 'ok' ? read.data : null;
+
+        if (data === null) {
+            said = t('lounge_offline');
+        } else if (data.done === false) {
+            said = REFUSALS.includes(data.refused) ? t(`lounge_refused_${data.refused}`) : t('lounge_refused');
+        }
+
+        venueReader?.signal();
+        draw();
+    };
+
+    const micPressed = () => voice(voiceView(answer).state === 'speaking' ? 'stop' : 'open');
+    const handPressed = () => voice(voiceView(answer).state === 'in_line' ? 'stop' : 'hand');
+
+    const sendLine = async () => {
+        const value = parts.text.value.trim();
+
+        if (value === '' || busy) {
+            return;
+        }
+
+        busy = true;
+        parts.refusal.textContent = '';
+        const read = await context.api.loungeSend({ id: uuidv7(), text: value });
+        busy = false;
+        const data = read?.kind === 'ok' ? read.data : null;
+
+        if (data?.done === true) {
+            parts.text.value = '';
+            drawCounter();
+            chatReader?.signal();
+        } else {
+            parts.refusal.textContent = data === null
+                ? t('lounge_offline')
+                : (REFUSALS.includes(data.refused) ? t(`lounge_refused_${data.refused}`) : t('lounge_refused'));
+        }
+    };
+
+    const lineAction = async (kind, line) => {
+        if (kind === 'hide') {
+            hidden.add(line.from);
+            saveHidden(storage, hidden);
+            draw();
+
+            return;
+        }
+
+        const read = kind === 'delete' ? await context.api.loungeDelete({ id: line.id }) : await context.api.loungeReport({ id: line.id });
+        const data = read?.kind === 'ok' ? read.data : null;
+
+        if (data?.done === true && kind === 'delete') {
+            messages.delete(line.id);
+        }
+
+        parts.refusal.textContent = data?.done === true
+            ? (kind === 'report' ? t('lounge_reported') : '')
+            : t('lounge_refused');
+        chatReader?.signal();
+        draw();
+    };
+
+    const lineElement = (line) => {
+        const doc = element.ownerDocument;
+        const item = doc.createElement('li');
+        item.className = `compete-lounge__line-item${line.own ? ' is-own' : ''}${line.host ? ' is-host' : ''}`;
+        const who = doc.createElement('strong');
+        who.className = 'compete-lounge__who';
+        who.textContent = line.host ? t('lounge_host') : (line.own ? t('lounge_you') : line.name);
+        const words = doc.createElement('span');
+        words.className = 'compete-lounge__words';
+        // Typed text: never HTML
+        words.textContent = line.text;
+        item.append(who, doc.createTextNode(' '), words);
+
+        const actions = line.host ? [] : (line.own ? ['delete'] : ['report', 'hide']);
+
+        for (const kind of actions) {
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = `btn btn-link btn-sm p-0 ms-2 compete-lounge__${kind}`;
+            button.textContent = t(`lounge_${kind}`);
+            button.addEventListener('click', () => lineAction(kind, line));
+            item.append(button);
+        }
+
+        return item;
+    };
+
+    const draw = () => {
+        if (element === null || parts === null) {
+            return;
+        }
+
+        const lounge = answer?.lounge ?? null;
+        const view = voiceView(answer);
+        const video = videoState();
+        const down = video !== 'ok';
+
+        let line = '';
+
+        if (failing && answer === null) {
+            line = t('lounge_offline');
+        } else if (lounge === null) {
+            line = answer === null ? t('lounge_loading') : '';
+        } else if (view.state === 'off') {
+            line = REFUSALS.includes(view.reason) ? t(`lounge_refused_${view.reason}`) : t('lounge_refused');
+        } else if (view.state === 'speaking') {
+            line = t('lounge_speaking');
+        } else if (view.state === 'in_line') {
+            line = context.tc('lounge_in_line', view.place, { '%count%': view.place });
+        } else if (view.state === 'forced') {
+            line = t('lounge_hands_only');
+        } else {
+            line = context.tc('lounge_voices', lounge.voices.length, { '%count%': lounge.voices.length, '%max%': lounge.maxVoices });
+        }
+
+        parts.line.textContent = said !== '' ? `${line} ${said}` : line;
+        parts.card.hidden = lounge === null;
+
+        const inside = lounge !== null && lounge.open === true && view.state !== 'off';
+        parts.voice.hidden = !inside;
+        parts.openChat.hidden = lounge === null || view.state === 'off';
+        parts.mic.textContent = view.state === 'speaking' ? t('lounge_mic_stop') : t('lounge_mic');
+        parts.mic.setAttribute('aria-pressed', view.state === 'speaking' ? 'true' : 'false');
+        parts.mic.disabled = busy || down;
+        parts.mic.hidden = view.state === 'forced' || view.state === 'in_line';
+        parts.hand.textContent = view.state === 'in_line' ? t('lounge_hand_down') : t('lounge_hand');
+        parts.hand.disabled = busy || down;
+        parts.hand.hidden = view.state === 'speaking';
+        parts.hearSwitch.textContent = hear ? t('lounge_hear_off') : t('lounge_hear_on');
+        parts.hearSwitch.setAttribute('aria-pressed', hear ? 'true' : 'false');
+        parts.videoLine.textContent = down ? t(`lounge_video_${video}`) : '';
+        parts.retry.hidden = video !== 'down' && video !== 'mic_refused';
+        parts.openChat.textContent = t('lounge_open_chat');
+
+        const chat = chatView(messages, {
+            person: (id) => people?.personById?.(id) ?? null,
+            self: context.participantId ?? null,
+            hidden,
+        });
+        parts.list.replaceChildren(...chat.lines.map(lineElement));
+
+        if (chat.lines.length === 0) {
+            const empty = element.ownerDocument.createElement('li');
+            empty.className = 'text-body-secondary small';
+            empty.textContent = t('lounge_chat_empty');
+            parts.list.append(empty);
+        }
+
+        const closed = lounge?.chat === 'closed';
+        parts.text.disabled = closed;
+        parts.send.disabled = closed;
+        parts.text.placeholder = closed ? t('lounge_refused_chat_closed') : '';
+        drawCounter();
+
+        if (people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
+            chat.unknownIds.forEach((id) => people.missedId(id));
+        }
+
+        syncVideo();
+    };
+
+    const takeChat = (read) => {
+        if (read === null || typeof read !== 'object' || !Array.isArray(read.messages)) {
+            return false;
+        }
+
+        for (const message of read.messages) {
+            if (typeof message?.id === 'string' && Number.isInteger(message.seq) && typeof message.text === 'string') {
+                messages.set(message.id, {
+                    id: message.id,
+                    from: typeof message.from === 'string' ? message.from.toLowerCase() : null,
+                    host: message.host === true,
+                    text: message.text,
+                    seq: message.seq,
+                });
+            }
+        }
+
+        (Array.isArray(read.deleted) ? read.deleted : []).forEach((id) => messages.delete(id));
+        const seqs = [...messages.values()].map((message) => message.seq);
+        last = seqs.length > 0 ? Math.max(...seqs) : (Number.isInteger(read.last) ? read.last : last);
+
+        // At most the last 200 lines are kept on the page
+        if (messages.size > 200) {
+            const kept = [...messages.values()].sort((a, b) => b.seq - a.seq).slice(0, 200);
+            messages = new Map(kept.map((message) => [message.id, message]));
+        }
+
+        if (read.more === true) {
+            chatReader?.signal();
+        }
+
+        return true;
+    };
+
+    const start = () => {
+        listenToPeople();
+        venueReader = new PacedReader({
+            load: async () => {
+                const read = await context.api.venue();
+
+                return read?.kind === 'ok' ? read.data : null;
+            },
+            onAnswer: (read) => {
+                if (read !== null && typeof read === 'object' && 'lounge' in read) {
+                    answer = read;
+                    failing = false;
+                } else {
+                    failing = true;
+                }
+
+                draw();
+            },
+            streamLive: () => context.streamLive?.() === true,
+            ...readerOptions,
+        });
+        chatReader = new PacedReader({
+            load: async () => {
+                const read = await context.api.lounge({ after: last });
+
+                return read?.kind === 'ok' ? read.data : null;
+            },
+            onAnswer: (read) => {
+                takeChat(read);
+                draw();
+            },
+            streamLive: () => context.streamLive?.() === true,
+            ...readerOptions,
+        });
+        venueReader.start();
+        chatReader.start();
+    };
+
+    const stop = () => {
+        venueReader?.stop();
+        chatReader?.stop();
+        venueReader = null;
+        chatReader = null;
+        offPeople?.();
+        offPeople = null;
+        people = null;
+    };
+
+    return {
+        name: 'lounge',
+        screens: [...SCREENS],
+
+        mount(mountElement, panelContext) {
+            element = mountElement;
+            context = panelContext;
+            hear = hearOn(storage);
+            hidden = loadHidden(storage);
+            parts = build();
+            start();
+            draw();
+        },
+
+        update() {
+            draw();
+        },
+
+        resumed() {
+            venueReader?.resume();
+            chatReader?.resume();
+        },
+
+        received(data) {
+            if (data?.type === VENUE_SIGNAL) {
+                venueReader?.signal();
+            } else if (data?.type === CHAT_SIGNAL) {
+                chatReader?.signal();
+            }
+        },
+
+        unmount() {
+            // Out of the lounge's sound: the microphone closes, nobody is played
+            syncVideo(true);
+            stop();
+
+            if (parts?.box?.open) {
+                parts.box.close();
+            }
+
+            element?.replaceChildren();
+            element = null;
+            context = null;
+            parts = null;
+            answer = null;
+            failing = false;
+            messages = new Map();
+            last = null;
+            said = '';
+            busy = false;
+        },
+    };
+}
+
+register(createLoungePanel());

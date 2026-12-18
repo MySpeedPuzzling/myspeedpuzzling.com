@@ -416,6 +416,11 @@ export class ParticipantVideo {
             hostVideo: false,
             studio: false,
             voiceVolume: 1,
+            // The lounge (venue-parts.md §4, lounge()): the server's voices of the hall (null = not asked), whether this
+            // page plays them ("Hear the talk") and whether the server opened this person's microphone
+            voices: null,
+            hear: false,
+            speak: false,
         };
         this.hall = this.emptyRoom(null);
         // The last room being left: the next one is joined after it (one video encoder per phone)
@@ -437,10 +442,18 @@ export class ParticipantVideo {
             subscribers: null,
             strip: false,
             volume: null,
-            people: { moderators: [], cameras: [], speaking: [] },
+            people: { moderators: [], cameras: [], speaking: [], voices: [] },
             tiles: new Map(),
             audio: new Map(),
             offs: [],
+            // The lounge: the voices list sent to the session, the microphones subscribed for it, this page's own microphone
+            voices: null,
+            loungeMics: new Map(),
+            mic: null,
+            micAsking: false,
+            micPublished: false,
+            micBusy: false,
+            micError: null,
         };
     }
 
@@ -483,6 +496,9 @@ export class ParticipantVideo {
             && previous.hostVideo === next.hostVideo
             && previous.studio === next.studio
             && previous.voiceVolume === next.voiceVolume
+            && sameList(previous.voices, next.voices)
+            && previous.hear === next.hear
+            && previous.speak === next.speak
             && !this.publishRetryDue()
         ) {
             return;
@@ -557,6 +573,9 @@ export class ParticipantVideo {
         }
 
         this.hall = this.emptyRoom(null);
+        // The lounge's microphone never outlives its room
+        hall.mic?.stop?.();
+        hall.mic = null;
         this.leaveRoom(hall.link);
         this.changed();
     }
@@ -579,6 +598,7 @@ export class ParticipantVideo {
 
         hall.session = session;
         hall.subscribers = this.plan.subscribers;
+        hall.voices = null;
         hall.offs.push(session.onParticipants((list) => {
             hall.people = hallPeople(list);
             this.syncHallSubscriptions(hall);
@@ -648,7 +668,13 @@ export class ParticipantVideo {
         room.dirty = false;
         room.subscribers = null;
         room.volume = null;
-        room.people = { moderators: [], cameras: [], speaking: [] };
+        room.people = { moderators: [], cameras: [], speaking: [], voices: [] };
+        room.voices = null;
+        room.loungeMics.clear();
+        room.mic?.stop?.();
+        room.mic = null;
+        room.micPublished = false;
+        room.micBusy = false;
     }
 
     syncHall() {
@@ -659,10 +685,23 @@ export class ParticipantVideo {
             return;
         }
 
-        if (hall.subscribers !== this.plan.subscribers) {
-            hall.subscribers = this.plan.subscribers;
-            session.setSubscribers(this.plan.subscribers);
+        // Speaking in the lounge: the whole hall may receive this device (LiveKit's permission is per device, so the camera
+        // too - the pages still show only what their own plan shows; RealtimeKit has no such permission)
+        const subscribers = this.plan.speak && hall.role === 'camera' ? 'all' : this.plan.subscribers;
+
+        if (hall.subscribers !== subscribers) {
+            hall.subscribers = subscribers;
+            session.setSubscribers(subscribers);
         }
+
+        // Who may be heard - the server's decision (LiveVideoVoices), handed to the session: it reports no microphone of
+        // anybody else (realtimekit_session.js voiceAllowed(), livekit_session.js mayBeHeard())
+        if (Array.isArray(this.plan.voices) && !sameList(hall.voices, this.plan.voices) && typeof session.setVoices === 'function') {
+            hall.voices = [...this.plan.voices];
+            session.setVoices(hall.voices);
+        }
+
+        this.syncLoungeMicrophone(hall);
 
         // The strip opened: cameras nobody could see until now
         if (hall.strip !== this.plan.strip) {
@@ -796,8 +835,140 @@ export class ParticipantVideo {
             }
         }
 
+        // The lounge's voices (venue-parts.md §4): only while "Hear the talk" is on and the server lists them - the
+        // session reports the microphone of nobody else
+        const heard = new Set();
+
+        for (const person of hall.people.voices ?? []) {
+            if (!this.plan.hear || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
+                continue;
+            }
+
+            const key = `${person.identity}:microphone`;
+            subscribe(person.microphone);
+            wanted.add(key);
+            heard.add(key);
+            hall.loungeMics.set(key, person.microphone);
+            this.ensureAudio(hall, key, person.microphone, session);
+        }
+
+        // A voice taken off the list (or "Hear the talk" off): not received any more
+        for (const [key, publication] of hall.loungeMics) {
+            if (!heard.has(key)) {
+                unsubscribe(publication);
+                hall.loungeMics.delete(key);
+            }
+        }
+
         this.dropUnwanted(hall, wanted);
         this.syncVolume(hall, true);
+    }
+
+    /**
+     * The lounge's own microphone: asked for and published only while the server opened this person's voice
+     * (`speak`, from the venue answer) and only on the device that holds the camera role; unpublished and stopped at
+     * once when it closes (a host's Mute, Mute everyone, Stop) - nothing of it stays open.
+     */
+    async syncLoungeMicrophone(hall) {
+        const session = hall.session;
+        const wanted = this.plan.speak && hall.role === 'camera';
+
+        if (session === null || hall.micBusy) {
+            return;
+        }
+
+        if (!wanted) {
+            if (hall.mic !== null) {
+                const mic = hall.mic;
+                hall.mic = null;
+                hall.micBusy = true;
+
+                try {
+                    if (hall.micPublished) {
+                        await session.unpublish(mic);
+                    }
+                } catch (e) {
+                    // The session went meanwhile
+                }
+
+                mic.stop?.();
+                hall.micPublished = false;
+                hall.micBusy = false;
+                this.changed();
+            }
+
+            return;
+        }
+
+        if (hall.mic === null) {
+            if (hall.micError !== null) {
+                return;
+            }
+
+            hall.micBusy = true;
+
+            try {
+                const stream = await this.getMicrophone();
+                const track = stream?.getAudioTracks?.()[0] ?? null;
+
+                if (this.hall !== hall || !this.plan.speak) {
+                    track?.stop?.();
+                } else {
+                    hall.mic = track;
+                }
+            } catch (e) {
+                hall.micError = typeof e?.name === 'string' ? e.name : 'Error';
+            }
+
+            hall.micBusy = false;
+        }
+
+        if (hall.mic !== null && !hall.micPublished && hall.session === session) {
+            hall.micBusy = true;
+
+            try {
+                await session.publish(hall.mic, { source: SOURCE_MICROPHONE });
+                hall.micPublished = true;
+            } catch (e) {
+                hall.micError = hall.micError ?? 'PublishError';
+            }
+
+            hall.micBusy = false;
+        }
+
+        this.changed();
+
+        // The plan moved on meanwhile (closed again)
+        if (this.hall === hall && (this.plan.speak && hall.role === 'camera') !== (hall.mic !== null)) {
+            this.syncLoungeMicrophone(hall);
+        }
+    }
+
+    /**
+     * The lounge's part of the plan (venue-parts.md §4, lounge_panel.js): `voices` the server's list of who may be heard
+     * in the hall, `hear` whether this page plays them, `speak` whether the server opened this person's microphone.
+     */
+    lounge({ voices = null, hear = false, speak = false } = {}) {
+        this.apply({ voices: Array.isArray(voices) ? [...voices] : null, hear: hear === true, speak: speak === true });
+    }
+
+    /** What the lounge panel shows of the video: in the hall, the own microphone, a refused one */
+    loungeStatus() {
+        return {
+            inHall: this.hall.role !== null && this.hall.session !== null,
+            // video_reach.js: the server could not be reached UNREACHABLE_AFTER times in a row
+            unreachable: this.hall.status === 'unreachable',
+            micOn: this.hall.micPublished,
+            micError: this.hall.micError,
+            hearing: this.hall.loungeMics.size,
+            audioBlocked: this.audioBlocked(),
+        };
+    }
+
+    /** "Try again" after a refused microphone */
+    retryLoungeMicrophone() {
+        this.hall.micError = null;
+        this.syncLoungeMicrophone(this.hall);
     }
 
     syncVolume(hall, force = false) {
@@ -1193,6 +1364,25 @@ export class ParticipantVideo {
         this.letGo(hall);
         await hall.link?.close();
     }
+}
+
+function sameList(a, b) {
+    if (a === b) {
+        return true;
+    }
+
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+        return false;
+    }
+
+    return a.every((item, index) => item === b[index]);
+}
+
+/**
+ * Whether the server's voices list a participant's identity (`*` or the identity itself) - hosts are played anyway
+ */
+function mayBeHeardIn(identity, voices) {
+    return typeof identity === 'string' && (voices.includes('*') || voices.includes(identity));
 }
 
 function subscribe(publication) {

@@ -248,6 +248,23 @@ export class CompeteVideoPage {
         this.video.unlockAudio();
     }
 
+    /**
+     * The lounge (venue-parts.md §4, lounge_panel.js): the server's voices of the hall, "Hear the talk", and whether the
+     * server opened this person's microphone - the video brings itself there (compete_video_runtime.js lounge())
+     */
+    lounge({ voices = null, hear = false, speak = false } = {}) {
+        this.video.lounge?.({ voices, hear, speak });
+        this.requestRender();
+    }
+
+    loungeStatus() {
+        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false };
+    }
+
+    retryLoungeMicrophone() {
+        this.video.retryLoungeMicrophone?.();
+    }
+
     audioBlocked() {
         return this.video.audioBlocked();
     }

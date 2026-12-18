@@ -742,7 +742,7 @@ const scenarios = {
         assert.equal(people.moderators.length, 1);
         assert.deepEqual(people.speaking, ['Hannah Host']);
         assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
-        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [] });
+        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [], voices: [] });
         // A second screen: the player's own camera is not one of the others
         assert.deepEqual(hallPeople([{ ...participantCamera(PARTICIPANT, 'Me'), own: true }, participantCamera(OTHER, 'Zoe')]).cameras.map((entry) => entry.name), ['Zoe']);
     },

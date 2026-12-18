@@ -13,6 +13,10 @@
  * - onData(topic, fn) → off: data messages of one topic, decoded (decodeData()); fn(data, {from, topic}) - `from` is
  *   null for the server's own messages (the studio invitation: topic `studio`, `{inviteId}` - trust only those).
  * - onParticipants(fn) → off: fn(list) whenever somebody comes, goes or (un)publishes - participantsOf().
+ * - setVoices(list): who may be heard (the server's `voices` - the lounge's, venue-parts.md §4; `*` everybody, `h:*`
+ *   every moderator, else identities). From then on a participant's microphone not on it is reported as none, so the page
+ *   neither subscribes to it nor plays it - the same contract as realtimekit_session.js. Never called = nothing filtered
+ *   (the studio: everybody in it is heard).
  * - onConnectionState(fn) → off: fn({state, reason}) - LiveKit's ConnectionState, the reason of a disconnect.
  * - attach(publication, element) → detach: a track into a <video> / <audio> - also one not subscribed yet (it is
  *   attached once it is). With adaptiveStream the element's size picks the simulcast layer it gets.
@@ -232,6 +236,22 @@ export function keepTrackRunning(localTrack) {
  * @param {Window|null} [options.window]
  * @param {Document|null} [options.document]
  */
+/**
+ * Whether the server's `voices` let this identity be heard (setVoices()): null = not filtered, `*` everybody, `h:*` every
+ * moderator (`m:…`), else the identity itself. The twin of realtimekit_session.js voiceAllowed().
+ */
+export function mayBeHeard(identity, voices) {
+    if (voices === null) {
+        return true;
+    }
+
+    if (typeof identity !== 'string' || !Array.isArray(voices)) {
+        return false;
+    }
+
+    return voices.includes('*') || voices.includes(identity) || (voices.includes('h:*') && identity.startsWith('m:'));
+}
+
 export async function joinRoom({
     url,
     token,
@@ -262,6 +282,9 @@ export async function joinRoom({
     let subscribers = allowSubscribers;
     let sentPermissions = null;
     let left = false;
+    // null: nobody filtered (setVoices() never called)
+    let voices = null;
+    const reports = new Set();
 
     const on = (event, listener) => {
         room.on(event, listener);
@@ -413,12 +436,18 @@ export async function joinRoom({
             });
         },
 
+        setVoices(list) {
+            voices = Array.isArray(list) ? [...list] : [];
+            reports.forEach((report) => report());
+        },
+
         onParticipants(fn) {
             const report = () => fn(participantsOf(room, {
                 camera: sourceOf(SOURCE_CAMERA),
                 microphone: sourceOf(SOURCE_MICROPHONE),
                 screen: sourceOf(SOURCE_SCREEN_SHARE),
-            }));
+            }).map((entry) => (entry.microphone && !mayBeHeard(entry.identity, voices) ? { ...entry, microphone: null } : entry)));
+            reports.add(report);
             const offs = [
                 RoomEvent.ParticipantConnected,
                 RoomEvent.ParticipantDisconnected,
@@ -432,7 +461,10 @@ export async function joinRoom({
 
             report();
 
-            return () => offs.forEach((off) => off());
+            return () => {
+                reports.delete(report);
+                offs.forEach((off) => off());
+            };
         },
 
         onConnectionState(fn) {

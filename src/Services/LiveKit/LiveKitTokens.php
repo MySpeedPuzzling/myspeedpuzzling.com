@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * | Identity | Hall `round-{id}` | Studio `studio-{id}` |
  * |---|---|---|
- * | `p:{participantId}` (camera) | publish the camera only, subscribe | camera + microphone, subscribe (a joined invitation) |
+ * | `p:{participantId}` (camera) | camera + microphone (the lounge's voice), subscribe | camera + microphone, subscribe (a joined invitation) |
  * | `p:{participantId}:screen` | subscribe only | subscribe only (a joined invitation) |
  * | `m:{playerId}` | camera, microphone, screen share, data, subscribe | the same + room admin |
  * | `s:{random}` | - | subscribe only, hidden |
@@ -66,11 +66,9 @@ final readonly class LiveKitTokens
         $participantId = $context->participant->id->toString();
         $camera = $role === LiveKitParticipantRole::Camera;
 
-        $sources = match (true) {
-            $camera === false => [],
-            $room === LiveKitRoomKind::Studio => [LiveKitTrackSource::Camera, LiveKitTrackSource::Microphone],
-            default => [LiveKitTrackSource::Camera],
-        };
+        // The hall's microphone is the lounge's (venue-parts.md §4): published only while the server lists the person's
+        // voice (LiveVideoVoices), and every page plays only the voices on that list - LiveKit itself cannot tell
+        $sources = $camera ? [LiveKitTrackSource::Camera, LiveKitTrackSource::Microphone] : [];
 
         return $this->mint(
             identity: $camera ? LiveKitIdentity::participant($participantId) : LiveKitIdentity::participantScreen($participantId),

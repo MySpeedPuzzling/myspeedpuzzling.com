@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\OnlineModeration;
+
+use SpeedPuzzling\Web\Value\LoungeDay;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\LoungeRefused;
+use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
+use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
+use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
+use SpeedPuzzling\Web\Message\LowerRaisedHand;
+use SpeedPuzzling\Web\Message\SendLoungeMessage;
+use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeRemoval;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OnlineMessageReportAnswer;
+use SpeedPuzzling\Web\Value\OnlineModerationActionType;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{action, day, …}`:
+ * `let_speak` / `lower_hand` / `mute` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
+ * `chat_open|slow|closed`, `close_lounge`, `reopen_lounge`), `delete_message` (message), `host_message` (text),
+ * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person). Every write is
+ * its message (logged by its handler); after the commit the pages get `online.venue` / `online.lounge` and the people
+ * taken out are removed from the video rooms (LoungeRemoval). The page's script gets `{level, message}` (422 for a
+ * refusal), a plain form a flash + 303 back. Stateless CSRF `submit` like the venue's host forms.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class OnlineModerationActController extends AbstractController
+{
+    private const array SWITCHES = ['mute_everyone', 'hands_only', 'hands_free', 'chat_open', 'chat_slow', 'chat_closed', 'close_lounge', 'reopen_lounge'];
+
+    public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
+        private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly LoungeDays $loungeDays,
+        private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly LoungeSignal $signal,
+        private readonly LoungeRemoval $removal,
+        private readonly MessageBusInterface $messageBus,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/online-souteze/{competitionId}/moderace/akce',
+            'en' => '/en/online-competitions/{competitionId}/moderation/act',
+            'es' => '/es/online-competitions/{competitionId}/moderation/act',
+            'ja' => '/ja/online-competitions/{competitionId}/moderation/act',
+            'fr' => '/fr/online-competitions/{competitionId}/moderation/act',
+            'de' => '/de/online-competitions/{competitionId}/moderation/act',
+        ],
+        name: 'online_moderation_act',
+        requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['POST'],
+    )]
+    public function __invoke(Request $request, string $competitionId): Response
+    {
+        $competition = $this->competitionRepository->get($competitionId);
+        $competitionId = $competition->id->toString();
+        $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
+        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $day = $this->loungeDays->ofScope($competitionId, $request->request->getString('day'));
+
+        if ($profile === null || $day === null || $this->isCsrfTokenValid('submit', $request->request->getString('_token')) === false) {
+            return $this->answer($request, $competitionId, $day, 'warning', 'expired');
+        }
+
+        $action = $request->request->getString('action');
+        $participantId = strtolower($request->request->getString('participant_id'));
+        $host = $profile->playerId;
+
+        try {
+            switch (true) {
+                case in_array($action, self::SWITCHES, true):
+                    $this->dispatch(new ChangeOnlineLounge($competitionId, $day->scope, OnlineModerationActionType::from($action), $host));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'let_speak':
+                    $entered = $this->enteredRoundOf($day, $participantId);
+                    $identity = $this->liveVideoKeys->identityOf($entered['round'] ?? $day->firstRound(), $participantId);
+
+                    if ($identity === null) {
+                        return $this->answer($request, $competitionId, $day, 'warning', 'not_in_room');
+                    }
+
+                    $this->dispatch(new AllowLiveVideoVoice(
+                        competitionId: $competitionId,
+                        scope: $day->scope,
+                        customParticipantId: $identity,
+                        allowedByPlayerId: $host,
+                        participantId: $participantId,
+                        presenceRoundId: $entered === null ? null : $entered['round']->id->toString(),
+                        presenceKey: $entered === null ? null : ($entered['team'] ?? $participantId),
+                    ));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'lower_hand':
+                    $this->dispatch(new LowerRaisedHand($competitionId, $day->scope, $participantId, $host));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'mute':
+                    $identity = $this->liveVideoKeys->identityOf($day->firstRound(), $participantId) ?? '';
+                    $this->dispatch(new StopLiveVideoVoice($day->scope, $identity, $competitionId, $host, $participantId));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'delete_message':
+                    $this->dispatch(new DeleteOnlineMessage($competitionId, $request->request->getString('message_id'), null, $host));
+                    $this->signal->chatChanged($day);
+                    break;
+
+                case $action === 'host_message':
+                    $this->dispatch(new SendLoungeMessage(
+                        messageId: Uuid::uuid7()->toString(),
+                        competitionId: $competitionId,
+                        scope: $day->scope,
+                        roundId: $day->firstRound()->id->toString(),
+                        participantId: null,
+                        hostPlayerId: $host,
+                        text: $request->request->getString('text'),
+                    ));
+                    $this->signal->chatChanged($day);
+                    break;
+
+                case $action === 'answer_report':
+                    $answer = OnlineMessageReportAnswer::tryFrom($request->request->getString('answer'));
+
+                    if ($answer === null) {
+                        return $this->answer($request, $competitionId, $day, 'warning', 'expired');
+                    }
+
+                    $writer = $this->dispatch(new AnswerOnlineMessageReport($competitionId, $request->request->getString('report_id'), $answer, $host));
+
+                    if ($answer === OnlineMessageReportAnswer::Removed && is_string($writer)) {
+                        $this->takeOut($day, $competitionId, $writer, true, $host);
+                    }
+
+                    $this->signal->chatChanged($day);
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'take_out' || $action === 'ban':
+                    $this->takeOut($day, $competitionId, $participantId, $action === 'ban', $host);
+                    $this->signal->venueChanged($day);
+                    break;
+
+                default:
+                    return $this->answer($request, $competitionId, $day, 'warning', 'expired');
+            }
+        } catch (HandlerFailedException $failed) {
+            $previous = $failed->getPrevious();
+
+            if ($previous instanceof LoungeRefused) {
+                return $this->answer($request, $competitionId, $day, 'warning', in_array($previous->reason, ['empty', 'too_long'], true) ? $previous->reason : 'refused');
+            }
+
+            if ($previous instanceof OnlineMessageNotFound || $previous instanceof CompetitionParticipantNotFound) {
+                return $this->answer($request, $competitionId, $day, 'warning', 'gone');
+            }
+
+            throw $failed;
+        }
+
+        return $this->answer($request, $competitionId, $day, 'success', 'done');
+    }
+
+    private function dispatch(object $message): mixed
+    {
+        return $this->messageBus->dispatch($message)->last(HandledStamp::class)?->getResult();
+    }
+
+    private function takeOut(LoungeDay $day, string $competitionId, string $participantId, bool $forRestOfEvent, string $host): void
+    {
+        $ids = $this->dispatch(new TakePersonOutOfVenue(
+            competitionId: $competitionId,
+            scope: $day->scope,
+            participantId: $participantId,
+            forRestOfEvent: $forRestOfEvent,
+            hostPlayerId: $host,
+            banId: Uuid::uuid7()->toString(),
+        ));
+
+        $this->removal->takeOut($day, is_array($ids) ? array_values(array_filter($ids, 'is_string')) : []);
+    }
+
+    /**
+     * The round of the day the participant is entered in (the latest), and their team there - where their heartbeat is
+     *
+     * @return null|array{round: \SpeedPuzzling\Web\Entity\CompetitionRound, team: null|string}
+     */
+    private function enteredRoundOf(LoungeDay $day, string $participantId): null|array
+    {
+        $found = null;
+
+        foreach ($day->rounds as $round) {
+            $entry = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString());
+
+            if ($entry !== null) {
+                $found = ['round' => $round, 'team' => $entry->team?->id->toString()];
+            }
+        }
+
+        return $found;
+    }
+
+    private function answer(Request $request, string $competitionId, null|LoungeDay $day, string $level, string $key): Response
+    {
+        $message = $this->translator->trans('online_moderation.flash.' . $key);
+
+        if (in_array('application/json', $request->getAcceptableContentTypes(), true)) {
+            $response = new JsonResponse(['level' => $level, 'message' => $message], $level === 'success' ? 200 : 422);
+            $response->headers->set('Cache-Control', 'no-store, private');
+
+            return $response;
+        }
+
+        $this->addFlash($level, $message);
+
+        return $this->redirectToRoute('online_moderation', ['competitionId' => $competitionId, 'day' => $day?->scope], Response::HTTP_SEE_OTHER);
+    }
+}

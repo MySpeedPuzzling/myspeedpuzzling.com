@@ -63,7 +63,8 @@ final class LiveKitTokensTest extends KernelTestCase
             'room' => 'round-' . self::ROUND,
             'roomJoin' => true,
             'canPublish' => true,
-            'canPublishSources' => ['camera'],
+            // The lounge's voice (venue-parts.md §4): published only while the server lists it, played only by that list
+            'canPublishSources' => ['camera', 'microphone'],
             'canSubscribe' => true,
             'canPublishData' => false,
         ], $claims['video']);

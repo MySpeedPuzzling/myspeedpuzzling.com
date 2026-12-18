@@ -62,7 +62,8 @@ SQL;
     /**
      * Web trials are the `trial_*` columns of `membership` (10 free days, no card). App trials are the stores' intro
      * offer (1 week, card needed, turns paid by itself): they never write `trial_*`, their record is
-     * `store_subscription.free_trial_started_at` - production chains only, sandbox purchases are tests.
+     * `store_subscription.free_trial_started_at` - production chains only: sandbox purchases and the ones an admin
+     * marked as a test are left out.
      */
     public function statistics(DateTimeImmutable $now): FreeTrialStatistics
     {
@@ -105,6 +106,7 @@ WITH trials AS (
     WHERE s.free_trial_started_at IS NOT NULL
         AND s.access_granted_at IS NOT NULL
         AND s.environment = 'production'
+        AND s.marked_as_test_at IS NULL
 )
 SELECT
     platform,

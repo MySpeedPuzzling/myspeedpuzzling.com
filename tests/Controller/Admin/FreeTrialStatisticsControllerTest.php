@@ -22,7 +22,7 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
 {
     /**
      * One render, every block: web trials in each outcome, an iPhone trial still running, an Android trial that turned
-     * paid, one that lapsed, and a sandbox and a pending one that must not count.
+     * paid, one that lapsed, and a sandbox, a marked-as-test and a pending one that must not count.
      */
     public function testAdminSeesWhatBecameOfWebAndAppTrials(): void
     {
@@ -55,6 +55,10 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
         $lapsed = new StoreSubscription(Uuid::uuid7(), StoreKind::GooglePlay, 'google-lapsed', TestClock::now()->modify('-8 days'), StoreSnapshots::make(store: StoreKind::GooglePlay, storeKey: 'google-lapsed', expiresAt: $trialEnd, offerPhase: 'free_trial', startedAt: $trialStart));
         $lapsed->applySnapshot(StoreSnapshots::make(state: StoreSubscriptionState::Expired, store: StoreKind::GooglePlay, storeKey: 'google-lapsed', expiresAt: $trialEnd, startedAt: $trialStart), TestClock::now());
         $entityManager->persist($lapsed);
+        // A real purchase an admin marked as a test (Store subscriptions page) - not a trial either
+        $markedAsTest = new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-marked-test', TestClock::now(), StoreSnapshots::make(storeKey: 'apple-marked-test', offerPhase: 'free_trial', startedAt: $trialStart));
+        $markedAsTest->markAsTest(TestClock::now());
+        $entityManager->persist($markedAsTest);
         // A purchase still pending never had access - no trial yet
         $entityManager->persist(new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-pending', TestClock::now(), StoreSnapshots::make(state: StoreSubscriptionState::Pending, storeKey: 'apple-pending', offerPhase: 'free_trial', startedAt: $trialStart)));
         $entityManager->persist(new StoreSubscription(Uuid::uuid7(), StoreKind::AppStore, 'apple-sandbox', TestClock::now(), StoreSnapshots::make(storeKey: 'apple-sandbox', environment: StoreEnvironment::Sandbox, offerPhase: 'free_trial', startedAt: $trialStart)));
@@ -64,7 +68,7 @@ final class FreeTrialStatisticsControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
 
-        // Funnel: 3 web + 3 app trials (sandbox and pending left out); rate = 2 subscribed of 4 decided
+        // Funnel: 3 web + 3 app trials (sandbox, marked as a test and pending left out); rate = 2 subscribed of 4 decided
         $tile = static fn (string $key): string => $crawler->filter('[data-testid="tile-' . $key . '"] [data-testid="tile-value"]')->text();
         self::assertSame('6', $tile('started'));
         self::assertSame('2', $tile('in-trial'));

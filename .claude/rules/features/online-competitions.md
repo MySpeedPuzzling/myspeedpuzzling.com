@@ -250,8 +250,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   uploads go while configured (`OnlineMediaStores::uploadStore()`); `primary` stays the site's `S3_*` bucket, so rows
   never move. **Videos** (PR 2, venue.md §5 "As built: G, pull request 2"): `RenderOnlineTimelapse` on its own
   transport **`timelapse`** (never `async`; consumer on lily, ffmpeg in the image), one `online_timelapse_video` per
-  entry + run (claim under a row lock, made once, a failure recorded and tried once more - `MAX_ATTEMPTS`, a claim older
-  than 30 min retaken), MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
+  entry + run (claim under a row lock, made once, a failure recorded and tried once more - `MAX_ATTEMPTS`, `too_large`
+  never; a claim older than 60 min retaken, a stuck one by the daily prune or failed `stuck`). **Every claim has its own
+  `claim_token`** (work directory, object key; only the current token records - a stale attempt's upload is deleted).
+  **A chunk is hostile until read**: manifest slices follow one another inside the signed size (refused on report,
+  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and one size per run, `frames.mjpeg` ≤ 600 MB, ffmpeg
+  `-max_alloc`; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
   the last short chunk after the undo window, round end + 3 min; a chunk after its video is ignored. The handler is
   `HandledOutsideTransaction`, clears the EntityManager after the claim, and the record re-reads under a lock (a
   withdrawal mid-render deletes the MP4). Ready = panel `timelapse_video_panel.js` + bell/push (`OnlineTimelapseReady`,

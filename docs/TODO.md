@@ -2233,6 +2233,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
+      `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
+      adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).

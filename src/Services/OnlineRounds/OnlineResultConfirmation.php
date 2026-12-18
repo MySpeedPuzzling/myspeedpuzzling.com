@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsHandler;
 use SpeedPuzzling\Web\Query\GetOnlineEntryRecordedMoments;
@@ -28,6 +29,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
 use SpeedPuzzling\Web\Value\RoundResultField;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Confirming a participant's online result (docs/features/online-competitions/README.md §5.9) - the one code path of
@@ -54,6 +57,7 @@ readonly final class OnlineResultConfirmation
     public function __construct(
         private GetOnlineEntryRecordedMoments $getOnlineEntryRecordedMoments,
         private RecordRoundResultsHandler $recordRoundResultsHandler,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -174,6 +178,8 @@ readonly final class OnlineResultConfirmation
             }
         }
 
+        $this->queueProfile($entry);
+
         return new ConfirmedOnlineResult(
             status: $status,
             entryRef: $officialEntry->entryRef()->toString(),
@@ -199,8 +205,20 @@ readonly final class OnlineResultConfirmation
     {
         $recorded = $this->write($onlineRound, self::entryOf($entry), $seenResult, RoundEntryResult::none(), $actor, automatic: true);
         $onlineEntry->withdrawAutomaticConfirmation();
+        $this->queueProfile($entry);
 
         return $recorded->changedEntryRefs;
+    }
+
+    /**
+     * The profile follows the official result after the commit (venue-parts.md §1 "The result goes to the profile")
+     */
+    private function queueProfile(CompetitionParticipantRound $entry): void
+    {
+        $this->messageBus->dispatch(
+            new AddOnlineResultToProfile($entry->round->id->toString(), $entry->participant->id->toString()),
+            [new DispatchAfterCurrentBusStamp()],
+        );
     }
 
     /**

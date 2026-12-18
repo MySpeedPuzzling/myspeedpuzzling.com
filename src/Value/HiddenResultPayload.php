@@ -102,6 +102,14 @@ readonly final class HiddenResultPayload
     }
 
     /**
+     * The "Show to others" switch the release applies to the photos (null = the form did not send it)
+     */
+    public function withPhotosPublic(null|bool $photosPublic): self
+    {
+        return $this->copy(['photosPublic' => $photosPublic]);
+    }
+
+    /**
      * "Show it as not a first try" (a first try taken meanwhile).
      */
     public function withoutFirstTry(): self

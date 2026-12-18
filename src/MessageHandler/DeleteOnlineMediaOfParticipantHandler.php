@@ -146,7 +146,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
             $keptKeys[$object['store']->value . '/' . $object['objectKey']] = true;
         }
 
-        $leftovers = $this->deleteLeftoverObjects($participantId, $keptKeys);
+        $leftovers = $this->deleteLeftoverObjects($participantId, $keptKeys, $message->timelapseOnly);
 
         $this->logger->info('Online evidence of a withdrawn consent deleted', [
             'participant_id' => $participantId,
@@ -169,8 +169,9 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
 
     /**
      * @param array<string, true> $keptKeys "store/key" of the rows that stay
+     * @param bool $timelapseOnly only time-lapse objects (`….mjpeg`) are leftovers
      */
-    private function deleteLeftoverObjects(string $participantId, array $keptKeys): int
+    private function deleteLeftoverObjects(string $participantId, array $keptKeys, bool $timelapseOnly = false): int
     {
         $prefixes = $this->getParticipantOnlineMedia->objectKeyPrefixes($participantId);
         $stores = $this->onlineMediaStores->configured();
@@ -186,7 +187,10 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
                         $keys = [];
 
                         foreach ($page->objects as $object) {
-                            if (isset($keptKeys[$store->value . '/' . $object->key]) === false) {
+                            if (
+                                isset($keptKeys[$store->value . '/' . $object->key]) === false
+                                && ($timelapseOnly === false || str_ends_with($object->key, '.mjpeg'))
+                            ) {
                                 $keys[] = $object->key;
                             }
                         }

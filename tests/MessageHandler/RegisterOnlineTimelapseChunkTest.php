@@ -1,0 +1,280 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
+use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
+use SpeedPuzzling\Web\Exceptions\OnlineMediaConsentWithdrawn;
+use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
+use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
+use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRefused;
+use SpeedPuzzling\Web\Message\ChangeOnlineTimelapseConsent;
+use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
+use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineEntryQuota;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Throwable;
+
+/**
+ * A time-lapse chunk (venue.md §5, RegisterOnlineMediaHandler): its own consent, only a camera round's run that is
+ * still on or ended at most TIMELAPSE_AFTER_END_SECONDS ago - also after the result was confirmed - and its own limits,
+ * apart from the evidence's.
+ */
+final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
+{
+    private const int MINUTES_LIMIT = 60;
+
+    private EntityManagerInterface $entityManager;
+    private MessageBusInterface $bus;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $this->bus = self::getContainer()->get(MessageBusInterface::class);
+    }
+
+    public function testAChunkOfTheRunningRoundIsAnMjpegObjectOfItsRun(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        $media = $this->chunk($run, $run + 60_000);
+
+        self::assertSame(OnlineMediaKind::TimelapseChunk, $media->kind);
+        self::assertSame($run, $media->runStartedAtMs);
+        self::assertStringEndsWith($media->id->toString() . '.mjpeg', $media->objectKey);
+        self::assertSame('application/octet-stream', $media->contentType);
+
+        // The seam for rendering (part G, PR 2): the chunks of an entry's run, in order
+        $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+            "SELECT id, run_started_at_ms FROM online_entry_media WHERE online_entry_id = :entry AND kind = 'timelapse_chunk' AND run_started_at_ms = :run ORDER BY taken_ms",
+            ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run],
+        );
+        self::assertSame([['id' => $media->id->toString(), 'run_started_at_ms' => $run]], $rows);
+    }
+
+    /**
+     * The last chunks arrive after Done - a confirmed result closes the evidence, never the time-lapse
+     */
+    public function testChunksAreTakenAfterTheResultIsConfirmedUntilHalfAnHourAfterTheEnd(): void
+    {
+        $run = $this->startRound(minutesAgo: self::MINUTES_LIMIT + 29);
+        $this->switchOn();
+        $this->confirmResult();
+
+        $this->expectRefusal(OnlineEntryAlreadyConfirmed::class, fn () => $this->register(OnlineMediaKind::Periodic, 'image/jpeg', $run + 60_000, null));
+        $this->chunk($run, $run + 60_000);
+
+        // 31 minutes after the end (RegisterOnlineMediaHandler::TIMELAPSE_AFTER_END_SECONDS = 30 minutes): closed
+        $run = $this->startRound(minutesAgo: self::MINUTES_LIMIT + 31);
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run + 60_000), OnlineTimelapseRefused::CLOSED);
+    }
+
+    /**
+     * A Reset starts another time-lapse: a chunk of the run before, or of a round that has not started, is refused
+     */
+    public function testOnlyTheRunOnTheClockTakesChunks(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run - 600_000, $run + 60_000), OnlineTimelapseRefused::CLOSED);
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run - 1), OnlineTimelapseRefused::CLOSED);
+
+        $this->round()->resetStopwatch();
+        $this->entityManager->flush();
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run + 60_000), OnlineTimelapseRefused::CLOSED);
+    }
+
+    public function testNoChunkWithTheSwitchOffOrTheMediaConsentWithdrawn(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+
+        // Off until the person switches it on
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run + 60_000), OnlineTimelapseRefused::OFF);
+
+        $this->switchOn();
+        $this->bus->dispatch(new WithdrawOnlineMediaConsent(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $this->entityManager->clear();
+
+        $this->expectRefusal(OnlineMediaConsentWithdrawn::class, fn () => $this->chunk($run, $run + 60_000));
+        $participant = $this->entityManager->find(CompetitionParticipant::class, OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertNotNull($participant);
+        self::assertFalse($participant->wantsOnlineTimelapse(), 'the switch says nothing while the consent is withdrawn');
+    }
+
+    /**
+     * Only camera rounds film: a simple-timer round never takes a picture
+     */
+    public function testASimpleTimerRoundTakesNoChunk(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+        $onlineRound = $this->entityManager->find(OnlineRound::class, OnlineRoundsFixture::ONLINE_ROUND_SOLO);
+        self::assertNotNull($onlineRound);
+        $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->entityManager->flush();
+
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run + 60_000), OnlineTimelapseRefused::OFF);
+    }
+
+    /**
+     * The time-lapse's own limits - a 3.5-hour round's 210 chunks fit - never the evidence's: chunks do not fill the
+     * evidence's count, and evidence does not fill theirs
+     */
+    public function testTheTimelapseHasItsOwnLimits(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        // As many evidence rows as the evidence may have: chunks still go
+        $this->insertMedia('periodic', OnlineEntryQuota::MAX_MEDIA_PER_ENTRY, 35_000, $run);
+        $this->chunk($run, $run + 60_000);
+
+        // As many chunks as a time-lapse may have: no more chunks, evidence is not held up by them
+        $this->insertMedia('timelapse_chunk', OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY, 1_000, $run);
+        $this->expectRefusal(OnlineMediaQuotaExceeded::class, fn () => $this->chunk($run, $run + 120_000));
+    }
+
+    public function testTooManyChunksWaitingForTheirUploadWaitAWhile(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        $this->insertMedia('timelapse_chunk', OnlineEntryQuota::MAX_PENDING_TIMELAPSE_CHUNKS_PER_ENTRY, 2_400_000, $run, uploaded: false);
+        $this->expectRefusal(OnlineMediaPendingLimitReached::class, fn () => $this->chunk($run, $run + 60_000));
+
+        // The evidence's own pending count is not touched by them
+        $this->register(OnlineMediaKind::Periodic, 'image/jpeg', $run + 60_000, null);
+    }
+
+    // ---- helpers
+
+    /**
+     * Starts the fixture round's stopwatch `minutesAgo` before now (a 60-minute round) - its run
+     */
+    private function startRound(int $minutesAgo): int
+    {
+        $round = $this->round();
+        $round->resetStopwatch();
+        $round->startStopwatch(TestClock::now()->modify(sprintf('-%d minutes', $minutesAgo)), onlineTiming: true);
+        $this->entityManager->flush();
+
+        self::assertSame(self::MINUTES_LIMIT, $round->minutesLimit);
+        self::assertNotNull($round->stopwatchStartedAt);
+
+        return $round->stopwatchStartedAt->getTimestamp() * 1000;
+    }
+
+    private function round(): CompetitionRound
+    {
+        $round = $this->entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNotNull($round);
+
+        return $round;
+    }
+
+    private function switchOn(): void
+    {
+        $this->bus->dispatch(new ChangeOnlineTimelapseConsent(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::PARTICIPANT_CONNECTED, true));
+    }
+
+    private function confirmResult(): void
+    {
+        $onlineEntry = $this->entityManager->find(OnlineEntry::class, OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED);
+        $reviewer = $this->entityManager->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        self::assertNotNull($onlineEntry);
+        self::assertNotNull($reviewer);
+        $onlineEntry->confirm(1_792_002_832_345, OnlineConfirmedSource::Button, $reviewer, TestClock::now());
+        $this->entityManager->flush();
+    }
+
+    private function chunk(int $run, int $takenMs): OnlineEntryMedia
+    {
+        return $this->register(OnlineMediaKind::TimelapseChunk, 'application/octet-stream', $takenMs, $run, 2_400_000);
+    }
+
+    private function register(OnlineMediaKind $kind, string $contentType, int $takenMs, null|int $run, int $bytes = 35_000): OnlineEntryMedia
+    {
+        $envelope = $this->bus->dispatch(new RegisterOnlineMedia(
+            mediaId: Uuid::uuid7()->toString(),
+            participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED,
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            deviceId: OnlineRoundsFixture::DEVICE_CONNECTED,
+            kind: $kind,
+            takenMs: $takenMs,
+            bytes: $bytes,
+            contentType: $contentType,
+            relatedEventId: null,
+            runStartedAtMs: $run,
+        ));
+
+        $media = $envelope->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(OnlineEntryMedia::class, $media);
+
+        return $media;
+    }
+
+    /**
+     * @param class-string<Throwable> $expected
+     * @param callable(): mixed $action
+     */
+    private function expectRefusal(string $expected, callable $action, null|string $reason = null): void
+    {
+        try {
+            $action();
+        } catch (Throwable $e) {
+            $thrown = $e instanceof HandlerFailedException ? ($e->getPrevious() ?? $e) : $e;
+            self::assertInstanceOf($expected, $thrown);
+
+            if ($reason !== null) {
+                self::assertInstanceOf(OnlineTimelapseRefused::class, $thrown);
+                self::assertSame($reason, $thrown->reason);
+            }
+
+            return;
+        }
+
+        self::fail("{$expected} expected");
+    }
+
+    private function insertMedia(string $kind, int $count, int $bytes, int $run, bool $uploaded = true): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO online_entry_media (id, online_entry_id, kind, taken_ms, store, object_key, content_type, declared_bytes, uploaded_at_ms, verified_bytes, run_started_at_ms, created_at)
+             SELECT gen_uuid_v7(), :onlineEntry, :kind, CAST(:run AS bigint) + n, 'primary', 'online/limits/' || :kind || n, 'image/jpeg', :bytes, :uploadedAt, :verified, :runOfChunk, " . TestClock::SQL_NOW . "
+             FROM generate_series(1, :count) AS n",
+            [
+                'onlineEntry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
+                'kind' => $kind,
+                'run' => $run,
+                'bytes' => $bytes,
+                'uploadedAt' => $uploaded ? $run + 1_000 : null,
+                'verified' => $uploaded ? $bytes : null,
+                'runOfChunk' => $kind === 'timelapse_chunk' ? $run : null,
+                'count' => $count,
+            ],
+        );
+    }
+}

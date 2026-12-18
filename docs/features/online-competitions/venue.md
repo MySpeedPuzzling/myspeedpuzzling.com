@@ -825,6 +825,61 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - Watching: short-lived signed links. Downloading: only the owner. Others watch while the owner allows it, until the
   video is deleted (30 days).
 
+### As built: G, pull request 1 (branch `venue-timelapse-capture`, 2026-12-18)
+
+Capture, upload, consent and retention. Rendering, the worker, "ready" notifications, watching and downloading are
+pull request 2.
+
+- **Switch** "Make my time-lapse": `competition_participant.online_timelapse_consent_at` (null = off, **off by
+  default** - it is a consent; open question for Jan), `CompetitionParticipant::changeOnlineTimelapseConsent()` /
+  `wantsOnlineTimelapse()` (on and the media consent not withdrawn). `ChangeOnlineTimelapseConsent` (participants lock)
+  over `POST /api/compete/{token}/timelapse` `{consent: bool}` → `{timelapse: bool}` (`ApiTimelapseController`, the
+  events' limits; the `compete_` route is redacted by `OnlineTokenRedactor` like every participant API). State:
+  `participant.timelapse`. Switched off after it was on = the pictures taken so far go after the commit
+  (`DeleteOnlineMediaOfParticipant(timelapseOnly: true)`, only `….mjpeg` leftovers). The page: the panel
+  `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) on the Get ready screen (`checklist`) and the lobby
+  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*`; after an answer it asks the
+  state again (`context.refresh()`, new in the panel context). Part D's Get ready layout can move it into its "While I
+  puzzle" column.
+- **Capture** `assets/online/timelapse.js` (`TimelapseCapture`, `timelapseCapturing()`): one picture every 3 s
+  (`FrameGrabber.timelapse()` = at most 1280 × 720, JPEG 0.7, never upscaled) while the screen is `running` on the
+  device that films (`withCamera()` - a pairing's Done button films nothing), camera live, `mayRecord()`, not practice,
+  `participant.timelapse` on. A beat whose picture before is not done is skipped. 20 pictures = one chunk (~2.4 MB, one a
+  minute); Finished / time up / camera gone = the rest as a shorter chunk. The run = the round clock's `startedAtMs`: a
+  Reset (or another round) drops the frames not sent yet; switching off drops them too. The compete controller only
+  builds it, calls `update()` in `effects()` and `close()` on disconnect, and passes `runStartedAtMs` to the presign.
+- **Chunk format** (simple for ffmpeg): the JPEGs one after another in one object `online/<event>/<round>/<participant>/<mediaId>.mjpeg`,
+  `application/octet-stream` - ffmpeg reads it as it is (`-f mjpeg -i chunk.mjpeg`, or all chunks of a run concatenated
+  in `taken_ms` order). The frames' moments come as the burst's manifest `[{offset, length, captureMs}]` in the
+  `media.uploaded` event (≤ 20 frames). `takenMs` = the first frame's moment.
+- **Server**: media kind `timelapse_chunk` (`OnlineMediaKind::isTimelapse()`), `online_entry_media.run_started_at_ms`
+  (chunks only). `RegisterOnlineMediaHandler` takes a chunk only with the switch on (else `timelapse_off` 409), in a
+  camera round (`required`), for the run on the round clock (`runStartedAtMs` = the clock's start, its `takenMs` within
+  the run), until **30 minutes after the round's end** (`TIMELAPSE_AFTER_END_SECONDS`; else `timelapse_closed` 409) -
+  also after the result is confirmed (evidence is refused then). A withdrawn media consent refuses it like any photo.
+  Own limits (`OnlineEntryQuota`): ≤ 8 MiB a chunk, 600 chunks and 1 GiB per entry (a 3.5-hour round = 210 chunks,
+  ~500 MB - twice with a Reset), 30 waiting uploads; the evidence's limits count no chunk and the chunks' count no
+  evidence. The review's media list leaves chunks out (`GetOnlineReviewData`).
+- **Seam for pull request 2**: `SELECT … FROM online_entry_media WHERE online_entry_id = :entry AND kind =
+  'timelapse_chunk' AND run_started_at_ms = :run AND verified_bytes IS NOT NULL ORDER BY taken_ms` - verified like any
+  medium (`VerifyOnlineMedia`), each with its manifest.
+- **Phone outbox** (`media_outbox.js`): chunks are a third lane (`priority: timelapse`). Uploaded after all evidence,
+  the oldest first; evidence stored while a chunk uploads aborts that upload (the chunk goes again later on the same
+  URL, nothing counted). A chunk's own trouble (a busy server, a store error, no answer) pauses only the chunks
+  (`timelapseRetryAt`) and never reaches the circuit breaker (no `previousFailure`); a presign with no network at all
+  is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
+  uploads row's refusals; `pendingCount()` / `hasUnsent()` count no chunk (no "still sending" for a time-lapse). Space:
+  chunks have their own budget (60 MB) and are given up first, the oldest first, whenever anything needs room - before a
+  single periodic photo is thinned; a chunk never thins evidence (no room = the chunk itself is dropped); a chunk the
+  device will not store is dropped, never held in memory; waiting chunks leave the device after 12 hours.
+- **Retention**: `PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS` = 7 (the daily prune, `PrunedOnlineMedia::$timelapse`).
+  Withdrawal deletes them with the rest (no kind filter). Account deletion: an emptied self-added entry loses all its
+  media as before; an entry that stays loses its time-lapse chunks (`DeletePlayerHandler`, time-lapse only) and its
+  switch (`ParticipantLinksOfDeletedAccount`).
+- Tests: `RegisterOnlineTimelapseChunkTest`, `ApiTimelapseControllerTest`, `PruneOnlineMediaHandlerTest`,
+  `DeleteOnlineMediaOfParticipantHandlerTest`, `DeletePlayerHandlerTest`, the `timelapse:` scenarios of
+  `tests/online-outbox-harness.mjs` (cadence, chunking, Reset boundary, preemption, lane pause, give-up order).
+
 ## 6. Files on R2
 
 `OnlineMediaStores` takes its primary store from `ONLINE_MEDIA_PRIMARY_*` (endpoint, region, bucket, keys, path style),
@@ -834,6 +889,28 @@ from our two hosts; presigned addresses work only on the account's R2 host. A bu
 **`eu` jurisdiction** (Jan, 2026-12-17): Cloudflare guarantees the files are stored and processed in the EU, and it can
 not be changed after the bucket is created. Its endpoint is `https://<account>.eu.r2.cloudflarestorage.com` (also in the
 CSP). Upload times from Canada are not measured yet - part of the test in §2.5. **To test with a real key:** a `PUT` signed for type and length.
+
+### As built: §6 (branch `venue-timelapse-capture`, 2026-12-18)
+
+- **Env vars** (all empty in `.env` = everything as before): `ONLINE_MEDIA_PRIMARY_ENDPOINT`
+  (`https://<account>.eu.r2.cloudflarestorage.com`), `ONLINE_MEDIA_PRIMARY_REGION` (empty = `auto`, what R2 signs
+  for), `ONLINE_MEDIA_PRIMARY_BUCKET`, `ONLINE_MEDIA_PRIMARY_ACCESS_KEY`, `ONLINE_MEDIA_PRIMARY_SECRET_KEY`,
+  `ONLINE_MEDIA_PRIMARY_PATH_STYLE` (default `1`). An endpoint without bucket or keys refuses new online uploads
+  (`OnlineMediaStores::uploadStore()` throws) - never silently the site's bucket, never another page.
+- **Rows know their store - not as "primary"**: the own bucket is a store of its own, `OnlineMediaStore::Dedicated`
+  (`dedicated`), next to `primary` (the site's `S3_*` bucket, which every older row and the site's own files - copy
+  photos, imports, reference images - use) and `secondary`. New uploads go to `uploadStore()` = `dedicated` while
+  configured, else `primary`; the circuit breaker watches that store and fails over to `secondary` as before. So
+  switching the bucket on (or off again) orphans nothing: every row resolves to the store it was written to, and the
+  prune, the sweeps and the deletions walk `configured()` stores and skip a row of a store that is not configured
+  (warning). This differs from the plan above on purpose: re-pointing `primary` would have moved the site's own files
+  and every older row to R2.
+- Presigned PUTs sign `content-type;content-length;host` (unchanged `S3QueryPresigner`), the own bucket's for its R2
+  host with its key and region (`S3OnlineMediaStorageTest`). The server reaches R2 by the same endpoint (it is public);
+  `serverHosts()` adds it for the CV worker's allowlist (`ONLINE_CV_ALLOWED_HOSTS` needs the R2 host when CV runs).
+- **CSP**: the app sends no CSP with `connect-src` (only `frame-ancestors` on the embeds and native auth), so there is
+  nothing to add here. An edge CSP, if one comes, needs `connect-src https://<account>.eu.r2.cloudflarestorage.com`.
+- The bucket's CORS: `myspeedpuzzling:online-media:cors --store=dedicated --apply` (PUT from our hosts), as for the others.
 
 ## 7. Privacy
 

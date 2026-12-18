@@ -41,6 +41,8 @@ final readonly class OnlineMediaStores
     private null|S3Client $secondaryClient;
     private null|OnlineMediaStoreLocation $dedicated;
     private null|S3Client $dedicatedClient;
+    // ONLINE_MEDIA_PRIMARY_ENDPOINT set without its bucket or keys: what is missing (uploadStore() refuses)
+    private null|string $dedicatedProblem;
 
     public function __construct(
         private S3Client $primaryClient,
@@ -97,6 +99,7 @@ final readonly class OnlineMediaStores
         );
         $this->dedicated = $dedicated[0];
         $this->dedicatedClient = $dedicated[1];
+        $this->dedicatedProblem = $dedicated[2];
 
         if (trim($secondaryEndpoint) === '') {
             $this->secondary = null;
@@ -140,6 +143,12 @@ final readonly class OnlineMediaStores
      */
     public function uploadStore(): OnlineMediaStore
     {
+        // Half a configuration never silently keeps the uploads in the site's bucket - only the online media's
+        // requests fail on it, never another page using the stores (copy photos, imports)
+        if ($this->dedicatedProblem !== null) {
+            throw new LogicException($this->dedicatedProblem);
+        }
+
         return $this->dedicated !== null ? OnlineMediaStore::Dedicated : OnlineMediaStore::Primary;
     }
 
@@ -254,9 +263,9 @@ final readonly class OnlineMediaStores
 
     /**
      * The online media's own bucket and its client - none for an empty endpoint; an endpoint without its bucket or keys
-     * is refused (a half-done configuration must not silently keep uploads in the site's bucket)
+     * is none plus the problem (a half-done configuration must not silently keep uploads in the site's bucket)
      *
-     * @return array{0: null|OnlineMediaStoreLocation, 1: null|S3Client}
+     * @return array{0: null|OnlineMediaStoreLocation, 1: null|S3Client, 2: null|string}
      */
     private static function dedicatedStore(
         string $endpoint,
@@ -270,11 +279,11 @@ final readonly class OnlineMediaStores
         LoggerInterface $logger,
     ): array {
         if (trim($endpoint) === '') {
-            return [null, null];
+            return [null, null, null];
         }
 
         if (trim($bucket) === '' || trim($accessKey) === '' || trim($secretKey) === '') {
-            throw new LogicException('ONLINE_MEDIA_PRIMARY_ENDPOINT is set, but ONLINE_MEDIA_PRIMARY_BUCKET, ONLINE_MEDIA_PRIMARY_ACCESS_KEY or ONLINE_MEDIA_PRIMARY_SECRET_KEY is empty.');
+            return [null, null, 'ONLINE_MEDIA_PRIMARY_ENDPOINT is set, but ONLINE_MEDIA_PRIMARY_BUCKET, ONLINE_MEDIA_PRIMARY_ACCESS_KEY or ONLINE_MEDIA_PRIMARY_SECRET_KEY is empty.'];
         }
 
         $location = new OnlineMediaStoreLocation(
@@ -296,6 +305,6 @@ final readonly class OnlineMediaStores
             Configuration::OPTION_PATH_STYLE_ENDPOINT => $location->pathStyle ? 'true' : 'false',
         ], null, $httpClient, $logger);
 
-        return [$location, $client];
+        return [$location, $client, null];
     }
 }

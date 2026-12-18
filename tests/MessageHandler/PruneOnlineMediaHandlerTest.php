@@ -76,6 +76,23 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
+     * Time-lapse pictures (venue.md §5, §7) go after 7 days, whatever the periodic photos' days are
+     */
+    public function testTimelapseChunksGoAfterAWeek(): void
+    {
+        $oldChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-8 days');
+        $recentChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-6 days');
+        $periodic = $this->media(OnlineMediaKind::Periodic, '-8 days');
+
+        $pruned = $this->prune(new PruneOnlineMedia(30));
+
+        self::assertSame(1, $pruned->timelapse);
+        self::assertSame(0, $pruned->periodic + $pruned->evidence);
+        self::assertSame([$recentChunk->id->toString(), $periodic->id->toString()], $this->mediaLeft());
+        self::assertSame(['primary/' . $oldChunk->objectKey], $this->storage->deleted());
+    }
+
+    /**
      * A round's reference image (OnlineReferenceImages) is no evidence - the prune works on evidence rows only, so it
      * never deletes one, however old (the orphan sweep keeps it while a round holds it: SweepOnlineMediaOrphansHandlerTest)
      */

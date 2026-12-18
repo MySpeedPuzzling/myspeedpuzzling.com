@@ -72,6 +72,30 @@ final class OnlineStoreBreakerTest extends TestCase
         self::assertSame([], $this->keys());
     }
 
+    /**
+     * The online media's own bucket (ONLINE_MEDIA_PRIMARY_*, venue.md §6) is where new uploads go while it is configured
+     * - and the one the breaker watches: down, the second store takes over as it did for the site's bucket
+     */
+    public function testTheOwnBucketTakesNewUploadsAndFailsOverToTheSecondStore(): void
+    {
+        $breaker = $this->breaker(ownBucket: true);
+        self::assertSame(OnlineMediaStore::Dedicated, $breaker->storeForNewUpload());
+
+        // The site's bucket failing changes nothing - no new upload goes there
+        foreach (['p1', 'p2', 'p3'] as $source) {
+            $breaker->recordFailure(OnlineMediaStore::Primary, $source);
+        }
+
+        self::assertSame(OnlineMediaStore::Dedicated, $breaker->storeForNewUpload());
+
+        foreach (['p1', 'p2', 'p3'] as $source) {
+            $breaker->recordFailure(OnlineMediaStore::Dedicated, $source);
+        }
+
+        self::assertSame(OnlineMediaStore::Secondary, $breaker->storeForNewUpload());
+        self::assertSame(OnlineMediaStore::Dedicated, $this->breaker(secondStore: false, ownBucket: true)->storeForNewUpload(), 'no second store: the own bucket regardless');
+    }
+
     public function testThreeSourcesFailingSendNewUploadsToTheSecondStore(): void
     {
         $breaker = $this->breaker();
@@ -304,12 +328,12 @@ final class OnlineStoreBreakerTest extends TestCase
         $this->redis->del($this->prefix . $store->value . ':held');
     }
 
-    private function breaker(bool $secondStore = true): OnlineStoreBreaker
+    private function breaker(bool $secondStore = true, bool $ownBucket = false): OnlineStoreBreaker
     {
-        return new OnlineStoreBreaker($this->redis, self::stores($secondStore), $this->storage, $this->clock, $this->logger, $this->prefix);
+        return new OnlineStoreBreaker($this->redis, self::stores($secondStore, $ownBucket), $this->storage, $this->clock, $this->logger, $this->prefix);
     }
 
-    public static function stores(bool $secondStore): OnlineMediaStores
+    public static function stores(bool $secondStore, bool $ownBucket = false): OnlineMediaStores
     {
         return new OnlineMediaStores(
             primaryClient: new S3Client([
@@ -332,6 +356,10 @@ final class OnlineStoreBreakerTest extends TestCase
             secondaryPathStyle: true,
             httpClient: new MockHttpClient(),
             logger: new NullLogger(),
+            dedicatedEndpoint: $ownBucket ? 'https://0123abcd.eu.r2.cloudflarestorage.com' : '',
+            dedicatedBucket: 'venue-media',
+            dedicatedAccessKey: 'r2-key',
+            dedicatedSecretKey: 'r2-secret',
         );
     }
 

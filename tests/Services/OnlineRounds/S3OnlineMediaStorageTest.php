@@ -76,6 +76,83 @@ final class S3OnlineMediaStorageTest extends TestCase
         self::assertSame('second-key/20261013/garage/s3/aws4_request', $query['X-Amz-Credential'] ?? null);
     }
 
+    /**
+     * The online media's own bucket (venue.md §6): a new upload presigned for the R2 host, signed for type and length
+     * with the R2 key and the region `auto`; a row made before it (`primary`) still resolves to the site's bucket, so a
+     * change of bucket orphans nothing
+     */
+    public function testTheOwnBucketTakesNewUploadsWhileOlderRowsStayWithTheSitesBucket(): void
+    {
+        $requests = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            $requests[] = $method . ' ' . $url;
+
+            return $method === 'HEAD'
+                ? new MockResponse('', ['http_code' => 200, 'response_headers' => ['content-length' => '182000']])
+                : new MockResponse('', ['http_code' => 204]);
+        });
+        $storage = $this->storage($httpClient, dedicated: true);
+
+        $upload = $storage->presignPut($this->media(OnlineMediaStore::Dedicated));
+        self::assertSame(OnlineMediaStore::Dedicated, $upload->store);
+        self::assertStringStartsWith('https://0123abcd.eu.r2.cloudflarestorage.com/venue-media/' . self::KEY . '?', $upload->url);
+        self::assertSame(['Content-Type' => 'image/jpeg', 'Content-Length' => '182000'], $upload->headers);
+        parse_str((string) parse_url($upload->url, PHP_URL_QUERY), $query);
+        self::assertSame('content-length;content-type;host', $query['X-Amz-SignedHeaders'] ?? null);
+        self::assertSame('r2-key/20261013/auto/s3/aws4_request', $query['X-Amz-Credential'] ?? null);
+
+        // An older row of the site's bucket: its look, its HEAD and its DELETE never go to R2
+        $old = $this->media(OnlineMediaStore::Primary);
+        self::assertStringStartsWith('http://localhost:19000/puzzle/' . self::KEY . '?', $storage->presignGet($old, 120));
+        self::assertSame(182_000, $storage->head($old));
+        $storage->delete($old);
+        self::assertSame(182_000, $storage->head($this->media(OnlineMediaStore::Dedicated)));
+
+        self::assertSame([
+            'HEAD http://minio.internal:9000/puzzle/' . self::KEY,
+            'DELETE http://minio.internal:9000/puzzle/' . self::KEY,
+            'HEAD https://0123abcd.eu.r2.cloudflarestorage.com/venue-media/' . self::KEY,
+        ], $requests);
+    }
+
+    /**
+     * Which store a new upload goes to, and which stores the prune, the sweeps and the deletions look at
+     */
+    public function testWithoutTheOwnBucketEverythingStaysAsItWas(): void
+    {
+        $without = self::stores(new MockHttpClient());
+        self::assertFalse($without->hasDedicated());
+        self::assertSame(OnlineMediaStore::Primary, $without->uploadStore());
+        self::assertSame([OnlineMediaStore::Primary, OnlineMediaStore::Secondary], $without->configured());
+        self::assertFalse($without->isConfigured(OnlineMediaStore::Dedicated));
+        self::assertSame(['localhost:19000', 'garage.example.org'], $without->serverHosts());
+
+        $with = self::stores(new MockHttpClient(), dedicated: true);
+        self::assertTrue($with->hasDedicated());
+        self::assertSame(OnlineMediaStore::Dedicated, $with->uploadStore());
+        self::assertSame([OnlineMediaStore::Primary, OnlineMediaStore::Secondary, OnlineMediaStore::Dedicated], $with->configured());
+        self::assertSame('auto', $with->publicLocation(OnlineMediaStore::Dedicated)->region);
+        self::assertSame(['localhost:19000', '0123abcd.eu.r2.cloudflarestorage.com', 'garage.example.org'], $with->serverHosts());
+        // The site's bucket stays the site's (copy photos, imports, older rows)
+        self::assertSame('puzzle', $with->bucket(OnlineMediaStore::Primary));
+    }
+
+    /**
+     * An endpoint without its bucket or keys: the online media's uploads refuse (never silently into the site's
+     * bucket), nothing else that uses the stores does
+     */
+    public function testHalfAConfigurationRefusesUploadsOnly(): void
+    {
+        $stores = self::stores(new MockHttpClient(), dedicated: true, dedicatedBucket: '');
+
+        self::assertFalse($stores->isConfigured(OnlineMediaStore::Dedicated));
+        self::assertSame('puzzle', $stores->bucket(OnlineMediaStore::Primary));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('ONLINE_MEDIA_PRIMARY_BUCKET');
+        $stores->uploadStore();
+    }
+
     public function testALookIsAShortLivedGet(): void
     {
         $url = $this->storage(new MockHttpClient())->presignGet($this->media(OnlineMediaStore::Primary), 120);
@@ -233,34 +310,48 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
         self::assertStringNotContainsString(self::KEY, $sentry->serialized());
     }
 
-    private function storage(MockHttpClient $httpClient): S3OnlineMediaStorage
+    private function storage(MockHttpClient $httpClient, bool $dedicated = false): S3OnlineMediaStorage
     {
         return new S3OnlineMediaStorage(
-            new OnlineMediaStores(
-                primaryClient: new S3Client([
+            self::stores($httpClient, $dedicated),
+            new S3QueryPresigner(),
+            $this->clock,
+            new ObjectStorageTracing($this->hub ?? new Hub()),
+        );
+    }
+
+    /**
+     * The stores of these tests - with `dedicated` the online media's own bucket (ONLINE_MEDIA_PRIMARY_*, an R2 bucket of
+     * the `eu` jurisdiction) as well
+     */
+    public static function stores(MockHttpClient $httpClient, bool $dedicated = false, string $dedicatedBucket = 'venue-media'): OnlineMediaStores
+    {
+        return new OnlineMediaStores(
+            primaryClient: new S3Client([
                     Configuration::OPTION_REGION => 'eu-central',
                     Configuration::OPTION_ENDPOINT => 'http://minio.internal:9000',
                     Configuration::OPTION_ACCESS_KEY_ID => 'primary-key',
                     Configuration::OPTION_SECRET_ACCESS_KEY => 'primary-secret',
                     Configuration::OPTION_PATH_STYLE_ENDPOINT => 'true',
                 ], null, $httpClient),
-                primaryRegion: 'eu-central',
-                primaryBucket: 'puzzle',
-                primaryAccessKey: 'primary-key',
-                primarySecretKey: 'primary-secret',
-                primaryPublicEndpoint: 'http://localhost:19000',
-                secondaryEndpoint: 'https://garage.example.org',
-                secondaryRegion: 'garage',
-                secondaryBucket: 'evidence',
-                secondaryAccessKey: 'second-key',
-                secondarySecretKey: 'second-secret',
-                secondaryPathStyle: true,
-                httpClient: $httpClient,
-                logger: new NullLogger(),
-            ),
-            new S3QueryPresigner(),
-            $this->clock,
-            new ObjectStorageTracing($this->hub ?? new Hub()),
+            primaryRegion: 'eu-central',
+            primaryBucket: 'puzzle',
+            primaryAccessKey: 'primary-key',
+            primarySecretKey: 'primary-secret',
+            primaryPublicEndpoint: 'http://localhost:19000',
+            secondaryEndpoint: 'https://garage.example.org',
+            secondaryRegion: 'garage',
+            secondaryBucket: 'evidence',
+            secondaryAccessKey: 'second-key',
+            secondarySecretKey: 'second-secret',
+            secondaryPathStyle: true,
+            httpClient: $httpClient,
+            logger: new NullLogger(),
+            dedicatedEndpoint: $dedicated ? 'https://0123abcd.eu.r2.cloudflarestorage.com' : '',
+            dedicatedRegion: '',
+            dedicatedBucket: $dedicatedBucket,
+            dedicatedAccessKey: 'r2-key',
+            dedicatedSecretKey: 'r2-secret',
         );
     }
 

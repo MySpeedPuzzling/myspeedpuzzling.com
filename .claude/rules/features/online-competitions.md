@@ -232,6 +232,19 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
   (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.
+- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18): "Make my time-lapse"
+  = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
+  consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
+  `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
+  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
+  `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
+  end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account
+  deletion takes the chunks of kept entries. Outbox: chunks are their own lane behind all evidence (evidence aborts a
+  chunk upload; a chunk's trouble never pauses evidence nor feeds the breaker; given up first for room, never thinning
+  evidence; not in `pendingCount()`). Storage: `OnlineMediaStore::Dedicated` = `ONLINE_MEDIA_PRIMARY_*` (R2), where new
+  uploads go while configured (`OnlineMediaStores::uploadStore()`); `primary` stays the site's `S3_*` bucket, so rows
+  never move. Rendering/watching = PR 2 (seam: chunks by entry + run).
 - **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
   window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
   mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that

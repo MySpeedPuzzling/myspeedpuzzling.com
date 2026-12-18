@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * A time-lapse video (docs/features/online-competitions/venue.md §5 "Watching"): the owner watches, downloads and
@@ -20,6 +19,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
  */
 final class OnlineTimelapseWatchController extends AbstractController
 {
+    // Any uuid (fixtures' ids are not of a version)
+    private const string ID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+
     public function __construct(
         private readonly OnlineTimelapseViewer $onlineTimelapseViewer,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -36,7 +38,7 @@ final class OnlineTimelapseWatchController extends AbstractController
             'de' => '/de/time-lapse/{videoId}',
         ],
         name: 'online_timelapse_watch',
-        requirements: ['videoId' => Requirement::UUID],
+        requirements: ['videoId' => self::ID],
         methods: ['GET'],
     )]
     public function __invoke(string $videoId): Response

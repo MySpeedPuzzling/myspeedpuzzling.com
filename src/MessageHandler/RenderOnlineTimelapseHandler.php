@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRenderFailed;
@@ -37,12 +38,15 @@ readonly final class RenderOnlineTimelapseHandler
         private OnlineTimelapseRenderer $onlineTimelapseRenderer,
         private OnlineMediaStorage $onlineMediaStorage,
         private LoggerInterface $logger,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
     public function __invoke(RenderOnlineTimelapse $message): void
     {
         $job = $this->claim($message);
+        // What the claim loaded is minutes old once the video is made - the records read the rows again
+        $this->entityManager->clear();
 
         if ($job === null) {
             return;

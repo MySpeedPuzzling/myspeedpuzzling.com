@@ -11,13 +11,15 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * Where "Your time-lapse is ready" leads (the bell, the push): the signed-in player's newest video of that round
  */
 final class OnlineTimelapseOfRoundController extends AbstractController
 {
+    // Any uuid (fixtures' ids are not of a version)
+    private const string ID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+
     public function __construct(
         private readonly GetOnlineTimelapseVideos $getOnlineTimelapseVideos,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
@@ -35,7 +37,7 @@ final class OnlineTimelapseOfRoundController extends AbstractController
             'de' => '/de/time-lapse/round/{roundId}',
         ],
         name: 'online_timelapse_of_round',
-        requirements: ['roundId' => Requirement::UUID],
+        requirements: ['roundId' => self::ID],
         methods: ['GET'],
     )]
     public function __invoke(string $roundId): RedirectResponse

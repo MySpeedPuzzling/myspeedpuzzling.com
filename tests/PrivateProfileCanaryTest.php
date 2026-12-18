@@ -43,6 +43,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -3422,5 +3423,45 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::FRIEND, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         self::assertStringContainsString('private-canary', $this->get($browser, $link), 'Her friend does not get the picture - no canary.');
+    }
+
+    /**
+     * A private player's time-lapse video (venue.md §5 "Watching"): even shared, it is on no results page and no watch
+     * page for a stranger or a guest - only for the friend she allowed
+     */
+    public function testHerTimelapseVideoIsOnlyForTheFriend(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        try {
+            $browser = self::createClient();
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+            $videoId = OnlineTimelapseScene::seed(self::getContainer());
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+            self::assertStringContainsString(OnlineTimelapseScene::watchPage($videoId), (string) $browser->getResponse()->getContent(), 'The friend is shown no video - the canary proves nothing.');
+            $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+            self::assertResponseIsSuccessful();
+
+            foreach (self::STRANGERS as $who => $stranger) {
+                TestingLogin::asPlayer($browser, $stranger);
+                $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+                self::assertResponseIsSuccessful();
+                self::assertStringNotContainsString($videoId, (string) $browser->getResponse()->getContent(), sprintf('The %s is shown the time-lapse of a private player.', $who));
+                $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+                self::assertResponseStatusCodeSame(404);
+            }
+
+            $browser->getCookieJar()->clear();
+            $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+            self::assertStringNotContainsString($videoId, (string) $browser->getResponse()->getContent(), 'A guest is shown the time-lapse of a private player.');
+            $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

@@ -25,6 +25,19 @@ readonly final class ForgetOnlineTimelapseVideosHandler
 
         // The bulk exception to "no native SQL in handlers" (CLAUDE.md, like ForgetOnlineMediaHandler): the few rows of
         // one person's entries, nothing reads them any more - one statement instead of loading each
+        // A consumer on the new image before the web container migrated (one deploy): no table, nothing to forget yet -
+        // asked first, a failed statement would abort the transaction
+        $tableExists = $this->database->fetchOne("SELECT (to_regclass('online_timelapse_video') IS NOT NULL)::int");
+
+        if (!is_numeric($tableExists) || (int) $tableExists !== 1) {
+            return;
+        }
+
+        $this->deleteRows($message->participantId);
+    }
+
+    private function deleteRows(string $participantId): void
+    {
         $this->database->executeStatement(
             'DELETE FROM online_timelapse_video
              WHERE online_entry_id IN (
@@ -33,7 +46,7 @@ readonly final class ForgetOnlineTimelapseVideosHandler
                  INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
                  WHERE cpr.participant_id = :participant
              )',
-            ['participant' => strtolower($message->participantId)],
+            ['participant' => strtolower($participantId)],
         );
     }
 }

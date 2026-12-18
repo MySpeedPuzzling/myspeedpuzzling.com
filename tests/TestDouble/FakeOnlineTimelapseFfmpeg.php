@@ -22,6 +22,9 @@ final class FakeOnlineTimelapseFfmpeg implements OnlineTimelapseFfmpeg
 
     public null|string $failure = null;
 
+    /** @var null|\Closure(): void what happens elsewhere while ffmpeg runs (a withdrawal) */
+    public null|\Closure $meanwhile = null;
+
     public function run(array $arguments, string $workDirectory, int $timeoutSeconds): void
     {
         $frames = (string) @file_get_contents($workDirectory . '/' . OnlineTimelapseComposer::FRAMES_FILE);
@@ -31,6 +34,10 @@ final class FakeOnlineTimelapseFfmpeg implements OnlineTimelapseFfmpeg
             'frames' => substr_count($frames, "\xFF\xD9"),
             'subtitles' => (string) @file_get_contents($workDirectory . '/' . OnlineTimelapseComposer::SUBTITLES_FILE),
         ];
+
+        if ($this->meanwhile !== null) {
+            ($this->meanwhile)();
+        }
 
         if ($this->failure !== null) {
             throw new OnlineTimelapseRenderFailed($this->failure);
@@ -53,5 +60,6 @@ final class FakeOnlineTimelapseFfmpeg implements OnlineTimelapseFfmpeg
     {
         $this->runs = [];
         $this->failure = null;
+        $this->meanwhile = null;
     }
 }

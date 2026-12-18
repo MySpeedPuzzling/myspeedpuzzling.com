@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * The owner's download of their time-lapse (venue.md §5): a fresh presigned link answered as an attachment - nobody else
@@ -19,6 +18,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
  */
 final class OnlineTimelapseDownloadController extends AbstractController
 {
+    // Any uuid (fixtures' ids are not of a version)
+    private const string ID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+
     public function __construct(
         private readonly OnlineTimelapseViewer $onlineTimelapseViewer,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -35,7 +37,7 @@ final class OnlineTimelapseDownloadController extends AbstractController
             'de' => '/de/time-lapse/{videoId}/download',
         ],
         name: 'online_timelapse_download',
-        requirements: ['videoId' => Requirement::UUID],
+        requirements: ['videoId' => self::ID],
         methods: ['GET'],
     )]
     public function __invoke(string $videoId): Response

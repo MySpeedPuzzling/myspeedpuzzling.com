@@ -62,10 +62,17 @@ readonly final class PruneOnlineMediaHandler
         if ($message->afterId === null) {
             // Video rows that never got their video (failed, stuck): nothing in a store, nothing to keep - the prune
             // exception to "no bulk SQL" like the page's delete below
-            $this->entityManager->getConnection()->executeStatement(
-                'DELETE FROM online_timelapse_video WHERE media_id IS NULL AND claimed_at < :before',
-                ['before' => $videoBefore->format('Y-m-d H:i:s')],
-            );
+            $connection = $this->entityManager->getConnection();
+
+            // The cron on the new image before the web container migrated (one deploy): no table, no video rows yet
+            $tableExists = $connection->fetchOne("SELECT (to_regclass('online_timelapse_video') IS NOT NULL)::int");
+
+            if (is_numeric($tableExists) && (int) $tableExists === 1) {
+                $connection->executeStatement(
+                    'DELETE FROM online_timelapse_video WHERE media_id IS NULL AND claimed_at < :before',
+                    ['before' => $videoBefore->format('Y-m-d H:i:s')],
+                );
+            }
         }
 
         $queryBuilder = $this->entityManager->createQueryBuilder()

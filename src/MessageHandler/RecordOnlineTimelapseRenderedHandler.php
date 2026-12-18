@@ -8,7 +8,6 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
-use SpeedPuzzling\Web\Exceptions\OnlineTimelapseVideoNotFound;
 use SpeedPuzzling\Web\Message\RecordOnlineTimelapseRendered;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
@@ -39,9 +38,11 @@ readonly final class RecordOnlineTimelapseRenderedHandler
 
     public function __invoke(RecordOnlineTimelapseRendered $message): bool
     {
-        try {
-            $video = $this->onlineTimelapseVideoRepository->get($message->videoId);
-        } catch (OnlineTimelapseVideoNotFound) {
+        // Read again and locked: the worker's claim loaded the row minutes ago, and a withdrawal may have deleted it since
+        // (RenderOnlineTimelapseHandler clears what the claim loaded, so the participant is read again too)
+        $video = $this->onlineTimelapseVideoRepository->findForUpdate($message->videoId);
+
+        if ($video === null) {
             return false;
         }
 

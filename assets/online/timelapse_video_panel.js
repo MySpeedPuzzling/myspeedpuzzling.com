@@ -8,7 +8,7 @@
  *   owner: a guest watches and downloads here too. The links are presigned for minutes - a video that fails to load asks
  *   once for fresh ones.
  * - **When**: at once when it mounts, then every POLL_MS while nothing is ready (the worker renders within minutes of
- *   Done) and for at most POLL_FOR_MS; nothing after a ready or failed answer.
+ *   Done) and for at most POLL_FOR_MS (a busy worker after a big round); nothing after a ready or failed answer.
  * - **The switch** "Others can watch it" (off by default - venue.md §7) = `POST` of the same URL with `{shared}`: others
  *   see it on the round's results page once the results are published, until the video is deleted after 30 days.
  *   Downloading stays the owner's.
@@ -19,7 +19,8 @@ import { register } from './panels.js';
 
 export const SCREENS = Object.freeze(['finished', 'timeup', 'after']);
 export const POLL_MS = 20_000;
-export const POLL_FOR_MS = 30 * 60_000;
+// 150 two-hour videos on one worker take about an hour (venue.md §5 measured numbers)
+export const POLL_FOR_MS = 90 * 60_000;
 
 export const READY = 'ready';
 export const RENDERING = 'rendering';

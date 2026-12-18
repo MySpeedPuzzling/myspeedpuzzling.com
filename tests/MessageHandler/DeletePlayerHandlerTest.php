@@ -19,8 +19,10 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\HideMonthRecapCard;
 use SpeedPuzzling\Web\Message\RecordPhotoStashEntry;
 use SpeedPuzzling\Web\Query\GetModerationActions;
@@ -36,6 +38,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -685,6 +689,40 @@ SQL,
             'SELECT COUNT(*) FROM online_entry_media WHERE online_entry_id = :entry',
             ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
         ));
+    }
+
+    /**
+     * The online venue keeps no name of a deleted account: neither what its check-ins were made as, nor the name somebody
+     * typed as the one they play for, when that row was the account's own
+     */
+    public function testTheOnlineVenuesCheckInsForgetTheAccountsName(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $venueId = OnlineVenueScene::build($connection, $this->messageBus);
+        $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
+
+        $checkIn = function (null|string $playerId, null|string $name, null|string $insteadOf) use ($venueId): string {
+            $id = Uuid::uuid7()->toString();
+            $this->messageBus->dispatch(new CheckInToVenue($id, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, $playerId, $name, $insteadOf, OnlineToken::generate()));
+
+            return $id;
+        };
+
+        // Their own row, made by the check-in - and one more request that still waits
+        $theirs = $checkIn(PlayerFixture::PLAYER_WITH_FAVORITES, null, null);
+        $waiting = $checkIn(PlayerFixture::PLAYER_WITH_FAVORITES, null, 'Nora Notoken');
+        $substitute = $checkIn(null, 'Sam Stand-in', PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
+        $somebodyElse = $checkIn(null, 'Arthur Anonymous', null);
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $connection->fetchOne('SELECT typed_name FROM online_check_in_request WHERE id = :id', ['id' => $theirs]));
+        self::assertNotFalse($connection->fetchOne('SELECT replaces_id FROM online_check_in_request WHERE id = :id AND replaces_id IS NOT NULL', ['id' => $substitute]));
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_WITH_FAVORITES));
+
+        $row = static fn (string $id): array => $connection->fetchAssociative('SELECT typed_name, instead_of_name, player_id, status FROM online_check_in_request WHERE id = :id', ['id' => $id]) ?: [];
+        self::assertSame(['typed_name' => '', 'instead_of_name' => null, 'player_id' => null, 'status' => 'admitted'], $row($theirs));
+        self::assertSame(['typed_name' => '', 'instead_of_name' => 'Nora Notoken', 'player_id' => null, 'status' => 'withdrawn'], $row($waiting));
+        self::assertSame(['typed_name' => 'Sam Stand-in', 'instead_of_name' => '', 'player_id' => null, 'status' => 'pending'], $row($substitute));
+        self::assertSame('Arthur Anonymous', $row($somebodyElse)['typed_name'] ?? null);
     }
 
     private function insertComparisonRow(string $ownerId, string $teamId): string

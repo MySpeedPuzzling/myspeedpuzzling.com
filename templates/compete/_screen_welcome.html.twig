@@ -8,6 +8,7 @@
     <p class="compete-subtitle" data-compete-show="round"{% if round is null %} hidden{% endif %}>
         <span data-compete-field="roundName">{{ round is not null ? round.name : '' }}</span> · <span data-compete-field="timeLimit">{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</span>
     </p>
+    {{ include('compete/_your_round.html.twig') }}
 
     <div class="compete-you">
         <p class="mb-1">{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>

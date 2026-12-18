@@ -58,6 +58,7 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SolvingTimeGraveyardRepository;
@@ -110,6 +111,7 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
@@ -195,6 +197,11 @@ final class DeletePlayerHandler
         $this->anonymizeTransactionRatings($player, $playerName);
         $this->anonymizeCompetitionSeries($playerId);
         // Their competition rows let go of the account (participant-linking.md §11) - before player_id is gone
+        // The online venue's check-ins keep no name of the account - while it is still known which ones are theirs
+        foreach ($this->onlineCheckInRequestRepository->namingPlayer($playerId) as $checkIn) {
+            $checkIn->eraseNamesOfDeletedAccount($player, $this->clock->now());
+        }
+
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there

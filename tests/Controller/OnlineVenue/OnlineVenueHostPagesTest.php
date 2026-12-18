@@ -1,0 +1,353 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineToken;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The online venue's pages for organisers and hosts (docs/features/online-competitions/venue.md §3): turning it on,
+ * opening it and changing its address and passcode (the organisation's team only), the attendance view and its answers
+ * (the event's organisers only) - and who may not.
+ */
+final class OnlineVenueHostPagesTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+    private Connection $database;
+    private MessageBusInterface $messageBus;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $this->database = self::getContainer()->get(Connection::class);
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+    }
+
+    public function testTheTeamTurnsTheVenueOnOpensItAndChangesItsAddress(): void
+    {
+        $settings = '/en/organization-online-venue/' . OrganizationFixture::ORGANIZATION_RIVERBEND;
+
+        // Somebody outside the team, and a guest
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $settings);
+        self::assertResponseStatusCodeSame(403);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $this->browser->request('GET', $settings);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-off]'));
+        self::assertNull(self::getContainer()->get(OnlineVenueRepository::class)->findOfOrganization(OrganizationFixture::ORGANIZATION_RIVERBEND));
+
+        // The organisation's edit page links it
+        $crawler = $this->browser->request('GET', '/en/edit-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertSame($settings, $crawler->filter('[data-online-venue-card] a')->attr('href'));
+
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'setup']);
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-venue-closed]'));
+        // The suggested address ends with a whole word
+        self::assertStringEndsWith('/play/riverbend-jigsaw', $crawler->filter('[data-venue-address]')->text());
+        self::assertSame(6, strlen($crawler->filter('[data-venue-passcode]')->text()));
+        self::assertCount(1, $crawler->filter('.online-venue-qr svg'));
+        self::assertCount(1, $crawler->filter('dialog'));
+
+        // For a label: the address with the passcode as text, the QR code as files
+        $label = (string) $crawler->filter('[data-venue-label] [data-controller="online-join-copy"]')->attr('data-online-join-copy-url-value');
+        self::assertStringContainsString("/play/riverbend-jigsaw\nPasscode: ", $label);
+
+        foreach (['png' => "\x89PNG", 'svg' => '<?xml'] as $format => $start) {
+            $this->browser->request('GET', (string) $crawler->filter('[data-venue-qr-download="' . $format . '"]')->attr('href'));
+            self::assertResponseIsSuccessful();
+            self::assertStringStartsWith($start, (string) $this->browser->getResponse()->getContent());
+            self::assertStringContainsString('play-riverbend-jigsaw.' . $format, (string) $this->browser->getResponse()->headers->get('Content-Disposition'));
+        }
+
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'open']);
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-venue-open]'));
+
+        // A wrong address shows the form again
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'save', 'slug' => '-x', 'passcode' => 'Maple Leaf']);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->browser->request('POST', $settings, ['_token' => 'csrf-token', 'action' => 'save', 'slug' => 'Riverbend', 'passcode' => 'Maple Leaf']);
+        self::assertResponseStatusCodeSame(303);
+        $venue = self::getContainer()->get(OnlineVenueRepository::class)->findOfOrganization(OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertNotNull($venue);
+        self::assertSame('riverbend', $venue->slug);
+        self::assertSame('Maple Leaf', $venue->passcode);
+    }
+
+    public function testOrganisersAnswerCheckInsAndNobodyElseMay(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $requestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Olivia Online <b>', null, OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue(Uuid::uuid7()->toString(), $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Arthur Anonymous', null, OnlineToken::generate()));
+
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $answer = $attendance . '/' . $requestId;
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $attendance);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('POST', $answer, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new']);
+        self::assertResponseStatusCodeSame(403);
+        $this->browser->request('POST', $attendance . '/take-back/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, ['_token' => 'csrf-token']);
+        self::assertResponseStatusCodeSame(403);
+
+        // The organisation's maintainer hosts its events
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-waiting="' . $requestId . '"]'));
+        self::assertStringContainsString('Olivia Online <b>', $crawler->filter('[data-venue-waiting="' . $requestId . '"]')->text());
+        // A guest's request never gets the account holder's row
+        self::assertNotNull($crawler->filter('[data-venue-let-in-as="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]')->attr('disabled'));
+        self::assertCount(1, $crawler->filter('[data-venue-group="arrived"] [data-venue-person="' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"]'));
+        self::assertCount(1, $crawler->filter('[data-venue-group="missing"] [data-venue-person="' . OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN . '"]'));
+
+        // The list part alone, for the live refresh
+        $this->browser->request('GET', $attendance . '?part=list');
+        self::assertStringNotContainsString('<html', (string) $this->browser->getResponse()->getContent());
+
+        $this->browser->request('POST', $answer, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringEndsWith('#venue-waiting', (string) $this->browser->getResponse()->headers->get('Location'));
+        self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $requestId]));
+
+        $this->browser->request('POST', $attendance . '/take-back/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, ['_token' => 'csrf-token']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]));
+
+        // The Online timing page links the check-ins
+        $crawler = $this->browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/links');
+        self::assertSame($attendance, $crawler->filter('[data-online-venue-link] a')->attr('href'));
+    }
+
+    public function testTwoPeopleOfOneNameAreToldApart(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $first = OnlineVenueScene::addParticipant($this->database, 'Pat Twin');
+        $second = OnlineVenueScene::addParticipant($this->database, 'Pat Twin');
+        $this->database->executeStatement("UPDATE competition_participant SET country = 'fr', external_id = 'A-12' WHERE id = :id", ['id' => $first]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET table_number = 7 WHERE participant_id = :id', ['id' => $second]);
+        $requestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Pat Twin', null, OnlineToken::generate()));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $waiting = $this->browser->request('GET', $attendance)->filter('[data-venue-waiting="' . $requestId . '"]');
+        $facts = $waiting->filter('[data-venue-candidate="' . $first . '"] [data-venue-facts]');
+        self::assertCount(1, $facts->filter('.fi-fr'));
+        self::assertStringContainsString('No. A-12 · Online Round', $facts->text());
+        self::assertStringContainsString('Online Round (table 7)', $waiting->filter('[data-venue-candidate="' . $second . '"] [data-venue-facts]')->text());
+
+        // A third Pat Twin needs something more - the page's script is told in JSON and stays in the queue
+        $name = $waiting->filter('[data-venue-new-person] input[name="shown_name"]');
+        self::assertSame('Pat Twin', $name->attr('value'));
+        $answer = ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new'];
+        $this->browser->request('POST', $attendance . '/' . $requestId, $answer + ['shown_name' => 'Pat Twin'], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['level' => 'warning', 'message' => 'Somebody here has that name already. Add a surname or a city, so that everybody can tell them apart.', 'card' => null], json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
+        $this->browser->request('POST', $attendance . '/' . $requestId, $answer + ['shown_name' => 'Pat Twin, Lyon'], server: ['HTTP_ACCEPT' => 'application/json']);
+        $said = $this->said();
+        self::assertSame('success', $said['level']);
+        // Who it was about, as the list calls them now - and the answered row with Undo, the take-back with its question
+        self::assertSame('Pat Twin, Lyon is in. Their page opens by itself.', $said['message']);
+        $card = new Crawler($said['card'], 'http://localhost/');
+        self::assertSame($said['message'], trim($card->filter('[data-venue-answered="in"] p')->text()));
+        $undo = $card->filter('form');
+        self::assertSame('Take back the check-in of Pat Twin, Lyon?', $undo->attr('data-mng-confirm'));
+        self::assertCount(1, $undo->filter('[data-venue-undo]'));
+
+        $this->browser->request('POST', (string) $undo->attr('action'), ['_token' => 'csrf-token'], server: ['HTTP_ACCEPT' => 'application/json']);
+        $said = $this->said();
+        self::assertSame('Pat Twin, Lyon: check-in taken back. The old link no longer works.', $said['message']);
+        self::assertStringNotContainsString('<form', $said['card']);
+
+        self::assertSame('taken_back', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $requestId]));
+    }
+
+    public function testTwoPeopleNothingTellsApartAreSaidSo(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+
+        foreach (['Pat Twin', 'Pat Twin', 'Kim Single'] as $name) {
+            OnlineVenueScene::addParticipant($this->database, $name);
+        }
+
+        $requestId = Uuid::uuid7()->toString();
+        $declined = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Pat Twin', null, OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($declined, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Kim Singel', null, OnlineToken::generate()));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertSame(
+            'Your list has 2 people called Pat Twin, and nothing on it tells them apart. Ask for something only they know.',
+            $crawler->filter('[data-venue-waiting="' . $requestId . '"] [data-venue-alike]')->text(),
+        );
+        self::assertCount(0, $crawler->filter('[data-venue-waiting="' . $declined . '"] [data-venue-alike]'));
+
+        // A no names the person too, and has nothing to undo
+        $this->browser->request('POST', $attendance . '/' . $declined, ['_token' => 'csrf-token', 'decision' => 'no'], server: ['HTTP_ACCEPT' => 'application/json']);
+        $said = $this->said();
+        self::assertSame('Kim Singel was not let in.', $said['message']);
+        self::assertStringContainsString('data-venue-answered="not_in"', $said['card']);
+        self::assertStringNotContainsString('<form', $said['card']);
+    }
+
+    public function testWhoWasReplacedIsNeitherHereNorMissing(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $nina = OnlineVenueScene::addParticipant($this->database, 'Nina Tworounds');
+        OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [$nina]);
+
+        // Both were here: Arthur gives his only round away, Nina the first of two
+        foreach (['Arthur Anonymous', 'Nina Tworounds'] as $name) {
+            $this->messageBus->dispatch(new CheckInToVenue(Uuid::uuid7()->toString(), $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, $name, null, OnlineToken::generate()));
+        }
+
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (['Sam Stand-in' => ['Arthur Anonymous', OnlineRoundsFixture::PARTICIPANT_ANONYMOUS], 'Tess Stand-in' => ['Nina Tworounds', $nina]] as $substitute => [$original, $originalId]) {
+            $requestId = Uuid::uuid7()->toString();
+            $this->messageBus->dispatch(new CheckInToVenue($requestId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, $substitute, $original, OnlineToken::generate()));
+            $this->browser->request('POST', $attendance . '/' . $requestId, [
+                '_token' => 'csrf-token',
+                'decision' => 'yes',
+                'participant' => $originalId,
+                'rounds' => [OnlineVenueScene::SOLO],
+            ]);
+            self::assertResponseStatusCodeSame(303);
+        }
+
+        $crawler = $this->browser->request('GET', $attendance);
+        $arthur = $crawler->filter('[data-venue-person="' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"]');
+        self::assertCount(1, $arthur);
+        self::assertCount(1, $crawler->filter('[data-venue-group="replaced"] [data-venue-person="' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"]'));
+        self::assertSame('Replaced by Sam Stand-in', $arthur->filter('[data-venue-replaced-by]')->text());
+        // Nina still plays the second round: she has arrived, and it says what is hers
+        $arrived = $crawler->filter('[data-venue-group="arrived"]');
+        self::assertStringContainsString('Arrived (1)', $arrived->text());
+        self::assertSame('Replaced by Tess Stand-in. Still plays: Second round', $arrived->filter('[data-venue-person="' . $nina . '"] [data-venue-replaced-by]')->text());
+        self::assertSame(['Playing instead of: Arthur Anonymous', 'Playing instead of: Nina Tworounds'], $crawler->filter('[data-venue-group="newcomers"] [data-venue-instead-of]')->each(static fn (Crawler $line): string => $line->text()));
+
+        // Her own page says the same
+        $token = $this->database->fetchOne('SELECT online_token FROM competition_participant WHERE id = :id', ['id' => $nina]);
+        self::assertIsString($token);
+        $page = $this->browser->request('GET', '/en/compete/' . $token);
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith('You are in Second round, ', $page->filter('[data-compete-only-round]')->eq(0)->text());
+    }
+
+    public function testTheVenueIsWhereOrganisersLookForIt(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+
+        // No venue: nothing to check in to
+        self::assertCount(0, $this->browser->request('GET', '/en/manage-event/' . OnlineVenueScene::COMPETITION . '/more')->filter('[data-venue-attendance-link]'));
+
+        OnlineVenueScene::build($this->database, $this->messageBus);
+        self::assertSame($attendance, $this->browser->request('GET', '/en/manage-event/' . OnlineVenueScene::COMPETITION . '/more')->filter('[data-venue-attendance-link]')->attr('href'));
+        // On the day (the scene's round starts in an hour) on the Overview too
+        self::assertSame($attendance, $this->browser->request('GET', '/en/manage-event/' . OnlineVenueScene::COMPETITION)->filter('[data-venue-today] a')->attr('href'));
+
+        // "You organize": the organisation's menu, the event's menu
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $menu = $this->browser->request('GET', '/en/event-actions/organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND);
+        self::assertCount(1, $menu->filter('a[href="/en/organization-online-venue/' . OrganizationFixture::ORGANIZATION_RIVERBEND . '"]'));
+        $menu = $this->browser->request('GET', '/en/event-actions/competition/' . OnlineVenueScene::COMPETITION);
+        self::assertCount(1, $menu->filter('a[href="' . $attendance . '"]'));
+    }
+
+    public function testAHostPicksTheRoundsASubstituteTakesOver(): void
+    {
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $bothId = Uuid::uuid7()->toString();
+        $oneId = Uuid::uuid7()->toString();
+        $accountId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new CheckInToVenue($bothId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Sam Stand-in', 'Arthur Anonymous', OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($oneId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Tess Stand-in', 'Nora Notoken', OnlineToken::generate()));
+        $this->messageBus->dispatch(new CheckInToVenue($accountId, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Olivia Online', null, OnlineToken::generate()));
+        // Nora plays the second round only
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
+        $this->database->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_did_not_start) VALUES (:id, :participant, :round, false)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, 'round' => $second],
+        );
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $crawler = $this->browser->request('GET', $attendance);
+        self::assertResponseIsSuccessful();
+
+        // Two rounds: a choice, the next one ticked
+        $boxes = $crawler->filter('[data-venue-waiting="' . $bothId . '"] [data-venue-rounds] input[name="rounds[]"]');
+        self::assertSame([OnlineVenueScene::SOLO, $second], $boxes->extract(['value']));
+        self::assertNotNull($boxes->eq(0)->attr('checked'));
+        self::assertNull($boxes->eq(1)->attr('checked'));
+
+        // One round: no choice, only that round
+        $one = $crawler->filter('[data-venue-waiting="' . $oneId . '"]');
+        self::assertCount(0, $one->filter('[data-venue-rounds]'));
+        self::assertStringContainsString('Second round', $one->filter('[data-venue-only-round]')->text());
+        self::assertSame($second, $one->filter('input[name="rounds[]"]')->attr('value'));
+
+        // A name that belongs to an account: said in plain words, and a yes is a second person
+        $account = $crawler->filter('[data-venue-waiting="' . $accountId . '"]');
+        self::assertStringContainsString('adds a second person', $account->filter('[data-venue-account-name]')->text());
+        self::assertNotNull($account->filter('[data-venue-let-in-as]')->attr('disabled'));
+        self::assertCount(1, $account->filter('[data-venue-let-in-new]'));
+        self::assertCount(0, $one->filter('[data-venue-account-name]'));
+
+        // Nothing ticked changes nothing; the second round alone leaves Arthur the first
+        $answer = ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS];
+        $this->browser->request('POST', $attendance . '/' . $bothId, $answer);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('pending', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $bothId]));
+
+        $this->browser->request('POST', $attendance . '/' . $bothId, $answer + ['rounds' => [$second]]);
+        self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM online_check_in_request WHERE id = :id', ['id' => $bothId]));
+        self::assertSame(
+            [OnlineVenueScene::SOLO],
+            $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]),
+        );
+    }
+
+    /**
+     * What the page's script was told about an answer that did something
+     *
+     * @return array{level: string, message: string, card: string}
+     */
+    private function said(): array
+    {
+        $said = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($said);
+        self::assertIsString($said['level']);
+        self::assertIsString($said['message']);
+        self::assertIsString($said['card']);
+
+        return ['level' => $said['level'], 'message' => $said['message'], 'card' => $said['card']];
+    }
+}

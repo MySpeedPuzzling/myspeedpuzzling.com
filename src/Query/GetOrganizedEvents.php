@@ -130,7 +130,8 @@ SELECT c.id, c.name, c.slug, c.series_id, cs.name AS series_name, cs.slug AS ser
     COALESCE(c.rejection_reason, cs.rejection_reason) AS rejection_reason,
     c.is_draft AS own_draft, COALESCE(cs.is_draft, false) AS series_is_draft,
     COALESCE(c.organization_id, cs.organization_id) AS organization_id,
-    o.name AS organization_name, COALESCE({$organizationIsPublic}, false) AS organization_is_public
+    o.name AS organization_name, COALESCE({$organizationIsPublic}, false) AS organization_is_public,
+    EXISTS (SELECT 1 FROM online_venue v WHERE v.organization_id = COALESCE(c.organization_id, cs.organization_id)) AS has_online_venue
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 {$organization}
@@ -179,6 +180,7 @@ SQL;
                 dateTo: self::instant($row['date_to']),
                 // The days before the current one are over
                 hasBegun: $dates !== $sessions[0],
+                hasOnlineVenue: (bool) $row['has_online_venue'],
             );
         }
 

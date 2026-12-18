@@ -1,0 +1,15 @@
+{#
+    What takes the place of a row the host just answered (AnswersTheHost, online_venue_live_controller.js): it stays there
+    until the host leaves the list alone for a moment, so nothing moves under a finger. "Undo" = the attendance view's own
+    take-back, with its question; a no and a take-back have none. Variables: answer ('in'|'not_in'|'taken_back'), message,
+    competition_id, undo_participant_id (null), name, csrf_token_id.
+#}
+<div class="online-venue-answered" data-venue-answered="{{ answer }}" tabindex="-1">
+    <p class="online-venue-answered-text"><i class="bi {{ answer == 'in' ? 'bi-check-circle-fill text-success' : 'bi-slash-circle text-muted' }} me-2" aria-hidden="true"></i>{{ message }}</p>
+    {% if undo_participant_id is not null %}
+        <form method="post" action="{{ path('online_venue_take_back', {competitionId: competition_id, participantId: undo_participant_id}) }}" {{ include('online_venue/_take_back_question.html.twig', {name: name}, with_context: false) }}>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary" data-venue-undo>{{ 'online_venue.attendance.undo'|trans }}</button>
+        </form>
+    {% endif %}
+</div>

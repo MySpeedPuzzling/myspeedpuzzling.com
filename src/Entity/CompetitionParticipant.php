@@ -404,6 +404,15 @@ class CompetitionParticipant
     }
 
     /**
+     * A host took the online venue's check-in back (TakeBackVenueCheckInHandler): the connected player no longer counts
+     * as holding the personal link - the event page stops handing it to them until they confirm it again
+     */
+    public function forgetOnlineLinkConfirmation(): void
+    {
+        $this->onlineLinkConfirmedAt = null;
+    }
+
+    /**
      * No more evidence photos of this entry (see $onlineMediaConsentWithdrawnAt) - again = no change
      */
     public function withdrawOnlineMediaConsent(DateTimeImmutable $at): void
@@ -425,5 +434,16 @@ class CompetitionParticipant
             && $this->connectedAt !== null
             && $this->onlineLinkConfirmedAt !== null
             && $this->onlineLinkConfirmedAt >= $this->connectedAt;
+    }
+
+    /**
+     * Somebody or something besides the player says this row is the connected player: how it was linked
+     * (ParticipantLinkMethod::isConfirmed()) or that they held its personal link. A name picked from the organiser's list
+     * ("This is me", `claim`) and a link from before it was recorded prove nothing - such a row never hands out its
+     * personal link (participant-linking.md §1.5).
+     */
+    public function isProvenToBeThePlayers(): bool
+    {
+        return $this->player !== null && ($this->connectedVia?->isConfirmed() === true || $this->hasConfirmedOnlineLink());
     }
 }

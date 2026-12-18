@@ -210,6 +210,8 @@ final readonly class NativePathConfiguration
         'report_content',
         // The online event's join link form (docs/features/online-competitions/join-link.md §3.4)
         'online_join_page',
+        // The online venue's check-in form (docs/features/online-competitions/venue.md §3)
+        'online_venue_page',
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace
@@ -353,6 +355,7 @@ final readonly class NativePathConfiguration
         'puzzle_qr_code_image',
         'ravensburger_puzzle_month_qr_code_image',
         'competition_referees_qr_code',
+        'online_venue_qr',
         // A shared gallery's preview card (docs/features/galleries.md §5.3): only chat apps fetch it, never linked in a page
         'gallery_card',
         // A profile link's preview card (docs/features/profile-link.md): only chat apps fetch it; its QR code is a picture

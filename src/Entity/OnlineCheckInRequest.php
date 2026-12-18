@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Entity;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\Index;
+use Doctrine\ORM\Mapping\JoinColumn;
+use Doctrine\ORM\Mapping\ManyToOne;
+use JetBrains\PhpStorm\Immutable;
+use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+
+/**
+ * One check-in to an online venue (docs/features/online-competitions/venue.md §3): who typed what, and how it ended.
+ * A check-in that needs a person (a name that is linked to an account, already used, several or only similar names,
+ * "I'm playing instead of …", nobody on the list while the round takes nobody by link) waits as `pending` until a host
+ * answers (AnswerVenueCheckInRequest); one that was unambiguous is recorded as `admitted` at once (CheckInToVenue). A
+ * host may take a check-in back (`taken_back`, TakeBackVenueCheckIn) - the participant then needs a host the next time.
+ *
+ * - `typedName`: what the guest typed (a signed-in player's name for a player); `insteadOfName` what they typed for
+ *   "I'm playing instead of …" - `replaces` the participant it matched, when exactly one did; once accepted, the one
+ *   really replaced (null when the host let them in as a new person).
+ * - `participant`: the one it matched (a request with exactly one candidate), and once in, the one it let in.
+ * - `waitToken`: the secret of the form it was sent with, never in a URL: the waiting browser's (OnlineVenueCookie - the yes
+ *   hands that browser the link), and what a second request of the same form is known by (VenueCheckInRepeat).
+ * - `createdParticipant`: the check-in made the participant - "not on the list" in the attendance view.
+ *
+ * Changed only through admit(), accept(), decline() and takeBack().
+ */
+#[Entity]
+#[Index(name: 'online_check_in_request_competition_status', columns: ['competition_id', 'status'])]
+class OnlineCheckInRequest
+{
+    public const int NAME_MAX_LENGTH = 255;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: VenueCheckInStatus::class)]
+    public VenueCheckInStatus $status = VenueCheckInStatus::Pending;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Player $decidedBy = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $decidedAt = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $createdParticipant = false;
+
+    /**
+     * The host's yes linked the signed-in player to a participant linked to nobody - taking the check-in back unlinks
+     * them again (TakeBackVenueCheckInHandler); a link the participant had before stays
+     */
+    #[Column(options: ['default' => false])]
+    public bool $linkedAccount = false;
+
+    public function __construct(
+        #[Id]
+        #[Immutable]
+        #[Column(type: UuidType::NAME, unique: true)]
+        public UuidInterface $id,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public OnlineVenue $venue,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public Competition $competition,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: self::NAME_MAX_LENGTH)]
+        public string $typedName,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|Player $player,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|CompetitionParticipant $participant,
+        #[Immutable]
+        #[Column(type: Types::DATETIME_IMMUTABLE)]
+        public DateTimeImmutable $createdAt,
+        #[Immutable]
+        #[Column(length: 32, unique: true, nullable: true)]
+        public null|string $waitToken = null,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: self::NAME_MAX_LENGTH, nullable: true)]
+        public null|string $insteadOfName = null,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|CompetitionParticipant $replaces = null,
+    ) {
+    }
+
+    /**
+     * In at once - no host asked ($created: the check-in made the participant)
+     */
+    public function admit(CompetitionParticipant $participant, DateTimeImmutable $at, bool $created = false): void
+    {
+        $this->status = VenueCheckInStatus::Admitted;
+        $this->participant = $participant;
+        $this->decidedAt = $at;
+        $this->createdParticipant = $created;
+    }
+
+    public function accept(
+        CompetitionParticipant $participant,
+        null|Player $by,
+        DateTimeImmutable $at,
+        bool $created = false,
+        null|CompetitionParticipant $replaced = null,
+        bool $linkedAccount = false,
+    ): void {
+        $this->status = VenueCheckInStatus::Accepted;
+        $this->linkedAccount = $linkedAccount;
+        $this->participant = $participant;
+        $this->decidedBy = $by;
+        $this->decidedAt = $at;
+        $this->createdParticipant = $created;
+        // Once answered: who was really replaced - nobody when the host let a would-be substitute in as a new person
+        $this->replaces = $replaced;
+    }
+
+    public function decline(null|Player $by, DateTimeImmutable $at): void
+    {
+        $this->status = VenueCheckInStatus::Declined;
+        $this->decidedBy = $by;
+        $this->decidedAt = $at;
+    }
+
+    public function takeBack(null|Player $by, DateTimeImmutable $at): void
+    {
+        $this->status = VenueCheckInStatus::TakenBack;
+        $this->decidedBy = $by;
+        $this->decidedAt = $at;
+    }
+
+    /**
+     * The person stopped waiting - the hosts' queue drops it, a name it matched is not counted as used
+     */
+    public function withdraw(DateTimeImmutable $at): void
+    {
+        $this->status = VenueCheckInStatus::Withdrawn;
+        $this->decidedAt = $at;
+    }
+
+    /**
+     * The account is being deleted (DeletePlayerHandler, before anything lets go of it): its name goes from the check-ins
+     * made with it and from those of a row it made itself - typed, or named as the person somebody plays for. A check-in
+     * still waiting is withdrawn: there is nobody left to let in.
+     */
+    public function eraseNamesOfDeletedAccount(Player $player, DateTimeImmutable $at): void
+    {
+        $theirs = $this->player !== null && $this->player->id->equals($player->id);
+
+        if ($theirs || self::madeBy($this->participant, $player)) {
+            $this->typedName = '';
+        }
+
+        if ($this->insteadOfName !== null && self::madeBy($this->replaces, $player)) {
+            $this->insteadOfName = '';
+        }
+
+        if ($theirs) {
+            $this->player = null;
+
+            if ($this->isPending()) {
+                $this->withdraw($at);
+            }
+        }
+    }
+
+    private static function madeBy(null|CompetitionParticipant $participant, Player $player): bool
+    {
+        return $participant !== null && $participant->source === ParticipantSource::SelfJoined && $participant->isConnectedTo($player);
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === VenueCheckInStatus::Pending;
+    }
+
+    /**
+     * "I'm playing instead of …"
+     */
+    public function isSubstitution(): bool
+    {
+        return $this->insteadOfName !== null;
+    }
+}

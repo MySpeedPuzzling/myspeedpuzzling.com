@@ -56,6 +56,9 @@ readonly final class GetSharedResultPhotos
     /** Newest result first, each result's cover first - the grids', the photo wall's and the Community tab's order */
     private const string NEWEST_FIRST = 'photo.solved_at DESC, photo.tracked_at DESC, photo.id DESC, photo.position';
 
+    /** A player's lists carry whether the player hid the result from their profile (playerListing()) */
+    private const string HIDDEN_FROM_PROFILE = ",\n    photo.hidden_from_profile";
+
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
@@ -92,7 +95,7 @@ readonly final class GetSharedResultPhotos
             return SharedResultPhotosSummary::none();
         }
 
-        return $this->summary($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId));
+        return $this->summary($this->playerListing(), self::playerParameters($playerId));
     }
 
     /**
@@ -104,7 +107,7 @@ readonly final class GetSharedResultPhotos
             return [];
         }
 
-        return $this->photos($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId), $limit, $offset)[0];
+        return $this->photos($this->playerListing(), self::playerParameters($playerId), $limit, $offset, select: self::HIDDEN_FROM_PROFILE)[0];
     }
 
     /**
@@ -117,7 +120,7 @@ readonly final class GetSharedResultPhotos
             return SharedResultPhotosStrip::none();
         }
 
-        [$photos, $count] = $this->photos($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId), $limit, 0);
+        [$photos, $count] = $this->photos($this->playerListing(), self::playerParameters($playerId), $limit, 0, select: self::HIDDEN_FROM_PROFILE);
 
         return new SharedResultPhotosStrip($photos, $count);
     }
@@ -259,18 +262,26 @@ SQL;
      * The results one player took part in: tracked by them (custom_pst_player_tracked_at) or a pair/team they are a
      * member of (custom_pst_team_puzzlers_gin - only its containment form uses it, docs/database-indexes.md). Bind
      * playerParameters(). Public for PhotoWallSource: the photo wall is exactly these results.
+     *
+     * `hidden_from_profile`: the player hid a pair/team result somebody else added from their profile
+     * (docs/features/result-photos.md "Hide from my profile") - the profile's lists keep it only for the people in the
+     * result (playerListing()), the photo wall never.
      */
     public static function sqlPlayerResults(): string
     {
         return <<<SQL
-SELECT pst.id
+SELECT pst.id, false AS hidden_from_profile
 FROM puzzle_solving_time pst
 WHERE pst.player_id = :playerId
     AND pst.finished_puzzle_photo IS NOT NULL
 UNION
-SELECT pst.id
+SELECT pst.id, EXISTS (
+        SELECT 1 FROM profile_hidden_result_photos hidden
+        WHERE hidden.player_id = CAST(:playerId AS UUID) AND hidden.puzzle_solving_time_id = pst.id
+    ) AS hidden_from_profile
 FROM puzzle_solving_time pst
 WHERE pst.team IS NOT NULL
+    AND pst.player_id IS DISTINCT FROM CAST(:playerId AS UUID)
     AND (pst.team::jsonb -> 'puzzlers') @> CAST(:member AS jsonb)
     AND pst.finished_puzzle_photo IS NOT NULL
 SQL;
@@ -285,6 +296,22 @@ SQL;
             'playerId' => $playerId,
             'member' => Json::encode([['player_id' => strtolower($playerId)]]),
         ];
+    }
+
+    /**
+     * A player's photos (their profile's row, its "See all" grid): the results they took part in, minus those they hid
+     * from their profile - which stay, marked, for the people in the result (docs/features/result-photos.md "Hide from my
+     * profile": the member sees what they hid, and so do the others in it)
+     */
+    private function playerListing(): string
+    {
+        $peopleOfTheResult = $this->resultPhotosVisibility->sqlEditableByViewer('pst');
+
+        return $this->listedPhotos(
+            self::sqlPlayerResults(),
+            where: "\n        AND (candidate.hidden_from_profile = false OR {$peopleOfTheResult})",
+            columns: ",\n        candidate.hidden_from_profile",
+        );
     }
 
     /**
@@ -354,6 +381,7 @@ SQL;
          *     puzzle_id: string,
          *     puzzle_name: string,
          *     hidden_from_event?: bool,
+         *     hidden_from_profile?: bool,
          * } $row
          */
 
@@ -372,6 +400,7 @@ SQL;
             solvedAt: new DateTimeImmutable($row['solved_at']),
             solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
             hiddenFromEvent: ($row['hidden_from_event'] ?? false) === true,
+            hiddenFromProfile: ($row['hidden_from_profile'] ?? false) === true,
         );
     }
 

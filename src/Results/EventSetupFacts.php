@@ -31,6 +31,8 @@ readonly final class EventSetupFacts
         public null|EventCollectionAdders $collectionAdders = null,
         // Its series has one turned on - an edition without its own shows that
         public bool $seriesHasCollection = false,
+        // Its organisation has an online venue - people check in there on the day
+        public bool $hasOnlineVenue = false,
     ) {
     }
 }

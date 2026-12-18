@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The hosts' attendance view of an event at the online venue (OnlineVenueAttendanceController, docs/features/
+    online-competitions/venue.md §3). The list part (_attendance_list) is refetched on the venue's data-free Mercure
+    signal and every 20 s behind it, and after every answer, which is sent from here without leaving the queue
+    (online_venue_live_controller.js). Variables: competition, venue (null|OnlineVenue),
+    waiting, arrived, newcomers, missing, replaced, facts, topic, csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_venue.attendance.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
+        {label: 'online_venue.attendance.title'|trans},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
+
+    <div class="mng pb-4" data-venue-attendance data-controller="organizer-confirm">
+        {% embed 'organizer/_header.html.twig' with {
+            title: 'online_venue.attendance.title'|trans,
+            pill: venue is null ? null : (venue.isOpen ? {label: 'online_venue.settings.open'|trans, tone: 'live'} : {label: 'online_venue.settings.closed'|trans, tone: 'plain'}),
+            facts: [competition.name]|merge(venue is not null ? ['/play/' ~ venue.slug] : []),
+        } %}{% endembed %}
+
+        {% if venue is null %}
+            <div class="mng-notice mb-3" data-venue-none>
+                <div class="mng-notice-main"><p class="mng-notice-text mb-0">{{ 'online_venue.attendance.no_venue'|trans }}</p></div>
+            </div>
+        {% endif %}
+
+        <div id="venue-attendance-live"
+             data-controller="online-venue-live"
+             data-online-venue-live-url-value="{{ path('online_venue_attendance', {competitionId: competition.id, part: 'list'}) }}"
+             data-online-venue-live-topic-value="{{ topic }}"
+             data-online-venue-live-hub-value="{{ mercure_public_url }}"
+             data-online-venue-live-failed-value="{{ 'online_venue.attendance.not_sent'|trans }}"
+             data-action="submit->online-venue-live#answer">
+            <div data-online-venue-live-target="list">
+                {{ include('online_venue/_attendance_list.html.twig') }}
+            </div>
+            {# What an answer did stands in the answered row; here it is only read out #}
+            <p class="visually-hidden" role="status" aria-live="polite" data-online-venue-live-target="said"></p>
+        </div>
+        {{ include('organizer/_confirm_dialog.html.twig') }}
+    </div>
+{% endblock %}

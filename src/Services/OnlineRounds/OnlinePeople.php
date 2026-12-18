@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
@@ -28,6 +30,9 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
  *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
  *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
+ *   And, marked `loungeOnly` with `video` null, the people of the lounge of the link's day (venue-parts.md §4): everybody
+ *   entered in one of the day's online rounds and whoever wrote in its chat - the chat, the hands and the voices carry ids
+ *   only. Blocked missing, private masked, as everywhere here.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
@@ -48,7 +53,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, boardOnly?: true}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, boardOnly?: true, loungeOnly?: true}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
@@ -63,6 +68,8 @@ final readonly class OnlinePeople
         private LiveVideoSettings $liveVideoSettings,
         private ImageThumbnailTwigExtension $imageThumbnail,
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
+        private LoungeDays $loungeDays,
+        private GetLoungeMessages $getLoungeMessages,
     ) {
     }
 
@@ -76,6 +83,7 @@ final readonly class OnlinePeople
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
+        $inTheLounge = $this->inTheLoungeOf($access);
         $people = [];
 
         foreach ($answer['people'] as $person) {
@@ -84,6 +92,9 @@ final readonly class OnlinePeople
             } elseif (isset($onTheBoard[$person['id']])) {
                 // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
                 $people[] = [...$person, 'video' => null, 'boardOnly' => true];
+            } elseif (isset($inTheLounge[$person['id']])) {
+                // Named in the lounge's chat and lists only - no video id either
+                $people[] = [...$person, 'video' => null, 'loungeOnly' => true];
             }
         }
 
@@ -114,6 +125,39 @@ final readonly class OnlinePeople
             if (in_array($roundId, $row['rounds'], true)) {
                 $named[$row['id']] = true;
             }
+        }
+
+        return $named;
+    }
+
+    /**
+     * The people of the lounge of the link's day: entered in one of the day's online rounds, or a writer in its chat
+     *
+     * @return array<string, true> by participant id
+     */
+    private function inTheLoungeOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $day = $this->loungeDays->ofRound($access->round);
+
+        if ($day === null) {
+            return [];
+        }
+
+        $roundIds = $day->roundIds();
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (array_intersect($roundIds, $row['rounds']) !== []) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        foreach ($this->getLoungeMessages->writersOf($day->scope) as $writer) {
+            $named[$writer] = true;
         }
 
         return $named;

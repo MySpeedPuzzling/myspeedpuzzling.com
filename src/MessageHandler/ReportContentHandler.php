@@ -152,6 +152,8 @@ readonly final class ReportContentHandler
                 ReportedContentType::ResultComment => [...$this->resultComment($subjectId, $reporter), null],
                 ReportedContentType::PuzzleQaEntry => [...$this->puzzleQaEntry($subjectId, $reporter), null],
                 ReportedContentType::EventPuzzle => [...$this->eventPuzzle($subjectId, $reporter), null],
+                // Reported on the compete page only (ReportOnlineMessageHandler)
+                ReportedContentType::OnlineMessage => throw new ReportedContentNotFound(),
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();

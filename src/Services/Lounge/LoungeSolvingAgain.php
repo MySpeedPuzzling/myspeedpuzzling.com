@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Lounge;
+
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\StopSpeaking;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * A Done that stands, an undo or "Keep puzzling" moved the board: who may be in the lounge changed (venue-parts.md §4
+ * "Who gets in": not while still solving). Somebody solving again loses their microphone and hand; either way the
+ * day's pages hear `online.venue` (data-free, paced) - a finisher's lounge opens without a reload. Called by the events
+ * controller after a commit that moved the board; never fails the events' answer.
+ */
+final readonly class LoungeSolvingAgain
+{
+    public function __construct(
+        private LoungeAccess $loungeAccess,
+        private LoungeSignal $loungeSignal,
+        private MessageBusInterface $messageBus,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function check(OnlineAccessContext $access): void
+    {
+        try {
+            $day = $this->loungeAccess->dayOf($access);
+
+            if ($day === null) {
+                return;
+            }
+
+            if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true)) {
+                $this->messageBus->dispatch(new StopSpeaking(
+                    $access->competition->id->toString(),
+                    $day->scope,
+                    $access->participant->id->toString(),
+                ));
+            }
+
+            $this->loungeSignal->venueChanged($day);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not close the lounge voice of somebody solving again', ['exception' => $exception]);
+        }
+    }
+}

@@ -280,6 +280,32 @@ readonly final class CompetitionParticipantRepository
     }
 
     /**
+     * The person behind a participant in their event: every row of the same player (a guest: the row itself) - a host
+     * takes a person out of the lounge, not one of their rows (venue-parts.md §4 "Moderation")
+     *
+     * @return list<CompetitionParticipant>
+     */
+    public function samePersonInCompetition(CompetitionParticipant $participant): array
+    {
+        if ($participant->player === null) {
+            return [$participant];
+        }
+
+        /** @var list<CompetitionParticipant> $participants */
+        $participants = $this->entityManager->createQueryBuilder()
+            ->select('participant')
+            ->from(CompetitionParticipant::class, 'participant')
+            ->where('participant.competition = :competitionId')
+            ->andWhere('participant.player = :playerId')
+            ->setParameter('competitionId', $participant->competition->id->toString())
+            ->setParameter('playerId', $participant->player->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        return $participants === [] ? [$participant] : $participants;
+    }
+
+    /**
      * Many participants in one statement (AdvanceQualified puts a whole qualified field into the next round).
      *
      * @param list<string> $participantIds

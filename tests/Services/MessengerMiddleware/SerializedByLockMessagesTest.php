@@ -5,8 +5,20 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\MessengerMiddleware;
 
 use Closure;
+use Error;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\LowerRaisedHand;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
+use SpeedPuzzling\Web\Message\SendLoungeMessage;
+use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
+use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
+use SpeedPuzzling\Web\Message\ReportOnlineMessage;
+use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
+use SpeedPuzzling\Web\Message\SendOnlineReply;
 use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
@@ -694,6 +706,17 @@ final class SerializedByLockMessagesTest extends TestCase
         DeleteLiveVideoPeopleOfDeletedEvent::class => 'live video (venue.md 2.8): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
         SendOnlineHostMessage::class => 'a host\'s message to everybody in a round (venue-parts.md 2): reads the round only to check it has online timing, writes one online_message row under the round\'s own message lock (its seq) - never a participant, entry, team or result',
+        AllowLiveVideoVoice::class => 'a voice in a live video room (venue-parts.md §4 "Lounge"): reads the participant only to keep their presence, writes live_video_voice / online_raised_hand / the log under the lounge\'s own LoungeLock - never a participant, entry, team or official result',
+        StopLiveVideoVoice::class => 'a voice taken off (venue-parts.md §4): reads the participant only to find their voice, deletes live_video_voice under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AskToSpeak::class => 'the lounge\'s "Microphone" / "Raise hand" (venue-parts.md §4): reads the participant and the round only to check they may be in, writes live_video_voice / online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        LowerRaisedHand::class => 'a host lowers a hand in the lounge: reads the participant only to log it, deletes one online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        ChangeOnlineLounge::class => 'a host\'s switch of the lounge (chat pace, Hands only, mute everyone, close): reads the event\'s rounds only to find the day, writes online_lounge / live_video_voice / the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        SendLoungeMessage::class => 'a line in the lounge chat: reads the participant and the round only to check they may write, writes one online_message under the lounge\'s LoungeLock (its scope_seq) - never a participant, entry, team or official result',
+        TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
+        DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
+        ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',
+        AnswerOnlineMessageReport::class => 'a host\'s answer to a report (delete / keep / remove): reads the writer\'s participant only to return it, writes online_message_report / online_message - the removal itself is TakePersonOutOfVenue under the lounge\'s lock; never a participant, entry, team or official result',
+        SendOnlineReply::class => 'a host\'s reply to one participant\'s message (venue-parts.md §2): reads the participant only to address it, writes one online_message under the round\'s own message lock (its seq) - never a participant, entry, team or official result',
         SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
@@ -810,7 +833,14 @@ final class SerializedByLockMessagesTest extends TestCase
 
         assert($message instanceof SerializedByLock);
 
-        if ($message->lockKey() !== CompetitionParticipantsLock::key($competitionId)) {
+        try {
+            $key = $message->lockKey();
+        } catch (Error) {
+            // The key needs more than the event (e.g. the lounge's LoungeLock::key($this->scope))
+            return 'locks under a key built from more than $this->competitionId';
+        }
+
+        if ($key !== CompetitionParticipantsLock::key($competitionId)) {
             return 'locks under another key than CompetitionParticipantsLock::key($this->competitionId)';
         }
 

@@ -372,6 +372,78 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The lounge's chat (venue-parts.md §4, `/api/compete/{token}/lounge`): the lines carry participant ids only, a line
+     * of somebody whose player the link's player blocked is left out on the server, and `people` names nobody blocked -
+     * so neither their words nor their name reach the blocker (tests/online-lounge-panel-harness.mjs draws no line without
+     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
+     */
+    public function testTheLoungeChatLeavesTheBlockedPlayerOut(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, NULL, 'Words of the blocked one', " . TestClock::SQL_NOW . ', NULL, :scope, 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => $scope],
+        );
+        $forget = static function (): void {
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        };
+        $read = static function (string $endpoint) use ($browser): string {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        // Arthur speaks in the lounge: a host let him (the server's voices list, LiveVideoVoices)
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AllowLiveVideoVoice(
+            OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            $scope,
+            'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+            PlayerFixture::PLAYER_ADMIN,
+            OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+        ));
+
+        $forget();
+        self::assertStringContainsString('Words of the blocked one', $read('lounge'), 'The line is not read before the block - no canary.');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('venue'), 'The voice is not heard before the block - no canary.');
+
+        $this->block();
+        $forget();
+
+        $chat = $read('lounge');
+        self::assertStringNotContainsString('Words of the blocked one', $chat);
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $chat);
+        $people = $read('people');
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'The blocked writer is named for the chat.');
+        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone
+        $venue = $read('venue');
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $venue, 'The blocked one is heard by the blocker.');
+
+        foreach (['lounge' => $chat, 'people' => $people, 'venue' => $venue] as $surface => $content) {
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::BLOCKED, $content, $surface);
+        }
+
+        // The hosts' page: listed by the event's name, nothing of the profile
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
+        self::assertResponseIsSuccessful();
+        $hosts = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Arthur Anonymous', $hosts, 'The line is not listed for the hosts - no canary.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $hosts);
+        self::assertStringNotContainsString(self::BLOCKED, $hosts);
+    }
+
+    /**
      * The join link (docs/features/online-competitions/join-link.md D5): the pick list of co-puzzlers on the join page
      * never offers a player blocked either way, and a team request sent before the block is neither a bell row nor an
      * open invite page for the blocker afterwards

@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
+- [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
+- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
+- [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
+      `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
+- [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
+- [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
+
 ## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
 - [x] lily cron: `myspeedpuzzling:prune-unofficial-results` daily 03:58, production and sandbox (since 2026-12-19)
 - [ ] Unofficial results desk at 390 px: the table scrolls sideways, Accept/Refuse sit off-screen; stack the row on phones
@@ -14,7 +23,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
-- [ ] "Hear the talk": wire the stored switch to the lounge's voices once part F builds them (today stored + "available when the hosts open the talk")
+- [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
 - [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
 - [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
@@ -23,7 +32,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
 - [x] lily cron for `myspeedpuzzling:prune-online-messages` (daily 03:52, production and sandbox, since 2026-12-18)
-- [ ] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F)
+- [x] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F1, `venue-lounge-voices`)
 - [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
 
@@ -228,8 +237,8 @@ that would otherwise be forgotten. Newest section on top.
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
-- [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -
-      today API only; on LiveKit a removed person stays connected until their page reloads (end the LiveKit connection too).
+- [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
+      has them since F1 (`venue-lounge-voices`: take out ends the person's LiveKit connections in the round's room too).
 - [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
       `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
       deploy read it; every page since asks `people`.

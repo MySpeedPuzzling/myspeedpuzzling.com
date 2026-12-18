@@ -602,12 +602,21 @@ export function saveStripHidden(storage, hidden) {
 export function hallPeople(list) {
     const moderators = [];
     const cameras = [];
+    // The lounge's voices (venue-parts.md §4): participants whose microphone the session reports - it reports only the
+    // ones the server's voices list (setVoices())
+    const voices = [];
 
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
-        } else if (entry?.kind === 'participant' && entry.camera && entry.own !== true) {
-            cameras.push(entry);
+        } else if (entry?.kind === 'participant' && entry.own !== true) {
+            if (entry.camera) {
+                cameras.push(entry);
+            }
+
+            if (entry.microphone) {
+                voices.push(entry);
+            }
         }
     }
 
@@ -617,5 +626,5 @@ export function hallPeople(list) {
         .map((entry) => entry.name || '')
         .filter((name, index, all) => all.indexOf(name) === index);
 
-    return { moderators: moderators.sort(byName), cameras: cameras.sort(byName).slice(0, STRIP_MAX), speaking };
+    return { moderators: moderators.sort(byName), cameras: cameras.sort(byName).slice(0, STRIP_MAX), speaking, voices };
 }

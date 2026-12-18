@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * | Identity | Hall `round-{id}` | Studio `studio-{id}` |
  * |---|---|---|
- * | `p:{participantId}` (camera) | publish the camera only, subscribe | camera + microphone, subscribe (a joined invitation) |
+ * | `p:{participantId}` (camera) | camera + microphone (the lounge's voice), subscribe | camera + microphone, subscribe (a joined invitation) |
  * | `p:{participantId}:screen` | subscribe only | subscribe only (a joined invitation) |
  * | `m:{playerId}` | camera, microphone, screen share, data, subscribe | the same + room admin |
  * | `s:{random}` | - | subscribe only, hidden |
@@ -31,6 +31,15 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * (LiveKitApi::sendData()) or a moderator. Who may watch a participant's camera is the participant's own
  * setTrackSubscriptionPermissions() (assets/online/livekit_session.js): moderators only, or everybody when the round
  * lets participants see each other.
+ *
+ * A participant's hall token lives HALL_PARTICIPANT_TTL_SECONDS only (venue-parts.md §4 "Moderation"): taken out of the
+ * lounge or banned, the person is removed from the room (LoungeRemoval) and the key endpoint refuses them a new token
+ * (LiveVideoBan) - an old JWT kept by a modified page would let them back until it expires. LiveKit itself refreshes a
+ * joined connection's token (valid 10 min after its last refresh, LiveKit's docs "Token refresh"), and every new join of
+ * our pages asks the key endpoint again (compete_video_runtime.js RoomLink), so the short life costs no reconnect. A
+ * removal ends that connection's refreshes; 10 minutes later no token of the person's opens the room any more. Expiry
+ * is checked only on connect, so a modified page that rejoins with an old token inside those 10 minutes is refreshed
+ * again and stays until it is removed again - LiveKit has no deny list.
  *
  * A participant's studio token lives STUDIO_PARTICIPANT_TTL_SECONDS only (contract phase-1b.md §8, the studio's
  * safety): enough to join - LiveKit keeps a joined connection alive with tokens it refreshes itself -, never a ticket
@@ -42,6 +51,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class LiveKitTokens
 {
     public const int TTL_SECONDS = 6 * 3600;
+    public const int HALL_PARTICIPANT_TTL_SECONDS = 600;
     public const int STUDIO_PARTICIPANT_TTL_SECONDS = 120;
     public const int SERVER_TTL_SECONDS = 60;
     public const string ALGORITHM = 'HS256';
@@ -66,11 +76,9 @@ final readonly class LiveKitTokens
         $participantId = $context->participant->id->toString();
         $camera = $role === LiveKitParticipantRole::Camera;
 
-        $sources = match (true) {
-            $camera === false => [],
-            $room === LiveKitRoomKind::Studio => [LiveKitTrackSource::Camera, LiveKitTrackSource::Microphone],
-            default => [LiveKitTrackSource::Camera],
-        };
+        // The hall's microphone is the lounge's (venue-parts.md §4): published only while the server lists the person's
+        // voice (LiveVideoVoices), and every page plays only the voices on that list - LiveKit itself cannot tell
+        $sources = $camera ? [LiveKitTrackSource::Camera, LiveKitTrackSource::Microphone] : [];
 
         return $this->mint(
             identity: $camera ? LiveKitIdentity::participant($participantId) : LiveKitIdentity::participantScreen($participantId),
@@ -82,7 +90,7 @@ final readonly class LiveKitTokens
                 'canPublishData' => false,
             ],
             attributes: ['role' => $role->value, 'deviceId' => $deviceId],
-            ttlSeconds: $room === LiveKitRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::TTL_SECONDS,
+            ttlSeconds: $room === LiveKitRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::HALL_PARTICIPANT_TTL_SECONDS,
         );
     }
 

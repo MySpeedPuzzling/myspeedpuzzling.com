@@ -164,12 +164,20 @@ export class PeopleDirectory {
     /**
      * Somebody appeared whom the directory does not know
      *
-     * @param {{soon?: boolean}} [options]  soon: the page would show or play them now
+     * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
+     * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
+     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late)
+     *
+     * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
+     *                                                        microphone is listed (the server's voices)
      */
-    missed(identity, { soon = true } = {}) {
+    missed(identity, { soon = true, voice = false } = {}) {
         const key = withoutDevice(identity);
-        const reads = this.unknown.get(key)?.reads ?? 0;
-        this.unknown.set(key, { reads, soon });
+        const known = this.unknown.get(key);
+        const level = voice ? 2 : (soon ? 1 : 0);
+        const steppedUp = known !== undefined && level > (known.level ?? 0);
+        const reads = steppedUp ? 0 : (known?.reads ?? 0);
+        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0) });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);
@@ -318,11 +326,11 @@ export class PeopleDirectory {
                 .map((host) => [host.video.toLowerCase(), host]));
         }
 
-        for (const [key, { reads, soon }] of this.unknown) {
+        for (const [key, entry] of this.unknown) {
             if (this.people.has(key) || this.hosts.has(key) || (key.startsWith('id:') && this.byId.has(key.slice(3)))) {
                 this.unknown.delete(key);
             } else {
-                this.unknown.set(key, { reads: reads + 1, soon });
+                this.unknown.set(key, { ...entry, reads: entry.reads + 1 });
             }
         }
 

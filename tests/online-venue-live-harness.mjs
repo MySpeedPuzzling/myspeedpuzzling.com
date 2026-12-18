@@ -1,6 +1,6 @@
 // Drives assets/online_venue_live.js (the online venue's waiting page and attendance view, docs/features/
 // online-competitions/venue.md §3) with a fake clock, fake timers and a fake stream - prints {scenario: "ok"|reason}.
-import { FreshControls, HeldList, restoreState, restoreTicks, stateOf, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
+import { formControlKeyOf, FreshControls, HeldList, restoreState, restoreTicks, stateOf, swallowFreshTap, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
 
 function world({ visible = true, movesOnAt = Infinity } = {}) {
     const timers = [];
@@ -304,6 +304,88 @@ await scenario('a tap on a button that appeared or moved a moment ago is the sec
     const undo = button('undo', 100);
     controls.around(() => { buttons = [swappedStays, undo]; });
     return controls.isFresh(undo) ? null : 'a button that appeared took the tap';
+});
+
+await scenario('the hosts\' moderation list (rows without data-venue marks): a redraw keeps a button that stood still tappable, the one that moved or appeared waits, a swallowed tap is told', async () => {
+    let now = 1000;
+    // One render of the lounge's moderation list (templates/online_moderation/_lists.html.twig): every button its own form
+    const render = (rows) => rows.map(([act, field, id, top, left = 10]) => {
+        const hidden = [
+            { name: '_token', value: `token-${Math.random()}` },
+            { name: 'day', value: '2026-10-14' },
+            { name: 'act', value: act },
+            { name: field, value: id },
+        ];
+        const form = {
+            getAttribute: (name) => (name === 'action' ? '/en/online-moderation/c1/act' : null),
+            querySelectorAll: (selector) => (selector === 'input[type="hidden"]' ? hidden : []),
+        };
+        const button = {
+            tagName: 'BUTTON', id: '', name: '', value: '', attributes: [],
+            closest: (selector) => (selector === 'form' ? form : (selector === 'button, summary, a[href]' ? button : null)),
+            getBoundingClientRect: () => ({ left, top }),
+        };
+
+        return button;
+    });
+    const rows = [
+        ['let_speak', 'participant_id', 'olivia', 10], ['lower_hand', 'participant_id', 'olivia', 10, 120],
+        ['let_speak', 'participant_id', 'arthur', 40], ['lower_hand', 'participant_id', 'arthur', 40, 120],
+        ['answer_report', 'report_id', 'r1', 200],
+    ];
+    let buttons = render(rows);
+    const root = { querySelectorAll: () => buttons };
+
+    // The cause the re-walk saw: without a key every button of a redrawn list is new, so every click is refused for 0.7 s
+    const unkeyed = new FreshControls({ root, now: () => now });
+    unkeyed.around(() => { buttons = render(rows); });
+    if (!unkeyed.isFresh(buttons[4])) return 'the old rule did not refuse a button that stood still - the cause is elsewhere';
+
+    buttons = render(rows);
+    const controls = new FreshControls({ root, now: () => now, keyOf: formControlKeyOf });
+    // The same list again (a poll, another host's answer elsewhere): nothing moved, nothing refuses
+    controls.around(() => { buttons = render(rows); });
+    if (buttons.some((b) => controls.isFresh(b))) return 'a redraw of the same list refused a click';
+
+    // Olivia was let speak: her row goes, Arthur's moves up under the finger, her Mute appears, the report stays
+    controls.around(() => {
+        buttons = render([
+            ['let_speak', 'participant_id', 'arthur', 10], ['lower_hand', 'participant_id', 'arthur', 10, 120],
+            ['mute', 'participant_id', 'olivia', 120],
+            ['answer_report', 'report_id', 'r1', 200],
+        ]);
+    });
+    const [arthurSpeak, , oliviaMute, report] = buttons;
+    if (!controls.isFresh(arthurSpeak)) return 'Arthur\'s button moved under the finger and took the tap';
+    if (!controls.isFresh(oliviaMute)) return 'a button that appeared took the tap';
+    if (controls.isFresh(report)) return 'the report\'s button stood still and refused the click';
+
+    const tap = (target, detail = 1) => {
+        const event = { target, detail, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
+
+        return [swallowFreshTap(event, controls), event];
+    };
+    const [swallowed, event] = tap(arthurSpeak);
+    if (!swallowed || !event.prevented || !event.stopped) return 'a fresh tap went through or was swallowed without telling the page';
+    if (tap(report)[0] || tap(report)[1].prevented) return 'a tap on a button that stood still was swallowed';
+    if (tap(arthurSpeak, 0)[0]) return 'the keyboard was refused';
+    now += 700;
+    if (tap(arthurSpeak)[0]) return 'still refused after 700 ms';
+
+    // Two people's same act are two controls; the CSRF token is no part of the key; a link is its address
+    const [a, b] = render([['ban', 'participant_id', 'olivia', 0], ['ban', 'participant_id', 'arthur', 0]]);
+    if (formControlKeyOf(a) === formControlKeyOf(b)) return 'two people\'s buttons share a key';
+    if (formControlKeyOf(a) !== formControlKeyOf(render([['ban', 'participant_id', 'olivia', 0]])[0])) return 'the token changed the key';
+    if (formControlKeyOf({ tagName: 'A', getAttribute: () => '/en/review/r1' }) !== 'a /en/review/r1') return 'a link has no key';
+
+    // The hosts' controller (a Stimulus controller, no DOM here) is wired to both: its lists use the key, a swallowed
+    // tap empties the old answer above the list
+    const { readFileSync } = await import('node:fs');
+    const host = readFileSync(new URL('../assets/controllers/online_messages_host_controller.js', import.meta.url), 'utf8');
+    if (!/new FreshControls\(\{[^}]*keyOf:\s*formControlKeyOf/.test(host)) return 'the hosts\' lists do not match buttons by their form';
+    if (!/swallowFreshTap\(event, this\.controls\)\s*&&\s*this\.hasSaidTarget\)\s*\{\s*this\.saidTarget\.textContent = ''/.test(host)) return 'a swallowed tap leaves the old answer';
+
+    return null;
 });
 
 process.stdout.write(JSON.stringify(results));

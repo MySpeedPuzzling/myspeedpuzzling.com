@@ -194,6 +194,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         cameraMode: $detectionLocked ? $this->submittedCameraMode($request, $form->getName()) ?? $data->cameraMode : $data->cameraMode,
                         confirmation: $data->confirmation,
                         publishesItself: $data->publishesItself,
+                        unofficialDays: $data->unofficialDays,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -300,6 +301,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->videoEnabled !== $after->videoEnabled,
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
+            $before->unofficialDays !== $after->unofficialDays => 'setting-unofficial-days',
             default => 'setting-camera-mode',
         };
     }

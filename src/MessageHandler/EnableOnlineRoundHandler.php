@@ -74,11 +74,13 @@ readonly final class EnableOnlineRoundHandler
             // join-link.md D3, D4: a round turned on from now on is the simple timer, its times recorded automatically -
             // the camera stays one switch away (the database default `required` / `review` keeps the older rounds)
             $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
-            // venue-parts.md §2 "Publishing": a round of an organisation with a venue publishes its results by itself
+            // venue-parts.md §2 "Publishing", §5: a round of an organisation with a venue publishes its results by
+            // itself and takes unofficial results for VENUE_UNOFFICIAL_DAYS after its end
             $organization = $competition->organization ?? $competition->series?->organization;
 
             if ($organization !== null && $this->onlineVenueRepository->findOfOrganization($organization->id->toString()) !== null) {
                 $onlineRound->changePublishing(true);
+                $onlineRound->changeUnofficialDays(OnlineRound::VENUE_UNOFFICIAL_DAYS);
             }
 
             $this->onlineRoundRepository->save($onlineRound);

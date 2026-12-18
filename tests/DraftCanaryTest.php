@@ -45,6 +45,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -679,6 +680,30 @@ final class DraftCanaryTest extends WebTestCase
         $connection->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::ORGANIZATION]);
         $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
         self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * "Send your time" on the venue (venue-parts.md §5): a draft's ended round is not offered and not named - neither
+     * on the send page nor by the link on the venue's page
+     */
+    public function testSendingATimeAfterwardsNeverNamesADraft(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        UnofficialResultsScene::ended($connection);
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertStringContainsString('Online Round', (string) $browser->getResponse()->getContent(), 'The published event is not offered - no canary.');
+
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Online Test Cup', $content);
+        self::assertStringNotContainsString('Online Round', $content);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringNotContainsString('data-unofficial-send-link', (string) $browser->getResponse()->getContent());
     }
 
     /**

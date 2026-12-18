@@ -1,0 +1,112 @@
+{#- The results desk's "Unofficial results" of an online round (docs/features/online-competitions/venue-parts.md §5):
+    what people who were not at the live round sent afterwards, and the hosts' own additions - Accept / Refuse / Correct /
+    Remove, "Add an unofficial result". Shown apart from the official results and never ranked with them. Nothing for a
+    round without online timing. Plain forms answered by a 303 back here. Expects: round (the desk's round view), competition -#}
+{%- set unofficial = unofficial_results_desk(round.id) -%}
+{%- if unofficial is not null -%}
+{%- set csrf = csrf_token('unofficial_results_' ~ round.id) -%}
+{%- set names_allowed = unofficial.namesAllowed -%}
+<section class="mng-card mt-4" id="unofficial-results" data-unofficial-desk aria-labelledby="unofficial-desk-heading">
+    <h2 class="h5 mb-1" id="unofficial-desk-heading">{{ 'unofficial_results.desk.heading'|trans }}{% if unofficial.waitingCount > 0 %} <span class="badge rounded-pill text-bg-warning" data-unofficial-waiting="{{ unofficial.waitingCount }}">{{ 'unofficial_results.desk.waiting_badge'|trans({'%count%': unofficial.waitingCount}) }}</span>{% endif %}</h2>
+    <p class="small text-muted mb-2">{{ 'unofficial_results.desk.explanation'|trans }}</p>
+    <p class="small mb-3" data-unofficial-window>
+        {%- if unofficial.days == 0 -%}
+            {{ 'unofficial_results.desk.window_off'|trans }}
+        {%- elseif unofficial.closesAt is not null -%}
+            {{ 'unofficial_results.desk.window_open'|trans({'%date%': unofficial.closesAt|format_datetime('medium', 'short')}) }}
+        {%- else -%}
+            {{ 'unofficial_results.desk.window_closed'|trans({'%days%': unofficial.days}) }}
+        {%- endif -%}
+    </p>
+
+    {%- if unofficial.results is not empty %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <caption class="visually-hidden">{{ 'unofficial_results.desk.heading'|trans }}</caption>
+            <thead>
+            <tr>
+                <th scope="col">{{ 'unofficial_results.desk.column.names'|trans }}</th>
+                <th scope="col">{{ 'round_results.column_result'|trans }}</th>
+                <th scope="col">{{ 'unofficial_results.desk.column.status'|trans }}</th>
+                <th scope="col"><span class="visually-hidden">{{ 'unofficial_results.desk.column.actions'|trans }}</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            {%- for result in unofficial.results %}
+            <tr data-unofficial-row="{{ result.id }}" data-unofficial-status="{{ result.status.value }}">
+                <td>
+                    {{ result.names|join(', ') }}
+                    <div class="small text-muted">
+                        {{ ('unofficial_results.desk.source.' ~ result.source.value)|trans }}
+                        {%- if result.accountName is not null %} · {{ 'unofficial_results.desk.account'|trans({'%name%': result.accountName}) }}{% endif -%}
+                        {%- if not result.onTheList %} · <span data-unofficial-not-on-list>{{ 'unofficial_results.desk.not_on_list'|trans }}</span>{% endif -%}
+                    </div>
+                    {%- if result.note is not null %}<div class="small fst-italic text-break" data-unofficial-note>{{ result.note }}</div>{% endif -%}
+                    {%- if result.photoUrl is not null %}<a class="small" href="{{ result.photoUrl }}" target="_blank" rel="noopener noreferrer" data-unofficial-photo><i class="bi bi-image me-1" aria-hidden="true"></i>{{ 'unofficial_results.desk.photo'|trans }}</a>{% endif -%}
+                </td>
+                <td class="tabular-nums">
+                    {%- if result.seconds is not null -%}{{ result.seconds|puzzlingTime }}{%- else -%}{{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}{%- endif -%}
+                    {%- if result.missingPieces is not null %}<div class="small text-muted">{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</div>{% endif -%}
+                </td>
+                <td>{{ ('unofficial_results.status.' ~ result.status.value)|trans }}{% if result.decidedByName is not null %}<div class="small text-muted">{{ result.decidedByName }}</div>{% endif %}</td>
+                <td class="text-end">
+                    <div class="d-flex flex-wrap gap-1 justify-content-end">
+                        {%- if result.status.value != 'accepted' %}
+                        <form method="post" action="{{ path('results_desk_unofficial_answer', {roundId: round.id, resultId: result.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf }}"><input type="hidden" name="answer" value="accept">
+                            <button type="submit" class="btn btn-sm btn-success">{{ 'unofficial_results.desk.accept'|trans }}</button>
+                        </form>
+                        {%- endif %}
+                        {%- if result.status.value != 'refused' %}
+                        <form method="post" action="{{ path('results_desk_unofficial_answer', {roundId: round.id, resultId: result.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf }}"><input type="hidden" name="answer" value="refuse">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'unofficial_results.desk.refuse'|trans }}</button>
+                        </form>
+                        {%- endif %}
+                        <form method="post" action="{{ path('results_desk_unofficial_remove', {roundId: round.id, resultId: result.id}) }}" data-turbo-confirm="{{ 'unofficial_results.desk.remove_confirm'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'unofficial_results.desk.remove'|trans }}</button>
+                        </form>
+                    </div>
+                    <details class="mt-1 text-start">
+                        <summary class="small">{{ 'unofficial_results.desk.correct'|trans }}</summary>
+                        <form method="post" action="{{ path('results_desk_unofficial_answer', {roundId: round.id, resultId: result.id}) }}" class="mt-2">
+                            <input type="hidden" name="_token" value="{{ csrf }}"><input type="hidden" name="answer" value="correct">
+                            {{ include('unofficial_results/_result_fields.html.twig', {prefix: 'urc-' ~ result.id, names: result.names, seconds: result.seconds, pieces_placed: result.piecesPlaced, missing_pieces: result.missingPieces, names_allowed: names_allowed, with_missing: true}, with_context: false) }}
+                            <button type="submit" class="btn btn-sm btn-primary">{{ 'unofficial_results.desk.correct_save'|trans }}</button>
+                        </form>
+                    </details>
+                </td>
+            </tr>
+            {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+    {%- endif %}
+
+    <details data-unofficial-add>
+        <summary class="btn btn-sm btn-outline-primary">{{ 'unofficial_results.desk.add'|trans }}</summary>
+        <form method="post" action="{{ path('results_desk_unofficial_add', {roundId: round.id}) }}" class="mt-2" style="max-width: 32rem">
+            <input type="hidden" name="_token" value="{{ csrf }}">
+            {%- if unofficial.participants is not empty %}
+            <div class="mb-2">
+                <label class="form-label small mb-1" for="ura-participant">{{ 'unofficial_results.desk.from_list'|trans }}</label>
+                <select class="form-select form-select-sm" id="ura-participant" name="participant_id">
+                    <option value="">{{ 'unofficial_results.desk.from_list_none'|trans }}</option>
+                    {%- for participant_id, name in unofficial.participants %}
+                    <option value="{{ participant_id }}">{{ name }}</option>
+                    {%- endfor %}
+                </select>
+                <div class="form-text">{{ 'unofficial_results.desk.from_list_help'|trans }}</div>
+            </div>
+            {%- endif %}
+            {{ include('unofficial_results/_result_fields.html.twig', {prefix: 'ura', names_allowed: names_allowed, with_missing: true}, with_context: false) }}
+            <div class="mb-2">
+                <label class="form-label small mb-1" for="ura-note">{{ 'unofficial_results.form.note'|trans }}</label>
+                <textarea class="form-control form-control-sm" id="ura-note" name="note" rows="2" maxlength="500"></textarea>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary">{{ 'unofficial_results.desk.add_save'|trans }}</button>
+        </form>
+    </details>
+</section>
+{%- endif -%}

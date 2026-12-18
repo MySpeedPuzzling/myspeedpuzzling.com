@@ -52,6 +52,11 @@ enum NotificationType: string
     // online round was made; target = the round (the newest video of the player's in it)
     case OnlineTimelapseReady = 'OnlineTimelapseReady';
 
+    // A host answered the unofficial result the player sent from an online venue (docs/features/online-competitions/
+    // venue-parts.md §5 "Steps of the absent one"); target = the round
+    case UnofficialResultAccepted = 'UnofficialResultAccepted';
+    case UnofficialResultRefused = 'UnofficialResultRefused';
+
     // "I'd like to puzzle with you" on the player's partner finder listing (PartnerRequest), actor = the sender
     case PartnerRequest = 'PartnerRequest';
 

@@ -872,6 +872,71 @@ seen on the same page; a signed-in player also gets a notification.
 `HtmlEscapingCanaryTest`; places and standings unchanged with and without; export unchanged without.
 **Built last:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
 
+### As built (2026-12-18, branch `venue-extras-unofficial`)
+
+- **Data**: `round_unofficial_result` (`RoundUnofficialResult`: names jsonb ≤ 8 × 100 characters, seconds **or** pieces,
+  missing pieces, note ≤ 500, photo `private/unofficial-results/<round>/<hex>.jpg`, `source` host / sent, `status`
+  waiting / accepted / refused, `on_the_list`, `sender_key_hash` = sha256 of the guest browser's key, decided by / at).
+  `online_round.unofficial_days` (0..90, 0 = off) - a row of the round's Online timing settings
+  (`online_rounds/_setting_unofficial_days.html.twig`). **Off by default** (column default 0: no existing round opens by
+  the deploy); a round turned on while its organisation has a venue gets `OnlineRound::VENUE_UNOFFICIAL_DAYS` = 14
+  (`EnableOnlineRoundHandler`, beside "publishes itself") - Jan, 2026-12-18.
+- **The window** is one rule, `UnofficialResultWindow`: from the round's end (`RoundClock`: the stop or the time limit) for
+  its days; a clock that never ran has no end. Asked by `GetUnofficialResultRounds` (the venue's list) and the handler.
+- **Messages**: `SendUnofficialResult` is `HandledOutsideTransaction` (the shape of `AddEventPhoto`): the photo is checked,
+  made a plain JPEG and stored **without the participants lock and without a transaction**, then `RecordUnofficialResult`
+  (under `CompetitionParticipantsLock`, its own transaction) checks every rule and writes the row; when that throws (a
+  refusal, a failed commit) the object is deleted again. `RecordUnofficialResult`: venue + passcode = the ticket; public
+  event of the venue's organisation; names, a result that fits the round; "mine" = the same account, or the same browser
+  key on a row of no account or of the account signed in (a key never reaches another account's row - `ofSender()` the
+  same), changed until accepted - `AlreadyAccepted`; a guest's row sent again by the same browser signed in becomes the
+  account's (`becomeTheSendersOwn()`: the bell and account deletion reach it); another row with an equal name
+  (`VenueNameMatcher` keys) or the same account = `AlreadySent` - **a refused row holds no name**; a result or a Finished /
+  time-up tap of the account's own participant or of an exactly matching name = `HasResult`. `AddUnofficialResult` (host;
+  from the list = that participant's name + account, typed = never an account; accepted at once), `AnswerUnofficialResult`
+  (Accept / Refuse / Correct = the host's numbers + accepted; **Accept and Correct check again** the names against the
+  other rows and that nobody of it got an official result or a finish since - `official_result_since`, the host refuses or
+  leaves it; **Refuse deletes the photo** after the commit; a signed-in sender gets `UnofficialResultAccepted` /
+  `Refused` on a change - bell + push, leads to `unofficial_result_of_round` → the venue's send page),
+  `RemoveUnofficialResult` (under the participants lock: Add, Answer, Remove, Record). Refusals = `UnofficialResultRefused`
+  with `UnofficialResultRefusal` (one translated line each). Nothing here writes an official result.
+- **Send your time**: `online_venue_send_time` (`/en/play/{slug}/send-your-time`, cs `/hrat/{slug}/poslat-cas`): rounds
+  that take one now (names only, never a puzzle), the passcode (`OnlineVenueAttempts`), the name (a signed-in player is
+  themselves, partners typed), time or "did not finish" + pieces, optional photo (checked on the page before anything is
+  dispatched and again before storing, `UnofficialResultPhotos::isAcceptable()`: `FinishedPuzzlePhoto` = the site's
+  types and size - no SVG, no PDF -, at most `MAX_PIXELS` 210 Mpx read from the header by `pingImage()`; a failed upload
+  is refused too, never saved without it - 422 on the photo), a note; Turnstile for guests (the venue's
+  action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
+  paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
+  organisation's public events with their status and "Change" while not accepted. The venue's pages link it
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+- **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
+  results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
+  statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:
+  blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`: nothing of the profile; a
+  host's row keeps the organiser's name like `OfficialEntrantsView`, a row the player sent shows "Hidden Puzzler"),
+  drafts: the round page's own rule. Photo and note are hosts only.
+- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
+  every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
+  Correct / Remove, and Add (from the list = people of the round without a result, or a typed name). Rounds with online
+  timing only.
+- **Export**: XLSX a second sheet "Unofficial results"; CSV the rows at the end in the same columns, no place, a last
+  column "Unofficial" - both only with accepted rows, otherwise byte for byte as before.
+- **Account deletion**: rows the player sent are deleted with their photo; rows a host added stay, without the account.
+- **Retention** (Jan, 2026-12-18): rows and their photos go `GetUnofficialRoundResults::RETENTION_DAYS` = 90 days after
+  the round's window closed (`UnofficialResultWindow::closingMoment()`: the end + its days, 0 days = the end; a round
+  without an end - never run, Reset - counts from the row's last change). Daily `myspeedpuzzling:prune-unofficial-results`
+  (`PruneUnofficialResults`, outside a transaction → `DeleteUnofficialResults`), which also sweeps every object under
+  `private/unofficial-results/` older than 24 h that no row references (`GetStoredFileReferences` knows
+  `round_unofficial_result.photo_path`): rows gone with their round or event by the database cascade, a send whose
+  process died after the upload, a failed best-effort delete.
+- Tests: `UnofficialResultsHandlersTest`, `UnofficialResultsPagesTest`, the Blocklist / PrivateProfile / Draft /
+  HtmlEscaping canaries (`UnofficialResultsScene`).
+
+**Decided (Jan, 2026-12-18)**: "Send your time" on the personal link - yes, later with part B; unofficial results on the
+board's full list - later; hosts adding one for a round without online timing - no; a private signed-in sender reaches
+the hosts under their profile name - kept (docs/TODO.md "Online venue - unofficial results").
+
 ## 6. Part I - giveaways
 
 ### Who sees what

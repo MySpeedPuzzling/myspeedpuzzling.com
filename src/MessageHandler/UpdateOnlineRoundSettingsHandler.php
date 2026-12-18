@@ -82,6 +82,10 @@ readonly final class UpdateOnlineRoundSettingsHandler
             $onlineRound->changePublishing($message->publishesItself);
         }
 
+        if ($message->unofficialDays !== null) {
+            $onlineRound->changeUnofficialDays($message->unofficialDays);
+        }
+
         if ($switchedToAutomatic) {
             // Its publishing by itself too, when that is on
             $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);

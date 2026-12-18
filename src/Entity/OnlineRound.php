@@ -27,11 +27,15 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * A round that uses online timing (docs/features/online-competitions/README.md): participants compete at home on
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
- * changeTimingMode(), changeJoining(), changePublishing(), changeYoutubeUrl() and changeReferenceImage().
+ * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeYoutubeUrl() and changeReferenceImage().
  */
 #[Entity]
 class OnlineRound
 {
+    // A new round of an organisation with a venue takes unofficial results for this long (EnableOnlineRoundHandler)
+    public const int VENUE_UNOFFICIAL_DAYS = 14;
+    public const int MAX_UNOFFICIAL_DAYS = 90;
+
     /**
      * The join link offers this round (docs/features/online-competitions/join-link.md §2, §3.4) - and until when (D6)
      */
@@ -67,6 +71,16 @@ class OnlineRound
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $publishesItself = false;
+
+    /**
+     * For how many days after the round's end somebody who did not take part live may send a time, an unofficial result
+     * beside the ranking (docs/features/online-competitions/venue-parts.md §5 "Rules") - 0 = not offered: every older
+     * round keeps the database default, nothing opens by a deploy; a round set up while the organisation has a venue
+     * gets VENUE_UNOFFICIAL_DAYS (Jan, 2026-12-18)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $unofficialDays = 0;
 
     public function __construct(
         #[Id]
@@ -241,6 +255,14 @@ class OnlineRound
     public function changePublishing(bool $publishesItself): void
     {
         $this->publishesItself = $publishesItself;
+    }
+
+    /**
+     * The days for sending in an unofficial result after the round's end (venue-parts.md §5) - 0 = off
+     */
+    public function changeUnofficialDays(int $days): void
+    {
+        $this->unofficialDays = max(0, min(self::MAX_UNOFFICIAL_DAYS, $days));
     }
 
     /**

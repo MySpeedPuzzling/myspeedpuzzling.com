@@ -93,7 +93,7 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
         // The created item has the same shape as an item of GET /me/collections/{id}/items (/players/{owner}/… for somebody else's)
         $insights = $this->puzzleResponseFactory->insightsFor([$item->puzzleId], solvesOfPlayerId: $ownerId, includePrediction: true);
         $whoAdded = $dbCollectionId !== null && $ownerId !== $playerId
-            ? $this->whoAddedPuzzles->on([$item], $ownerId, $dbCollectionId, CollectionVisibility::Shared)
+            ? $this->whoAddedPuzzles->on([$item], $ownerId, $dbCollectionId, CollectionVisibility::Shared, organizationId: null)
             : [];
 
         return new CollectionItemResponse(

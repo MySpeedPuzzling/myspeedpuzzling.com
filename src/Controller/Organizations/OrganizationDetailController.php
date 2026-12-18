@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Services\EventDetail\SeriesPageBuilder;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationPageBuilder;
 use SpeedPuzzling\Web\Services\Organizations\ViewerOrganizing;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Results\OrganizationCollectionLink;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +47,7 @@ final class OrganizationDetailController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private OrganizationPageBuilder $organizationPageBuilder,
         readonly private ClockInterface $clock,
+        readonly private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -95,8 +98,23 @@ final class OrganizationDetailController extends AbstractController
             partnerListingCounts: $counts->partnerListings,
         );
 
+        // Its collections the viewer may see (organization-collections.md O12): no statement for a guest or an
+        // organization without any; the team sees every one
+        $collections = array_values(array_filter(
+            $organization->collections,
+            fn (OrganizationCollectionLink $collection): bool => $this->collectionAccess->canView(
+                $collection->holderId,
+                $collection->id,
+                $collection->visibility,
+                $organization->id,
+                $organization->isPublic(),
+            ),
+        ));
+
         return $this->render('organization_detail.html.twig', [
             'organization' => $organization,
+            'collections' => $collections,
+            'is_collection_team' => $organization->collections !== [] && $this->collectionAccess->isTeam($organization->id),
             'page' => $page,
             'can_manage' => $canManage,
             'manage' => new ManageRef(ManageRef::KIND_ORGANIZATION, $organization->id, $organization->name),

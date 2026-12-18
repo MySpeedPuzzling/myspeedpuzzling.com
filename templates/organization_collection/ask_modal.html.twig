@@ -1,0 +1,29 @@
+{#
+    "Ask to borrow" a puzzle of an organization's collection (AskOrganizationToLendController, organization-collections.md
+    O14). Leaves the modal for the whole page: the flash says what happened. Variables: puzzle, collection_id,
+    organization_name, send_id
+#}
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'organization_collection.ask.title'|trans({'%organization%': organization_name}) }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+
+    <div class="modal-body">
+        <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
+        <p class="small text-muted mb-3">{{ 'organization_collection.ask.lead'|trans({'%organization%': organization_name}) }}</p>
+
+        <form method="post" action="{{ path('organization_collection_ask', {collectionId: collection_id, puzzleId: puzzle.puzzleId}) }}" data-turbo-frame="_top">
+            <input type="hidden" name="_token" value="{{ csrf_token('organization_collection_ask') }}">
+            <input type="hidden" name="sendId" value="{{ send_id }}">
+            <div class="mb-3">
+                <label class="form-label" for="ask-note">{{ 'organization_collection.ask.note'|trans }}</label>
+                <textarea class="form-control" id="ask-note" name="note" rows="3" maxlength="200"></textarea>
+            </div>
+            <div class="d-grid gap-2 d-sm-flex">
+                <button type="submit" class="btn btn-primary flex-grow-1" data-testid="organization-collection-ask-submit">{{ 'organization_collection.ask.send'|trans }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</turbo-frame>

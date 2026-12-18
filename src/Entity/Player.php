@@ -802,7 +802,7 @@ class Player
      */
     public function changeDefaultCollection(null|Collection $collection): void
     {
-        if (OwnedCollectionItem::in($collection?->type) === false) {
+        if (OwnedCollectionItem::in($collection?->type, $collection?->organization !== null) === false) {
             throw new CollectionCanNotBeDefault();
         }
 

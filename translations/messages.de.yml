@@ -10546,6 +10546,7 @@ organization:
         rejected: "Die Organisation wurde abgelehnt."
         deleted: "Die Organisation wurde gelöscht."
         not_empty: "Zur Organisation gehören noch Serien, Veranstaltungen oder Ligen – verschiebe diese zuerst in eine andere Organisation oder löse die Zuordnung."
+        not_empty_collections: "Die Organisation hat noch Sammlungen oder verliehene Puzzles – löse zuerst ihre Sammlungen und trage die Rückgaben ein."
     menu:
         edit: "Organisation bearbeiten"
     directory_title: "Organisationen"
@@ -23500,3 +23501,73 @@ line_up:
             everyone: "Alle gespielt"
             one_missing: "Jemand fehlte"
             substitute: "Ersatz"
+
+# Organization collections (docs/features/collections/organization-collections.md)
+organization_collection:
+    belongs_to: "Sammlung von %organization%"
+    edit_link: "Gehört zu einer Organisation…"
+    manage:
+        button: "Organisation"
+        title: "Sammlung der Organisation"
+        lead: "%collection% gehört zu %organization%. Alle im Team fügen ihre Puzzles hinzu, entfernen, bearbeiten und verleihen sie."
+        holder:
+            title: "Wer sie führt"
+            you: "Du führst diese Sammlung: Sie liegt bei deinem Konto."
+            someone: "%name% führt diese Sammlung: Sie liegt bei diesem Konto."
+            why: "Nur das Team weiß es – sonst sieht niemand, wer sie führt."
+        hand_over:
+            label: "Übergeben an"
+            button: "Übergeben"
+            help: "Die Puzzles wandern zu diesem Konto. Eigene Felder und Fotos dieser Exemplare der bisherigen Person werden gelöscht."
+            nobody: "Noch ist niemand sonst im Team."
+        detach:
+            title: "Aus der Organisation lösen"
+            lead: "Die Sammlung gehört wieder der Person, die sie führt, und verschwindet von der Seite von %organization%."
+            loans_going_back: "{1}Ein von der Organisation verliehenes Puzzle geht zurück zu den eigenen Verleihungen.|[0,Inf[%count% von der Organisation verliehene Puzzles gehen zurück zu den eigenen Verleihungen."
+            button: "Lösen"
+    attach:
+        title: "Gehört zu einer Organisation"
+        lead: "Gib %collection% einer Organisation, in deren Team du bist: Ihre Puzzles werden das Regal der Organisation zum Verleihen."
+        no_organization: "Du bist noch in keinem Team einer Organisation."
+        which: "Welche Organisation?"
+        loans_moving: "{1}Ein Puzzle, das du verliehen hast, wird zur Verleihung der Organisation.|[0,Inf[%count% Puzzles, die du verliehen hast, werden zu Verleihungen der Organisation."
+        effect:
+            team: "Alle im Team können ihre Puzzles hinzufügen, entfernen, bearbeiten und verleihen – kostenlos."
+            not_yours: "Ihre Puzzles zählen nicht mehr als deine eigenen: nicht in deiner Anzahl, bei Ungelöst oder in Insights."
+            private: "Deine eigenen Felder und Fotos dieser Exemplare bleiben deine und das Team sieht sie nie."
+            hidden_holder: "Die Seite der Organisation zeigt die Sammlung; niemand außerhalb des Teams erfährt, dass du sie führst."
+            listings: "{1}Eines dieser Puzzles steht auf deiner Verkaufs-/Tauschliste – es bleibt dort.|[0,Inf[%count% dieser Puzzles stehen auf deiner Verkaufs-/Tauschliste – sie bleiben dort."
+        button: "Der Organisation geben"
+    refused:
+        not_my_puzzles: "Nur eine Sammlung deiner eigenen Puzzles kann zu einer Organisation gehören."
+        still_attached: "Diese Sammlung gehört zu einer Organisation – löse sie aus der Organisation, bevor du sie löschst."
+        not_on_team: "Das kann nur jemand aus dem Team der Organisation."
+        already_attached: "Diese Sammlung gehört schon zu einer Organisation."
+        not_attached: "Diese Sammlung gehört zu keiner Organisation."
+        not_on_shelf: "Dieses Puzzle ist in keiner Sammlung der Organisation."
+        loans_can_not_go_back: "Die Person, die sie führt, hat ein Puzzle dieser Sammlung auch selbst verliehen – trage zuerst diese Rückgabe ein."
+    flash:
+        attach: "Die Sammlung gehört jetzt zur Organisation."
+        detach: "Die Sammlung gehört wieder der Person, die sie führt."
+        hand_over: "Übergeben."
+    lend:
+        title: "Für %organization% verleihen"
+        lead: "Die Verleihung gehört der Organisation: Das ganze Team sieht sie und kann die Rückgabe eintragen."
+    ask:
+        button: "Ausleihen anfragen"
+        hint: "Möchtest du eins? Frag %organization%, ob sie es verleiht."
+        title: "%organization% fragen"
+        lead: "Das Team der Organisation bekommt deine Anfrage und antwortet dir in MySpeedPuzzling."
+        note: "Eine Nachricht (optional)"
+        send: "Anfrage senden"
+        team_explain: "%name% fragt %organization% – du antwortest für die Organisation."
+        lend_from_collection: "Aus der Sammlung der Organisation verleihen"
+        flash:
+            sent: "Angefragt. %organization% antwortet dir hier."
+            lent_out: "%organization% hat dieses Puzzle gerade verliehen."
+            already_asked: "Du hast %organization% schon nach diesem Puzzle gefragt."
+            unavailable: "Nach diesem Puzzle kann gerade nicht gefragt werden."
+    page:
+        title: "Unsere Puzzles"
+        lead: "Puzzles zum Ausleihen – öffne eine Sammlung und frag nach einem."
+        lead_team: "Die Sammlungen eurer Organisation. Andere sehen nur die öffentlichen."

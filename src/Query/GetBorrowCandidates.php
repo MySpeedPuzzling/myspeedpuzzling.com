@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
+use SpeedPuzzling\Web\Results\OrganizationBorrowCandidate;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\WishedPuzzle;
@@ -115,6 +116,62 @@ SQL;
             ownerCode: $row['owner_code'],
             ownerAvatar: $row['owner_avatar'],
             ownerCountry: $row['owner_country'],
+            lentOut: $row['lent_out'],
+        ), $rows);
+    }
+
+    /**
+     * The organizations the asker may ask to lend these puzzles (docs/features/collections/organization-collections.md
+     * O14): the puzzle is in an organization's collection the asker may see (the organization publicly visible, the
+     * collection public or shared with the asker), the asker is not on its team, never a secret puzzle. Not limited to
+     * favorites or wishes - the club's shelf is there to be borrowed from. Lent out = the club lent it right now. Which
+     * team member gets the ask (blocks) is the handler's business: nobody here learns who is on the team.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<OrganizationBorrowCandidate>
+     */
+    public function fromOrganizations(string $askerId, array $puzzleIds): array
+    {
+        $puzzleIds = array_values(array_unique(array_filter(array_map(strtolower(...), $puzzleIds), static fn (string $id): bool => Uuid::isValid($id))));
+
+        if ($puzzleIds === [] || Uuid::isValid($askerId) === false) {
+            return [];
+        }
+
+        $sharedCustom = CollectionAccess::sqlSharedCustomCollection('c', ':askerId');
+        $onTeam = CollectionAccess::sqlOnTeam('o.id', ':askerId');
+        $public = IsOrganizationPubliclyVisible::SQL_CONDITION;
+
+        /** @var list<array{puzzle_id: string, organization_id: string, organization_name: string, lent_out: bool}> $rows */
+        $rows = $this->database->executeQuery(
+            <<<SQL
+SELECT DISTINCT
+    ci.puzzle_id,
+    o.id AS organization_id,
+    o.name AS organization_name,
+    EXISTS (SELECT 1 FROM lent_puzzle lp WHERE lp.organization_id = o.id AND lp.puzzle_id = ci.puzzle_id) AS lent_out
+FROM collection_item ci
+JOIN collection c ON c.id = ci.collection_id
+JOIN organization o ON o.id = c.organization_id
+JOIN puzzle p ON p.id = ci.puzzle_id
+WHERE ci.puzzle_id = ANY(:puzzleIds)
+    AND {$public}
+    AND NOT {$onTeam}
+    AND (c.visibility = 'public' OR {$sharedCustom})
+    AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
+ORDER BY ci.puzzle_id, o.name
+SQL,
+            [
+                'askerId' => strtolower($askerId),
+                'puzzleIds' => '{' . implode(',', $puzzleIds) . '}',
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ],
+        )->fetchAllAssociative();
+
+        return array_map(static fn (array $row): OrganizationBorrowCandidate => new OrganizationBorrowCandidate(
+            puzzleId: $row['puzzle_id'],
+            organizationId: $row['organization_id'],
+            organizationName: $row['organization_name'],
             lentOut: $row['lent_out'],
         ), $rows);
     }

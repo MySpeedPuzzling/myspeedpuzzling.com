@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\AskedBorrow;
 use SpeedPuzzling\Web\Results\BorrowRequestItemOverview;
 use SpeedPuzzling\Web\Results\BorrowRequestOverview;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
@@ -49,7 +50,18 @@ readonly final class GetBorrowRequests
      */
     public function askedOf(string $ownerId): array
     {
-        return $this->requests('owner', 'br.owner_id = :viewerId', ['viewerId' => $ownerId]);
+        return $this->requests('owner', self::answeredBy(), ['viewerId' => $ownerId]);
+    }
+
+    /**
+     * Who answers a request: its owner, or any member of the team of the organization asked
+     * (docs/features/collections/organization-collections.md O14).
+     */
+    private static function answeredBy(): string
+    {
+        $onTeam = CollectionAccess::sqlOnTeam('br.organization_id', ':viewerId');
+
+        return "(br.owner_id = :viewerId OR (br.organization_id IS NOT NULL AND {$onTeam}))";
     }
 
     /**
@@ -64,7 +76,7 @@ readonly final class GetBorrowRequests
         $params = ['viewerId' => $viewerId, 'requestId' => $requestId];
 
         return $this->requests('asker', 'br.id = :requestId AND br.asker_id = :viewerId', $params)[0]
-            ?? $this->requests('owner', 'br.id = :requestId AND br.owner_id = :viewerId', $params)[0]
+            ?? $this->requests('owner', 'br.id = :requestId AND ' . self::answeredBy(), $params)[0]
             ?? null;
     }
 
@@ -118,6 +130,9 @@ SQL;
                 requestId: $row['request_id'],
                 puzzleId: $row['puzzle_id'],
                 ownerId: $row['owner_id'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
+                organizationSlug: $row['organization_slug'],
                 ownerName: $row['owner_name'],
                 ownerCode: $row['owner_code'],
                 status: BorrowRequestItemStatus::from($row['status']),
@@ -138,6 +153,7 @@ SQL;
             return [];
         }
 
+        // The asker of a club's ask sees the organization: no player on the other side (LEFT JOIN)
         $counterpartColumn = $viewerRole === 'asker' ? 'br.owner_id' : 'br.asker_id';
         $notHidden = $this->hiddenPlayers->sqlExclude('cp.id');
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
@@ -150,6 +166,9 @@ SELECT
     br.id AS request_id,
     br.asker_id,
     br.owner_id,
+    br.organization_id,
+    club.name AS organization_name,
+    club.slug AS organization_slug,
     cp.id AS counterpart_id,
     {$name} AS counterpart_name,
     cp.code AS counterpart_code,
@@ -175,13 +194,14 @@ SELECT
         WHERE item.request_id = br.id
     ) AS items
 FROM borrow_request br
-JOIN player cp ON cp.id = {$counterpartColumn}
-WHERE {$condition}{$notHidden}
+LEFT JOIN player cp ON cp.id = {$counterpartColumn}
+LEFT JOIN organization club ON club.id = br.organization_id
+WHERE (cp.id IS NOT NULL OR br.organization_id IS NOT NULL) AND {$condition}{$notHidden}
 ORDER BY br.created_at DESC, br.id DESC
 LIMIT {$limit}
 SQL;
 
-        /** @var list<array{request_id: string, asker_id: string, owner_id: string, counterpart_id: string, counterpart_name: null|string, counterpart_code: string, counterpart_avatar: null|string, counterpart_is_private: bool, note: null|string, created_at: string, expires_at: string, replied: bool, items: null|string}> $rows */
+        /** @var list<array{request_id: string, asker_id: string, owner_id: null|string, organization_id: null|string, organization_name: null|string, organization_slug: null|string, counterpart_id: null|string, counterpart_name: null|string, counterpart_code: null|string, counterpart_avatar: null|string, counterpart_is_private: null|bool, note: null|string, created_at: string, expires_at: string, replied: bool, items: null|string}> $rows */
         $rows = $this->database
             ->executeQuery($query, [...$params, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
@@ -198,7 +218,7 @@ SQL;
                 counterpartName: $row['counterpart_name'],
                 counterpartCode: $row['counterpart_code'],
                 counterpartAvatar: $row['counterpart_avatar'],
-                counterpartIsPrivate: $row['counterpart_is_private'],
+                counterpartIsPrivate: $row['counterpart_is_private'] === true,
                 note: $row['note'],
                 createdAt: new DateTimeImmutable($row['created_at']),
                 expiresAt: new DateTimeImmutable($row['expires_at']),

@@ -565,6 +565,10 @@ partner_teamed_up:
     not_right: "Not right? Leave your listing as it is - nothing changes unless you change it."
 
 borrow_request:
+    club_subject: "{1}%asker% would like to borrow a puzzle from %organization%|[0,Inf[%asker% would like to borrow %count% puzzles from %organization%"
+    club_title: "{1}%asker% would like to borrow a puzzle from %organization%|[0,Inf[%asker% would like to borrow %count% puzzles from %organization%"
+    club_intro: "{1}%asker% saw it in the collection of %organization% and asks whether they could borrow it:|[0,Inf[%asker% saw them in the collection of %organization% and asks whether they could borrow them:"
+    club_how_to_answer: "You get this because you are on the team. Answer for each puzzle - whoever on the team answers first answers for everybody. A yes opens a chat to agree on the hand-over."
     subject: "{1}%asker% would like to borrow a puzzle from you|[0,Inf[%asker% would like to borrow %count% puzzles from you"
     preheader: "Answer with one tap per puzzle on MySpeedPuzzling."
     title: "{1}%asker% would like to borrow a puzzle from you|[0,Inf[%asker% would like to borrow %count% puzzles from you"

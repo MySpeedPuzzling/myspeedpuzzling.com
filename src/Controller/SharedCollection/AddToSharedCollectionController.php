@@ -86,12 +86,12 @@ final class AddToSharedCollectionController extends AbstractController
         $collectionId = $collection->id->toString();
         $ownerId = $collection->player->id->toString();
 
-        // Their own has the add form
-        if ($ownerId === $player->playerId) {
+        // Their own has the add form - an organization's collection is added to here by its whole team, holder included
+        if ($ownerId === $player->playerId && $collection->organization === null) {
             return $this->redirectToRoute('puzzle_add', ['mode' => 'collection', 'collection' => $collectionId]);
         }
 
-        if ($this->collectionAccess->canAdd($ownerId, $collectionId, $collection->visibility) === false) {
+        if ($this->collectionAccess->canAdd($ownerId, $collectionId, $collection->visibility, $collection->organization?->id->toString()) === false) {
             return $this->redirectToRoute('collection_detail', ['collectionId' => $collectionId]);
         }
 
@@ -104,6 +104,8 @@ final class AddToSharedCollectionController extends AbstractController
             'collection_id' => $collectionId,
             'collection_name' => $collection->name,
             'owner' => $this->getPlayerProfile->byId($ownerId),
+            // An organization's collection names the organization (organization-collections.md O13)
+            'organization_name' => $collection->organization?->name,
             'search' => $search,
             'results' => $results,
             'on_list' => $this->getPuzzlesOnSharedCollection->among(array_column($results, 'puzzleId'), $player->playerId, $collectionId),

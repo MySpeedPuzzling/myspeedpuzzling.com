@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "Nesedí to? Nechte inzerát, jak je - nic se nezmění, dokud ho sami nezměníte."
 
 borrow_request:
+    club_subject: "{1}%asker% si chce půjčit puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzle od %organization%"
+    club_title: "{1}%asker% si chce půjčit puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzle od %organization%"
+    club_intro: "{1}%asker% ho viděl/a v kolekci %organization% a ptá se, jestli by si ho mohl/a půjčit:|[0,Inf[%asker% je viděl/a v kolekci %organization% a ptá se, jestli by si je mohl/a půjčit:"
+    club_how_to_answer: "Tenhle e-mail dostáváš, protože jsi v týmu. Odpověz u každého puzzle – kdo z týmu odpoví první, odpovídá za všechny. Ano otevře chat, kde se domluvíte na předání."
     subject: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"
     preheader: "Odpovězte jedním klepnutím u každého puzzle na MySpeedPuzzling."
     title: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"

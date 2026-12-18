@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "¿No es así? Deja tu anuncio como está: nada cambia a menos que tú lo cambies."
 
 borrow_request:
+    club_subject: "{1}%asker% quiere pedir prestado un puzzle a %organization%|[0,Inf[%asker% quiere pedir prestados %count% puzzles a %organization%"
+    club_title: "{1}%asker% quiere pedir prestado un puzzle a %organization%|[0,Inf[%asker% quiere pedir prestados %count% puzzles a %organization%"
+    club_intro: "{1}%asker% lo vio en la colección de %organization% y pregunta si podría tomarlo prestado:|[0,Inf[%asker% los vio en la colección de %organization% y pregunta si podría tomarlos prestados:"
+    club_how_to_answer: "Recibes esto porque estás en el equipo. Responde por cada puzzle: quien del equipo responda primero responde por todos. Un sí abre un chat para acordar la entrega."
     subject: "{1}%asker% quiere pedirte prestado un puzzle|[0,Inf[%asker% quiere pedirte prestados %count% puzzles"
     preheader: "Responde con un toque por puzzle en MySpeedPuzzling."
     title: "{1}%asker% quiere pedirte prestado un puzzle|[0,Inf[%asker% quiere pedirte prestados %count% puzzles"

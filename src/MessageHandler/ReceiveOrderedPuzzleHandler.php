@@ -45,7 +45,7 @@ readonly final class ReceiveOrderedPuzzleHandler
 
         $target = $this->collectionRepository->getOwnedBy($message->targetCollectionId, $item->player);
 
-        if (OwnedCollectionItem::in($target?->type) === false) {
+        if (OwnedCollectionItem::in($target?->type, $target?->organization !== null) === false) {
             throw new NotPossibleOnThisList();
         }
 

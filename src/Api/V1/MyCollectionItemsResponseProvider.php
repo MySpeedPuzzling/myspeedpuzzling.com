@@ -43,6 +43,7 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
         $dbCollectionId = $collectionId === 'default' ? null : $collectionId;
 
         $visibility = CollectionVisibility::Private;
+        $organizationId = null;
 
         if ($dbCollectionId !== null) {
             // Validates the id format too - garbage ids (e.g. "undefined") must 404, not crash the query
@@ -53,11 +54,12 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
             }
 
             $visibility = $collection->visibility;
+            $organizationId = $collection->organization?->id->toString();
         }
 
         $items = $this->getCollectionItems->byCollectionAndPlayer($dbCollectionId, $playerId);
 
-        $whoAdded = $this->whoAddedPuzzles->on($items, $playerId, $dbCollectionId, $visibility);
+        $whoAdded = $this->whoAddedPuzzles->on($items, $playerId, $dbCollectionId, $visibility, $organizationId);
 
         // One batch per list, whatever its size: the owner's own solves and
         // (member, not opted out, results:read) predictions - self-only data

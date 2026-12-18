@@ -10619,6 +10619,7 @@ organization:
         rejected: "L'organisation a été rejetée."
         deleted: "L'organisation a été supprimée."
         not_empty: "L'organisation compte encore des séries, des événements ou des ligues – déplacez-les d'abord vers une autre organisation ou sortez-les de celle-ci."
+        not_empty_collections: "L'organisation a encore des collections ou des puzzles prêtés – détachez d'abord ses collections et enregistrez les retours."
     menu:
         edit: "Modifier l'organisation"
     directory_title: "Organisations"
@@ -23496,3 +23497,73 @@ line_up:
             everyone: "Tous présents"
             one_missing: "Un absent"
             substitute: "Remplaçant"
+
+# Organization collections (docs/features/collections/organization-collections.md)
+organization_collection:
+    belongs_to: "Collection de %organization%"
+    edit_link: "Appartient à une organisation…"
+    manage:
+        button: "Organisation"
+        title: "Collection de l'organisation"
+        lead: "%collection% appartient à %organization%. Toute son équipe ajoute, retire, modifie et prête ses puzzles."
+        holder:
+            title: "Qui la garde"
+            you: "Vous gardez cette collection : elle est rangée dans votre compte."
+            someone: "%name% garde cette collection : elle est rangée dans son compte."
+            why: "Seule l'équipe le sait – personne d'autre ne voit qui la garde."
+        hand_over:
+            label: "La confier à"
+            button: "Confier"
+            help: "Les puzzles passent dans son compte. Les champs personnels et les photos de ces exemplaires de la personne précédente sont supprimés."
+            nobody: "Personne d'autre n'est encore dans l'équipe."
+        detach:
+            title: "La retirer de l'organisation"
+            lead: "La collection redevient celle de la personne qui la garde et quitte la page de %organization%."
+            loans_going_back: "{1}Un puzzle prêté par l'organisation revient dans les prêts personnels de la personne qui la garde.|[0,Inf[%count% puzzles prêtés par l'organisation reviennent dans les prêts personnels de la personne qui la garde."
+            button: "La retirer"
+    attach:
+        title: "Appartient à une organisation"
+        lead: "Confiez %collection% à une organisation dont vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
+        no_organization: "Vous n'êtes encore dans l'équipe d'aucune organisation."
+        which: "Quelle organisation ?"
+        loans_moving: "{1}Un puzzle que vous avez prêté devient un prêt de l'organisation.|[0,Inf[%count% puzzles que vous avez prêtés deviennent des prêts de l'organisation."
+        effect:
+            team: "Toute l'équipe peut ajouter, retirer, modifier et prêter ses puzzles – gratuitement."
+            not_yours: "Ses puzzles ne comptent plus comme les vôtres : ni dans votre total, ni dans Non résolus, ni dans Insights."
+            private: "Vos champs personnels et les photos de ces exemplaires restent à vous et l'équipe ne les voit jamais."
+            hidden_holder: "La page de l'organisation montre la collection ; personne hors de l'équipe ne sait que vous la gardez."
+            listings: "{1}Un de ces puzzles est sur votre liste de vente/d'échange – il y reste.|[0,Inf[%count% de ces puzzles sont sur votre liste de vente/d'échange – ils y restent."
+        button: "La confier à l'organisation"
+    refused:
+        not_my_puzzles: "Seule une collection de vos propres puzzles peut appartenir à une organisation."
+        still_attached: "Cette collection appartient à une organisation – retirez-la de l'organisation avant de la supprimer."
+        not_on_team: "Seule une personne de l'équipe de l'organisation peut le faire."
+        already_attached: "Cette collection appartient déjà à une organisation."
+        not_attached: "Cette collection n'appartient à aucune organisation."
+        not_on_shelf: "Ce puzzle n'est pas dans les collections de l'organisation."
+        loans_can_not_go_back: "La personne qui la garde a aussi prêté elle-même un puzzle de cette collection – enregistrez d'abord ce retour."
+    flash:
+        attach: "La collection appartient maintenant à l'organisation."
+        detach: "La collection redevient celle de la personne qui la garde."
+        hand_over: "Confiée."
+    lend:
+        title: "Prêter pour %organization%"
+        lead: "Le prêt est celui de l'organisation : toute l'équipe le voit et peut enregistrer le retour."
+    ask:
+        button: "Demander à emprunter"
+        hint: "Envie d'un puzzle ? Demandez à %organization% de vous le prêter."
+        title: "Demander à %organization%"
+        lead: "L'équipe de l'organisation reçoit votre demande et vous répond dans MySpeedPuzzling."
+        note: "Un message (facultatif)"
+        send: "Envoyer la demande"
+        team_explain: "%name% demande à %organization% – vous répondez pour l'organisation."
+        lend_from_collection: "Le prêter depuis la collection de l'organisation"
+        flash:
+            sent: "Demande envoyée. %organization% vous répondra ici."
+            lent_out: "%organization% a prêté ce puzzle en ce moment."
+            already_asked: "Vous avez déjà demandé ce puzzle à %organization%."
+            unavailable: "Ce puzzle ne peut pas être demandé pour le moment."
+    page:
+        title: "Nos puzzles"
+        lead: "Des puzzles à emprunter – ouvrez une collection et demandez-en un."
+        lead_team: "Les collections de votre organisation. Les autres ne voient que les publiques."

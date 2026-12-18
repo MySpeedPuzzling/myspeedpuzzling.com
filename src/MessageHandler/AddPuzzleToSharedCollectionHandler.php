@@ -87,7 +87,10 @@ readonly final class AddPuzzleToSharedCollectionHandler
             comment: null,
             addedAt: $this->clock->now(),
         );
-        $item->markAddedBy($player);
+        // The holder adding to an organization's collection adds their own as anybody else does - no "Added by" then
+        if ($collection->player->id->equals($player->id) === false) {
+            $item->markAddedBy($player);
+        }
 
         $this->collectionItemRepository->save($item);
     }

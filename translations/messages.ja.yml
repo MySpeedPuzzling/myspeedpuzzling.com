@@ -10537,6 +10537,7 @@ organization:
         rejected: "団体を却下しました。"
         deleted: "団体を削除しました。"
         not_empty: "この団体にはまだシリーズ、イベント、またはリーグがあります。先に別の団体へ移すか、団体から外してください。"
+        not_empty_collections: "この団体にはまだコレクションか貸出中のパズルがあります。先にコレクションを外し、返却を記録してください。"
     menu:
         edit: "団体を編集"
     directory_title: "団体"
@@ -23464,3 +23465,73 @@ line_up:
             everyone: "全員参加"
             one_missing: "欠席者あり"
             substitute: "代理あり"
+
+# Organization collections (docs/features/collections/organization-collections.md)
+organization_collection:
+    belongs_to: "%organization% のコレクション"
+    edit_link: "団体に所属させる…"
+    manage:
+        button: "団体"
+        title: "団体のコレクション"
+        lead: "%collection% は %organization% のものです。チームの全員がパズルの追加・削除・編集・貸出をできます。"
+        holder:
+            title: "管理している人"
+            you: "このコレクションはあなたが管理しています（あなたのアカウントに保存）。"
+            someone: "このコレクションは %name% さんが管理しています（その人のアカウントに保存）。"
+            why: "知っているのはチームだけです。ほかの人には誰が管理しているか表示されません。"
+        hand_over:
+            label: "引き継ぐ相手"
+            button: "引き継ぐ"
+            help: "パズルはその人のアカウントに移ります。前の管理者の独自フィールドとこれらの品の写真は削除されます。"
+            nobody: "チームにはまだほかに誰もいません。"
+        detach:
+            title: "団体から外す"
+            lead: "コレクションは管理者自身のものに戻り、%organization% のページから消えます。"
+            loans_going_back: "団体が貸し出したパズル %count% 個は、管理者自身の貸出に戻ります。"
+            button: "外す"
+    attach:
+        title: "団体に所属させる"
+        lead: "%collection% を、あなたがチームにいる団体に渡します。パズルは団体の貸出用の棚になります。"
+        no_organization: "まだどの団体のチームにも入っていません。"
+        which: "どの団体ですか？"
+        loans_moving: "あなたが貸し出したパズル %count% 個は団体の貸出になります。"
+        effect:
+            team: "チームの全員がパズルの追加・削除・編集・貸出を無料でできます。"
+            not_yours: "これらのパズルはあなたの所有として数えられなくなります（所有数、未完成、Insights）。"
+            private: "これらの品の独自フィールドと写真はあなたのもののままで、チームには表示されません。"
+            hidden_holder: "団体のページにコレクションが表示されます。チーム外の人には、あなたが管理していることは分かりません。"
+            listings: "これらのうち %count% 個は売買・交換リストに載っています。そのまま残ります。"
+        button: "団体に渡す"
+    refused:
+        not_my_puzzles: "団体に所属できるのは、自分のパズルのコレクションだけです。"
+        still_attached: "このコレクションは団体に所属しています。削除する前に団体から外してください。"
+        not_on_team: "これは団体のチームの人だけができます。"
+        already_attached: "このコレクションはすでに団体に所属しています。"
+        not_attached: "このコレクションはどの団体にも所属していません。"
+        not_on_shelf: "そのパズルは団体のコレクションにありません。"
+        loans_can_not_go_back: "管理者がこのコレクションのパズルを個人でも貸し出しています。先にその返却を記録してください。"
+    flash:
+        attach: "コレクションは団体のものになりました。"
+        detach: "コレクションは管理者自身のものに戻りました。"
+        hand_over: "引き継ぎました。"
+    lend:
+        title: "%organization% として貸し出す"
+        lead: "この貸出は団体のものです。チームの全員が見られ、返却を記録できます。"
+    ask:
+        button: "借りたいと頼む"
+        hint: "借りたいものがあれば %organization% に頼んでください。"
+        title: "%organization% に頼む"
+        lead: "団体のチームがあなたの依頼を受け取り、MySpeedPuzzling で返事をします。"
+        note: "メッセージ（任意）"
+        send: "依頼を送る"
+        team_explain: "%name% さんが %organization% に頼んでいます。団体として返事をしてください。"
+        lend_from_collection: "団体のコレクションから貸し出す"
+        flash:
+            sent: "依頼しました。%organization% がここで返事をします。"
+            lent_out: "%organization% はこのパズルを今貸し出し中です。"
+            already_asked: "このパズルはすでに %organization% に頼んでいます。"
+            unavailable: "今はこのパズルを頼めません。"
+    page:
+        title: "私たちのパズル"
+        lead: "借りられるパズルです。コレクションを開いて頼んでください。"
+        lead_team: "団体のコレクションです。ほかの人には公開のものだけが表示されます。"

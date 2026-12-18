@@ -25,12 +25,12 @@ readonly final class WhoAddedPuzzles
      * @param array<CollectionItemOverview> $items
      * @return array<string, WhoAddedPuzzle> keyed by the item's id
      */
-    public function on(array $items, string $ownerId, null|string $collectionId, CollectionVisibility $visibility): array
+    public function on(array $items, string $ownerId, null|string $collectionId, CollectionVisibility $visibility, null|string $organizationId): array
     {
         if (
             $collectionId === null
             || array_any($items, static fn (CollectionItemOverview $item): bool => $item->addedBySomeoneElse) === false
-            || $this->collectionAccess->seesWhoAdded($ownerId, $collectionId, $visibility) === false
+            || $this->collectionAccess->seesWhoAdded($ownerId, $collectionId, $visibility, $organizationId) === false
         ) {
             return [];
         }

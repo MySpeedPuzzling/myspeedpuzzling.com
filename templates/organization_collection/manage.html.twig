@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{#
+    An organization's collection, for its team (OrganizationCollectionController, organization-collections.md decision 6,
+    O8, O15, O16): who holds it, hand it over to another team member, detach it. Inside the team only - the holder's
+    name is never on a page outside it (O13).
+    Variables: collection (Collection), organization, is_holder, holder_name, team (player id => name), loans_going_back,
+    loans_blocking
+#}
+
+{% set list_url = path('collection_detail', {collectionId: collection.id}) %}
+
+{% block title %}{{ 'organization_collection.manage.title'|trans }} - {{ collection.name }}{% endblock %}
+{% block native_title %}{{ 'organization_collection.manage.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div style="max-width: 640px;">
+        {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: collection.name}) }}
+        <h1 class="h3 mb-2">{{ 'organization_collection.manage.title'|trans }}</h1>
+        <p class="text-muted mb-4">
+            {{ 'organization_collection.manage.lead'|trans({'%collection%': collection.name, '%organization%': organization.name}) }}
+        </p>
+
+        <section class="card shadow-sm card-body mb-4">
+            <h2 class="h6 mb-1">{{ 'organization_collection.manage.holder.title'|trans }}</h2>
+            <p class="small text-muted mb-3" data-testid="organization-collection-holder">
+                {{ (is_holder ? 'organization_collection.manage.holder.you' : 'organization_collection.manage.holder.someone')|trans({'%name%': holder_name}) }}
+                {{ 'organization_collection.manage.holder.why'|trans }}
+            </p>
+            {% if team is not empty %}
+                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                    <input type="hidden" name="action" value="hand_over">
+                    <label class="form-label" for="new-holder">{{ 'organization_collection.manage.hand_over.label'|trans }}</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <select class="form-select w-auto flex-grow-1" name="newHolderId" id="new-holder" required>
+                            {% for id, name in team %}
+                                <option value="{{ id }}">{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary" data-testid="organization-collection-hand-over">{{ 'organization_collection.manage.hand_over.button'|trans }}</button>
+                    </div>
+                    <small class="form-text text-muted">{{ 'organization_collection.manage.hand_over.help'|trans }}</small>
+                </form>
+            {% else %}
+                <p class="small text-muted mb-0">{{ 'organization_collection.manage.hand_over.nobody'|trans }}</p>
+            {% endif %}
+        </section>
+
+        <section class="card shadow-sm card-body">
+            <h2 class="h6 mb-1">{{ 'organization_collection.manage.detach.title'|trans }}</h2>
+            <p class="small text-muted mb-3">{{ 'organization_collection.manage.detach.lead'|trans({'%organization%': organization.name}) }}</p>
+            {% if loans_blocking > 0 %}
+                <div class="alert alert-warning small" data-testid="organization-collection-detach-blocked">{{ 'organization_collection.refused.loans_can_not_go_back'|trans }}</div>
+            {% else %}
+                {% if loans_going_back > 0 %}
+                    <p class="small mb-3">{{ 'organization_collection.manage.detach.loans_going_back'|trans({'%count%': loans_going_back}) }}</p>
+                {% endif %}
+                <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                    <input type="hidden" name="action" value="detach">
+                    <button type="submit" class="btn btn-outline-danger" data-testid="organization-collection-detach">{{ 'organization_collection.manage.detach.button'|trans }}</button>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

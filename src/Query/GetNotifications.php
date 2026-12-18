@@ -243,6 +243,7 @@ SQL;
         $initiatorNotHidden = $this->hiddenPlayers->sqlExclude('initiator.id');
         $actorNotHidden = $this->hiddenPlayers->sqlExclude('actor.id');
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
+        $asClub = "(club.id IS NOT NULL AND notification.type <> 'BorrowRequested')";
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
         $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
         $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
@@ -2221,18 +2222,19 @@ SELECT * FROM (
 
     -- "Could I borrow these?" (docs/features/wishlist-availability.md): asked of the reader (actor = who asks - named
     -- even when private, asking was their consent), answered or expired for the reader (actor = the owner, shown like
-    -- anybody else); the player shown is the actor, linked only when the reader may see them
+    -- anybody else); the player shown is the actor, linked only when the reader may see them. An organization's ask
+    -- (organization-collections.md O13) names the organization to the asker, never who on its team answered
     SELECT
         notification.id AS notification_id,
         notification.notified_at,
         notification.read_at,
         notification.type AS notification_type,
-        actor.id AS target_player_id,
-        CASE WHEN notification.type <> 'BorrowRequested' AND {$actorIsPrivate} THEN NULL ELSE actor.name END AS target_player_name,
-        actor.code AS target_player_code,
-        actor.country AS target_player_country,
-        CASE WHEN {$actorIsPrivate} THEN NULL ELSE actor.avatar END AS target_player_avatar,
-        {$actorIsPrivate} AS target_player_is_private,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.id END AS target_player_id,
+        CASE WHEN {$asClub} THEN club.name WHEN notification.type <> 'BorrowRequested' AND {$actorIsPrivate} THEN NULL ELSE actor.name END AS target_player_name,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.code END AS target_player_code,
+        CASE WHEN {$asClub} THEN NULL ELSE actor.country END AS target_player_country,
+        CASE WHEN {$asClub} OR {$actorIsPrivate} THEN NULL ELSE actor.avatar END AS target_player_avatar,
+        CASE WHEN {$asClub} THEN false ELSE {$actorIsPrivate} END AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
         NULL::boolean AS puzzle_is_secret,
@@ -2355,8 +2357,10 @@ SELECT * FROM (
         NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
-    INNER JOIN player actor ON actor.id = notification.actor_player_id
+    LEFT JOIN organization club ON club.id = borrow_request.organization_id
+    LEFT JOIN player actor ON actor.id = notification.actor_player_id
     WHERE notification.target_borrow_request_id IS NOT NULL
+        AND (actor.id IS NOT NULL OR club.id IS NOT NULL)
         {$actorNotHidden}
 
     UNION ALL

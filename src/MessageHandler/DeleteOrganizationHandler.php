@@ -32,8 +32,8 @@ readonly final class DeleteOrganizationHandler
         $items = $this->organizationRepository->countItems($organization);
         $leagues = $this->leagueRepository->countOfOrganization($organization);
 
-        if ($items['series'] > 0 || $items['events'] > 0 || $leagues > 0) {
-            throw new OrganizationNotEmpty($items['series'], $items['events'], $leagues);
+        if ($items['series'] > 0 || $items['events'] > 0 || $leagues > 0 || $items['collections'] > 0) {
+            throw new OrganizationNotEmpty($items['series'], $items['events'], $leagues, $items['collections']);
         }
 
         $this->organizationRepository->delete($organization);

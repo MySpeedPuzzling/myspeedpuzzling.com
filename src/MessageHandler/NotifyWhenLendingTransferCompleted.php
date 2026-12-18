@@ -29,6 +29,12 @@ readonly final class NotifyWhenLendingTransferCompleted
 
     public function __invoke(LendingTransferCompleted $event): void
     {
+        // A club's loan tells nobody for now: every notification below names a player as the owner
+        // (docs/features/collections/organization-collections.md O18)
+        if ($event->organizationId !== null) {
+            return;
+        }
+
         $transfer = $this->transferRepository->get($event->transferId->toString());
         $playersToNotify = $this->determineRecipientsAndTypes($event);
 

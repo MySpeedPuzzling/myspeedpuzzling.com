@@ -517,6 +517,17 @@ function createCustomIndexes(): void
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_borrow_item_one_waiting ON borrow_request_item (asker_id, owner_id, puzzle_id) WHERE status = 'waiting'");
     $pdo->exec("CREATE INDEX IF NOT EXISTS custom_borrow_item_asker_open ON borrow_request_item (asker_id, puzzle_id) WHERE status IN ('waiting', 'yes')");
 
+    // Organization collections (Version20261218082820): partial indexes on the nearly always NULL organization columns
+    // (schema:create built Doctrine's full ones - dropped below) + one waiting ask per asker, club and puzzle
+    $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_borrow_item_one_waiting_club ON borrow_request_item (asker_id, organization_id, puzzle_id) WHERE status = 'waiting' AND organization_id IS NOT NULL");
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_borrow_request_fk_organization ON borrow_request (organization_id) WHERE organization_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_collection_fk_organization ON collection (organization_id) WHERE organization_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_transfer_fk_organization ON lent_puzzle_transfer (organization_id) WHERE organization_id IS NOT NULL');
+
+    foreach (['idx_6567891b32c8a3de', 'idx_904d486032c8a3de', 'idx_fc4d653232c8a3de', 'idx_fcc5585932c8a3de', 'idx_cab390b032c8a3de'] as $replaced) {
+        $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $replaced));
+    }
+
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");
 

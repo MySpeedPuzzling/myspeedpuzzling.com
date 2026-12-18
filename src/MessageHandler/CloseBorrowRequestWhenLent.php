@@ -26,15 +26,26 @@ readonly final class CloseBorrowRequestWhenLent
 
     public function __invoke(LendingTransferCompleted $event): void
     {
-        if ($event->transferType === TransferType::Return || $event->toPlayerId === null || $event->ownerPlayerId === null) {
+        if ($event->transferType === TransferType::Return || $event->toPlayerId === null) {
             return;
         }
 
-        $items = $this->borrowRequestRepository->openItemsFor(
-            $event->toPlayerId->toString(),
-            $event->ownerPlayerId->toString(),
-            $event->puzzleId->toString(),
-        );
+        // A club lent it: its asks close the same way (docs/features/collections/organization-collections.md O14)
+        if ($event->organizationId !== null) {
+            $items = $this->borrowRequestRepository->openItemsForOrganization(
+                $event->toPlayerId->toString(),
+                $event->organizationId->toString(),
+                $event->puzzleId->toString(),
+            );
+        } elseif ($event->ownerPlayerId !== null) {
+            $items = $this->borrowRequestRepository->openItemsFor(
+                $event->toPlayerId->toString(),
+                $event->ownerPlayerId->toString(),
+                $event->puzzleId->toString(),
+            );
+        } else {
+            return;
+        }
 
         foreach ($items as $item) {
             $item->markLent($this->clock->now());

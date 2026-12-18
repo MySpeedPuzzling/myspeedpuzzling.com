@@ -86,6 +86,7 @@ use SpeedPuzzling\Web\Value\PuzzlersGroup;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use SpeedPuzzling\Web\Message\DeleteOnlineMediaOfParticipant;
+use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -117,6 +118,7 @@ final class DeletePlayerHandler
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
         private readonly OauthIdentityRepository $oauthIdentityRepository,
         private readonly EventPhotoRepository $eventPhotoRepository,
+        private readonly OrganizationCollectionHolders $organizationCollectionHolders,
     ) {
     }
 
@@ -176,6 +178,9 @@ final class DeletePlayerHandler
         // Same anonymisation for the pairs/teams the times belong to - the member row would block the delete otherwise
         $this->puzzlingTeamMemberConversion->playerToGuest($playerId, $playerName);
         $this->scrubFavoritePlayers($playerId);
+        // An organization's collection they hold stays the club's: another team member holds it from now on
+        // (docs/features/collections/organization-collections.md O15) - before their collections go below
+        $this->organizationCollectionHolders->beforeAccountDeleted($player);
         // Their collections go below in one statement - the managed player must not keep pointing at one
         $player->changeDefaultCollection(null);
         $this->deletePlayerOwnedRows($playerId);

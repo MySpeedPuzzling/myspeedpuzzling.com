@@ -19,6 +19,7 @@ readonly final class OrganizationDetail
     /**
      * @param list<SocialLink> $socialLinks
      * @param list<LeagueLink> $leagues
+     * @param list<OrganizationCollectionLink> $collections
      */
     public function __construct(
         public string $id,
@@ -41,6 +42,9 @@ readonly final class OrganizationDetail
         public DateTimeImmutable $createdAt,
         // The public leagues living in this organization (leagues PUB) - only bySlug() reads them, in its statement
         public array $leagues = [],
+        // Its collections, every one of them (organization-collections.md) - only bySlug() reads them; the page shows
+        // what CollectionAccess lets the viewer see
+        public array $collections = [],
     ) {
     }
 

@@ -20,12 +20,18 @@ readonly final class AskToBorrowPuzzles implements SerializedByLock
     /**
      * @param array<string, list<string>> $puzzlesByOwner owner id => puzzle ids
      * @param array<string, null|string> $notes owner id => an optional note to them
+     * @param array<string, list<string>> $puzzlesByOrganization organization id => puzzle ids: asking a club to lend
+     *        (docs/features/collections/organization-collections.md O14); organizations and owners count together
+     *        against MAX_OWNERS
+     * @param array<string, null|string> $organizationNotes organization id => an optional note to its team
      */
     public function __construct(
         public string $sendId,
         public string $askerId,
         public array $puzzlesByOwner,
         public array $notes = [],
+        public array $puzzlesByOrganization = [],
+        public array $organizationNotes = [],
     ) {
     }
 

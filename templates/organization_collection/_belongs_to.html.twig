@@ -1,0 +1,4 @@
+{# The organization an organization's collection belongs to, in place of its holder (organization-collections.md O13).
+   Variables: organization (Organization), is_team #}
+<a href="{{ path('organization_detail', {slug: organization.slug}) }}" class="text-muted" data-testid="collection-organization">
+    <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'organization_collection.belongs_to'|trans({'%organization%': organization.name}) }}</a>

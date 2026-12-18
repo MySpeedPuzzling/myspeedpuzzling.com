@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
+use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
 
@@ -43,9 +45,10 @@ readonly final class OrganizationRepository
     }
 
     /**
-     * What is under the organization: its series and its one-time events (an edition never has its own)
+     * What is under the organization: its series and its one-time events (an edition never has its own), its
+     * collections and the club's open loans
      *
-     * @return array{series: int, events: int}
+     * @return array{series: int, events: int, collections: int}
      */
     public function countItems(Organization $organization): array
     {
@@ -65,9 +68,27 @@ readonly final class OrganizationRepository
             ->getQuery()
             ->getSingleScalarResult();
 
+        // Its collections and the club's open loans (docs/features/collections/organization-collections.md O17)
+        $collections = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(collection.id)')
+            ->from(Collection::class, 'collection')
+            ->where('collection.organization = :organization')
+            ->setParameter('organization', $organization)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $loans = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(loan.id)')
+            ->from(LentPuzzle::class, 'loan')
+            ->where('loan.organization = :organization')
+            ->setParameter('organization', $organization)
+            ->getQuery()
+            ->getSingleScalarResult();
+
         return [
             'series' => is_numeric($series) ? (int) $series : 0,
             'events' => is_numeric($events) ? (int) $events : 0,
+            'collections' => (is_numeric($collections) ? (int) $collections : 0) + (is_numeric($loans) ? (int) $loans : 0),
         ];
     }
 }

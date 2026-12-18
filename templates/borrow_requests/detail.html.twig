@@ -4,6 +4,9 @@
    puzzle, the asker sees where it stands, withdraws, and records the hand-over. #}
 {% set name = request_overview.counterpartDisplayName %}
 {% set has_membership = logged_user.profile is not null and logged_user.profile.activeMembership %}
+{# A club's ask (organization-collections.md O14): the team answers it for the organization - no "remove from my
+   collection", the club lends from its collection page; its asker records nothing, the team does #}
+{% set club = request_overview.isOrganizations %}
 
 {% block title %}{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -28,6 +31,9 @@
             {% endif %}
 
             {% if is_owner %}
+                {% if club %}
+                    <p class="fs-sm" data-testid="borrow-request-club">{{ 'organization_collection.ask.team_explain'|trans({'%name%': name, '%organization%': request_overview.organizationName}) }}</p>
+                {% endif %}
                 <p class="fs-sm">{{ 'borrow_request.detail.owner_explain'|trans({'%name%': name}) }}</p>
 
                 <form method="post" action="{{ path('borrow_request_detail', {requestId: request_overview.requestId}) }}" data-testid="borrow-request-answer-form">
@@ -52,14 +58,18 @@
                                                     </div>
                                                 {% endfor %}
                                             </div>
+                                            {% if not club %}
                                             <div class="form-check mt-1">
                                                 <input type="checkbox" class="form-check-input" id="remove-{{ item.itemId }}" name="removeFromCollection[]" value="{{ item.itemId }}" checked>
                                                 <label class="form-check-label fs-xs text-muted" for="remove-{{ item.itemId }}">{{ 'borrow_request.answer.remove_from_collection'|trans }}</label>
                                             </div>
+                                            {% endif %}
                                         {% else %}
                                             <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
                                                 {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
-                                                {% if item.status.value == 'yes' %}
+                                                {% if item.status.value == 'yes' and club %}
+                                                    <a class="fs-sm text-decoration-underline" href="{{ path('organization_detail', {slug: request_overview.organizationSlug}) }}#collections">{{ 'organization_collection.ask.lend_from_collection'|trans }}</a>
+                                                {% elseif item.status.value == 'yes' %}
                                                     {% if has_membership %}
                                                         <a class="fs-sm text-decoration-underline" data-turbo-frame="modal-frame"
                                                            href="{{ path('lend_puzzle', {puzzleId: item.puzzleId, borrower: request_overview.counterpartCode}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
@@ -95,7 +105,7 @@
                                     <div class="fw-medium">{{ item.puzzleName }}</div>
                                     <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
                                         {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
-                                        {% if item.status.value == 'yes' %}
+                                        {% if item.status.value == 'yes' and not club %}
                                             {% if has_membership %}
                                                 <a class="fs-sm text-decoration-underline" data-turbo-frame="modal-frame"
                                                    href="{{ path('borrow_puzzle', {puzzleId: item.puzzleId, owner: request_overview.counterpartCode}) }}">{{ 'wishlist_availability.got_it'|trans }}</a>

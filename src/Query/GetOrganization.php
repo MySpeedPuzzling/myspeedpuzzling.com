@@ -9,7 +9,9 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotFound;
+use SpeedPuzzling\Web\Results\OrganizationCollectionLink;
 use SpeedPuzzling\Web\Results\OrganizationDetail;
+use SpeedPuzzling\Web\Value\OpenCollectionItem;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OrganizationKind;
 use SpeedPuzzling\Web\Value\SocialLink;
@@ -37,9 +39,22 @@ readonly final class GetOrganization
         $columns = self::COLUMNS;
         // The public leagues living in the organization (leagues PUB) - the page links them at no statement of its own
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.organization_id = o.id');
+        // Its collections (organization-collections.md) in the same statement - who may see which one is the page's
+        // CollectionAccess::canView(); the count is of the open puzzles
+        $open = OpenCollectionItem::condition('ci');
+        $collections = <<<SQL
+(
+    SELECT json_agg(json_build_object(
+        'id', c.id, 'name', c.name, 'visibility', c.visibility, 'holder_id', c.player_id, 'icon', c.icon, 'color', c.color,
+        'count', (SELECT COUNT(*) FROM collection_item ci WHERE ci.collection_id = c.id AND {$open})
+    ) ORDER BY LOWER(c.name), c.id)
+    FROM collection c
+    WHERE c.organization_id = o.id
+)
+SQL;
 
         $row = $this->database
-            ->executeQuery("SELECT {$columns}, {$publicLeagues} AS public_leagues FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
+            ->executeQuery("SELECT {$columns}, {$publicLeagues} AS public_leagues, {$collections} AS collections FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
             ->fetchAssociative();
 
         if ($row === false) {
@@ -100,6 +115,7 @@ readonly final class GetOrganization
             addedByPlayerName: self::string($row['added_by_player_name'] ?? null),
             createdAt: self::instant($row['created_at']) ?? new DateTimeImmutable('@0'),
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
+            collections: OrganizationCollectionLink::listFromJson($row['collections'] ?? null),
         );
     }
 

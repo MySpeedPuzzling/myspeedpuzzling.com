@@ -1,0 +1,126 @@
+# Organization collections: a club's puzzles
+
+Design of record. Decisions by Jan 2026-12-18 (final). Part of the collections family (`types-and-look.md`, "Adding
+together"); the organization side is `../organizations/README.md`.
+
+**This repository is public**: the club below is described, never named. Fixtures and tests use made-up names.
+
+## Why
+
+A puzzle club owns 300+ puzzles and lends them to its members. In October we promised it "collections on organization
+pages, with someone from the team managing them, lending included". Until now the club's two collections live on one
+member's account as ordinary public custom collections (299 and 23 puzzles, both "My puzzles"), with 14 of the puzzles
+lent out from that member's account. Everything counts as that member's own puzzles (Unsolved, Insights, "You own
+this"), and nobody else of the club can add, lend or record a return.
+
+## Jan's decisions (2026-12-18)
+
+1. **A normal collection is attached to an organization.** `collection.organization_id` (nullable). One team member's
+   account still holds the row (`Collection.player` stays required) - the **holder** - and the holder can be handed over
+   to another team member. The collection shows on the organization page, and **the whole team** (creator +
+   `organization_maintainer`, i.e. whoever has `ORGANIZATION_EDIT`) manages it: add, remove, edit the collection,
+   select/move, scan in, lend and record returns. The team acts as "manage" through the one rule `CollectionAccess`.
+2. **Attached puzzles are not the holder's own puzzles**: not in the owned count, Unsolved, Insights / Puzzle Picker "my
+   puzzles", "You own this"… The rule stays in one place, `Value\OwnedCollectionItem`.
+3. **Free**: no membership is needed to hold, attach or manage an organization collection.
+4. **Lending = ask the club.** Anyone who can see the collection can "Ask to borrow" (the borrow-request flow of
+   `../wishlist-availability.md`). The request goes to the club: any team member answers, every team member is notified.
+   Loans show as "from <organization>" to borrowers and on public surfaces; any team member records a loan and its
+   return. The holder's personal "Lent out" list does not mix in the club's loans.
+5. **Who sees it**: the collection's own visibility (public / only the team / chosen people) stays in force, the team
+   always sees it, and an organization that is a draft or not public hides its collections from everybody but the team.
+   Organization pages have no public team list, so **nothing public names a team member** - no "managed by", no "Added
+   by"; inside the team "Added by" shows as in adding together.
+6. **Attach / detach / hand over** are in-app actions with messages of their own. Attach: the holder, who is on the
+   organization's team. Detach: the team. Hand over: the team, to another team member.
+
+## Decided while designing (2026-12-18)
+
+| # | Decision | Why |
+|---|---|---|
+| O1 | Only a custom collection of the type **My puzzles** can be attached; its type is fixed while it is attached (the form does not offer it). The main collection never. | The club's puzzles are puzzles on a shelf: lending and asking need them to be at hand. Wishlists, To do and the other lists of a club are a later step. |
+| O2 | **Two meanings of "owned" are kept apart.** `OwnedCollectionItem` (and `CollectionItem::countsAsOwned()`, `UserPuzzleStatuses`) = *the holder's own puzzles*: an attached collection is never that (`organization_id IS NULL` is part of the rule). *Puzzles at hand that the club lends* = a collection of the organization of the type My puzzles; only the club's lending and asking ask it (`Query\GetOrganizationCollectionLoans::onShelf()`, `GetBorrowCandidates::fromOrganizations()`). No value object of its own - two readers. | Decision 2 and decision 4 at the same time: every "my puzzles" reader follows the one rule by itself, while lending is asked explicitly. |
+| O3 | The holder's personal tools are **off on an attached collection for everybody, the holder included**: sell/swap, "Your copy" (copies stepper, own fields, copy photos), shelf labels, "Mark as solved…", "Set a field…", "Copy to…", "Add to event…", default collection, Done. What an item already holds (own fields, photos, comment, copies) **is kept** and is back when the collection is detached. | The puzzles are the club's; the holder's private data must never show to the team or the public. Same as switching a collection to a type that does not count as owned. |
+| O4 | The team = creator + maintainers, read from the same rows as `GetCompetitionPermissions` (pages: `organizationIds()` of the memoised statement, only asked when a collection has an organization; handlers: one statement asked afresh). Admins are **not** the team here. | One rule, nothing for normal pages, a right taken away while a page was open is refused. |
+| O5 | What the team does: add (the adding page: search or scan, one tap) and remove one (the adding-together messages at level Manage), edit the collection (name, description, look, visibility, chosen people), select several and **Move to…** another collection of the same organization with the same holder, **Remove**, **Lend to…**, record a **return**. Deleting an attached collection is refused: detach first. Comments stay the holder's (the card shows them, only the holder edits). | Jan's list. Deleting 300 puzzles of a club is one tap too many for any team member. |
+| O6 | "Added by <team member>" shows to the team (and to the chosen people while the collection is shared, as in adding together), never to anybody else. An item added by the holder has no "Added by" (null = the holder). | Decision 5. |
+| O7 | A club loan is a `lent_puzzle` row with **`owner_player_id` NULL and `organization_id` set** (unique per organization + puzzle), its transfers carry the organization too. The holder's own lists, counts and exports (`owner_player_id = holder`) never see it. | Decision 4: the holder's "Lent out" stays theirs; a hand-over of the holder changes nothing of the loans. |
+| O8 | **Attaching moves the holder's open loans** of the collection's puzzles to the club, unless the holder also has that puzzle among their own puzzles (main collection or another own collection) - then it stays the holder's loan (we can not tell which box went out). **Detaching moves the club's open loans** of puzzles that are in this collection and in no other collection of the organization back to the holder; refused (with a message) while such a puzzle is also lent out by the holder personally. The attach page says how many loans move. | Today's 14 loans are the club's puzzles; a loan is keyed on the puzzle, not on the item. |
+| O9 | Sell/swap listings are **left alone** by attaching (they are the holder's, a listing is not tied to a collection). The attach page tells the holder how many of the collection's puzzles are on their sell/swap list. A sale removes a puzzle only from own collections (`OwnedCollectionItem`), so it never takes a puzzle off the club's collection. | Nothing is deleted behind anybody's back. |
+| O10 | An attached collection is **never a default collection**: attaching forgets it as the holder's default; `Player::changeDefaultCollection()` refuses it. | `CollectionPreselection` stays safe. |
+| O11 | **Free** (decision 3): nothing on an attached collection asks for a membership - the team's adding, removing, selecting, lending, the chosen people's levels (`CollectionAccess::sqlLevel()` counts them without the holder's membership), editing the look and the people. Creating a custom collection still needs one; a club whose members have none can not start a collection yet (open question below). | Decision 3. |
+| O12 | **Visibility for anybody outside the team**: the organization must be publicly visible (`IsOrganizationPubliclyVisible`: approved, not rejected, not a draft), then the collection's own visibility rule applies. Inside the team: always. | Decision 5. |
+| O13 | **The holder is never shown outside the team.** The collection page names the organization (logo, name, link), never the holder; "Solved by <owner>" is off; the holder's library, profile and API v1 list attached collections **only to the holder** (with the organization's name). | Showing it on the holder's profile would tell who is on the team. |
+| O14 | **Borrow requests to the club**: `borrow_request.owner_id` and `borrow_request_item.owner_id` become nullable, a club request has `organization_id` instead (FK cascade with the organization - never with an account). The candidate rule gains an organization leg in `GetBorrowCandidates` (any puzzle of a collection of the organization the asker may see, not lent out by the club, never secret - not limited to the asker's favorites or wishes: the club offers its shelf). "Ask to borrow" is the selection bar's only action for a signed-in visitor of a club collection. Every team member gets the existing `BorrowRequested` notification and e-mail (their own e-mail switch); any team member answers; the asker learns "<organization> answered". "I don't have it any more" offers no removal (that would take the puzzle out of the holder's own collections). | Decision 4. The chat opened by a yes is with the team member who answered: by answering they choose to talk to the asker - the only place a team member is named to somebody outside the team. |
+| O15 | **Holder leaves the team** (removed in the organization's form, through `RemoveOrganizationMaintainer` or the internal API): each of the organization's collections they hold is handed over to the first one left on the team - the creator, else the maintainer with the lowest id (`OrganizationCollectionHolders::afterTeamChange()`). **Account deletion of the holder**: handed over the same way before the account's collections are deleted (`beforeAccountDeleted()`, first thing in `DeletePlayerHandler`); deleted with the account only when nobody else is on the team (the club's loans stay, they belong to the organization). | Decision 6: the collection stays the club's. |
+| O16 | **Hand-over** moves the collection, every item (`collection_item.player_id`), the chosen people (`collection_viewer.owner_id`) and resets the library position. Items the new holder added become theirs ("Added by" gone), items of the former holder become "Added by <former holder>". **The former holder's private data on those items is deleted**: own field values and copy photos (objects removed after commit). The hand-over page says so before it happens. | The private data must never reach the new holder; keeping it hidden for ever would be data nobody can see or delete. |
+| O17 | An organization with collections or club loans can not be deleted (it is not empty, P4 of the organizations README): detach and record the returns first. | Nothing goes missing by accident. |
+| O18 | Loans of the club send **no notifications** in this step (lent to you, returned…): the hand-over happens in person; the borrower sees the loan in Borrowed as "from <organization>". | Every lending notification names a player as the owner; a club variant is a step of its own. |
+| O19 | API v1: attached collections are left out of every other player's lists; the holder's own reads follow the same visibility rule (O12). An `organization` field (`{id, name, slug}`) for the holder is left for a later step - no client asks for it yet. | Consistent with O13, nothing new to keep stable. |
+
+## Open questions (for Jan)
+
+- A club without a member with a membership can not create its first collection (custom collections need one). Attach a
+  free player's main collection? Or let the organization create a collection directly?
+- Club loans send no notifications yet (O18).
+- Moving between a club collection and the holder's own collections, and between club collections of different holders,
+  is not offered (O5) - remove and add instead.
+
+## As built (2026-12-18)
+
+**Data.** `collection.organization_id`, `lent_puzzle.organization_id` (unique with `puzzle_id`), `lent_puzzle_transfer.organization_id`
+(SET NULL), `borrow_request.organization_id` + `borrow_request_item.organization_id` (CASCADE with the organization),
+`owner_id` of both nullable; `borrow_request` unique per send + organization, `custom_borrow_item_one_waiting_club` = one
+waiting ask per asker + organization + puzzle. The new foreign keys are nearly always NULL: partial `custom_*_fk_organization`
+indexes instead of Doctrine's (`docs/database-indexes.md`). Migration `Version20261218082820`.
+
+**The rules.** `Value\OwnedCollectionItem` adds `organization_id IS NULL` (SQL) and `in(type, ofOrganization)` (PHP) -
+`OwnedCollectionItemTest` keeps both equal. `Services\CollectionAccess` gained the team leg: `isTeam()` (pages,
+memoised `GetCompetitionPermissions`), `isTeamNow()` / `managesNow()` (handlers, read afresh), `levelNow()` = Manage for
+the team, `canView()` / `canAdd()` / `canRemove()` / `seesWhoAdded()` take the organization **as required arguments**
+(a caller that forgot it would show a draft organization's collection), `sqlLevel()` counts chosen people of an
+attached collection without the holder's membership.
+
+**Writes** (each its own message): `AttachCollectionToOrganization` (holder on the team, type My puzzles, moves the
+holder's open loans of puzzles only in this collection, forgets the default), `DetachCollectionFromOrganization` (team;
+moves the club's loans back, refused while the holder lent the same puzzle personally), `HandOverOrganizationCollection`
+(team → team member; `Services\OrganizationCollections\OrganizationCollectionHolders::handOver()` moves items and chosen
+people, deletes the former holder's own field values and copy photos on them, "Added by" follows),
+`LendOrganizationPuzzles` (team, only puzzles on the shelf - `GetOrganizationCollectionLoans::onShelf()`), return =
+`ReturnLentPuzzle` (the team may return a club loan). Adding and removing = the adding-together messages
+(`AddPuzzleToSharedCollection` / `RemovePuzzleFromSharedCollection`, `IdLock`), editing = `EditCollection`
+(`managesNow()`, type fixed, no default). `DeleteCollection` is refused while attached (`still_attached`),
+`DeleteOrganization` while the organization has collections or club loans. `EditOrganization` /
+`RemoveOrganizationMaintainer` call `afterTeamChange()`, `DeletePlayerHandler` calls `beforeAccountDeleted()`. Puzzle
+merges key club loans on organization + puzzle and club asks on asker + organization + puzzle.
+
+**Asking the club.** `GetBorrowCandidates::fromOrganizations()` (public organization, asker not on its team, a collection
+the asker may see, never a secret puzzle, lent out flagged); `AskToBorrowPuzzles::$puzzlesByOrganization` → one
+`BorrowRequest::ofOrganization()` per organization; every team member except the asker and anybody with a block either
+way gets `BorrowRequested` + the e-mail (`SendBorrowRequestEmail::$recipientId`, `club_*` texts); any team member
+answers (`AnswerBorrowRequestHandler::replier()`), the asker's "answered" and "expired" notifications carry no actor and
+read the organization's name (`GetNotifications`), "I don't have it any more" removes nothing, a yes links to the
+organization's collections to lend from there. `CloseBorrowRequestWhenLent` closes club asks on a club loan. Borrow
+requests list `organizationName` (`BorrowRequestOverview::counterpartDisplayName()`).
+
+**Pages.** Collection page (`collection_detail`): the organization instead of the player header (`_belongs_to`), no
+holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the team row
+`_team_actions` (Edit, Organization), card actions `_card_actions` (team: Lend / Returned; signed-in outsider: Ask to
+borrow), puzzle statuses of the club (`GetOrganizationCollectionLoans::teamStatuses()`). Not visible = the same
+"collection not found" redirect as any other (no private page naming the holder). `organization_collection`
+(`/en/collection/{id}/organization`): attach (what it does, loans moving, listings), manage (who keeps it - team only,
+hand over, take out). `organization_collection_lend`, `organization_collection_return`, `organization_collection_ask`
+(modals, `data-turbo-frame="_top"` so the page reloads). Edit form: "Belongs to an organization…" link. Organization
+page: section "Our puzzles" (`organization/_collections.html.twig`) - the collections ride on the `bySlug()` statement
+as JSON (`OrganizationCollectionLink`), filtered by `canView()` in PHP: **no statement more** for a guest or a page
+without collections.
+
+**API v1.** Attached collections are left out of every other player's lists (`GetPlayerCollections*` exclude them for
+non-holders); the holder's own reads pass the organization to `CollectionAccess`. No `organization` field in the
+answer yet (left for a later step, O19).
+
+**Tests.** `OrganizationCollectionHandlersTest` (attach, team adds/removes free, lend + return by another team member,
+loans moving both ways, hand-over, holder leaving, delete refusals, asking + answering), `OrganizationCollectionCanaryTest`
+(guest / stranger / team on the organization page, collection page, holder's library, API v1; draft organization;
+team-only collection), guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,
+`PuzzlesOnAListAreNotOwnedTest`.

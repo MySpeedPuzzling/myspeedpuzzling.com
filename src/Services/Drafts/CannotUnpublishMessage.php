@@ -11,7 +11,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The text of a refused Unpublish (drafts_core.flash.cannot_unpublish): "It cannot go back to draft: people have joined
  * it, it has official results." - with the item's name when given ("Harbor Club Meet 1 cannot go back to draft: …"),
- * as a flash shown on another page ("You organize") must say which item it means.
+ * as a flash shown on another page ("Manage events") must say which item it means.
  */
 readonly final class CannotUnpublishMessage
 {

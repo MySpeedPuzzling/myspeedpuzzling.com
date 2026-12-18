@@ -481,6 +481,8 @@ final class DeletePlayerHandler
         $em->createQuery('DELETE FROM ' . CopyPhoto::class . ' cp WHERE cp.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . PreviouslyOwnedPuzzle::class . ' po WHERE po.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . CollectionItem::class . ' ci WHERE ci.player = :p')->setParameter('p', $playerId)->execute();
+        // What they added to other people's collections stays there - CollectionItem::$addedBySomeoneElse still says it was not the owner
+        $em->createQuery('UPDATE ' . CollectionItem::class . ' ci SET ci.addedBy = NULL WHERE ci.addedBy = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Collection::class . ' c WHERE c.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Badge::class . ' b WHERE b.player = :p')->setParameter('p', $playerId)->execute();
         // xp_entry and xp_solve_tier reference players via a plain uuid column (no FK) — clean up explicitly.

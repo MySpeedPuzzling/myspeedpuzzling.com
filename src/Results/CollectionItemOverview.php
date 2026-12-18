@@ -28,6 +28,8 @@ readonly final class CollectionItemOverview
         public int $copies = 1,
         // The puzzle's barcodes as stored (`puzzle.ean`, comma separated) - the cards' EAN sort and the shelf labels
         public null|string $ean = null,
+        // Not the owner's own add - who it was: GetWhoAddedPuzzles, and only for a viewer who may know (CollectionAccess::seesWhoAdded())
+        public bool $addedBySomeoneElse = false,
     ) {
     }
 

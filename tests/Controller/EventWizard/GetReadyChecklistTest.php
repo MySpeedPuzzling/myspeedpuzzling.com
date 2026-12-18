@@ -23,7 +23,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * W2 of the event creation wizard (docs/features/competitions-management/toolkit/W-creation-wizard-research.md §3.10,
  * §6): the "Get ready" checklist on the event's overview, its statement cost, "Continue setting up" of a resumable draft on
- * the overview, the draft banner and "You organize", and the checklist right after the wizard's Publish. Every
+ * the overview, the draft banner and "Manage events", and the checklist right after the wizard's Publish. Every
  * organiser has them - the wizard has no flag.
  */
 final class GetReadyChecklistTest extends WebTestCase
@@ -196,7 +196,7 @@ final class GetReadyChecklistTest extends WebTestCase
         $competitionId = $this->database()->fetchOne("SELECT id FROM competition WHERE name = 'Checklist Cup'");
         self::assertIsString($competitionId);
 
-        // Finished later: "Continue setting up" on "You organize" resumes at the puzzle (decided later)
+        // Finished later: "Continue setting up" on "Manage events" resumes at the puzzle (decided later)
         $crawler = $this->browser()->request('GET', '/en/you-organize');
         $continue = $crawler->filter('[data-organized-id="' . $competitionId . '"] [data-event-wizard-continue]');
         self::assertCount(1, $continue);

@@ -179,7 +179,8 @@ it in one click; a separate sheet would only duplicate rows.
    in that collection, 1-99), `photos` (how many photos of the copy the player keeps on it - a count, never a URL:
    home-collection README "Photos of your copy") - both added 2026-12 as new columns, `FORMAT_VERSION` unchanged -,
    `done_at` (when a To do, Ordered or Wishlist item was done, else empty; added 2026-12 too) +
-   shared puzzle columns. A puzzle in three
+   shared puzzle columns + `added_by`, the last column (who put it on a shared collection when it was not the player: the
+   name as they may see it, "Hidden Puzzler" or "Former player", else empty; added 2026-12, `FORMAT_VERSION` unchanged). A puzzle in three
    collections = three rows (that is the truth of the data).
 3. **`wishlist`** - `wish_list_item_id`, `added_at`, `remove_on_collection_add` + shared puzzle columns.
 4. **`lent_out`** - `lent_puzzle` where `owner_player_id = me`: `lent_puzzle_id`, `lent_at`, `notes`,

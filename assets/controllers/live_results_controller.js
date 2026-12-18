@@ -43,6 +43,7 @@ import { choiceOf, describeChoice, missingChoice, pickFormat, piecesLimit, puzzl
 import { finishesWholeRound, finishFields, finishGate, splitFormat, splitRows, splitStep } from '../live_entry_splits.js';
 import { convertTyped, MISSING, openAfterPick, openFor, openOfRecord, opensUnfinished, pickUnfinished, piecesMode, timesUp, toggleOpen, typedPieces } from '../official_results_missing.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
+import { FIELD as LINE_UP, LINE_UPS, asksLineUp, lineUpChange, lineUpKey, lineUpOf, lineUpWords, playedResult, withLineUp } from '../official_results_line_up.js';
 import { myTablesOf, parseTables, recentMine, splitMine, storableText, todo, withMyTables } from '../live_entry_my_tables.js';
 import { labelRanges, tableLabels, tableText } from '../table_labels.js';
 import { pausedTable, pauseStillValid, TABLE_PAUSE_MS } from '../live_entry_table_pause.js';
@@ -150,7 +151,7 @@ export default class extends Controller {
         'myTablesRow', 'myTablesChip', 'todoBlock', 'todoTitle', 'todoList', 'todoMore', 'nobody', 'nobodyText', 'recentMore', 'myTablesInput', 'myTablesError',
         'entryView', 'entryTable', 'entryName', 'entryMembers', 'entryNow', 'entryProblems', 'puzzles', 'splits', 'proposal',
         'timeForm', 'timeInput', 'timeParsed', 'piecesForm', 'piecesInput', 'piecesParsed', 'piecesSwitch', 'piecesRows', 'piecesLabel', 'finishedNow', 'finishedNowClock', 'clearButton',
-        'confirmView', 'confirmResult', 'confirmNote', 'replaceBox', 'saveButton', 'autoOpenToggle', 'missingToggle', 'missingField', 'missingInput', 'missingHint',
+        'confirmView', 'confirmResult', 'confirmNote', 'replaceBox', 'saveButton', 'autoOpenToggle', 'missingToggle', 'missingField', 'missingInput', 'missingHint', 'lineUpField', 'lineUpChoices', 'lineUpHint',
         'addView', 'addForm', 'addName', 'addMembers', 'addTable', 'addError', 'addSuggestions', 'addSuggestionList', 'addPeople', 'addPeopleList',
         'toast', 'toastText', 'toastUndo', 'sheet', 'sheetBody', 'scanner', 'video', 'scanHint', 'scanRetry', 'scanButton', 'scanAfterSaveToggle',
     ];
@@ -232,6 +233,7 @@ export default class extends Controller {
         // "Change" of a planned entry's puzzle: all the round's puzzles instead of the one line
         this.choosing = false;
         this.plannedPuzzles = {};
+        this.substituteNotCountedIn = [];
         // v2 C3: the choice shown is the pending proposal's, untouched by the judge (a push may update it)
         this.choiceFromProposal = false;
         this.missingOnly = false;
@@ -1042,6 +1044,11 @@ export default class extends Controller {
         return withMissing(text, result, missing, (count) => this.plural('missingPieces', count).split('%count%').join(String(count)));
     }
 
+    /** A result of an entry with what the device shows next to it: pieces missing, who played */
+    describeShown(entry, value, items = this.outbox?.all() ?? []) {
+        return withLineUp(this.describe(value, this.shownMissing(entry, items)), value, this.shownLineUp(entry, items), (mark) => this.lineUpText(mark));
+    }
+
     /** The count of pieces missing from a finished puzzle the device shows for an entry (server or its own pending). */
     shownMissing(entry, items = this.outbox?.all() ?? []) {
         return missingOf(shownValue(entry, MISSING_PIECES, items).value);
@@ -1087,6 +1094,8 @@ export default class extends Controller {
         this.round = state.round;
         this.rounds = Array.isArray(state.rounds) ? state.rounds : [];
         this.plannedPuzzles = state.plannedPuzzles ?? {};
+        // A league that does not count a night played with a substitute: its name after "With a substitute"
+        this.substituteNotCountedIn = Array.isArray(state.substituteNotCountedIn) ? state.substituteNotCountedIn : [];
         this.stopwatch = state.round?.stopwatch ?? { status: null, startedAt: null, stoppedAt: null };
 
         // An answer without entries (`?entries=0`) keeps the ones the page has
@@ -2122,6 +2131,13 @@ export default class extends Controller {
             sub.push(this.t('partnerMissing'));
         }
 
+        // Who played, when it is not everyone (a played result only) - the toast says it, the list keeps saying it
+        const lineUp = result.value ? this.shownLineUp(entry) : null;
+
+        if (lineUp !== null && playedResult(result.value)) {
+            sub.push(this.t(`line_up.${lineUpKey(lineUp, this.round?.category ?? null)}`));
+        }
+
         // Which of the puzzles: its letter before the time, a longer label under the name
         const choice = result.value ? describeChoice(pickFormat(this.round), shownValue(entry, 'puzzles', this.outbox?.all() ?? []).value) : '';
 
@@ -2195,12 +2211,12 @@ export default class extends Controller {
         let now;
 
         if (shown.item !== null && shown.item.state === 'pending') {
-            now = `<i class="bi bi-clock-history text-warning me-1" aria-hidden="true"></i>${escapeHtml(this.t('waiting', { '%result%': this.describe(shown.value, this.shownMissing(entry, items)) }))}`;
+            now = `<i class="bi bi-clock-history text-warning me-1" aria-hidden="true"></i>${escapeHtml(this.t('waiting', { '%result%': this.describeShown(entry, shown.value, items) }))}`;
         } else if (entry.result !== null && entry.result !== undefined) {
             // A result online timing recorded by itself reads "Automatic (online)" where a person's name would be
             now = entry.enteredBy || entry.enteredAutomatically
-                ? escapeHtml(this.t('savedBy', { '%result%': this.describe(entry.result, this.shownMissing(entry, items)), '%name%': entry.enteredAutomatically ? this.t('enteredAutomatically') : this.whoName(entry.enteredBy), '%time%': this.timeOfDay(entry.enteredAt) }))
-                : escapeHtml(this.t('saved', { '%result%': this.describe(entry.result, this.shownMissing(entry, items)) }));
+                ? escapeHtml(this.t('savedBy', { '%result%': this.describeShown(entry, entry.result, items), '%name%': entry.enteredAutomatically ? this.t('enteredAutomatically') : this.whoName(entry.enteredBy), '%time%': this.timeOfDay(entry.enteredAt) }))
+                : escapeHtml(this.t('saved', { '%result%': this.describeShown(entry, entry.result, items) }));
             now = `<i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>${now}`;
         } else {
             now = `<span class="text-muted">${escapeHtml(entry.local ? this.t('local') : this.t('noResult'))}</span>`;
@@ -2321,9 +2337,9 @@ export default class extends Controller {
     /**
      * A saved result as text: "1:24:00 · B", "" for none.
      */
-    describeSaved({ result = null, puzzles = null, missing_pieces: missing = null }) {
+    describeSaved({ result = null, puzzles = null, missing_pieces: missing = null, line_up: lineUp = null }) {
         return [
-            result === null ? '' : this.describe(result, missingOf(missing)),
+            result === null ? '' : withLineUp(this.describe(result, missingOf(missing)), result, lineUp, (mark) => this.lineUpText(mark)),
             pickFormat(this.round) !== null && Array.isArray(puzzles) && puzzles.length > 0 ? describeChoice(pickFormat(this.round), puzzles) : '',
         ].filter((part) => part !== '').join(' · ');
     }
@@ -2774,11 +2790,15 @@ export default class extends Controller {
             return missingOf(value) === null ? this.t('missingNone') : this.plural('missingPieces', value).split('%count%').join(String(value));
         }
 
+        if (field === LINE_UP) {
+            return this.lineUpText(value);
+        }
+
         return value === true ? this.t('qualified') : this.t('notQualified');
     }
 
     problemHtml(item, entry, withName) {
-        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing') }[item.field] ?? '';
+        const fieldLabel = { result: this.t('fieldResult'), table_number: this.t('fieldTable'), qualified: this.t('fieldQualified'), puzzles: this.t('fieldPuzzles'), proposal: this.t('fieldProposal'), [MISSING_PIECES]: this.t('fieldMissing'), [LINE_UP]: this.t('fieldLineUp') }[item.field] ?? '';
         const title = withName ? `<strong>${escapeHtml(entry?.displayName ?? '')}</strong> · ${escapeHtml(fieldLabel)}` : `<strong>${escapeHtml(fieldLabel)}</strong>`;
         const id = escapeHtml(item.id);
 
@@ -4165,6 +4185,7 @@ export default class extends Controller {
         // opened with, so a value saved meanwhile elsewhere comes back as "Saved meanwhile" or a conflict
         this.shownFrom = shownFrom ?? shownFromOf(this.serverEntries.get(entry.ref));
         this.pendingValue = value;
+        this.prepareLineUp(entry, value);
         this.prepareMissing(entry, value);
         this.pendingFinishedNow = finishedNow;
         this.pendingTappedAt = finishedNow ? tappedAt : null;
@@ -4251,11 +4272,62 @@ export default class extends Controller {
         return this.pendingMissing === false ? null : missingPiecesChange(this.pendingValue, this.pendingMissing, this.shownMissing(entry));
     }
 
+    // ---- Who played (official-results.md "Who played") ----
+
+    /**
+     * A pair's/team's result somebody played says who played: the shown value is chosen (Both played unless saved
+     * otherwise), so the usual Save needs no tap - `pendingLineUp` undefined = untouched (it stays), else the choice.
+     */
+    prepareLineUp(entry, value) {
+        this.pendingLineUp = undefined;
+        const asked = asksLineUp(entry, this.round?.category ?? null) && playedResult(value);
+        this.lineUpFieldTarget.hidden = !asked;
+
+        if (asked) {
+            this.renderLineUp(this.shownLineUp(entry));
+        }
+    }
+
+    renderLineUp(chosen) {
+        const category = this.round?.category ?? null;
+        this.setHtml(this.lineUpChoicesTarget, LINE_UPS.map((value) => `<button type="button" data-line-up="${escapeHtml(value ?? '')}" data-action="live-results#chooseLineUp" aria-pressed="${lineUpOf(chosen) === value ? 'true' : 'false'}">${escapeHtml(this.t(`line_up.short.${lineUpKey(value, category)}`))}</button>`).join(''));
+
+        // "With a substitute" on a night of a league that does not count it: what it means there, under the choice
+        const hint = lineUpOf(chosen) === 'substitute' && this.substituteNotCountedIn.length > 0 ? this.lineUpText(chosen) : '';
+
+        if (this.hasLineUpHintTarget) {
+            this.lineUpHintTarget.textContent = hint;
+            this.lineUpHintTarget.hidden = hint === '';
+        }
+    }
+
+    chooseLineUp(event) {
+        this.pendingLineUp = lineUpOf(event.currentTarget.dataset.lineUp || null);
+        this.renderLineUp(this.pendingLineUp);
+        const entry = this.openRef !== null ? this.entry(this.openRef) : null;
+
+        this.renderConfirmResult();
+
+        if (entry !== null) {
+            this.renderReplacing(entry);
+        }
+    }
+
+    /** Who played as the device shows it for an entry (server or its own pending change). */
+    shownLineUp(entry, items = this.outbox?.all() ?? []) {
+        return lineUpOf(shownValue(entry, LINE_UP, items).value);
+    }
+
+    lineUpText(value) {
+        return lineUpWords(value, this.substituteNotCountedIn, (mark) => this.t(`line_up.${lineUpKey(mark, this.round?.category ?? null)}`), (leagues) => this.t('lineUpNotCountedIn', { '%league%': leagues }));
+    }
+
     renderConfirmResult() {
         const value = this.pendingValue;
         const entry = this.openRef !== null ? this.entry(this.openRef) : null;
         const missing = this.pendingMissing === undefined || this.pendingMissing === false ? (entry !== null ? this.shownMissing(entry) : null) : this.pendingMissing;
 
+        // Who played is not repeated in the big result: the choice right under it shows it
         this.confirmResultTarget.textContent = value === null ? this.t('clearResult') : this.describe(value, missing);
         this.confirmResultTarget.classList.toggle('text-danger', value === null);
     }
@@ -4333,9 +4405,10 @@ export default class extends Controller {
         }
 
         const missing = this.missingChange(entry);
+        const lineUp = asksLineUp(entry, this.round?.category ?? null) ? lineUpChange(value, this.pendingLineUp, this.shownLineUp(entry, items)) : null;
 
-        // After the result - the server checks the entry is finished at that point of the group
-        return { fields: missing !== null ? [...fields, missing] : fields, record };
+        // After the result - the server checks the entry is finished (played) at that point of the group
+        return { fields: [...fields, ...(missing !== null ? [missing] : []), ...(lineUp !== null ? [lineUp] : [])], record };
     }
 
     saveConfirmed(entry) {
@@ -4372,7 +4445,7 @@ export default class extends Controller {
 
         this.showSaved({
             '%name%': entry.displayName ?? entry.name ?? '',
-            '%result%': (value === null ? this.t('clearResult') : this.describe(value, missingOf(this.pendingMissing ?? this.shownMissing(entry)))) + choice,
+            '%result%': (value === null ? this.t('clearResult') : withLineUp(this.describe(value, missingOf(this.pendingMissing ?? this.shownMissing(entry))), value, this.pendingLineUp === undefined ? this.shownLineUp(entry) : this.pendingLineUp, (mark) => this.lineUpText(mark))) + choice,
         }, item);
         this.afterSave(entry.ref);
     }

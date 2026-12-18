@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 #[Entity]
 #[UniqueConstraint(columns: ['collection_id', 'player_id', 'puzzle_id'])]
 #[Index(columns: ['done_by_result_id'])]
+#[Index(columns: ['earlier_done_by_result_id'])]
 class CollectionItem implements EntityWithEvents
 {
     use HasEvents;
@@ -78,6 +79,32 @@ class CollectionItem implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $openSince = null;
+
+    /**
+     * Who put the puzzle on the owner's list, when it was one of the people it is shared with (docs/features/collections/
+     * types-and-look.md "Adding together"). The item is the owner's all the same. Null = the owner - or somebody whose
+     * account is gone: $addedBySomeoneElse tells the two apart.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Player $addedBy = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $addedBySomeoneElse = false;
+
+    /**
+     * The owner had finished it when somebody else added it once more: the Done they get back when that person (or a
+     * manager) takes the puzzle off again - an item of the owner is never deleted that way.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $earlierDoneAt = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: UuidType::NAME, nullable: true)]
+    public null|UuidInterface $earlierDoneByResultId = null;
 
     public function __construct(
         #[Id]
@@ -144,11 +171,77 @@ class CollectionItem implements EntityWithEvents
     }
 
     /**
+     * A new item of the owner that one of the people they share the list with put there.
+     */
+    public function markAddedBy(Player $player): void
+    {
+        $this->addedBy = $player;
+        $this->addedBySomeoneElse = true;
+    }
+
+    /**
+     * Somebody else adds a puzzle the owner has under Done: on the list again as that person's, with the owner's Done
+     * kept aside.
+     */
+    public function openedAgainBy(Player $player, DateTimeImmutable $now): void
+    {
+        $doneAt = $this->doneAt;
+        $doneByResultId = $this->doneByResultId;
+
+        $this->openAgain($now);
+        $this->earlierDoneAt = $doneAt;
+        $this->earlierDoneByResultId = $doneByResultId;
+        $this->markAddedBy($player);
+    }
+
+    /**
+     * Somebody else takes off again what was the owner's before: back under their Done, as it was.
+     */
+    public function goBackToDone(): void
+    {
+        $this->doneAt = $this->earlierDoneAt;
+        $this->doneByResultId = $this->earlierDoneByResultId;
+        $this->becomeTheOwners();
+    }
+
+    /**
+     * The owner did something of their own with it (moved it, opened it again), or it became one with an item of theirs:
+     * nobody else has a right to it any more.
+     */
+    public function becomeTheOwners(): void
+    {
+        $this->addedBy = null;
+        $this->addedBySomeoneElse = false;
+        $this->earlierDoneAt = null;
+        $this->earlierDoneByResultId = null;
+    }
+
+    /**
+     * Two items of one list become one: whoever added both stays, else it is the owner's.
+     */
+    public function keepWhoAddedBoth(self $leaving): void
+    {
+        $sameAdder = $this->addedBy !== null && $leaving->addedBy !== null && $this->addedBy->id->equals($leaving->addedBy->id);
+        $bothFormer = $this->addedBySomeoneElse && $leaving->addedBySomeoneElse && $this->addedBy === null && $leaving->addedBy === null;
+
+        if (($sameAdder || $bothFormer) && $this->earlierDoneAt === null && $leaving->earlierDoneAt === null) {
+            return;
+        }
+
+        $this->becomeTheOwners();
+    }
+
+    /**
      * Open again because the player wants the puzzle on the list once more (by hand, or added again): results they had
      * until now finish nothing.
      */
     public function openAgain(DateTimeImmutable $now): void
     {
+        // Somebody else had opened what was the owner's - now the owner wants it there themselves
+        if ($this->earlierDoneAt !== null) {
+            $this->becomeTheOwners();
+        }
+
         $this->resultNoLongerFinishes();
         $this->startsWaiting($now);
     }
@@ -258,6 +351,7 @@ class CollectionItem implements EntityWithEvents
         $wasOwned = $this->countsAsOwned();
         $this->collection = $collection;
         $this->openAgain($now);
+        $this->becomeTheOwners();
 
         if ($wasOwned === false && $this->countsAsOwned()) {
             $this->recordThat(new PuzzleAddedToCollection(

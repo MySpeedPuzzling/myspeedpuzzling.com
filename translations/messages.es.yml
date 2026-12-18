@@ -170,6 +170,8 @@
     meta_description: "Resultados oficiales de %round% en %event%: la clasificación del organizador de %count% participante, con tiempos y piezas colocadas.|Resultados oficiales de %round% en %event%: la clasificación del organizador de %count% participantes, con tiempos y piezas colocadas."
     connect: "¿Está aquí tu nombre?"
     connect_link: "Conéctalo a tu perfil"
+    league_night: "Esta noche cuenta en %league% según las reglas de la liga."
+    league_table: "Ver la tabla de la liga"
   challenge:
     nav_label: "Clasificación"
     overall: "Ronda completa"
@@ -185,11 +187,15 @@
     round_result: "Ronda: %rank%. · %result%"
   division:
     filter_label: "Divisiones"
-    all: "Todas"
     place: "%division% · %place%"
     ranked: "{0}%count% clasificados en %division%|{1}%count% clasificado en %division%|]1,Inf[%count% clasificados en %division%"
     overall: "%rank% en la general"
     overall_title: "Posición oficial entre todas las inscripciones de la ronda"
+    by_division: "Por división"
+    all_together: "Todos juntos"
+    all_together_note: "Todas las divisiones en una lista: cada fila indica su puesto en su división."
+    caption: "Resultados oficiales de %round% - %division%"
+    without: "Sin división"
 "badge":
   "relax": "Relax"
   "suspicious": "Verificación necesaria"
@@ -569,8 +575,8 @@
   "player_code_help": "Un código de jugador único - al menos 3 caracteres, hasta 8 caracteres. Solo puede contener letras y números, sin caracteres especiales o espacios."
   "global_search_placeholder": "Buscar puzzle o jugador..."
   "private_profile": "Perfil privado"
-  "private_profile_help": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
-  "private_profile_help_qa": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tus comentarios, preguntas, respuestas y consejos también se muestran como Puzzlero Oculto. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
+  "private_profile_help": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
+  "private_profile_help_qa": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto. Tus comentarios, preguntas, respuestas y consejos también se muestran como Puzzlero Oculto. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
   "clear_ean": "Borrar"
   "ean_nudge": "Escanea el código de barras y la próxima persona con esta caja encontrará el puzzle con un solo escaneo."
   "ean_nudge_karma": "Ganas karma por ello."
@@ -2638,7 +2644,7 @@ badges:
         "text": "Mira qué tal te va con las personas con las que resuelves."
       "collections":
         "title": "Tus propias colecciones"
-        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas."
+        "text": "Tantas como quieras, cada una para lo que guarda - tus puzzles, una parte de tu lista de deseos, los pedidos, los pendientes, la práctica o los que ya no tienes - con su propio icono y color. Una queda elegida por defecto al añadir un puzzle, ves tus tiempos y predicciones en cada puzzle y las compartes con las personas que elijas, que también pueden añadir puzzles si se lo permites."
         "short": "Todas las que quieras"
       "multiscan":
         "title": "Escaneo múltiple"
@@ -4183,28 +4189,6 @@ badges:
       "push_opened": "Notificaciones abiertas / enviadas"
       "guest_opens": "Abierta sin iniciar sesión"
       "clicks": "Clics en el enlace de la aplicación"
-  "free_trial":
-    "title": "Prueba gratuita y ventanas de anuncio"
-    "intro": "A cuántos jugadores se les mostró cada ventana de anuncio y qué fue de las pruebas gratuitas."
-    "modals_title": "Ventanas de anuncio"
-    "modals_intro": "Cada jugador recibe una ventana como máximo una vez - por eso «mostrada» es un número de jugadores. «Realmente abierta» es lo que informaron los navegadores; siempre es algo menor (pestañas cerradas, peticiones bloqueadas)."
-    "modals_empty": "Todavía no se ha mostrado ninguna ventana."
-    "modal": "Ventana"
-    "displayed": "Mostrada"
-    "seen": "Realmente abierta"
-    "last_24_hours": "Últimas 24 h"
-    "last_7_days": "Últimos 7 días"
-    "first_displayed": "Primera"
-    "last_displayed": "Última"
-    "funnel_title": "Pruebas gratuitas"
-    "eligible_players": "Jugadores que aún pueden empezar una"
-    "started": "Empezadas"
-    "running": "En marcha"
-    "ended": "Terminadas"
-    "subscribed_during_trial": "Suscritos durante la prueba"
-    "subscribed_total": "Suscritos (en cualquier momento)"
-    "conversion": "El %percent% % de las pruebas empezadas acabó en suscripción."
-    "source": "Empezada desde"
   "competition_approvals":
     "back_title": "Admin — aprobaciones"
   "puzzle_change_request":
@@ -6532,6 +6516,12 @@ results_desk:
     save: "Guardar"
     cancel: "Cancelar"
     error_time_one: "Escribe el tiempo, p. ej. 4110 = 41:10."
+    count_switch: "Contar las piezas que faltan o las colocadas"
+    preview_unfinished: "faltan %missing% → %placed% colocadas de %pieces%"
+    league_counts: "cuenta como %time% en la liga"
+    league_counts_in: "cuenta como %time% en %league%"
+    did_you_mean: "%placed% colocadas = faltan %missing%. ¿Querías decir que faltan %placed%?"
+    did_you_mean_yes: "Sí, faltan %placed%"
   status:
     saving: "Guardando…"
     waiting: "Aún sin guardar: esperando la conexión"
@@ -6837,6 +6827,8 @@ official_results:
     pieces_placed: "%placed% pzs"
     pieces_placed_of: "%placed% / %pieces% pzs"
     did_not_start: "No empezó"
+    unfinished_of: "%placed% de %pieces% piezas"
+    unfinished_missing: "faltan %missing%"
   reason:
     invalid_change: "No se pudo leer este cambio."
     entry_not_found: "Este participante no está (ya) en la ronda."
@@ -6873,6 +6865,8 @@ official_results:
     proposals_off: "Este evento no acepta (ya) propuestas de tiempo de los participantes."
     proposal_not_found: "Esta propuesta de tiempo no es (ya) de este participante."
     no_label: "Los nombres de las mesas de esta ronda no incluyen esa mesa."
+    line_up_not_team: "Quién jugó solo se indica en una pareja o un equipo."
+    line_up_no_result: "Quién jugó va con un resultado jugado: introduce primero el tiempo o las piezas."
   notification:
     published: "Ya están los resultados oficiales de %round% en %competition%: mira tu resultado."
   guard:
@@ -7936,7 +7930,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Quién puede ver mi perfil"
-    intro: "Tu perfil es privado, así que todos te ven como Puzzlero Oculto. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
+    intro: "Tu perfil es privado, así que tus resultados muestran «Puzzlero Oculto» en lugar de tu nombre. Los jugadores que añadas aquí te verán como si tu perfil fuera público: tu nombre, tu perfil y tus resultados en los puzzles, en la actividad reciente y en sus notificaciones. Nadie más, y puedes quitar a cualquiera cuando quieras. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Las clasificaciones globales y la clasificación MSP Rating siguen cerradas a los perfiles privados para todos."
     profile_is_public: "Tu perfil es público ahora mismo, así que esta lista no tiene efecto. Se conserva por si vuelves a un perfil privado."
     membership_ended: "Tu membresía ha terminado. Puedes seguir quitando personas de la lista, pero para añadir a alguien necesitas una membresía."
     back_to_settings: "Privacidad"
@@ -8911,22 +8905,6 @@ api_usage:
     open: "Uso de la API"
     requests_last_30_days: "{0}Ninguna solicitud en los últimos 30 días|{1}1 solicitud en los últimos 30 días|]1,Inf[%count% solicitudes en los últimos 30 días"
     app_requests_last_30_days: "{0}Ninguna solicitud en los últimos 30 días|{1}1 solicitud en los últimos 30 días (todos los usuarios)|]1,Inf[%count% solicitudes en los últimos 30 días (todos los usuarios)"
-    admin:
-        title: "Uso de la API"
-        intro: "Todas las solicitudes autenticadas a la API pública (/api/v1), por llamante y tipo de solicitud. Se actualiza cada 5 minutos, días en UTC."
-        everything: "Todo"
-        kind:
-            pat: "Tokens de acceso personal"
-            oauth: "Aplicaciones para jugadores"
-            client: "Aplicaciones (client credentials)"
-        clear_filter: "Quitar filtro"
-        too_many_requests: "Por encima del límite (429)"
-        callers: "Llamantes"
-        per_caller: "Por llamante"
-        caller: "Llamante"
-        kind_column: "Tipo"
-        player_profile: "Perfil del jugador"
-        per_status: "Por estado"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.
@@ -10164,8 +10142,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Organizas"
-    "title": "Eventos que organizas"
+    "button": "Gestionar eventos"
+    "title": "Gestionar eventos"
     "note": "Eventos y series que has creado o gestionas. El botón ⋯ de sus filas abre las mismas acciones."
     "empty": "Todavía no organizas ningún evento."
     "reason": "Motivo: %reason%"
@@ -10460,6 +10438,33 @@ collection_sharing:
     with_you:
         title: "Compartidas contigo"
         intro: "Colecciones que otros jugadores decidieron mostrarte."
+    level:
+        label: "Qué puede hacer %name%"
+        see: "Puede ver"
+        add: "Puede añadir"
+        manage: "Puede gestionar"
+        help: "«Puede añadir»: añade puzzles y quita los que añadió. «Puede gestionar»: quita cualquier puzzle. Todo lo que hay en la lista sigue siendo tuyo."
+        paused: "Tu membresía ha terminado, así que por ahora todos aquí solo pueden ver."
+        members_only: "Dejar que otros añadan puzzles forma parte de la membresía."
+        changed: "Guardado."
+        save: "Guardar"
+
+shared_collection:
+    on_the_list: "En la lista"
+    added_by: "Añadido por %name%"
+    added_by_hidden: "Añadido por un puzzlero oculto"
+    added_by_you: "Añadido por ti"
+    added_by_former: "Añadido por alguien que ya no tiene cuenta"
+    former_player: "Alguien que ya no tiene cuenta"
+    you_can_add: "Puedes añadir"
+    not_allowed: "Ya no puedes cambiar esta colección."
+    only_owner_removes: "Solo %name% puede quitar este puzzle."
+    remove: "Quitar de esta colección"
+    remove_label: "Quitar «%name%» de esta colección"
+    remove_confirm: "¿Quitar «%name%» de esta colección?"
+    remove_comment: "También se borrará su comentario."
+    remove_copies: "Tiene anotadas %count% copias."
+    remove_comment_and_copies: "También se borrará su comentario y tiene anotadas %count% copias."
 
 puzzle_selection:
     add_to_collection: "Añadir a colección…"
@@ -11398,6 +11403,7 @@ compete:
         connecting: "Conectando este enlace a tu perfil…"
         failed: "No se pudo conectar este enlace a tu perfil: aun así, sirve para competir."
     video:
+        names_loading: "Cargando los nombres…"
         title: "Vídeo en directo"
         status_connecting: "Vídeo: conectando"
         status_live: "Vídeo activo"
@@ -12047,6 +12053,7 @@ online_rounds:
             median_delta: "Mediana del retraso del toque"
             unknown: "Desconocido"
     console:
+        names_loading: "Cargando los nombres…"
         title: "Vídeo"
         intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
         open_studio: "Estudio"
@@ -12135,6 +12142,7 @@ online_rounds:
             unavailable: "El vídeo en directo aún no está disponible en este servidor, así que el estudio no se puede abrir."
             "off": "El vídeo en directo está desactivado en esta ronda. Actívalo en el cronometraje en línea de la ronda y vuelve a abrir el estudio."
         stage:
+            name_loading: "Cargando el nombre…"
             title: "En el escenario"
             you: "Tú"
             on_air: "En antena"
@@ -16165,7 +16173,6 @@ competition_toolkit:
             not_finished: "No terminado: toca si terminó"
             total: "%placed% piezas colocadas en total"
             type_all: "Escribe un número para cada puzzle no terminado."
-            desk_mode: "No terminó (piezas que faltan)"
             desk_row_invalid: "Puzzle %position%: escribe de 0 a %max% piezas que faltan."
     round_page:
         puzzles: "Puzzles que resolvió este participante, en orden"
@@ -17822,7 +17829,7 @@ finished_missing:
         field: "Piezas que faltan"
         none: "no falta ninguna pieza"
     desk:
-        label: "piezas que faltan:"
+        label: "Terminado, pero faltaban piezas:"
 
 event_result_solo:
     button: "Era yo"
@@ -18443,6 +18450,7 @@ native_app:
         puzzle_library: "Biblioteca de puzzles"
         activity_calendar: "Calendario"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Gestionar eventos"
     gate:
         add:
             title: "Añade tus tiempos"
@@ -18675,10 +18683,14 @@ league:
                     n: "Semanas que cuentan (vacío = todas)"
                     dropTiming: "Cuándo se descartan las demás semanas"
                     minWeeks: "Semanas necesarias para clasificar"
+                    substituteNights: "Una noche jugada con un suplente"
                 choices:
                     dropTiming:
                         at_end: "Al final de la temporada"
                         every_week: "Cada semana"
+                    substituteNights:
+                        counts: "Cuenta"
+                        not_counted: "No cuenta, como si el equipo no hubiera jugado esa semana"
         missed_week:
             not_counted:
                 name: "No cuenta"
@@ -18711,6 +18723,7 @@ league:
             unfinished_limit: "{1}Sin terminar a tiempo: el límite de tiempo más 1 segundo por cada pieza que falta|[0,Inf[Sin terminar a tiempo: el límite de tiempo más %count% segundos por cada pieza que falta"
             unfinished_zero: "Sin terminar a tiempo: 0 en esa semana"
             unfinished_by_pieces: "Sin terminar a tiempo: detrás de quienes terminaron, por orden de piezas colocadas"
+            substitute_not_counted: "Una noche jugada con un suplente no cuenta, como si el equipo no hubiera jugado esa semana"
         sides:
             sum_top_equal:
                 name: "Mejores equipos de cada lado"
@@ -18891,6 +18904,9 @@ league_manage:
         table: "Tabla"
         show_all_teams: "Mostrar los %count% equipos"
         open_week: "Abrir en Semanas: %week%"
+        substitute_not_counted: "Con un suplente: no cuenta según tus reglas"
+        one_missing_pair: "Faltó uno de la pareja"
+        one_missing_team: "Faltó alguien del equipo"
     publish:
         title: "Página pública"
         publish: "Publicar la liga"
@@ -19347,6 +19363,9 @@ league_public:
         played_on: "%week% se jugó el %date%."
         played: "%week% ya se jugó."
         appears: "Sus tiempos aparecerán aquí cuando se publiquen los resultados de la noche."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Las noches con suplente no cuentan"
     key:
         dropped: "Tachado = apartado según las reglas de la liga"
         missed: "– = sin resultado esa semana"
@@ -19356,6 +19375,9 @@ league_public:
         unfinished: "s/t = sin terminar en una noche sin límite de tiempo"
         shared: "El mismo puesto dos veces = mismo total, el puesto se comparte"
         no_place: "{1}Sin puesto: todavía ninguna semana jugada|[0,Inf[Sin puesto: menos de %count% semanas jugadas hasta ahora"
+        substitute_not_counted: "* en una semana sin resultado = jugado con un suplente, no cuenta"
+        one_missing_pair: "faltó uno de la pareja"
+        one_missing_team: "faltó alguien del equipo"
     how:
         title: "Cómo se puntúa"
         published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
@@ -19386,6 +19408,9 @@ league_public:
         dropped: "No cuenta según las reglas de esta liga"
         with_substitute: "Con un sustituto"
         make_up: "De una noche de recuperación"
+        substitute_not_counted: "Jugado con un suplente: no cuenta, como si el equipo no hubiera jugado esta semana"
+        one_missing_pair: "Faltó uno de la pareja: el resultado cuenta"
+        one_missing_team: "Faltó alguien del equipo: el resultado cuenta"
     meta:
         title: "%name% - %home%"
         description: "%name%: la tabla de la liga de %home% - las semanas y el total de cada equipo."
@@ -22414,8 +22439,8 @@ settings:
             'on': "Tus resultados muestran «Puzzlero Oculto»"
             'off': "Desactivado: todos ven tu nombre y tus resultados"
             members: "Muestra «Puzzlero Oculto» en lugar de tu nombre"
-            more: "Tus resultados muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
-            more_qa: "Tus resultados, comentarios, preguntas y consejos muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que te sigan viendo."
+            more: "Tus resultados muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Puedes elegir jugadores que te sigan viendo."
+            more_qa: "Tus resultados, comentarios, preguntas y consejos muestran «Puzzlero Oculto». Sales de la clasificación MSP Rating y de la de XP. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador. Puedes elegir jugadores que te sigan viendo."
             failed: "No se pudo guardar. Tu perfil sigue siendo público, inténtalo de nuevo."
             ended: "Tu membresía ha terminado"
             ended_help: "Tu perfil sigue siendo privado. Puedes hacerlo público cuando quieras, pero para volver a hacerlo privado necesitas una membresía."
@@ -22437,7 +22462,7 @@ settings:
         wrote: "Lo que has escrito"
         ask_private:
             title: "¿Hacer privado tu perfil?"
-            text: "Tus resultados mostrarán «Puzzlero Oculto» en lugar de tu nombre, y saldrás de la clasificación MSP Rating y de la de XP. Tu nombre seguirá apareciendo en anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones."
+            text: "Tus resultados mostrarán «Puzzlero Oculto» en lugar de tu nombre, y saldrás de la clasificación MSP Rating y de la de XP. Tu nombre seguirá apareciendo en anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. En los eventos en los que participas, los resultados oficiales y el vídeo en directo muestran el nombre que introdujo el organizador."
             links: "1 enlace de galería que compartes dejará de funcionar hasta que lo confirmes.|%count% enlaces de galería que compartes dejarán de funcionar hasta que los confirmes."
             yes: "Hacer privado"
         ask_public:
@@ -22951,3 +22976,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "Activado: las páginas de los participantes también muestran las cámaras de los demás, como en una videollamada. Desactivado: solo las páginas de los moderadores las muestran. Solo decide lo que muestran nuestras páginas: otras personas en la sala de vídeo de la ronda podrían ver igualmente la cámara de un puzzle."
+
+line_up:
+    label: "Quién jugó"
+    sheet_choose: "Elige una de las opciones de la lista."
+    export_column: "Quién jugó"
+    pair:
+        everyone: "Jugaron los dos"
+        one_missing: "Faltó uno"
+        substitute: "Con un suplente"
+    team:
+        everyone: "Jugaron todos"
+        one_missing: "Faltó alguien"
+        substitute: "Con un suplente"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "no cuenta en %league% (como una semana perdida)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Los dos"
+            one_missing: "Faltó uno"
+            substitute: "Suplente"
+        team:
+            everyone: "Todos"
+            one_missing: "Faltó alguien"
+            substitute: "Suplente"

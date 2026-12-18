@@ -38,6 +38,20 @@
     finishedMissingHint: 'finished_missing.judge.hint'|trans,
     finishedMissingLabel: 'finished_missing.judge.label'|trans,
     finishedMissingLabelAll: 'finished_missing.judge.label_all'|trans,
+    fieldLineUp: 'line_up.label'|trans,
+    lineUpNotCountedIn: 'line_up.not_counted_in'|trans,
+    'line_up.pair.everyone': 'line_up.pair.everyone'|trans,
+    'line_up.pair.one_missing': 'line_up.pair.one_missing'|trans,
+    'line_up.pair.substitute': 'line_up.pair.substitute'|trans,
+    'line_up.team.everyone': 'line_up.team.everyone'|trans,
+    'line_up.team.one_missing': 'line_up.team.one_missing'|trans,
+    'line_up.team.substitute': 'line_up.team.substitute'|trans,
+    'line_up.short.pair.everyone': 'line_up.short.pair.everyone'|trans,
+    'line_up.short.pair.one_missing': 'line_up.short.pair.one_missing'|trans,
+    'line_up.short.pair.substitute': 'line_up.short.pair.substitute'|trans,
+    'line_up.short.team.everyone': 'line_up.short.team.everyone'|trans,
+    'line_up.short.team.one_missing': 'line_up.short.team.one_missing'|trans,
+    'line_up.short.team.substitute': 'line_up.short.team.substitute'|trans,
     didNotStart: 'official_results.result.did_not_start'|trans,
     finishedNowNote: 'live_results.confirm.finished_now'|trans,
     finishedNowTappedAt: 'live_results.restore.finished_now_tapped_at'|trans,
@@ -364,6 +378,8 @@
         .lr-seg { display: flex; border: 1px solid var(--cz-border-color, #e3e9ef); border-radius: .5rem; overflow: hidden; }
         .lr-seg button { flex: 1 1 0; min-height: 2.75rem; border: 0; background: var(--cz-body-bg, #fff); color: inherit; font-weight: 500; }
         .lr-seg button[aria-pressed="true"] { background: var(--cz-dark, #222934); color: #fff; }
+        .lr-seg-quiet button { min-height: 2.5rem; font-size: .875rem; font-weight: 400; padding: .25rem .375rem; line-height: 1.2; }
+        .lr-seg-quiet button + button { border-left: 1px solid var(--cz-border-color, #e3e9ef); }
         .lr-prow { display: grid; grid-template-columns: minmax(0, 1fr) 7rem; gap: .25rem .5rem; align-items: center; margin-bottom: .5rem; }
         .lr-prow .lr-chip { min-height: 2.75rem; }
         .lr-prow .lr-time-input { height: 3rem; font-size: 1.5rem; padding: .25rem .5rem; background-image: none; }
@@ -605,6 +621,13 @@
                            data-action="input->live-results#missingTyped keydown.enter->live-results#missingEnter"
                            inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off">
                     <div class="form-text" data-live-results-target="missingHint">{{ 'finished_missing.judge.hint'|trans }}</div>
+                </div>
+                {# Who played (official-results.md "Who played"): a pair/team with a result somebody played - "Both played"
+                   is chosen, so the usual Save needs no tap here. The buttons are the controller's (pair or team words) #}
+                <div class="mb-3 text-start" data-live-results-target="lineUpField" hidden>
+                    <div class="small text-muted mb-1" id="lr-line-up-label">{{ 'line_up.label'|trans }}</div>
+                    <div class="lr-seg lr-seg-quiet" role="group" aria-labelledby="lr-line-up-label" data-live-results-target="lineUpChoices"></div>
+                    <div class="small text-muted mt-1" data-live-results-target="lineUpHint" aria-live="polite" hidden></div>
                 </div>
                 <button type="button" class="btn btn-success w-100 lr-big-btn" data-live-results-target="saveButton" aria-describedby="lr-replace" data-action="pointerdown->live-results#savePointerDown live-results#save">
                     <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'live_results.confirm.save'|trans }}

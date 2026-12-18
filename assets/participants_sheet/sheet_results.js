@@ -150,6 +150,11 @@ export function resultText(result, piecesCount, texts) {
     }
 
     if (Number.isInteger(result.piecesPlaced)) {
+        // Read both ways, like the results desk and the round page: "5957 of 6000 pieces · 43 missing"
+        if (piecesCount && result.piecesPlaced < piecesCount && texts.unfinishedOf && texts.unfinishedMissing) {
+            return `${texts.unfinishedOf.replace('%placed%', String(result.piecesPlaced)).replace('%pieces%', String(piecesCount))} · ${texts.unfinishedMissing.replace('%missing%', String(piecesCount - result.piecesPlaced))}`;
+        }
+
         return (piecesCount ? texts.piecesPlacedOf : texts.piecesPlaced)
             .replace('%placed%', String(result.piecesPlaced))
             .replace('%pieces%', String(piecesCount ?? ''));

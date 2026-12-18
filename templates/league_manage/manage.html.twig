@@ -292,7 +292,7 @@
                     <p class="mng-table-note" data-league-table-empty>{{ 'league_manage.overview.table_empty'|trans }}</p>
                 {% else %}
                     <div class="mng-table-scroll">
-                        <table class="mng-table">
+                        <table class="mng-table mng-table--marks">
                             <thead>
                                 <tr>
                                     <th scope="col">#</th>
@@ -317,7 +317,13 @@
                                                 {# Its night of a counting week is not recorded yet - not missed, nothing scored #}
                                                 {%- if status == 'waiting' %}<span data-league-cell-waiting title="{{ 'league_manage.overview.waiting_help'|trans }}"><i class="bi bi-hourglass-split" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.overview.waiting'|trans }}</span></span>{% endif -%}
                                                 {%- if cell and cell.playedTwice %} <i class="bi bi-exclamation-triangle" title="{{ 'league_manage.overview.played_twice'|trans }}"></i>{% endif -%}
-                                                {%- if cell and cell.withSubstitute %}<span title="{{ 'league_manage.overview.with_substitute'|trans }}">*</span>{% endif -%}
+                                                {#- Who played: the marks hang right of the digits, so the times stay in one column -#}
+                                                {%- if cell and (cell.withSubstitute or cell.oneMissing) -%}
+                                                    <span class="mng-cell-marks">
+                                                        {%- if cell.withSubstitute %}<span title="{{ (status in ['missed', 'missed_scored'] ? 'league_manage.overview.substitute_not_counted' : 'league_manage.overview.with_substitute')|trans }}">*</span>{% endif -%}
+                                                        {%- if cell.oneMissing %}{{ include('league/_one_missing_mark.html.twig', {label: ('league_manage.overview.one_missing_' ~ (league.category.value == 'duo' ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
+                                                    </span>
+                                                {%- endif -%}
                                             </td>
                                         {% endfor %}
                                         <td class="is-number is-total">{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}) }}</td>
@@ -326,6 +332,21 @@
                             </tbody>
                         </table>
                     </div>
+                    {#- The key of the who-played marks the table shows - the public page's words (league/_tables.html.twig) -#}
+                    {%- set marks = {substitute: false, substitute_not_counted: false, one_missing: false} -%}
+                    {%- for row in played_rows -%}
+                        {%- for cell in row.cells -%}
+                            {%- if cell.withSubstitute and cell.status.value in ['missed', 'missed_scored'] %}{% set marks = marks|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set marks = marks|merge({substitute: true}) %}{% endif -%}
+                            {%- if cell.oneMissing %}{% set marks = marks|merge({one_missing: true}) %}{% endif -%}
+                        {%- endfor -%}
+                    {%- endfor -%}
+                    {% if marks|filter(v => v) is not empty %}
+                        <ul class="lg-key list-unstyled mng-table-note" data-league-legend>
+                            {% for key, shown in marks|filter(v => v) %}
+                                <li data-league-legend-line="{{ key }}">{% if key == 'one_missing' %}<i class="bi bi-person-dash lg-mark-missing" aria-hidden="true"></i> = {% endif %}{{ ('league_public.key.' ~ key ~ (key == 'one_missing' ? (league.category.value == 'duo' ? '_pair' : '_team') : ''))|trans }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
                     {% if played_rows|length > 10 %}<p class="mng-table-note mng-below-lg mng-all"><button type="button" class="mng-quiet" data-action="organizer-switch#all">{{ 'league_manage.overview.show_all_teams'|trans({'%count%': played_rows|length}) }}</button></p>{% endif %}
                 {% endif %}
 

@@ -1473,6 +1473,8 @@ export class SheetModel {
                 ...('puzzles' in (entry ?? {}) ? { puzzles: entry.puzzles ?? null } : {}),
                 // Finished with pieces missing (competition toolkit T6) - the key only when set
                 missingPieces: entry.missingPieces ?? null,
+                // Who played a pair's/team's result (official-results.md "Who played") - the key only when marked
+                lineUp: entry.lineUp ?? null,
             };
 
             if (ref.startsWith('team:')) {
@@ -1604,7 +1606,7 @@ export class SheetModel {
 }
 
 function officialFields(entry) {
-    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, missingPieces: entry.missingPieces ?? null };
+    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, missingPieces: entry.missingPieces ?? null, lineUp: entry.lineUp ?? null };
 
     // A `pick` round's per-puzzle record (competition toolkit A4) - absent on every other entry
     return 'puzzles' in entry ? { ...fields, puzzles: entry.puzzles } : fields;
@@ -1623,7 +1625,7 @@ function mergeOfficial(entry, incoming) {
         return entry;
     }
 
-    const next = { ...entry, table: incoming.table, qualified: incoming.qualified, result: incoming.result, enteredAt: incoming.enteredAt, enteredBy: incoming.enteredBy, missingPieces: incoming.missingPieces ?? null, ...('puzzles' in incoming ? { puzzles: incoming.puzzles } : {}) };
+    const next = { ...entry, table: incoming.table, qualified: incoming.qualified, result: incoming.result, enteredAt: incoming.enteredAt, enteredBy: incoming.enteredBy, missingPieces: incoming.missingPieces ?? null, lineUp: incoming.lineUp ?? null, ...('puzzles' in incoming ? { puzzles: incoming.puzzles } : {}) };
 
     return same(officialFields(next), officialFields(entry)) ? entry : next;
 }

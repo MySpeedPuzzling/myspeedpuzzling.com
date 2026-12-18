@@ -189,6 +189,8 @@ live_refresh:
     meta_description: "Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžících, s časy a položenými dílky."
     connect: "Je tu vaše jméno?"
     connect_link: "Propojte ho se svým profilem"
+    league_night: "Tento večer se počítá do ligy %league% podle jejích pravidel."
+    league_table: "Zobrazit tabulku ligy"
   challenge:
     nav_label: "Pořadí"
     overall: "Celé kolo"
@@ -204,11 +206,15 @@ live_refresh:
     round_result: "Kolo: %rank%. · %result%"
   division:
     filter_label: "Divize"
-    all: "Vše"
     place: "%division% · %place%"
     ranked: "{0}%count% v pořadí v divizi %division%|{1}%count% v pořadí v divizi %division%|[2,Inf[%count% v pořadí v divizi %division%"
     overall: "%rank% celkově"
     overall_title: "Oficiální umístění mezi všemi záznamy kola"
+    by_division: "Podle divizí"
+    all_together: "Všichni dohromady"
+    all_together_note: "Všechny divize v jednom seznamu - u každého řádku je jeho pořadí v jeho divizi."
+    caption: "Oficiální výsledky – %round% – %division%"
+    without: "Bez divize"
 "badge":
   "relax": "Relax"
   "suspicious": "Vyžaduje ověření"
@@ -577,8 +583,8 @@ puzzle_result:
   "player_code_help": "Unikátní kód hráče - minimálně 3 znaky, maximálně 8 znaků. Může obsahovat pouze písmena a číslice, bez speciálních znaků nebo mezer."
   "global_search_placeholder": "Hledat puzzle nebo hráče..."
   "private_profile": "Skrytý profil"
-  "private_profile_help": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
-  "private_profile_help_qa": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jako Utajený Puzzler se zobrazují i vaše komentáře, otázky, odpovědi a tipy. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
+  "private_profile_help": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
+  "private_profile_help_qa": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler. Jako Utajený Puzzler se zobrazují i vaše komentáře, otázky, odpovědi a tipy. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
   "add": "Přidat"
   "back": "Zpět"
   "clear": "Vymazat"
@@ -2702,7 +2708,7 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš."
+        "text": "Kolik chceš, každá na to, co v ní je - tvoje puzzle, část seznamu přání, objednané, co chceš složit, trénink nebo co už nemáš - s vlastní ikonou a barvou. Jedna je předvybraná při přidávání puzzle, u každého puzzle vidíš své časy a odhady a sdílíš je s lidmi, které si vybereš - a když jim to dovolíš, můžou do nich puzzle i přidávat."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
@@ -4248,28 +4254,6 @@ recap_progress:
       "push_opened": "Otevřená / odeslaná oznámení"
       "guest_opens": "Otevřeno bez přihlášení"
       "clicks": "Kliknutí na odkaz na aplikaci"
-  "free_trial":
-    "title": "Zkušební období a oznamovací okna"
-    "intro": "Kolika hráčům se zobrazilo které oznamovací okno a co se stalo se zkušebními obdobími."
-    "modals_title": "Oznamovací okna"
-    "modals_intro": "Každý hráč dostane okno nejvýše jednou, navždy - „zobrazeno“ je tedy počet hráčů. „Skutečně otevřeno“ je to, co nahlásily prohlížeče; bývá o něco nižší (zavřené panely, blokované požadavky)."
-    "modals_empty": "Zatím se nezobrazilo žádné okno."
-    "modal": "Okno"
-    "displayed": "Zobrazeno"
-    "seen": "Skutečně otevřeno"
-    "last_24_hours": "Posledních 24 h"
-    "last_7_days": "Posledních 7 dní"
-    "first_displayed": "Poprvé"
-    "last_displayed": "Naposledy"
-    "funnel_title": "Zkušební období"
-    "eligible_players": "Hráči, kteří ho ještě mohou spustit"
-    "started": "Spuštěno"
-    "running": "Právě běží"
-    "ended": "Skončilo"
-    "subscribed_during_trial": "Předplatili během zkoušky"
-    "subscribed_total": "Předplatili (kdykoli)"
-    "conversion": "%percent% % spuštěných zkušebních období skončilo předplatným."
-    "source": "Spuštěno z"
   "competition_approvals":
     "back_title": "Admin — schvalování"
   "puzzle_change_request":
@@ -6597,6 +6581,12 @@ results_desk:
     save: "Uložit"
     cancel: "Zrušit"
     error_time_one: "Zadej čas, např. 4110 = 41:10."
+    count_switch: "Počítat chybějící nebo položené dílky"
+    preview_unfinished: "chybí %missing% → položeno %placed% z %pieces%"
+    league_counts: "v lize se počítá jako %time%"
+    league_counts_in: "v lize %league% se počítá jako %time%"
+    did_you_mean: "%placed% složeno = %missing% chybí. Myslíš %placed% chybějících?"
+    did_you_mean_yes: "Ano, %placed% chybí"
   status:
     saving: "Ukládání…"
     waiting: "Zatím neuloženo - čeká na připojení"
@@ -6902,6 +6892,8 @@ official_results:
     pieces_placed: "%placed% dílků"
     pieces_placed_of: "%placed% / %pieces% dílků"
     did_not_start: "Bez startu"
+    unfinished_of: "%placed% z %pieces% dílků"
+    unfinished_missing: "chybí %missing%"
   reason:
     invalid_change: "Tuto změnu se nepodařilo přečíst."
     entry_not_found: "Tento soutěžící už v kole není (nebo nebyl)."
@@ -6938,6 +6930,8 @@ official_results:
     proposals_off: "Tato událost (už) nepřijímá návrhy časů od soutěžících."
     proposal_not_found: "Tento návrh času (už) nepatří tomuto soutěžícímu."
     no_label: "Názvy stolů tohoto kola tento stůl neobsahují."
+    line_up_not_team: "Kdo hrál se uvádí jen u dvojice nebo týmu."
+    line_up_no_result: "Kdo hrál patří k výsledku, který někdo odehrál - nejdřív zadej čas nebo počet dílků."
   notification:
     published: "Oficiální výsledky kola %round% na události %competition% jsou venku - podívejte se na svůj výsledek."
   guard:
@@ -8001,7 +7995,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Kdo vidí můj profil"
-    intro: "Váš profil je soukromý, takže vás všichni vidí jako Utajeného Puzzlera. Hráči, které sem přidáte, vás uvidí, jako by byl váš profil veřejný: vaše jméno, profil a výsledky u puzzlí, v nedávné aktivitě i ve svých oznámeních. Nikdo jiný ne a kohokoli můžete kdykoli odebrat. Celkové žebříčky a žebříček MSP Rating zůstávají soukromým profilům uzavřené pro všechny."
+    intro: "Váš profil je soukromý, takže u vašich výsledků je místo jména „Utajený Puzzler“. Hráči, které sem přidáte, vás uvidí, jako by byl váš profil veřejný: vaše jméno, profil a výsledky u puzzlí, v nedávné aktivitě i ve svých oznámeních. Nikdo jiný ne a kohokoli můžete kdykoli odebrat. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Celkové žebříčky a žebříček MSP Rating zůstávají soukromým profilům uzavřené pro všechny."
     profile_is_public: "Váš profil je teď veřejný, takže tento seznam nemá žádný vliv. Zůstane uložený pro případ, že se k soukromému profilu vrátíte."
     membership_ended: "Vaše členství skončilo. Lidi můžete ze seznamu dál odebírat, ale na přidání nových potřebujete členství."
     back_to_settings: "Soukromí"
@@ -8989,22 +8983,6 @@ api_usage:
     open: "Využití API"
     requests_last_30_days: "%count% požadavek za posledních 30 dní|%count% požadavky za posledních 30 dní|%count% požadavků za posledních 30 dní"
     app_requests_last_30_days: "%count% požadavek za posledních 30 dní (všichni uživatelé)|%count% požadavky za posledních 30 dní (všichni uživatelé)|%count% požadavků za posledních 30 dní (všichni uživatelé)"
-    admin:
-        title: "Využití API"
-        intro: "Všechny přihlášené požadavky na veřejné API (/api/v1) podle volajícího a typu požadavku. Aktualizuje se každých 5 minut, dny jsou v UTC."
-        everything: "Všechno"
-        kind:
-            pat: "Osobní přístupové tokeny"
-            oauth: "Aplikace za hráče"
-            client: "Aplikace (client credentials)"
-        clear_filter: "Zrušit filtr"
-        too_many_requests: "Nad limit (429)"
-        callers: "Volající"
-        per_caller: "Podle volajícího"
-        caller: "Volající"
-        kind_column: "Druh"
-        player_profile: "Profil hráče"
-        per_status: "Podle stavu"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.
@@ -10242,8 +10220,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Pořádáš"
-    "title": "Pořádané události"
+    "button": "Správa událostí"
+    "title": "Správa událostí"
     "note": "Události a série, které jsi vytvořil/a nebo spravuješ. Tlačítko ⋯ na jejich řádcích otevře stejné akce."
     "empty": "Zatím nepořádáš žádnou událost."
     "reason": "Důvod: %reason%"
@@ -10537,6 +10515,34 @@ collection_sharing:
     with_you:
         intro: "Sbírky, které ti ostatní hráči chtěli ukázat."
         title: "Sdíleno s tebou"
+    level:
+        label: "Co může %name%"
+        see: "Může vidět"
+        add: "Může přidávat"
+        manage: "Může spravovat"
+        help: "„Může přidávat“: přidává puzzle a odebírá jen ty svoje. „Může spravovat“: odebírá kterékoliv. Všechno na seznamu je pořád tvoje."
+        paused: "Členství ti skončilo, takže teď můžou všichni tady sbírku jen vidět."
+        members_only: "Nechat ostatní přidávat puzzle je součástí členství."
+        changed: "Uloženo."
+        save: "Uložit"
+
+shared_collection:
+    on_the_list: "Na seznamu"
+    added_by: "Přidal(a) %name%"
+    added_by_hidden: "Přidal Utajený Puzzler"
+    added_by_you: "Tohle jsi přidal(a) ty"
+    added_by_former: "Přidal někdo, kdo už tu nemá účet"
+    former_player: "Hráč, který už tu nemá účet"
+    you_can_add: "Můžeš přidávat"
+    not_allowed: "Tuhle sbírku už měnit nemůžeš."
+    only_owner_removes: "Tohle puzzle může odebrat jen %name%."
+    remove: "Odebrat z této sbírky"
+    remove_label: "Odebrat „%name%“ z této sbírky"
+    remove_confirm: "Odebrat „%name%“ z této sbírky?"
+    remove_comment: "Smaže se i komentář u něj."
+    remove_copies: "Je u něj zapsáno víc kusů (%count%)."
+    remove_comment_and_copies: "Smaže se i komentář u něj a je u něj zapsáno víc kusů (%count%)."
+
 puzzle_selection:
     add_to_collection: "Přidat do sbírky…"
     add_to_collection_short: "Přidat do…"
@@ -11396,6 +11402,7 @@ compete:
         connecting: "Propojování odkazu s vaším profilem…"
         failed: "Tento odkaz se nepodařilo propojit s vaším profilem - soutěžit s ním ale můžete dál."
     video:
+        names_loading: "Jména se načítají…"
         title: "Živé video"
         status_connecting: "Video: připojování"
         status_live: "Video zapnuté"
@@ -12045,6 +12052,7 @@ online_rounds:
             median_delta: "Medián prodlevy klepnutí"
             unknown: "Neznámé"
     console:
+        names_loading: "Jména se načítají…"
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
         open_studio: "Studio"
@@ -12133,6 +12141,7 @@ online_rounds:
             unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
             "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
         stage:
+            name_loading: "Jméno se načítá…"
             title: "Na scéně"
             you: "Vy"
             on_air: "Ve vysílání"
@@ -16160,7 +16169,6 @@ competition_toolkit:
             not_finished: "Nedokončeno - klepněte, pokud dokončeno"
             total: "Položeno celkem dílků: %placed%"
             type_all: "Zadejte počet u každého nedokončeného puzzle."
-            desk_mode: "Nedokončeno (chybějící dílky)"
             desk_row_invalid: "Puzzle %position%: zadejte 0 až %max% chybějících dílků."
     round_page:
         puzzles: "Puzzle, která tento soutěžící složil, v pořadí"
@@ -17817,7 +17825,7 @@ finished_missing:
         field: "Chybějící dílky"
         none: "žádné chybějící dílky"
     desk:
-        label: "chybějící dílky:"
+        label: "Dokončeno, ale chyběly dílky:"
 
 event_result_solo:
     button: "Tohle jsem byl(a) já"
@@ -18438,6 +18446,7 @@ native_app:
         puzzle_library: "Puzzle knihovna"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Správa událostí"
     gate:
         add:
             title: "Přidávej své časy"
@@ -18670,10 +18679,14 @@ league:
                     n: "Počítané týdny (prázdné = všechny)"
                     dropTiming: "Kdy se ostatní týdny škrtají"
                     minWeeks: "Týdny potřebné pro umístění"
+                    substituteNights: "Večer odehraný s náhradníkem"
                 choices:
                     dropTiming:
                         at_end: "Na konci sezóny"
                         every_week: "Každý týden"
+                    substituteNights:
+                        counts: "Počítá se"
+                        not_counted: "Nepočítá se - jako by tým ten týden vynechal"
         missed_week:
             not_counted:
                 name: "Nepočítá se"
@@ -18706,6 +18719,7 @@ league:
             unfinished_limit: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
             unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
             unfinished_by_pieces: "Nedokončeno v limitu: až za všemi, kdo dokončili, v pořadí podle položených dílků"
+            substitute_not_counted: "Večer odehraný s náhradníkem se nepočítá - jako by tým ten týden vynechal"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -18886,6 +18900,9 @@ league_manage:
         table: "Tabulka"
         show_all_teams: "Zobrazit všech %count% týmů"
         open_week: "Otevřít na stránce Týdny: %week%"
+        substitute_not_counted: "S náhradníkem - podle tvých pravidel se nepočítá"
+        one_missing_pair: "Jeden z dvojice chyběl"
+        one_missing_team: "Někdo z týmu chyběl"
     publish:
         title: "Veřejná stránka"
         publish: "Zveřejnit ligu"
@@ -19342,6 +19359,9 @@ league_public:
         played_on: "%week% se hrál %date%."
         played: "%week% už se odehrál."
         appears: "Jeho časy se tu objeví, jakmile budou zveřejněné výsledky večera."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Večery s náhradníkem se nepočítají"
     key:
         dropped: "Přeškrtnuté = podle pravidel ligy se nepočítá"
         missed: "– = ten týden bez výsledku"
@@ -19351,6 +19371,9 @@ league_public:
         unfinished: "nedok. = nedokončeno ve večer bez časového limitu"
         shared: "Stejné pořadí dvakrát = stejný výsledek, o místo se dělí"
         no_place: "{1}Bez pořadí: zatím žádný odehraný týden|[2,4]Bez pořadí: zatím méně než %count% odehrané týdny|[0,Inf[Bez pořadí: zatím méně než %count% odehraných týdnů"
+        substitute_not_counted: "* u vynechaného týdne = odehráno s náhradníkem, nepočítá se"
+        one_missing_pair: "jeden z dvojice chyběl"
+        one_missing_team: "někdo z týmu chyběl"
     how:
         title: "Jak se počítají výsledky"
         published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
@@ -19381,6 +19404,9 @@ league_public:
         dropped: "Nepočítá se podle pravidel této ligy"
         with_substitute: "S náhradníkem"
         make_up: "Z náhradního večera"
+        substitute_not_counted: "Odehráno s náhradníkem - nepočítá se, jako by tým tento týden vynechal"
+        one_missing_pair: "Jeden z dvojice chyběl - výsledek se počítá"
+        one_missing_team: "Někdo z týmu chyběl - výsledek se počítá"
     meta:
         title: "%name% - %home%"
         description: "%name%: tabulka ligy %home% - týdny a celkový výsledek každého týmu."
@@ -22410,8 +22436,8 @@ settings:
             'on': "U tvých výsledků je „Utajený Puzzler“"
             'off': "Vypnuto: tvé jméno a výsledky vidí všichni"
             members: "Místo tvého jména ukáže „Utajený Puzzler“"
-            more: "U tvých výsledků bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Můžeš vybrat hráče, kteří tě uvidí dál."
-            more_qa: "U tvých výsledků, komentářů, otázek a tipů bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Můžeš vybrat hráče, kteří tě uvidí dál."
+            more: "U tvých výsledků bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Můžeš vybrat hráče, kteří tě uvidí dál."
+            more_qa: "U tvých výsledků, komentářů, otázek a tipů bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Můžeš vybrat hráče, kteří tě uvidí dál."
             failed: "Nepodařilo se uložit. Tvůj profil je stále veřejný, zkus to prosím znovu."
             ended: "Tvé členství skončilo"
             ended_help: "Tvůj profil zůstává soukromý. Kdykoli ho můžeš zveřejnit, ale skrýt ho znovu jde jen s členstvím."
@@ -22433,7 +22459,7 @@ settings:
         wrote: "Co jsi napsal/a"
         ask_private:
             title: "Nastavit profil jako soukromý?"
-            text: "U tvých výsledků bude místo jména „Utajený Puzzler“ a zmizíš z žebříčku MSP Rating i z žebříčku XP. Jméno zůstane vidět u nabídek na tržišti, hodnocení, zpráv, půjčování a návrhů funkcí."
+            text: "U tvých výsledků bude místo jména „Utajený Puzzler“ a zmizíš z žebříčku MSP Rating i z žebříčku XP. Jméno zůstane vidět u nabídek na tržišti, hodnocení, zpráv, půjčování a návrhů funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel."
             links: "1 sdílený odkaz na galerii se pozastaví, než ho potvrdíš.|%count% sdílené odkazy na galerie se pozastaví, než je potvrdíš.|%count% sdílených odkazů na galerie se pozastaví, než je potvrdíš."
             yes: "Nastavit jako soukromý"
         ask_public:
@@ -22947,3 +22973,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "Zapnuto: stránky účastníků ukazují i kamery ostatních, jako při videohovoru. Vypnuto: ukazují je jen stránky moderátorů. Rozhoduje to jen o tom, co ukazují naše stránky - ostatní lidé ve video místnosti kola mohou kameru nad puzzle vidět i tak."
+
+line_up:
+    label: "Kdo hrál"
+    sheet_choose: "Vyber jednu z možností v seznamu."
+    export_column: "Kdo hrál"
+    pair:
+        everyone: "Hráli oba"
+        one_missing: "Jeden chyběl"
+        substitute: "S náhradníkem"
+    team:
+        everyone: "Hráli všichni"
+        one_missing: "Někdo chyběl"
+        substitute: "S náhradníkem"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "v lize %league% se nepočítá (jako vynechaný týden)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Hráli oba"
+            one_missing: "Jeden chyběl"
+            substitute: "Náhradník"
+        team:
+            everyone: "Hráli všichni"
+            one_missing: "Někdo chyběl"
+            substitute: "Náhradník"

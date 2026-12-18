@@ -170,6 +170,8 @@
     meta_description: "%event%の%round%の公式結果：主催者による%count%組の出場者の順位を、タイムとはめたピース数とともに掲載しています。"
     connect: "あなたのお名前はありますか？"
     connect_link: "プロフィールに紐付ける"
+    league_night: "この夜は%league%でリーグのルールに従って集計されます。"
+    league_table: "リーグ表を見る"
   challenge:
     nav_label: "順位"
     overall: "ラウンド全体"
@@ -185,11 +187,15 @@
     round_result: "ラウンド: %rank%位 · %result%"
   division:
     filter_label: "部門"
-    all: "すべて"
     place: "%division% · %place%"
     ranked: "{0}%division% で %count% 件の順位|{1}%division% で %count% 件の順位|]1,Inf[%division% で %count% 件の順位"
     overall: "総合 %rank%"
     overall_title: "ラウンドの全エントリー中の公式順位"
+    by_division: "部門別"
+    all_together: "全員まとめて"
+    all_together_note: "全部門を1つのリストに表示しています。各行に部門内の順位があります。"
+    caption: "%round% の公式結果 - %division%"
+    without: "部門なし"
 "badge":
   "relax": "リラックス"
   "suspicious": "確認が必要"
@@ -569,8 +575,8 @@
   "player_code_help": "ユニークなプレイヤーコード - 最低3文字、最大8文字。文字と数字のみ、特殊文字やスペースは使用できません。"
   "global_search_placeholder": "パズルまたはプレイヤーを検索..."
   "private_profile": "プライベートプロフィール"
-  "private_profile_help": "あなたのタイムは「秘密のパズラー」として匿名で表示され、名前が結果と結び付けられることはありません。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。名前と結果を見ることができるプレイヤーを選ぶこともできます。"
-  "private_profile_help_qa": "あなたのタイムは「秘密のパズラー」として匿名で表示され、名前が結果と結び付けられることはありません。コメント、質問、回答、コツも「秘密のパズラー」として表示されます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。名前と結果を見ることができるプレイヤーを選ぶこともできます。"
+  "private_profile_help": "あなたのタイムは「秘密のパズラー」として匿名で表示されます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。名前と結果を見ることができるプレイヤーを選ぶこともできます。"
+  "private_profile_help_qa": "あなたのタイムは「秘密のパズラー」として匿名で表示されます。コメント、質問、回答、コツも「秘密のパズラー」として表示されます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。名前と結果を見ることができるプレイヤーを選ぶこともできます。"
   "clear_ean": "クリア"
   "ean_nudge": "バーコードをスキャンすると、同じ箱を持つ次の人がスキャン一回でこのパズルを見つけられます。"
   "ean_nudge_karma": "カルマがもらえます。"
@@ -839,7 +845,7 @@
         "text": "一緒に解く仲間とどれくらいうまくいっているかがわかります。"
       "collections":
         "title": "自分だけのコレクション"
-        "text": "いくつでも作れて、手持ち・ウィッシュリストの一部・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有することもできます。"
+        "text": "いくつでも作れて、手持ち・ウィッシュリストの一部・注文済み・これから解く・練習・手放したなど、それぞれ用途とアイコン、色を選べます。パズル追加時にその1つが最初から選ばれ、各パズルにあなたのタイムと予想が表示され、選んだ人とだけ共有し、許可すればその人にもパズルを追加してもらえます。"
         "short": "いくつでも"
       "multiscan":
         "title": "まとめてスキャン"
@@ -4172,28 +4178,6 @@ badges:
       "push_opened": "開封した通知 / 送信した通知"
       "guest_opens": "サインインせずに起動"
       "clicks": "アプリへのリンクのクリック"
-  "free_trial":
-    "title": "無料トライアルとお知らせモーダル"
-    "intro": "各お知らせモーダルが何人のプレイヤーに表示されたか、無料トライアルがその後どうなったか。"
-    "modals_title": "お知らせモーダル"
-    "modals_intro": "各プレイヤーにモーダルが表示されるのは一度きりです。したがって「表示」はプレイヤー数です。「実際に開いた」はブラウザからの報告で、常に少し低くなります（タブを閉じた、リクエストがブロックされた等）。"
-    "modals_empty": "まだモーダルは表示されていません。"
-    "modal": "モーダル"
-    "displayed": "表示"
-    "seen": "実際に開いた"
-    "last_24_hours": "過去24時間"
-    "last_7_days": "過去7日間"
-    "first_displayed": "最初"
-    "last_displayed": "最新"
-    "funnel_title": "無料トライアル"
-    "eligible_players": "まだ開始できるプレイヤー"
-    "started": "開始"
-    "running": "実施中"
-    "ended": "終了"
-    "subscribed_during_trial": "トライアル中に登録"
-    "subscribed_total": "登録（時期を問わず）"
-    "conversion": "開始されたトライアルの%percent% %が登録につながりました。"
-    "source": "開始元"
   "puzzle_change_request":
     "approved": "変更リクエストが承認され、パズルが更新されました。"
     "rejected": "変更リクエストが却下されました。"
@@ -6521,6 +6505,12 @@ results_desk:
     save: "保存"
     cancel: "キャンセル"
     error_time_one: "タイムを入力してください。例：4110 = 41:10"
+    count_switch: "足りないピース数か、はめたピース数で数える"
+    preview_unfinished: "残り%missing%ピース → %pieces%ピース中%placed%ピース"
+    league_counts: "リーグでは%time%として計算"
+    league_counts_in: "%league%では%time%として計算"
+    did_you_mean: "%placed%個配置 = %missing%個不足。%placed%個不足のことですか？"
+    did_you_mean_yes: "はい、%placed%個不足"
   status:
     saving: "保存中…"
     waiting: "未保存 - 接続を待っています"
@@ -6826,6 +6816,8 @@ official_results:
     pieces_placed: "%placed%ピース"
     pieces_placed_of: "%placed% / %pieces% ピース"
     did_not_start: "未開始"
+    unfinished_of: "%pieces%ピース中%placed%ピース"
+    unfinished_missing: "残り%missing%ピース"
   reason:
     invalid_change: "この変更を読み取れませんでした。"
     entry_not_found: "この出場者は（もう）ラウンドにいません。"
@@ -6862,6 +6854,8 @@ official_results:
     proposals_off: "このイベントでは出場者からのタイム申告を受け付けていません（もう受け付けていません）。"
     proposal_not_found: "このタイム申告は、この出場者のものではありません（もうありません）。"
     no_label: "このラウンドのテーブル名にそのテーブルは含まれていません。"
+    line_up_not_team: "出場メンバーはペアまたはチームにのみ指定できます。"
+    line_up_no_result: "出場メンバーはプレイした結果にのみ付けられます。先にタイムまたはピース数を入力してください。"
   notification:
     published: "%competition%の%round%の公式結果が公開されました。あなたの結果を見てみましょう。"
   guard:
@@ -7925,7 +7919,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "私のプロフィールを見られる人"
-    intro: "あなたのプロフィールは非公開のため、全員に「秘密のパズラー」として表示されます。ここに追加したプレイヤーには、プロフィールが公開されている場合と同じように、名前、プロフィール、そしてパズルのページ・最近のアクティビティ・通知での結果が表示されます。それ以外の人には表示されず、いつでも誰でも削除できます。総合ランキングとMSPレーティングのランキングは、非公開プロフィールには全員に対して閉じたままです。"
+    intro: "あなたのプロフィールは非公開のため、結果には名前の代わりに「秘密のパズラー」と表示されます。ここに追加したプレイヤーには、プロフィールが公開されている場合と同じように、名前、プロフィール、そしてパズルのページ・最近のアクティビティ・通知での結果が表示されます。それ以外の人には表示されず、いつでも誰でも削除できます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。総合ランキングとMSPレーティングのランキングは、非公開プロフィールには全員に対して閉じたままです。"
     profile_is_public: "現在プロフィールは公開されているため、このリストは効果がありません。非公開プロフィールに戻したときのために保存されています。"
     membership_ended: "メンバーシップは終了しています。リストから削除することは引き続きできますが、追加するにはメンバーシップが必要です。"
     back_to_settings: "プライバシー"
@@ -8899,22 +8893,6 @@ api_usage:
     open: "API利用状況"
     requests_last_30_days: "過去30日間のリクエスト %count% 件"
     app_requests_last_30_days: "過去30日間のリクエスト %count% 件（全利用者）"
-    admin:
-        title: "API利用状況"
-        intro: "公開API（/api/v1）への認証済みリクエストすべてを、呼び出し元とリクエストの種類ごとに表示します。5分ごとに更新、日付はUTCです。"
-        everything: "すべて"
-        kind:
-            pat: "個人アクセストークン"
-            oauth: "プレイヤーのためのアプリ"
-            client: "アプリ（client credentials）"
-        clear_filter: "フィルターを解除"
-        too_many_requests: "上限超過（429）"
-        callers: "呼び出し元"
-        per_caller: "呼び出し元別"
-        caller: "呼び出し元"
-        kind_column: "種類"
-        player_profile: "プレイヤーのプロフィール"
-        per_status: "ステータス別"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.
@@ -10152,8 +10130,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "主催イベント"
-    "title": "主催イベント"
+    "button": "イベント管理"
+    "title": "イベント管理"
     "note": "あなたが作成または管理しているイベントとシリーズです。各行の⋯ボタンからも同じ操作ができます。"
     "empty": "主催しているイベントはまだありません。"
     "reason": "理由：%reason%"
@@ -10451,6 +10429,33 @@ collection_sharing:
     with_you:
         intro: "ほかのプレイヤーがあなたに見せているコレクションです。"
         title: "あなたと共有中"
+    level:
+        label: "%name%ができること"
+        see: "見るだけ"
+        add: "追加できる"
+        manage: "管理できる"
+        help: "「追加できる」：パズルを追加し、自分が追加したものを削除できます。「管理できる」：どのパズルでも削除できます。リストのパズルはすべてあなたのもののままです。"
+        paused: "メンバーシップが終了したため、今はここにいる全員が見ることだけできます。"
+        members_only: "ほかの人にパズルを追加してもらうのはメンバーシップの機能です。"
+        changed: "保存しました。"
+        save: "保存"
+
+shared_collection:
+    on_the_list: "リストにあります"
+    added_by: "%name%が追加"
+    added_by_hidden: "秘密のパズラーが追加"
+    added_by_you: "あなたが追加"
+    added_by_former: "退会したプレイヤーが追加"
+    former_player: "退会したプレイヤー"
+    you_can_add: "追加できます"
+    not_allowed: "このコレクションはもう変更できません。"
+    only_owner_removes: "このパズルを削除できるのは%name%だけです。"
+    remove: "このコレクションから削除"
+    remove_label: "「%name%」をこのコレクションから削除"
+    remove_confirm: "「%name%」をこのコレクションから削除しますか？"
+    remove_comment: "コメントも削除されます。"
+    remove_copies: "%count%個持っていると記録されています。"
+    remove_comment_and_copies: "コメントも削除されます。また、%count%個持っていると記録されています。"
 
 puzzle_selection:
     add_to_collection: "コレクションに追加…"
@@ -11389,6 +11394,7 @@ compete:
         connecting: "このリンクをあなたのプロフィールに紐付けています…"
         failed: "このリンクをプロフィールに紐付けられませんでした。出場にはこのまま使えます。"
     video:
+        names_loading: "名前を読み込み中…"
         title: "ライブ映像"
         status_connecting: "映像：接続中"
         status_live: "映像オン"
@@ -12038,6 +12044,7 @@ online_rounds:
             median_delta: "タップの遅れの中央値"
             unknown: "不明"
     console:
+        names_loading: "名前を読み込み中…"
         title: "映像"
         intro: "このラウンドのすべてのパズル用カメラをライブで表示します。カメラをクリックする（またはカメラを選んでEnterキーを押す）と、拡大表示されます。マイクをオンにすると、会場の全員に話しかけられます。"
         open_studio: "スタジオ"
@@ -12126,6 +12133,7 @@ online_rounds:
             unavailable: "このサーバーではライブ映像をまだ使えないため、スタジオを開けません。"
             "off": "このラウンドのライブ映像はオフです。ラウンドのオンライン計時の設定でオンにしてから、もう一度スタジオを開いてください。"
         stage:
+            name_loading: "名前を読み込み中…"
             title: "ステージ"
             you: "あなた"
             on_air: "オンエア中"
@@ -16154,7 +16162,6 @@ competition_toolkit:
             not_finished: "未完成 - 完成ならタップ"
             total: "合計%placed%ピースをはめました"
             type_all: "未完成のパズルごとに数を入力してください。"
-            desk_mode: "未完成（欠けたピース）"
             desk_row_invalid: "パズル%position%：欠けたピース数を0〜%max%で入力してください。"
     round_page:
         puzzles: "この出場者が解いたパズル（順番どおり）"
@@ -17811,7 +17818,7 @@ finished_missing:
         field: "欠けたピース"
         none: "欠けたピースなし"
     desk:
-        label: "欠けたピース："
+        label: "完成したが欠けたピースあり："
 
 event_result_solo:
     button: "これは私でした"
@@ -18404,6 +18411,7 @@ native_app:
         puzzle_library: "パズルライブラリ"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "イベント管理"
     gate:
         add:
             title: "パズルのタイムを記録しよう"
@@ -18636,10 +18644,14 @@ league:
                     n: "数える週（空欄 = すべて）"
                     dropTiming: "ほかの週を外すタイミング"
                     minWeeks: "順位に必要な週の数"
+                    substituteNights: "代理が出場した夜"
                 choices:
                     dropTiming:
                         at_end: "シーズンの最後に"
                         every_week: "毎週"
+                    substituteNights:
+                        counts: "カウントする"
+                        not_counted: "カウントしない(その週を欠場した扱い)"
         missed_week:
             not_counted:
                 name: "数えない"
@@ -18672,6 +18684,7 @@ league:
             unfinished_limit: "時間内に完成しなかった場合：制限時間に、足りないピース1つごとに%count%秒を加えます"
             unfinished_zero: "時間内に完成しなかった場合：その週は0になります"
             unfinished_by_pieces: "時間内に完成しなかった場合：完成した人の後に、はめたピースの数の順に並びます"
+            substitute_not_counted: "代理が出場した夜はカウントされません(その週を欠場した扱い)"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"
@@ -18852,6 +18865,9 @@ league_manage:
         table: "順位表"
         show_all_teams: "全%count%チームを表示"
         open_week: "「週」で開く：%week%"
+        substitute_not_counted: "代理あり - あなたのルールではカウントされません"
+        one_missing_pair: "ペアの1人が欠席"
+        one_missing_team: "チームの誰かが欠席"
     publish:
         title: "公開ページ"
         publish: "リーグを公開"
@@ -19308,6 +19324,9 @@ league_public:
         played_on: "%week%は%date%に行われました。"
         played: "%week%は終了しました。"
         appears: "その夜の結果が公開されると、ここにタイムが表示されます。"
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "代理ありの夜は数えません"
     key:
         dropped: "取り消し線 = リーグのルールにより除外"
         missed: "– = その週は結果なし"
@@ -19317,6 +19336,9 @@ league_public:
         unfinished: "未完 = 制限時間のない夜に未完成"
         shared: "同じ順位が2つ = 合計が同じで順位を共有"
         no_place: "{1}順位なし: まだ1週もプレイしていません|[0,Inf[順位なし: これまでのプレイが%count%週未満"
+        substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
+        one_missing_pair: "ペアの1人が欠席"
+        one_missing_team: "チームの誰かが欠席"
     how:
         title: "採点の仕組み"
         published: "週は、そのすべての夜の結果が公開されると集計されます。"
@@ -19347,6 +19369,9 @@ league_public:
         dropped: "このリーグのルールにより集計外"
         with_substitute: "交代メンバーあり"
         make_up: "振替の夜から"
+        substitute_not_counted: "代理で出場 - カウントされません(この週は欠場扱い)"
+        one_missing_pair: "ペアの1人が欠席 - 結果はカウントされます"
+        one_missing_team: "チームの誰かが欠席 - 結果はカウントされます"
     meta:
         title: "%name% - %home%"
         description: "%name%: %home%のリーグ順位表 - 各チームの週ごとの結果と合計。"
@@ -22375,8 +22400,8 @@ settings:
             'on': "結果には「秘密のパズラー」と表示されます"
             'off': "オフ：名前と結果が全員に表示されます"
             members: "名前の代わりに「秘密のパズラー」と表示します"
-            more: "結果には「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。引き続きあなたを見られるプレイヤーを選ぶこともできます。"
-            more_qa: "結果、コメント、質問、コツには「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。引き続きあなたを見られるプレイヤーを選ぶこともできます。"
+            more: "結果には「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。引き続きあなたを見られるプレイヤーを選ぶこともできます。"
+            more_qa: "結果、コメント、質問、コツには「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストなど、ご自身で行動する場面では引き続き名前が表示されます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。引き続きあなたを見られるプレイヤーを選ぶこともできます。"
             failed: "保存できませんでした。プロフィールはまだ公開されています。もう一度お試しください。"
             ended: "メンバーシップは終了しています"
             ended_help: "プロフィールは非公開のままです。いつでも公開できますが、再び非公開にするにはメンバーシップが必要です。"
@@ -22398,7 +22423,7 @@ settings:
         wrote: "あなたが書いたもの"
         ask_private:
             title: "プロフィールを非公開にしますか？"
-            text: "結果には名前の代わりに「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストでは引き続き名前が表示されます。"
+            text: "結果には名前の代わりに「秘密のパズラー」と表示され、MSP RatingとXPのランキングから外れます。マーケットプレイスの出品、評価、メッセージ、貸し借り、機能リクエストでは引き続き名前が表示されます。参加するイベントの公式結果とライブ映像には、主催者が入力した名前が表示されます。"
             links: "共有中のギャラリーのリンク%count%件は、確認するまで使えなくなります。"
             yes: "非公開にする"
         ask_public:
@@ -22912,3 +22937,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "オン：参加者のページにも、ビデオ通話のようにお互いのパズル用カメラが表示されます。オフ：モデレーターのページだけに表示されます。これは私たちのページに何を表示するかだけを決めるもので、ラウンドのビデオルームにいるほかの人がパズル用カメラを見られる可能性はあります。"
+
+line_up:
+    label: "出場メンバー"
+    sheet_choose: "リストから1つ選んでください。"
+    export_column: "出場メンバー"
+    pair:
+        everyone: "2人とも参加"
+        one_missing: "1人欠席"
+        substitute: "代理あり"
+    team:
+        everyone: "全員参加"
+        one_missing: "欠席者あり"
+        substitute: "代理あり"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "%league% では数えません(欠場の週として扱います)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "2人とも参加"
+            one_missing: "1人欠席"
+            substitute: "代理あり"
+        team:
+            everyone: "全員参加"
+            one_missing: "欠席者あり"
+            substitute: "代理あり"

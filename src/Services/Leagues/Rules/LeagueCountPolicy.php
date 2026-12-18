@@ -31,6 +31,15 @@ interface LeagueCountPolicy extends LeagueRule
     public function minWeeksToRank(array $params): int;
 
     /**
+     * Whether a night a pair/team played with a substitute counts for it (README "Who played") - false = it is left out
+     * as if the team missed that week (the missed-week rule applies). The substitute is the result's own mark or the
+     * league's "Played with a substitute" link/override - one meaning.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function substituteNightCounts(array $params): bool;
+
+    /**
      * The short chip on the public page for a division's season of `$counting` weeks (e.g. "Best 5 of 6 weeks").
      *
      * @param array<string, mixed> $params

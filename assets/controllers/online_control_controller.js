@@ -254,6 +254,7 @@ export default class extends Controller {
             return;
         }
 
+        this.video?.received(data);
         const next = adoptRoundClock(this.state, data);
 
         if (next !== this.state) {

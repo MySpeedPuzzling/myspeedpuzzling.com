@@ -33,7 +33,7 @@ final class RealtimeKitApiTest extends TestCase
             ['success' => true, 'data' => ['token' => 'second-key']],
         ]);
 
-        $participant = $api->addParticipant('meeting-1', 'puzzler', 'p:x', 'Olivia', new DateTimeImmutable('2026-12-17 15:00:00', new \DateTimeZone('Europe/Prague')));
+        $participant = $api->addParticipant('meeting-1', 'puzzler', 'p:x', new DateTimeImmutable('2026-12-17 15:00:00', new \DateTimeZone('Europe/Prague')));
         $key = $api->refreshKey('meeting-1', 'participant-1', new DateTimeImmutable('2026-12-17 20:30:00 UTC'));
 
         self::assertSame('participant-1', $participant->id);
@@ -43,7 +43,7 @@ final class RealtimeKitApiTest extends TestCase
         self::assertSame('https://api.cloudflare.com/client/v4/accounts/acc/realtime/kit/app/meetings/meeting-1/participants', $this->requests[0]['url']);
         self::assertContains('Authorization: Bearer secret-token', $this->requests[0]['headers']);
         self::assertSame([
-            'name' => 'Olivia',
+            'name' => 'Guest',
             'preset_name' => 'puzzler',
             'custom_participant_id' => 'p:x',
             'token' => ['expires_on' => '2026-12-17T14:00:00.000Z'],
@@ -66,7 +66,7 @@ final class RealtimeKitApiTest extends TestCase
         self::assertSame('DELETE', $this->requests[0]['method']);
 
         try {
-            $api->createMeeting('msp hall:x');
+            $api->createMeeting();
             self::fail('A refusal throws');
         } catch (RealtimeKitRequestFailed $e) {
             self::assertSame(403, $e->httpStatus);
@@ -94,7 +94,7 @@ final class RealtimeKitApiTest extends TestCase
 
         foreach ([$timeout, $refusal] as $api) {
             try {
-                $api->addParticipant('meeting-1', 'puzzler', 'p:x', 'Olivia', new DateTimeImmutable('2026-12-17 15:00:00 UTC'));
+                $api->addParticipant('meeting-1', 'puzzler', 'p:x', new DateTimeImmutable('2026-12-17 15:00:00 UTC'));
                 self::fail('A failure throws');
             } catch (RealtimeKitRequestFailed $e) {
                 self::assertNull($e->getPrevious());
@@ -116,7 +116,7 @@ final class RealtimeKitApiTest extends TestCase
         }), new RealtimeKitSettings('acc', '', 'secret-token'));
 
         $this->expectException(RealtimeKitRequestFailed::class);
-        $api->createMeeting('msp hall:x');
+        $api->createMeeting();
     }
 
     public function testTheRolesAreCreatedOrBroughtBack(): void

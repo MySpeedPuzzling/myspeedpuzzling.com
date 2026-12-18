@@ -1,6 +1,6 @@
 {#
     Deleting an organization - only an empty one (OrganizationNotEmpty): `head` (OrganizedEvent of kind organization), `button_class`,
-    `return` (optional, else "You organize"), `attr` (optional, more hooks on the form). The viewer has ORGANIZATION_DELETE.
+    `return` (optional, else "Manage events"), `attr` (optional, more hooks on the form). The viewer has ORGANIZATION_DELETE.
 #}
 {{ include('organizer/_delete.html.twig', {
     action: path('delete_organization', {organizationId: head.id}),

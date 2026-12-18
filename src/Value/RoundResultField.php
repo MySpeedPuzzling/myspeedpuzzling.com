@@ -15,6 +15,9 @@ namespace SpeedPuzzling\Web\Value;
  * - missing_pieces: null or 1..9999 - a finished result with pieces missing (competition toolkit T6, a piece missing
  *   from the factory); only on an entry that is finished as the set leaves it, a `result` change to anything else
  *   drops it. Its own field, so a device that does not know it never touches it (official-results.md)
+ * - line_up: who played a pair's/team's result - null (everyone), "one_missing" or "substitute" (RoundEntryLineUp,
+ *   official-results.md "Who played"); only on a pair/team entry with a result somebody played as the set leaves it,
+ *   a `result` change to none or did not start drops it. Its own field for the same reason as missing_pieces
  */
 enum RoundResultField: string
 {
@@ -24,4 +27,5 @@ enum RoundResultField: string
     case Puzzles = 'puzzles';
     case Proposal = 'proposal';
     case MissingPieces = 'missing_pieces';
+    case LineUp = 'line_up';
 }

@@ -926,6 +926,8 @@ export default class extends Controller {
         const text = resultText(result, this.model.round(roundId)?.piecesCount ?? null, {
             piecesPlaced: this.texts.round.t('result_pieces_placed'),
             piecesPlacedOf: this.texts.round.t('result_pieces_placed_of'),
+            unfinishedOf: this.texts.round.t('result_unfinished_of'),
+            unfinishedMissing: this.texts.round.t('result_unfinished_missing'),
             didNotStart: this.texts.round.t('result_did_not_start'),
         });
 

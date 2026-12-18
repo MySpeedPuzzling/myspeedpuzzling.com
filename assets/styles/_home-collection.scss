@@ -588,6 +588,15 @@
         min-height: 44px;
     }
 
+    // On a phone the person has the row to themselves, the level and Remove share the next one
+    .collection-sharing-person {
+        flex: 1 1 100%;
+
+        @include media-breakpoint-up(sm) {
+            flex-basis: 0;
+        }
+    }
+
     // A long name on a favourite chip is cut, never pushes the row wider than the screen
     .collection-sharing-name {
         max-width: 14rem;

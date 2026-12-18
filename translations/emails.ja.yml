@@ -426,7 +426,7 @@ organization_rejected:
         <p>残念ながら、団体 <strong>%organizationName%</strong> は承認されませんでした。</p>
         <p><strong>理由:</strong> %reason%</p>
         <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。</p>
-    button: "「主催イベント」を開く"
+    button: "「イベント管理」を開く"
 
 activity_digest:
     puzzler: "パズラー"

@@ -80,6 +80,11 @@ export function entryValue(entry, field) {
         return entry.missingPieces ?? null;
     }
 
+    // Who played a pair's/team's result - the key only on an entry with a mark (null = everyone played)
+    if (field === 'line_up') {
+        return entry.lineUp ?? null;
+    }
+
     return entry.qualified === true;
 }
 
@@ -454,14 +459,14 @@ export function shownValue(entry, field, outboxItems) {
 }
 
 // The fields one Save of the judge's card can change - their `from` is what the card showed (reliability F2, D7)
-export const SHOWN_FIELDS = ['result', 'puzzles', 'missing_pieces'];
+export const SHOWN_FIELDS = ['result', 'puzzles', 'missing_pieces', 'line_up'];
 
 /**
  * The server's values of an entry as the judge's card shows them now - taken when the card / its confirm step opens and
  * sent as the changes' `from`, so a value another judge saved meanwhile comes back as a conflict, never silently
  * replaced. `serverEntry` undefined/null = not on the server yet.
  *
- * @returns {{result: *, puzzles: *, missing_pieces: *}}
+ * @returns {{result: *, puzzles: *, missing_pieces: *, line_up: *}}
  */
 export function shownFromOf(serverEntry) {
     return Object.fromEntries(SHOWN_FIELDS.map((field) => [field, serverEntry ? entryValue(serverEntry, field) : null]));

@@ -384,6 +384,20 @@ return App::config([
                 'lock_factory' => null,
                 'cache_pool' => 'online_participant_rate_limits',
             ],
+            'online_people_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_participant_rate_limits',
+            ],
+            'online_people' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_participant_rate_limits',
+            ],
             // The watch page's token endpoint: the same - production counts with RedisSlidingWindowLimiterFactory
             // (config/packages/rate_limiter.php), this one stands in (the alias below); a test of the 429 uses up a key
             // of its own
@@ -402,11 +416,21 @@ return App::config([
                 'lock_factory' => null,
                 'cache_pool' => 'online_watch_rate_limits',
             ],
+            'online_watch_people_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_watch_rate_limits',
+            ],
         ],
     ],
     'services' => [
         'online_rate_limiter.online_watch_ip' => [
             'alias' => 'limiter.online_watch_ip',
+        ],
+        'online_rate_limiter.online_watch_people_ip' => [
+            'alias' => 'limiter.online_watch_people_ip',
         ],
         'online_rate_limiter.competitor_heartbeat' => [
             'alias' => 'limiter.competitor_heartbeat',

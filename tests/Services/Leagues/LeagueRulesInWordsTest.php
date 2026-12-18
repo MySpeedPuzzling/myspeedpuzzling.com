@@ -73,6 +73,15 @@ final class LeagueRulesInWordsTest extends KernelTestCase
      * An unfinished puzzle, in every scoring mode there is (a new one is in by itself), with and without the penalty per
      * missing piece: on a night somebody finished and on one nobody did
      */
+    public function testANightWithASubstituteIsSaidOnlyWhenItDoesNotCount(): void
+    {
+        $keys = static fn (LeagueResolvedRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), LeagueRulesInWords::substitute($rules));
+
+        self::assertSame([], $keys(self::rules()));
+        self::assertSame([], $keys(self::rules(countParams: ['substituteNights' => BestNCountPolicy::SUBSTITUTE_COUNTS])));
+        self::assertSame(['league.rules.together.substitute_not_counted'], $keys(self::rules(countParams: ['substituteNights' => BestNCountPolicy::SUBSTITUTE_NOT_COUNTED])));
+    }
+
     public function testAnUnfinishedPuzzleIsWorthWhatIsSaid(): void
     {
         $inWords = self::getContainer()->get(LeagueRulesInWords::class);

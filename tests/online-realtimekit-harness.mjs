@@ -21,12 +21,14 @@ import {
     SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { joinRoom as joinAnyRoom, keyOptions, withoutHidden } from '../assets/online/live_session.js';
+import { joinRoom as joinAnyRoom, keyOptions, withPeople } from '../assets/online/live_session.js';
+import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
 
-const PARTICIPANT = '018d0050-0000-0000-0000-000000000201';
-const OTHER_PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
+// What our server gives a participant for the day: a random number, nothing else
+const PARTICIPANT = '1111aaaa2222bbbb';
+const OTHER_PARTICIPANT = '3333cccc4444dddd';
 const ME = `p:${PARTICIPANT}`;
 const OTHER = `p:${OTHER_PARTICIPANT}`;
 const HOST = 'h:0a1b2c3d4e5f6a7b';
@@ -46,6 +48,7 @@ class FakeMediaStreamTrack {
         this.readyState = 'live';
         this.enabled = true;
         this.stops = 0;
+        this.label = "Anna's AirPods";
         this.clones = [];
         this.listeners = {};
     }
@@ -53,6 +56,10 @@ class FakeMediaStreamTrack {
     stop() {
         this.stops += 1;
         this.readyState = 'ended';
+    }
+
+    getSettings() {
+        return { width: 1280, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
     }
 
     clone() {
@@ -443,7 +450,7 @@ const scenarios = {
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT.toUpperCase()}`), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity(HOST), { kind: 'moderator', id: '0a1b2c3d4e5f6a7b' });
         assert.deepEqual(parseIdentity('s:abc123'), { kind: 'spectator', id: 'abc123' });
-        assert.deepEqual(parseIdentity(`m:${PARTICIPANT}`), { kind: 'unknown', id: null }, 'never a player id in RealtimeKit');
+        assert.deepEqual(parseIdentity(`m:${PARTICIPANT}`), { kind: 'unknown', id: null }, 'LiveKit\'s hosts only');
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT}:screen`), { kind: 'unknown', id: null });
         assert.deepEqual(parseIdentity(null), { kind: 'unknown', id: null });
     },
@@ -479,6 +486,9 @@ const scenarios = {
 
         assert.deepEqual(meeting.options.defaults, { audio: false, video: false, viewMode: 'MANUAL' });
         assert.equal(meeting.options.authToken, 'key');
+        // The SDK's logs carry the address of the page (the personal link): they stay off
+        assert.equal(meeting.options.modules.devTools.logLevel, 'off');
+        assert.equal(meeting.options.modules.tracing, false);
         assert.deepEqual(meeting.options.overrides.simulcastConfig.encodings.map((layer) => [layer.rid, layer.scaleResolutionDownBy]), [['q', 4], ['h', 1]]);
         assert.equal(CAMERA_LAYERS.length, 2);
         assert.equal(meeting.joinedRoom, true);
@@ -494,6 +504,9 @@ const scenarios = {
 
         assert.notEqual(clone, camera);
         assert.equal(clone.cloneOf, camera);
+        // The SDK never learns what the device is called (realtimekit_navigator.js); the page still does
+        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280 }]);
+        assert.deepEqual([camera.label, camera.getSettings().deviceId], ["Anna's AirPods", 'device-of-anna']);
 
         await session.unpublish(camera);
         assert.equal(clone.stops >= 1, true, 'the clone is stopped');
@@ -727,7 +740,7 @@ const scenarios = {
         assert.equal(list.length, 1);
         assert.equal(list[0].kind, 'participant');
         assert.equal(list[0].id, OTHER_PARTICIPANT);
-        assert.equal(list[0].name, 'Ann');
+        assert.equal(list[0].name, '', 'RealtimeKit calls everybody the same');
         assert.notEqual(list[0].camera, null, 'known to film before any subscription');
         assert.equal(list[0].camera.isDesired, false);
         assert.deepEqual(meeting.subscribed(), []);
@@ -848,24 +861,204 @@ const scenarios = {
         assert.equal(element.muted, false);
     },
 
-    async 'people the viewer blocked are not listed, asked for or heard; a host keeps the voice only'() {
-        const { meeting, session } = await joined({ voices: ['*'], hidden: [OTHER, HOST] });
+    async 'people nobody told the page about get no camera and no voice; a host keeps the voice - until peopleChanged()'() {
+        const known = new Set();
+        const { meeting, session } = await joined({ voices: ['*'], isKnown: (identity) => known.has(identity) });
         let list = [];
         session.onParticipants((entries) => {
             list = entries;
         });
-        meeting.add(new FakePeer('peer-1', OTHER, 'Ann').produce('video').produce('audio'));
-        meeting.add(new FakePeer('host-1', HOST, 'Paul').produce('video').produce('audio'));
+        const other = meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video').produce('audio'));
+        meeting.add(new FakePeer('host-1', HOST, 'Guest').produce('video').produce('audio'));
         await settle();
 
-        assert.deepEqual(list.map((entry) => [entry.identity, entry.name, entry.camera, entry.microphone !== null]), [[HOST, '', null, true]]);
+        const seen = () => list.map((entry) => [entry.identity, entry.name, entry.camera !== null, entry.microphone !== null]);
+        assert.deepEqual(seen(), [[HOST, '', false, true], [OTHER, '', false, false]], 'listed, so that the page can ask who they are');
         assert.deepEqual(meeting.subscribed(), [['host-1', 'audio']]);
-        assert.equal(session.room.numParticipants, 2, 'not even counted');
 
-        // LiveKit: the same people, filtered off its list (a second screen too)
-        const entry = (identity, kind) => ({ identity, kind, name: 'Name', camera: {}, microphone: {} });
-        const left = withoutHidden([entry(OTHER, 'participant'), entry(`${OTHER}:screen`, 'participant'), entry(ME, 'participant')], [OTHER, HOST]);
-        assert.deepEqual(left.map((one) => one.identity), [ME]);
+        known.add(OTHER).add(HOST);
+        session.peopleChanged();
+        await settle();
+        assert.deepEqual(seen(), [[HOST, '', true, true], [OTHER, '', true, true]]);
+        assert.equal(meeting.subscribed().length, 4);
+
+        // Blocked while their voice plays: silent at once
+        const element = new FakeElement('audio');
+        session.attach(list[1].microphone, element);
+        assert.equal(element.srcObject.getTracks()[0], other.audioTrack);
+        assert.equal(element.muted, false);
+        known.delete(OTHER);
+        session.peopleChanged();
+        assert.equal(element.muted, true);
+        await settle();
+        assert.deepEqual(seen()[1], [OTHER, '', false, false]);
+    },
+
+    async 'live_session: names, countries and ids come from our server - who is not in its answer is not in the list'() {
+        const client = fakeClient();
+        let answer = { people: [{ id: 'participant-a', name: 'Ann', country: 'gb', avatar: '/a.jpg', video: OTHER }], hosts: [] };
+        let wake = null;
+        const people = new PeopleDirectory({
+            load: async () => answer,
+            random: () => 0,
+            now: () => 0,
+            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+        });
+        const session = await joinAnyRoom({
+            provider: 'realtimekit',
+            token: 'key',
+            identity: ME,
+            voices: ['*'],
+            people,
+            loadClient: async () => ({ default: client }),
+            window: fakeWindow(),
+            document: fakeDocument(),
+        });
+        const meeting = client.meetings[0];
+        const lists = [];
+        session.onParticipants((list) => lists.push(list.map(({ identity, kind, id, name, country, camera }) => [identity, kind, id, name, country, camera !== null])));
+        const STRANGER = 'p:9999eeee9999eeee';
+        meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video'));
+        meeting.add(new FakePeer('peer-2', STRANGER, 'Guest').produce('video').produce('audio'));
+        meeting.add(new FakePeer('host-1', HOST, 'Guest').produce('video').produce('audio'));
+        await settle();
+
+        assert.deepEqual(lists.at(-1), [
+            [HOST, 'moderator', '0a1b2c3d4e5f6a7b', '', undefined, false],
+            [OTHER, 'participant', 'participant-a', 'Ann', 'gb', true],
+        ]);
+        assert.ok(lists.every((list) => !list.some(([identity]) => identity === STRANGER)), 'never, not for a moment');
+        assert.deepEqual(meeting.subscribed(), [['host-1', 'audio'], ['peer-1', 'video']]);
+
+        // The next answer knows the host, not Ann any more (blocked): no new key, no new room
+        answer = { people: [], hosts: [{ video: HOST, name: 'Paul' }] };
+        people.changed();
+        wake();
+        await settle();
+        assert.deepEqual(lists.at(-1), [[HOST, 'moderator', '0a1b2c3d4e5f6a7b', 'Paul', undefined, true]]);
+        assert.equal(client.meetings.length, 1);
+
+        // A private host
+        answer = { people: [], hosts: [{ video: HOST, name: null }] };
+        people.changed();
+        wake();
+        await settle();
+        assert.equal(lists.at(-1)[0][3], '');
+        assert.equal(lists.at(-1)[0][5], true);
+
+        // Nothing is read after leaving
+        await session.leave();
+        assert.equal(people.listeners.size, 0);
+    },
+
+    async 'live_session: people failing at 500 or 429 - a host page keeps every camera and voice, unnamed; a participant page its last names'() {
+        for (const failure of [noAnswer(null), noAnswer(30_000)]) {
+            for (const host of [true, false]) {
+                const client = fakeClient();
+                let answer = failure;
+                let wake = null;
+                const people = new PeopleDirectory({
+                    load: async () => answer,
+                    random: () => 0,
+                    now: () => 0,
+                    timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+                });
+                const session = await joinAnyRoom({
+                    provider: 'realtimekit',
+                    token: 'key',
+                    identity: ME,
+                    voices: ['*'],
+                    people,
+                    showUnnamed: host,
+                    loadClient: async () => ({ default: client }),
+                    window: fakeWindow(),
+                    document: fakeDocument(),
+                });
+                const meeting = client.meetings[0];
+                const lists = [];
+                session.onParticipants((list) => lists.push(list.map(({ identity, id, name, nameLoading, camera }) => [identity, id, name, nameLoading === true, camera !== null])));
+                meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video').produce('audio'));
+                await settle();
+
+                if (host) {
+                    assert.deepEqual(lists.at(-1), [[OTHER, null, null, true, true]], 'the camera, its name to come');
+                    assert.deepEqual(meeting.subscribed().sort(), [['peer-1', 'audio'], ['peer-1', 'video']]);
+                } else {
+                    assert.deepEqual(lists.at(-1) ?? [], [], 'nobody the page cannot name');
+                    assert.deepEqual(meeting.subscribed(), []);
+                }
+
+                assert.equal(people.state(), 'loading');
+
+                // The names come
+                answer = { people: [{ id: 'participant-a', name: 'Ann', country: 'gb', avatar: null, video: OTHER }], hosts: [], self: 'me-1' };
+                wake();
+                await settle();
+                assert.deepEqual(lists.at(-1), [[OTHER, 'participant-a', 'Ann', false, true]]);
+                assert.equal(people.state(), 'ready');
+
+                // ... and go again: the last ones stay
+                answer = failure;
+                people.changed();
+                wake();
+                await settle();
+                assert.equal(people.state(), 'failing');
+                assert.deepEqual(lists.at(-1), [[OTHER, 'participant-a', 'Ann', false, true]]);
+                await session.leave();
+            }
+        }
+    },
+
+    'live_session: the participant id of a LiveKit identity for a host page, own devices marked'() {
+        const unknown = { person: () => null, host: () => null, self: null };
+        const camera = { kind: 'participant', identity: 'p:018D0050-0000-0000-0000-000000000202', camera: {}, microphone: null, screen: null };
+        assert.deepEqual(withPeople([camera], unknown, () => {}, { showUnnamed: true }).map(({ id, name, nameLoading }) => [id, name, nameLoading]), [['018d0050-0000-0000-0000-000000000202', null, true]]);
+        assert.deepEqual(withPeople([camera], unknown, () => {}), []);
+
+        const known = { person: () => ({ id: 'ME-1', name: 'Me' }), host: () => null, self: 'me-1' };
+        assert.equal(withPeople([camera], known)[0].own, true);
+        assert.equal(withPeople([camera], { ...known, self: 'other' })[0].own, undefined);
+    },
+
+    async 'live_session: who the page would show or hear is looked up at once, everybody else later, a strip that opens looks again'() {
+        const client = fakeClient();
+        const missed = [];
+        const people = {
+            person: (identity) => (identity === OTHER ? { id: 'a', name: 'Ann' } : null),
+            host: () => null,
+            onChange: () => () => {},
+            missed: (identity, { soon }) => missed.push([identity, soon]),
+        };
+        let strip = false;
+        const session = await joinAnyRoom({
+            provider: 'realtimekit',
+            token: 'key',
+            identity: ME,
+            voices: ['h:*', 'p:eeee0000eeee0000'],
+            people,
+            showsCameras: () => strip,
+            loadClient: async () => ({ default: client }),
+            window: fakeWindow(),
+            document: fakeDocument(),
+        });
+        const meeting = client.meetings[0];
+        session.onParticipants(() => {});
+        const asked = async () => {
+            await settle();
+
+            return Object.fromEntries(missed.splice(0));
+        };
+        const [IDLE, FILMING, HEARD] = ['p:cccc0000cccc0000', 'p:dddd0000dddd0000', 'p:eeee0000eeee0000'];
+        meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video'));
+        meeting.add(new FakePeer('peer-2', IDLE, 'Guest'));
+        meeting.add(new FakePeer('peer-3', FILMING, 'Guest').produce('video').produce('audio'));
+        assert.deepEqual(await asked(), { [IDLE]: false, [FILMING]: false });
+        meeting.add(new FakePeer('peer-4', HEARD, 'Guest').produce('audio'));
+        assert.equal((await asked())[HEARD], true);
+
+        strip = true;
+        session.lookAgain();
+        assert.deepEqual(await asked(), { [IDLE]: false, [FILMING]: true, [HEARD]: true });
     },
 
     async 'another device of the page\'s own person: its camera listed, its voice never'() {
@@ -989,13 +1182,13 @@ const scenarios = {
         assert.deepEqual(keyOptions({ provider: 'livekit', url: 'wss://lk', token: 'x', identity: ME }), { provider: 'livekit', token: 'x', url: 'wss://lk', identity: ME, voices: undefined });
         assert.deepEqual(keyOptions({ token: 'x', url: 'wss://lk' }).provider, 'livekit', 'no provider = LiveKit');
         assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', identity: ME, voices: ['h:*', 3] }), { provider: 'realtimekit', token: 'x', url: '', identity: ME, voices: ['h:*'] });
-        assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', hidden: [OTHER, 3] }).hidden, [OTHER]);
 
         const asked = [];
         const session = await joinAnyRoom({
             provider: 'realtimekit',
             token: 'x',
             voices: ['*'],
+            people: { onChange: () => () => {}, person: (identity) => (identity === OTHER ? {} : null), host: () => null },
             loadRealtimeKitAdapter: async () => ({ joinRoom: async (options) => {
                 asked.push(options);
 
@@ -1003,7 +1196,9 @@ const scenarios = {
             } }),
         });
         assert.equal(session.provider, 'fake');
-        assert.deepEqual(asked, [{ token: 'x', voices: ['*'] }]);
+        const { isKnown, ...rest } = asked[0];
+        assert.deepEqual(rest, { token: 'x', voices: ['*'] });
+        assert.deepEqual([isKnown(OTHER), isKnown(ME)], [true, false]);
     },
 };
 

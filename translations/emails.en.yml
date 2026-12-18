@@ -433,7 +433,7 @@ organization_rejected:
         <p>Unfortunately, your organization <strong>%organizationName%</strong> was not approved.</p>
         <p><strong>Reason:</strong> %reason%</p>
         <p>If you have questions or would like to discuss this further, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "Open \"You organize\""
+    button: "Open \"Manage events\""
 
 activity_digest:
     puzzler: "puzzler"

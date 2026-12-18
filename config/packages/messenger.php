@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
@@ -173,6 +174,8 @@ return App::config([
                 DeleteCompetitionDisplayImages::class => 'async',
                 // Photos uploaded to events: their objects after the commit, unless still referenced (galleries.md §4.2)
                 DeleteEventPhotoFiles::class => 'async',
+                // The people of a deleted event's live video rooms: RealtimeKit's API after the commit (venue.md §2.8)
+                DeleteLiveVideoPeopleOfDeletedEvent::class => 'async',
                 // A removed photo of a player's copy: its objects after the commit, unless still referenced
                 DeleteCopyPhotoObjects::class => 'async',
                 // Hidden results (docs/features/hidden-results.md §5): the precise release, delayed until its moment

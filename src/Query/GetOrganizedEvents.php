@@ -19,7 +19,7 @@ use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
- * The items of "You organize" (docs/features/events-page/implementation-plan.md, 1.4) for the ids of
+ * The items of "Manage events" (docs/features/events-page/implementation-plan.md, 1.4) for the ids of
  * EventsViewerData::organizedCompetitionIds() / organizedSeriesIds() / organizedOrganizationIds(): a statement per
  * kind asked for, drafts, waiting for approval and rejected ones included. Dates follow the occurrence rule
  * (OccurrenceDates); of a competition whose rounds fall on separate days, the session not over yet (else the last)

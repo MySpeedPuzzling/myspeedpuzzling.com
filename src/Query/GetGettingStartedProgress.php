@@ -27,14 +27,14 @@ readonly final class GetGettingStartedProgress
 
     public function forPlayer(PlayerProfile $profile): GettingStartedProgress
     {
-        // "Add a puzzle you own" - a puzzle on a list of wanted or sold ones is none
+        // "Add a puzzle you own" - a puzzle on a list of wanted or sold ones is none, and neither is one that somebody else put there
         $owned = OwnedCollectionItem::condition('collection_item');
 
         $query = <<<SQL
 SELECT
     player.registered_at > :newcomerSince AS is_newcomer,
     EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.player_id = player.id) AS has_logged_puzzle,
-    EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = player.id AND {$owned}) AS has_puzzle_in_library,
+    EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = player.id AND {$owned} AND NOT collection_item.added_by_someone_else) AS has_puzzle_in_library,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :hintType) AS dismissed,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :statisticsSeen) AS has_seen_statistics,
     EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = player.id AND dismissed_hint.type = :leaderboardSeen) AS has_seen_leaderboard

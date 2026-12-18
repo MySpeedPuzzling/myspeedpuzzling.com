@@ -33,6 +33,8 @@ final class CollectionItemResponse
         public null|PuzzleDifficultyResponse $difficulty = null,
         public null|TimePredictionResponse $prediction = null,
         public null|PlayerSolvesResponse $solves = null,
+        // Null = the collection's owner - or the token's player may not know (a public collection of somebody else)
+        public null|CollectionItemAddedByResponse $addedBy = null,
     ) {
     }
 }

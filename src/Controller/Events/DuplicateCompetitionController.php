@@ -34,7 +34,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Duplicate" of a one-time event or an edition (docs/features/competitions-management/README.md "Duplicating an
- * event") - from the ⋯ menu, "You organize" and the edit page (and the creation wizard). GET asks for the copy's new
+ * event") - from the ⋯ menu, "Manage events" and the edit page (and the creation wizard). GET asks for the copy's new
  * date and name, POST makes the copy: its rounds and registration window move by the same number of days
  * (DuplicateCompetition `dateFrom`, EventDateShift), then a 303 to the new draft's rounds page (a copy without rounds:
  * its edit page) - a round's time or who competes is what a copy changes most. A plain page - it works
@@ -48,7 +48,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class DuplicateCompetitionController extends AbstractController
 {
-    // Stateless (config/packages/csrf.php): the form used to sit in every ⋯ menu and on "You organize" - kept for the
+    // Stateless (config/packages/csrf.php): the form used to sit in every ⋯ menu and on "Manage events" - kept for the
     // form of this page, so a POST of an older page still carries a valid token
     public const string CSRF_TOKEN_ID = 'competition_duplicate';
 

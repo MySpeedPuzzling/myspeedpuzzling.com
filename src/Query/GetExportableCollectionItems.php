@@ -37,6 +37,7 @@ SELECT
     ci.comment,
     ci.copies,
     ci.done_at,
+    ci.added_by_someone_else,
     (SELECT COUNT(*) FROM copy_photo cp WHERE cp.collection_item_id = ci.id) AS photos,
     {$puzzleColumns}
 FROM collection_item ci

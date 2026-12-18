@@ -841,6 +841,10 @@ return static function (ContainerConfigurator $configurator): void {
         // catching up after an outage, far below a flood of rows
         'online_participant_events' => 60,
         'online_participant_media' => 60,
+        // Who is who (`…/people`, live video only) counts on its own, per IP and per link, so that a heartbeat is never
+        // refused because of it: a page reads at most every 3 s (people.js), mostly once a minute
+        'online_people_ip' => 6_000,
+        'online_people' => 90,
     ];
 
     foreach ($onlineRateLimits as $name => $limit) {
@@ -858,7 +862,9 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$onlineParticipantIpLimiter', service('online_rate_limiter.online_participant_ip'))
         ->arg('$onlineParticipantLimiter', service('online_rate_limiter.online_participant'))
         ->arg('$onlineParticipantEventsLimiter', service('online_rate_limiter.online_participant_events'))
-        ->arg('$onlineParticipantMediaLimiter', service('online_rate_limiter.online_participant_media'));
+        ->arg('$onlineParticipantMediaLimiter', service('online_rate_limiter.online_participant_media'))
+        ->arg('$onlinePeopleIpLimiter', service('online_rate_limiter.online_people_ip'))
+        ->arg('$onlinePeopleLimiter', service('online_rate_limiter.online_people'));
 
     // The circuit breaker's failure counters (OnlineStoreBreaker) - asked only while a second store is configured
     $services->set(OnlineStoreBreaker::class)

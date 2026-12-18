@@ -191,6 +191,8 @@ round_results:
         player_times: "Times added by puzzlers (%count%)"
         connect: "Is your name here?"
         connect_link: "Connect it to your profile"
+        league_night: "This night counts in %league% by the league's own rules."
+        league_table: "See the league table"
         meta_description: "Official results of %round% at %event%: the organiser's ranking of %count% entrant, with times and pieces placed.|Official results of %round% at %event%: the organiser's ranking of %count% entrants, with times and pieces placed."
     challenge:
         nav_label: "Ranking"
@@ -207,11 +209,15 @@ round_results:
         round_result: "Round: %rank%. · %result%"
     division:
         filter_label: "Divisions"
-        all: "All"
         place: "%division% · %place%"
         ranked: "%count% ranked in %division%|%count% ranked in %division%"
         overall: "%rank% overall"
         overall_title: "Official place among all entries of the round"
+        by_division: "By division"
+        all_together: "All together"
+        all_together_note: "All divisions in one list - each row says its place in its own division."
+        caption: "Official results of %round% - %division%"
+        without: "Not in a division"
 
 badge:
     relax: "Relax"
@@ -610,8 +616,8 @@ forms:
     player_code_help: "A unique player code - at least 3 characters, up to 8 characters. It can only contain letters and numbers, no special characters or spaces."
     global_search_placeholder: "Search puzzle or player..."
     private_profile: "Private profile"
-    private_profile_help: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
-    private_profile_help_qa: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your comments, questions, answers and tips are shown as Hidden Puzzler too. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
+    private_profile_help: "Your times are shown anonymously, as a Hidden Puzzler. At events you take part in, the official results and the live video show the name the organiser entered. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
+    private_profile_help_qa: "Your times are shown anonymously, as a Hidden Puzzler. Your comments, questions, answers and tips are shown as Hidden Puzzler too. At events you take part in, the official results and the live video show the name the organiser entered. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
     add_puzzle_to_collection:
         collection: "Collection"
         collection_help: "Choose existing collection or add the new collection name."
@@ -1079,8 +1085,8 @@ events_calendar:
 # Events page - organisers and following (workstream C)
 events_organizer:
     organize:
-        button: "You organize"
-        title: "You organize"
+        button: "Manage events"
+        title: "Manage events"
         note: "Events and series you created or maintain. The ⋯ button on their rows opens the same actions."
         empty: "You don't organise any event yet."
         reason: "Reason: %reason%"
@@ -3174,7 +3180,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose."
+                text: "As many as you like, each for what it holds - your puzzles, a part of your wishlist, ordered ones, a to-do list, practice or what you gave away - with its own icon and colour. One is picked by default when you add a puzzle, your times and predictions show on every puzzle, and you share them with the people you choose, who can add puzzles too if you let them."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
@@ -4787,28 +4793,106 @@ puzzle_report:
         no_valid_duplicates: "You cannot report a puzzle as a duplicate of itself. Please select a different puzzle."
 
 admin:
-    free_trial:
-        title: "Free trial & announcement modals"
-        intro: "How many players were shown each announcement modal, and what became of the free trials."
-        modals_title: "Announcement modals"
-        modals_intro: "Every player gets a modal at most once, ever - so \"displayed\" is a number of players. \"Really opened\" is what browsers reported back; it is always a bit lower (closed tabs, blocked requests)."
-        modals_empty: "No modal has been displayed yet."
-        modal: "Modal"
-        displayed: "Displayed"
-        seen: "Really opened"
-        last_24_hours: "Last 24 h"
-        last_7_days: "Last 7 days"
-        first_displayed: "First"
-        last_displayed: "Last"
-        funnel_title: "Free trials"
-        eligible_players: "Players who can still start one"
-        started: "Started"
-        running: "Running now"
-        ended: "Ended"
-        subscribed_during_trial: "Subscribed during the trial"
-        subscribed_total: "Subscribed (any time)"
-        conversion: "%percent% % of started trials turned into a subscription."
-        source: "Started from"
+    apps:
+        store:
+            title: "Downloads from the stores"
+            intro: "What Apple and Google report, 2 to 7 days late. Apple counts deletions only for people who share analytics."
+            store_installs: "Installed for the first time"
+            store_redownloads: "Downloaded again"
+            store_uninstalls: "Uninstalled"
+            store_page_views: "Looked at the store page"
+            rating: "Average rating"
+            campaigns: "Installs from our links"
+        title: "Apps & web"
+        period: "Period"
+        days: "%days% days"
+        intro: "From %from% to %to%, UTC days. Test accounts of the stores are left out."
+        before_launch: "The apps are not public yet. App numbers come from the testers."
+        nothing_yet: "Nothing yet."
+        players: "Players"
+        together: "Together"
+        where: "Where"
+        total:
+            players: "New app players"
+            moved: "Came from the web"
+            members: "Members on their first app day"
+            sign_ups: "Sign-ups in the apps / all"
+            memberships: "Memberships started by app players / all"
+        type:
+            new: "New account"
+            free: "Free player"
+            trial: "Free trial"
+            paid: "Paying member"
+            granted: "Member without a subscription"
+            unknown: "Not recorded"
+        device:
+            ios_app: "iOS app"
+            android_app: "Android app"
+            web_ios: "Web on an iPhone"
+            web_android: "Web on Android"
+            web_computer: "Web on a computer"
+            web: "Web"
+            unknown: "Web, device not recorded"
+        biller:
+            stripe: "Stripe (web)"
+            app_store: "App Store"
+            google_play: "Google Play"
+            unknown: "Not recorded, or a test purchase"
+        new_players:
+            title: "New app players per day"
+            intro: "The first day a player was seen signed in to an app, and who they were that day. The stores do not tell who downloaded it."
+            type: "Who"
+        active:
+            title: "Active players"
+            intro: "Signed-in players per day. Somebody who used the web and an app counts in both lines."
+            used: "Used in the period"
+            paying: "Paying members"
+            web: "Only the web"
+            app: "Only an app"
+            both: "The web and an app"
+        sign_ups:
+            title: "Sign-ups"
+            intro: "Where the account was created. Most iPads on the web count as computers."
+        membership:
+            title: "Paid memberships"
+            intro: "Who bills a membership that started or ended in the period. An end shows up a week later."
+            billed_by: "Billed by"
+            started: "Started"
+            had_app: "Had an app by then"
+            moved: "Of those, came from the web"
+            changed: "Moved from another biller"
+            ended: "Ended"
+            page_title: "Opened the membership page"
+            page_intro: "Each player once a day per device."
+            member: "Member or on a free trial"
+            not_member: "Not a member"
+        retention:
+            title: "Who keeps the app"
+            intro: "Share of players still opening the app so many days after their first one. Only players who have had it that long are counted."
+            app: "App"
+            day_1: "1 day"
+            day_7: "7 days"
+            day_30: "30 days"
+        comparison:
+            title: "Before and after the app"
+            intro: "The same players %days% days before and after their first app day."
+            empty: "Nobody who came from the web has had an app for %days% days yet."
+            per_player: "Average per player"
+            before: "Before"
+            after: "After"
+            active_days: "Active days"
+            results: "Results added"
+        results:
+            title: "Results by where they were added"
+            intro: "Results saved through the form. The API and imports are not counted."
+            count: "Results"
+        other:
+            title: "Notifications, guests and links"
+            intro: "Guest opens and link clicks count visits, not people."
+            push_players: "App players with notifications on"
+            push_opened: "Notifications opened / sent"
+            guest_opens: "Opened without signing in"
+            clicks: "Clicks on the app link"
     puzzle_change_request:
         approved: "Change request has been approved and puzzle updated."
         proposal_image_outdated: "The puzzle's picture changed after this proposal was made from it, so the proposed picture can no longer be applied. Keep the current picture or reject the proposal."
@@ -7005,6 +7089,12 @@ results_desk:
         save: "Save"
         cancel: "Cancel"
         error_time_one: "Type the time, e.g. 4110 = 41:10."
+        count_switch: "Count the pieces missing or placed"
+        preview_unfinished: "%missing% missing → %placed% placed of %pieces%"
+        league_counts: "counts as %time% in the league"
+        league_counts_in: "counts as %time% in %league%"
+        did_you_mean: "%placed% placed = %missing% missing. Did you mean %placed% missing?"
+        did_you_mean_yes: "Yes, %placed% missing"
     status:
         saving: "Saving…"
         waiting: "Not saved yet - waiting for the connection"
@@ -8337,7 +8427,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Who can see my profile"
-    intro: "Your profile is private, so everyone sees you as a Hidden Puzzler. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
+    intro: "Your profile is private, so your results show “Hidden Puzzler” instead of your name. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. At events you take part in, the official results and the live video show the name the organiser entered. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
     profile_is_public: "Your profile is public right now, so this list has no effect. It is kept for when you switch back to a private profile."
     membership_ended: "Your membership has ended. You can still remove people from the list, but adding somebody needs a membership."
     back_to_settings: "Privacy"
@@ -9332,22 +9422,6 @@ api_usage:
     open: "API usage"
     requests_last_30_days: "{0}No requests in the last 30 days|{1}1 request in the last 30 days|]1,Inf[%count% requests in the last 30 days"
     app_requests_last_30_days: "{0}No requests in the last 30 days|{1}1 request in the last 30 days (all users)|]1,Inf[%count% requests in the last 30 days (all users)"
-    admin:
-        title: "API usage"
-        intro: "Every authenticated request to the public API (/api/v1), per caller and request type. Updated every 5 minutes, days in UTC."
-        everything: "Everything"
-        kind:
-            pat: "Personal access tokens"
-            oauth: "Apps for players"
-            client: "Apps (client credentials)"
-        clear_filter: "Clear filter"
-        too_many_requests: "Rate limited (429)"
-        callers: "Callers"
-        per_caller: "Per caller"
-        caller: "Caller"
-        kind_column: "Kind"
-        player_profile: "Player profile"
-        per_status: "Per status"
 
 official_results:
     entered_automatically: "Automatic (online)"
@@ -9360,6 +9434,8 @@ official_results:
         pieces_placed: "%placed% pcs"
         pieces_placed_of: "%placed% / %pieces% pcs"
         did_not_start: "Did not start"
+        unfinished_of: "%placed% of %pieces% pieces"
+        unfinished_missing: "%missing% missing"
     reason:
         invalid_change: "This change could not be read."
         results_only: "Referees enter results only - table numbers and qualification are up to the organisers."
@@ -9396,6 +9472,8 @@ official_results:
         proposals_off: "This event does not take time proposals from competitors (any more)."
         proposal_not_found: "This time proposal is not one of this entrant (any more)."
         no_label: "This round’s table names do not include that table."
+        line_up_not_team: "Who played is said only for a pair or a team."
+        line_up_no_result: "Who played goes with a result somebody played - enter the time or the pieces first."
     notification:
         published: "The official results of %round% at %competition% are out - see your result."
     guard:
@@ -10686,6 +10764,33 @@ collection_sharing:
     with_you:
         intro: "Collections other players chose to show you."
         title: "Shared with you"
+    level:
+        label: "What %name% can do"
+        see: "Can see"
+        add: "Can add"
+        manage: "Can manage"
+        help: "“Can add”: adds puzzles and removes those they added. “Can manage”: removes any puzzle. Everything on the list stays yours."
+        paused: "Your membership has ended, so for now everybody here can only see."
+        members_only: "Letting others add puzzles is part of the membership."
+        changed: "Saved."
+        save: "Save"
+
+shared_collection:
+    on_the_list: "On the list"
+    added_by: "Added by %name%"
+    added_by_hidden: "Added by Hidden Puzzler"
+    added_by_you: "Added by you"
+    added_by_former: "Added by a former player"
+    former_player: "Former player"
+    you_can_add: "You can add"
+    not_allowed: "You can no longer change this collection."
+    only_owner_removes: "Only %name% can remove this puzzle."
+    remove: "Remove from this collection"
+    remove_label: "Remove “%name%” from this collection"
+    remove_confirm: "Remove “%name%” from this collection?"
+    remove_comment: "Its comment will be deleted too."
+    remove_copies: "%count% copies are noted on it."
+    remove_comment_and_copies: "Its comment will be deleted too, and %count% copies are noted on it."
 
 puzzle_selection:
     add_to_collection: "Add to collection…"
@@ -11544,6 +11649,7 @@ compete:
         connecting: "Connecting this link to your profile…"
         failed: "This link could not be connected to your profile - it still works for competing."
     video:
+        names_loading: "Names are loading…"
         title: "Live video"
         status_connecting: "Video: connecting"
         status_live: "Video on"
@@ -12193,6 +12299,7 @@ online_rounds:
             median_delta: "Median tap delay"
             unknown: "Not known"
     console:
+        names_loading: "Names are loading…"
         title: "Video"
         intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
         open_studio: "Studio"
@@ -12281,6 +12388,7 @@ online_rounds:
             unavailable: "Live video is not available on this server yet, so the studio cannot open."
             "off": "Live video is off for this round. Turn it on in the round's online timing, then open the studio again."
         stage:
+            name_loading: "Name loading…"
             title: "On stage"
             you: "You"
             on_air: "On air"
@@ -16312,7 +16420,6 @@ competition_toolkit:
             not_finished: "Not finished - tap if finished"
             total: "Placed %placed% pieces in all"
             type_all: "Type a count for every puzzle not finished."
-            desk_mode: "Didn't finish (missing pieces)"
             desk_row_invalid: "Puzzle %position%: type 0 to %max% missing pieces."
     round_page:
         puzzles: "Puzzles this entry solved, in order"
@@ -17969,7 +18076,7 @@ finished_missing:
         field: "Pieces missing"
         none: "no pieces missing"
     desk:
-        label: "pieces missing:"
+        label: "Finished, but pieces were missing:"
 
 event_result_solo:
     button: "This was me"
@@ -18594,6 +18701,7 @@ native_app:
         puzzle_library: "Puzzle library"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Manage events"
     gate:
         add:
             title: "Add your puzzle times"
@@ -18826,10 +18934,14 @@ league:
                     n: "Weeks that count (empty = all)"
                     dropTiming: "When the other weeks are dropped"
                     minWeeks: "Weeks needed to be ranked"
+                    substituteNights: "A night played with a substitute"
                 choices:
                     dropTiming:
                         at_end: "At the end of the season"
                         every_week: "Every week"
+                    substituteNights:
+                        counts: "Counts"
+                        not_counted: "Does not count - as if the team missed that week"
         missed_week:
             not_counted:
                 name: "Not counted"
@@ -18862,6 +18974,7 @@ league:
             unfinished_limit: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
             unfinished_zero: "Not finished in time: 0 for that week"
             unfinished_by_pieces: "Not finished in time: after everyone who finished, in the order of pieces placed"
+            substitute_not_counted: "A night played with a substitute does not count - as if the team missed that week"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -19042,6 +19155,9 @@ league_manage:
         table: "Table"
         show_all_teams: "Show all %count% teams"
         open_week: "Open %week% on Weeks"
+        substitute_not_counted: "With a substitute - not counted under your rules"
+        one_missing_pair: "One of the pair was missing"
+        one_missing_team: "Someone of the team was missing"
     publish:
         title: "Public page"
         publish: "Publish the league"
@@ -19498,6 +19614,9 @@ league_public:
         played_on: "%week% was played on %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Substitute nights don't count"
     key:
         dropped: "Struck through = set aside under the league's rules"
         missed: "– = no result that week"
@@ -19507,6 +19626,9 @@ league_public:
         unfinished: "n/f = not finished on a night without a time limit"
         shared: "The same place twice = the same total, the place is shared"
         no_place: "{1}Without a place: no week played yet|[0,Inf[Without a place: fewer than %count% weeks played so far"
+        substitute_not_counted: "* on a missed week = played with a substitute, not counted"
+        one_missing_pair: "one of the pair was missing"
+        one_missing_team: "someone of the team was missing"
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
@@ -19537,6 +19659,9 @@ league_public:
         dropped: "Set aside under the league's rules"
         with_substitute: "With a substitute"
         make_up: "From a make-up night"
+        substitute_not_counted: "Played with a substitute - not counted, as if the team missed this week"
+        one_missing_pair: "One of the pair was missing - the result counts"
+        one_missing_team: "Someone of the team was missing - the result counts"
     meta:
         title: "%name% - %home%"
         description: "%name%: the league table of %home% - every team's weeks and total."
@@ -22572,8 +22697,8 @@ settings:
             'on': "Your results show “Hidden Puzzler”"
             'off': "Off: everyone sees your name and results"
             members: "Shows “Hidden Puzzler” instead of your name"
-            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who still see you."
-            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who still see you."
+            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
+            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
             failed: "Couldn't save. Your profile is still public, please try again."
             ended: "Your membership has ended"
             ended_help: "Your profile stays private. You can make it public any time, but going private again needs a membership."
@@ -22595,7 +22720,7 @@ settings:
         wrote: "What you wrote"
         ask_private:
             title: "Make your profile private?"
-            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating ladder and the XP leaderboard. Your name still shows in marketplace listings, ratings, messages, lending and feature requests."
+            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating ladder and the XP leaderboard. Your name still shows in marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered."
             links: "1 gallery link you share stops working until you confirm it.|%count% gallery links you share stop working until you confirm them."
             yes: "Make private"
         ask_public:
@@ -23109,3 +23234,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."
+
+line_up:
+    label: "Who played"
+    sheet_choose: "Pick one of the choices in the list."
+    export_column: "Who played"
+    pair:
+        everyone: "Both played"
+        one_missing: "One was missing"
+        substitute: "With a substitute"
+    team:
+        everyone: "Everyone played"
+        one_missing: "Someone was missing"
+        substitute: "With a substitute"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "not counted in %league% (as a missed week)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Both played"
+            one_missing: "One missing"
+            substitute: "Substitute"
+        team:
+            everyone: "Everyone played"
+            one_missing: "Someone missing"
+            substitute: "Substitute"

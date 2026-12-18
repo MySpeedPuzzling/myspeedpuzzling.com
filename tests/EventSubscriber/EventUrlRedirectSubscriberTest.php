@@ -104,7 +104,7 @@ final class EventUrlRedirectSubscriberTest extends WebTestCase
         $browser->request('GET', $oldPath);
         self::assertResponseStatusCodeSame(404);
 
-        // Its team too: no redirect to the draft, they reach it from "You organize"
+        // Its team too: no redirect to the draft, they reach it from "Manage events"
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', $oldPath);
         self::assertResponseStatusCodeSame(404);

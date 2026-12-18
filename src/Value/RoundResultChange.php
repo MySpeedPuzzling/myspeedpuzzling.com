@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Value;
  * (`newEntry`). A change the parser could not read carries only its id and `rejectedReason`.
  *
  * Values are RoundEntryResult for the result, null|int for the table number, bool for the qualified mark,
- * null|RoundEntryPuzzles for the puzzles of a `pick` round entry.
+ * null|RoundEntryPuzzles for the puzzles of a `pick` round entry, null|RoundEntryLineUp for who played a pair/team result.
  *
  * Time proposals (competition toolkit P1, R-review-and-plan.md §1.2): a `result` change may carry `proposalId` - the
  * competitor's proposal it confirms; a `proposal` change (a judge's "Not right") carries the proposal in `proposalId` and
@@ -23,8 +23,8 @@ final readonly class RoundResultChange
         public null|RoundEntryRef $target,
         public null|NewRoundEntry $newEntry,
         public null|RoundResultField $field,
-        public null|RoundEntryResult|RoundEntryPuzzles|int|bool $from,
-        public null|RoundEntryResult|RoundEntryPuzzles|int|bool $to,
+        public null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $from,
+        public null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $to,
         public null|string $rejectedReason,
         public null|string $proposalId = null,
         public null|TimeProposalDecisionReason $proposalRejection = null,
@@ -35,8 +35,8 @@ final readonly class RoundResultChange
         string $clientChangeId,
         RoundEntryRef|NewRoundEntry $entry,
         RoundResultField $field,
-        null|RoundEntryResult|RoundEntryPuzzles|int|bool $from,
-        null|RoundEntryResult|RoundEntryPuzzles|int|bool $to,
+        null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $from,
+        null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $to,
         null|string $proposalId = null,
     ): self {
         return new self(

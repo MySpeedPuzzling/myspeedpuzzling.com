@@ -7,11 +7,11 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StoreSubscriptionNotFound;
-use SpeedPuzzling\Web\Value\StoreEnvironment;
 
 /**
- * The admins' view of the store subscription ledger (H §14, V1-PLAN §1 point 8): counts by store, environment and
- * state, the rows (with player, last notification) and one row's notification history and last store snapshot.
+ * The admins' view of the store subscription ledger (H §14, V1-PLAN §1 point 8): what the summary tiles count, the
+ * rows (with player) and one row's notification history and last store snapshot. Plain-word statuses:
+ * StoreSubscriptionAdminStatus.
  */
 readonly final class GetAdminStoreSubscriptions
 {
@@ -23,16 +23,38 @@ readonly final class GetAdminStoreSubscriptions
     }
 
     /**
-     * @return list<array{store: string, environment: string, state: string, subscriptions: int}>
+     * A row an admin should look at: a conflict, a Family Sharing purchase, or a Google purchase with access that our
+     * server has not acknowledged yet (Google refunds it after 3 days). The "Needs a look" tile and filter both use it.
      */
-    public function counts(): array
+    private const string NEEDS_ATTENTION = <<<SQL
+(s.conflict IS NOT NULL OR s.shared_ownership OR (s.store = 'google_play' AND s.acknowledged_at IS NULL AND s.state IN ('active', 'grace')))
+SQL;
+
+    /**
+     * A test purchase: bought in a test app (environment `sandbox`), or a real-card purchase an admin marked as a test
+     */
+    private const string IS_TEST = <<<SQL
+(s.environment = 'sandbox' OR s.marked_as_test_at IS NOT NULL)
+SQL;
+
+    /**
+     * Every row's status ingredients, grouped (the ledger stays small: one row per purchase chain) - the summary tiles
+     * count these, never the capped list.
+     *
+     * @return list<array{store: string, is_test: bool, state: string, auto_renew: bool, offer_phase: null|string, conflict: null|string, shared_ownership: bool, needs_attention: bool, subscriptions: int}>
+     */
+    public function summary(): array
     {
-        /** @var list<array{store: string, environment: string, state: string, subscriptions: int|string}> $rows */
+        $needsAttention = self::NEEDS_ATTENTION;
+        $isTest = self::IS_TEST;
+
+        /** @var list<array{store: string, is_test: bool, state: string, auto_renew: bool, offer_phase: null|string, conflict: null|string, shared_ownership: bool, needs_attention: bool, subscriptions: int|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT store, environment, state, COUNT(*) AS subscriptions
-FROM store_subscription
-GROUP BY store, environment, state
-ORDER BY store, environment, state
+SELECT s.store, {$isTest} AS is_test, s.state, s.auto_renew, s.offer_phase, s.conflict, s.shared_ownership,
+    {$needsAttention} AS needs_attention, COUNT(*) AS subscriptions
+FROM store_subscription s
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8
+ORDER BY 1, 2, 3
 SQL);
 
         return array_map(
@@ -49,53 +71,48 @@ SQL);
      *     state: string,
      *     plan: null|string,
      *     product_id: string,
+     *     discount_percent: null|int,
      *     auto_renew: bool,
+     *     offer_phase: null|string,
      *     expires_at: null|string,
+     *     grace_expires_at: null|string,
+     *     revoked_at: null|string,
      *     conflict: null|string,
      *     shared_ownership: bool,
-     *     last_synced_at: string,
-     *     acknowledged_at: null|string,
+     *     marked_as_test_at: null|string,
+     *     needs_attention: bool,
+     *     unacknowledged: bool,
      *     player_id: null|string,
      *     player_name: null|string,
      *     player_code: null|string,
-     *     writes_membership: bool,
-     *     last_notification_type: null|string,
-     *     last_notification_at: null|string,
-     *     last_notification_outcome: null|string,
      * }>
      */
-    public function rows(bool $onlyConflicts, StoreEnvironment $environment): array
+    public function rows(bool $onlyNeedingAttention, bool $testPurchases): array
     {
-        $conditions = ['s.environment = :environment'];
+        $needsAttention = self::NEEDS_ATTENTION;
+        $conditions = [$testPurchases ? self::IS_TEST : 'NOT ' . self::IS_TEST];
 
-        if ($onlyConflicts) {
-            $conditions[] = 's.conflict IS NOT NULL';
+        if ($onlyNeedingAttention) {
+            $conditions[] = $needsAttention;
         }
 
         $where = implode(' AND ', $conditions);
         $limit = self::LIST_LIMIT;
 
-        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, auto_renew: bool, expires_at: null|string, conflict: null|string, shared_ownership: bool, last_synced_at: string, acknowledged_at: null|string, player_id: null|string, player_name: null|string, player_code: null|string, writes_membership: bool, last_notification_type: null|string, last_notification_at: null|string, last_notification_outcome: null|string}> $rows */
+        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, discount_percent: null|int, auto_renew: bool, offer_phase: null|string, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, conflict: null|string, shared_ownership: bool, marked_as_test_at: null|string, needs_attention: bool, unacknowledged: bool, player_id: null|string, player_name: null|string, player_code: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
-    s.id, s.store, s.environment, s.state, s.plan, s.product_id, s.auto_renew, s.expires_at, s.conflict,
-    s.shared_ownership, s.last_synced_at, s.acknowledged_at,
-    p.id AS player_id, p.name AS player_name, p.code AS player_code,
-    EXISTS (SELECT 1 FROM membership m WHERE m.store_subscription_id = s.id) AS writes_membership,
-    n.type AS last_notification_type, n.received_at AS last_notification_at, n.outcome AS last_notification_outcome
+    s.id, s.store, s.environment, s.state, s.plan, s.product_id, s.discount_percent, s.auto_renew, s.offer_phase,
+    s.expires_at, s.grace_expires_at, s.revoked_at, s.conflict, s.shared_ownership, s.marked_as_test_at,
+    {$needsAttention} AS needs_attention,
+    (s.store = 'google_play' AND s.acknowledged_at IS NULL AND s.state IN ('active', 'grace')) AS unacknowledged,
+    p.id AS player_id, p.name AS player_name, p.code AS player_code
 FROM store_subscription s
 LEFT JOIN player p ON p.id = s.player_id
-LEFT JOIN LATERAL (
-    SELECT sn.type, sn.received_at, sn.outcome
-    FROM store_notification sn
-    WHERE sn.store = s.store AND sn.store_key = s.store_key
-    ORDER BY sn.received_at DESC
-    LIMIT 1
-) n ON TRUE
 WHERE {$where}
 ORDER BY s.updated_at DESC
 LIMIT {$limit}
-SQL, ['environment' => $environment->value]);
+SQL);
 
         return $rows;
     }
@@ -128,6 +145,8 @@ SQL, ['environment' => $environment->value]);
      *     last_synced_at: string,
      *     last_snapshot: null|string,
      *     owner_history: null|string,
+     *     discount_percent: null|int,
+     *     marked_as_test_at: null|string,
      *     player_id: null|string,
      *     player_name: null|string,
      *     player_code: null|string,
@@ -147,7 +166,7 @@ SELECT
     s.id, s.store, s.store_key, s.environment, s.state, s.plan, s.product_id, s.base_plan_id, s.auto_renew,
     s.expires_at, s.grace_expires_at, s.revoked_at, s.revocation_reason, s.offer_phase, s.offer_ends_at,
     s.access_granted_at, s.acknowledged_at, s.conflict, s.shared_ownership, s.linked_store_key, s.replaced_by_id,
-    s.started_at, s.created_at, s.last_synced_at, s.last_snapshot, s.owner_history,
+    s.started_at, s.created_at, s.last_synced_at, s.last_snapshot, s.owner_history, s.discount_percent, s.marked_as_test_at,
     p.id AS player_id, p.name AS player_name, p.code AS player_code,
     EXISTS (SELECT 1 FROM membership m WHERE m.store_subscription_id = s.id) AS writes_membership
 FROM store_subscription s
@@ -159,7 +178,7 @@ SQL, ['id' => $id]);
             throw new StoreSubscriptionNotFound();
         }
 
-        /** @var array{id: string, store: string, store_key: string, environment: string, state: string, plan: null|string, product_id: string, base_plan_id: null|string, auto_renew: bool, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, revocation_reason: null|string, offer_phase: null|string, offer_ends_at: null|string, access_granted_at: null|string, acknowledged_at: null|string, conflict: null|string, shared_ownership: bool, linked_store_key: null|string, replaced_by_id: null|string, started_at: null|string, created_at: string, last_synced_at: string, last_snapshot: null|string, owner_history: null|string, player_id: null|string, player_name: null|string, player_code: null|string, writes_membership: bool} $row */
+        /** @var array{id: string, store: string, store_key: string, environment: string, state: string, plan: null|string, product_id: string, base_plan_id: null|string, auto_renew: bool, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, revocation_reason: null|string, offer_phase: null|string, offer_ends_at: null|string, access_granted_at: null|string, acknowledged_at: null|string, conflict: null|string, shared_ownership: bool, linked_store_key: null|string, replaced_by_id: null|string, started_at: null|string, created_at: string, last_synced_at: string, last_snapshot: null|string, owner_history: null|string, discount_percent: null|int, marked_as_test_at: null|string, player_id: null|string, player_name: null|string, player_code: null|string, writes_membership: bool} $row */
         return $row;
     }
 

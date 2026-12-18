@@ -113,6 +113,7 @@ final class LeagueOrganiserJson
                         'dropped' => $cell->dropped,
                         'playedTwice' => $cell->playedTwice,
                         'withSubstitute' => $cell->withSubstitute,
+                        'oneMissing' => $cell->oneMissing,
                         'roundId' => $cell->roundId,
                         'puzzleId' => $cell->puzzleId,
                         'makeUpForWeekId' => $cell->makeUpForWeekId,

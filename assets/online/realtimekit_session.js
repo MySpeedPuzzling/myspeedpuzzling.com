@@ -27,8 +27,11 @@
  * - **Muting never waits for the SDK**: the clone is silenced and stopped first - whatever the SDK answers.
  * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`, as with LiveKit): iOS
  *   ignores `element.volume`, and the host's voice is lowered under the beeps.
- * - **`hidden`** (the key's, our server's): people the viewer blocked - not listed, never asked for, never heard; a host
- *   among them keeps the voice (instructions of the round), without a name or a camera.
+ * - **`isKnown`** (our server's people, live_session.js): somebody it does not know - blocked by the viewer, or not read
+ *   yet - is listed without a camera or a voice, never asked for, never heard; a host among them keeps the voice
+ *   (instructions of the round) and the screen. peopleChanged() looks again: a block counts at once, without a new key.
+ * - **No names**: RealtimeKit calls everybody `Guest` - an entry's `name` is empty here, live_session.js fills it. Nor does
+ *   the SDK learn the names of the person's devices, which its statistics would post: realtimekit_navigator.js.
  * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
  *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
@@ -42,6 +45,7 @@
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
 
+import { unnamedTrack } from './realtimekit_navigator.js';
 import { onTrackRelease } from './track_copies.js';
 
 export const SOURCE_CAMERA = 'camera';
@@ -64,8 +68,7 @@ export const DEFAULT_RECONNECT_GIVE_UP_MS = 20_000;
 // Producers of peers nobody subscribed to change without an event: looked at this often
 export const PEERS_POLL_MS = 2000;
 
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const PARTICIPANT_IDENTITY = new RegExp(`^p:(${UUID})$`, 'i');
+const PARTICIPANT_IDENTITY = /^p:([0-9a-z]+)$/i;
 const HOST_IDENTITY = /^h:([0-9a-z]+)$/i;
 const VIEWER_IDENTITY = /^s:([0-9a-z]+)$/i;
 
@@ -76,8 +79,8 @@ const SDK_KINDS = { video: ['video'], audio: ['audio'], screen: ['screenshareVid
 const SDK_UNSUBSCRIBE_KINDS = { video: ['video', 'screenshareVideo'], audio: ['audio', 'screenshareAudio'], screen: ['screenshareVideo', 'screenshareAudio'] };
 
 /**
- * Who an identity is (src/Value/LiveVideoIdentity.php): {kind: 'participant' | 'moderator' | 'spectator' | 'unknown',
- * id} - a host is a `moderator` for the pages, as LiveKit's `m:` was
+ * What an identity is (src/Value/LiveVideoIdentity.php): {kind: 'participant' | 'moderator' | 'spectator' | 'unknown',
+ * id} - the id a random number, who it is our server says (people.js); a host is a `moderator` for the pages, as LiveKit's `m:` was
  */
 export function parseIdentity(identity) {
     if (typeof identity !== 'string') {
@@ -192,12 +195,41 @@ function sdkTrackOf(peer, kind) {
     return track && track.readyState !== 'ended' ? track : null;
 }
 
+// The SDK's log sender posts every 7 s to Cloudflare, with the address of the page in each post - on the compete page
+// that is the participant's personal link. Only the log level 'off' stops it (`tracing: false` alone does not, 2.2.0);
+// the options are merged one level deep, so `devTools` is given whole. Check it again with every version of the SDK
+// (venue.md §2.7).
+export const QUIET_MODULES = Object.freeze({ tracing: false, devTools: Object.freeze({ logs: false, logLevel: 'off' }) });
+
+async function loadSdk() {
+    const module = await import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit');
+
+    // Built without assets/build/realtimekit-navigator-loader.js it would tell Cloudflare the names of people's devices
+    if (module.WITHOUT_DEVICE_NAMES !== true) {
+        throw new Error('The RealtimeKit SDK was built with the real navigator');
+    }
+
+    return module;
+}
+
+/**
+ * Exported for tests/online-realtimekit-sdk-harness.mjs, which starts the real SDK with it
+ */
+export function startMeeting(module, token) {
+    return (module?.default ?? module).init({
+        authToken: token,
+        defaults: { audio: false, video: false, viewMode: 'MANUAL' },
+        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
+        modules: QUIET_MODULES,
+    });
+}
+
 /**
  * @param {object} options
  * @param {string} options.token                    the key's `token`
  * @param {string} [options.identity]               the key's `identity` (this device's person)
  * @param {string[]} [options.voices]               the key's `voices`
- * @param {string[]} [options.hidden]               the key's `hidden`: identities the viewer must not see
+ * @param {function(string): boolean} [options.isKnown]  may the viewer know of this identity? (people.js)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
  * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
@@ -210,22 +242,17 @@ export async function joinRoom({
     token,
     identity: ownIdentity = null,
     voices: initialVoices = [EVERY_HOST],
-    hidden: hiddenIdentities = [],
+    isKnown = () => true,
     roomOptions = {},
     publishTrack = null,
     connectOptions = {},
-    loadClient = () => import(/* webpackChunkName: "realtimekit" */ '@cloudflare/realtimekit'),
+    loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
     window: win = globalThis.window ?? null,
     document: doc = globalThis.document ?? null,
 }) {
     const module = await loadClient();
-    const Client = module?.default ?? module;
-    const meeting = await Client.init({
-        authToken: token,
-        defaults: { audio: false, video: false, viewMode: 'MANUAL' },
-        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
-    });
+    const meeting = await startMeeting(module, token);
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
@@ -246,7 +273,6 @@ export async function joinRoom({
     // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
     const attached = new Map();
     const volumes = new Map();
-    const hidden = new Set(Array.isArray(hiddenIdentities) ? hiddenIdentities : []);
     const voiceContext = roomOptions?.webAudioMix?.audioContext ?? null;
     // Voices playing in the page's AudioContext: `${identity}|audio` → {sdkTrack, source, gain}
     const voiceNodes = new Map();
@@ -260,9 +286,9 @@ export async function joinRoom({
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
     const keyOf = (identity, kind) => `${identity}|${kind}`;
     // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
-    const isHidden = (identity) => hidden.has(identity) && parseIdentity(identity).kind !== 'moderator';
+    const isHidden = (identity) => !isKnown(identity) && parseIdentity(identity).kind !== 'moderator';
     const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
-    const maySee = (identity, kind) => !hidden.has(identity) || (kind === 'screen' && !isHidden(identity));
+    const maySee = (identity, kind) => isKnown(identity) || (kind === 'screen' && !isHidden(identity));
     const isWanted = (identity, kind) => {
         if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
             return false;
@@ -566,10 +592,6 @@ export async function joinRoom({
         const list = [];
 
         for (const [identity, peers] of peersByIdentity(peersNow())) {
-            if (isHidden(identity)) {
-                continue;
-            }
-
             const published = { video: null, audio: null, screen: null };
 
             for (const kind of KINDS) {
@@ -580,16 +602,19 @@ export async function joinRoom({
                 }
             }
 
-            const named = peers.find((peer) => typeof peer.name === 'string' && peer.name !== '');
-
             list.push({
                 identity,
-                name: hidden.has(identity) ? '' : (named?.name ?? ''),
+                name: '',
                 ...parseIdentity(identity),
                 camera: published.video,
                 microphone: published.audio,
                 screen: published.screen,
                 participant: peers[peers.length - 1],
+                // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
+                heldBack: isKnown(identity) ? null : {
+                    camera: pickPeer(peers, 'video') !== null,
+                    microphone: pickPeer(peers, 'audio') !== null && voiceAllowed(identity, voices),
+                },
             });
         }
 
@@ -662,7 +687,8 @@ export async function joinRoom({
         const list = entries();
         const signature = JSON.stringify(list.map((entry) => [
             entry.identity,
-            entry.name,
+            isKnown(entry.identity),
+            entry.heldBack,
             entry.camera !== null,
             entry.microphone !== null,
             entry.screen !== null,
@@ -866,7 +892,7 @@ export async function joinRoom({
         }
 
         owners.set(source, entry);
-        const clone = entry.track.clone();
+        const clone = unnamedTrack(entry.track.clone());
         entry.clone = clone;
 
         try {
@@ -1063,6 +1089,17 @@ export async function joinRoom({
 
     peersChanged();
 
+    // At once - RealtimeKit keeps delivering a voice for seconds after an unsubscribe
+    const silenceTheUnheard = () => {
+        for (const key of attached.keys()) {
+            const [identity, kind] = key.split('|');
+
+            if (kind === 'audio' && !mayHear(identity)) {
+                silence(identity, kind);
+            }
+        }
+    };
+
     return {
         room: roomFacade,
         provider: 'realtimekit',
@@ -1075,15 +1112,13 @@ export async function joinRoom({
 
         setVoices(list) {
             voices = Array.isArray(list) ? [...list] : [];
+            silenceTheUnheard();
+            peersChanged();
+        },
 
-            for (const key of attached.keys()) {
-                const [identity, kind] = key.split('|');
-
-                if (kind === 'audio' && !mayHear(identity)) {
-                    silence(identity, kind);
-                }
-            }
-
+        // isKnown() answers differently now
+        peopleChanged() {
+            silenceTheUnheard();
             peersChanged();
         },
 

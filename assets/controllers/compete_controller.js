@@ -343,6 +343,7 @@ export default class extends Controller {
                 ...this.urlsValue,
                 connect: this.connectValue?.url ?? null,
                 videoToken: this.videoConfig?.urls?.token ?? null,
+                people: this.videoConfig?.urls?.people ?? null,
                 studioAnswer: this.videoConfig?.urls?.studioAnswer ?? null,
             },
             // The light requests only (Redis, a few reads): events and photos write to the database and come in bursts -
@@ -1482,6 +1483,7 @@ export default class extends Controller {
             return;
         }
 
+        this.videoPage?.received(data);
         const action = pushAction(this.state, data);
 
         // The organiser saved the online timing settings, or the round's puzzle came out - the push carries no puzzle
@@ -1936,7 +1938,8 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
-        if (name === 'connect') {
+        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js)
+        if (name === 'connect' || (name === 'people' && !isDeadLink(answer))) {
             return;
         }
 

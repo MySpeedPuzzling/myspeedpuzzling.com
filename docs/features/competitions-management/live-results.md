@@ -85,7 +85,9 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    saw. Same value as saved = "Nothing changed", no write. With a finished time the step offers "+ Pieces missing" (competition
    toolkit T6, official-results.md "Finished with pieces missing"): one tap opens a small count field (open and prefilled
    when the entry has a count), the value reads "1:23:45 · 1 piece missing", Enter in the field saves; Save sends
-   `result` then `missing_pieces` as one outbox group. Closed = the stored count stays. Taps with the stopwatch running: table (unique) → Finished
+   `result` then `missing_pieces` as one outbox group. Closed = the stored count stays. A pair/team with a played result
+   also gets "Who played" - a three-way segmented choice, "Both played" pressed unless saved otherwise, so the usual Save
+   needs no tap (official-results.md "Who played"; `line_up` after the result in the same group). Taps with the stopwatch running: table (unique) → Finished
    now → Save = 4 (`1`,`2` + 2 taps); table → typed time → Save = 10.
 4. **Saved** - the change goes into the outbox, a toast "Saved: Puzzle Sharks · 1:23:45" with **Undo** (a waiting
    change is just dropped; a sent one gets the opposite change; then the entry opens again), back to Find with the
@@ -199,7 +201,7 @@ player; an edition is a competition - series owners and maintainers stay full or
   the day ("16 Nov 10:42") when it was not today there; "No results yet" when they changed none. A result changed later
   by somebody else counts for them; a cleared one counts nothing but moves "last". Below 768 px the column folds into
   the player cell. Per-save counts would need a player on `round_result_change_receipt` (v3).
-- **"You referee"** (2026-12-17, `events/_refereed.html.twig`): the first card of "You organize", also for somebody who organises
+- **"You referee"** (2026-12-17, `events/_refereed.html.twig`): the first card of "Manage events", also for somebody who organises
   nothing - the account menu shows the entry then. Published events of others until the day after their last one
   (`RefereedCompetitions`, drafts and rejected events never), on its day one row per round of today with "Enter times"; never
   a link to an organiser's page.

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * "Only people I choose" (docs/features/collections/home-collection/sharing.md) must fail closed: a shared
@@ -30,6 +31,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string CHOSEN = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string STRANGER = PlayerFixture::PLAYER_ADMIN;
+    private const string ADDER = PlayerFixture::PLAYER_REGULAR;
 
     private const string SHARED_COLLECTION = CollectionFixture::COLLECTION_STRIPE_TREFL;
     private const string SHARED_COLLECTION_NAME = 'My Trefl Collection';
@@ -279,6 +281,71 @@ final class SharedCollectionCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * "Added by …" (docs/features/collections/types-and-look.md "Adding together"): the owner and the chosen people know who put a
+     * puzzle there - but a person blocked either way or private to the one looking is "Hidden Puzzler" without a trace in the
+     * markup or the API, an ended account is a former player, and once the collection is public nobody but its owner learns
+     * that anybody else added anything.
+     */
+    public function testWhoAddedAPuzzleIsKnownOnlyToThoseOnTheListAndNeverNamesAHiddenPerson(): void
+    {
+        $browser = self::createClient();
+        $this->share();
+        $database = $this->database();
+        $database->executeStatement('UPDATE collection_item SET added_by_id = :adder, added_by_someone_else = true WHERE collection_id = :list AND puzzle_id = :puzzle', [
+            'adder' => self::ADDER,
+            'list' => self::SHARED_COLLECTION,
+            'puzzle' => self::CUSTOM_SENTINEL,
+        ]);
+
+        foreach ([self::OWNER, self::CHOSEN] as $viewer) {
+            self::assertSame(['Added by ' . PlayerFixture::PLAYER_REGULAR_NAME], $this->addedBy($browser, $viewer), 'No canary: the name is not there.');
+            self::assertSame([self::ADDER, false], $this->apiAddedBy($browser, $viewer));
+        }
+
+        foreach (['private', 'blocked by the one looking', 'blocked the one looking'] as $how) {
+            foreach ([self::OWNER, self::CHOSEN] as $viewer) {
+                $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :adder OR blocked_id = :adder', ['adder' => self::ADDER]);
+                $database->executeStatement('UPDATE player SET is_private = false WHERE id = :adder', ['adder' => self::ADDER]);
+
+                match ($how) {
+                    'private' => $database->executeStatement('UPDATE player SET is_private = true WHERE id = :adder', ['adder' => self::ADDER]),
+                    'blocked by the one looking' => $this->block($viewer, self::ADDER),
+                    default => $this->block(self::ADDER, $viewer),
+                };
+
+                self::assertSame(['Added by Hidden Puzzler'], $this->addedBy($browser, $viewer), $how);
+                $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), $how);
+                self::assertSame([null, false], $this->apiAddedBy($browser, $viewer), $how);
+                $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), $how);
+            }
+        }
+
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :adder OR blocked_id = :adder', ['adder' => self::ADDER]);
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :adder', ['adder' => self::ADDER]);
+
+        // Made public: whoever added did it for the people on the list. A row of the list gives nothing then.
+        $database->executeStatement("UPDATE collection SET visibility = 'public' WHERE id = :id", ['id' => self::SHARED_COLLECTION]);
+        foreach ([null, self::STRANGER, self::CHOSEN, self::ADDER] as $viewer) {
+            self::assertSame([], $this->addedBy($browser, $viewer));
+            self::assertStringContainsString(self::CUSTOM_SENTINEL, (string) $browser->getResponse()->getContent());
+
+            if ($viewer !== self::ADDER) {
+                $this->assertNoTraceOfTheAdder((string) $browser->getResponse()->getContent(), 'public');
+            }
+
+            if ($viewer !== null) {
+                self::assertNull($this->apiAddedBy($browser, $viewer));
+            }
+        }
+        self::assertSame(['Added by ' . PlayerFixture::PLAYER_REGULAR_NAME], $this->addedBy($browser, self::OWNER));
+
+        $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => self::SHARED_COLLECTION]);
+        $database->executeStatement('UPDATE collection_item SET added_by_id = NULL WHERE collection_id = :list', ['list' => self::SHARED_COLLECTION]);
+        self::assertSame(['Added by a former player'], $this->addedBy($browser, self::CHOSEN));
+        self::assertSame([null, true], $this->apiAddedBy($browser, self::CHOSEN));
+    }
+
     private function share(): void
     {
         $database = $this->database();
@@ -299,6 +366,49 @@ final class SharedCollectionCanaryTest extends WebTestCase
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function addedBy(KernelBrowser $browser, null|string $viewer): array
+    {
+        if ($viewer === null) {
+            $browser->restart();
+        } else {
+            $this->signIn($browser, $viewer);
+        }
+
+        $this->page($browser, self::CUSTOM_URL);
+
+        return $browser->getCrawler()->filter('[data-testid="collection-added-by"]')->each(static fn (Crawler $who): string => trim($who->text()));
+    }
+
+    /**
+     * @return null|array{mixed, mixed} the person's id and whether the account is gone
+     */
+    private function apiAddedBy(KernelBrowser $browser, string $viewer): null|array
+    {
+        $this->authenticate($browser, $viewer);
+        $browser->request('GET', '/api/v1/players/' . self::OWNER . '/collections/' . self::SHARED_COLLECTION . '/items');
+        $items = $this->json($browser)['items'] ?? [];
+        self::assertIsArray($items);
+        $addedBy = array_values(array_filter(array_column($items, 'added_by')));
+
+        if ($addedBy === []) {
+            return null;
+        }
+
+        self::assertCount(1, $addedBy);
+        self::assertIsArray($addedBy[0]);
+
+        return [$addedBy[0]['player_id'] ?? null, $addedBy[0]['former_player'] ?? null];
+    }
+
+    private function assertNoTraceOfTheAdder(string $content, string $why): void
+    {
+        self::assertStringNotContainsString(self::ADDER, $content, $why);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, $why);
     }
 
     private function assertVisible(KernelBrowser $browser, string $viewer): void

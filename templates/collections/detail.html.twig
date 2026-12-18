@@ -88,6 +88,11 @@
                     return_path: collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}),
                 }) }}
             {% endif %}
+            {% if adds_here|default(false) %}
+                <a href="{{ path('shared_collection_add', {collectionId: collection.collectionId}) }}" class="btn btn-sm btn-primary" data-testid="shared-collection-add">
+                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'event_collection.add.title'|trans }}
+                </a>
+            {% endif %}
             {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and collection.visibility.value == 'public' %}
                 {% if collection.collectionId %}
                     {{ include('_share_button.html.twig', {share_url: url('collection_detail', {collectionId: collection.collectionId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
@@ -207,6 +212,9 @@
                     owner_solved: owner_solved|default(null),
                     practice_times: practice_times|default(null),
                     owner_name: player_display_name(player.playerName, player.code),
+                    who_added: who_added|default({}),
+                    adds_here: adds_here|default(false),
+                    removes_any: removes_any|default(false),
                     source_collection_id: collection.collectionId ?? '__system_collection__',
                     currentCollectionId: collection.collectionId ?? '__system_collection__',
                 }) }}

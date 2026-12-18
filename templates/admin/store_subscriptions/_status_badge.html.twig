@@ -1,0 +1,2 @@
+{# One plain status (StoreSubscriptionAdminStatus) as a badge; its meaning in the title, the legend says it for touch #}
+<span class="badge bg-{{ status.tone }}{{ status.tone in ['warning', 'info', 'light'] ? ' text-dark' }}{{ status.tone == 'light' ? ' border' }}" title="{{ status.meaning }}" data-status="{{ status.key }}">{{ status.label }}</span>

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\AfterResponse;
 use SpeedPuzzling\Web\Services\InternalApi\RoundResultsJson;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzle;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -43,7 +44,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * pieces placed = the puzzle's pieces − `missingPieces`, or `piecesPlaced` as given - the score takes the round's time
  * limit; `absent` = did not start; `clear` = no result), on a `pick` round also `puzzles` (K = 1 only: the chosen
  * `puzzleId`, `atSeconds` = the time like the live entry's last split), and `missing_pieces` for a finished time with
- * pieces missing from the box. `from` = what the entry holds now, a fresh change id per request; values the entry holds
+ * pieces missing from the box, and `line_up` when the item says who played a pair's/team's result (`lineUp`, left out =
+ * kept; a solo entry refuses it, `line_up_not_team`). `from` = what the entry holds now, a fresh change id per request; values the entry holds
  * already are not sent, so the same body again changes nothing.
  *
  * All or nothing: every item is checked against the round first (422 `results_refused` + `problems` [{index, code}]),
@@ -184,7 +186,7 @@ final class RoundResultsController extends AbstractController
     }
 
     /**
-     * @param list<array{index: int, participantId: null|string, entry: null|RoundEntryRef, puzzleId: null|string, kind: 'finished'|'unfinished'|'absent'|'clear', seconds: null|int, missingPieces: null|int, piecesPlaced: null|int}> $items
+     * @param list<array{index: int, participantId: null|string, entry: null|RoundEntryRef, puzzleId: null|string, kind: 'finished'|'unfinished'|'absent'|'clear', seconds: null|int, missingPieces: null|int, piecesPlaced: null|int, lineUpSent: bool, lineUp: null|RoundEntryLineUp}> $items
      * @param list<RoundResultEntry> $entries
      * @return array{list<RoundResultChange>, array<int, int>, list<array{index: int, code: string, message: string}>}
      */
@@ -240,6 +242,12 @@ final class RoundResultsController extends AbstractController
 
             $seen[$ref] = $item['index'];
             $played = $item['kind'] === 'finished' || $item['kind'] === 'unfinished';
+
+            if ($item['lineUpSent'] && $entry->kind !== RoundResultEntry::KIND_TEAM) {
+                $problem('line_up_not_team', 'Who played ("lineUp") is said of a pair/team result only.');
+
+                continue;
+            }
             $puzzleId = null;
 
             if ($played && $pick) {
@@ -344,6 +352,12 @@ final class RoundResultsController extends AbstractController
 
             if ($item['kind'] === 'finished' && $currentMissing !== $missingPieces) {
                 $changes[] = RoundResultChange::forEntry(Uuid::uuid7()->toString(), $entryRef, RoundResultField::MissingPieces, $currentMissing, $missingPieces);
+                $itemOfChange[count($changes) - 1] = $item['index'];
+            }
+
+            // Who played - after the result it goes with (a cleared or did-not-start result drops it by itself)
+            if ($item['lineUpSent'] && $entry->lineUp !== $item['lineUp']) {
+                $changes[] = RoundResultChange::forEntry(Uuid::uuid7()->toString(), $entryRef, RoundResultField::LineUp, $entry->lineUp, $item['lineUp']);
                 $itemOfChange[count($changes) - 1] = $item['index'];
             }
         }

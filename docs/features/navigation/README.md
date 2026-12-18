@@ -59,7 +59,7 @@ Add         Speed puzzling (+ Use the stopwatch) · Relax · Collection (+ Scan 
 Community   landing: Leaderboards · Puzzlers · Events
             Leaderboards (times by pieces, MSP rating, level/AP/karma boards)
             Puzzlers (players page, directory, countries, Compare)
-            Events (agenda, archive, organizations, series/editions/events; You organize)
+            Events (agenda, archive, organizations, series/editions/events; Manage events)
 Profile     your profile page, content first: header (Edit profile · Share) + Overview
             tabs: Overview · Results · Statistics · [Insights later] · Calendar · Achievements · Library · Favorites (owner)
 Footer      Puzzles · Community · Learn · MySpeedPuzzling · language · legal (every link of today's footer stays linked)

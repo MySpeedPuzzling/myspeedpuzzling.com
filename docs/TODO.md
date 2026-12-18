@@ -39,8 +39,8 @@ that would otherwise be forgotten. Newest section on top.
   really is 12:00 cannot be told from "not known" and stays not known
 - [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
 - [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
-- [ ] "You organize": drafts whose day is long over fold with the past ones
-- [ ] "You organize": a search field from about 30 rows
+- [ ] "Manage events": drafts whose day is long over fold with the past ones
+- [ ] "Manage events": a search field from about 30 rows
 - [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
 - [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
@@ -177,7 +177,20 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.
-- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was).
+- [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
+      same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
+- [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
+      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
+- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
+  does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
+      otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
+- [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -
+      today API only; on LiveKit a removed person stays connected until their page reloads (end the LiveKit connection too).
+- [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
+      `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
+      deploy read it; every page since asks `people`.
+- [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
@@ -912,6 +925,12 @@ every modal and sheet on the site and in the apps and unify:
       them once in the iOS and Android apps
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
+- [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
+      result offers "Add to my profile" to nobody - store the person if players ask for it
+- [ ] Who played: "Puzzles this season" lists a team's time from a night played with a substitute also when the league does
+      not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
+- [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
+      tables do) - add a quiet note if organisers ask
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
@@ -1175,7 +1194,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 - [ ] An early stopwatch start beats the schedule on the event/edition timeline and the round results page
       (`EditionRoundDetail::startedAt()`), not yet on the events agenda (`/en/events` "Live"), the series page and
-      "You organize" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
+      "Manage events" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
       A published round ahead of its schedule is done everywhere "next / current" is decided (§9); those three pages
       have no "next round" and date by the schedule.
 - [ ] Results desk at 375 px: the Pairs/Teams table still scrolls ~20-100 px sideways (the Qualified column and the
@@ -2227,14 +2246,17 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
-      borrow") are built, the library page with its own order too. Left: tell the member who asked (MSP #691, follow-up
-      F336), and adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+      borrow"), the library page with its own order and adding together are built. Left: tell the member who asked (MSP
+      #691, follow-up F336). Design + delivery record: `docs/features/collections/types-and-look.md`.
 - [ ] Reordering collections in the apps, two things seen on 2026-12-17 and not explained or not fixed:
       - iOS simulator on a very busy computer: 4 handle drags in the first three runs left the row where it was, all 10
         in the last runs landed. Cause unknown (a save that failed would look the same; not reproduced in Chromium with
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
+      `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
+      adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
@@ -3505,7 +3527,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
 - [ ] A night named "Make-up night" comes with "make-up" ticked
 - [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
-- [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
+- [ ] The breadcrumb says "Your leagues" here and "Manage events" elsewhere - one way back
 - [ ] Teams: choose the division of several teams at once
 - [ ] "Who sees the plan" (after PR #991):
   - [ ] The public page says "Your puzzle(s)": a small line under that heading "Only your team sees this."
@@ -3516,3 +3538,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
     "1 thing to check"
   - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
     every row only when the event has several leagues
+
+## Results that read right (organiser asks 2026-12-17, package A)
+Doc: `docs/features/competitions-management/results-desk.md` "Didn't finish", `round-results.md` "Divisions".
+- [ ] The participants sheet's result cell still takes pieces *placed* (`480p`, `480/500`) - the Missing reading of the
+  desk and the live entry could come there too.
+- [ ] The desk's "counts as … in the league" is said only where the pieces missing are known exactly - a pick entry
+  without its full choice and a "solve all" round of several puzzles say nothing yet.

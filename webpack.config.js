@@ -105,6 +105,12 @@ Encore
         };
     })
 
+    // The video SDK gets a `navigator` of its own that knows no device names (assets/build/realtimekit-navigator-loader.js)
+    .addRule({
+        test: /[\\/]@cloudflare[\\/]realtimekit[\\/]dist[\\/].*\.js$/,
+        loader: require.resolve('./assets/build/realtimekit-navigator-loader.js'),
+    })
+
     .configureTerserPlugin((options) => {
         options.terserOptions = {
             compress: {

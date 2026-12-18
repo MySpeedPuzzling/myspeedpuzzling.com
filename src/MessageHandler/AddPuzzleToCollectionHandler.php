@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CollectionItem;
@@ -29,6 +30,7 @@ readonly final class AddPuzzleToCollectionHandler
         private PuzzleRepository $puzzleRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private ClockInterface $clock,
+        private IdLock $idLock,
     ) {
     }
 
@@ -52,6 +54,9 @@ readonly final class AddPuzzleToCollectionHandler
             if ($collection->player->id->equals($player->id) === false) {
                 throw new CollectionNotFound();
             }
+
+            // Somebody it is shared with may be adding the same puzzle right now (AddPuzzleToSharedCollectionHandler)
+            $this->idLock->lockUntilCommit($collection->id);
         }
 
         // Check if the combination already exists

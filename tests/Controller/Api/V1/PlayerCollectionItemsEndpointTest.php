@@ -83,7 +83,7 @@ final class PlayerCollectionItemsEndpointTest extends WebTestCase
 
         foreach ($rawItems as $rawItem) {
             $this->assertSame(
-                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'],
+                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves', 'added_by'],
                 $this->keys($rawItem),
             );
             $this->assertIsArray($rawItem);

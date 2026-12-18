@@ -16,8 +16,8 @@ readonly final class RemoveFromLiveVideo implements HandledOutsideTransaction
 {
     public function __construct(
         public string $competitionId,
-        /** @var list<string> */
-        public array $customParticipantIds,
+        /** @var list<string> participants of the event */
+        public array $participantIds,
         // Only the room of this scope (LiveVideoScope) - null: every room of the event
         public null|string $scope = null,
     ) {

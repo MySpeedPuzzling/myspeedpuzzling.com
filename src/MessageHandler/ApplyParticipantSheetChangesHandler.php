@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SheetChangesetIdTaken;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -26,6 +27,8 @@ use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Plans the whole change set first - read only, inside the transaction the middleware opened and under the event's
@@ -55,6 +58,7 @@ readonly final class ApplyParticipantSheetChangesHandler
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private OnlinePersonalLinks $onlinePersonalLinks,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -123,6 +127,11 @@ readonly final class ApplyParticipantSheetChangesHandler
         }
 
         $versionAfter = $this->getVersion->ofCompetition($competitionId);
+
+        if ($plan->operations->isEmpty() === false) {
+            // A name, a flag, somebody gone: the open online pages read who is who again (venue.md §2.7)
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
+        }
 
         $applied = new AppliedParticipantSheetChanges(
             dryRun: false,

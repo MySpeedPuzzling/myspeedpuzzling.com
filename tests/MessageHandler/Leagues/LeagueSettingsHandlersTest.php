@@ -53,7 +53,7 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
         self::assertIsArray($stored['count']);
         self::assertIsArray($stored['sides']);
         // jsonb orders the keys itself
-        self::assertEquals(['n' => null, 'dropTiming' => 'at_end', 'minWeeks' => 0], $stored['count']['params']);
+        self::assertEquals(['n' => null, 'dropTiming' => 'at_end', 'minWeeks' => 0, 'substituteNights' => 'counts'], $stored['count']['params']);
         self::assertSame(['k' => null], $stored['sides']['params']);
 
         // The same name again - numbered
@@ -109,7 +109,7 @@ final class LeagueSettingsHandlersTest extends LeagueHandlerTestCase
 
     public function testEditKeepsTheSlugUnlessGivenAndLocksTheCategoryOnceItHasRounds(): void
     {
-        $rules = new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 3, 'dropTiming' => 'every_week', 'minWeeks' => 0]), sides: new LeagueRuleChoice('sum_top_equal', ['k' => 2]));
+        $rules = new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 3, 'dropTiming' => 'every_week', 'minWeeks' => 0, 'substituteNights' => 'not_counted']), sides: new LeagueRuleChoice('sum_top_equal', ['k' => 2]));
         $this->messageBus->dispatch(new EditLeague(LeagueFixture::LEAGUE_PAIRS, 'Brookfield Pairs', 'New text', RoundCategory::Duo, $rules));
 
         $row = $this->connection->fetchAssociative('SELECT name, slug, description, rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);

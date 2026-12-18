@@ -51,7 +51,7 @@ readonly final class LeagueRulesInWords
 
         return [
             LeagueRules::SCORING => [$name($resolved->scoring)],
-            LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params)],
+            LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params), ...self::substitute($resolved)],
             LeagueRules::MISSED_WEEK => [$name($resolved->missedWeek)],
             LeagueRules::SIDES => [$name($resolved->sides)],
             LeagueRules::TIE_BREAKS => array_map($name, $resolved->tieBreaks),
@@ -73,6 +73,7 @@ readonly final class LeagueRulesInWords
             $explain($resolved->scoring),
             self::count($resolved, $weeks),
             ...self::missedWeek($resolved, $weeks),
+            ...self::substitute($resolved),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
             ...self::unfinished($resolved),
@@ -136,6 +137,21 @@ readonly final class LeagueRulesInWords
         }
 
         return $lines;
+    }
+
+    /**
+     * A night played with a substitute, when the league does not count it (README "Who played") - nothing when it counts
+     * like any other night (the default: nothing to say). Asked from the count policy, never a key.
+     *
+     * @return list<TranslatableMessage> at most one
+     */
+    public static function substitute(LeagueResolvedRules $rules): array
+    {
+        $count = $rules->count;
+
+        return $count->rule->substituteNightCounts($count->params)
+            ? []
+            : [new TranslatableMessage('league.rules.together.substitute_not_counted')];
     }
 
     /**

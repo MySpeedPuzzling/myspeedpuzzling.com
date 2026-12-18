@@ -73,7 +73,7 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * "You organize" lists every item's actions inline - the entry rides on the permissions every item asks anyway: the
+     * "Manage events" lists every item's actions inline - the entry rides on the permissions every item asks anyway: the
      * page runs the same statements whether the event is online (the entry offered) or not
      */
     public function testYouOrganizeOffersItWithoutAStatementPerItem(): void

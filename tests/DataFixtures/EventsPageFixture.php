@@ -267,7 +267,7 @@ final class EventsPageFixture extends Fixture implements DependentFixtureInterfa
         $manager->persist($valleyTwoYearsAgo);
         $this->addReference(self::COMPETITION_VALLEY_CUP_TWO_YEARS_AGO, $valleyTwoYearsAgo);
 
-        // Garden Swap Evening - rejected, its creator sees it under "You organize"
+        // Garden Swap Evening - rejected, its creator sees it under "Manage events"
         $garden = $this->competition(self::COMPETITION_GARDEN_SWAP_REJECTED, self::COMPETITION_GARDEN_SWAP_REJECTED_NAME, 'garden-swap-evening', 'Garden City', 'cz', $today->modify('+50 days'), $today->modify('+50 days'), addedBy: $regular);
         $garden->reject($admin, $now, self::GARDEN_SWAP_REJECTION_REASON);
         $manager->persist($garden);

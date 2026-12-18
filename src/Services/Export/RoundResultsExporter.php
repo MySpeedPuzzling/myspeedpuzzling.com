@@ -49,20 +49,25 @@ readonly final class RoundResultsExporter
      * @param null|RoundPuzzleFormatView $pickFormat the round's format when it is a `pick` round
      * @param bool $withDivisions the round uses divisions
      * @param null|TableLabels $tableLabels the round's table labels
+     * @param bool $pairs a pair round - "Who played" in the pair's words
      */
-    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null): ExportFile
+    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null, bool $pairs = false): ExportFile
     {
         // Finished with pieces missing (competition toolkit T6): a last column only when some entry has them - every other
         // round exports exactly the columns it did
         $withMissing = array_any($entries, static fn (RoundResultEntry $entry): bool => $entry->missingPieces !== null);
         $missingHeader = $withMissing ? [$this->translator->trans('finished_missing.export_column')] : [];
-        $rows = [[...$this->header($withDivisions, $tableLabels !== null), ...$this->puzzlesHeader($pickFormat), ...$missingHeader]];
+        // Who played (official-results.md "Who played"): a last column only when some pair/team has it
+        $withLineUp = array_any($entries, static fn (RoundResultEntry $entry): bool => $entry->lineUp !== null);
+        $lineUpHeader = $withLineUp ? [$this->translator->trans('line_up.export_column')] : [];
+        $rows = [[...$this->header($withDivisions, $tableLabels !== null), ...$this->puzzlesHeader($pickFormat), ...$missingHeader, ...$lineUpHeader]];
 
         foreach ($entries as $entry) {
             $rows[] = [
                 ...$this->row($entry, $piecesCount, new DateTimeZone($timezone), $withDivisions, $tableLabels),
                 ...$this->puzzlesRow($entry, $pickFormat),
                 ...($withMissing ? [$entry->missingPieces] : []),
+                ...($withLineUp ? [$entry->lineUp !== null ? $this->translator->trans('line_up.' . ($pairs ? 'pair' : 'team') . '.' . $entry->lineUp->value) : null] : []),
             ];
         }
 

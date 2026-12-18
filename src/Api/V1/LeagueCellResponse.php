@@ -17,7 +17,11 @@ final class LeagueCellResponse
         public null|string $valueText,
         public bool $dropped,
         public bool $playedTwice,
+        // Played with a substitute (a league link or the result's own mark); on a missed week: the night played with a
+        // substitute did not count (the league's rule)
         public bool $withSubstitute,
+        // Played with somebody of the pair/team missing - it counts
+        public bool $oneMissing,
         public bool $makeUp,
     ) {
     }

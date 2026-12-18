@@ -88,7 +88,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
 
         foreach ($rawItems as $rawItem) {
             $this->assertSame(
-                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'],
+                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves', 'added_by'],
                 $this->keys($rawItem),
             );
             $this->assertIsArray($rawItem);
@@ -398,7 +398,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $raw = $this->decodeJson($browser);
-        $this->assertSame([...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'], array_keys($raw));
+        $this->assertSame([...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves', 'added_by'], array_keys($raw));
         $this->assertSame(PuzzleFixture::PUZZLE_500_02, $raw['puzzle_id']);
         /** @var Item $item */
         $item = $raw;

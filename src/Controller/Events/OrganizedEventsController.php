@@ -23,9 +23,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * "You organize" (docs/features/events-page/README.md, docs/features/organizations/README.md P9): the viewer's
+ * "Manage events" (docs/features/events-page/README.md, docs/features/organizations/README.md P9): the viewer's
  * organizations first, each with its series and one-time events under it, then every other event and series the viewer
- * created or maintains - with its status and its actions. The count is the one of the page header's "You organize (n)"
+ * created or maintains - with its status and its actions. The count is the one of the page header's "Manage events (n)"
  * button (EventsViewerData::organizedCount()): organizations plus the items not under one of them.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

@@ -1,0 +1,24 @@
+{#
+    Add / Added / On the list for one puzzle and one collection shared with the viewer - on the adding page and in the puzzle's
+    "Add to collection" window. The answer to a tap replaces just this. Variables: collection_id, puzzle_id (lower case), on_list,
+    mine (the viewer added it), search, focus (the answer to a tap: the new button takes the place of the one that had it).
+#}
+<div class="ec-row-action" id="shared-puzzle-{{ collection_id }}-{{ puzzle_id }}">
+    {% if on_list and mine %}
+        <form method="post" action="{{ path('shared_collection_remove', {collectionId: collection_id}) }}" data-turbo="true">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\SharedCollection\\AddToSharedCollectionController::CSRF_TOKEN_ID')) }}">
+            <input type="hidden" name="puzzleId" value="{{ puzzle_id }}">
+            <input type="hidden" name="row" value="1">
+            <span class="ec-added" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'event_collection.add.is_added'|trans }}</span>
+            <button type="submit" class="ec-quiet" aria-describedby="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}"{{ focus|default(false) ? ' autofocus' }}>{{ 'event_collection.remove'|trans }}</button>
+        </form>
+    {% elseif on_list %}
+        <span class="ec-added" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'shared_collection.on_the_list'|trans }}</span>
+    {% else %}
+        <form method="post" action="{{ path('shared_collection_add', {collectionId: collection_id}|merge(search|default('') ? {q: search} : {})) }}" data-turbo="true">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\SharedCollection\\AddToSharedCollectionController::CSRF_TOKEN_ID')) }}">
+            <input type="hidden" name="puzzleId" value="{{ puzzle_id }}">
+            <button type="submit" class="btn btn-outline-primary ec-add" aria-describedby="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}"{{ focus|default(false) ? ' autofocus' }}>{{ 'event_collection.add.add'|trans }}</button>
+        </form>
+    {% endif %}
+</div>

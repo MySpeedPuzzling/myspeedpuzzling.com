@@ -211,11 +211,21 @@ and `Version20261202131104` (ledger owner history, warn-once, longer store keys,
 
 ## 3. Where to look
 
-- `/admin/store-subscriptions` (admin menu "Store subscriptions"): counts per store × state, rows
-  with player, state, plan, renewal, expiry, conflict, "not acknowledged" (Google), last notification; filter conflict.
-  Real purchases only - test ones (environment `sandbox`) are neither counted nor listed there, but under their own
-  button **Test purchases (N)** (a warning about a paid subscription without a player may point to one). A row's page: all fields, its notifications with outcomes, the last raw
-  store snapshot, **Re-sync now** (reads the store's API again through the same path as a notification).
+- `/admin/store-subscriptions` (admin menu "Store subscriptions"), real purchases only:
+  - **Tiles**, each split by App Store / Google Play: **Paying** (paid period running; "N won't renew" = auto-renew
+    off), **Free trial** (access, not paid yet), **Payment trouble** (pending, failed with or without grace, paused),
+    **Ended** (expired, refunded, replaced), **Needs a look** (a conflict, Family Sharing, or a Google purchase with
+    access not acknowledged - the same condition as its filter).
+  - **Rows**: store icon, player, plan, one status with the one date that matters for it ("Renews on", "First payment
+    on", "Access until", "No access since", "Ended on", "Refunded on") and the flags. The legend at the bottom explains
+    every status and flag. The status comes from `StoreSubscriptionAdminStatus` (state + auto-renew + free trial).
+  - **Test purchases (N)**: environment `sandbox` (App Review, TestFlight, license testers) or **marked as a test by
+    hand** (`store_subscription.marked_as_test_at`: a real card used for a test, which the store calls production), yellow
+    **TEST** badge (a hand icon = marked by hand), never in the real counts (a warning about a paid subscription without
+    a player may point to one). The mark is display only: access, membership, reconcile and acknowledgement ignore it.
+  - **A row's page**: who, store, plan, access now (and why not), whether it drives the membership, flags with what to
+    do, **Re-sync now** (reads the store's API again through the same path as a notification), **Mark as test
+    purchase** / **Not a test** (`MarkStoreSubscriptionAsTest`), Assign / move to a player, the store's notifications in plain words, then all stored fields and the last raw store answer, folded.
 - Sentry warnings (H §12.8): two paid sources (Stripe + store), Google purchase unacknowledged after 48 h (Google
   refunds after 3 days), a Google acknowledge / revoke that failed for now (the next sync retries it - check that the
   reconcile runs for Google Play), a paid subscription without a player after 48 h, pending after 48 h, the store API

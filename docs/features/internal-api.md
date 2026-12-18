@@ -598,6 +598,10 @@ spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id
   `{…, "finished": false, "piecesPlaced": n}` (did not finish - the model stores pieces placed = the puzzle's pieces −
   `missingPieces`; the score takes the round's time limit, so give the round a `minutesLimit`), `{…, "absent": true}`
   (did not start - the desk's no-show) or `{…, "clear": true}` (no result again).
+- **Who played** (official-results.md "Who played"): a pair/team time or unfinished result may carry `"lineUp":
+  "everyone" | "one_missing" | "substitute"` - left out = kept as the entry has it (a time corrected keeps it), not with
+  `absent`/`clear` (400), on a solo entry `422 line_up_not_team`. Every pair/team entry of an answer carries `lineUp`
+  (null on a person).
 - **Puzzles:** a `pick` round with `puzzlesToSolve` 1 (each entry picks one of the round's puzzles) needs `puzzleId`
   (one of the round's puzzles) on a time / unfinished - recorded as the entry's per-puzzle record like the live entry
   does (`[{roundPuzzleId, done, atSeconds = the time | piecesPlaced}]`); that is the `puzzleId` of the league cell. A
@@ -607,14 +611,14 @@ spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id
   not sent - the same body again answers `"changed": []`.
 - **All or nothing:** every item is checked first (`422 results_refused`, `problems` [{`index`, `code`, `message`}]:
   `not_in_round`, `entry_listed_twice`, `puzzle_required`, `unknown_puzzle`, `puzzle_choice_not_used`,
-  `several_puzzles_to_solve`, `pieces_unknown`, `invalid_missing_pieces`, `invalid_pieces_placed`), then the set is
+  `several_puzzles_to_solve`, `pieces_unknown`, `invalid_missing_pieces`, `invalid_pieces_placed`, `line_up_not_team`), then the set is
   dispatched as a dry run (any refusal of the write path = `422` with its reason, a value changed by somebody else =
   `409 changed_meanwhile`), then for real. A change made between the dry run and the write answers `409
   changed_meanwhile` with `changed` - read again and send what still differs. Shape problems are `400` (`errors`).
 - **Answers:** `GET` / publish / unpublish = the round `{"roundId", "competitionId", "name", "category",
   "minutesLimit", "puzzleFormat", "puzzlesToSolve", "published", "publishedAt", "puzzles": [{puzzleId, roundPuzzleId,
   name, piecesCount}], "entries": [{entry, kind, name, participantIds, members [{participantId, name}], status
-  (none | finished | unfinished | did_not_start), seconds, piecesPlaced, missingPieces, puzzleId, result, puzzles,
+  (none | finished | unfinished | did_not_start), seconds, piecesPlaced, missingPieces, lineUp, puzzleId, result, puzzles,
   rank, enteredAt}]}`; `PUT` = `{"changed": [entry refs], "round": …}`. Publish tells the players with a finished
   result once per round (as the desk); the desk's "also reveal the puzzles the stopwatch missed" is not offered.
   Every write is audit-logged.

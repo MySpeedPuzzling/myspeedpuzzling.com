@@ -35,6 +35,7 @@ import {
     retryDelayMs,
     STABLE_MS,
     STRIP_LAYER,
+    STRIP_MAX,
 } from './compete_video.js';
 
 export const MICROPHONE_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
@@ -363,7 +364,8 @@ export class ParticipantVideo {
     /**
      * @param {object} options
      * @param {function(string, string): Promise<object>} options.requestToken  (room, role) → compete_api.js answer
-     * @param {function(object): Promise<object>} [options.join]                 livekit_session.js joinRoom
+     * @param {PeopleDirectory} options.people    who is who (people.js), for joinRoom()
+     * @param {function(object): Promise<object>} [options.join]                 live_session.js joinRoom
      * @param {AudioContext|null} [options.audioContext]   the page's voice context (unlocked by its taps)
      * @param {function(): Promise<MediaStream>} [options.getMicrophone]
      * @param {{audio?: Element, strip?: Element, host?: Element, studio?: Element}} [options.containers]
@@ -377,6 +379,7 @@ export class ParticipantVideo {
      */
     constructor({
         requestToken,
+        people = null,
         join = joinRoom,
         audioContext = null,
         getMicrophone = () => globalThis.navigator.mediaDevices.getUserMedia({ audio: MICROPHONE_CONSTRAINTS, video: false }),
@@ -390,6 +393,7 @@ export class ParticipantVideo {
         onStudio = () => {},
     }) {
         this.requestToken = requestToken;
+        this.people = people;
         this.join = join;
         this.audioContext = audioContext;
         this.getMicrophone = getMicrophone;
@@ -431,6 +435,7 @@ export class ParticipantVideo {
             dirty: false,
             publishFailedAt: null,
             subscribers: null,
+            strip: false,
             volume: null,
             people: { moderators: [], cameras: [], speaking: [] },
             tiles: new Map(),
@@ -521,6 +526,8 @@ export class ParticipantVideo {
             retryOn: ['not_active_device'],
             join: this.join,
             joinOptions: () => ({
+                people: this.people,
+                showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 roomOptions: this.roomOptions(),
@@ -655,6 +662,15 @@ export class ParticipantVideo {
         if (hall.subscribers !== this.plan.subscribers) {
             hall.subscribers = this.plan.subscribers;
             session.setSubscribers(this.plan.subscribers);
+        }
+
+        // The strip opened: cameras nobody could see until now
+        if (hall.strip !== this.plan.strip) {
+            hall.strip = this.plan.strip;
+
+            if (hall.strip) {
+                session.lookAgain?.();
+            }
         }
 
         const camera = hall.role === 'camera' && this.plan.publish && isLive(this.plan.camera) ? this.plan.camera : null;
@@ -828,7 +844,7 @@ export class ParticipantVideo {
                 // Its token lives two minutes: asked for right before each try, never ahead
                 requestToken: () => this.requestToken('studio', 'camera'),
                 join: this.join,
-                joinOptions: () => ({ allowSubscribers: 'all', roomOptions: this.roomOptions() }),
+                joinOptions: () => ({ people: this.people, allowSubscribers: 'all', roomOptions: this.roomOptions() }),
                 onSession: (session) => this.studioJoined(studio, session),
                 onLost: () => this.studioLost(studio),
                 onStatus: (status) => {
@@ -1146,6 +1162,8 @@ export class ParticipantVideo {
             speaking: this.hall.people.speaking,
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
+            // No names yet, or the read fails with none known: never "0 other participants" then
+            namesLoading: this.people !== null && this.people.state?.() !== 'ready' && this.hall.people.cameras.length === 0,
             strip: [...this.hall.tiles.keys()].filter((key) => !this.hall.people.moderators.some((m) => key.startsWith(`${m.identity}:`))).length,
             hostTiles: [...this.hall.tiles.keys()].filter((key) => this.hall.people.moderators.some((m) => key.startsWith(`${m.identity}:`))).length,
             studio: studio === null ? 'off' : studio.room.status,

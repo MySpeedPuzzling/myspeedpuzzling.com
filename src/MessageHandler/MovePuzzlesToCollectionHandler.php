@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\MovePuzzlesToCollection;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\CollectionItemRows;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -32,6 +33,7 @@ readonly final class MovePuzzlesToCollectionHandler
         private PlayerRepository $playerRepository,
         private CollectionItemRows $collectionItemRows,
         private ClockInterface $clock,
+        private IdLock $idLock,
     ) {
     }
 
@@ -48,6 +50,11 @@ readonly final class MovePuzzlesToCollectionHandler
 
         if ($source === $target) {
             return new SelectedPuzzlesOutcome(changed: 0, skipped: count($puzzleIds));
+        }
+
+        // Somebody it is shared with may be adding one of the puzzles right now (AddPuzzleToSharedCollectionHandler)
+        if ($target !== null) {
+            $this->idLock->lockUntilCommit($target->id);
         }
 
         $sourceItems = $this->collectionItemRepository->findByCollectionPlayerAndPuzzles($source, $player, $puzzleIds);

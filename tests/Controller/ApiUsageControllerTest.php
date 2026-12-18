@@ -97,24 +97,38 @@ final class ApiUsageControllerTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
-    public function testAdminSeesEveryCaller(): void
+    public function testAdminSeesEveryAppAndToken(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $this->createTokenWithUsage($browser, PlayerFixture::PLAYER_REGULAR, 'Spreadsheet', 11);
+        // The app's own calls and a player signed in through it make one row
         $this->insertUsage($browser, ApiCaller::oauth2Client(OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID), 3);
+        $this->insertUsage($browser, ApiCaller::oauth2User(OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, PlayerFixture::PLAYER_PRIVATE), 5);
 
         $crawler = $browser->request('GET', '/admin/api-usage');
 
         self::assertResponseIsSuccessful();
-        $text = $crawler->filter('table')->first()->text();
-        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' #', $text);
-        self::assertStringContainsString('Spreadsheet', $text);
+        $table = $crawler->filter('[data-testid="api-usage-users"]');
+        self::assertStringContainsString('Spreadsheet', $table->text());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $table->filter('[data-kind="token"]')->text());
 
-        $crawler = $browser->request('GET', '/admin/api-usage?kind=client');
+        $apps = $table->filter('[data-kind="app"]');
+        self::assertCount(1, $apps);
+        self::assertStringContainsString('1 player', $apps->text());
+        self::assertStringContainsString('8', $apps->filter('td.text-end')->first()->text());
+
+        self::assertSame('19', trim($crawler->filter('[data-testid="api-usage-tile-requests"] .h4')->text()));
+        self::assertSame('2', trim($crawler->filter('[data-testid="api-usage-tile-users"] .h4')->text()));
+        self::assertStringContainsString('1 app · 1 token · 1 player via apps', $crawler->filter('[data-testid="api-usage-tile-users"]')->text());
+
+        // Another window keeps the same rows (all usage is from today)
+        $crawler = $browser->request('GET', '/admin/api-usage?days=7');
 
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('Spreadsheet', $crawler->filter('table')->first()->text());
+        self::assertSame('true', $crawler->filter('[data-testid="api-usage-window"] a[aria-current]')->attr('aria-current'));
+        self::assertSame('7 days', trim($crawler->filter('[data-testid="api-usage-window"] a[aria-current]')->text()));
+        self::assertCount(2, $crawler->filter('[data-testid="api-usage-user"]'));
     }
 
     public function testPlayersCannotOpenTheAdminPage(): void

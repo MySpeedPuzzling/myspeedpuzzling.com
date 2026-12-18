@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\PatTestHelper;
+use SpeedPuzzling\Web\Tests\SharedCollection\SharedCollectionSetup;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -80,6 +83,62 @@ final class CollectionWriteEndpointsTest extends WebTestCase
         }
 
         self::assertFalse($this->database()->fetchOne("SELECT COUNT(*) > 0 FROM collection WHERE name = 'Wrong'"));
+    }
+
+    /**
+     * "Adding together" (docs/features/collections/types-and-look.md): a chosen person with a level adds to and removes from
+     * somebody else's shared collection - no membership of theirs needed, the owner's is
+     */
+    public function testAChosenPersonAddsToASharedCollectionAndRemoves(): void
+    {
+        $list = SharedCollectionSetup::LIST;
+        $url = '/api/v1/me/collections/' . $list . '/items';
+        $browser = $this->patBrowser(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $database = $this->database();
+        $add = fn (string $puzzleId, null|string $comment = null): array => $this->json($browser, 'POST', $url, ['puzzle_id' => $puzzleId] + ($comment === null ? [] : ['comment' => $comment]));
+
+        // The same answer for a collection that is not there
+        $add(PuzzleFixture::PUZZLE_500_04);
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+
+        SharedCollectionSetup::share($database, PlayerFixture::PLAYER_WITH_FAVORITES, CollectionLevel::See);
+        $add(PuzzleFixture::PUZZLE_500_04);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $database->update('collection_viewer', ['level' => 'add'], ['collection_id' => $list]);
+        $add(PuzzleFixture::PUZZLE_500_04, 'Mine is blue');
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertNull(SharedCollectionSetup::item($database, PuzzleFixture::PUZZLE_500_04));
+
+        $item = $add(PuzzleFixture::PUZZLE_500_04);
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertIsArray($item['added_by']);
+        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES, false], [$item['added_by']['player_id'] ?? null, $item['added_by']['former_player'] ?? null]);
+        self::assertIsString($item['collection_item_id']);
+
+        $remove = function (string $itemId) use ($browser, $url): int {
+            $browser->request('DELETE', $url . '/' . $itemId);
+
+            return $browser->getResponse()->getStatusCode();
+        };
+        // ITEM_17 is the owner's own
+        self::assertSame(Response::HTTP_FORBIDDEN, $remove(CollectionItemFixture::ITEM_17));
+        self::assertSame(Response::HTTP_NO_CONTENT, $remove($item['collection_item_id']));
+        self::assertNull(SharedCollectionSetup::item($database, PuzzleFixture::PUZZLE_500_04));
+
+        $database->update('collection_viewer', ['level' => 'manage'], ['collection_id' => $list]);
+        $database->update('collection_item', ['custom_values' => '{"' . Uuid::uuid7()->toString() . '": "Shelf 3"}'], ['id' => CollectionItemFixture::ITEM_17]);
+        self::assertSame(Response::HTTP_CONFLICT, $remove(CollectionItemFixture::ITEM_17));
+        self::assertStringNotContainsString('Shelf', (string) $browser->getResponse()->getContent());
+
+        // Under the owner's Done: like one that is not there
+        $database->update('collection', ['type' => 'to_do'], ['id' => $list]);
+        $database->update('collection_item', ['custom_values' => null, 'done_at' => TestClock::sqlParameter()], ['id' => CollectionItemFixture::ITEM_17]);
+        self::assertSame(Response::HTTP_NOT_FOUND, $remove(CollectionItemFixture::ITEM_17));
+
+        SharedCollectionSetup::endMembership($database);
+        $add(PuzzleFixture::PUZZLE_500_04);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public function testUpdateForeignCollectionReturnsNotFound(): void

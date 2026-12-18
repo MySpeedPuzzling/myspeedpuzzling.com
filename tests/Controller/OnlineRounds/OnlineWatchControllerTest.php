@@ -53,6 +53,7 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $response = $browser->getResponse();
         self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        self::assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertCount(0, $crawler->filter('link[rel="canonical"]'), 'never indexed - no canonical either');

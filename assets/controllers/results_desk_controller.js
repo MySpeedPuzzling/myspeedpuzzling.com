@@ -19,8 +19,10 @@ import {
 import { chooseTranslation } from '../translation_choice.js';
 import { deskEntryFromQuery, deskRecordChips, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
-import { convertTyped, MISSING, PLACED, typedPieces } from '../official_results_missing.js';
+import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
+import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
+import { FIELD as LINE_UP, LINE_UPS, asksLineUp, lineUpChange, lineUpKey, lineUpOf, lineUpWords, playedResult, withLineUp } from '../official_results_line_up.js';
 import { tableLabels, tableText } from '../table_labels.js';
 import { mostlyFilled, replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
 import { openReplaceDialog } from '../replace_results_dialog.js';
@@ -78,6 +80,12 @@ export default class extends Controller {
         this.competition = this.stateValue.competition;
         this.round = this.stateValue.round;
         this.plannedPuzzles = this.stateValue.plannedPuzzles ?? {};
+        // A league night: what a result that did not finish counts as in each league (LeagueUnfinishedTimes) - absent = none
+        this.leagueUnfinished = this.stateValue.leagueUnfinished ?? [];
+        // A league night of a league that penalises pieces missing from a finished puzzle (LeagueUnfinishedTimes)
+        this.leaguePenalisedMissing = this.stateValue.leaguePenalisedMissing === true;
+        // A league that does not count a night played with a substitute: its name after "With a substitute" (README "Who played")
+        this.substituteNotCountedIn = this.stateValue.substituteNotCountedIn ?? [];
         this.entries = new Map();
         this.rows = new Map();
         this.editor = null;
@@ -282,6 +290,10 @@ export default class extends Controller {
 
         if (field === PUZZLES) {
             return entry.puzzles ?? null;
+        }
+
+        if (field === LINE_UP) {
+            return entry.lineUp ?? null;
         }
 
         if (field === MISSING_PIECES) {
@@ -518,8 +530,10 @@ export default class extends Controller {
         // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
         const entered = this.enteredHtml(this.entries.get(entry.ref));
         cells.push(`<td class="is-result">
-            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${escapeHtml(entry.result === null ? this.t('add_result') : this.formatResult(entry.result, this.shown(entry, MISSING_PIECES)))}</span></button>
+            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span></button>
+            ${this.leagueSavedHtml(entry)}
             ${this.recordHtml(entry)}
+            ${this.lineUpRowHtml(entry)}
             ${this.cellState(entry, RESULT)}
             ${this.pickFormat() !== null ? this.cellState(entry, PUZZLES) : ''}
             ${this.pending.get(entry.ref, MISSING_PIECES) !== null ? this.cellState(entry, MISSING_PIECES) : ''}
@@ -841,10 +855,18 @@ export default class extends Controller {
             return missingOf(value) === null ? this.t('missing_none') : this.tc('missing_pieces', value);
         }
 
+        if (field === LINE_UP) {
+            return this.lineUpText(value);
+        }
+
         return value ? this.t('qualified_yes') : this.t('qualified_no');
     }
 
-    formatResult(result, missing = null) {
+    /**
+     * @param {number|null|undefined} pieces the pieces an unfinished result is counted against (entryPieces()) -
+     *     undefined = the round's one puzzle
+     */
+    formatResult(result, missing = null, pieces = undefined) {
         if (result === null || result === undefined) {
             return '';
         }
@@ -855,12 +877,167 @@ export default class extends Controller {
         }
 
         if (Number.isInteger(result.piecesPlaced)) {
-            return Number.isInteger(this.round.piecesCount)
-                ? this.t('pieces_placed_of', { placed: result.piecesPlaced, pieces: this.round.piecesCount })
+            const of = pieces === undefined ? (this.round.piecesCount ?? null) : pieces;
+
+            // Did not finish, read both ways (results-desk.md "Didn't finish"): "457 of 500 pieces · 43 missing"
+            return Number.isInteger(of) && result.piecesPlaced < of
+                ? `${this.t('unfinished_of', { placed: result.piecesPlaced, pieces: of })} · ${this.t('unfinished_missing', { missing: of - result.piecesPlaced })}`
                 : this.t('pieces_placed', { placed: result.piecesPlaced });
         }
 
         return result.didNotStart ? this.t('did_not_start') : '';
+    }
+
+    /**
+     * formatResult() for the row: "457 of 500 pieces · 43 missing" with the dot in a span of its own - a narrow row puts
+     * "43 missing" on its own line without the dot (_results-desk.scss)
+     */
+    formatResultHtml(result, missing, pieces) {
+        const text = this.formatResult(result, missing, pieces);
+        const of = Number.isInteger(result?.piecesPlaced) && Number.isInteger(pieces) && result.piecesPlaced < pieces ? this.t('unfinished_of', { placed: result.piecesPlaced, pieces }) : null;
+
+        if (of === null || !text.startsWith(`${of} · `)) {
+            return escapeHtml(text);
+        }
+
+        return `${escapeHtml(of)}<span class="results-desk-result-dot"> · </span><span class="results-desk-result-missing">${escapeHtml(text.slice(of.length + 3))}</span>`;
+    }
+
+    /**
+     * A finished time's "pieces missing" box only where they cost a penalty - a standing's rule (the round's
+     * `penalisedMissing`) or a league's
+     */
+    get penalisedMissing() {
+        return this.round.penalisedMissing === true || this.leaguePenalisedMissing === true;
+    }
+
+    /** The pieces an entry's unfinished result is counted against - null when not known exactly (entryPieces()) */
+    entryPieces(entry) {
+        return entryPieces(this.pickFormat(), this.round.piecesCount ?? null, this.shown(entry, PUZZLES));
+    }
+
+    /**
+     * A league night: "counts as 1:37:10 in the league" for `missing` pieces missing - one line per league when the
+     * night is in several (each named); '' when no league gives a result that did not finish a time of its own
+     */
+    leagueLine(missing) {
+        const times = leagueTimes(this.leagueUnfinished, missing);
+
+        if (times.length === 1) {
+            return this.t('league_counts', { time: formatResultTime(times[0].seconds) });
+        }
+
+        return times.map((one) => this.t('league_counts_in', { time: formatResultTime(one.seconds), league: one.name })).join(' · ');
+    }
+
+    /** Under a saved result that did not finish: what it counts as in the league */
+    leagueSavedHtml(entry) {
+        const result = this.shown(entry, RESULT);
+        const pieces = this.entryPieces(entry);
+
+        if (!Number.isInteger(result?.piecesPlaced) || !Number.isInteger(pieces) || result.piecesPlaced >= pieces) {
+            return '';
+        }
+
+        const line = this.leagueLine(pieces - result.piecesPlaced);
+
+        return line === '' ? '' : `<div class="results-desk-league" data-league-counts>${escapeHtml(line)}</div>`;
+    }
+
+    /** "43 missing → 457 placed of 500" (+ what it counts as in the league) - both ways, whichever was typed */
+    unfinishedPreview(placed, pieces) {
+        return [this.t('preview_unfinished', { missing: pieces - placed, placed, pieces }), this.leagueLine(pieces - placed)].filter(Boolean).join(' · ');
+    }
+
+    /**
+     * "Didn't finish" opens on Missing every time on the desk (an organiser typed 43 meaning missing on a remembered
+     * Placed - review 2026-12-18); the remembered choice is the live entry's only
+     */
+    countPref() {
+        return MISSING;
+    }
+
+    /** The Missing / Placed switch of "Didn't finish" (like the live entry's) - shown only in that outcome */
+    countSwitchHtml(mode, shown) {
+        const button = (key, label) => `<button type="button" class="btn ${key === mode ? 'btn-dark' : 'btn-outline-secondary'}" data-count-mode="${key}" aria-pressed="${key === mode ? 'true' : 'false'}" data-action="results-desk#setCountMode">${escapeHtml(label)}</button>`;
+
+        return `<div class="btn-group btn-group-sm results-desk-count-switch" role="group" aria-label="${escapeHtml(this.t('count_switch'))}" data-editor-count-switch${shown ? '' : ' hidden'}>${button(MISSING, this.t('count_missing'))}${button(PLACED, this.t('count_placed'))}</div>`;
+    }
+
+    /** The round puzzles' piece counts, by round puzzle id (lower case) */
+    puzzlePieces() {
+        return new Map((this.pickFormat()?.puzzles ?? []).map((puzzle) => [String(puzzle.roundPuzzleId).toLowerCase(), puzzle.piecesCount ?? null]));
+    }
+
+    /** Missing ↔ Placed: every count typed keeps what it meant - 43 missing of 500 becomes 457 placed */
+    setCountMode(event) {
+        const form = this.editorForm();
+        const mode = event.currentTarget.dataset.countMode === PLACED ? PLACED : MISSING;
+        const was = form?.dataset.countMode === PLACED ? PLACED : MISSING;
+
+        if (form === null || mode === was) {
+            return;
+        }
+
+        const piecesOf = this.puzzlePieces();
+        const fields = form.dataset.editor === 'puzzles'
+            ? [...form.querySelectorAll('[data-puzzle-row]')].map((row) => [row.querySelector('[data-row-pieces]'), piecesOf.get(row.querySelector('[data-row-puzzle]').value.toLowerCase()) ?? null])
+            : [[form.querySelector('[data-editor-input]'), this.round.piecesCount ?? null]];
+
+        for (const [input, pieces] of fields) {
+            input.value = convertTyped(input.value, piecesMode(was, pieces), piecesMode(mode, pieces), pieces);
+        }
+
+        this.markCountMode(form, mode);
+        // Not an error yet when nothing was typed: switching is not typing
+        this.editorPreview();
+        (fields.map(([input]) => input).find((input) => !input.hidden) ?? null)?.focus();
+    }
+
+    markCountMode(form, mode) {
+        form.dataset.countMode = mode;
+        form.querySelectorAll('[data-editor-count-switch] [data-count-mode]').forEach((button) => {
+            const on = button.dataset.countMode === mode;
+            button.classList.toggle('btn-dark', on);
+            button.classList.toggle('btn-outline-secondary', !on);
+            button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
+    /**
+     * "Yes, 43 missing": the count typed on Placed stays as typed and is read as missing - never converted (the switch
+     * would turn it into 5957)
+     */
+    readAsMissing() {
+        const form = this.editorForm();
+
+        if (form === null) {
+            return;
+        }
+
+        // A pick night's other puzzles keep what they meant (900 placed of 1000 becomes 100 missing); only the counts
+        // under half - the ones the line asked about - are read as typed
+        if (form.dataset.editor === 'puzzles') {
+            const piecesOf = this.puzzlePieces();
+
+            form.querySelectorAll('[data-puzzle-row]').forEach((row) => {
+                const input = row.querySelector('[data-row-pieces]');
+                const pieces = piecesOf.get(row.querySelector('[data-row-puzzle]').value.toLowerCase()) ?? null;
+                if (Number.isInteger(pieces) && input.value.trim() !== '' && looksMissing(Number(input.value.trim()), pieces) === null) {
+                    input.value = convertTyped(input.value, piecesMode(PLACED, pieces), piecesMode(MISSING, pieces), pieces);
+                }
+            });
+        }
+
+        this.markCountMode(form, MISSING);
+        this.editorPreview(true);
+        (form.querySelector('[data-editor-input]:not([hidden])') ?? null)?.focus();
+    }
+
+    /** "43 placed = 5957 missing. Did you mean 43 missing?" + the one button that reads it so */
+    didYouMeanHtml(didYouMean) {
+        return `<i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${escapeHtml(this.t('did_you_mean', { placed: didYouMean.placed, missing: didYouMean.missing }))}
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 ms-1" data-action="results-desk#readAsMissing">${escapeHtml(this.t('did_you_mean_yes', { placed: didYouMean.placed }))}</button>`;
     }
 
     /** A time (or pieces) without the puzzle it belongs to - asked only where the round leaves a choice of puzzles */
@@ -1139,6 +1316,8 @@ export default class extends Controller {
         // Finished with pieces missing (toolkit T6): the count the editor shows is its `from` too (reliability F2)
         if (field === RESULT) {
             this.editor.missing = editorOpened(this.pending, ref, MISSING_PIECES, this.serverValue(entry, MISSING_PIECES));
+            // Who played (official-results.md "Who played"): what the editor shows is its `from` too
+            this.editor.lineUp = editorOpened(this.pending, ref, LINE_UP, this.serverValue(entry, LINE_UP));
         }
 
         // A `pick` round's result cell opens the per-puzzle editor: the result and the record are saved as one group,
@@ -1174,33 +1353,105 @@ export default class extends Controller {
     resultEditorHtml(entry) {
         const shown = this.shown(entry, RESULT);
         const mode = shown === null ? 'time' : (Number.isInteger(shown.seconds) ? 'time' : (Number.isInteger(shown.piecesPlaced) ? 'pieces' : (shown.didNotStart ? 'dns' : 'time')));
-        const value = shown === null ? '' : (Number.isInteger(shown.seconds) ? formatTimeEntry(shown.seconds) : (Number.isInteger(shown.piecesPlaced) ? String(shown.piecesPlaced) : ''));
+        // "Didn't finish" counts what is missing or what is placed (this device's choice): a saved result shows in it
+        const pieces = this.round.piecesCount ?? null;
+        const countMode = piecesMode(this.countPref(), pieces);
+        const value = shown === null ? '' : (Number.isInteger(shown.seconds) ? formatTimeEntry(shown.seconds) : (Number.isInteger(shown.piecesPlaced) ? shownCount(shown.piecesPlaced, countMode, pieces) : ''));
         const missing = missingOf(this.shown(entry, MISSING_PIECES));
         const option = (key, label) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        // Who played comes right after the time and before Save, as on the judge card (UX review of #1027)
+        const lineUp = this.lineUpEditorHtml(entry);
+        const buttons = `<button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>`;
 
-        return `<form class="results-desk-editor" data-editor="result" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
+        return `<form class="results-desk-editor" data-editor="result" data-count-mode="${countMode}" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
             ${this.editorRoundHtml()}
             ${this.savedHtml(entry)}
             <div class="d-flex flex-wrap gap-1 align-items-center">
                 <select class="form-select form-select-sm w-auto" data-editor-mode aria-label="${escapeHtml(this.t('editor_kind'))}" data-action="change->results-desk#editorPreview">
                     ${option('time', this.t('mode_time'))}
                     ${option('pieces', this.t('mode_pieces'))}
-                    ${Number.isInteger(this.round.piecesCount) && this.round.piecesCount > 1 ? option('missing', this.t('mode_missing')) : ''}
                     ${option('dns', this.t('mode_dns'))}
                     ${option('none', this.t('mode_none'))}
                 </select>
+                ${Number.isInteger(pieces) && pieces > 1 ? this.countSwitchHtml(countMode, mode === 'pieces') : ''}
                 <input type="text" class="form-control form-control-sm results-desk-input" data-editor-input ${mode === 'time' ? 'data-time-entry' : ''} inputmode="numeric" autocomplete="off" value="${escapeHtml(value)}" aria-label="${escapeHtml(this.t('editor_value'))}" aria-describedby="results-desk-preview" data-action="input->results-desk#editorPreview">
-                <button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>
+                ${lineUp === '' ? buttons : ''}
             </div>
-            <label class="d-flex align-items-center gap-1 small mt-1" data-editor-missing-row ${mode === 'time' ? '' : 'hidden'}>
+            ${lineUp === '' ? '' : `${lineUp}<div class="d-flex flex-wrap gap-1 align-items-center mt-2">${buttons}</div>`}
+            ${this.penalisedMissing || missing !== null ? `<label class="d-flex flex-wrap align-items-center gap-1 small mt-1" data-editor-missing-row ${mode === 'time' ? '' : 'hidden'}>
                 <span class="text-body-secondary">${escapeHtml(this.t('missing_label'))}</span>
                 <input type="text" class="form-control form-control-sm" style="max-width: 5rem;" data-editor-missing inputmode="numeric" autocomplete="off" value="${missing !== null ? missing : ''}" data-action="input->results-desk#editorPreview">
-                ${this.round.penalisedMissing === true ? `<span class="text-body-secondary" data-editor-missing-help>${escapeHtml(this.t('missing_penalty_help'))}</span>` : ''}
-            </label>
+                ${this.penalisedMissing ? `<span class="text-body-secondary" data-editor-missing-help>${escapeHtml(this.t('missing_penalty_help'))}</span>` : ''}
+            </label>` : ''}
             <div class="small mt-1" id="results-desk-preview" data-editor-preview aria-live="polite"></div>
+            <div class="small mt-1 results-desk-did-you-mean" data-editor-did-you-mean role="status" hidden></div>
             <div class="small text-danger mt-1" data-editor-meanwhile role="alert" hidden></div>
         </form>`;
+    }
+
+    /**
+     * Who played (official-results.md "Who played") - a pair's/team's result: "Both played" is chosen unless saved
+     * otherwise, so the usual Save needs nothing here. Hidden while the result is did not start or none (editorPreview).
+     */
+    lineUpEditorHtml(entry) {
+        if (!asksLineUp(entry, this.round.category ?? null)) {
+            return '';
+        }
+
+        const shown = lineUpOf(this.shown(entry, LINE_UP));
+        // The same switch as the judge card's (its short words) and the editor's Missing | Placed: one tap, dark when chosen
+        const choices = LINE_UPS.map((value) => {
+            const chosen = lineUpOf(value) === shown;
+
+            return `<button type="button" class="btn ${chosen ? 'btn-dark' : 'btn-outline-secondary'}" data-editor-line-up="${escapeHtml(value ?? '')}" aria-pressed="${chosen ? 'true' : 'false'}" data-action="results-desk#chooseLineUp">${escapeHtml(this.t(`line_up.short.${lineUpKey(value, this.round.category ?? null)}`))}</button>`;
+        }).join('');
+
+        return `<div class="results-desk-line-up" data-editor-line-up-row>
+            <div class="results-desk-line-up-label" id="results-desk-line-up-label">${escapeHtml(this.t('line_up_label'))}</div>
+            <div class="btn-group btn-group-sm results-desk-line-up-switch" role="group" aria-labelledby="results-desk-line-up-label">${choices}</div>
+        </div>`;
+    }
+
+    /** A tap on the editor's who-played switch: that one pressed, the preview follows */
+    chooseLineUp(event) {
+        const button = event.currentTarget;
+
+        for (const other of button.parentElement.querySelectorAll('[data-editor-line-up]')) {
+            const chosen = other === button;
+            other.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+            other.classList.toggle('btn-dark', chosen);
+            other.classList.toggle('btn-outline-secondary', !chosen);
+        }
+
+        this.editorPreview();
+    }
+
+    /** The row's quiet note under a result played with somebody missing or with a substitute */
+    lineUpRowHtml(entry) {
+        if (!asksLineUp(entry, this.round.category ?? null)) {
+            return '';
+        }
+
+        const value = lineUpOf(this.shown(entry, LINE_UP));
+        const note = value !== null && playedResult(this.shown(entry, RESULT)) ? `<div class="results-desk-line-up-note" data-line-up-note>${escapeHtml(this.lineUpText(value))}</div>` : '';
+
+        // One spinner per result cell - who played travels with the result; its own line only for a problem or alone
+        const cell = this.pending.get(entry.ref, LINE_UP);
+        const withResult = cell !== null && this.pending.get(entry.ref, RESULT) !== null && (cell.status === 'sending' || cell.status === 'queued');
+
+        return `${note}${cell !== null && !withResult ? this.cellState(entry, LINE_UP) : ''}`;
+    }
+
+    lineUpText(value) {
+        return lineUpWords(value, this.substituteNotCountedIn, (mark) => this.t(`line_up.${lineUpKey(mark, this.round.category ?? null)}`), (leagues) => this.t('line_up_not_counted_in', { league: leagues }));
+    }
+
+    /** The editor's chosen line-up - undefined when the editor does not ask (a person, or nothing played) */
+    editorLineUp(form) {
+        const chosen = form?.querySelector('[data-editor-line-up][aria-pressed="true"]') ?? null;
+
+        return chosen === null ? undefined : lineUpOf(chosen.dataset.editorLineUp || null);
     }
 
     /**
@@ -1226,6 +1477,10 @@ export default class extends Controller {
         const mode = shown === null ? (record === null ? 'time' : 'none') : (Number.isInteger(shown.seconds) ? 'time' : (Number.isInteger(shown.piecesPlaced) ? 'pieces' : (shown.didNotStart ? 'dns' : 'time')));
         const option = (key, label) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${escapeHtml(label)}</option>`;
         const puzzles = puzzleOptions(format);
+        // "Didn't finish" counts what is missing or what is placed per puzzle (this device's choice, Placed where a
+        // puzzle's piece count is not known): a saved count shows in it
+        const countMode = this.countPref();
+        const piecesOf = this.puzzlePieces();
         // A league night: an entry without a record starts from its planned puzzle (planned_puzzles.js)
         const planned = plannedPuzzle(format, this.plannedPuzzles, entry.ref);
         const rows = editorRows(format, recordOrPlanned(format, this.plannedPuzzles, entry.ref, record)).map((row, index) => {
@@ -1242,32 +1497,34 @@ export default class extends Controller {
                     <option value="open" ${row.done ? '' : 'selected'}>${escapeHtml(this.t('puzzles_status_open'))}</option>
                 </select>
                 <input type="text" class="form-control form-control-sm results-desk-input" data-row-at data-time-entry inputmode="numeric" autocomplete="off" value="${row.at !== null ? escapeHtml(formatTimeEntry(row.at)) : ''}" placeholder="${escapeHtml(this.t('puzzles_placeholder_at'))}" aria-label="${escapeHtml(this.t('puzzles_row_at', { position }))}" data-action="input->results-desk#editorPreview">
-                <input type="text" class="form-control form-control-sm results-desk-input" data-row-pieces inputmode="numeric" autocomplete="off" value="${row.pieces !== null ? escapeHtml(String(row.pieces)) : ''}" placeholder="${escapeHtml(this.t('placeholder_pieces'))}" aria-label="${escapeHtml(this.t('puzzles_row_pieces', { position }))}" data-action="input->results-desk#editorPreview">
+                <input type="text" class="form-control form-control-sm results-desk-input" data-row-pieces inputmode="numeric" autocomplete="off" value="${row.pieces !== null ? escapeHtml(shownCount(row.pieces, piecesMode(countMode, piecesOf.get(String(row.id ?? '').toLowerCase()) ?? null), piecesOf.get(String(row.id ?? '').toLowerCase()) ?? null)) : ''}" placeholder="${escapeHtml(this.t('placeholder_pieces'))}" aria-label="${escapeHtml(this.t('puzzles_row_pieces', { position }))}" data-action="input->results-desk#editorPreview">
             </li>`;
         }).join('');
         const clear = record !== null ? `<button type="button" class="mng-quiet mng-quiet--danger results-desk-clear" data-action="results-desk#clearRecord">${escapeHtml(this.t('puzzles_clear'))}</button>` : '';
         const totalOnly = record === null ? `<button type="button" class="btn btn-sm btn-link" data-action="results-desk#totalOnly">${escapeHtml(this.t('puzzles_total_only'))}</button>` : '';
 
-        return `<form class="results-desk-editor results-desk-puzzles-editor" data-editor="puzzles" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
+        return `<form class="results-desk-editor results-desk-puzzles-editor" data-editor="puzzles" data-count-mode="${countMode}" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
             ${this.editorRoundHtml()}
             ${this.savedHtml(entry)}
             <div class="d-flex flex-wrap gap-1 align-items-center mb-1">
                 <select class="form-select form-select-sm w-auto" data-editor-mode aria-label="${escapeHtml(this.t('editor_kind'))}" data-action="change->results-desk#editorPreview">
                     ${option('time', this.t('mode_time'))}
                     ${option('pieces', this.t('mode_pieces'))}
-                    ${option('missing', this.t('mode_missing'))}
                     ${option('dns', this.t('mode_dns'))}
                     ${option('none', this.t('mode_none'))}
                 </select>
+                ${[...piecesOf.values()].some((count) => Number.isInteger(count) && count > 1) ? this.countSwitchHtml(countMode, mode === 'pieces') : ''}
                 <span class="small text-body-secondary"${format.toSolve === 1 ? ' hidden' : ''}>${escapeHtml(this.t(format.toSolve >= format.puzzles.length ? 'puzzles_format_all' : 'puzzles_format', { count: format.toSolve, total: format.puzzles.length }))}</span>
             </div>
             <ol class="list-unstyled mb-1" data-puzzle-rows>${rows}</ol>
-            <div class="d-flex flex-wrap gap-1 align-items-center">
+            ${this.lineUpEditorHtml(entry)}
+            <div class="d-flex flex-wrap gap-1 align-items-center${this.lineUpEditorHtml(entry) === '' ? '' : ' mt-2'}">
                 <button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>
                 ${totalOnly}
             </div>
             <div class="small mt-1" id="results-desk-preview" data-editor-preview aria-live="polite"></div>
+            <div class="small mt-1 results-desk-did-you-mean" data-editor-did-you-mean role="status" hidden></div>
             <div class="small text-danger mt-1" data-editor-meanwhile role="alert" hidden></div>
             ${clear}
         </form>`;
@@ -1285,10 +1542,17 @@ export default class extends Controller {
         rowsTarget.hidden = mode === 'dns';
         const all = [...form.querySelectorAll('[data-puzzle-row]')];
         const lastChosen = all.map((row) => row.querySelector('[data-row-puzzle]').value !== '').lastIndexOf(true);
-        // Didn't finish counted as missing pieces (reliability hardening T1): per puzzle, placed = its pieces − missing
-        const missing = mode === 'missing';
-        const piecesOf = new Map((this.pickFormat()?.puzzles ?? []).map((puzzle) => [String(puzzle.roundPuzzleId).toLowerCase(), puzzle.piecesCount ?? null]));
+        // Didn't finish: per puzzle the count typed is what is missing (placed = its pieces − missing) or what is placed -
+        // the switch's choice, Placed where the puzzle's piece count is not known (results-desk.md "Didn't finish")
+        const unfinished = mode === 'pieces';
+        const preferred = form.dataset.countMode === PLACED ? PLACED : MISSING;
+        const piecesOf = this.puzzlePieces();
         const counted = [];
+        // The pieces missing in all, for the league line - null once one of them is not known
+        let missingAll = unfinished ? 0 : null;
+        // The placed counts the per-puzzle lines say, and the first count on Placed that reads like a missing one
+        let countedPlaced = 0;
+        let didYouMean = null;
 
         all.forEach((row, index) => {
             const status = row.querySelector('[data-row-status]');
@@ -1299,8 +1563,10 @@ export default class extends Controller {
 
             status.hidden = mode === 'time';
             at.hidden = !done;
-            pieces.hidden = done || !(mode === 'pieces' || missing);
-            pieces.placeholder = this.t(missing ? 'placeholder_missing' : 'placeholder_pieces');
+            const count = piecesOf.get(id.toLowerCase()) ?? null;
+            const rowMode = piecesMode(preferred, count);
+            pieces.hidden = done || !unfinished;
+            pieces.placeholder = Number.isInteger(count) ? this.t(rowMode === MISSING ? 'row_missing' : 'row_placed', { pieces: count }) : this.t('placeholder_pieces');
             // A finished result's time is the last puzzle's "finished at"
             at.placeholder = mode === 'time' && index === lastChosen ? this.t('puzzles_placeholder_time') : this.t('puzzles_placeholder_at');
 
@@ -1319,28 +1585,37 @@ export default class extends Controller {
                 }
             }
 
-            if (!done && missing && piecesText !== '') {
-                const count = piecesOf.get(id.toLowerCase()) ?? null;
-                const read = typedPieces(piecesText, MISSING, count, { allowNone: true });
+            if (!done && unfinished && piecesText !== '') {
+                const read = typedPieces(piecesText, rowMode, count, { allowNone: true });
 
                 if (read.error) {
-                    error ??= this.t('error_missing_row', { position: index + 1, max: count ?? '?' });
+                    error ??= rowMode === MISSING
+                        ? this.t('error_missing_row', { position: index + 1, max: count ?? '?' })
+                        : this.t('puzzles_error_pieces', { position: index + 1 });
                 } else {
                     piecesPlaced = read.placed > 0 ? read.placed : null;
-                    counted.push(this.t('preview_missing', { missing: read.missing, placed: read.placed, pieces: count }));
+
+                    if (Number.isInteger(read.missing)) {
+                        counted.push(this.t('preview_unfinished', { missing: read.missing, placed: read.placed, pieces: count }));
+                        countedPlaced += read.placed;
+                    }
+
+                    if (rowMode === PLACED) {
+                        didYouMean ??= looksMissing(read.placed, count);
+                    }
                 }
-            } else if (!done && mode === 'pieces' && piecesText !== '') {
-                if (!/^\d{1,6}$/.test(piecesText) || Number(piecesText) < 1) {
-                    error ??= this.t('puzzles_error_pieces', { position: index + 1 });
-                } else {
-                    piecesPlaced = Number(piecesText);
-                }
+
+                missingAll = missingAll !== null && Number.isInteger(read.missing) ? missingAll + read.missing : null;
+            } else if (!done && unfinished) {
+                missingAll = null;
+            } else if (id === '') {
+                missingAll = null;
             }
 
             rows.push({ id, done, at: atSeconds, pieces: piecesPlaced });
         });
 
-        return error !== null ? { error } : { rows, counted };
+        return error !== null ? { error } : { rows, counted, countedPlaced, missing: missingAll, didYouMean };
     }
 
     /**
@@ -1357,7 +1632,7 @@ export default class extends Controller {
 
         // "No result" with the planned puzzle still there: nothing was chosen, so nothing is recorded
         const untouched = mode === 'none' && form.querySelector('[data-row-puzzle][data-planned]')?.dataset.planned === typed.rows[0]?.id;
-        const outcome = editorOutcome(format, mode === 'missing' ? 'pieces' : mode, untouched ? [] : typed.rows);
+        const outcome = editorOutcome(format, mode, untouched ? [] : typed.rows);
 
         if (outcome.error !== null) {
             return { error: this.t(outcome.error === 'time_missing' && format.toSolve === 1 ? 'error_time_one' : `puzzles_error_${outcome.error}`, { count: format.toSolve }) };
@@ -1374,7 +1649,10 @@ export default class extends Controller {
         } else if (Number.isInteger(outcome.result?.seconds)) {
             preview = this.t('preview_time', { time: formatResultTime(outcome.result.seconds) });
         } else if (Number.isInteger(outcome.result?.piecesPlaced)) {
-            preview = [this.t('puzzles_preview_pieces', { placed: outcome.result.piecesPlaced }), ...typed.counted].join(' · ');
+            // One puzzle not finished and nothing else placed: its own line says it all ("43 missing → 957 placed of
+            // 1000"); "… in total" only where several puzzles add up
+            const totalSaid = typed.counted.length === 1 && typed.countedPlaced === outcome.result.piecesPlaced;
+            preview = [totalSaid ? '' : this.t('puzzles_preview_pieces', { placed: outcome.result.piecesPlaced }), ...typed.counted, this.leagueLine(typed.missing)].filter(Boolean).join(' · ');
         }
 
         // A solve-all block's challenge times (real events W4): each puzzle's own time, split minus the previous one
@@ -1384,7 +1662,7 @@ export default class extends Controller {
             preview = `${preview} · ${this.t('puzzles_preview_own_times', { times: ownTimes })}`;
         }
 
-        return { value: { result: outcome.result, puzzles: outcome.record }, preview };
+        return { value: { result: outcome.result, puzzles: outcome.record }, preview, didYouMean: Number.isInteger(outcome.result?.piecesPlaced) ? typed.didYouMean : null };
     }
 
     /**
@@ -1434,7 +1712,7 @@ export default class extends Controller {
 
         const entered = this.enteredHtml(entry);
 
-        return `<p class="results-desk-saved" data-editor-saved>${escapeHtml(this.t('editor_saved', { result: this.formatResult(saved, this.serverValue(entry, MISSING_PIECES)) }))}${entered !== '' ? ` <span>· ${entered}</span>` : ''}</p>`;
+        return `<p class="results-desk-saved" data-editor-saved>${escapeHtml(this.t('editor_saved', { result: this.formatResult(saved, this.serverValue(entry, MISSING_PIECES), entryPieces(this.pickFormat(), this.round.piecesCount ?? null, this.serverValue(entry, PUZZLES))) }))}${entered !== '' ? ` <span>· ${entered}</span>` : ''}</p>`;
     }
 
     tableEditorHtml(entry) {
@@ -1504,7 +1782,9 @@ export default class extends Controller {
         if (missingRow !== null) {
             missingRow.hidden = mode !== 'time';
         }
-        input.placeholder = this.t(mode === 'missing' ? 'placeholder_missing' : (mode === 'pieces' ? 'placeholder_pieces' : 'placeholder_time'));
+        const pieces = this.round.piecesCount ?? null;
+        const countMode = piecesMode(form.dataset.countMode === PLACED ? PLACED : MISSING, pieces);
+        input.placeholder = this.t(mode === 'pieces' ? (countMode === MISSING ? 'placeholder_missing' : 'placeholder_pieces') : 'placeholder_time');
 
         if (mode === 'dns') {
             return { value: { didNotStart: true }, preview: this.t('preview_dns') };
@@ -1514,27 +1794,31 @@ export default class extends Controller {
             return { value: null, preview: this.t('preview_none') };
         }
 
-        if (mode === 'missing') {
-            // Counted as missing pieces (reliability hardening T1): placed = the round's pieces − missing, both shown
-            const pieces = this.round.piecesCount;
+        if (mode === 'pieces' && countMode === MISSING) {
+            // Didn't finish, counted as missing pieces (results-desk.md "Didn't finish"): placed = the round's pieces −
+            // missing, both shown
             const read = typedPieces(text, MISSING, pieces);
 
             if (read.empty || read.error) {
                 return { error: this.t('error_missing', { max: pieces - 1 }) };
             }
 
-            return { value: { piecesPlaced: read.placed }, preview: this.t('preview_missing', { missing: read.missing, placed: read.placed, pieces }) };
+            return { value: { piecesPlaced: read.placed }, preview: this.unfinishedPreview(read.placed, pieces) };
         }
 
         if (mode === 'pieces') {
             // A `pick` round entry without a record: K × the biggest puzzle − 1 (official_results_puzzles.js)
-            const max = Number.isInteger(this.round.piecesCount) ? this.round.piecesCount - 1 : null;
+            const max = Number.isInteger(pieces) ? pieces - 1 : null;
 
             if (!/^\d{1,6}$/.test(text) || Number(text) < 1 || (max !== null && Number(text) > max)) {
                 return { error: max !== null ? this.t('error_pieces_max', { max }) : this.t('error_pieces') };
             }
 
-            return { value: { piecesPlaced: Number(text) }, preview: this.formatResult({ piecesPlaced: Number(text) }) };
+            const placed = Number(text);
+            // Under half the pieces placed reads like a count of the missing ones (43 placed of 6000)
+            const didYouMean = looksMissing(placed, pieces);
+
+            return { value: { piecesPlaced: placed }, preview: Number.isInteger(pieces) && pieces > 1 ? this.unfinishedPreview(placed, pieces) : this.formatResult({ piecesPlaced: placed }), didYouMean };
         }
 
         const parsed = readTimeEntry(text);
@@ -1572,8 +1856,8 @@ export default class extends Controller {
     }
 
     /**
-     * Didn't finish ↔ Didn't finish (missing pieces): the counts typed or prefilled keep what they meant - 4900 placed of
-     * 5000 becomes 100 missing (reliability hardening T1).
+     * The outcome chosen: a time typed never becomes a count, nor back; the Missing / Placed switch shows with "Didn't
+     * finish" only (setCountMode() converts the counts).
      */
     convertCounts(form) {
         const select = form.querySelector('[data-editor-mode]');
@@ -1596,18 +1880,7 @@ export default class extends Controller {
             }
         }
 
-        if (select === null || was === mode || ![was, mode].every((one) => one === 'pieces' || one === 'missing')) {
-            return;
-        }
-
-        const piecesOf = new Map((this.pickFormat()?.puzzles ?? []).map((puzzle) => [String(puzzle.roundPuzzleId).toLowerCase(), puzzle.piecesCount ?? null]));
-        const fields = form.dataset.editor === 'puzzles'
-            ? [...form.querySelectorAll('[data-puzzle-row]')].map((row) => [row.querySelector('[data-row-pieces]'), piecesOf.get(row.querySelector('[data-row-puzzle]').value.toLowerCase()) ?? null])
-            : [[form.querySelector('[data-editor-input]'), this.round.piecesCount ?? null]];
-
-        for (const [input, pieces] of fields) {
-            input.value = convertTyped(input.value, was === 'missing' ? MISSING : PLACED, mode === 'missing' ? MISSING : PLACED, pieces);
-        }
+        form.querySelector('[data-editor-count-switch]')?.toggleAttribute('hidden', mode !== 'pieces');
     }
 
     /** `event` = the organiser typed or chose; null = the editor has just opened: what is missing then is a hint, not an error */
@@ -1629,8 +1902,33 @@ export default class extends Controller {
 
         const wrong = outcome.error !== undefined && 'touched' in form.dataset;
         preview.className = `small mt-1 ${wrong ? 'text-danger' : 'text-body-secondary'}`;
-        preview.textContent = outcome.error ?? outcome.preview ?? '';
+        preview.textContent = outcome.error ?? this.withEditorLineUp(form, outcome) ?? '';
         input.setAttribute('aria-invalid', wrong ? 'true' : 'false');
+
+        const hint = form.querySelector('[data-editor-did-you-mean]');
+
+        if (hint !== null) {
+            const didYouMean = outcome.error === undefined ? (outcome.didYouMean ?? null) : null;
+            hint.hidden = didYouMean === null;
+            hint.innerHTML = didYouMean === null ? '' : this.didYouMeanHtml(didYouMean);
+        }
+    }
+
+    /**
+     * Who played next to the preview - and its choice only while the result is one somebody played (a time, or pieces
+     * of a puzzle not finished): did not start and no result say nothing about it
+     */
+    withEditorLineUp(form, outcome) {
+        const row = form.querySelector('[data-editor-line-up-row]');
+        const mode = form.querySelector('[data-editor-mode]')?.value ?? null;
+
+        if (row !== null) {
+            row.hidden = mode === 'dns' || mode === 'none';
+        }
+
+        const result = this.editor?.pick ? outcome.value?.result : outcome.value;
+
+        return outcome.preview === undefined || row === null || row.hidden ? outcome.preview : withLineUp(outcome.preview, result, this.editorLineUp(form), (value) => this.lineUpText(value));
     }
 
     editorKeydown(event) {
@@ -1722,7 +2020,7 @@ export default class extends Controller {
             roundName: this.round.name ?? '',
             published,
             existing: [...this.entries.values()].filter((candidate) => (candidate.result ?? null) !== null).length,
-            describe: (values) => [this.formatResult(values.result, values.missing_pieces), labels(values.puzzles)].filter(Boolean).join(' · '),
+            describe: (values) => [this.formatResult(values.result, values.missing_pieces, entryPieces(this.pickFormat(), this.round.piecesCount ?? null, values.puzzles ?? null)), labels(values.puzzles)].filter(Boolean).join(' · '),
             nameOf: () => entry.displayName ?? '',
         }));
         this.replaceDialog.result.then((answer) => {
@@ -1748,6 +2046,23 @@ export default class extends Controller {
         const entry = this.entries.get(this.editor.ref);
         // A result online timing recorded by itself: the organiser's save makes it theirs, the same value too (venue.md §4)
         const adopt = this.editor.field === RESULT && entry?.enteredAutomatically === true;
+        // Who played (official-results.md "Who played"): after the result, in its group when the result changes too
+        const lineUpChanged = entry !== undefined && this.editor.field === RESULT && asksLineUp(entry, this.round.category ?? null)
+            ? lineUpChange(this.editor.pick ? value.result : value, this.editorLineUp(this.editorForm()), this.editor.lineUp?.seen ?? this.shown(entry, LINE_UP))
+            : null;
+        // `from` = what the editor showed when it opened; an own unsent value replaced here starts from the server's (as
+        // the pieces missing below) - taken out before the result is set, so its old group never takes the new result along
+        const lineUpFrom = lineUpChanged === null ? null : (this.pending.get(this.editor.ref, LINE_UP) === null && this.editor.lineUp !== undefined ? this.editor.lineUp.seen : this.serverValue(entry, LINE_UP));
+
+        if (lineUpChanged !== null) {
+            this.pending.discard(this.editor.ref, LINE_UP);
+        }
+
+        const queueLineUp = (group) => {
+            if (lineUpChanged !== null) {
+                this.pending.set(this.editor.ref, LINE_UP, lineUpChanged.to, lineUpFrom, group);
+            }
+        };
         const missingChange = entry !== undefined && !this.editor.pick && this.editor.field === RESULT
             ? missingPiecesChange(value, missing, this.editor.missing?.seen ?? this.shown(entry, MISSING_PIECES))
             : null;
@@ -1765,6 +2080,7 @@ export default class extends Controller {
             this.pending.discard(this.editor.ref, MISSING_PIECES);
             this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, resultChanges ? group : null, adopt);
             this.pending.set(this.editor.ref, MISSING_PIECES, missingChange.to, missingFrom, resultChanges ? group : null);
+            queueLineUp(resultChanges ? group : null);
             this.closeEditor(true);
             this.flush();
 
@@ -1778,8 +2094,15 @@ export default class extends Controller {
                 const group = `puzzles:${this.editor.ref}`;
                 this.pending.set(this.editor.ref, RESULT, value.result, this.editor.seen, group, adopt);
                 this.pending.set(this.editor.ref, PUZZLES, value.puzzles, this.editor.puzzles.seen, group);
+                queueLineUp(group);
+            } else if (lineUpChanged !== null && !sameValue(value, this.shown(entry, RESULT))) {
+                // A changed result and who played: one group, the result first
+                const group = `line_up:${this.editor.ref}`;
+                this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, group, adopt);
+                queueLineUp(group);
             } else {
                 saveEditorValue(this.pending, { ...this.editor, adopt }, value);
+                queueLineUp(null);
             }
         }
 
@@ -2141,7 +2464,7 @@ export default class extends Controller {
         }
 
         const rank = rankParts(this.usesDivisions() ? { ...entry, division: entry.division ?? null } : { rank: entry.rank });
-        const result = this.formatResult(entry.result, this.shown(entry, MISSING_PIECES));
+        const result = this.formatResult(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry));
         this.toast(rank === null
             ? this.t('corrected', { name: entry.displayName ?? '', result })
             : this.t('corrected_rank', { name: entry.displayName ?? '', result, rank: rank.main ?? rank.overall }), 'success');
@@ -2203,6 +2526,7 @@ export default class extends Controller {
         if (answer.kind === 'ok') {
             this.replaceEntries(answer.data.entries ?? []);
             this.plannedPuzzles = answer.data.plannedPuzzles ?? {};
+            this.substituteNotCountedIn = answer.data.substituteNotCountedIn ?? [];
             this.updateRound(answer.data.round);
             // A fresh token: the stream is renewed with it in its last minutes, or opened again if it is down
             this.events.update(answer.data.mercure ?? null);
@@ -2757,6 +3081,7 @@ export default class extends Controller {
         document.dispatchEvent(new CustomEvent('toast:show', { detail: { message, type, duration: 4000 } }));
     }
 }
+
 
 function escapeHtml(value) {
     return String(value ?? '')

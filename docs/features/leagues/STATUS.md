@@ -315,6 +315,6 @@ when it lands.
   start times as typed, the answered country on the events - creation-wizard.md "Season, sides and start times".
 - `LeagueReader` leaves out a week that neither counts nor has a night, so the awards night adds no empty column to the
   tables, JSON, embed or API v1 (`LeagueAwardsNightTest`).
-- Ways back to a league (Manage on the public page, "Your leagues", "You organize", "Enter times" returning) - README
+- Ways back to a league (Manage on the public page, "Your leagues", "Manage events", "Enter times" returning) - README
   "The way to your leagues".
 - Left: the public page does not show the awards night's date (docs/TODO.md).

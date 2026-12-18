@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * "You organize" costs a fixed number of statements (docs/features/organizations/implementation-plan.md 4.5): what
+ * "Manage events" costs a fixed number of statements (docs/features/organizations/implementation-plan.md 4.5): what
  * every signed-in request loads (account, profile, unread conversations and notifications), the viewer statement, one
  * statement per kind of item it lists (organizations, events and editions, series) and the permissions statement the
  * voters of every item's actions share (GetCompetitionPermissions, memoised). Nothing per item: Unpublish is offered

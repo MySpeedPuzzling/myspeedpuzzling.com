@@ -16,7 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * "You organize" with organizations and drafts (docs/features/organizations/README.md "You organize", P9): the
+ * "Manage events" with organizations and drafts (docs/features/organizations/README.md "Manage events", P9): the
  * viewer's organizations first, each with its series and one-time events under it, then everything else; the count is
  * the header button's (organizations + the items not under one of them).
  */

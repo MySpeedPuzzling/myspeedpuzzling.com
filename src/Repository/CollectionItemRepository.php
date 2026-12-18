@@ -208,7 +208,8 @@ readonly final class CollectionItemRepository
 
     /**
      * The items one of the results finished, whatever type their list is of now - the collections and players loaded
-     * along. A deleted result is found here only (Services\ToDoItems).
+     * along. A deleted result is found here only (Services\ToDoItems). Also the items one of them had finished before
+     * somebody else added the puzzle once more (CollectionItem::$earlierDoneByResultId).
      *
      * @param list<string> $resultIds
      * @return list<CollectionItem>
@@ -225,7 +226,7 @@ readonly final class CollectionItemRepository
             ->from(CollectionItem::class, 'item')
             ->join('item.player', 'player')
             ->leftJoin('item.collection', 'collection')
-            ->where('item.doneByResultId IN (:resultIds)')
+            ->where('item.doneByResultId IN (:resultIds) OR item.earlierDoneByResultId IN (:resultIds)')
             ->setParameter('resultIds', $resultIds, ArrayParameterType::STRING)
             ->getQuery()
             ->getResult();

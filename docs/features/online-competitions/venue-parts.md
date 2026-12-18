@@ -515,7 +515,8 @@ controller, listed below.
 - **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
   camera-only device (`look: camera`) gets no switches; the Done device and the simple timer (always `both`) get them.
   The camera part is today's checklist, unchanged.
-- **Test my microphone** (`mic_level.js`): `getUserMedia({audio})`, an AnalyserNode level bar for 10 s, then the tracks
+- **Test my microphone** (`mic_level.js`): the audio context made and resumed in the tap itself (iOS starts a later one
+  suspended), `getUserMedia({audio})`, an AnalyserNode level bar for 10 s, then the tracks
   stop and the audio context closes - every way out (stop, time, refusal, leaving the screen). Nothing is sent. The tap
   asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
   (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
@@ -550,7 +551,8 @@ controller, listed below.
   "Join the talk" (F) are not built. A control that appears under the Finished finger takes no tap for 700 ms. Close,
   Escape, the backdrop and Android's Back (`native_overlay_controller.js` closes `dialog[open]`) close it. In the iOS app
   (`leave-guard` advertised) a `native-leave-guard` element is held while it is open, so the back swipe closes the
-  window instead of leaving the round. "My result" under the screen opens it again (finished and after). "Keep puzzling"
+  window instead of leaving the round. A result that comes a frame after the screen still opens it (it keeps wanting to
+  open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"
   and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
 - **Layout**: the screens and the panels now stand in one column `.compete-main` (page.html.twig), so on a wide screen
   the panels sit under the screen beside the camera instead of becoming extra columns.

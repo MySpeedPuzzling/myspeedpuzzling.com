@@ -19,7 +19,7 @@
  * round). The pieces question at time-up and "Keep puzzling" stay as they are - the window is not on `timeup`, and on a
  * phone "Keep puzzling" is under it, there once the window is closed.
  *
- * **Platforms**: a non-modal `<dialog>` (the hosts' notice stays above it, the messages sheet stays usable): Android's
+ * **Platforms**: a non-modal `<dialog>` (the hosts' notice stays above it; on a computer the page beside it stays usable): Android's
  * system Back closes it first (native_overlay_controller.js closes `dialog[open]`); in the iOS app the back swipe and
  * Back close it too instead of leaving the round (the `leave-guard` bridge component, held only while it is open - the
  * mount element's `data-compete-result-guard`); Escape on a keyboard. A control that just appeared under the finger
@@ -86,6 +86,9 @@ export function createResultPanel({
     let lent = new Map();
     let drawn = null;
     let opener = null;
+    // Done was tapped: open as soon as the page has its result (the page paints it in the same frame, the window does
+    // not count on it)
+    let wantsOpen = false;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -126,7 +129,11 @@ export function createResultPanel({
 
         const backdrop = make('div', 'compete-window-backdrop');
         backdrop.hidden = true;
-        backdrop.addEventListener('click', () => closeWindow());
+        backdrop.addEventListener('click', () => {
+            if (now() - openedAt >= OPEN_GUARD_MS) {
+                closeWindow();
+            }
+        });
 
         const dialog = make('dialog', 'compete-window');
         dialog.setAttribute('aria-labelledby', 'compete-window-title');
@@ -236,6 +243,7 @@ export function createResultPanel({
             return;
         }
 
+        wantsOpen = false;
         openedAt = now();
         lend();
 
@@ -364,6 +372,10 @@ export function createResultPanel({
             return;
         }
 
+        if (wantsOpen && screen === 'finished') {
+            openWindow();
+        }
+
         draw();
         ticker = timers.set(tick, TICK_MS);
     };
@@ -377,6 +389,7 @@ export function createResultPanel({
             context = panelContext;
             screen = null;
             drawn = null;
+            wantsOpen = false;
             parts = build();
             tick();
         },
@@ -387,7 +400,10 @@ export function createResultPanel({
 
             // Done was tapped (or the page came back on its screen): the window opens by itself
             if (shown === 'finished' && before !== 'finished') {
+                wantsOpen = true;
                 openWindow();
+            } else if (shown !== 'finished') {
+                wantsOpen = false;
             }
 
             draw();
@@ -415,6 +431,7 @@ export function createResultPanel({
             drawn = null;
             opener = null;
             openedAt = -Infinity;
+            wantsOpen = false;
         },
     };
 }

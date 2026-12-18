@@ -11285,7 +11285,7 @@ compete:
         steps_label: "Krok %step% z %count%"
         step_1: "Krok 1: odpočet - 3, 2, 1, START - a hodiny běží."
         step_2: "Krok 2: dva tréninkoví roboti dokončili - uvidíte je ve výsledcích živě. Až budete hotovi, klepněte na Hotovo."
-        step_3: "Krok 3: klepli jste moc brzy? „Klepl/a jsem omylem“ to do 10 sekund vrátí."
+        step_3: "Krok 3: klepli jste moc brzy? „Klepnuto omylem“ to do 10 sekund vrátí."
         step_4: "Krok 4: po kole se se všemi potkáte v salonku. Vyzkoušejte si to tady - nic se neodesílá."
         robot_1: "Tréninkový robot 1"
         robot_2: "Tréninkový robot 2"

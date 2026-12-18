@@ -91,7 +91,7 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
         const card = make('section', 'compete-settings');
         card.setAttribute('aria-labelledby', 'compete-settings-title');
 
-        const toggle = make('button', 'btn btn-outline-secondary compete-settings__toggle');
+        const toggle = make('button', 'btn btn-outline-primary compete-settings__toggle');
         toggle.type = 'button';
         toggle.textContent = context.t('settings_change');
         toggle.setAttribute('aria-controls', 'compete-settings-body');

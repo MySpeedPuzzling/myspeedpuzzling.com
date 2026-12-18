@@ -100,6 +100,17 @@ export function openMicLevel({
             return false;
         }
 
+        // The audio context is made in the tap itself (this part runs before the first await): iOS starts one made later
+        // suspended, and its bar would stay empty - "we heard nothing" from a microphone that works
+        if (AudioContext !== null) {
+            try {
+                context = new AudioContext();
+                context.resume?.()?.catch?.(() => {});
+            } catch (e) {
+                context = null;
+            }
+        }
+
         let got;
 
         try {
@@ -119,7 +130,7 @@ export function openMicLevel({
 
         stream = got;
 
-        if (AudioContext === null) {
+        if (context === null) {
             // The permission is asked and the microphone opens - just no bar
             deadline = durationMs === null ? null : timers.set(() => close('done'), durationMs);
 
@@ -127,7 +138,6 @@ export function openMicLevel({
         }
 
         try {
-            context = new AudioContext();
             const source = context.createMediaStreamSource(stream);
             const analyser = context.createAnalyser();
             analyser.fftSize = 512;

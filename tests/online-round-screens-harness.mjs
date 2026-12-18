@@ -132,7 +132,7 @@ function memoryStorage() {
 
 // The microphone: a stream whose tracks say when they were stopped, an AudioContext whose analyser gives `level`
 function fakeMedia({ refuse = null } = {}) {
-    const media = { asked: 0, stopped: 0, closed: 0, level: 0.5 };
+    const media = { asked: 0, stopped: 0, closed: 0, level: 0.5, resumedBeforeAsk: 0 };
     media.getUserMedia = async () => {
         media.asked++;
 
@@ -145,6 +145,14 @@ function fakeMedia({ refuse = null } = {}) {
         return { getTracks: () => [{ stop: () => media.stopped++ }] };
     };
     media.AudioContext = class {
+        resume() {
+            if (media.asked === 0) {
+                media.resumedBeforeAsk++;
+            }
+
+            return Promise.resolve();
+        }
+
         createMediaStreamSource() {
             return { connect() {} };
         }
@@ -342,6 +350,7 @@ const scenarios = {
         button.click();
         await flush();
         assert.equal(media.asked, 1, 'the tap asks for the microphone (and the system permission)');
+        assert.equal(media.resumedBeforeAsk, 1, 'the audio context starts in the tap itself (iOS)');
         assert.equal(level.hidden, false);
         await timers.advance(500);
         assert.equal(element.querySelector('.compete-level__bar').style.width, '50%');
@@ -721,6 +730,16 @@ const scenarios = {
         const web = resultWindow();
         assert.equal(web.element.querySelector('[data-controller="native-leave-guard"]'), null);
         web.cleanup();
+    },
+
+    'result: a result that comes a frame after the screen still opens the window by itself': async () => {
+        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        panel.update({}, { screen: 'finished' });
+        assert.equal(dialog().open, false);
+        setResult({ seconds: 90, limitMs: null, undoLeftMs: 9_500, caption: 'undo', forPictures: false, pictures: false, decided: false });
+        await timers.advance(250);
+        assert.equal(dialog().open, true);
+        cleanup();
     },
 
     'result: nothing without a time; the window is not on time-up (the pieces question stays as it is)': async () => {

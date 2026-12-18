@@ -120,7 +120,7 @@ export function createPracticePanel({
         level.append(bar);
         const micLine = make('p', 'compete-practice-lounge__note');
         micLine.setAttribute('role', 'status');
-        const ready = button('btn btn-success btn-lg compete-practice-lounge__ready', () => {
+        const ready = button('btn btn-primary btn-lg compete-practice-lounge__ready', () => {
             micOff();
             context?.endPractice?.();
         });

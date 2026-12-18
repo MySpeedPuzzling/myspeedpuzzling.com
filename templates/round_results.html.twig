@@ -144,5 +144,5 @@
         {% else %}
             {{ include('round_results/_player_times.html.twig') }}
         {% endif %}
-    {% endfor %}{% endif %}{{ include('round_results/_unofficial.html.twig') -}}{{ include('round_results/_timelapse_videos.html.twig') -}}
+    {% endfor %}{% endif %}{{ include('round_results/_unofficial.html.twig') -}}{{ include('round_results/_timelapse_videos.html.twig') -}}{% if page.event.hasGiveaways %}{{ include('online_giveaways/_public.html.twig', {competition_id: page.event.id}, with_context = false) }}{% endif %}
 {% endblock %}

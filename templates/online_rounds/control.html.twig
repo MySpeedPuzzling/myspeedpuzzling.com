@@ -80,6 +80,8 @@
             </a>
             {% endif %}<a href="{{ path('online_accuracy', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="accuracy">
                 <i class="bi bi-bullseye me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.accuracy'|trans }}
+            </a><a href="{{ path('online_giveaways', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="giveaways">
+                <i class="bi bi-gift me-1" aria-hidden="true"></i>{{ 'online_giveaways.title'|trans }}
             </a>{{ (video_console ?? false) ? include('online_rounds/control_video_tool.html.twig') }}
         </div>
 

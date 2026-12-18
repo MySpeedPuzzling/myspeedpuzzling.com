@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\OnlineGiveaways;
+
+use Doctrine\DBAL\Connection;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The pages of giveaways (docs/features/online-competitions/venue-parts.md §6): the hosts' page only for the event's
+ * organisers, its forms answer 303 (never 200 - Turbo Drive), a new giveaway with its prizes, a draw; the winner's
+ * card over the personal link (own wins only, a choice, a refusal answered 200); everybody's "Giveaways" on the event
+ * page and the round's results page (the prize and the winner's name, no e-mail); (the event without giveaways runs no statement for them: DetailPagesQueryBudgetTest); the hosts' \"Giveaways\" sheet in the results spreadsheet.
+ */
+final class OnlineGiveawayPagesTest extends WebTestCase
+{
+    use CompeteApiRequests;
+
+    public function testOnlyTheEventsHostsOpenTheGiveawaysAndTheirFormsAnswer303(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        self::assertResponseRedirects();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        self::assertResponseStatusCodeSame(403, 'A puzzler of the event is no host');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSelectorExists('meta[name="robots"][content*="noindex"]');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('We never ask winners for a postal address', $content);
+
+        // No form field named like a form property (a field "action" shadows form.action)
+        foreach (['action', 'method', 'submit', 'name', 'id', 'title', 'target'] as $property) {
+            self::assertCount(0, $crawler->filter("form [name=\"{$property}\"]"), $property);
+        }
+
+        $form = $crawler->filter('[data-online-giveaway-new] form')->form([
+            'giveaway_title' => 'Spring <script>alert(1)</script>',
+            'pool_rule' => 'listed',
+        ]);
+        $values = $form->getPhpValues();
+        $values['prize_label'] = ['Ravensburger 1000', 'Mug', ''];
+        $values['prize_pieces'] = ['1', '2', '1'];
+        $browser->request('POST', $form->getUri(), $values);
+        self::assertResponseStatusCodeSame(303);
+
+        $database = self::getContainer()->get(Connection::class);
+        $giveawayId = $database->fetchOne('SELECT id FROM online_giveaway WHERE competition_id = :id', ['id' => OnlineGiveawaysScene::COMPETITION]);
+        self::assertIsString($giveawayId);
+        self::assertSame(['Ravensburger 1000', 'Mug'], $database->fetchFirstColumn('SELECT label FROM online_giveaway_prize WHERE giveaway_id = :id ORDER BY position', ['id' => $giveawayId]));
+        self::assertStringEndsWith('#giveaway-' . $giveawayId, (string) $browser->getResponse()->headers->get('Location'));
+
+        $crawler = $browser->followRedirect();
+        self::assertStringNotContainsString('<script>alert(1)</script>', (string) $browser->getResponse()->getContent(), 'A title is text');
+        $drawForm = $crawler->filter('[data-online-giveaway-draw]')->form(['winners_count' => '2']);
+        $browser->submit($drawForm);
+        self::assertResponseStatusCodeSame(303);
+        self::assertEquals(2, $database->fetchOne('SELECT COUNT(*) FROM online_giveaway_winner WHERE giveaway_id = :id', ['id' => $giveawayId]));
+
+        $browser->followRedirect();
+        self::assertSelectorCount(2, '[data-online-giveaway-winner]');
+
+        // A stale form (wrong token) changes nothing and still answers 303
+        $browser->request('POST', '/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/giveaways/' . $giveawayId . '/draw', ['_token' => 'nope', 'winners_count' => '1']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertEquals(2, $database->fetchOne('SELECT COUNT(*) FROM online_giveaway_winner WHERE giveaway_id = :id', ['id' => $giveawayId]));
+    }
+
+    public function testTheWinnerChoosesOnTheirPersonalLinkAndEverybodySeesTheWinner(): void
+    {
+        $browser = self::createClient();
+        self::forgetCachedAccess($browser);
+        $database = self::getContainer()->get(Connection::class);
+        $winnerId = OnlineGiveawaysScene::seed($database, prize: null);
+        $prizeId = $database->fetchOne('SELECT prize.id FROM online_giveaway_prize prize INNER JOIN online_giveaway_winner w ON w.giveaway_id = prize.giveaway_id WHERE w.id = :id', ['id' => $winnerId]);
+        self::assertIsString($prizeId);
+        $database->executeStatement('UPDATE competition_participant SET email = :email WHERE id = :id', ['email' => 'olivia@example.com', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+
+        // Somebody else's link has no win and cannot choose hers
+        $browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'giveaways'));
+        self::assertResponseIsSuccessful();
+        self::assertSame([], self::json($browser)['wins'] ?? null);
+        self::postJson($browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'giveaways'), ['winnerId' => $winnerId, 'prizeId' => $prizeId]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['chosen' => false, 'refused' => 'not_yours'], array_intersect_key(self::json($browser), ['chosen' => 1, 'refused' => 1]));
+
+        $browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'giveaways'));
+        self::assertPrivateNoStore($browser);
+        $wins = self::json($browser)['wins'] ?? null;
+        self::assertIsArray($wins);
+        self::assertCount(1, $wins);
+        self::assertIsArray($wins[0]);
+        self::assertSame(['winnerId' => $winnerId, 'title' => 'Spring Giveaway', 'chosen' => null, 'mayChoose' => true, 'waitingFor' => 0], array_intersect_key($wins[0], ['winnerId' => 1, 'title' => 1, 'chosen' => 1, 'mayChoose' => 1, 'waitingFor' => 1]));
+
+        // While she has not chosen: the public list says so, and her venue page would lead her to choose
+        $browser->request('GET', OnlineGiveawaysScene::RESULTS_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-online-giveaways]', 'Olivia Online');
+        self::assertSelectorTextContains('[data-online-giveaways]', 'choosing a prize');
+
+        self::postJson($browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'giveaways'), ['winnerId' => $winnerId, 'prizeId' => $prizeId]);
+        self::assertResponseIsSuccessful();
+        self::assertTrue(self::json($browser)['chosen'] ?? null);
+        self::postJson($browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'giveaways'), ['winnerId' => $winnerId, 'prizeId' => $prizeId]);
+        self::assertSame('already_chosen', self::json($browser)['refused'] ?? null, 'A refusal is an answer, not a failure');
+
+        foreach ([OnlineGiveawaysScene::RESULTS_PAGE, OnlineGiveawaysScene::EVENT_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('[data-online-giveaways]', 'Spring Giveaway');
+            self::assertSelectorTextContains('[data-online-giveaways]', 'Olivia Online');
+            self::assertSelectorTextContains('[data-online-giveaways]', 'Unchosen prize');
+            self::assertStringNotContainsString('olivia@example.com', (string) $browser->getResponse()->getContent(), "{$page}: never an address");
+        }
+    }
+
+    public function testAReplacedOrRemovedWinIsNowhere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        OnlineGiveawaysScene::seed($database, title: 'Removed Giveaway', removed: true);
+        OnlineGiveawaysScene::seed($database, title: 'Replaced Giveaway', replaced: true);
+
+        $browser->request('GET', OnlineGiveawaysScene::RESULTS_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-online-giveaways]');
+
+        self::forgetCachedAccess($browser);
+        $browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'giveaways'));
+        self::assertSame([], self::json($browser)['wins'] ?? null);
+    }
+
+    public function testTheResultsSpreadsheetHasAGiveawaysSheetForTheHosts(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        OnlineGiveawaysScene::seed($database);
+        $database->executeStatement('UPDATE competition_participant SET email = :email WHERE id = :id', ['email' => 'olivia@example.com', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/manage-round-results/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/export/xlsx');
+        self::assertResponseIsSuccessful();
+
+        $file = tempnam(sys_get_temp_dir(), 'xlsx_giveaways_');
+        self::assertIsString($file);
+
+        try {
+            file_put_contents($file, (string) $browser->getInternalResponse()->getContent());
+            $spreadsheet = IOFactory::createReader('Xlsx')->load($file);
+        } finally {
+            unlink($file);
+        }
+
+        self::assertSame('Results', $spreadsheet->getActiveSheet()->getTitle(), 'The results stay the first sheet');
+        $sheet = $spreadsheet->getSheetByName('Giveaways');
+        self::assertNotNull($sheet);
+        self::assertSame(['Giveaway', 'Order', 'Name', 'E-mail', 'Prize', 'Chosen'], array_slice($sheet->rangeToArray('A1:F1')[0], 0, 6));
+        self::assertSame(['Spring Giveaway', 'Olivia Online', 'olivia@example.com', 'A 1000-piece puzzle', 'By the winner'], [
+            $sheet->getCell([1, 2])->getValue(),
+            $sheet->getCell([3, 2])->getValue(),
+            $sheet->getCell([4, 2])->getValue(),
+            $sheet->getCell([5, 2])->getValue(),
+            $sheet->getCell([6, 2])->getValue(),
+        ]);
+    }
+}

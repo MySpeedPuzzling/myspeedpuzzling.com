@@ -82,9 +82,10 @@ export function isDeadLink(answer) {
     return (answer?.kind === 'client' || answer?.kind === 'forbidden') && answer.data?.error === 'unknown_link';
 }
 
-// Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
-// they have and say it in their own line): their answers never move the page's connection line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage']);
+// Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
+// winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
+// line - a dead link still does
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -95,7 +96,7 @@ export function countsForConnection(name, answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, giveaways?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -257,6 +258,27 @@ export function createCompeteApi({
          */
         sendMessage(body) {
             return json('sendMessage', urls.messages ?? null, body);
+        },
+
+        /**
+         * The winner's card (venue-parts.md §6, winner_panel.js): the link's own wins → `{wins: [{winnerId, giveawayId,
+         * title, by, chosen, mayChoose, waitingFor, prizes: [{id, name, left}]}]}`
+         */
+        giveaways() {
+            return call('giveaways', urls.giveaways ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A prize chosen: `{winnerId, prizeId}` → `{chosen: true, wins}` or `{chosen: false, refused, wins}`
+         */
+        chooseGiveawayPrize(body) {
+            return json('chooseGiveawayPrize', urls.giveaways ?? null, body);
         },
 
         /**

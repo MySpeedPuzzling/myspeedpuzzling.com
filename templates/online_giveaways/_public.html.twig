@@ -1,0 +1,31 @@
+{#- "Giveaways" of an event, as everybody sees them (docs/features/online-competitions/venue-parts.md §6 "Who sees
+    what") - on the event / edition page and on a round's results page, included only while the event has a giveaway
+    that drew (CompetitionEvent::$hasGiveaways): the prize, the winner's name as the official results show it (a profile
+    link only for a player the viewer may see), "choosing" while they choose. No prize value, no address. A blocked
+    winner is not in it (GetPublicOnlineGiveaways). Variables: competition_id -#}
+{%- set giveaways = online_giveaways(competition_id) -%}
+{%- if giveaways is not empty -%}
+<section class="online-giveaways mt-4 mb-3" aria-labelledby="online-giveaways-title" data-online-giveaways>
+    <h2 class="h5" id="online-giveaways-title"><i class="bi bi-gift me-2" aria-hidden="true"></i>{{ 'online_giveaways.public.title'|trans }}</h2>
+    {%- set choosing = giveaways|filter(giveaway => giveaway.winners|filter(winner => winner.prize is null) is not empty) is not empty -%}
+    {%- for giveaway in giveaways %}
+    <div class="card border-0 shadow-sm rounded-3 mb-3" data-online-giveaway="{{ giveaway.giveawayId }}">
+        <div class="card-body">
+            <h3 class="h6 mb-1 text-break">{{ giveaway.title }}</h3>
+            <p class="small text-muted mb-2 text-break">{{ giveaway.organizationName is not null ? 'online_giveaways.public.by'|trans({'%organization%': giveaway.organizationName}) : 'online_giveaways.public.by_organisers'|trans }}</p>
+            <ul class="list-unstyled mb-0">
+                {%- for winner in giveaway.winners %}
+                <li class="d-flex flex-wrap gap-2 align-items-baseline py-1 border-top" data-online-giveaway-winner>
+                    <span class="fw-semibold text-break">{% if winner.playerId is not null %}<a href="{{ path('player_profile', {playerId: winner.playerId}) }}">{{ winner.name }}</a>{% else %}{{ winner.name }}{% endif %}</span>
+                    <span class="text-muted small text-break">{% if winner.prize is not null %}{{ winner.prize }}{% else %}{{ 'online_giveaways.public.choosing'|trans }}{% endif %}</span>
+                </li>
+                {%- endfor %}
+            </ul>
+        </div>
+    </div>
+    {%- endfor %}
+    {%- if choosing %}
+    <p class="small text-muted" data-online-giveaways-hint>{{ 'online_giveaways.public.is_it_you'|trans }}</p>
+    {%- endif %}
+</section>
+{%- endif -%}

@@ -34,6 +34,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -1004,5 +1005,31 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful($url);
             $this->assertEscaped((string) $browser->getResponse()->getContent(), $url);
         }
+    }
+
+    /**
+     * Giveaways (venue-parts.md §6): a title, a prize and a winner's name typed by people - on the public list, the hosts'
+     * page and the venue's card - always as text
+     */
+    public function testOnlineGiveaways(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Zoe ' . self::PAYLOAD);
+        OnlineGiveawaysScene::seed($database, participantId: $participant, title: 'Giveaway ' . self::PAYLOAD, prize: 'Prize ' . self::PAYLOAD);
+
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            $html = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($html, $page);
+            self::assertStringContainsString('Giveaway ' . self::ESCAPED, $html);
+            self::assertStringContainsString('Prize ' . self::ESCAPED, $html);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the hosts\' giveaways page');
     }
 }

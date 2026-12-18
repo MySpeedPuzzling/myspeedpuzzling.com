@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
+- [ ] Rolling names on the stage when a host draws (part E) - built last by §6
+- [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
+- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [ ] A link from Moderation once part F exists (today: the event's More tab + the control room)
+- [ ] Unofficial senders who are not on the list (no `competition_participant` row) are never in the "unofficial too" pool - decide whether they should be
+- [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
+- [ ] Check the Apple 5.3 sentence on the iOS winner's card with the App Review guidelines before the 24 Feb event
+- [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+
 ## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
 - [ ] lily cron: `myspeedpuzzling:prune-unofficial-results` daily (rows + photos 90 days after the window closed, unreferenced photo objects)
 - [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B

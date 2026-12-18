@@ -2136,6 +2136,80 @@ html:has(.compete) body {
     text-align: start;
 }
 
+// The winner's card (assets/online/winner_panel.js, venue-parts.md §6): a white card with the soft shadow, every colour a
+// --compete-* token (light and dark ≥ 4.5:1), long titles and prize names wrap - never wider than the phone
+.compete-winner {
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 0 auto 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--compete-border);
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    &__title {
+        margin: 0 0 0.25rem;
+        color: var(--compete-text);
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    &__giveaway {
+        margin: 0;
+        color: var(--compete-text);
+        font-weight: 600;
+    }
+
+    &__by,
+    &__wait,
+    &__apple {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__apple {
+        margin: 0.5rem 0 0;
+        font-size: 0.8125rem;
+    }
+
+    &__ask,
+    &__chosen {
+        margin: 0.5rem 0;
+        color: var(--compete-text);
+    }
+
+    &__chosen {
+        font-weight: 600;
+    }
+
+    &__prizes {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        .btn {
+            min-height: 2.75rem;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            text-align: start;
+        }
+    }
+
+    &__note {
+        margin: 0.5rem 0 0;
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.5rem;
+        background: var(--compete-info-bg);
+        color: var(--compete-info);
+        font-size: 0.875rem;
+    }
+}
+
 .compete-timelapse.form-switch {
     padding-inline-start: calc(0.875rem + 2.5em);
 }

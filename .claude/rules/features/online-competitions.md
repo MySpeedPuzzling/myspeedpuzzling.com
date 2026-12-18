@@ -308,3 +308,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
+- **Giveaways** (venue-parts.md §6 "As built: I"): `online_giveaway` (+ prize, winner) per event. Pool = one rule
+  `OnlineGiveawayPoolRule` over `GetOnlineGiveawayPool` (hosts, bans, taken out, drawn here never; one per player). Draw,
+  choice, replace under the participants lock; each winner row stores its pool + pick (`isDrawnFromItsPool()`). Turns:
+  `OnlineGiveawayTurns`. Hosts' page `online_giveaways` (More tab), XLSX sheet "Giveaways", panel `winner_panel.js` +
+  `/api/compete/{token}/giveaways`, public `online_giveaways/_public.html.twig`. In the four canaries (`OnlineGiveawaysScene`).

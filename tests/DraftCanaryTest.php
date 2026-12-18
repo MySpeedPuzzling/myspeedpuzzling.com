@@ -46,6 +46,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -2031,6 +2033,36 @@ final class DraftCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful();
         } finally {
             $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): nothing of a draft's giveaways on its pages - they 404 for
+     * anybody outside its team - and nothing anywhere else
+     */
+    public function testTheGiveawaysOfADraftAreNotThere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        OnlineGiveawaysScene::seed($database, title: 'Draft Spring Giveaway');
+
+        $browser->request('GET', OnlineGiveawaysScene::RESULTS_PAGE);
+        self::assertStringContainsString('Draft Spring Giveaway', (string) $browser->getResponse()->getContent(), 'Published, the giveaway shows - else no canary');
+
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineGiveawaysScene::COMPETITION]);
+        $giveaways = self::getContainer()->get(GetPublicOnlineGiveaways::class);
+        self::assertSame([], $giveaways->ofCompetition(OnlineGiveawaysScene::COMPETITION), 'The read itself leaves a draft out');
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+                $browser->request('GET', $page);
+                // The draft's pages are its team's preview only (DraftNotVisible) - the 404 carries nothing of the event
+                self::assertResponseStatusCodeSame(404, $page);
+            }
         }
     }
 }

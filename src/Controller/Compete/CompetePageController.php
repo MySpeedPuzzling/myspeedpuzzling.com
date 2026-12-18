@@ -244,7 +244,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, giveaways: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -267,6 +267,8 @@ final class CompetePageController extends AbstractController
             'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
             // Messages between the puzzler and the hosts (venue-parts.md §2, messages_panel.js): GET reads, POST sends
             'messages' => $this->pathOrNull('compete_api_messages', ['token' => $token]),
+            // The winner's card (venue-parts.md §6, winner_panel.js): GET reads the link's wins, POST chooses a prize
+            'giveaways' => $this->pathOrNull('compete_api_giveaways', ['token' => $token]),
         ];
     }
 

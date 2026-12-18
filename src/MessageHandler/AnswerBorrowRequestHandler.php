@@ -166,16 +166,17 @@ readonly final class AnswerBorrowRequestHandler
             array_filter($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes),
         ));
         $askerName = PlayerDisplayName::of($asker->name, $asker->code);
+        $organizationName = $request->organization?->name;
 
         $this->messageBus->dispatch(new StartConversation(
             initiatorId: $owner->id->toString(),
             recipientId: $asker->id->toString(),
             initialMessage: $yes !== []
                 // A club's yes says whose puzzles they are - the team member writes for the organization (O14)
-                ? $this->translator->trans($request->organization !== null ? 'borrow_request.chat.yes_club' : 'borrow_request.chat.yes', [
+                ? $this->translator->trans($organizationName !== null ? 'borrow_request.chat.yes_club' : 'borrow_request.chat.yes', [
                     '%name%' => $askerName,
                     '%puzzles%' => implode(', ', $yes),
-                    '%organization%' => $request->organization?->name ?? '',
+                    '%organization%' => $organizationName ?? '',
                 ], locale: $locale)
                 : $this->translator->trans('borrow_request.chat.reply', ['%name%' => $askerName], locale: $locale),
             borrowRequestId: $request->id->toString(),

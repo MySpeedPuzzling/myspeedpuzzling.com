@@ -37,9 +37,7 @@ final class OrganizationCollectionPageTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::HOLDER);
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        $form = $crawler->filter('[data-testid="organization-collection-attach"]')->form();
-        $form['organizationId']->setValue(OrganizationFixture::ORGANIZATION_RIVERBEND);
-        $browser->submit($form);
+        $browser->submit($crawler->filter('[data-testid="organization-collection-attach"]')->form(['organizationId' => OrganizationFixture::ORGANIZATION_RIVERBEND]));
         self::assertResponseRedirects('/en/collection/' . self::COLLECTION);
         self::assertSame(OrganizationFixture::ORGANIZATION_RIVERBEND, $database->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
 
@@ -47,9 +45,7 @@ final class OrganizationCollectionPageTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::TEAM);
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        $form = $crawler->filter('[data-testid="organization-collection-hand-over"]')->form();
-        $form['newHolderId']->setValue(self::TEAM);
-        $browser->submit($form);
+        $browser->submit($crawler->filter('[data-testid="organization-collection-hand-over"]')->form(['newHolderId' => self::TEAM]));
         self::assertResponseRedirects('/en/collection/' . self::COLLECTION);
         self::assertSame(self::TEAM, $database->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
 

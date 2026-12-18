@@ -137,6 +137,27 @@ final class OnlineTimelapseComposerTest extends TestCase
     }
 
     /**
+     * The run's size is the one most pictures have - an odd first picture (another device, a smaller stream) is the one
+     * left out, never the rest of the video
+     */
+    public function testAnOddFirstPictureDoesNotDecideTheRunsSize(): void
+    {
+        $chunks = [$this->chunk('a', [
+            [self::jpeg(100, 50), self::RUN + 1_000],
+            [self::jpeg(64, 36), self::RUN + 2_000],
+            [self::jpeg(64, 36), self::RUN + 3_000],
+            [self::jpeg(36, 64), self::RUN + 4_000],
+        ])];
+        $logger = new InMemoryLogger();
+
+        $composition = new OnlineTimelapseComposer($logger)->compose($this->directory, $chunks, self::RUN, null, [], '', 1);
+
+        self::assertSame(3, $composition->frames);
+        self::assertSame(['slice' => 0, 'picture' => 0, 'dimensions' => 0, 'size' => 1], $logger->records[0]['context']['left_out'] ?? null);
+        self::assertStringNotContainsString(',Clock,,0,0,0,,0:01', (string) file_get_contents($this->directory . '/' . OnlineTimelapseComposer::SUBTITLES_FILE));
+    }
+
+    /**
      * More pictures than frames.mjpeg may hold is the video's failure of its own (`too_large`, never taken again -
      * OnlineTimelapseVideo::FINAL_FAILURES), not a disk filled by one run
      */

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRenderFailed;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseComposer;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseRenderer;
 use SpeedPuzzling\Web\Services\OnlineRounds\ProcessOnlineTimelapseFfmpeg;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -93,6 +94,44 @@ final class OnlineTimelapseFfmpegSmokeTest extends TestCase
             self::assertSame(['codec_name' => 'h264', 'width' => 1280, 'height' => 720, 'pix_fmt' => 'yuv420p'], $info['streams'][0]);
             self::assertEqualsWithDelta($composition->durationMs / 1000, (float) $info['format']['duration'], 0.3);
         }
+    }
+
+    /**
+     * The largest event logo the worker lets through (OnlineTimelapseRenderer::EVENT_LOGO_MAX_SIDE a side, here 16 bits
+     * per channel with alpha - the costliest PNG to decode: 128 MB) decodes and encodes under ffmpeg's `-max_alloc`
+     * (OnlineTimelapseComposer::FFMPEG_MAX_ALLOC_BYTES): an allowed logo is never lost or fails an event's videos
+     */
+    public function testTheLargestAllowedLogoEncodesUnderTheAllocationCap(): void
+    {
+        $side = OnlineTimelapseRenderer::EVENT_LOGO_MAX_SIDE;
+        $logo = $this->directory . '/event-logo.png';
+        new Process(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', sprintf('color=c=0x3366cc:s=%dx%d', $side, $side), '-frames:v', '1', '-pix_fmt', 'rgba64be', $logo])->mustRun();
+        self::assertLessThanOrEqual(OnlineTimelapseRenderer::EVENT_LOGO_MAX_BYTES, filesize($logo));
+        // Decoded under the cap the composer passes, any error fatal (in the video ffmpeg would only leave the logo out)
+        new Process(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-xerror', '-max_alloc', (string) OnlineTimelapseComposer::FFMPEG_MAX_ALLOC_BYTES, '-i', $logo, '-vf', 'scale=-1:79', '-frames:v', '1', '-f', 'null', '-'])->mustRun();
+
+        $image = imagecreatetruecolor(1280, 720);
+        self::assertNotFalse($image);
+        ob_start();
+        imagejpeg($image, null, 80);
+        $jpeg = (string) ob_get_clean();
+        file_put_contents($this->directory . '/chunk.mjpeg', $jpeg . $jpeg);
+
+        $composition = new OnlineTimelapseComposer()->compose(
+            $this->directory,
+            [['path' => $this->directory . '/chunk.mjpeg', 'manifest' => [
+                ['offset' => 0, 'length' => strlen($jpeg), 'captureMs' => self::RUN + 1_000],
+                ['offset' => strlen($jpeg), 'length' => strlen($jpeg), 'captureMs' => self::RUN + 4_000],
+            ]]],
+            self::RUN,
+            5_000,
+            [dirname(__DIR__, 3) . OnlineTimelapseRenderer::OUR_LOGO, $logo],
+            'Cup · Round',
+            1,
+        );
+        new ProcessOnlineTimelapseFfmpeg('ffmpeg')->run($composition->arguments, $this->directory, 120);
+
+        self::assertGreaterThan(0, filesize($composition->outputPath));
     }
 
     public function testFfmpegRefusingIsARecordedFailure(): void

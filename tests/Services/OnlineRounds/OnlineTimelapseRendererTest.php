@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 use League\Flysystem\Filesystem;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseComposer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseRenderer;
@@ -35,6 +36,30 @@ final class OnlineTimelapseRendererTest extends TestCase
         self::assertSame([true, false], $this->logosOf('logos/small.png', $small));
         self::assertSame([false, true], $this->logosOf('logos/wide.png', $wide));
         self::assertSame([false, true], $this->logosOf('logos/heavy.png', $heavy));
+    }
+
+    /**
+     * Every attempt has its own work directory, so one of a killed worker is never visited again: the next render sweeps
+     * every `msp-timelapse-*` untouched for longer than a claim stays valid, and leaves a younger one (maybe in use)
+     */
+    public function testAWorkDirectoryOfAnAttemptThatDiedIsSweptByAge(): void
+    {
+        $base = rtrim(sys_get_temp_dir(), '/') . '/msp-timelapse-' . bin2hex(random_bytes(6));
+        mkdir($base . '-dead');
+        mkdir($base . '-alive');
+        file_put_contents($base . '-dead/frames.mjpeg', 'frames');
+        file_put_contents($base . '-alive/frames.mjpeg', 'frames');
+        $written = filemtime($base . '-dead/frames.mjpeg');
+        self::assertNotFalse($written);
+        touch($base . '-dead', $written - OnlineTimelapseVideo::STALE_AFTER_SECONDS - 60);
+        touch($base . '-alive', $written - OnlineTimelapseVideo::STALE_AFTER_SECONDS + 600);
+
+        // The next render, whatever video it makes
+        $this->logosOf('logos/small.png', self::png(40, 20));
+
+        self::assertDirectoryDoesNotExist($base . '-dead');
+        self::assertDirectoryExists($base . '-alive');
+        OnlineTimelapseRenderer::remove($base . '-alive');
     }
 
     /**

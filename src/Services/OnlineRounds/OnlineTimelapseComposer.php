@@ -20,7 +20,9 @@ use SpeedPuzzling\Web\Value\OnlineTimelapseComposition;
  *   **Bounded against a hostile chunk** (venue.md §5 "Limits of a hostile chunk"): a manifest's slices must follow one
  *   another inside the downloaded file (an overlapping or out-of-range slice is left out - so every byte of a chunk is
  *   read once at most, never 300 times), a picture is at most MAX_FRAME_SIDE px a side and MAX_FRAME_PIXELS, all
- *   pictures of a run have one size (either way round: a phone turned mid-run keeps its pictures), and frames.mjpeg
+ *   pictures of a run have one size - the one most of them have (either way round: a phone turned mid-run keeps its
+ *   pictures; the phone takes at most 1280 × 720 and never more than its stream, so a camera moved to another device
+ *   may give another size), and frames.mjpeg
  *   holds at most MAX_FRAMES_BYTES - beyond it the video fails as `too_large` (recorded, never retried). Pictures left
  *   out are counted in one info log per video; one bad picture never fails the video.
  * - `clock.ass`: the round's clock on every frame (its own moment minus the run's start - skipped beats and missing chunks
@@ -49,9 +51,11 @@ final readonly class OnlineTimelapseComposer
     public const int MAX_FRAME_PIXELS = 2_100_000;
     // frames.mjpeg at most: a 2-hour run is ~290 MB (venue.md §5 "Rendering - measured")
     public const int MAX_FRAMES_BYTES = 600 * 1024 * 1024;
-    // Not one allocation of ffmpeg above it (`-max_alloc`): a decoded Full HD frame is ~3 MB, a crafted JPEG header
-    // claiming 65,535 × 65,535 px is refused instead of taking the worker's memory
-    public const int FFMPEG_MAX_ALLOC_BYTES = 128 * 1024 * 1024;
+    // Not one allocation of ffmpeg above it (`-max_alloc`): a crafted JPEG header claiming 65,535 × 65,535 px is refused
+    // instead of taking the worker's memory. The largest block a video may need is the event logo's decoded picture:
+    // 4096 × 4096 px (OnlineTimelapseRenderer::EVENT_LOGO_MAX_SIDE) at 16 bits per channel with alpha = 128 MB, which
+    // 128 MB refused (measured, Debian's ffmpeg 5.1) - OnlineTimelapseFfmpegSmokeTest pins it
+    public const int FFMPEG_MAX_ALLOC_BYTES = 256 * 1024 * 1024;
 
     public function __construct(
         private LoggerInterface $logger = new NullLogger(),
@@ -74,6 +78,15 @@ final readonly class OnlineTimelapseComposer
         string $caption,
         int $threads,
     ): OnlineTimelapseComposition {
+        /** @var array{slice: int, picture: int, dimensions: int, size: int} $leftOut */
+        $leftOut = ['slice' => 0, 'picture' => 0, 'dimensions' => 0, 'size' => 0];
+        $candidates = $this->candidates($chunks, $runStartedAtMs, $leftOut);
+
+        // The run's one size: the one most pictures have (either way round; a tie = the one seen first) - an odd first
+        // picture never decides for the rest
+        $sizes = array_count_values(array_column($candidates, 'size'));
+        $runSize = $sizes === [] ? null : (string) array_search(max($sizes), $sizes, true);
+
         $framesPath = $workDirectory . '/' . self::FRAMES_FILE;
         $frames = fopen($framesPath, 'wb');
 
@@ -84,104 +97,47 @@ final readonly class OnlineTimelapseComposer
         /** @var list<int> $moments */
         $moments = [];
         $portrait = 0;
-        $lastMs = null;
         $written = 0;
-        // The run's one picture size, the shorter side first (either way round is the same size)
-        $runSize = null;
-        /** @var array{slice: int, picture: int, dimensions: int, size: int} $leftOut */
-        $leftOut = ['slice' => 0, 'picture' => 0, 'dimensions' => 0, 'size' => 0];
+        /** @var array<int, resource|false> $handles chunk index => its file */
+        $handles = [];
 
         try {
-            foreach ($chunks as $chunk) {
-                $fileBytes = @filesize($chunk['path']);
-                $handle = $fileBytes === false ? false : fopen($chunk['path'], 'rb');
+            foreach ($candidates as $candidate) {
+                if ($candidate['size'] !== $runSize) {
+                    $leftOut['size']++;
 
-                if ($fileBytes === false || $handle === false) {
                     continue;
                 }
 
-                // Where the next slice may start: slices follow one another, each byte is read once at most
-                $nextOffset = 0;
+                $handle = $handles[$candidate['chunk']] ??= fopen($chunks[$candidate['chunk']]['path'], 'rb');
+                $bytes = $handle === false || fseek($handle, $candidate['offset']) !== 0 ? false : fread($handle, $candidate['length']);
 
-                try {
-                    foreach ($chunk['manifest'] as $entry) {
-                        if (count($moments) >= self::MAX_FRAMES) {
-                            break 2;
-                        }
+                if (!is_string($bytes) || strlen($bytes) !== $candidate['length']) {
+                    $leftOut['picture']++;
 
-                        // Overlapping, out of the file or of a size no picture has (no `offset + length`: it may overflow)
-                        if (
-                            $entry['offset'] < $nextOffset
-                            || $entry['length'] < 4
-                            || $entry['length'] > self::MAX_FRAME_BYTES
-                            || $entry['length'] > $fileBytes - $entry['offset']
-                        ) {
-                            $leftOut['slice']++;
-
-                            continue;
-                        }
-
-                        $nextOffset = $entry['offset'] + $entry['length'];
-                        $captureMs = (int) round($entry['captureMs']);
-
-                        if (($lastMs !== null && $captureMs <= $lastMs) || $captureMs < $runStartedAtMs) {
-                            continue;
-                        }
-
-                        if (fseek($handle, $entry['offset']) !== 0) {
-                            continue;
-                        }
-
-                        $bytes = fread($handle, $entry['length']);
-
-                        if (!is_string($bytes) || strlen($bytes) !== $entry['length'] || !str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9")) {
-                            $leftOut['picture']++;
-
-                            continue;
-                        }
-
-                        $size = @getimagesizefromstring($bytes);
-
-                        if ($size === false || $size[0] < 1 || $size[1] < 1) {
-                            $leftOut['picture']++;
-
-                            continue;
-                        }
-
-                        if ($size[0] > self::MAX_FRAME_SIDE || $size[1] > self::MAX_FRAME_SIDE || $size[0] * $size[1] > self::MAX_FRAME_PIXELS) {
-                            $leftOut['dimensions']++;
-
-                            continue;
-                        }
-
-                        $pictureSize = [min($size[0], $size[1]), max($size[0], $size[1])];
-                        $runSize ??= $pictureSize;
-
-                        if ($pictureSize !== $runSize) {
-                            $leftOut['size']++;
-
-                            continue;
-                        }
-
-                        if ($written + strlen($bytes) > $this->maxFramesBytes) {
-                            throw new OnlineTimelapseRenderFailed('too_large');
-                        }
-
-                        if ($size[1] > $size[0]) {
-                            $portrait++;
-                        }
-
-                        fwrite($frames, $bytes);
-                        $written += strlen($bytes);
-                        $moments[] = $captureMs;
-                        $lastMs = $captureMs;
-                    }
-                } finally {
-                    fclose($handle);
+                    continue;
                 }
+
+                if ($written + strlen($bytes) > $this->maxFramesBytes) {
+                    throw new OnlineTimelapseRenderFailed('too_large');
+                }
+
+                if ($candidate['portrait']) {
+                    $portrait++;
+                }
+
+                fwrite($frames, $bytes);
+                $written += strlen($bytes);
+                $moments[] = $candidate['captureMs'];
             }
         } finally {
             fclose($frames);
+
+            foreach ($handles as $handle) {
+                if ($handle !== false) {
+                    fclose($handle);
+                }
+            }
         }
 
         if (array_sum($leftOut) > 0) {
@@ -189,7 +145,7 @@ final readonly class OnlineTimelapseComposer
             $this->logger->info('Pictures were left out of a time-lapse video', [
                 'left_out' => $leftOut,
                 'frames' => count($moments),
-                'run_size' => $runSize === null ? null : implode('x', $runSize),
+                'run_size' => $runSize,
             ]);
         }
 
@@ -236,6 +192,97 @@ final readonly class OnlineTimelapseComposer
             width: $width,
             height: $height,
         );
+    }
+
+    /**
+     * The first pass: every picture that may be in the video, in capture order, without keeping its bytes - a whole JPEG
+     * within the size caps, its slice following the one before inside the file (each byte read once at most), later than
+     * the picture before and not before the run. Its size is the shorter side first (`36x64` either way round).
+     *
+     * @param list<array{path: string, manifest: list<array{offset: int, length: int, captureMs: int|float}>}> $chunks
+     * @param array{slice: int, picture: int, dimensions: int, size: int} $leftOut
+     * @param-out array{slice: int, picture: int, dimensions: int, size: int} $leftOut
+     * @return list<array{chunk: int, offset: int, length: int<4, max>, captureMs: int, size: string, portrait: bool}>
+     */
+    private function candidates(array $chunks, int $runStartedAtMs, array &$leftOut): array
+    {
+        $candidates = [];
+        $lastMs = null;
+
+        foreach ($chunks as $index => $chunk) {
+            $fileBytes = @filesize($chunk['path']);
+            $handle = $fileBytes === false ? false : fopen($chunk['path'], 'rb');
+
+            if ($fileBytes === false || $handle === false) {
+                continue;
+            }
+
+            // Where the next slice may start: slices follow one another, each byte is read once at most
+            $nextOffset = 0;
+
+            try {
+                foreach ($chunk['manifest'] as $entry) {
+                    if (count($candidates) >= self::MAX_FRAMES) {
+                        return $candidates;
+                    }
+
+                    // Overlapping, out of the file or of a size no picture has (no `offset + length`: it may overflow)
+                    if (
+                        $entry['offset'] < $nextOffset
+                        || $entry['length'] < 4
+                        || $entry['length'] > self::MAX_FRAME_BYTES
+                        || $entry['length'] > $fileBytes - $entry['offset']
+                    ) {
+                        $leftOut['slice']++;
+
+                        continue;
+                    }
+
+                    $nextOffset = $entry['offset'] + $entry['length'];
+                    $captureMs = (int) round($entry['captureMs']);
+
+                    if (($lastMs !== null && $captureMs <= $lastMs) || $captureMs < $runStartedAtMs) {
+                        continue;
+                    }
+
+                    $bytes = fseek($handle, $entry['offset']) === 0 ? fread($handle, $entry['length']) : false;
+
+                    if (!is_string($bytes) || strlen($bytes) !== $entry['length'] || !str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9")) {
+                        $leftOut['picture']++;
+
+                        continue;
+                    }
+
+                    $size = @getimagesizefromstring($bytes);
+
+                    if ($size === false || $size[0] < 1 || $size[1] < 1) {
+                        $leftOut['picture']++;
+
+                        continue;
+                    }
+
+                    if ($size[0] > self::MAX_FRAME_SIDE || $size[1] > self::MAX_FRAME_SIDE || $size[0] * $size[1] > self::MAX_FRAME_PIXELS) {
+                        $leftOut['dimensions']++;
+
+                        continue;
+                    }
+
+                    $candidates[] = [
+                        'chunk' => $index,
+                        'offset' => $entry['offset'],
+                        'length' => $entry['length'],
+                        'captureMs' => $captureMs,
+                        'size' => min($size[0], $size[1]) . 'x' . max($size[0], $size[1]),
+                        'portrait' => $size[1] > $size[0],
+                    ];
+                    $lastMs = $captureMs;
+                }
+            } finally {
+                fclose($handle);
+            }
+        }
+
+        return $candidates;
     }
 
     /**

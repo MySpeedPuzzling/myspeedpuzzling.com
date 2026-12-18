@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use League\Flysystem\Filesystem;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRenderFailed;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use SpeedPuzzling\Web\Value\OnlineTimelapseComposition;
@@ -24,7 +25,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * 3. OnlineTimelapseComposer's frames, subtitles and arguments, then ffmpeg (OnlineTimelapseFfmpeg) with
  *    FFMPEG_TIMEOUT_SECONDS and `ONLINE_TIMELAPSE_THREADS` encoder threads (the worker's CPUs);
  * 4. the MP4 into the own bucket under the job's key (the attempt's own - OnlineTimelapseVideo::$claimToken).
- * The work directory goes in every case. A failure is an OnlineTimelapseRenderFailed with a short reason.
+ * The work directory goes in every case; those of attempts that died are swept first (sweepAbandonedWorkDirectories()).
+ * A failure is an OnlineTimelapseRenderFailed with a short reason.
  *
  * Measured (venue.md §5 "Rendering - measured"): see the doc for the seconds per video; the timeout is far above them.
  */
@@ -63,7 +65,8 @@ final readonly class OnlineTimelapseRenderer
      */
     public function render(OnlineTimelapseRenderJob $job): OnlineTimelapseRendered
     {
-        $workDirectory = $this->workDirectory($job->videoId . '-' . $job->claimToken);
+        $this->sweepAbandonedWorkDirectories();
+                $workDirectory = $this->workDirectory($job->videoId . '-' . $job->claimToken);
         $downloadsStartedAt = hrtime(true);
 
         try {
@@ -152,6 +155,25 @@ final readonly class OnlineTimelapseRenderer
         }
 
         return $directory;
+    }
+
+    /**
+     * Work directories of attempts that died (a killed worker never cleans up, and every attempt has its own - up to
+     * ~1.6 GB each): any `msp-timelapse-*` untouched for OnlineTimelapseVideo::STALE_AFTER_SECONDS - an attempt's worst
+     * case is half of it, so none of them is still in use. By age only, never by a video's id.
+     */
+    public function sweepAbandonedWorkDirectories(): void
+    {
+        $before = time() - OnlineTimelapseVideo::STALE_AFTER_SECONDS; // @phpstan-ignore clock.systemTime (compared with the directories' modification times - the file system's real clock, no stored moment)
+
+        foreach (glob(rtrim(sys_get_temp_dir(), '/') . '/msp-timelapse-*', GLOB_ONLYDIR) ?: [] as $directory) {
+            $modifiedAt = @filemtime($directory);
+
+            if ($modifiedAt !== false && $modifiedAt < $before) {
+                $this->logger->info('An abandoned time-lapse work directory was removed', ['directory' => basename($directory)]);
+                self::remove($directory);
+            }
+        }
     }
 
     public static function remove(string $directory): void

@@ -921,7 +921,7 @@ first real round (`online_timelapse_video.claimed_at` → `finished_at`).
   `redeliver_timeout=3900` - after the claim went stale, so a redelivered message takes it again), never `async`. Its consumer:
   `php bin/console messenger:consume timelapse --time-limit=3600 --memory-limit=512M` in a container of its own
   (lily.srv, not this repository): 2 CPUs, **memory limit 1 GB** (`mem_limit: 1g`; ffmpeg ~230 MB measured + PHP, no
-  single ffmpeg allocation above 128 MB - `-max_alloc`), ~2 GB free in `/tmp`,
+  single ffmpeg allocation above 256 MB - `-max_alloc`), ~3 GB free in `/tmp` (chunks ≤ 1 GB + frames ≤ 600 MB + MP4),
   `ONLINE_TIMELAPSE_THREADS=2`, a stop grace period above the render's 15-minute timeout. ffmpeg comes with the app image
   (`Dockerfile`: Debian's `ffmpeg`, `--no-install-recommends`, the build checks libx264 + the `ass` filter; **+~300 MB
   uncompressed**, 1.76 → 2.18 GB). `ONLINE_TIMELAPSE_FFMPEG` = the binary (`ffmpeg`).
@@ -944,7 +944,9 @@ first real round (`online_timelapse_video.claimed_at` → `finished_at`).
   again by a redelivery) neither has its directory wiped nor overwrites the new attempt's video: its record answers
   false and its upload is deleted. Stale = `STALE_AFTER_SECONDS` 3600 = twice an attempt's worst case
   (`OnlineTimelapseRenderer::WORST_CASE_SECONDS`: downloads within a 600 s budget, checked after every chunk, else
-  `timeout` + ffmpeg's 900 s timeout + 300 s for the upload). **A stuck row** (`rendering` past it, the message gone with
+  `timeout` + ffmpeg's 900 s timeout + 300 s for the upload - not enforced, the store client's timeouts). A killed
+  attempt's directory is never visited again, so every render first removes `msp-timelapse-*` directories untouched for
+  longer than `STALE_AFTER_SECONDS` (by age, never by a video's id). **A stuck row** (it may wait up to a day) (`rendering` past it, the message gone with
   its worker): the daily prune (`myspeedpuzzling:prune-online-media`) asks for it once more while attempts are left (the
   claim counts it), else marks it `failed` / `stuck` - no video says "being made" for ever.
 - **Limits of a hostile chunk** (review of #1042; the bytes and the manifest come from a phone): the manifest's slices
@@ -952,10 +954,14 @@ first real round (`online_timelapse_video.claimed_at` → `finished_at`).
   size (`declaredBytes` - the presigned PUT signs it) refuses the `media.uploaded` report (`invalid_fields`), and the
   composer skips any slice outside the downloaded file, so a chunk's bytes are read once at most (300 entries on one
   8 MB picture would have written 2.4 GB). A picture is at most 1920 px a side and 2.1 Mpx, and all pictures of a run
-  share one size (either way round - a phone turned mid-run keeps its pictures); one that breaks it is left out (one
-  info log per video with the counts), never failing the video. `frames.mjpeg` holds at most 600 MB (a 2-hour run is
-  ~290 MB): beyond it the video fails as `too_large`. ffmpeg gets `-max_alloc 134217728`, so a JPEG header claiming
-  65,535 px a side is refused instead of taking the worker's memory.
+  share one size - the one most of them have, found in a first pass (either way round - a phone turned mid-run keeps
+  its pictures; the phone takes at most 1280 × 720 but never more than its stream, so another device may give another
+  size, and an odd first picture never decides). A picture that breaks a rule is left out (one info log per video with
+  the counts), never failing the video. `frames.mjpeg` holds at most 600 MB (a 2-hour run is ~290 MB): beyond it the
+  video fails as `too_large` - **below the entry's 1 GB chunk quota, so a run of about 3.5 hours or more ends
+  `too_large` for good (question for Jan)**. ffmpeg gets `-max_alloc` 256 MB, so a JPEG header claiming 65,535 px a
+  side is refused instead of taking the worker's memory; 128 MB refused the largest allowed event logo (4096 × 4096,
+  16-bit RGBA = 128 MB decoded, measured on Debian's ffmpeg 5.1 - `OnlineTimelapseFfmpegSmokeTest` pins it).
 - **When**: whichever comes first - **3 minutes after Done** (a `finish.button` or `timeup.pieces` of the run on the clock:
   `PlanOnlineTimelapseRender` delayed `AFTER_DONE_MS`), **the last chunk** (a verified chunk shorter than 20 pictures =
   the phone's last; asked after Done's undo window, `OnlineAutoConfirmTiming::DELAY_MS`), or **3 minutes after the
@@ -994,8 +1000,9 @@ first real round (`online_timelapse_video.claimed_at` → `finished_at`).
   `timelapse_closed`, `media_consent_withdrawn`) makes the phone ask for the state at once (`media_outbox.js`).
 - Tests: `OnlineTimelapseRenderTest` (made once, failure, stale claim, a stale attempt finishing after a re-claim, a stuck
   row through the prune, `too_large` final, withdrawal mid-render, triggers, retention), `OnlineTimelapseComposerTest`
-  (overlapping / out-of-range / huge slices, picture size, the 600 MB cap, `-max_alloc`), `OnlineTimelapseRendererTest`
-  (the event logo's caps), `OnlineEventInputTest` + `RegisterOnlineTimelapseChunkTest` (a manifest refused where it arrives), `OnlineTimelapseFfmpegSmokeTest` (the real encode where ffmpeg exists - skipped on CI's
+  (overlapping / out-of-range / huge slices, picture size, an odd first picture, the 600 MB cap, `-max_alloc`),
+  `OnlineTimelapseRendererTest` (the event logo's caps, abandoned work directories swept), the smoke test's largest
+  allowed logo, `OnlineEventInputTest` + `RegisterOnlineTimelapseChunkTest` (a manifest refused where it arrives), `OnlineTimelapseFfmpegSmokeTest` (the real encode where ffmpeg exists - skipped on CI's
   image), `OnlineTimelapseWatchTest`, `ApiTimelapseControllerTest`, `S3QueryPresignerTest` (the download parameter signed
   as async-aws signs it), the time-lapse cases of `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
   `tests/online-timelapse-video-harness.mjs`, the `timelapse:` scenarios of `tests/online-outbox-harness.mjs`.

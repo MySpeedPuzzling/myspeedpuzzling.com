@@ -254,8 +254,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   never; a claim older than 60 min retaken, a stuck one by the daily prune or failed `stuck`). **Every claim has its own
   `claim_token`** (work directory, object key; only the current token records - a stale attempt's upload is deleted).
   **A chunk is hostile until read**: manifest slices follow one another inside the signed size (refused on report,
-  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and one size per run, `frames.mjpeg` ≤ 600 MB, ffmpeg
-  `-max_alloc`; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
+  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and the run's most common size, `frames.mjpeg` ≤ 600 MB,
+  ffmpeg `-max_alloc` 256 MB, dead attempts' work directories swept by age; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
   the last short chunk after the undo window, round end + 3 min; a chunk after its video is ignored. The handler is
   `HandledOutsideTransaction`, clears the EntityManager after the claim, and the record re-reads under a lock (a
   withdrawal mid-render deletes the MP4). Ready = panel `timelapse_video_panel.js` + bell/push (`OnlineTimelapseReady`,

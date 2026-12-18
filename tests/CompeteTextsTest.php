@@ -192,7 +192,7 @@ final class CompeteTextsTest extends KernelTestCase
      *
      * @return list<string>
      */
-    private function panelTextProblems(string $script, ?string $partial): array
+    private function panelTextProblems(string $script, null|string $partial): array
     {
         preg_match_all("/\\bt[c]?\\('([A-Za-z0-9_]+)'/", $script, $matches);
         $used = array_values(array_unique($matches[1]));
@@ -230,7 +230,7 @@ final class CompeteTextsTest extends KernelTestCase
         return $problems;
     }
 
-    private static function mountLine(string $template, string $name): ?string
+    private static function mountLine(string $template, string $name): null|string
     {
         foreach (explode("\n", $template) as $line) {
             if (str_contains($line, 'data-compete-panel="' . $name . '"')) {

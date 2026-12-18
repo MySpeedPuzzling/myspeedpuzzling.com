@@ -53,6 +53,8 @@ final class CompeteApiGuardsTest extends WebTestCase
             ['POST', self::api($token, 'studio-invites/' . self::UNKNOWN_INVITE), ['answer' => 'join']],
             ['GET', self::api($token, 'events'), null],
             ['GET', self::api($token, 'board'), null],
+            ['GET', self::api($token, 'messages'), null],
+            ['POST', self::api($token, 'messages'), ['id' => '0190a000-0000-7000-8000-00000000000a', 'kind' => 'problem', 'text' => null, 'claimedMs' => null]],
             ['GET', self::api('NoSuchLinkAnywhere2222', 'state'), null],
             ['GET', '/-/time', null],
         ];
@@ -213,13 +215,13 @@ final class CompeteApiGuardsTest extends WebTestCase
         $this->browser->request('GET', self::api($token, 'state'));
         self::assertRefused($this->browser, 404, 'unknown_link');
 
-        foreach (['state', 'board', 'heartbeat', 'events', 'media', 'video-token', 'studio-invites/' . self::UNKNOWN_INVITE] as $endpoint) {
+        foreach (['state', 'board', 'GET messages', 'messages', 'heartbeat', 'events', 'media', 'video-token', 'studio-invites/' . self::UNKNOWN_INVITE] as $endpoint) {
             $this->startCountingQueries($this->browser);
 
-            if ($endpoint === 'state' || $endpoint === 'board') {
-                $this->browser->request('GET', self::api($token, $endpoint));
+            if ($endpoint === 'state' || $endpoint === 'board' || $endpoint === 'GET messages') {
+                $this->browser->request('GET', self::api($token, str_replace('GET ', '', $endpoint)));
             } else {
-                self::postJson($this->browser, self::api($token, $endpoint), ['deviceId' => 'phone-a', 'events' => [], 'room' => 'hall', 'answer' => 'join']);
+                self::postJson($this->browser, self::api($token, $endpoint), ['deviceId' => 'phone-a', 'events' => [], 'room' => 'hall', 'answer' => 'join', 'id' => '0190a000-0000-7000-8000-00000000000a', 'kind' => 'problem']);
             }
 
             self::assertRefused($this->browser, 404, 'unknown_link');

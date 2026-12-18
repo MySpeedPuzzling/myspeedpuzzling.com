@@ -83,6 +83,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
     ];
 
     /**
+     * Messages of an online round (venue-parts.md §2): the hosts' list names a private player who wrote to them by the
+     * organiser's name only - no profile name, player id or code -, and a host's message to everybody carries no name
+     */
+    public function testRoundMessagesCarryNothingOfAPrivatePlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'problem', :participant, NULL, NULL, " . TestClock::SQL_NOW . ", NULL),
+                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, :owner, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ', 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'owner' => self::OWNER],
+        );
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
+        $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages');
+        self::assertResponseIsSuccessful();
+        $hosts = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Arthur Anonymous', $hosts, 'The message is not listed - no canary.');
+
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/messages');
+        self::assertResponseIsSuccessful();
+        $phone = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Restart in 2 minutes', $phone, 'The host\'s message is not read - no canary.');
+
+        foreach (['hosts' => $hosts, 'phone' => $phone] as $surface => $content) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
+        }
+    }
+
+    /**
      * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): the shared answer holds
      * participant ids only - no name, player id, code or picture of the private player; the viewer's `people` names
      * them by the organiser's name with no picture, as every online page does

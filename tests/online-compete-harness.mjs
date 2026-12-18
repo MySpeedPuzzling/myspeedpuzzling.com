@@ -70,7 +70,7 @@ import {
     wakeTapNeeded,
     wakeTapText,
 } from '../assets/online/compete_flow.js';
-import { createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
 import { puzzleCard } from '../assets/online/round_puzzle.js';
 
@@ -1046,6 +1046,24 @@ const scenarios = {
         const laptopAfter = devices.laptop.gaveWayAt.filter((at) => at > 4_200 + 300);
         assert.equal(laptopAfter.length, 1);
         assert.ok(laptopAfter[0] - 4_500 <= 20_000);
+    },
+
+    async 'the panels\' reads never move the connection line - a dead link still does'() {
+        const offline = { kind: 'offline' };
+        const failed = { kind: 'server', status: 503, data: null };
+        const dead = { kind: 'forbidden', status: 403, data: { error: 'unknown_link' } };
+
+        for (const name of ['people', 'board', 'messages', 'sendMessage']) {
+            assert.equal(countsForConnection(name, offline), false, name);
+            assert.equal(countsForConnection(name, failed), false, name);
+            assert.equal(countsForConnection(name, dead), true, `${name}: a dead link`);
+        }
+
+        assert.equal(countsForConnection('connect', dead), false);
+
+        for (const name of ['state', 'heartbeat', 'events', 'media']) {
+            assert.equal(countsForConnection(name, offline), true, name);
+        }
     },
 
     async 'the status line: "Offline" only when the network is down - a refusal or a server error is a connection problem, retried'() {

@@ -94,6 +94,9 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/events', $urls['events'] ?? null);
         self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/media', $urls['media'] ?? null);
         self::assertSame('/-/time', $urls['time'] ?? null);
+        // Messages between the puzzler and the hosts (venue-parts.md §2): one address, GET reads, POST sends
+        self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/messages', $urls['messages'] ?? null);
+        self::assertStringContainsString('Message the hosts', (string) $crawler->filter('[data-compete-panel="messages"]')->attr('data-compete-panel-texts'));
 
         // An information screen since Jan's F7 (legitimate interest): the right to object, "I understand", and the privacy
         // policy's online competitions section; the participant still confirms it before taking part

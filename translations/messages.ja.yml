@@ -11219,6 +11219,27 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    messages:
+        link: "主催者にメッセージ"
+        title: "主催者にメッセージ"
+        done: "完成しました - タイムは %time%"
+        problem: "問題があります"
+        text_label: "または書いて送る"
+        send: "送信"
+        cancel: "キャンセル"
+        sending: "送信中…"
+        sent: "送信しました - 主催者に届きます。"
+        waiting: "接続がありません - メッセージは保存され、つながり次第送られます。"
+        refused_too_many: "短い間にメッセージが多すぎます - 1分後に送られます。"
+        refused: "このメッセージは送れませんでした。別の方法で主催者に伝えてください。"
+        seen: "主催者がメッセージを見ました。"
+        handled: "主催者がメッセージに対応しました。"
+        notice_title: "主催者から"
+        ok: "OK"
+        history: "主催者からのメッセージ %count% 件"
+        history_title: "主催者から"
+        chars_left: "残り %count% 文字"
+        more: "ほか %count% 件"
     board:
         title: "ライブ結果"
         hide: "隠す"
@@ -11493,6 +11514,39 @@ compete:
         turned_on: "主催者が完成の検出をオンにしました。使うにはページを再読み込みしてください。"
         turned_on_reload: "再読み込み"
 online_rounds:
+    messages:
+        title: "メッセージ"
+        intro: "参加者から届いたメッセージです(新しい順)。自動では何も保存されません。「このタイムを使う」で保存する画面が開きます。"
+        empty: "まだメッセージはありません。"
+        open: "未対応 %count% 件"
+        claimed: "ラウンドのタイム %time%"
+        tapped: "タップ %time%"
+        arrived: "到着 %time%"
+        late: "遅れて到着"
+        use_time: "このタイムを使う"
+        handled: "対応済みにする"
+        is_handled: "対応済み"
+        is_read: "タイムを開きました"
+        send_title: "ラウンドの全員へのメッセージ"
+        send_help: "参加者全員の画面の上部に音とともに表示され、OKをタップするまで残ります。名前は出ません。"
+        send_label: "メッセージ"
+        send: "全員に送る"
+        sent_title: "全員に送信済み"
+        kind:
+            done: "完成"
+            problem: "問題"
+            text: "メッセージ"
+        preset:
+            restart: "2分後に再スタートします"
+            wait: "少しお待ちください - 確認中です"
+            go_on: "1分後に再開します"
+        flash:
+            sent: "ラウンドの全員に送りました。"
+            handled: "対応済みにしました。"
+            empty: "先にメッセージを書いてください。"
+            too_long: "メッセージは300文字までです。"
+            expired: "ページが長く開かれすぎていました。もう一度お試しください。"
+            no_time: "このメッセージには使えるタイムがありません - 結果デスクを開いてください。"
     start_timer: "タイマーを開始"
     join_link:
         title: "参加リンク"

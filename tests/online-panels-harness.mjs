@@ -4,6 +4,7 @@
 // page goes, and what register() refuses. Pure: fake elements ({hidden}), no DOM, no timers.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     createPanelHost,
     createRegistry,
@@ -415,6 +416,61 @@ const scenarios = {
         log.length = 0;
         host.received({ type: 'online.board' });
         assert.deepEqual(log, []);
+    },
+
+    'the page back (resumed) reaches the mounted panels that take it - not one mounting, not after close(), a throw stops nothing': async () => {
+        const log = [];
+        const { registry, reports, host } = setUp(['stage', 'board', 'lounge', 'messages']);
+        const resuming = (name, screens, { throws = false } = {}) => ({
+            ...panel(name, screens, log),
+            resumed() {
+                log.push(`${name}.resumed`);
+
+                if (throws) {
+                    throw new Error(`${name} resumed broke`);
+                }
+            },
+        });
+        registry.register(resuming('stage', ['running'], { throws: true }));
+        // No resumed(): never asked
+        registry.register(panel('board', ['running'], log));
+        // Not mounted on this screen: never asked
+        registry.register(resuming('lounge', ['after']));
+        const { panel: messages, mounts } = asyncPanel('messages', ['running'], log);
+        registry.register({ ...messages, resumed: () => log.push('messages.resumed') });
+
+        host.sync('running', { v: 1 });
+        log.length = 0;
+        assert.doesNotThrow(() => host.resumed());
+        assert.deepEqual(log, ['stage.resumed'], 'the one still mounting reads anyway when its mount() resolves');
+        assert.deepEqual(reports, ['stage.resumed: stage resumed broke']);
+
+        mounts[0].resolve();
+        await flush();
+        log.length = 0;
+        host.resumed();
+        assert.deepEqual(log, ['stage.resumed', 'messages.resumed']);
+        assert.throws(() => registry.register({ ...panel('winner', ['after'], log), resumed: 'yes' }), /resumed/);
+
+        host.close();
+        log.length = 0;
+        host.resumed();
+        assert.deepEqual(log, []);
+    },
+
+    'the controller tells the panels the page is back: shown again, online again, the stream open again after a drop': () => {
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const body = (start) => {
+            const from = source.indexOf(start);
+            assert.ok(from >= 0, start);
+
+            return source.slice(from, source.indexOf('\n    }\n', from));
+        };
+        const visible = body('    visibilityChanged() {');
+        assert.ok(visible.indexOf('this.panels?.resumed()') > visible.indexOf("=== 'hidden'"), 'visibilityChanged(): when shown again');
+        assert.match(visible.slice(visible.indexOf('return;')), /this\.panels\?\.resumed\(\)/, 'not when hidden');
+        assert.match(body('    cameOnline() {'), /this\.panels\?\.resumed\(\)/);
+        assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*return this\.refreshState\(\);/);
     },
 
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {

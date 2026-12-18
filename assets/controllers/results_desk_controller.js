@@ -17,7 +17,7 @@ import {
     saveEditor as saveEditorValue,
 } from '../official_results_pending_changes.js';
 import { chooseTranslation } from '../translation_choice.js';
-import { deskEntryFromQuery, deskRecordChips, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
+import { deskEntryFromQuery, deskRecordChips, deskTimeFromQuery, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
 import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
@@ -157,7 +157,32 @@ export default class extends Controller {
         }
 
         this.openEditor(ref, RESULT);
+        this.fillLinkedTime(deskTimeFromQuery(window.location.search));
         this.rows.get(ref)?.scrollIntoView({ block: 'center' });
+    }
+
+    /**
+     * `&time=H:MM:SS` beside `?entry=` ("Use this time" on a puzzler's message to the hosts, venue-parts.md §2): the open
+     * total editor gets the time typed in - nothing is saved until the organiser does. The per-puzzle editor is left alone.
+     */
+    fillLinkedTime(seconds) {
+        const form = this.editorForm();
+
+        if (seconds === null || form === null || form.dataset.editor !== 'result') {
+            return;
+        }
+
+        const mode = form.querySelector('[data-editor-mode]');
+        const input = form.querySelector('[data-editor-input]');
+
+        if (mode === null || input === null) {
+            return;
+        }
+
+        mode.value = 'time';
+        input.value = formatTimeEntry(seconds);
+        this.editorPreview();
+        input.focus();
     }
 
     disconnect() {

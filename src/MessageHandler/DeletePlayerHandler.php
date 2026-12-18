@@ -58,6 +58,7 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -115,6 +116,7 @@ final class DeletePlayerHandler
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
+        private readonly OnlineMessageRepository $onlineMessageRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
@@ -212,6 +214,13 @@ final class DeletePlayerHandler
         // Every entry of theirs - read while the rows still name the account: the time-lapse pictures of the entries that
         // stay go too (venue.md §5, below)
         $participantIds = $this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId);
+
+        // What they wrote to the hosts of an online round goes with them (venue-parts.md §2) - the rows whose entries stay
+        // would otherwise keep their words; a host's message to everybody keeps no author (SET NULL)
+        foreach ($this->onlineMessageRepository->toHostsOfParticipants($participantIds) as $onlineMessage) {
+            $this->onlineMessageRepository->delete($onlineMessage);
+        }
+
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there

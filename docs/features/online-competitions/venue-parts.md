@@ -43,7 +43,9 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   `unmount()` when the screen no longer allows it and when the page goes. Leaving panels unmount before coming ones
   mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
   otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
-  `online.message`, `online.venue`…) while mounted - the panel reads again itself.
+  `online.message`, `online.venue`…) while mounted - the panel reads again itself. Optional `resumed()`: the page is
+  back - shown again after it was hidden, online again, or its stream open again after a drop (the controller's
+  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
 - **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
   the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
   before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
@@ -89,7 +91,11 @@ drawn, and the places around it keep their numbers - the same rule as `OfficialE
 **Live updates** are data-free signals; the page then reads again. `online.people` (built: a name, a block, a private
 profile changed), `online.board`, `online.message` and `online.venue` go out on the round's public stopwatch topic, which every phone follows already (like `online.puzzle`). A page waits a
 random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s, only
-for what is on the screen. The hosts' pages get the same answers through
+for what is on the screen. **Nothing missed stays missed** (`paced_reader.js`, the board and the messages): a failed
+read is tried again after 3 s, 6 s, 12 s, then every 20 s (+ the 0-2 s spread, so a hall whose Wi-Fi came back does not
+ask at one moment) - with a live stream too; the page shown again or online again reads again (`resumed()`), and so does
+the stream open again after a drop (its state refresh calls `resumed()` too); a read made without the stream reads once
+more on the next 20 s tick once the stream is live. The hosts' pages get the same answers through
 `online_live`, with the organiser's names.
 
 **For every part, not repeated below:** texts in 6 locales; no second Back in the apps (`web-back`); branches by
@@ -435,6 +441,63 @@ message to the hosts.
   and the first ask again for the new end - the old chain stops at its next ask.
 - **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
   ranking per division; the RealtimeKit tile before names (docs/TODO.md).
+
+### As built: messages (2026-12-18, branch `venue-round-messages`)
+
+- **Table** `online_message` (id from the page or the host's form, competition, round, `channel` `to_hosts` / `to_all`,
+  `kind` done / problem / text, participant + entry for a puzzler's, `author_id` for a host's (SET NULL), `text` ≤ 300
+  characters, `claimed_ms` = the tap on the synced clock, `received_at` = the server's arrival, `read_at`, `handled_at`
+  + by whom, `seq` = the round's `to_all` messages numbered in commit order). Parts F's `lounge` / `table` channels and
+  "deleted by" come with F. A repeat of an id changes nothing - also the same id from two devices at once: a puzzler's
+  message is serialized by the event's participants lock, a host's by the round's message lock
+  (`OnlineMessage::lockKeyOfRound()`), each held until the commit.
+- **Puzzler → hosts**: `POST /api/compete/{token}/messages` (`ApiSendMessageController`) → `SendOnlineMessageToHosts`
+  (under the participants lock): a round of the link's online rounds, ≤ 5 a minute and ≤ 30 a round per participant,
+  text trimmed, Done carries no text; a moment ahead of the arrival or older than 12 h is kept as no moment (null).
+  A refusal answers **200** `{sent: false, refused}` (the page keeps no connection trouble); never a result, never an
+  entry event. A new message signals the hosts' list (`OnlineMessageSignal::toHosts()`, data-free, its own topic
+  `/online-round/messages/{roundId}`).
+- **The panel** `assets/online/messages_panel.js` (every screen but a dead link; the link only on `running`,
+  `finished`, `timeup`, `after`, `taken_over`, `second_screen`, never in a preview): the sheet keeps the moment of the tap on the link and shows the
+  round's time then ("I'm done - my time is 0:12:34"). The sheet is a non-modal `<dialog>`: Android's system Back closes
+  it first (`native_overlay_controller.js` closes `dialog[open]`) and the typed text waits for the next opening (Cancel
+  and Send forget it); it is never drawn anew while open. Opening it brings it into view (`scrollIntoView`, centred -
+  the notice may cover the top; `scrollBehavior()`) with its first choice focused - never the text field (the keyboard). A message waits in an outbox on the device (`msp:compete:messages-outbox:`)
+  and is sent again every 15 s until answered, and at once when the page is back (`resumed()`) - a refusal drops it,
+  `too_many_now` keeps it. The status line reads
+  the newest own message (sent / seen / dealt with).
+- **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
+  include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
+  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
+  the round's `to_all` messages after the id **in `seq` order** - the next number is taken under the round's lock, so a
+  later number is never committed before an earlier one; never the arrival (to the second, taken before the commit) or
+  the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
+  board's pacing (`assets/online/paced_reader.js`, shared now: 0-2 s spread, ≥ 3 s apart, every 20 s only without a
+  live stream; a failed read again after 3, 6, 12… ≤ 20 s; again when the page is back). A message not answered covers
+  the top (`role="alertdialog"`, no dialog: Back leaves it) until OK: the newest in full, the earlier ones behind "+N
+  more" (`compete.messages.more`; opened: newest first), the texts scrolling inside a box of two lines, so the notice
+  stays about 8.5rem high and Finished below (~10rem down at the least) stays free at 390 px; drawn anew only when what
+  it shows changes; every text in the page's surface colour on the info blue (6.5:1 light, 8.8:1 dark; OK the other way
+  round), a shade at the bottom of the texts while more is below (CSS only, `background-attachment: local`). It covers
+  the clock while shown, folded or not (left so: the opened box is no taller than the folded one, and OK closes it); OK answers every message up to the newest one shown (five waiting, three on
+  top: all five) and is kept per device and
+  participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). **Only news
+  alerts**: the device keeps when it first read the link's messages (`msp:compete:messages-since:`, the server's
+  clock of that answer); a message that arrived more than 2 minutes before that (`FRESH_MS`) - a device opened
+  mid-round gets the round's last three - is only in "read again", as seen. The page keeps the server's order. The sound
+  (`Beeps.notice()`) only on the device that has it (`devicePlan().sound` - a camera-only device stays quiet).
+- **Hosts see them**: `online_round_messages` (the list part, no-store) in the control room, newest first, name =
+  the entered name only (never a profile's), kind, the round time claimed, tap + arrival in the event's zone, "late"
+  past `OnlineLateReport::MAX_LATE_MS`. Live by the data-free topic + a 20 s poll (`online_messages_host_controller.js`,
+  the venue's `HeldList` / `FreshControls`). **Use this time** (Done with a time; a new tab, nothing saved): marks it read,
+  then the review with `?participant=&moment=` when the entry has a Finished tap (`online_review_controller.js` puts the
+  moment in once), else the results desk with `?entry=&time=H:MM:SS` (the editor opens with the time typed in). **Handled**
+  marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
+- **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
+  `myspeedpuzzling:prune-online-messages` (30 days) - its cron on lily is still to add.
+- **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
+  board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
+  own line. Reply to one person and the Moderation page come with part F.
 
 ## 3. Part E - stage and studio
 

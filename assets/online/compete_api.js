@@ -82,6 +82,17 @@ export function isDeadLink(answer) {
     return (answer?.kind === 'client' || answer?.kind === 'forbidden') && answer.data?.error === 'unknown_link';
 }
 
+// Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
+// they have and say it in their own line): their answers never move the page's connection line - a dead link still does
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage']);
+
+/**
+ * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
+ */
+export function countsForConnection(name, answer) {
+    return name !== 'connect' && (!PANEL_REQUESTS.includes(name) || isDeadLink(answer));
+}
+
 /**
  * @param {object} options
  * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
@@ -221,6 +232,31 @@ export function createCompeteApi({
                 cache: 'no-store',
                 redirect: 'manual',
             });
+        },
+
+        /**
+         * Messages of the link's round (venue-parts.md §2, messages_panel.js): `after` = the last host message the page
+         * has (paging by arrival) → `{roundId, messages: [{id, text, atMs}], more, mine: [{id, kind, claimedMs,
+         * receivedMs, read, handled}]}`
+         */
+        messages({ after = null } = {}) {
+            const base = urls.messages ?? null;
+            const url = base === null || typeof after !== 'string' || after === '' ? base : `${base}?after=${encodeURIComponent(after)}`;
+
+            return call('messages', url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A message to the hosts: `{id, roundId, kind, text, claimedMs}` → `{id, sent}` or `{id, sent: false, refused}`
+         */
+        sendMessage(body) {
+            return json('sendMessage', urls.messages ?? null, body);
         },
 
         /**

@@ -267,7 +267,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
   mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that
   element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
-  caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`.
+  caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
+  `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
+  `resumed()` (page shown / online again).
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
   /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s with a
   generation; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
@@ -276,3 +278,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
   `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
   `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.
+- **Messages** (venue-parts.md §2 "As built: messages"): `online_message` (`to_hosts` / `to_all`, ≤ 300 characters, the
+  tap's `claimed_ms` + the server's `received_at`; never a result). Phone: panel `messages_panel.js` → `POST/GET
+  /api/compete/{token}/messages` (refusals answer 200; reads personal, paced like the board, cursor = `seq` taken under
+  the round's lock; the sheet a `<dialog>` Back closes, brought into view on opening; the notice = newest + "+N more",
+  bounded; OK answers all up to the newest shown, kept per device; only news
+  since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
+  `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.

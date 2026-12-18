@@ -29,7 +29,7 @@ import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { Beeps } from '../online/beeps.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
-import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
     autoConfirmOf,
@@ -1487,7 +1487,12 @@ export default class extends Controller {
         this.streamSubscription = this.state.mercure;
         this.stream = new OfficialResultsEvents({
             subscription: this.state.mercure,
-            refresh: () => this.refreshState(),
+            // Also the stream open again after a drop: the panels' signals sent meanwhile never come - they read again
+            refresh: () => {
+                this.panels?.resumed();
+
+                return this.refreshState();
+            },
             onMessage: (data) => this.received(data),
             // A start pushed between the page's render and this stream. Once only: during a deploy the two releases may
             // list other topics, and a fetch with every new stream would go round in circles
@@ -1984,9 +1989,9 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
-        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js),
-        // nor the live board's (board_panel.js says it on the board)
-        if (name === 'connect' || ((name === 'people' || name === 'board') && !isDeadLink(answer))) {
+        // Nothing to do with the round: its state is fine while the names of the cameras, the live board or the messages
+        // are not (compete_api.js countsForConnection())
+        if (!countsForConnection(name, answer)) {
             return;
         }
 
@@ -2451,6 +2456,8 @@ export default class extends Controller {
         this.beat();
         this.eventsOutbox?.flush();
         this.mediaOutbox?.flush();
+        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed())
+        this.panels?.resumed();
 
         if (this.progress.ready) {
             this.record('page.visible', { hiddenMs });
@@ -2484,6 +2491,7 @@ export default class extends Controller {
         this.clock.sync();
         this.refreshState();
         this.beat();
+        this.panels?.resumed();
         this.requestRender();
     }
 

@@ -550,6 +550,33 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Messages of an online round (venue-parts.md §2): a name and a text typed by a puzzler and a host's message, in the
+     * control room's box and its list part - on the puzzler's phone the panel sets them with textContent
+     * (tests/online-messages-panel-harness.mjs)
+     */
+    public function testOnlineRoundMessagesForTheHosts(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => 'Arthur ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $connection->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . ", NULL),
+                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, NULL, :text, " . TestClock::SQL_NOW . ', 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'text' => 'Help ' . self::PAYLOAD],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['/control' => 'control room', '/messages' => 'messages list'] as $page => $surface) {
+            $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . $page);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Arthur ', $content, 'No message listed - no canary: ' . $surface);
+            $this->assertEscaped($content, $surface);
+        }
+    }
+
+    /**
      * The join link's pages (join-link.md §3.4): the event's and the round's names on the form, the joiner's and their
      * partner's and team's names on "You're in"
      */

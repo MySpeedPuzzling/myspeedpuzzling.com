@@ -11228,6 +11228,27 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    messages:
+        link: "Den Veranstaltern schreiben"
+        title: "Den Veranstaltern schreiben"
+        done: "Ich bin fertig - meine Zeit ist %time%"
+        problem: "Ich habe ein Problem"
+        text_label: "Oder schreib ihnen"
+        send: "Senden"
+        cancel: "Abbrechen"
+        sending: "Wird gesendet…"
+        sent: "Gesendet - die Veranstalter sehen es."
+        waiting: "Keine Verbindung - deine Nachricht bleibt gespeichert und geht los, sobald es geht."
+        refused_too_many: "Viele Nachrichten in kurzer Zeit - deine geht in einer Minute los."
+        refused: "Diese Nachricht konnte nicht gesendet werden. Sag den Veranstaltern auf anderem Weg Bescheid."
+        seen: "Die Veranstalter haben deine Nachricht gesehen."
+        handled: "Die Veranstalter haben sich um deine Nachricht gekümmert."
+        notice_title: "Von den Veranstaltern"
+        ok: "OK"
+        history: "1 Nachricht von den Veranstaltern|%count% Nachrichten von den Veranstaltern"
+        history_title: "Von den Veranstaltern"
+        chars_left: "Noch 1 Zeichen|Noch %count% Zeichen"
+        more: "+1 weitere|+%count% weitere"
     board:
         title: "Live-Ergebnisse"
         hide: "Ausblenden"
@@ -11502,6 +11523,39 @@ compete:
         turned_on: "Der Veranstalter hat die Zielerkennung eingeschaltet – laden Sie die Seite neu, um sie zu nutzen."
         turned_on_reload: "Neu laden"
 online_rounds:
+    messages:
+        title: "Nachrichten"
+        intro: "Was dir die Puzzler schicken, das Neueste oben. Nichts wird von selbst gespeichert: „Diese Zeit verwenden“ öffnet die Stelle, an der du sie speicherst."
+        empty: "Noch keine Nachrichten."
+        open: "1 offen|%count% offen"
+        claimed: "Rundenzeit %time%"
+        tapped: "getippt %time%"
+        arrived: "angekommen %time%"
+        late: "spät angekommen"
+        use_time: "Diese Zeit verwenden"
+        handled: "Erledigt"
+        is_handled: "Erledigt"
+        is_read: "Zeit geöffnet"
+        send_title: "Nachricht an alle in der Runde"
+        send_help: "Erscheint oben auf dem Bildschirm jedes Puzzlers mit einem Ton, bis er OK tippt. Ohne Namen."
+        send_label: "Nachricht"
+        send: "An alle senden"
+        sent_title: "An alle gesendet"
+        kind:
+            done: "Fertig"
+            problem: "Problem"
+            text: "Nachricht"
+        preset:
+            restart: "Neustart in 2 Minuten"
+            wait: "Bitte wartet - wir prüfen etwas"
+            go_on: "Weiter in 1 Minute"
+        flash:
+            sent: "An alle in der Runde gesendet."
+            handled: "Als erledigt markiert."
+            empty: "Schreib zuerst eine Nachricht."
+            too_long: "Eine Nachricht darf höchstens 300 Zeichen haben."
+            expired: "Die Seite war zu lange offen. Versuch es noch einmal."
+            no_time: "Diese Nachricht hat keine Zeit zum Verwenden - öffne stattdessen das Ergebnisbüro."
     start_timer: "Timer starten"
     join_link:
         title: "Anmeldelink"

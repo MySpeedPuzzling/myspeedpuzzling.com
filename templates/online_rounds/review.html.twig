@@ -7,7 +7,8 @@
     timeline. Keyboard first (↑/↓, ←/→, C, U). Drawn by assets/controllers/online_review_controller.js from the state
     below, the participant's evidence (online_review_entry) and the confirmations (online_review_confirm); G marks the
     moment's photo as showing a gap and "Not a gap" takes it back (online_review_gap, stream RG).
-    Variables: competition, round (CompetitionRound), online_round, state (OnlineReview::list()), selected (a
+    Variables: competition, round (CompetitionRound), online_round, state (OnlineReview::list()), moment (null, or the claimed
+    moment of a puzzler's message to put on the selected participant's tap - "Use this time"), selected (a
     participant id or null), participant_placeholder
     Phase 3 - the completeness check (README §5.8, advisory), only while it is on (state.round.completenessCheck): a
     badge on each finish photo, its suspected gaps drawn over it (a switch hides them), the list "needs a look" first.
@@ -45,7 +46,7 @@
              gap: path('online_review_gap', {roundId: round_id, participantId: participant_placeholder}),
          }|json_encode|e('html_attr') }}"
          data-online-review-placeholder-value="{{ participant_placeholder }}"
-         data-online-review-selected-value="{{ selected ?? '' }}"
+         data-online-review-selected-value="{{ selected ?? '' }}"{% if moment ?? null %} data-online-review-moment-value="{{ moment }}"{% endif %}
          data-online-review-csrf-token-value="{{ csrf_token('official_results') }}"
          data-online-review-camera-value="{{ online_round.cameraMode.value == 'none' ? 'false' : 'true' }}"
          data-online-review-texts-value="{{ include('online_rounds/review_texts.html.twig')|e('html_attr') }}">

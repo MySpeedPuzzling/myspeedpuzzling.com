@@ -381,6 +381,42 @@ const scenarios = {
         panel.unmount();
     },
 
+    'a failed read is tried again after 3 s, 6 s… with a live stream too - the rows come back without a new signal': async () => {
+        const later = { ...ANSWER, rows: ANSWER.rows.slice(0, 2) };
+        const { panel, element, context, timers, reads } = setUpPanel({ answers: [ANSWER, 'offline', 'offline', later], streamLive: true });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'running' });
+        await timers.advance(0);
+        panel.received({ type: 'online.board', roundId: 'r1' });
+        await timers.advance(60_000);
+        const spread = SPREAD_MS * 0.5;
+        assert.deepEqual(reads, [0, MIN_BETWEEN_READS_MS, MIN_BETWEEN_READS_MS * 2 + spread, MIN_BETWEEN_READS_MS * 4 + spread * 2]);
+        assert.equal(rowsOf(element).length, 2, 'the newer answer is drawn');
+        assert.doesNotMatch(element.textContent, /No connection/);
+        panel.unmount();
+    },
+
+    'the page back (shown again, online again) reads the board again, spread and paced': async () => {
+        const later = { ...ANSWER, rows: ANSWER.rows.slice(0, 3) };
+        const { panel, element, context, timers, reads } = setUpPanel({ answers: [ANSWER, later], streamLive: true });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'running' } }, { screen: 'running' });
+        await timers.advance(30_000);
+        assert.deepEqual(reads, [0], 'with a stream nothing by itself');
+        panel.resumed();
+        await timers.advance(SPREAD_MS);
+        assert.deepEqual(reads, [0, 30_000 + SPREAD_MS * 0.5]);
+        assert.equal(rowsOf(element).length, 3);
+        // Again right after: held to 3 s after the last read
+        panel.resumed();
+        await timers.advance(SPREAD_MS * 0.25);
+        assert.equal(reads.length, 2, 'never closer than 3 s');
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(reads.length, 3);
+        assert.equal(reads[2] - reads[1], MIN_BETWEEN_READS_MS);
+        panel.unmount();
+    },
+
     'the names arriving redraw the board, unmount leaves the element empty and stops listening': async () => {
         const { panel, element, context, timers, people } = setUpPanel({ names: {} });
         panel.mount(element, context);

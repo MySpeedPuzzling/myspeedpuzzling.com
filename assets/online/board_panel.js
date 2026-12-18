@@ -25,12 +25,15 @@
 
 import { register } from './panels.js';
 import { formatClock } from './round_state.js';
+import { MIN_BETWEEN_READS_MS, PacedReader, SPREAD_MS, WITHOUT_STREAM_MS } from './paced_reader.js';
+
+// The board's reader is the panels' paced reader (paced_reader.js), its own name kept for its harness
+export { PacedReader as BoardReader };
 
 export const BOARD_MESSAGE = 'online.board';
 export const SWITCH_KEY = 'msp:compete:live-results';
-export const SPREAD_MS = 2000;
-export const MIN_BETWEEN_READS_MS = 3000;
-export const WITHOUT_STREAM_MS = 20_000;
+// The pacing every panel shares (paced_reader.js) - exported here as before
+export { MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS };
 export const LAST_FINISHERS = 5;
 export const SCREENS = Object.freeze(['running', 'finished', 'after']);
 // The screens that show everybody - the window after Done (and the one after the round)
@@ -131,146 +134,6 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
 }
 
 /**
- * When the board is read: at once, on a signal (spread), never closer than MIN_BETWEEN_READS_MS, and every
- * WITHOUT_STREAM_MS while the page has no live stream. Reads only between start() and stop().
- */
-export class BoardReader {
-    constructor({
-        load,
-        onAnswer,
-        streamLive = () => false,
-        now = () => Date.now(),
-        random = Math.random,
-        timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
-    }) {
-        this.load = load;
-        this.onAnswer = onAnswer;
-        this.streamLive = streamLive;
-        this.now = now;
-        this.random = random;
-        this.timers = timers;
-        this.running = false;
-        this.reading = false;
-        this.again = false;
-        this.timer = null;
-        this.dueAt = null;
-        this.pollTimer = null;
-        this.startedAt = null;
-    }
-
-    start() {
-        if (this.running) {
-            return;
-        }
-
-        this.running = true;
-        this.ask(0);
-    }
-
-    stop() {
-        this.running = false;
-        this.timers.clear(this.timer);
-        this.timers.clear(this.pollTimer);
-        this.timer = null;
-        this.pollTimer = null;
-        this.dueAt = null;
-    }
-
-    /**
-     * The `online.board` signal: read within SPREAD_MS, so a hall does not ask at one moment
-     */
-    signal() {
-        if (this.reading) {
-            this.again = true;
-
-            return;
-        }
-
-        this.ask(this.random() * SPREAD_MS);
-    }
-
-    ask(delayMs) {
-        if (!this.running) {
-            return;
-        }
-
-        const earliest = this.startedAt === null ? 0 : this.startedAt + MIN_BETWEEN_READS_MS;
-        const dueAt = Math.max(this.now() + delayMs, earliest);
-
-        if (this.dueAt !== null && this.dueAt <= dueAt) {
-            return;
-        }
-
-        this.timers.clear(this.timer);
-        this.dueAt = dueAt;
-        this.timer = this.timers.set(() => {
-            this.timer = null;
-            this.dueAt = null;
-            this.read();
-        }, dueAt - this.now());
-    }
-
-    async read() {
-        if (!this.running) {
-            return;
-        }
-
-        if (this.reading) {
-            this.again = true;
-
-            return;
-        }
-
-        this.reading = true;
-        this.again = false;
-        this.startedAt = this.now();
-        let answer = null;
-
-        try {
-            answer = await this.load();
-        } catch (e) {
-            answer = null;
-        }
-
-        this.reading = false;
-
-        if (!this.running) {
-            return;
-        }
-
-        try {
-            this.onAnswer(answer);
-        } catch (e) {
-            // Drawing must never stop the reading
-        }
-
-        if (this.again) {
-            this.ask(0);
-        }
-
-        this.poll();
-    }
-
-    // Without a live stream nothing tells the page - it asks every WITHOUT_STREAM_MS while it is on the screen
-    poll() {
-        this.timers.clear(this.pollTimer);
-        this.pollTimer = this.timers.set(() => {
-            this.pollTimer = null;
-
-            if (!this.running) {
-                return;
-            }
-
-            if (this.streamLive()) {
-                this.poll();
-            } else {
-                this.ask(0);
-            }
-        }, WITHOUT_STREAM_MS);
-    }
-}
-
-/**
  * The panel itself - created per mount
  */
 export function createBoardPanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
@@ -320,7 +183,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
 
     const startReading = () => {
         listenToPeople();
-        reader = new BoardReader({
+        reader = new PacedReader({
             load: async () => {
                 const read = await context.api.board();
 
@@ -508,6 +371,11 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
 
                 draw();
             }
+        },
+
+        // The page is back (shown again, online again - panels.js resumed()): read again, spread
+        resumed() {
+            reader?.resume();
         },
 
         received(data) {

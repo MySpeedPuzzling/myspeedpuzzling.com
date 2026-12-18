@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
+- [ ] lily cron for `myspeedpuzzling:prune-online-messages` (daily, 30 days)
+- [ ] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F)
+- [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
+- [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
+
 ## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
 - [ ] A club without a member with a membership can not create its first collection (open question for Jan)
 - [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name

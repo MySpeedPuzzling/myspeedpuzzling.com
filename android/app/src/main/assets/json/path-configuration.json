@@ -878,6 +878,7 @@
                 "^/de/veranstaltungen/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",
                 "^/-/reset(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/board(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/messages(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/state(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/timelapse/video(?:\\?.*)?$",

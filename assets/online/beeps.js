@@ -27,6 +27,9 @@ export const TONES = {
 // A finish candidate (Phase 2, `on` mode): two rising tones - B5, then E6 a fifth up
 export const CHIME_PATTERN = [{ offsetMs: 0, frequency: 988 }, { offsetMs: 170, frequency: 1319 }];
 export const CHIME_VIBRATION = [80, 60, 80];
+// A host's message (venue-parts.md §2, messages_panel.js): three falling tones - E6, C6, G5 - unlike every round sound
+export const NOTICE_PATTERN = [{ offsetMs: 0, frequency: 1319 }, { offsetMs: 200, frequency: 1047 }, { offsetMs: 400, frequency: 784 }];
+export const NOTICE_VIBRATION = [120, 80, 120];
 
 // The alarm: three double tones
 export const ALARM_PATTERN_MS = [0, 280, 700, 980, 1400, 1680];
@@ -187,6 +190,24 @@ export class Beeps {
         }
 
         for (const { offsetMs, frequency } of CHIME_PATTERN) {
+            this.tone({ ...TONES.chime, frequency }, offsetMs / 1000);
+        }
+
+        return true;
+    }
+
+    /**
+     * A host's message arrived (venue-parts.md §2): three falling tones and a vibration - false when the sound is still
+     * locked (no tap yet), the screen carries it then.
+     */
+    notice() {
+        this.vibrate(NOTICE_VIBRATION);
+
+        if (!this.isUnlocked()) {
+            return false;
+        }
+
+        for (const { offsetMs, frequency } of NOTICE_PATTERN) {
             this.tone({ ...TONES.chime, frequency }, offsetMs / 1000);
         }
 

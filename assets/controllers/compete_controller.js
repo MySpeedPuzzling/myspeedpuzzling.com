@@ -130,6 +130,7 @@ import {
 } from '../online/compete_detection_basics.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -180,6 +181,10 @@ import { chooseTranslation } from '../translation_choice.js';
  *   (deviceLook(): smaller on the one that films while the other answers); a device not heard of for 45 s is said to be
  *   gone, with the way to film here; "Use only this device" ends the pairing (`device.unpaired`) - the other one says so.
  *
+ * - panels (venue-parts.md §0): every assets/online/*_panel.js registers itself (panels.js register()) and is in this
+ *   chunk; the page only mounts them into templates/compete/_panels.html.twig on the screens they allow and passes the
+ *   state on (panelsTick()) - a panel's error never reaches the clock or Finished. Nothing here knows a panel by name.
+ *
  * One document for the whole session: no Turbo visit, no history change (iOS mutes the camera on them, README §5.5).
  */
 
@@ -214,6 +219,24 @@ const COMPETING_SCREENS = ['countdown', 'running', 'finished'];
 
 // A click this soon after a handled pointerdown is the same tap
 const SAME_TAP_MS = 1500;
+
+/**
+ * The panels of the page (venue-parts.md §0): every assets/online/<name>_panel.js, imported once with this chunk - each
+ * calls panels.js register(). A module that throws while it loads is left out, the page goes on without it.
+ */
+function loadPanelModules() {
+    const modules = require.context('../online', false, /_panel\.js$/);
+
+    for (const key of modules.keys()) {
+        try {
+            modules(key);
+        } catch (e) {
+            console.error(`Compete panel module ${key} failed to load`, e);
+        }
+    }
+}
+
+loadPanelModules();
 
 /**
  * A tap's moment on performance.now()'s clock: the event's own timestamp (taken when the finger touched, before any
@@ -358,6 +381,11 @@ export default class extends Controller {
         this.clock.sync();
 
         this.frameBuffer = createFrameBuffer({ now: () => this.clock.toServerMs(performance.now()) });
+        // The panels' mount elements (templates/compete/_panels.html.twig) - mounted from the first render on
+        this.panels = createPanelHost({
+            element: (name) => this.element.querySelector(`[${PANEL_ATTRIBUTE}="${name}"]`),
+            context: (name, element) => this.panelContext(element),
+        });
         this.camera = new Camera({
             storage: deviceStorage,
             onChange: () => this.cameraChanged(),
@@ -396,6 +424,7 @@ export default class extends Controller {
 
     disconnect() {
         this.closed = true;
+        this.panels?.close();
         window.cancelAnimationFrame(this.frame);
         window.clearInterval(this.heartbeatTimer);
         window.clearTimeout(this.firstBeatTimer);
@@ -1484,6 +1513,8 @@ export default class extends Controller {
         }
 
         this.videoPage?.received(data);
+        // The panels' signals (`online.board`, `online.venue`…) - they read again themselves (panels.js received())
+        this.panels.received(data);
         const action = pushAction(this.state, data);
 
         // The organiser saved the online timing settings, or the round's puzzle came out - the push carries no puzzle
@@ -2558,9 +2589,10 @@ export default class extends Controller {
             console.error(e);
         }
 
-        // Live video and the detection on their own: nothing they do may stop the frame above
+        // Live video, the detection and the panels on their own: nothing they do may stop the frame above
         this.videoTick();
         this.detectionTick();
+        this.panelsTick();
     }
 
     showScreen(shown) {
@@ -3749,6 +3781,40 @@ export default class extends Controller {
         }
 
         this.enqueueMedia({ kind: 'candidate', blob: still.blob, takenMs: still.captureMs, eventId, roundId: this.state.round.id });
+    }
+
+    // ---- panels (assets/online/panels.js, venue-parts.md §0)
+
+    /**
+     * What a panel's mount() gets. `video()` = the page's live video (compete_video_page.js, which holds the hall room of
+     * live_session.js) once its chunk is there, else null - a panel never joins a room of its own. `t` / `tc` read the
+     * panel's own texts (its mount element's, templates/compete/panels/_<name>_texts.html.twig) before the page's.
+     */
+    panelContext(element) {
+        const texts = panelTexts(readPanelTexts(element), () => this.textsValue, { fill, choose: chooseTranslation });
+
+        return Object.freeze({
+            api: this.api,
+            clock: this.clock,
+            video: () => this.videoPage,
+            t: texts.t,
+            tc: texts.tc,
+            notify: (text, level) => this.notify(text, level),
+            participantId: this.participantId,
+            preview: this.preview,
+        });
+    }
+
+    /**
+     * After the frame: the panels the shown screen allows are mounted, the others unmounted, the mounted ones get the
+     * state when it or the screen changed (panels.js createPanelHost() - it acts on a change only). Never throws.
+     */
+    panelsTick() {
+        try {
+            this.panels.sync(this.shownScreen, this.state);
+        } catch (e) {
+            console.error(e);
+        }
     }
 
     // ---- texts (templates/compete/_texts.html.twig)

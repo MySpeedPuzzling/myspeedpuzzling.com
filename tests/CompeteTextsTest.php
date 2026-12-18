@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -18,6 +19,11 @@ use Twig\Environment;
  * CHECK_CODES in assets/online/compete_detection.js) only on a page whose round detects raised hands - without them the
  * JSON is the Phase 1 JSON, but for the reload banner's two texts (stream SP: a page without the detection parts whose
  * round turns detection on offers a reload - it can not know beforehand that it will).
+ *
+ * The panels (assets/online/<name>_panel.js, venue-parts.md §0) bring their own texts: a partial
+ * templates/compete/panels/_<name>_texts.html.twig on their mount element in templates/compete/_panels.html.twig. Every
+ * t('…') / tc('…') of a panel is in that partial or the page's texts, and every text the partial translates exists in
+ * all six locales - proven on the test-only panel tests/fixtures/compete-panels/ (no panel of the page has texts yet).
  */
 final class CompeteTextsTest extends KernelTestCase
 {
@@ -48,6 +54,76 @@ final class CompeteTextsTest extends KernelTestCase
 
     // The reload banner's texts - on every page (stream SP)
     private const array RELOAD_TEXTS = ['detection_turned_on', 'detection_turned_on_reload'];
+
+    private const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
+
+    private const string PANEL_FIXTURES = __DIR__ . '/fixtures/compete-panels';
+
+    public function testEveryTextAPanelUsesIsInItsOwnTextsOrThePageAndInEveryLocale(): void
+    {
+        $panelsTemplate = (string) file_get_contents(__DIR__ . '/../templates/compete/_panels.html.twig');
+        $checked = [];
+
+        foreach (glob(__DIR__ . '/../assets/online/*_panel.js') ?: [] as $file) {
+            $name = basename($file, '_panel.js');
+            $partial = __DIR__ . '/../templates/compete/panels/_' . $name . '_texts.html.twig';
+            $line = self::mountLine($panelsTemplate, $name);
+            self::assertNotNull($line, "the mount element of the panel {$name} in templates/compete/_panels.html.twig");
+
+            if (is_file($partial)) {
+                self::assertStringContainsString("include('compete/panels/_{$name}_texts.html.twig')|e('html_attr')", $line, "the texts of the panel {$name} on its mount element");
+                self::assertStringContainsString('data-compete-panel-texts=', $line, $name);
+            }
+
+            self::assertSame([], $this->panelTextProblems((string) file_get_contents($file), is_file($partial) ? (string) file_get_contents($partial) : null), $name);
+            $checked[] = $name;
+        }
+
+        // The test-only panel: what a part's panel with its own texts looks like
+        $example = (string) file_get_contents(self::PANEL_FIXTURES . '/example_panel.js');
+        self::assertSame(['example_waiting', 'example_minutes', 'go'], self::panelTextKeys($example)['keys']);
+        self::assertSame([], $this->panelTextProblems($example, (string) file_get_contents(self::PANEL_FIXTURES . '/_example_texts.html.twig')));
+        self::assertNotContains('example', $checked, 'the example panel stays a test fixture');
+    }
+
+    public function testThePanelTextsCheckFindsATextNobodyHasAndATextMissingInALocale(): void
+    {
+        $good = "{{- {own: 'compete.screen.waiting'|trans}|json_encode|raw -}}";
+        $untranslated = "{{- {own: 'compete.screen.waiting'|trans, gone: 'compete.no_such_text_anywhere'|trans}|json_encode|raw -}}";
+
+        // Its own texts and the page's (`go`, the plural `time_limit`) both count
+        self::assertSame([], $this->panelTextProblems("t('own'); t('go'); tc('time_limit', 2);", $good));
+        self::assertSame(['missing text: nowhere'], $this->panelTextProblems("t('own'); t('nowhere');", $good));
+        self::assertSame(['missing text: own'], $this->panelTextProblems("t('own');", null));
+        // A panel without texts
+        self::assertSame([], $this->panelTextProblems('export default {};', null));
+
+        // Either quote, a line break after the bracket, `context.t(` / `this.context.t(`; never `$t(`, `foo.t(`,
+        // `this.t(`, `dot(`, `alert(`
+        $scan = self::panelTextKeys(<<<'JS'
+            t("own"); tc(
+                'time_limit', 3); context.t('go', {}); this.context.tc('status_pending', 2);
+            $t('a'); foo.t('b'); this.t('e'); dot('c'); alert('d'); foo.context.t('f');
+            JS);
+        self::assertSame(['own', 'time_limit', 'go', 'status_pending'], $scan['keys']);
+        self::assertSame([], $scan['dynamic']);
+
+        // A key that is not a plain string literal can not be checked - it is a problem itself
+        self::assertSame(
+            [
+                'a text key that is not a plain string: t(`own_${kind}`)',
+                'a text key that is not a plain string: tc(key, 2)',
+                "a text key that is not a plain string: context.t('own_' + kind)",
+                'a text key that is not a plain string: t()',
+            ],
+            $this->panelTextProblems(<<<'JS'
+                t(`own_${kind}`); tc(key, 2); context.t('own_' + kind); t();
+                JS, $good),
+        );
+
+        $problems = $this->panelTextProblems("t('own'); t('gone');", $untranslated);
+        self::assertSame(array_map(static fn (string $locale): string => "compete.no_such_text_anywhere not translated in {$locale}", self::LOCALES), $problems);
+    }
 
     public function testEveryTextThePageScriptUsesIsInTheJson(): void
     {
@@ -131,6 +207,89 @@ final class CompeteTextsTest extends KernelTestCase
         self::assertSame('On - %width% × %height%', $texts['check_camera_live'] ?? null);
         self::assertSame('Synced (± %ms% ms)', $texts['check_clock_synced'] ?? null);
         self::assertSame('I tapped by mistake (%seconds%)', $texts['undo'] ?? null);
+    }
+
+    /**
+     * What is wrong with a panel's texts: a t('…') / tc('…') of its script in neither its own texts (the partial,
+     * rendered) nor the page's, a message of the partial missing in a locale.
+     *
+     * @return list<string>
+     */
+    private function panelTextProblems(string $script, null|string $partial): array
+    {
+        ['keys' => $used, 'dynamic' => $dynamic] = self::panelTextKeys($script);
+
+        $page = $this->render();
+        $own = [];
+        $problems = array_map(static fn (string $call): string => 'a text key that is not a plain string: ' . $call, $dynamic);
+
+        if ($partial !== null) {
+            $json = self::getContainer()->get(Environment::class)->createTemplate($partial)->render();
+            $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($decoded);
+            $own = $decoded;
+
+            preg_match_all("/'([A-Za-z0-9_.]+)'\\s*\\|\\s*trans\\b|browser_translation\\(\\s*'([A-Za-z0-9_.]+)'/", $partial, $ids);
+            // DataCollectorTranslator / Translator - a TranslatorBagInterface: the catalogue of one locale, no fallback
+            $translator = self::getContainer()->get(TranslatorInterface::class);
+
+            foreach (array_filter([...$ids[1], ...$ids[2]]) as $id) {
+                foreach (self::LOCALES as $locale) {
+                    if (!$translator->getCatalogue($locale)->defines($id)) {
+                        $problems[] = "{$id} not translated in {$locale}";
+                    }
+                }
+            }
+        }
+
+        foreach ($used as $key) {
+            if (!array_key_exists($key, $own) && !array_key_exists($key, $page)) {
+                $problems[] = "missing text: {$key}";
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The text calls of a panel script: `t(` / `tc(` alone or as `context.t(` (never `$t(`, `foo.t(`, `dot(`), with a
+     * string literal of either quote as the first argument (`keys`) - or anything else there (`dynamic`: a template
+     * literal, a variable), which no test can check.
+     *
+     * @return array{keys: list<string>, dynamic: list<string>}
+     */
+    private static function panelTextKeys(string $script): array
+    {
+        // A literal counts only when it is the whole first argument - `t('own_' + kind)` is dynamic
+        $pattern = <<<'REGEX'
+            /(?<![\w$.])(?:(?:this\.)?context\.)?tc?\(\s*(?:'([A-Za-z0-9_]+)'(?=\s*[,)])|"([A-Za-z0-9_]+)"(?=\s*[,)])|[^)\n]*\)?)/
+            REGEX;
+        preg_match_all(trim($pattern), $script, $matches, PREG_SET_ORDER);
+        $keys = [];
+        $dynamic = [];
+
+        foreach ($matches as $match) {
+            $key = ($match[1] ?? '') !== '' ? $match[1] : ($match[2] ?? '');
+
+            if ($key !== '') {
+                $keys[] = $key;
+            } else {
+                $dynamic[] = trim($match[0]);
+            }
+        }
+
+        return ['keys' => array_values(array_unique($keys)), 'dynamic' => $dynamic];
+    }
+
+    private static function mountLine(string $template, string $name): null|string
+    {
+        foreach (explode("\n", $template) as $line) {
+            if (str_contains($line, 'data-compete-panel="' . $name . '"')) {
+                return $line;
+            }
+        }
+
+        return null;
     }
 
     /**

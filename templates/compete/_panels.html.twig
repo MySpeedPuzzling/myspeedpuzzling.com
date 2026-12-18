@@ -17,4 +17,7 @@
 <div class="compete-panel" data-compete-panel="messages" hidden></div>
 <div class="compete-panel" data-compete-panel="winner" hidden></div>
 <div class="compete-panel" data-compete-panel="advance" hidden></div>
+{# Only while the time-lapse is offered (ONLINE_TIMELAPSE, OnlineTimelapseSettings): off = no element, no texts #}
+{% if timelapse_offered|default(false) %}
 <div class="compete-panel" data-compete-panel="timelapse" data-compete-panel-texts="{{ include('compete/panels/_timelapse_texts.html.twig')|e('html_attr') }}" hidden></div>
+{% endif %}

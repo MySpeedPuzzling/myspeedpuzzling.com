@@ -830,6 +830,11 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 Capture, upload, consent and retention. Rendering, the worker, "ready" notifications, watching and downloading are
 pull request 2.
 
+**Behind the switch `ONLINE_TIMELAPSE`** (`.env` `0`, `OnlineTimelapseSettings`, docs/features/feature_flags.md): while
+off nothing of the time-lapse shows or runs - no panel or texts on the page, `participant.timelapseOffered` /
+`participant.timelapse` false in the state (no pictures), the switch's API a 404 and every chunk refused
+(`timelapse_off`). On once pull request 2 renders the videos and the own bucket is configured.
+
 - **Switch** "Make my time-lapse": `competition_participant.online_timelapse_consent_at` (null = off, **off by
   default** - it is a consent; open question for Jan), `CompetitionParticipant::changeOnlineTimelapseConsent()` /
   `wantsOnlineTimelapse()` (on and the media consent not withdrawn). `ChangeOnlineTimelapseConsent` (participants lock)

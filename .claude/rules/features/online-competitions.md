@@ -232,7 +232,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
   (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.
-- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18): "Make my time-lapse"
+- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18; **behind
+  `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader: off = no panel/texts, state
+  `participant.timelapseOffered`/`timelapse` false, switch API 404, chunks refused): "Make my time-lapse"
   = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
   consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
   `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =

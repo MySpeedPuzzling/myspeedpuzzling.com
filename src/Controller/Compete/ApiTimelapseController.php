@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Message\ChangeOnlineTimelapseConsent;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,19 +19,25 @@ use Symfony\Component\Routing\Attribute\Route;
  * whether time-lapse pictures are taken now (the switch, unless the media consent was withdrawn). The person's own
  * consent, kept on the server (CompetitionParticipant::$onlineTimelapseConsentAt) and handed to every device of the link
  * in the state (`participant.timelapse`). Limited per link like event batches; `invalid_fields` 422 for anything but a
- * boolean.
+ * boolean; `timelapse_off` 404 while the time-lapse is not offered (OnlineTimelapseSettings).
  */
 final class ApiTimelapseController extends AbstractController
 {
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly MessageBusInterface $messageBus,
+        private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
     #[Route(path: '/api/compete/{token}/timelapse', name: 'compete_api_timelapse', methods: ['POST'])]
     public function __invoke(Request $request, string $token): JsonResponse
     {
+        // Not offered (ONLINE_TIMELAPSE off): there is no switch to change
+        if ($this->onlineTimelapseSettings->isOn() === false) {
+            return $this->api->error('timelapse_off', JsonResponse::HTTP_NOT_FOUND);
+        }
+
         $refusal = $this->api->admit($request, $token) ?? $this->api->admitEvents($token);
 
         if ($refusal !== null) {

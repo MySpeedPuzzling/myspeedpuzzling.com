@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -83,6 +84,7 @@ readonly final class RegisterOnlineMediaHandler
         private OnlineStoreBreaker $onlineStoreBreaker,
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
+        private OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -281,7 +283,11 @@ readonly final class RegisterOnlineMediaHandler
     {
         $round = $onlineEntry->entry->round;
 
-        if ($this->onlineRoundRepository->ofRound($round->id->toString())?->cameraMode !== OnlineCameraMode::Required) {
+        // The time-lapse not offered at all (ONLINE_TIMELAPSE), or a round that does not film
+        if (
+            $this->onlineTimelapseSettings->isOn() === false
+            || $this->onlineRoundRepository->ofRound($round->id->toString())?->cameraMode !== OnlineCameraMode::Required
+        ) {
             throw new OnlineTimelapseRefused(OnlineTimelapseRefused::OFF);
         }
 

@@ -29,7 +29,11 @@ export default register({
     },
 
     update(state) {
-        const applies = !this.context.preview && state?.participant !== undefined && state?.participant !== null && cameraModeOf(state) !== CAMERA_NONE;
+        // Offered at all (the server's ONLINE_TIMELAPSE - without it the page has no mount element either), a camera
+        // round, not an organiser's preview
+        const applies = !this.context.preview
+            && state?.participant?.timelapseOffered === true
+            && cameraModeOf(state) !== CAMERA_NONE;
 
         if (!applies) {
             this.clear();

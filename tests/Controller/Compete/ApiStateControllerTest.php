@@ -67,6 +67,7 @@ final class ApiStateControllerTest extends WebTestCase
             'name' => 'Olivia Online',
             'connectedPlayer' => ['id' => PlayerFixture::PLAYER_REGULAR, 'name' => PlayerFixture::PLAYER_REGULAR_NAME, 'code' => 'player1'],
             'timelapse' => false,
+            'timelapseOffered' => false,
         ], $state['participant']);
         self::assertSame(['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'name' => 'Online Test Cup'], $state['competition']);
 

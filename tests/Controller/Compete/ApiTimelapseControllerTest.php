@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -20,13 +21,73 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class ApiTimelapseControllerTest extends WebTestCase
 {
     use CompeteApiRequests;
+    use OverridesFeatureFlagEnv;
+
+    private const string PAGE = '/en/compete/';
 
     private KernelBrowser $browser;
 
     protected function setUp(): void
     {
+        // Offered (ONLINE_TIMELAPSE) - its off side is testNothingOfItWhileItIsNotOffered()
+        $this->overrideFeatureFlagEnv('ONLINE_TIMELAPSE', true);
         $this->browser = self::createClient();
         self::forgetCachedAccess($this->browser);
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        $this->restoreFeatureFlagEnv();
+    }
+
+    /**
+     * ONLINE_TIMELAPSE off (the committed default until part G's videos exist): no panel or texts on the page, the state
+     * offers nothing and takes no pictures - even with a consent left on the row -, no switch, every chunk refused
+     */
+    public function testNothingOfItWhileItIsNotOffered(): void
+    {
+        $this->overrideFeatureFlagEnv('ONLINE_TIMELAPSE', false);
+        $this->browser->getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE competition_participant SET online_timelapse_consent_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+        $run = $this->startRound();
+
+        $crawler = $this->browser->request('GET', self::PAGE . OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-compete-panel="timelapse"]'));
+        self::assertStringNotContainsString('Make my time-lapse', (string) $this->browser->getResponse()->getContent());
+
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'state'));
+        $participant = self::json($this->browser)['participant'] ?? null;
+        self::assertIsArray($participant);
+        self::assertFalse($participant['timelapseOffered']);
+        self::assertFalse($participant['timelapse'], 'no pictures, whatever the row says');
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'timelapse'), ['consent' => true]);
+        self::assertRefused($this->browser, 404, 'timelapse_off');
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'media'), self::chunk($run));
+        self::assertRefused($this->browser, 409, 'timelapse_off');
+    }
+
+    /**
+     * ONLINE_TIMELAPSE on: the panel's mount element with its texts, and the state offers it
+     */
+    public function testThePageAndTheStateOfferItWhileItIsOn(): void
+    {
+        $crawler = $this->browser->request('GET', self::PAGE . OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertResponseIsSuccessful();
+        $panel = $crawler->filter('[data-compete-panel="timelapse"]');
+        self::assertCount(1, $panel);
+        self::assertStringContainsString('Make my time-lapse', (string) $panel->attr('data-compete-panel-texts'));
+
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'state'));
+        $participant = self::json($this->browser)['participant'] ?? null;
+        self::assertIsArray($participant);
+        self::assertTrue($participant['timelapseOffered']);
+        self::assertFalse($participant['timelapse'], 'offered, not switched on');
     }
 
     public function testTheSwitchAndAChunkOfTheRunningRound(): void

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -80,6 +81,7 @@ final class CompetePageController extends AbstractController
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
+        private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -136,6 +138,8 @@ final class CompetePageController extends AbstractController
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
+            // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
+            'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
         ]));
     }
 

@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -47,6 +48,8 @@ use Throwable;
  */
 final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const int MINUTES_LIMIT = 60;
 
     private EntityManagerInterface $entityManager;
@@ -54,9 +57,17 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
 
     protected function setUp(): void
     {
+        // Offered (ONLINE_TIMELAPSE - its off side: ApiTimelapseControllerTest::testNothingOfItWhileItIsNotOffered())
+        $this->overrideFeatureFlagEnv('ONLINE_TIMELAPSE', true);
         self::bootKernel();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->bus = self::getContainer()->get(MessageBusInterface::class);
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        $this->restoreFeatureFlagEnv();
     }
 
     public function testAChunkOfTheRunningRoundIsAnMjpegObjectOfItsRun(): void

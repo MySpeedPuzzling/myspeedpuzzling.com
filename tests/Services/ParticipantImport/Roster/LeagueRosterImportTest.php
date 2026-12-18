@@ -82,6 +82,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         $venueB = $targets->event(LeagueFixture::VENUE_B);
         self::assertNotNull($venueB);
         $weekday = $venueB->rounds[0]->weekday;
+        self::assertNotNull($weekday);
         $dayName = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][$weekday];
 
         $plan = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-3001', 'T-3001', 'Rory Sample', 'Edge Lords', title: $dayName . ' Night - Competitive')], hasTitle: true));
@@ -262,7 +263,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         $venueA = $targets->event(LeagueFixture::VENUE_A);
         self::assertNotNull($venueA);
         self::assertSame(['Taproom Front', 'Taproom Back'], $venueA->places());
-        self::assertCount(1, array_unique(array_map(static fn ($round): int => $round->weekday, array_filter($venueA->rounds, static fn ($round): bool => $round->makeUp === false))), 'Both places play on the same weekday');
+        self::assertCount(1, array_unique(array_map(static fn ($round): ?int => $round->weekday, array_filter($venueA->rounds, static fn ($round): bool => $round->makeUp === false))), 'Both places play on the same weekday');
         self::assertSame([LeagueFixture::VENUE_A . '|taproom front', LeagueFixture::VENUE_A . '|taproom back', LeagueFixture::VENUE_B], array_column($targets->venues(), 'id'));
 
         $plan = $this->plan(new RosterTable(teams: [
@@ -345,7 +346,9 @@ final class LeagueRosterImportTest extends KernelTestCase
         $targets = $this->targets->byId(self::LEAGUE);
         $venueB = $targets->event(LeagueFixture::VENUE_B);
         self::assertNotNull($venueB);
-        $day = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][$venueB->rounds[0]->weekday];
+        $weekday = $venueB->rounds[0]->weekday;
+        self::assertNotNull($weekday);
+        $day = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][$weekday];
         $atVenueB = $day . 's - Team of 2-Competitive Division';
         $undecided = 'Team of 2 - Open Division';
 

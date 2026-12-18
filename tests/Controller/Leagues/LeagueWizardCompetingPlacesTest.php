@@ -250,20 +250,15 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
             $crawler->filter('select[name="places[places][0][weekday]"] option')->each(static fn (Crawler $option): string => $option->text()),
         );
 
-        $answers = $this->twoSides([
-            'sides' => '0',
-            'weeks' => '3',
-            'places' => [
-                ['name' => 'Lantern Loft', 'weekday' => '8', 'startTime' => '19:00', 'timezone' => 'America/Chicago', 'days' => ['2027-01-25' => '2027-01-28', '2027-02-01' => '2027-01-28']],
-            ],
-        ]);
+        $place = ['name' => 'Lantern Loft', 'weekday' => '8', 'startTime' => '19:00', 'timezone' => 'America/Chicago'];
+        $answers = $this->twoSides(['sides' => '0', 'weeks' => '3', 'places' => [$place + ['days' => ['2027-01-25' => '2027-01-28', '2027-02-01' => '2027-01-28']]]]);
 
         // A day of another week is asked again, on the place
         $crawler = $this->showNights($leagueId, $answers);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Pick a day of week 3', $crawler->filter('[data-league-wizard-place]')->text());
 
-        $answers['places'][0]['days']['2027-02-01'] = '';
+        $answers = $this->twoSides(['sides' => '0', 'weeks' => '3', 'places' => [$place + ['days' => ['2027-01-25' => '2027-01-28', '2027-02-01' => '']]]]);
         $crawler = $this->showNights($leagueId, $answers);
         self::assertResponseIsSuccessful();
         // The season counts the changing place's weeks whole; the preview says the weeks of the nights without a day

@@ -82,13 +82,16 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
         // The edition page and the round's results page
         $slugs = $this->database->fetchAssociative('SELECT cs.slug AS series, c.slug AS edition, cr.slug AS round FROM competition_round cr JOIN competition c ON c.id = cr.competition_id JOIN competition_series cs ON cs.id = c.series_id WHERE cr.id = :id', ['id' => $roundId]);
         self::assertIsArray($slugs);
-        $edition = $this->browser->request('GET', sprintf('/en/series/%s/%s', $slugs['series'], $slugs['edition']));
+        [$series, $editionSlug, $roundSlug] = [$slugs['series'], $slugs['edition'], $slugs['round']];
+        self::assertIsString($series);
+        self::assertIsString($editionSlug);
+        $edition = $this->browser->request('GET', sprintf('/en/series/%s/%s', $series, $editionSlug));
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Week of ' . $weekOf, $edition->filter('#round-' . $roundId)->text());
         $this->assertNoMadeUpDay($madeUp, (string) $this->browser->getResponse()->getContent(), 'edition page');
 
-        if (is_string($slugs['round'])) {
-            $results = $this->browser->request('GET', sprintf('/en/series/%s/%s/results/%s', $slugs['series'], $slugs['edition'], $slugs['round']));
+        if (is_string($roundSlug)) {
+            $results = $this->browser->request('GET', sprintf('/en/series/%s/%s/results/%s', $series, $editionSlug, $roundSlug));
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('Week of ' . $weekOf, $results->text());
         }

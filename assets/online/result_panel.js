@@ -137,12 +137,11 @@ export function createResultPanel({
 
         const dialog = make('dialog', 'compete-window');
         dialog.setAttribute('aria-labelledby', 'compete-window-title');
-        // Closed by Back, Escape or the browser - the lent elements go home
-        dialog.addEventListener('close', () => closed());
-        dialog.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault?.();
-                closeWindow();
+        // Closed by Back, Escape or the browser - the lent elements go home. Only this window's own close: a late event
+        // of a window that went (unmounted, mounted again) never touches the new one
+        dialog.addEventListener('close', () => {
+            if (parts?.dialog === dialog) {
+                closed();
             }
         });
 
@@ -234,6 +233,40 @@ export function createResultPanel({
 
     // ---- opening and closing
 
+    // Escape wherever the focus is (a non-modal dialog hears no key from outside it) - only while this window is the
+    // topmost open dialog of the page
+    const onKey = (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !isOpen()) {
+            return;
+        }
+
+        const open = [...element.ownerDocument.querySelectorAll('dialog[open]')];
+
+        if (open[open.length - 1] !== parts.dialog) {
+            return;
+        }
+
+        event.preventDefault();
+        closeWindow();
+    };
+    let keyListening = false;
+
+    const listenForEscape = (on) => {
+        const doc = element?.ownerDocument ?? null;
+
+        if (doc === null || on === keyListening) {
+            return;
+        }
+
+        keyListening = on;
+
+        if (on) {
+            doc.addEventListener('keydown', onKey);
+        } else {
+            doc.removeEventListener('keydown', onKey);
+        }
+    };
+
     const hold = (held) => {
         parts?.guard?.setAttribute('data-native-leave-guard-held-value', held ? 'true' : 'false');
     };
@@ -262,6 +295,7 @@ export function createResultPanel({
         parts.backdrop.hidden = false;
         parts.entry.hidden = true;
         hold(true);
+        listenForEscape(true);
 
         try {
             parts.title.focus({ preventScroll: true });
@@ -292,6 +326,7 @@ export function createResultPanel({
         giveBack();
         parts.backdrop.hidden = true;
         hold(false);
+        listenForEscape(false);
         drawn = null;
         draw();
 
@@ -423,6 +458,7 @@ export function createResultPanel({
                 hold(false);
             }
 
+            listenForEscape(false);
             element?.replaceChildren();
             element = null;
             context = null;

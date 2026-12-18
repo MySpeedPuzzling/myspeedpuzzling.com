@@ -37,8 +37,10 @@ export function createPracticePanel({
     let startedAtMs = null;
     let hand = false;
     let micHandle = null;
+    let measured = false;
     let micNote = '';
     let drawn = null;
+    let pageListeners = null;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -139,10 +141,22 @@ export function createPracticePanel({
         }
 
         micNote = context.t('practice_mic_note');
-        micHandle = mic({
+        measured = false;
+
+        if (parts !== null) {
+            parts.bar.style.width = '0%';
+        }
+
+        const handle = mic({
             onLevel: (value) => {
                 if (parts !== null) {
                     parts.bar.style.width = `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
+
+                    if (!measured) {
+                        measured = true;
+                        drawn = null;
+                        draw();
+                    }
                 }
             },
             onEnd: (how) => {
@@ -152,6 +166,20 @@ export function createPracticePanel({
                 draw();
             },
         });
+        // It may have ended already (no getUserMedia at all): its onEnd ran before this line - never keep a dead handle
+        micHandle = handle?.isOpen?.() === false ? null : handle;
+        drawn = null;
+        draw();
+    };
+
+    // The page hidden or left: the microphone closes, a tap opens it again
+    const pageGone = (event) => {
+        if (micHandle === null || (event?.type === 'visibilitychange' && element?.ownerDocument?.visibilityState !== 'hidden')) {
+            return;
+        }
+
+        micOff();
+        micNote = '';
         drawn = null;
         draw();
     };
@@ -223,7 +251,7 @@ export function createPracticePanel({
         parts.handNote.hidden = !hand;
         parts.micButton.textContent = micHandle === null ? context.t('practice_mic_on') : context.t('practice_mic_off');
         parts.micButton.setAttribute('aria-pressed', micHandle === null ? 'false' : 'true');
-        parts.level.hidden = micHandle === null;
+        parts.level.hidden = micHandle === null || !measured;
         parts.micLine.textContent = micNote;
         parts.micLine.hidden = micNote === '';
     };
@@ -249,6 +277,11 @@ export function createPracticePanel({
             startedAtMs = null;
             drawn = null;
             parts = build();
+            const doc = element.ownerDocument;
+            const win = doc.defaultView ?? null;
+            doc.addEventListener?.('visibilitychange', pageGone);
+            win?.addEventListener?.('pagehide', pageGone);
+            pageListeners = { doc, win };
             tick();
         },
 
@@ -260,6 +293,9 @@ export function createPracticePanel({
             timers.clear(ticker);
             ticker = null;
             micOff();
+            pageListeners?.doc?.removeEventListener?.('visibilitychange', pageGone);
+            pageListeners?.win?.removeEventListener?.('pagehide', pageGone);
+            pageListeners = null;
             element?.replaceChildren();
             element = null;
             context = null;

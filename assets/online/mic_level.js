@@ -81,12 +81,6 @@ export function openMicLevel({
         context = null;
 
         try {
-            onLevel(0);
-        } catch (e) {
-            // A bar that went
-        }
-
-        try {
             onEnd(how);
         } catch (e) {
             // The caller went

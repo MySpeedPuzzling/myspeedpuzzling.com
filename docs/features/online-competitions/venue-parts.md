@@ -507,7 +507,8 @@ Get ready, the lobby, the practice and the window after Done - panels on the sea
 controller, listed below.
 
 - **Switches** (`assets/online/round_settings.js`, the one reader): Live results (on), Hear the talk (off), Beeps before
-  the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Live results is the board's switch (same
+  the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
+  `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
   key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
   (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
   count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
@@ -517,7 +518,9 @@ controller, listed below.
   The camera part is today's checklist, unchanged.
 - **Test my microphone** (`mic_level.js`): the audio context made and resumed in the tap itself (iOS starts a later one
   suspended), `getUserMedia({audio})`, an AnalyserNode level bar for 10 s, then the tracks
-  stop and the audio context closes - every way out (stop, time, refusal, leaving the screen). Nothing is sent. The tap
+  stop and the audio context closes - every way out (stop, time, refusal, leaving the screen, the page hidden or left -
+  `visibilitychange` / `pagehide`, the lounge preview's microphone too; a tap opens it again). Without an AudioContext
+  there is no bar and an opened microphone says "works", never "we heard nothing". Nothing is sent. The tap
   asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
   (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
   delegate. Only the iOS `NSMicrophoneUsageDescription` text does not mention this yet (docs/TODO.md).
@@ -549,7 +552,8 @@ controller, listed below.
   the live results: the `timelapse_video` and `board` mount elements are **lent** into the window while it is open and
   go back to their place on close (a comment marker keeps it). One video and one board, never copies. Photo row (B) and
   "Join the talk" (F) are not built. A control that appears under the Finished finger takes no tap for 700 ms. Close,
-  Escape, the backdrop and Android's Back (`native_overlay_controller.js` closes `dialog[open]`) close it. In the iOS app
+  Escape (on the document while it is the topmost open dialog; a late `close` of an earlier window is ignored), the
+  backdrop and Android's Back (`native_overlay_controller.js` closes `dialog[open]`) close it. In the iOS app
   (`leave-guard` advertised) a `native-leave-guard` element is held while it is open, so the back swipe closes the
   window instead of leaving the round. A result that comes a frame after the screen still opens it (it keeps wanting to
   open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"

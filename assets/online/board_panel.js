@@ -29,7 +29,7 @@
 import { register } from './panels.js';
 import { formatClock } from './round_state.js';
 import { MIN_BETWEEN_READS_MS, PacedReader, SPREAD_MS, WITHOUT_STREAM_MS } from './paced_reader.js';
-import { saveSetting, settingOn, SETTINGS } from './round_settings.js';
+import { deviceStorage, saveSetting, settingOn, SETTINGS } from './round_settings.js';
 
 // The board's reader is the panels' paced reader (paced_reader.js), its own name kept for its harness
 export { PacedReader as BoardReader };
@@ -231,7 +231,7 @@ export function drawBoardRow(doc, row, context) {
 /**
  * The panel itself - created per mount
  */
-export function createBoardPanel({ storage = globalThis.localStorage ?? null, readerOptions = {}, share = boardShare } = {}) {
+export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}, share = boardShare } = {}) {
     let element = null;
     let context = null;
     let reader = null;

@@ -35,6 +35,7 @@ import { register } from './panels.js';
 import { deriveView, formatClock } from './round_state.js';
 import { DEVICE_KEY, devicePlan, loadDeviceMode } from './compete_flow.js';
 import { PacedReader } from './paced_reader.js';
+import { deviceStorage } from './round_settings.js';
 import { Beeps } from './beeps.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { scrollBehavior } from '../reduced_motion.js';
@@ -220,7 +221,7 @@ export function timeAtTap(state, serverNowMs) {
 /**
  * The panel itself - created per mount
  */
-export function createMessagesPanel({ storage = globalThis.localStorage ?? null, readerOptions = {}, beeps = null, newId = () => uuidv7(), timers = null } = {}) {
+export function createMessagesPanel({ storage = deviceStorage(), readerOptions = {}, beeps = null, newId = () => uuidv7(), timers = null } = {}) {
     const clock = timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     let element = null;
     let context = null;

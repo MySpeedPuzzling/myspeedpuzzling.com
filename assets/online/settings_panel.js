@@ -17,7 +17,7 @@
  */
 
 import { register } from './panels.js';
-import { saveSetting, settingOn } from './round_settings.js';
+import { deviceStorage, saveSetting, settingOn } from './round_settings.js';
 import { openMicLevel } from './mic_level.js';
 
 export const SCREENS = Object.freeze(['checklist', 'waiting']);
@@ -35,7 +35,7 @@ export function showsSettings(device) {
     return device?.look !== 'camera';
 }
 
-export function createSettingsPanel({ storage = globalThis.localStorage ?? null, mic = (options) => openMicLevel(options), timers = null } = {}) {
+export function createSettingsPanel({ storage = deviceStorage(), mic = (options) => openMicLevel(options), timers = null } = {}) {
     let element = null;
     let context = null;
     let parts = null;
@@ -43,7 +43,10 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
     let open = false;
     let test = null;
     let heard = 0;
+    // A level came in: the bar is shown only then - a browser without an AudioContext opens the microphone without one
+    let measured = false;
     let micNote = '';
+    let pageListeners = null;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -143,11 +146,15 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
         }
 
         heard = 0;
+        measured = false;
+        showLevel(0);
         micNote = context.t('settings_mic_listening');
-        test = mic({
+        const handle = mic({
             onLevel: (value) => {
                 heard = Math.max(heard, value);
+                measured = true;
                 showLevel(value);
+                draw();
             },
             onEnd: (how) => {
                 test = null;
@@ -157,19 +164,49 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
                 } else if (how === 'failed') {
                     micNote = context?.t('settings_mic_failed') ?? '';
                 } else {
-                    micNote = heard >= HEARD_LEVEL ? (context?.t('settings_mic_ok') ?? '') : (context?.t('settings_mic_silent') ?? '');
+                    // Without a level (no AudioContext) the microphone opening is the answer - never "we heard nothing"
+                    micNote = !measured || heard >= HEARD_LEVEL ? (context?.t('settings_mic_ok') ?? '') : (context?.t('settings_mic_silent') ?? '');
                 }
 
                 draw();
             },
             ...(timers === null ? {} : { timers }),
         });
+        // It may have ended already (no getUserMedia at all): its onEnd ran before this line - never keep a dead handle
+        test = handle?.isOpen?.() === false ? null : handle;
         draw();
     };
 
     const stopTest = () => {
         test?.stop();
         test = null;
+    };
+
+    // The page hidden or left: the microphone closes, a tap opens it again
+    const pageGone = (event) => {
+        if (test === null || (event?.type === 'visibilitychange' && element?.ownerDocument?.visibilityState !== 'hidden')) {
+            return;
+        }
+
+        const handle = test;
+        test = null;
+        handle.stop();
+        micNote = '';
+        draw();
+    };
+
+    const listenToPage = () => {
+        const doc = element?.ownerDocument ?? null;
+        const win = doc?.defaultView ?? null;
+        doc?.addEventListener?.('visibilitychange', pageGone);
+        win?.addEventListener?.('pagehide', pageGone);
+        pageListeners = { doc, win };
+    };
+
+    const stopListeningToPage = () => {
+        pageListeners?.doc?.removeEventListener?.('visibilitychange', pageGone);
+        pageListeners?.win?.removeEventListener?.('pagehide', pageGone);
+        pageListeners = null;
     };
 
     const draw = () => {
@@ -183,7 +220,7 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
         parts.body.hidden = folded && !open;
         parts.card.classList.toggle('is-folded', folded);
         parts.micButton.textContent = test === null ? context.t('settings_mic_test') : context.t('settings_mic_stop');
-        parts.level.hidden = test === null;
+        parts.level.hidden = test === null || !measured;
         parts.note.textContent = micNote;
         parts.note.hidden = micNote === '';
     };
@@ -203,6 +240,7 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
             context = panelContext;
             open = false;
             micNote = '';
+            listenToPage();
         },
 
         update(state, { screen: shown }) {
@@ -235,6 +273,7 @@ export function createSettingsPanel({ storage = globalThis.localStorage ?? null,
 
         unmount() {
             clear();
+            stopListeningToPage();
             element = null;
             context = null;
             screen = null;

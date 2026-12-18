@@ -21,6 +21,21 @@ export const SETTINGS = Object.freeze({
 
 export const SETTING_NAMES = Object.freeze(Object.keys(SETTINGS));
 
+/**
+ * This device's storage, or null - a browser may throw on merely reading `localStorage` (cookies blocked, a sandboxed
+ * frame); the panels take it as a default parameter, so it must never throw (the controller's browserStorage() twin).
+ */
+export function deviceStorage() {
+    try {
+        const storage = globalThis.localStorage ?? null;
+        storage?.getItem('msp:compete:probe');
+
+        return storage;
+    } catch (e) {
+        return null;
+    }
+}
+
 function settingOf(name) {
     const setting = SETTINGS[name] ?? null;
 

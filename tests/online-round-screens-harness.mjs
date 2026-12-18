@@ -61,12 +61,13 @@ window.Storage.prototype.setItem = function setItem(key, value) {
     return realSetItem.call(this, key, value);
 };
 
-const { SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
+const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
 const { createLobbyPanel, readyCount } = await import('../assets/online/lobby_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
 const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus } = await import('../assets/online/result_panel.js');
-const { createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
+const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
+const { createMessagesPanel } = await import('../assets/online/messages_panel.js');
 const { openMicLevel, MIC_TEST_MS } = await import('../assets/online/mic_level.js');
 const flow = await import('../assets/online/compete_flow.js');
 const { panelTexts, registeredPanels } = await import('../assets/online/panels.js');
@@ -753,6 +754,190 @@ const scenarios = {
         assert.equal(createResultPanel().screens.includes('running'), false);
     },
 
+    'review 1: no getUserMedia at all - both microphone buttons are back at once, saying why': async () => {
+        const timers = fakeTimers();
+        const media = fakeMedia();
+        let element = mountElement('settings');
+        let panel = createSettingsPanel({
+            storage: memoryStorage(),
+            mic: (options) => openMicLevel({ ...options, getUserMedia: null, AudioContext: media.AudioContext, timers }),
+        });
+        let { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
+        panel.mount(element, context);
+        panel.update({}, { screen: 'checklist' });
+        element.querySelector('.compete-settings__mic-button').click();
+        assert.equal(text(element.querySelector('.compete-settings__mic-button')), 'Test my microphone');
+        assert.equal(element.querySelector('.compete-level').hidden, true);
+        assert.match(text(element), /could not be opened/);
+        panel.unmount();
+        element.remove();
+
+        element = mountElement('practice');
+        panel = createPracticePanel({
+            timers,
+            mic: (options) => openMicLevel({ ...options, durationMs: null, getUserMedia: null, AudioContext: media.AudioContext, timers }),
+        });
+        ({ context } = contextFor('en', 'practice', { clock: { serverNow: () => timers.now() }, context: { practice: () => ({ startedAtMs: 0, finishMs: null }) } }));
+        panel.mount(element, context);
+        await timers.advance(61_000);
+        const micButton = element.querySelector('.compete-practice-lounge__mic');
+        micButton.click();
+        assert.equal(text(micButton), 'Turn my microphone on');
+        assert.equal(micButton.getAttribute('aria-pressed'), 'false');
+        assert.match(text(element), /could not be opened/);
+        panel.unmount();
+        element.remove();
+    },
+
+    'review 2: the page hidden or left closes the microphone (the test and the lounge); a tap opens it again': async () => {
+        const timers = fakeTimers();
+        const setVisibility = (state) => Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+
+        try {
+            const media = fakeMedia();
+            let element = mountElement('settings');
+            let panel = createSettingsPanel({
+                storage: memoryStorage(),
+                mic: (options) => openMicLevel({ ...options, getUserMedia: media.getUserMedia, AudioContext: media.AudioContext, timers }),
+            });
+            let { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
+            panel.mount(element, context);
+            panel.update({}, { screen: 'checklist' });
+            const button = element.querySelector('.compete-settings__mic-button');
+            button.click();
+            await flush();
+            setVisibility('visible');
+            document.dispatchEvent(new window.Event('visibilitychange'));
+            assert.equal(media.stopped, 0, 'shown again is no reason');
+            setVisibility('hidden');
+            document.dispatchEvent(new window.Event('visibilitychange'));
+            assert.equal(media.stopped, 1);
+            assert.equal(media.closed, 1);
+            assert.equal(text(button), 'Test my microphone');
+            setVisibility('visible');
+            button.click();
+            await flush();
+            assert.equal(media.asked, 2, 'a tap opens it again');
+            panel.unmount();
+            element.remove();
+
+            const lounge = fakeMedia();
+            element = mountElement('practice');
+            panel = createPracticePanel({
+                timers,
+                mic: (options) => openMicLevel({ ...options, durationMs: null, getUserMedia: lounge.getUserMedia, AudioContext: lounge.AudioContext, timers }),
+            });
+            ({ context } = contextFor('en', 'practice', { clock: { serverNow: () => timers.now() }, context: { practice: () => ({ startedAtMs: 0, finishMs: null }) } }));
+            panel.mount(element, context);
+            await timers.advance(61_000);
+            const micButton = element.querySelector('.compete-practice-lounge__mic');
+            micButton.click();
+            await flush();
+            window.dispatchEvent(new window.Event('pagehide'));
+            assert.equal(lounge.stopped, 1);
+            assert.equal(lounge.closed, 1);
+            assert.equal(text(micButton), 'Turn my microphone on');
+            panel.unmount();
+            element.remove();
+        } finally {
+            setVisibility('visible');
+        }
+    },
+
+    'review 3: a late close event of a window that went never touches the new one': async () => {
+        const { element, panel, dialog, setResult, lent, context, cleanup } = resultWindow();
+        setResult({ seconds: 300, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        const old = dialog();
+        assert.equal(old.open, true);
+
+        // In one task: gone, back, open again - then the old dialog's close event arrives
+        panel.unmount();
+        panel.mount(element, context);
+        panel.update({}, { screen: 'finished' });
+        const fresh = dialog();
+        assert.notEqual(fresh, old);
+        assert.equal(fresh.open, true);
+        old.dispatchEvent(new window.Event('close'));
+
+        assert.equal(fresh.open, true);
+        assert.equal(element.querySelector('.compete-window-backdrop').hidden, false);
+        assert.equal(element.querySelector('.compete-result-entry').hidden, true);
+        for (const name of LENT) {
+            assert.equal(lent[name].parentElement.classList.contains('compete-window__slot'), true, `${name} stays in the open window`);
+        }
+        cleanup();
+    },
+
+    'review 4: Escape closes the window with the focus anywhere - only while it is the topmost dialog': async () => {
+        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        setResult({ seconds: 300, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        await timers.advance(OPEN_GUARD_MS);
+
+        // Another sheet opened over it (the messages): Escape is that one's
+        const sheet = document.createElement('dialog');
+        sheet.setAttribute('open', '');
+        PAGE().append(sheet);
+        document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        assert.equal(dialog().open, true);
+        sheet.remove();
+
+        document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        assert.equal(dialog().open, true);
+        document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        assert.equal(dialog().open, false);
+        cleanup();
+    },
+
+    'review 5: a browser that throws on reading localStorage breaks no panel': async () => {
+        const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+        Object.defineProperty(globalThis, 'localStorage', {
+            configurable: true,
+            get() {
+                throw new window.DOMException('The operation is insecure.', 'SecurityError');
+            },
+        });
+
+        try {
+            assert.equal(deviceStorage(), null);
+            assert.doesNotThrow(() => createSettingsPanel());
+            assert.doesNotThrow(() => createBoardPanel());
+            assert.doesNotThrow(() => createMessagesPanel());
+            assert.equal(settingOn(deviceStorage(), 'liveResults'), true, 'the default');
+        } finally {
+            if (before === undefined) {
+                delete globalThis.localStorage;
+            } else {
+                Object.defineProperty(globalThis, 'localStorage', before);
+            }
+        }
+    },
+
+    'review 6: no AudioContext - no bar, and an open microphone is "works", never "we heard nothing"': async () => {
+        const timers = fakeTimers();
+        const media = fakeMedia();
+        const element = mountElement('settings');
+        const panel = createSettingsPanel({
+            storage: memoryStorage(),
+            mic: (options) => openMicLevel({ ...options, getUserMedia: media.getUserMedia, AudioContext: null, timers }),
+        });
+        const { context } = contextFor('en', 'settings', { context: { device: () => ({ look: 'both', sound: true }) } });
+        panel.mount(element, context);
+        panel.update({}, { screen: 'checklist' });
+        element.querySelector('.compete-settings__mic-button').click();
+        await flush();
+        assert.equal(media.asked, 1);
+        await timers.advance(1_000);
+        assert.equal(element.querySelector('.compete-level').hidden, true, 'no empty bar');
+        await timers.advance(MIC_TEST_MS);
+        assert.equal(media.stopped, 1);
+        assert.match(text(element), /Your microphone works/);
+        assert.doesNotMatch(text(element), /We heard nothing/);
+        panel.unmount();
+        element.remove();
+    },
+
     'the panels are registered by their modules': async () => {
         const names = registeredPanels().list().map((panel) => panel.name);
 
@@ -889,6 +1074,7 @@ function resultWindow(attributes = {}, locale = 'en') {
         share,
         lent,
         calls,
+        context,
         dialog: () => element.querySelector('dialog'),
         setResult: (next) => {
             result = next;

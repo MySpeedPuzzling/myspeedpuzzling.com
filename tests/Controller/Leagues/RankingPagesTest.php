@@ -440,7 +440,7 @@ final class RankingPagesTest extends WebTestCase
 
         $this->browser->submit($crawler->filter('[data-ranking-let-in] form')->form());
         self::assertResponseStatusCodeSame(303, $this->text());
-        self::assertStringEndsWith((string) parse_url($preview, PHP_URL_PATH), (string) $this->browser->getResponse()->headers->get('Location'), 'back to the same preview');
+        self::assertSame(parse_url($preview, PHP_URL_PATH), parse_url((string) $this->browser->getResponse()->headers->get('Location'), PHP_URL_PATH), 'back to the same preview');
         $crawler = $this->browser->followRedirect();
         self::assertCount(0, $crawler->filter('[data-ranking-let-in]'));
         $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());

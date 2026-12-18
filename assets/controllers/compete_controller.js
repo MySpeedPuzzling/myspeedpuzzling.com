@@ -2743,6 +2743,11 @@ export default class extends Controller {
             roundId: this.state?.round?.id ?? null,
             runStartedAtMs: view.startedAtMs,
         });
+
+        // The time-lapse off for this person (switched off, consent withdrawn, not offered): its chunks leave the device
+        if (this.state?.participant?.timelapse === false) {
+            this.mediaOutbox?.dropTimelapse().catch(() => {});
+        }
     }
 
     /**

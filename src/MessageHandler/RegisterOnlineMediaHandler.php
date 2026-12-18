@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -129,12 +130,16 @@ readonly final class RegisterOnlineMediaHandler
         $pendingSince = $now->modify(sprintf('-%d seconds', OnlineEntryQuota::PENDING_MEDIA_WINDOW_SECONDS));
         $usage = $this->getOnlineEntryUsage->media($onlineEntry->id->toString(), $pendingSince, $timelapse);
 
-        // A chunk sent again under a new id is one chunk (its old row goes abandoned below, and an abandoned chunk is not counted)
-        $counted = $usage['media'] - ($timelapse && self::replacesWaitingChunk($superseded, $onlineEntry->id->toString()) ? 1 : 0);
+        // A chunk sent again under a new id is one chunk: its old row goes abandoned below, and an abandoned chunk counts
+        // toward neither the chunks nor the bytes - only toward the retries' own cap
+        $replaced = $timelapse && self::replacesWaitingChunk($superseded, $onlineEntry->id->toString()) ? $superseded : null;
+        $counted = $usage['media'] - ($replaced === null ? 0 : 1);
+        $bytes = $usage['bytes'] - ($replaced === null ? 0 : $replaced->declaredBytes);
 
         if (
             $counted >= ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
-            || $usage['bytes'] + $message->bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY)
+            || ($timelapse && $usage['abandoned'] >= OnlineEntryQuota::MAX_TIMELAPSE_RETRIES_PER_ENTRY)
+            || $bytes + $message->bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY)
         ) {
             throw new OnlineMediaQuotaExceeded();
         }
@@ -168,7 +173,9 @@ readonly final class RegisterOnlineMediaHandler
             onlineEntry: $onlineEntry,
             kind: $message->kind,
             takenMs: $message->takenMs,
-            store: $this->onlineStoreBreaker->storeForNewUpload(),
+            // A chunk only ever into the own bucket (on only while it is configured - OnlineTimelapseSettings), never the
+            // site's or the second store; evidence wherever the breaker sends it
+            store: $timelapse ? OnlineMediaStore::Dedicated : $this->onlineStoreBreaker->storeForNewUpload(),
             objectKey: $objectKey,
             contentType: $message->contentType,
             declaredBytes: $message->bytes,

@@ -176,21 +176,26 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
-     * No second store is configured here: its rows are left alone, with a warning - never a crash of the prune
+     * Neither a second store nor the own bucket is configured here: their rows stay (never deleted blindly) and it is an
+     * error with the count (Sentry) - their objects outlive the retention until the store is configured again (venue.md §6)
      */
-    public function testARowOfASecondStoreThatIsNotConfiguredIsSkipped(): void
+    public function testARowOfAStoreThatIsNotConfiguredIsSkippedLoudly(): void
     {
         $secondary = $this->media(OnlineMediaKind::Burst, '-400 days', OnlineMediaStore::Secondary);
+        $ownBucket = $this->media(OnlineMediaKind::TimelapseChunk, '-400 days', OnlineMediaStore::Dedicated);
         $primary = $this->media(OnlineMediaKind::Burst, '-399 days');
         $logger = new InMemoryLogger();
 
         $pruned = $this->handler($this->storage, $logger)(new PruneOnlineMedia(30));
 
-        self::assertSame(1, $pruned->skipped);
+        self::assertSame(2, $pruned->skipped);
         self::assertSame(1, $pruned->evidence);
-        self::assertSame([$secondary->id->toString()], $this->mediaLeft());
+        self::assertEqualsCanonicalizing([$secondary->id->toString(), $ownBucket->id->toString()], $this->mediaLeft());
         self::assertSame(['primary/' . $primary->objectKey], $this->storage->deleted());
-        self::assertTrue($logger->hasRecord('warning', 'store that is not configured'));
+        self::assertTrue($logger->hasRecord('error', 'store that is not configured'));
+        $record = array_values(array_filter($logger->records, static fn (array $record): bool => $record['level'] === 'error'))[0];
+        self::assertSame(2, $record['context']['count'] ?? null);
+        self::assertSame(['secondary' => 1, 'dedicated' => 1], $record['context']['by_store'] ?? null);
     }
 
     private function prune(PruneOnlineMedia $message): PrunedOnlineMedia

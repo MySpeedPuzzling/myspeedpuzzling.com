@@ -37,23 +37,26 @@ readonly final class GetOnlineEntryUsage
     /**
      * The evidence's usage, or the time-lapse's (`$timelapse`) - each has its own limits (OnlineEntryQuota)
      *
-     * @return array{media: int, bytes: int, pending: int} pending = not reported uploaded, not abandoned, made after $pendingSince
+     * The time-lapse counts no abandoned chunk in `media` and `bytes` - a chunk the phone gave up and sent again under a
+     * new id is one chunk, and a bad uplink's retries never end the time-lapse by the byte cap; `abandoned` counts them for
+     * their own cap (OnlineEntryQuota::MAX_TIMELAPSE_RETRIES_PER_ENTRY). The evidence counts every row, as always.
+     *
+     * @return array{media: int, bytes: int, pending: int, abandoned: int} pending = not reported uploaded, not abandoned, made after $pendingSince
      */
     public function media(string $onlineEntryId, DateTimeImmutable $pendingSince, bool $timelapse = false): array
     {
         if (!Uuid::isValid($onlineEntryId)) {
-            return ['media' => 0, 'bytes' => 0, 'pending' => 0];
+            return ['media' => 0, 'bytes' => 0, 'pending' => 0, 'abandoned' => 0];
         }
 
         $row = $this->database->fetchAssociative(
             sprintf(
-                'SELECT COUNT(*)%s AS media,
-                        COALESCE(SUM(declared_bytes), 0) AS bytes,
-                        COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending
+                'SELECT COUNT(*)%1$s AS media,
+                        COALESCE(SUM(declared_bytes)%1$s, 0) AS bytes,
+                        COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending,
+                        COUNT(*) FILTER (WHERE abandoned_at IS NOT NULL) AS abandoned
                  FROM online_entry_media
-                 WHERE online_entry_id = :id AND kind %s :timelapse',
-                // A chunk the phone gave up and sent again under a new id is one chunk, not two (its row is abandoned);
-                // its bytes still count, so the byte cap bounds the retries
+                 WHERE online_entry_id = :id AND kind %2$s :timelapse',
                 $timelapse ? ' FILTER (WHERE abandoned_at IS NULL)' : '',
                 $timelapse ? '=' : '<>',
             ),
@@ -64,6 +67,7 @@ readonly final class GetOnlineEntryUsage
             'media' => is_array($row) && is_numeric($row['media']) ? (int) $row['media'] : 0,
             'bytes' => is_array($row) && is_numeric($row['bytes']) ? (int) $row['bytes'] : 0,
             'pending' => is_array($row) && is_numeric($row['pending']) ? (int) $row['pending'] : 0,
+            'abandoned' => is_array($row) && is_numeric($row['abandoned']) ? (int) $row['abandoned'] : 0,
         ];
     }
 }

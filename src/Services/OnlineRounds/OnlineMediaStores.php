@@ -17,7 +17,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * - dedicated = the online media's own bucket (ONLINE_MEDIA_PRIMARY_*: Cloudflare R2, created in the `eu` jurisdiction,
  *   `https://<account>.eu.r2.cloudflarestorage.com`) - optional: an empty ONLINE_MEDIA_PRIMARY_ENDPOINT = none, and
  *   new uploads go to the site's bucket as they always did. One endpoint for the browser and the server (it is public).
- *   Set only in part (an endpoint without its bucket or keys) is a configuration error, never a silent fallback.
+ *   Set only in part (an endpoint without its bucket or keys, or a bucket / key without the endpoint) = none, logged as
+ *   critical once when this service is built (once per worker process): the evidence goes on to the site's bucket - it
+ *   must never fail for the time-lapse's store - and the time-lapse is off (OnlineTimelapseSettings needs hasDedicated()).
  * - uploadStore() = where a new upload goes: the dedicated bucket while it is configured, else the primary. A row keeps
  *   the store it was made for (OnlineMediaStore), so configuring the dedicated bucket never sends an older row's reads,
  *   prune or deletion anywhere else - the site's bucket stays configured for them.
@@ -41,7 +43,7 @@ final readonly class OnlineMediaStores
     private null|S3Client $secondaryClient;
     private null|OnlineMediaStoreLocation $dedicated;
     private null|S3Client $dedicatedClient;
-    // ONLINE_MEDIA_PRIMARY_ENDPOINT set without its bucket or keys: what is missing (uploadStore() refuses)
+    // ONLINE_MEDIA_PRIMARY_* set only in part: what is missing (logged as critical once, the bucket counts as none)
     private null|string $dedicatedProblem;
 
     public function __construct(
@@ -71,6 +73,9 @@ final readonly class OnlineMediaStores
         #[\SensitiveParameter]
         string $dedicatedSecretKey = '',
         bool $dedicatedPathStyle = true,
+        // Where a configuration error is said - the app's channel (`object_storage`, the S3 clients' own, never reaches
+        // Sentry - config/packages/prod/monolog.php)
+        null|LoggerInterface $configurationLogger = null,
     ) {
         $this->primaryPublic = new OnlineMediaStoreLocation(
             endpoint: $primaryPublicEndpoint,
@@ -100,6 +105,13 @@ final readonly class OnlineMediaStores
         $this->dedicated = $dedicated[0];
         $this->dedicatedClient = $dedicated[1];
         $this->dedicatedProblem = $dedicated[2];
+
+        if ($this->dedicatedProblem !== null) {
+            // Once per build of this service (a worker process): Sentry hears of it; nothing fails on it
+            ($configurationLogger ?? $logger)->critical('The online media\'s own bucket is configured only in part - the evidence goes to the site\'s bucket, the time-lapse is off', [
+                'problem' => $this->dedicatedProblem,
+            ]);
+        }
 
         if (trim($secondaryEndpoint) === '') {
             $this->secondary = null;
@@ -138,17 +150,20 @@ final readonly class OnlineMediaStores
     }
 
     /**
-     * Where a new upload goes (before the circuit breaker sends it to the second store): the online media's own bucket
-     * while it is configured, else the site's
+     * ONLINE_MEDIA_PRIMARY_* set only in part - what is missing, or null
+     */
+    public function dedicatedProblem(): null|string
+    {
+        return $this->dedicatedProblem;
+    }
+
+    /**
+     * Where a new evidence upload goes (before the circuit breaker sends it to the second store): the online media's own
+     * bucket while it is configured, else the site's - also with the own bucket set only in part (logged once at the
+     * build): evidence never fails for it. A time-lapse chunk goes only to the own bucket (RegisterOnlineMediaHandler).
      */
     public function uploadStore(): OnlineMediaStore
     {
-        // Half a configuration never silently keeps the uploads in the site's bucket - only the online media's
-        // requests fail on it, never another page using the stores (copy photos, imports)
-        if ($this->dedicatedProblem !== null) {
-            throw new LogicException($this->dedicatedProblem);
-        }
-
         return $this->dedicated !== null ? OnlineMediaStore::Dedicated : OnlineMediaStore::Primary;
     }
 
@@ -278,12 +293,20 @@ final readonly class OnlineMediaStores
         HttpClientInterface $httpClient,
         LoggerInterface $logger,
     ): array {
-        if (trim($endpoint) === '') {
+        $missing = array_keys(array_filter([
+            'ONLINE_MEDIA_PRIMARY_ENDPOINT' => trim($endpoint) === '',
+            'ONLINE_MEDIA_PRIMARY_BUCKET' => trim($bucket) === '',
+            'ONLINE_MEDIA_PRIMARY_ACCESS_KEY' => trim($accessKey) === '',
+            'ONLINE_MEDIA_PRIMARY_SECRET_KEY' => trim($secretKey) === '',
+        ]));
+
+        // All four empty = no own bucket (region and path style alone say nothing)
+        if (count($missing) === 4) {
             return [null, null, null];
         }
 
-        if (trim($bucket) === '' || trim($accessKey) === '' || trim($secretKey) === '') {
-            return [null, null, 'ONLINE_MEDIA_PRIMARY_ENDPOINT is set, but ONLINE_MEDIA_PRIMARY_BUCKET, ONLINE_MEDIA_PRIMARY_ACCESS_KEY or ONLINE_MEDIA_PRIMARY_SECRET_KEY is empty.'];
+        if ($missing !== []) {
+            return [null, null, 'The own bucket for online media is set only in part - empty: ' . implode(', ', $missing) . '.'];
         }
 
         $location = new OnlineMediaStoreLocation(

@@ -346,6 +346,11 @@ export class MediaOutbox {
         // Time-lapse chunks: refused by the server, given up for room - never among the refusals above
         this.timelapseRefusedCount = 0;
         this.timelapseDroppedCount = 0;
+        // Chunks dropped because the time-lapse is off for this person now (dropTimelapse()): never written, loaded or
+        // uploaded again, whatever was in flight
+        this.goneTimelapse = new Set();
+        // dropTimelapse() swept the stored chunks since the last chunk came - the next call has nothing to read
+        this.timelapseCleared = false;
         // The time-lapse lane's own pause (a chunk's trouble never pauses the evidence)
         this.timelapseRetryAt = 0;
         this.timelapseFailures = 0;
@@ -381,7 +386,7 @@ export class MediaOutbox {
 
             if (stored !== null) {
                 // Refused ones an older page kept are no work - prune() drops them
-                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused');
+                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused' && !this.goneTimelapse.has(item.id));
                 const ids = new Set(mine.map((item) => item.id));
                 this.items = [...mine, ...[...this.unpersisted.values()].filter((item) => !ids.has(item.id))]
                     .sort((a, b) => a.seq - b.seq);
@@ -422,6 +427,10 @@ export class MediaOutbox {
 
         if (timelapse && !Number.isFinite(runStartedAtMs)) {
             throw new TypeError('A time-lapse chunk needs its run');
+        }
+
+        if (timelapse) {
+            this.timelapseCleared = false;
         }
 
         const level = timelapse ? TIMELAPSE : (priority === CRITICAL || priority === PERIODIC ? priority : (kind === 'periodic' ? PERIODIC : CRITICAL));
@@ -696,6 +705,66 @@ export class MediaOutbox {
         }
     }
 
+    /**
+     * The time-lapse is off for this person now (the state's participant.timelapse false: the switch off, the media
+     * consent withdrawn, the time-lapse not offered): every chunk leaves the device - waiting, presigned or uploading (the
+     * upload is aborted), also ones an earlier page stored - and none is presigned, uploaded or reported later. The
+     * evidence is untouched. Called with every state that says so: nothing to do costs one look at the list.
+     *
+     * @returns {Promise<number>} chunks dropped
+     */
+    dropTimelapse() {
+        const inMemory = this.items.filter((item) => item.priority === TIMELAPSE);
+
+        if (this.timelapseCleared && inMemory.length === 0) {
+            return Promise.resolve(0);
+        }
+
+        this.timelapseCleared = true;
+
+        for (const chunk of inMemory) {
+            this.goneTimelapse.add(chunk.id);
+            this.unpersisted.delete(chunk.id);
+        }
+
+        this.items = this.items.filter((item) => !this.goneTimelapse.has(item.id));
+        this.preemptTimelapse();
+        this.changed();
+
+        return this.serial(async () => {
+            let stored = [];
+
+            try {
+                stored = await this.storage.getAll();
+            } catch (e) {
+                this.storageFailed = true;
+            }
+
+            const gone = new Set(inMemory.map((chunk) => chunk.id));
+
+            for (const item of stored) {
+                if (item.priority !== TIMELAPSE || (this.scope !== null && item.scope !== this.scope)) {
+                    continue;
+                }
+
+                this.goneTimelapse.add(item.id);
+                gone.add(item.id);
+
+                try {
+                    await this.storage.delete(item.id);
+                } catch (e) {
+                    this.storageFailed = true;
+                }
+            }
+
+            this.items = this.items.filter((item) => !this.goneTimelapse.has(item.id));
+            this.timelapseDroppedCount += gone.size;
+            this.changed();
+
+            return gone.size;
+        });
+    }
+
     status() {
         const now = this.now();
         const active = this.items.find((item) => item.id === this.active);
@@ -746,6 +815,11 @@ export class MediaOutbox {
     }
 
     async write(item) {
+        // A chunk dropped while its presign or upload was in flight is never stored again
+        if (this.goneTimelapse.has(item.id)) {
+            return;
+        }
+
         if (!(await this.tryPut(item))) {
             this.storageFailed = true;
             this.unpersisted.set(item.id, item);
@@ -1018,12 +1092,21 @@ export class MediaOutbox {
             }
         }
 
+        // Dropped meanwhile (dropTimelapse()): no upload, no report
+        if (this.goneTimelapse.has(item.id)) {
+            return true;
+        }
+
         if (item.stage === 'presigned') {
             const outcome = await this.upload(item);
 
             if (outcome !== 'ok') {
                 return outcome === 'next';
             }
+        }
+
+        if (this.goneTimelapse.has(item.id)) {
+            return true;
         }
 
         if (item.stage === 'uploaded') {

@@ -899,6 +899,8 @@ return static function (ContainerConfigurator $configurator): void {
             '$dedicatedAccessKey' => env('ONLINE_MEDIA_PRIMARY_ACCESS_KEY'),
             '$dedicatedSecretKey' => env('ONLINE_MEDIA_PRIMARY_SECRET_KEY'),
             '$dedicatedPathStyle' => env('ONLINE_MEDIA_PRIMARY_PATH_STYLE')->bool(),
+            // The own bucket set only in part is said here, once per worker process (Sentry)
+            '$configurationLogger' => service('logger'),
         ]);
     $services->alias(OnlineMediaStorage::class, S3OnlineMediaStorage::class);
 

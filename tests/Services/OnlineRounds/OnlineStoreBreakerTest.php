@@ -357,9 +357,9 @@ final class OnlineStoreBreakerTest extends TestCase
             httpClient: new MockHttpClient(),
             logger: new NullLogger(),
             dedicatedEndpoint: $ownBucket ? 'https://0123abcd.eu.r2.cloudflarestorage.com' : '',
-            dedicatedBucket: 'venue-media',
-            dedicatedAccessKey: 'r2-key',
-            dedicatedSecretKey: 'r2-secret',
+            dedicatedBucket: $ownBucket ? 'venue-media' : '',
+            dedicatedAccessKey: $ownBucket ? 'r2-key' : '',
+            dedicatedSecretKey: $ownBucket ? 'r2-secret' : '',
         );
     }
 

@@ -187,18 +187,24 @@ final class DeleteOnlineMediaOfParticipantHandlerTest extends KernelTestCase
         self::assertTrue($logger->hasRecord('warning', 'the rows stay, ask again'));
     }
 
-    public function testARowOfASecondStoreThatIsNotConfiguredIsSkipped(): void
+    /**
+     * Rows of a store that is not configured (the second one, the own bucket) stay - never deleted blindly - and the
+     * deletion is incomplete and an error (Sentry): a withdrawal or an account deletion that cannot finish (venue.md §6)
+     */
+    public function testARowOfAStoreThatIsNotConfiguredIsSkippedLoudly(): void
     {
         $secondary = $this->media(OnlineMediaKind::Burst, OnlineMediaStore::Secondary);
+        $ownBucket = $this->media(OnlineMediaKind::TimelapseChunk, OnlineMediaStore::Dedicated);
         $logger = new InMemoryLogger();
 
         $result = $this->handler($this->storage, $logger)(new DeleteOnlineMediaOfParticipant(OnlineRoundsFixture::PARTICIPANT_CONNECTED));
 
         self::assertSame(1, $result->deleted);
-        self::assertSame(1, $result->skipped);
+        self::assertSame(2, $result->skipped);
         self::assertFalse($result->isComplete());
-        self::assertSame([$secondary->id->toString()], $this->mediaIdsLeft());
-        self::assertTrue($logger->hasRecord('warning', 'store that is not configured'));
+        self::assertFalse($result->toArray()['complete']);
+        self::assertEqualsCanonicalizing([$secondary->id->toString(), $ownBucket->id->toString()], $this->mediaIdsLeft());
+        self::assertTrue($logger->hasRecord('error', 'store that is not configured'));
     }
 
     public function testOnlyAParticipantOfTheCompetitionNamed(): void

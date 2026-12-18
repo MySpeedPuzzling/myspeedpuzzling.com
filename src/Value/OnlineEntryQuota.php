@@ -40,4 +40,8 @@ final readonly class OnlineEntryQuota
     public const int MAX_TIMELAPSE_BYTES_PER_ENTRY = 1024 * 1024 * 1024;
     // Presigned chunks not reported done within PENDING_MEDIA_WINDOW_SECONDS - the outbox presigns one at a time
     public const int MAX_PENDING_TIMELAPSE_CHUNKS_PER_ENTRY = 30;
+    // Chunks given up and sent again (abandoned rows): they count toward neither the chunks nor the bytes above, so a bad
+    // uplink never ends a time-lapse by its cap - but their objects may still have arrived, so they have a cap of their
+    // own: about one retry for every chunk of a 3.5-hour round. Worst case per entry: 1 GiB + 200 × 8 MiB.
+    public const int MAX_TIMELAPSE_RETRIES_PER_ENTRY = 200;
 }

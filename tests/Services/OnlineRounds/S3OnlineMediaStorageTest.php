@@ -9,6 +9,7 @@ use AsyncAws\S3\S3Client;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use Sentry\State\Hub;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
+use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Clock\MockClock;
@@ -141,16 +143,31 @@ final class S3OnlineMediaStorageTest extends TestCase
      * An endpoint without its bucket or keys: the online media's uploads refuse (never silently into the site's
      * bucket), nothing else that uses the stores does
      */
-    public function testHalfAConfigurationRefusesUploadsOnly(): void
+    /**
+     * The own bucket set only in part - an endpoint without its bucket, or a bucket and keys without the endpoint - is
+     * no own bucket: said once as critical (Sentry) when the service is built, and the evidence goes on to the site's
+     * bucket - it never fails for it (the time-lapse is off then: OnlineTimelapseSettingsTest)
+     */
+    public function testHalfAConfigurationIsSaidOnceAndTheEvidenceGoesToTheSitesBucket(): void
     {
-        $stores = self::stores(new MockHttpClient(), dedicated: true, dedicatedBucket: '');
+        foreach (['no bucket' => ['', 'https://0123abcd.eu.r2.cloudflarestorage.com', 'ONLINE_MEDIA_PRIMARY_BUCKET'], 'no endpoint' => ['venue-media', '', 'ONLINE_MEDIA_PRIMARY_ENDPOINT']] as $case => [$bucket, $endpoint, $named]) {
+            $logger = new InMemoryLogger();
+            $stores = self::stores(new MockHttpClient(), dedicated: true, dedicatedBucket: $bucket, dedicatedEndpoint: $endpoint, configurationLogger: $logger);
 
-        self::assertFalse($stores->isConfigured(OnlineMediaStore::Dedicated));
-        self::assertSame('puzzle', $stores->bucket(OnlineMediaStore::Primary));
+            self::assertFalse($stores->hasDedicated(), $case);
+            self::assertFalse($stores->isConfigured(OnlineMediaStore::Dedicated), $case);
+            self::assertSame(OnlineMediaStore::Primary, $stores->uploadStore(), $case);
+            self::assertSame('puzzle', $stores->bucket(OnlineMediaStore::Primary), $case);
+            self::assertStringContainsString($named, (string) $stores->dedicatedProblem(), $case);
+            self::assertCount(1, $logger->records, $case);
+            self::assertTrue($logger->hasRecord('critical', 'configured only in part'), $case);
+        }
 
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('ONLINE_MEDIA_PRIMARY_BUCKET');
-        $stores->uploadStore();
+        // Nothing set = no own bucket, and nothing to say
+        $logger = new InMemoryLogger();
+        $stores = self::stores(new MockHttpClient(), configurationLogger: $logger);
+        self::assertNull($stores->dedicatedProblem());
+        self::assertSame([], $logger->records);
     }
 
     public function testALookIsAShortLivedGet(): void
@@ -324,8 +341,16 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
      * The stores of these tests - with `dedicated` the online media's own bucket (ONLINE_MEDIA_PRIMARY_*, an R2 bucket of
      * the `eu` jurisdiction) as well
      */
-    public static function stores(MockHttpClient $httpClient, bool $dedicated = false, string $dedicatedBucket = 'venue-media'): OnlineMediaStores
-    {
+    /**
+     * @param bool $dedicated the own bucket's variables set (`$dedicatedBucket` / `$dedicatedEndpoint` empty = set only in part)
+     */
+    public static function stores(
+        MockHttpClient $httpClient,
+        bool $dedicated = false,
+        string $dedicatedBucket = 'venue-media',
+        string $dedicatedEndpoint = 'https://0123abcd.eu.r2.cloudflarestorage.com',
+        null|LoggerInterface $configurationLogger = null,
+    ): OnlineMediaStores {
         return new OnlineMediaStores(
             primaryClient: new S3Client([
                     Configuration::OPTION_REGION => 'eu-central',
@@ -347,11 +372,12 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
             secondaryPathStyle: true,
             httpClient: $httpClient,
             logger: new NullLogger(),
-            dedicatedEndpoint: $dedicated ? 'https://0123abcd.eu.r2.cloudflarestorage.com' : '',
+            dedicatedEndpoint: $dedicated ? $dedicatedEndpoint : '',
             dedicatedRegion: '',
-            dedicatedBucket: $dedicatedBucket,
-            dedicatedAccessKey: 'r2-key',
-            dedicatedSecretKey: 'r2-secret',
+            dedicatedBucket: $dedicated ? $dedicatedBucket : '',
+            dedicatedAccessKey: $dedicated ? 'r2-key' : '',
+            dedicatedSecretKey: $dedicated ? 'r2-secret' : '',
+            configurationLogger: $configurationLogger,
         );
     }
 

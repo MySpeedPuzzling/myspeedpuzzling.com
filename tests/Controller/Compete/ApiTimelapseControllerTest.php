@@ -31,6 +31,10 @@ final class ApiTimelapseControllerTest extends WebTestCase
     {
         // Offered (ONLINE_TIMELAPSE) - its off side is testNothingOfItWhileItIsNotOffered()
         $this->overrideFeatureFlagEnv('ONLINE_TIMELAPSE', true);
+        // The own bucket configured in full - without it the time-lapse counts as off (OnlineTimelapseSettings)
+        foreach (['ONLINE_MEDIA_PRIMARY_ENDPOINT' => 'https://0123abcd.eu.r2.cloudflarestorage.com', 'ONLINE_MEDIA_PRIMARY_BUCKET' => 'venue-media', 'ONLINE_MEDIA_PRIMARY_ACCESS_KEY' => 'r2-key', 'ONLINE_MEDIA_PRIMARY_SECRET_KEY' => 'r2-secret'] as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
         $this->browser = self::createClient();
         self::forgetCachedAccess($this->browser);
     }

@@ -91,10 +91,13 @@ readonly final class PruneOnlineMediaHandler
         $failuresInARow = 0;
         $storeFailing = false;
         $skippedIds = [];
+        /** @var array<string, int> $skippedByStore */
+        $skippedByStore = [];
 
         foreach ($page as $media) {
             if ($this->onlineMediaStores->isConfigured($media->store) === false) {
                 $skippedIds[] = $media->id->toString();
+                $skippedByStore[$media->store->value] = ($skippedByStore[$media->store->value] ?? 0) + 1;
 
                 continue;
             }
@@ -130,7 +133,11 @@ readonly final class PruneOnlineMediaHandler
         }
 
         if ($skippedIds !== []) {
-            $this->logger->warning('Online evidence in a store that is not configured (second store, own bucket) - left alone', [
+            // An error, not a warning (Sentry): the rows stay, but their objects outlive their retention until the store's
+            // configuration is back (venue.md §6 - the own bucket's must stay while rows of it exist)
+            $this->logger->error('Online evidence in a store that is not configured (second store, own bucket) - left alone, past its retention', [
+                'count' => count($skippedIds),
+                'by_store' => $skippedByStore,
                 'media_ids' => $skippedIds,
             ]);
         }

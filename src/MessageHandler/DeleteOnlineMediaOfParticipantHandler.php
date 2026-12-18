@@ -21,7 +21,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * (PruneOnlineMediaHandler):
  * - a row goes only once its object is gone: up to BATCH_SIZE keys per request and store, a key the store refuses (or a
  *   request that fails as a whole) keeps its row - counted as failed, with a warning; calling again tries those again;
- * - a row of a store that is not configured here (the second store, the own bucket) is left alone (skipped, with a warning);
+ * - a row of a store that is not configured here (the second store, the own bucket) is left alone (skipped, logged as an
+ *   error - the deletion is incomplete, `isComplete()` false, until that store is configured again);
  * - then the participant's own key prefixes are listed in every configured store, and an object no row holds (the rows
  *   read again at that point) is deleted too: an upload that arrived after its row was gone (its presigned URL was handed out before the consent
  *   was withdrawn). A store that does not answer the listing is a warning - the daily orphan sweep gets them later.
@@ -80,7 +81,9 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
         }
 
         if ($skipped > 0) {
-            $this->logger->warning('Online evidence of a withdrawn consent in a store that is not configured (second store, own bucket) - left alone', [
+            // An error (Sentry): a withdrawal or an account deletion that cannot finish until the store is configured
+            // again (venue.md §6) - the result says so (isComplete() false)
+            $this->logger->error('Online evidence of a withdrawn consent in a store that is not configured (second store, own bucket) - left alone, the deletion is incomplete', [
                 'participant_id' => $participantId,
                 'skipped' => $skipped,
             ]);

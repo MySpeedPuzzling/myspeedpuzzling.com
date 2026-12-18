@@ -233,8 +233,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.
 - **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18; **behind
-  `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader: off = no panel/texts, state
-  `participant.timelapseOffered`/`timelapse` false, switch API 404, chunks refused): "Make my time-lapse"
+  `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
+  full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
+  (`dropTimelapse()`), switch API 404, chunks refused; the own bucket set only in part = critical log once, evidence to
+  `primary`; rows of an unconfigured store are kept and logged as errors - its config stays while rows exist): "Make my time-lapse"
   = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
   consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
   `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =

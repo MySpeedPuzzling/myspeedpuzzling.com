@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -59,6 +60,10 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
     {
         // Offered (ONLINE_TIMELAPSE - its off side: ApiTimelapseControllerTest::testNothingOfItWhileItIsNotOffered())
         $this->overrideFeatureFlagEnv('ONLINE_TIMELAPSE', true);
+        // The own bucket configured in full - without it the time-lapse counts as off (OnlineTimelapseSettings)
+        foreach (['ONLINE_MEDIA_PRIMARY_ENDPOINT' => 'https://0123abcd.eu.r2.cloudflarestorage.com', 'ONLINE_MEDIA_PRIMARY_BUCKET' => 'venue-media', 'ONLINE_MEDIA_PRIMARY_ACCESS_KEY' => 'r2-key', 'ONLINE_MEDIA_PRIMARY_SECRET_KEY' => 'r2-secret'] as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
         self::bootKernel();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->bus = self::getContainer()->get(MessageBusInterface::class);
@@ -81,6 +86,8 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         self::assertSame($run, $media->runStartedAtMs);
         self::assertStringEndsWith($media->id->toString() . '.mjpeg', $media->objectKey);
         self::assertSame('application/octet-stream', $media->contentType);
+        // Only ever into the own bucket - never the site's
+        self::assertSame(OnlineMediaStore::Dedicated, $media->store);
 
         // The seam for rendering (part G, PR 2): the chunks of an entry's run, in order
         $rows = self::getContainer()->get(Connection::class)->fetchAllAssociative(
@@ -221,6 +228,24 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
     }
 
     /**
+     * The own bucket set only in part (here: no bucket name): evidence never fails for it - it goes to the site's bucket
+     * as before - and the time-lapse counts as off, so no chunk lands in the site's bucket
+     */
+    public function testAnOwnBucketSetOnlyInPartNeverStopsTheEvidence(): void
+    {
+        $this->overrideFeatureFlagEnvValue('ONLINE_MEDIA_PRIMARY_BUCKET', '');
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $this->bus = self::getContainer()->get(MessageBusInterface::class);
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        $photo = $this->register(OnlineMediaKind::Periodic, 'image/jpeg', $run + 60_000, null);
+
+        self::assertSame(OnlineMediaStore::Primary, $photo->store);
+        $this->expectRefusal(OnlineTimelapseRefused::class, fn () => $this->chunk($run, $run + 90_000), OnlineTimelapseRefused::OFF);
+    }
+
+    /**
      * A chunk the phone gave up and asks a fresh URL for (its `previousFailure`) is one chunk, not two: the old row is
      * abandoned and counts no more against the chunks' number - its bytes still do, so the byte cap bounds the retries
      */
@@ -239,6 +264,24 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         self::assertFalse($again->id->equals($first->id));
 
         // Now at the limit of chunks (the abandoned one not counted)
+        $this->expectRefusal(OnlineMediaQuotaExceeded::class, fn () => $this->chunk($run, $run + 120_000));
+    }
+
+    /**
+     * Retries (abandoned chunks) count toward neither the chunks nor the 1 GiB, so a bad uplink never ends a time-lapse
+     * by its byte cap - but they have a cap of their own (their objects may have arrived)
+     */
+    public function testRetriesNeverEatTheByteCapButHaveTheirOwn(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+
+        // Over 1 GiB of given-up chunks: a chunk still goes
+        $this->insertMedia('timelapse_chunk', 150, 7 * 1024 * 1024, $run, uploaded: false, abandoned: true);
+        $this->chunk($run, $run + 60_000);
+
+        // As many retries as an entry may have: no more chunks
+        $this->insertMedia('timelapse_chunk', OnlineEntryQuota::MAX_TIMELAPSE_RETRIES_PER_ENTRY - 150, 1_000, $run, uploaded: false, abandoned: true);
         $this->expectRefusal(OnlineMediaQuotaExceeded::class, fn () => $this->chunk($run, $run + 120_000));
     }
 
@@ -345,13 +388,15 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         self::fail("{$expected} expected");
     }
 
-    private function insertMedia(string $kind, int $count, int $bytes, int $run, bool $uploaded = true): void
+    private function insertMedia(string $kind, int $count, int $bytes, int $run, bool $uploaded = true, bool $abandoned = false): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
-            "INSERT INTO online_entry_media (id, online_entry_id, kind, taken_ms, store, object_key, content_type, declared_bytes, uploaded_at_ms, verified_bytes, run_started_at_ms, created_at)
-             SELECT gen_uuid_v7(), :onlineEntry, :kind, CAST(:run AS bigint) + n, 'primary', 'online/limits/' || :kind || n, 'image/jpeg', :bytes, :uploadedAt, :verified, :runOfChunk, " . TestClock::SQL_NOW . "
+            "INSERT INTO online_entry_media (id, online_entry_id, kind, taken_ms, store, object_key, content_type, declared_bytes, uploaded_at_ms, verified_bytes, run_started_at_ms, abandoned_at, created_at)
+             SELECT gen_uuid_v7(), :onlineEntry, :kind, CAST(:run AS bigint) + n, 'primary', 'online/limits/' || :kind || n || :suffix, 'image/jpeg', :bytes, :uploadedAt, :verified, :runOfChunk, :abandonedAt, " . TestClock::SQL_NOW . "
              FROM generate_series(1, :count) AS n",
             [
+                'suffix' => $abandoned ? '-abandoned-' . bin2hex(random_bytes(4)) : '',
+                'abandonedAt' => $abandoned ? TestClock::now()->format('Y-m-d H:i:s') : null,
                 'onlineEntry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED,
                 'kind' => $kind,
                 'run' => $run,

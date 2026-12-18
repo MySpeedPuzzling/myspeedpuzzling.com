@@ -875,13 +875,17 @@ off nothing of the time-lapse shows or runs - no panel or texts on the page, `pa
   chunk goes again later on the same URL, nothing counted) - a periodic photo waits for it, else a 2.4 MB chunk on a
   32 KB/s uplink (75 s) would be aborted every 30 s and never get through. A chunk's own trouble (a busy server, a store
   error, no answer) pauses only the chunks (`timelapseRetryAt`); its fresh URL names the upload it replaces
-  (`previousFailure`), whose row is marked abandoned - so retries never fill the 600 chunks (`GetOnlineEntryUsage`
-  counts no abandoned chunk; their bytes still count, so the 1 GiB bounds the retries) - and the server never tells the circuit breaker of a chunk's failure. A presign with no
+  (`previousFailure`), whose row is marked abandoned - an abandoned chunk counts toward neither the 600 chunks nor the
+  1 GiB (`GetOnlineEntryUsage`), so a bad uplink never ends a time-lapse by its cap; retries have a cap of their own,
+  200 per entry (`MAX_TIMELAPSE_RETRIES_PER_ENTRY`, their objects may have arrived) - and the server never tells the circuit breaker of a chunk's failure. A presign with no
   network at all is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
   uploads row's refusals; `pendingCount()` / `hasUnsent()` count no chunk (no "still sending" for a time-lapse). Space:
   chunks have their own budget (60 MB) and are given up first, the oldest first, whenever anything needs room - before a
   single periodic photo is thinned; a chunk never thins evidence (no room = the chunk itself is dropped); a chunk the
-  device will not store is dropped, never held in memory; waiting chunks leave the device after 12 hours.
+  device will not store is dropped, never held in memory; waiting chunks leave the device after 12 hours. **Switched off
+  or consent withdrawn** (any state with `participant.timelapse` false): `MediaOutbox::dropTimelapse()`, called from the
+  compete controller with that state, drops every chunk at once - waiting, presigned, uploading (aborted), and those an
+  earlier page stored - and a late presign answer is never stored or uploaded.
 - **Retention**: `PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS` = 7 (the daily prune, `PrunedOnlineMedia::$timelapse`).
   Withdrawal deletes them with the rest (no kind filter). Account deletion: an emptied self-added entry loses all its
   media as before; an entry that stays loses its time-lapse chunks (`DeletePlayerHandler`, time-lapse only) and its
@@ -905,16 +909,23 @@ CSP). Upload times from Canada are not measured yet - part of the test in §2.5.
 - **Env vars** (all empty in `.env` = everything as before): `ONLINE_MEDIA_PRIMARY_ENDPOINT`
   (`https://<account>.eu.r2.cloudflarestorage.com`), `ONLINE_MEDIA_PRIMARY_REGION` (empty = `auto`, what R2 signs
   for), `ONLINE_MEDIA_PRIMARY_BUCKET`, `ONLINE_MEDIA_PRIMARY_ACCESS_KEY`, `ONLINE_MEDIA_PRIMARY_SECRET_KEY`,
-  `ONLINE_MEDIA_PRIMARY_PATH_STYLE` (default `1`). An endpoint without bucket or keys refuses new online uploads
-  (`OnlineMediaStores::uploadStore()` throws) - never silently the site's bucket, never another page.
+  `ONLINE_MEDIA_PRIMARY_PATH_STYLE` (default `1`). **Set only in part** (an endpoint without its bucket or keys, or a
+  bucket / key without the endpoint) = no own bucket: logged as `critical` once when `OnlineMediaStores` is built (once
+  per worker process, the app's channel - Sentry), the evidence goes on to the site's bucket as before (evidence never
+  fails for this store) and the time-lapse counts as off (`OnlineTimelapseSettings` needs `hasDedicated()`).
 - **Rows know their store - not as "primary"**: the own bucket is a store of its own, `OnlineMediaStore::Dedicated`
   (`dedicated`), next to `primary` (the site's `S3_*` bucket, which every older row and the site's own files - copy
   photos, imports, reference images - use) and `secondary`. New uploads go to `uploadStore()` = `dedicated` while
-  configured, else `primary`; the circuit breaker watches that store and fails over to `secondary` as before. So
-  switching the bucket on (or off again) orphans nothing: every row resolves to the store it was written to, and the
-  prune, the sweeps and the deletions walk `configured()` stores and skip a row of a store that is not configured
-  (warning). This differs from the plan above on purpose: re-pointing `primary` would have moved the site's own files
-  and every older row to R2.
+  configured, else `primary`; the circuit breaker watches that store and fails over to `secondary` as before. A
+  time-lapse chunk goes only to `dedicated` - never the site's bucket nor the second store. Switching the bucket on
+  orphans nothing: every row resolves to the store it was written to. This differs from the plan above on purpose:
+  re-pointing `primary` would have moved the site's own files and every older row to R2.
+- **The own bucket's configuration must stay while rows of it exist.** Emptied or broken, its rows are skipped - kept,
+  never deleted blindly - by the prune, the abandoned check and the withdrawal / account deletion, and each run logs an
+  **error** with the count per store (Sentry): 7-day retention, withdrawals and account deletions cannot finish, and a
+  withdrawal's answer says `complete: false` (`DeletedParticipantOnlineMedia::isComplete()`, internal API). Turning
+  the bucket off = `ONLINE_TIMELAPSE=0` and new evidence to the site's bucket at once, but the variables stay until the
+  last `dedicated` row is pruned (7 days for chunks, up to 12 months for evidence).
 - Presigned PUTs sign `content-type;content-length;host` (unchanged `S3QueryPresigner`), the own bucket's for its R2
   host with its key and region (`S3OnlineMediaStorageTest`). The server reaches R2 by the same endpoint (it is public);
   `serverHosts()` adds it for the CV worker's allowlist (`ONLINE_CV_ALLOWED_HOSTS` needs the R2 host when CV runs).

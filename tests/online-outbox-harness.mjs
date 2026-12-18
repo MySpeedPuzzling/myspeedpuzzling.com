@@ -1700,6 +1700,92 @@ const scenarios = {
         assert.equal(outbox.status().refused, 0);
     },
 
+    async 'timelapse outbox: the time-lapse off (dropTimelapse) - chunks waiting, presigning, uploading and stored by an earlier page all leave the device; evidence goes on'() {
+        const w = world();
+        const media = mediaWorld(w);
+        const storage = createMediaMemoryStorage();
+
+        // An earlier page left a chunk on the device
+        const earlier = new MediaOutbox({ storage, presign: media.presign, put: media.put, reportUploaded: media.reportUploaded, scope: 'participant-1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false, newId: () => 'earlier-chunk' });
+        await earlier.enqueue({ kind: 'timelapse_chunk', blob: photo('old', 500), takenMs: START - 60_000, runStartedAtMs: START - 120_000, roundId: ROUND });
+        earlier.close?.();
+
+        const uploads = [];
+        const put = (url, headers, blob, { signal = null } = {}) => {
+            const upload = { url, aborted: false, bytes: blob.size };
+            uploads.push(upload);
+            signal?.addEventListener('abort', () => {
+                upload.aborted = true;
+            });
+
+            return new Promise((resolve, reject) => {
+                w.schedule(() => (upload.aborted ? reject(new Error('aborted')) : resolve({ status: 200 })), blob.size > 1000 ? 40_000 : 100);
+            });
+        };
+        // The second chunk's presign answers late - after the drop
+        let releasePresign = null;
+        const presign = (input) => (input.takenMs === START + 60_000
+            ? new Promise((resolve) => {
+                releasePresign = () => resolve(media.presign(input));
+            })
+            : media.presign(input));
+        let ids = 0;
+        const outbox = new MediaOutbox({ storage, presign, put, reportUploaded: media.reportUploaded, scope: 'participant-1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false, isOnline: () => true, newId: () => `item-${++ids}` });
+
+        // The page opens with the time-lapse off: the earlier page's chunk goes before anything was loaded
+        assert.equal(await outbox.dropTimelapse(), 1);
+        assert.equal((await storage.getAll()).length, 0);
+
+        // Switched on again, then off: a chunk uploading (40 s) and a second one waiting behind it
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk', 2_400_000), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk2', 2_000), takenMs: START + 30_000, runStartedAtMs: START, roundId: ROUND });
+        const flushing = outbox.flush();
+        await settle();
+        await w.advance(10_000);
+        assert.equal(uploads.length, 1, 'the first chunk is on its way');
+
+        // The state says the time-lapse is off: the upload is aborted, every chunk leaves the device
+        const dropped = await outbox.dropTimelapse();
+        await settle();
+        assert.equal(dropped, 2, 'the uploading one and the waiting one');
+        assert.equal(uploads[0].aborted, true);
+        assert.equal(outbox.items.filter((item) => item.kind === 'timelapse_chunk').length, 0);
+        assert.equal((await storage.getAll()).filter((item) => item.kind === 'timelapse_chunk').length, 0);
+
+        await w.advance(60_000);
+        await flushing;
+        assert.equal(uploads.length, 1, 'no chunk went after the drop');
+        assert.deepEqual(media.api.reports, []);
+
+        // Switched on and off once more while a chunk's presign is in flight: its late answer is never stored,
+        // uploaded or reported
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk3', 2_000), takenMs: START + 60_000, runStartedAtMs: START, roundId: ROUND });
+        const presigning = outbox.flush();
+        await settle();
+        assert.equal(typeof releasePresign, 'function', 'its presign is in flight');
+        assert.equal(await outbox.dropTimelapse(), 1);
+        releasePresign();
+        await settle();
+        await w.advance(60_000);
+        await presigning;
+        assert.equal(uploads.length, 1, 'no chunk went after the drops');
+        assert.deepEqual(media.api.reports, []);
+        assert.equal((await storage.getAll()).filter((item) => item.kind === 'timelapse_chunk').length, 0);
+
+        // The evidence is untouched and goes on
+        await outbox.enqueue({ kind: 'button', blob: photo('button', 200), takenMs: START + 70_000 });
+        const sending = outbox.flush();
+        await settle();
+        await w.advance(500);
+        await sending;
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button']);
+        assert.equal(outbox.status().timelapse.pending, 0);
+        assert.equal(outbox.status().timelapse.dropped, 4);
+
+        // Asked again with nothing left: nothing read, nothing counted
+        assert.equal(await outbox.dropTimelapse(), 0);
+    },
+
     async 'timelapse outbox: a chunk the store fails or the server refuses pauses only the chunks - evidence goes on, the breaker hears nothing'() {
         const { outbox, api, store, w } = mediaSetup();
         store.answers.push({ status: 503 });

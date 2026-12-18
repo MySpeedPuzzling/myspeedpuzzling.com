@@ -679,11 +679,16 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   would show the switch in every camera round, and with `ONLINE_MEDIA_PRIMARY_*` empty the chunks would land in the
   site's `S3_*` bucket.
 - **Flag:** env var `ONLINE_TIMELAPSE` (`.env` `0`), read in one place: `OnlineTimelapseSettings::isOn()`
-  (`#[Autowire(env: 'bool:ONLINE_TIMELAPSE')]`). Not a Twig global - the compete page gets it as `timelapse_offered`.
+  (`#[Autowire(env: 'bool:ONLINE_TIMELAPSE')]`) = the switch **and** the own bucket configured in full
+  (`OnlineMediaStores::hasDedicated()`) - switched on without `ONLINE_MEDIA_PRIMARY_*` it still counts as off, so no chunk
+  ever lands in `S3_BUCKET` (`OnlineTimelapseSettingsTest`). Not a Twig global - the compete page gets it as
+  `timelapse_offered`.
 - **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
 - **Off means:**
   - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,
     even with a consent left on the row (`OnlineRoundState`);
+  - the phone drops every chunk still on it (`MediaOutbox::dropTimelapse()` on a state with `participant.timelapse`
+    false - also after switching off or a withdrawn consent);
   - `templates/compete/_panels.html.twig` renders no `timelapse` mount element and no texts, and
     `assets/online/timelapse_panel.js` mounts only with `timelapseOffered`;
   - `POST /api/compete/{token}/timelapse` answers `404 timelapse_off` (`ApiTimelapseController`);

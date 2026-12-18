@@ -239,6 +239,14 @@ const scenarios = {
         okButton(first.element).click();
         assert.equal(notice(first.element).hidden, true);
         assert.deepEqual(JSON.parse(storage.getItem(OK_KEY + ME)), [message(1).id]);
+
+        // Read again after OK: the bar's "Messages from the hosts (N)" opens the last ones, newest first
+        const again = first.element.children[1].children.find((node) => node._text === 'messages_history:1');
+        assert.ok(again, 'the last messages can be read again');
+        assert.equal(first.element.children[4].hidden, true);
+        again.click();
+        assert.equal(first.element.children[4].hidden, false);
+        assert.deepEqual(first.element.children[4].children[1].children.map((item) => item._text), ['Restart in 2 minutes']);
         first.panel.unmount();
 
         // A reload: the answered one stays quiet, an unanswered one shows again
@@ -291,6 +299,9 @@ const scenarios = {
 
         assert.deepEqual(scene.reads.map((read) => read.after), [null, message(2).id, message(3).id]);
         assert.deepEqual(shownTexts(scene.element), ['Message 2', 'Message 3', 'Message 4'], `the last ${HISTORY} not answered`);
+        okButton(scene.element).click();
+        scene.element.children[1].children.find((node) => node._text === `messages_history:${HISTORY}`).click();
+        assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Message 4', 'Message 3', 'Message 2'], `only the last ${HISTORY}`);
 
         scene.panel.update(running(ROUND_2), { screen: 'waiting' });
         await scene.timers.advance(MIN_BETWEEN_READS_MS);

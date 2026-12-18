@@ -418,6 +418,10 @@ final class RankingPagesTest extends WebTestCase
         $mason = $lines('mason');
         self::assertSame(['results_count'], $mason->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line')));
         self::assertStringContainsString('the published results of this event do', $mason->filter('[data-ranking-line]')->text());
+        // His event is in the period - it is only that nothing of it counts
+        $head = $mason->filter('[data-ranking-person-manage]')->text();
+        self::assertStringContainsString('in the period, but none of it counts', $head);
+        self::assertStringNotContainsString('no event in the period', $head);
 
         $answer('brought');
         $zoe = $lines('zoe');

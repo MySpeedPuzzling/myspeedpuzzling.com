@@ -15,7 +15,7 @@
 {% block ranking_content %}
     {% set person_id = person.id.toString %}
     <section class="mng-section" data-ranking-person-manage>
-        {% embed 'organizer/_section_head.html.twig' with {title: name, help: in_table is null ? 'league_ranking.people.not_in_period'|trans : (in_table.row.place is not null ? 'league_ranking.person.ranked'|trans({'%place%': in_table.row.place}) : (rules.words ~ 'row.has')|trans({'%count%': in_table.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': in_table.row.toGo}))} %}
+        {% embed 'organizer/_section_head.html.twig' with {title: name, help: in_table is null ? (lines|filter(line => line.verdict.status.value != 'older_than_period') is empty ? 'league_ranking.people.not_in_period' : 'league_ranking.people.none_counts')|trans : (in_table.row.place is not null ? 'league_ranking.person.ranked'|trans({'%place%': in_table.row.place}) : (rules.words ~ 'row.has')|trans({'%count%': in_table.row.played}) ~ ', ' ~ 'league_ranking.row.to_go'|trans({'%count%': in_table.row.toGo}))} %}
             {% block actions %}<a href="{{ path('ranking_people', {leagueId: league_id, merge: person_id}) }}" class="btn btn-outline-secondary" data-ranking-merge>{{ 'league_ranking.person.is_also'|trans }}</a>{% endblock %}
         {% endembed %}
 

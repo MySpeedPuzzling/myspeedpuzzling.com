@@ -19751,6 +19751,7 @@ league_ranking:
         nobody: "Nikdo se nenašel."
         lines: "%count% výsledek|%count% výsledky|%count% výsledků"
         not_in_period: "žádná akce v daném období"
+        none_counts: "v daném období, ale nic z toho se nepočítá"
         more: "Vidíš %shown% z %all% - hledej podle jména."
         same_title: "Stejný člověk"
         same_as: "Kdo je stejný člověk jako %name%?"

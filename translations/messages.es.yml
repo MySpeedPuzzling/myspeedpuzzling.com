@@ -19755,6 +19755,7 @@ league_ranking:
         nobody: "No se ha encontrado a nadie."
         lines: "1 resultado|%count% resultados"
         not_in_period: "ningún evento en el periodo"
+        none_counts: "en el periodo, pero nada de ello cuenta"
         more: "Se muestran %shown% de %all%: busca un nombre."
         same_title: "La misma persona"
         same_as: "¿Quién es la misma persona que %name%?"

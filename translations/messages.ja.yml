@@ -19716,6 +19716,7 @@ league_ranking:
         nobody: "見つかりませんでした。"
         lines: "%count%件の結果"
         not_in_period: "期間内のイベントなし"
+        none_counts: "期間内にあるが、どれも数えられていません"
         more: "%all%人中%shown%人を表示中です。名前で検索してください。"
         same_title: "同じ人"
         same_as: "%name%と同じ人は？"

@@ -20006,6 +20006,7 @@ league_ranking:
         nobody: "Nobody found."
         lines: "1 result|%count% results"
         not_in_period: "no event in the period"
+        none_counts: "in the period, but none of it counts"
         more: "Showing %shown% of %all% - search for a name."
         same_title: "The same person"
         same_as: "Who is the same person as %name%?"

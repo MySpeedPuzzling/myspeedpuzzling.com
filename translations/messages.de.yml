@@ -19752,6 +19752,7 @@ league_ranking:
         nobody: "Niemand gefunden."
         lines: "1 Ergebnis|%count% Ergebnisse"
         not_in_period: "kein Event im Zeitraum"
+        none_counts: "im Zeitraum, aber nichts davon zählt"
         more: "%shown% von %all% werden gezeigt - such nach einem Namen."
         same_title: "Dieselbe Person"
         same_as: "Wer ist dieselbe Person wie %name%?"

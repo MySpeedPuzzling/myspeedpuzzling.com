@@ -21,7 +21,7 @@ import {
     SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { joinRoom as joinAnyRoom, keyOptions, withPeople } from '../assets/online/live_session.js';
+import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
@@ -446,6 +446,13 @@ async function joined(options = {}, setup = () => {}) {
 }
 
 const scenarios = {
+    async 'the session offers every method of the adapters\' contract (live_session.js SESSION_METHODS)'() {
+        const { session } = await joined();
+        const missing = SESSION_METHODS.filter((name) => typeof session[name] !== 'function');
+        assert.deepEqual(missing, []);
+        await session.leave();
+    },
+
     'identities: participants, hosts as moderators, hidden viewers'() {
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT.toUpperCase()}`), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity(HOST), { kind: 'moderator', id: '0a1b2c3d4e5f6a7b' });

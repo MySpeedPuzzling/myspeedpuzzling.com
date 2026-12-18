@@ -120,6 +120,59 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The lounge (venue-parts.md §4): its chat lines and the venue answer (voices, hands) carry participant ids only - no
+     * name, player id or code of a private player who wrote or speaks -, and the hosts' moderation page names her by the
+     * organiser's name only
+     */
+    public function testTheLoungeCarriesNothingOfAPrivatePlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, NULL, 'Hello from the lounge', " . TestClock::SQL_NOW . ', NULL, :scope, 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => $scope],
+        );
+        $database->executeStatement(
+            "INSERT INTO live_video_voice (id, competition_id, scope, custom_participant_id, allowed_by_id, allowed_at, participant_id)
+             VALUES (gen_uuid_v7(), :competition, :scope, :identity, NULL, " . TestClock::SQL_NOW . ', :participant)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $surfaces = [];
+
+        foreach (['lounge', 'venue'] as $endpoint) {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+            $surfaces[$endpoint] = (string) $browser->getResponse()->getContent();
+        }
+
+        self::assertStringContainsString('Hello from the lounge', $surfaces['lounge'], 'Her line is not read - no canary.');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $surfaces['venue'], 'Her microphone is not listed - no canary.');
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
+        $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
+        self::assertResponseIsSuccessful();
+        $surfaces['moderation'] = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Arthur Anonymous', $surfaces['moderation'], 'She is not listed for the hosts - no canary.');
+
+        foreach ($surfaces as $surface => $content) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $surface);
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
+        }
+    }
+
+    /**
      * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): the shared answer holds
      * participant ids only - no name, player id, code or picture of the private player; the viewer's `people` names
      * them by the organiser's name with no picture, as every online page does

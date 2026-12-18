@@ -708,6 +708,40 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The lounge of an online event day (venue-parts.md §4, `/api/compete/{token}/venue` and `/lounge`): behind a personal
+     * link like the board, and neither answer names the event, its round or carries the event's id (the lounge's key
+     * holds it - it stays on the server) - a draft's test run included
+     */
+    public function testTheLoungeOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, NULL, 'Hello lounge', " . TestClock::SQL_NOW . ', NULL, :scope, 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => $scope],
+        );
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+
+        foreach (['venue', 'lounge'] as $endpoint) {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+            $content = (string) $browser->getResponse()->getContent();
+
+            if ($endpoint === 'lounge') {
+                self::assertStringContainsString('Hello lounge', $content, 'No line - no canary.');
+            }
+
+            foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+                self::assertStringNotContainsStringIgnoringCase($never, $content, $endpoint);
+            }
+        }
+    }
+
+    /**
      * The watch page of an online round's studio and its token and people (docs/features/online-competitions/contracts/
      * phase-1b.md §5 `online_watch`, `online_watch_token`, `online_watch_people`) - a page of an event's own, so not a list: open to anybody once the event
      * is published, a 404 for a guest and a player off its team while it is a draft (or its series is). Both items get

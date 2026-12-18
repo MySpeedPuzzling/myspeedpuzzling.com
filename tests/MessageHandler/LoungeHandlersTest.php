@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
@@ -64,7 +65,7 @@ final class LoungeHandlersTest extends KernelTestCase
     private Connection $connection;
     private EntityManagerInterface $entityManager;
     private string $scope;
-    private MockClock $clock;
+    private ClockInterface $clock;
 
     protected function setUp(): void
     {
@@ -72,9 +73,7 @@ final class LoungeHandlersTest extends KernelTestCase
         $this->bus = self::getContainer()->get(MessageBusInterface::class);
         $this->connection = self::getContainer()->get(Connection::class);
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $clock = self::getContainer()->get('clock');
-        self::assertInstanceOf(MockClock::class, $clock);
-        $this->clock = $clock;
+        $this->clock = self::getContainer()->get(ClockInterface::class);
 
         $this->connection->executeStatement(
             "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
@@ -93,17 +92,17 @@ final class LoungeHandlersTest extends KernelTestCase
         $answers = [];
 
         foreach ($people as $index => $participantId) {
-            $this->clock->modify('+1 second');
+            $this->advance('+1 second');
             $answers[$index] = $this->ask($participantId);
         }
 
-        for ($i = 0; $i < LoungeVoices::MAX_OPEN; $i++) {
-            self::assertSame(LoungeVoiceAnswer::OPEN, $answers[$i]->status, 'microphone ' . ($i + 1) . ' opens at once');
+        foreach (array_slice($answers, 0, LoungeVoices::MAX_OPEN) as $index => $answer) {
+            self::assertSame(LoungeVoiceAnswer::OPEN, $answer->status, 'microphone ' . ($index + 1) . ' opens at once');
         }
 
-        for ($i = LoungeVoices::MAX_OPEN; $i < 20; $i++) {
-            self::assertSame(LoungeVoiceAnswer::HAND, $answers[$i]->status, 'the 13th and later raise a hand');
-            self::assertSame($i - LoungeVoices::MAX_OPEN + 1, $answers[$i]->position, 'their place in line follows the order they asked');
+        foreach (array_slice($answers, LoungeVoices::MAX_OPEN) as $index => $answer) {
+            self::assertSame(LoungeVoiceAnswer::HAND, $answer->status, 'the 13th and later raise a hand');
+            self::assertSame($index + 1, $answer->position, 'their place in line follows the order they asked');
         }
 
         self::assertSame(12, $this->rows('live_video_voice'));
@@ -182,13 +181,13 @@ final class LoungeHandlersTest extends KernelTestCase
         self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask(self::ARTHUR)->status);
 
         // Reopened by a host, it stays open until 6 h after the day's last round ended (stopped at 11:55), then closes
-        $this->clock->modify('+5 hours 50 minutes');
+        $this->advance('+5 hours 50 minutes');
         self::assertTrue($this->say(self::NORA, 'Still here'));
-        $this->clock->modify('+10 minutes');
+        $this->advance('+10 minutes');
         $this->assertRefused('closed', fn () => $this->say(self::NORA, 'Still here?'));
 
         // Without a video identity the page is not in the room yet
-        $this->clock->modify('-6 hours');
+        $this->advance('-6 hours');
         $this->assertRefused('not_in_room', fn () => $this->ask(self::NORA, identity: null));
     }
 
@@ -236,25 +235,25 @@ final class LoungeHandlersTest extends KernelTestCase
 
         // Open chat: one line per 2 seconds per person
         $this->assertRefused('too_soon', fn () => $this->say(self::NORA, 'again'));
-        $this->clock->modify('+2 seconds');
+        $this->advance('+2 seconds');
         self::assertTrue($this->say(self::NORA, 'again'));
 
         // Slow: one per 30 s
         $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->scope, OnlineModerationActionType::ChatSlow, self::HOST));
-        $this->clock->modify('+10 seconds');
+        $this->advance('+10 seconds');
         $this->assertRefused('too_soon', fn () => $this->say(self::NORA, 'slow'));
-        $this->clock->modify('+20 seconds');
+        $this->advance('+20 seconds');
         self::assertTrue($this->say(self::NORA, 'slow'));
 
         // Closed: only the hosts write
         $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->scope, OnlineModerationActionType::ChatClosed, self::HOST));
-        $this->clock->modify('+1 minute');
+        $this->advance('+1 minute');
         $this->assertRefused('chat_closed', fn () => $this->say(self::NORA, 'closed?'));
         self::assertTrue($this->dispatch(new SendLoungeMessage(Uuid::uuid7()->toString(), self::COMPETITION, $this->scope, self::ROUND, null, self::HOST, 'From the host')));
 
         // Every line has its number in the lounge, in order
         $seqs = $this->connection->fetchFirstColumn("SELECT scope_seq FROM online_message WHERE channel = 'lounge' ORDER BY scope_seq");
-        self::assertSame([1, 2, 3, 4], array_map(intval(...), $seqs));
+        self::assertSame([1, 2, 3, 4], array_map(static fn (mixed $seq): int => is_numeric($seq) ? (int) $seq : -1, $seqs));
     }
 
     public function testTheChatLeavesOutWhomTheViewerBlockedAndDeletedLines(): void
@@ -296,12 +295,12 @@ final class LoungeHandlersTest extends KernelTestCase
         $this->report($line, self::OLIVIA);
         $this->report($line, self::OLIVIA);
         self::assertSame(1, $this->rows('online_message_report'), 'one report per person');
-        self::assertSame(1, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE subject_type = 'online_message' AND subject_id = :id", ['id' => $line]));
+        self::assertEquals(1, $this->connection->fetchOne("SELECT COUNT(*) FROM content_report WHERE subject_type = 'online_message' AND subject_id = :id", ['id' => $line]));
 
         // Nora is a guest: waits a day for the hosts, then goes to the admins too
         $reportId = $this->report($line, self::NORA);
         self::assertNull($this->connection->fetchOne('SELECT escalated_at FROM online_message_report WHERE id = :id', ['id' => $reportId]));
-        $this->clock->modify('+25 hours');
+        $this->advance('+25 hours');
         $this->dispatch(new EscalateOnlineMessageReports());
         self::assertNotNull($this->connection->fetchOne('SELECT escalated_at FROM online_message_report WHERE id = :id', ['id' => $reportId]));
 
@@ -319,16 +318,25 @@ final class LoungeHandlersTest extends KernelTestCase
         $this->report($line, self::NORA);
         $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->scope, OnlineModerationActionType::ChatSlow, self::HOST));
 
-        $this->clock->modify('+29 days');
+        $this->advance('+29 days');
         $this->dispatch(new PruneOnlineMessages());
         self::assertSame(1, $this->rows('online_message'));
         self::assertSame(1, $this->rows('online_moderation_action'));
 
-        $this->clock->modify('+2 days');
+        $this->advance('+2 days');
         $this->dispatch(new PruneOnlineMessages());
         self::assertSame(0, $this->rows('online_message'));
         self::assertSame(0, $this->rows('online_message_report'), 'its reports go with it');
         self::assertSame(0, $this->rows('online_moderation_action'));
+    }
+
+    /**
+     * The test container's clock is a MockClock (config/services_test.php)
+     */
+    private function advance(string $modifier): void
+    {
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $this->clock->modify($modifier);
     }
 
     private function hallScope(): string
@@ -394,7 +402,9 @@ final class LoungeHandlersTest extends KernelTestCase
 
     private function rows(string $table): int
     {
-        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table);
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table);
+
+        return is_numeric($count) ? (int) $count : -1;
     }
 
     /**

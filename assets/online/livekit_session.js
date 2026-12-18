@@ -224,19 +224,6 @@ export function keepTrackRunning(localTrack) {
 }
 
 /**
- * @param {object} options
- * @param {string} options.url                      the token's `url` (LIVEKIT_PUBLIC_URL)
- * @param {string} options.token                    the token's `token`
- * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once
- * @param {Array|false} [options.simulcastLayers]  the camera's lower layers (DEFAULT_SIMULCAST_LAYERS), false = none
- * @param {'all'|'moderators'|string[]} [options.allowSubscribers]  who may watch this device's tracks
- * @param {function(): Promise<object>} [options.loadClient]   livekit-client - its own chunk
- * @param {object} [options.roomOptions]           more of LiveKit's room options
- * @param {object} [options.connectOptions]        LiveKit's connect options
- * @param {Window|null} [options.window]
- * @param {Document|null} [options.document]
- */
-/**
  * Whether the server's `voices` let this identity be heard (setVoices()): null = not filtered, `*` everybody, `h:*` every
  * moderator (`m:…`), else the identity itself. The twin of realtimekit_session.js voiceAllowed().
  */
@@ -252,6 +239,19 @@ export function mayBeHeard(identity, voices) {
     return voices.includes('*') || voices.includes(identity) || (voices.includes('h:*') && identity.startsWith('m:'));
 }
 
+/**
+ * @param {object} options
+ * @param {string} options.url                      the token's `url` (LIVEKIT_PUBLIC_URL)
+ * @param {string} options.token                    the token's `token`
+ * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once
+ * @param {Array|false} [options.simulcastLayers]  the camera's lower layers (DEFAULT_SIMULCAST_LAYERS), false = none
+ * @param {'all'|'moderators'|string[]} [options.allowSubscribers]  who may watch this device's tracks
+ * @param {function(): Promise<object>} [options.loadClient]   livekit-client - its own chunk
+ * @param {object} [options.roomOptions]           more of LiveKit's room options
+ * @param {object} [options.connectOptions]        LiveKit's connect options
+ * @param {Window|null} [options.window]
+ * @param {Document|null} [options.document]
+ */
 export async function joinRoom({
     url,
     token,

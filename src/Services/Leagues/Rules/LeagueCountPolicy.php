@@ -48,9 +48,17 @@ interface LeagueCountPolicy extends LeagueRule
 
     /**
      * The public page's "How scoring works" in plain words for a season of `$counting` weeks - which weeks count and
-     * when the others are set aside.
+     * when the others are dropped.
      *
      * @param array<string, mixed> $params
      */
     public function describe(array $params, int $counting): TranslatableMessage;
+
+    /**
+     * explain() for a season of `$counting` weeks - with its total ("The best 6 of 7 weeks count - …"), as the wizard's
+     * review and the settings say it.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function explainSeason(array $params, int $counting): TranslatableMessage;
 }

@@ -22,7 +22,11 @@
 {% set landing = refused ? form_landing(form, cards) : null %}
 
 {% block event_content %}
+    {# One place's event of a league: the note on top, and "For Old Mill only" under the fields that are this place's alone #}
+    {% set league_places = event_league_places(competition.id) %}
+    {% set place_only = league_places is empty ? null : 'event_manage.league_places.field_only'|trans({'%places%': league_places|map(note => note.places|join(', '))|join(', ')}) %}
     {{ include('event_manage/_state_notice.html.twig', {competition: competition}, with_context: false) }}
+    {{ include('event_manage/_league_places.html.twig', {competition_id: competition.id, notes: league_places}, with_context: false) }}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
     {{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
@@ -41,6 +45,7 @@
                     field: form.logo,
                     current_logo: competition.logo,
                     kept_photo: (kept_photos|default({})).logo ?? null,
+                    place_note: place_only,
                 }, with_context = false) }}
             </div>
         </section>
@@ -66,6 +71,7 @@
                         {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
                         {{ form_widget(form.location) }}
                         {{ form_errors(form.location) }}
+                        {% if place_only %}<div class="form-text" data-event-league-place-only>{{ place_only }}</div>{% endif %}
                     </div>
                     <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
                         {{ form_row(form.locationCountryCode) }}
@@ -117,7 +123,7 @@
             <div class="mng-card mng-form-card" id="event-links">
                 <div class="mng-fields">
                     {{ form_row(form.link) }}
-                    {{ form_row(form.registrationLink) }}
+                    {{ form_row(form.registrationLink, place_only ? {help: place_only, help_attr: {'data-event-league-place-only': ''}} : {}) }}
                     {{ form_row(form.resultsLink) }}
                 </div>
             </div>

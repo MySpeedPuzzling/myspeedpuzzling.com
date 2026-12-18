@@ -79,4 +79,9 @@ final readonly class MadeUpCountPolicy implements LeagueCountPolicy
     {
         return new TranslatableMessage('league.rules.count.made_up.name');
     }
+
+    public function explainSeason(array $params, int $counting): TranslatableMessage
+    {
+        return new TranslatableMessage('league.rules.count.made_up.name');
+    }
 }

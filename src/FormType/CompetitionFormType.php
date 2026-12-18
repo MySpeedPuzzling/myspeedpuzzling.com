@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Results\OrganizationChoice;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\LogoUpload;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -22,7 +23,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -264,12 +264,7 @@ final class CompetitionFormType extends AbstractType
         $builder->add('logo', FileType::class, [
             'label' => 'competition.form.logo',
             'required' => false,
-            'constraints' => [
-                new Image(
-                    maxSize: '5M',
-                    mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-                ),
-            ],
+            ...LogoUpload::fieldOptions(),
         ]);
 
         /** @var CompetitionFormData $data */

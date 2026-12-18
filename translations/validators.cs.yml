@@ -48,6 +48,10 @@ auth:
     password_required: "Zadejte heslo."
     password_too_short: "Použijte alespoň {{ limit }} znaků."
     current_password_required: "Zadejte své současné heslo."
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    wrong_type: "Tenhle soubor jako obrázek použít nejde. Vyber prosím obrázek JPG, PNG, GIF nebo WebP."
+    too_big: "Obrázek je moc velký ({{ size }} {{ suffix }}). Vyber prosím menší, nejvýš {{ limit }} {{ suffix }}."
 league_wizard:
     category_required: "Vyber, kdo hraje."
     country_required: "Vyber zemi."

@@ -130,7 +130,7 @@ readonly final class LeaguePublicTablesBuilder
         );
 
         $scoringRule = $resolved->scoring->rule->explain($resolved->scoring->params);
-        $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting);
+        $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
 
         return new LeaguePublicTableState(
             weeks: $weeks,

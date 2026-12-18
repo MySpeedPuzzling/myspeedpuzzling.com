@@ -43,7 +43,7 @@ SELECT l.id::text AS id, l.name, l.description, l.category, l.rules::text AS rul
     COALESCE(cs.location_country_code, o.country_code) AS home_country,
     COALESCE((
         SELECT json_agg(json_build_object(
-            'name', lw.name, 'startsOn', lw.starts_on, 'counts', lw.counts,
+            'id', lw.id::text, 'name', lw.name, 'startsOn', lw.starts_on, 'counts', lw.counts,
             'nights', (SELECT COUNT(*) FROM league_week_round lwr WHERE lwr.week_id = lw.id)
         ) ORDER BY lw.position, lw.id)
         FROM league_week lw WHERE lw.league_id = l.id
@@ -118,7 +118,7 @@ SQL, ['leagueId' => strtolower($leagueId)]);
         /** @var list<array{id: string, name: string}> $sides */
         $sides = json_decode($league['sides'], true);
 
-        /** @var list<array{name: null|string, startsOn: null|string, counts: bool, nights: int}> $weekRows */
+        /** @var list<array{id: string, name: null|string, startsOn: null|string, counts: bool, nights: int}> $weekRows */
         $weekRows = json_decode($league['weeks'], true);
         $weeks = array_map(static fn (array $week): array => [...$week, 'startsOn' => $week['startsOn'] === null ? null : new DateTimeImmutable($week['startsOn'])], $weekRows);
 

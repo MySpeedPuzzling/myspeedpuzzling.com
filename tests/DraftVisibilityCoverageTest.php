@@ -67,6 +67,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetLeagueCandidateRounds.php' => self::ORGANISER . ' The nights a league organiser may add (LEAGUE_EDIT + COMPETITION_EDIT) - their own draft events included.',
         'Query/GetLeagueLinkParticipants.php' => self::ORGANISER . ' The participants of the league\'s events the viewer may COMPETITION_EDIT on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetParticipantsToConfirm.php' => 'organiser tooling: the players to confirm on a league\'s plan and teams page, only of events the viewer may COMPETITION_EDIT (LeagueNamesToConfirm, ConfirmLeaguePlayersController)',
+        'Query/GetLeaguePlacesOfEvent.php' => self::ORGANISER . ' The other places of an event\'s league on its Overview and edit form (COMPETITION_EDIT on the event) - another event is named only when the viewer may COMPETITION_EDIT it, else counted (EventLeaguePlacesNotes).',
         'Query/GetLeagueTeamLinks.php' => self::ORGANISER . ' A league\'s stored participant links on its teams page (LEAGUE_EDIT) - only the event\'s name is read.',
         'Query/GetManagedLeagues.php' => self::ORGANISER . ' The leagues of the homes a player edits (LEAGUE_EDIT) - only whether an event is in a league is read.',
         'Query/GetRankingTable.php' => 'A ranking over time\'s table and lines: every round is read through GetRankingRounds::sqlInRanking(), which embeds IsCompetitionPubliclyVisible::SQL_CONDITION (DraftCanaryTest::testADraftEventMakesNoPointsInARankingOverTime).',

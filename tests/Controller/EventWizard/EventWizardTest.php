@@ -102,6 +102,8 @@ final class EventWizardTest extends WebTestCase
         self::assertSelectorNotExists('[data-event-wizard-belongs]');
         // No draft yet: nothing to finish later
         self::assertSelectorNotExists('[name$="[later]"]');
+        // "More details" says which logos work (LogoUpload)
+        self::assertSelectorTextContains('#event_wizard_basics_form_logo_help', 'JPG, PNG, GIF or WebP, up to 5 MB.');
     }
 
     public function testTheOrganizationIsAskedOnBasicsUnlessTheAddressNamesIt(): void

@@ -5,11 +5,13 @@
     chosen (CSS :has(), no script - without :has() they all show). The families most leagues never touch stand under "More
     options". Variables: rules (the form view of LeagueRulesFormType), now (family => what is chosen, in words -
     LeagueRulesInWords::choices()), together (what they mean, list of texts), unfinished
-    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides).
+    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides), notes (family => a line under the
+    family's choice - _edit_row.html.twig's `note`, optional: which weeks "count" counts).
 #}
 {% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
 {% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
 {% set now = now|default({}) %}
+{% set notes = notes|default({}) %}
 
 <style>
     {% for family in single_families %}
@@ -25,7 +27,7 @@
     <input type="{{ type }}" class="form-check-input{{ field.vars.valid ? '' : ' is-invalid' }}" id="{{ field.vars.id }}" name="{{ field.vars.full_name }}" value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}{{ field.vars.disabled ? ' disabled' }}>
 {%- endmacro %}
 
-{% macro single(rules, family, now) %}
+{% macro single(rules, family, now, note) %}
     {% set family_form = rules[family] %}
     {% embed 'organizer/_edit_row.html.twig' with {
         id: 'rule-' ~ family,
@@ -34,6 +36,7 @@
         open: family_form.vars.submitted and not family_form.vars.valid,
         family_form: family_form,
         family: family,
+        note: note,
     } only %}
         {% block panel %}
             {% import 'league_manage/_rules_form.html.twig' as rules_form %}
@@ -120,7 +123,7 @@
         </div>
     {% endif %}
     <ul class="mng-list">
-        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now) }}{% endfor %}
+        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null) }}{% endfor %}
     </ul>
     <details class="mng-line-fold mng-line-fold--more" id="rules-more"{{ rare_refused ? ' open' }}>
         <summary><span class="mng-row-title">{{ 'league_manage.rules.more'|trans }}</span><span class="mng-card-sub">{{ rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|trans)|merge(['league_manage.rules.round_score'|trans])|join(', ') }}</span></summary>
@@ -142,7 +145,7 @@
                     </fieldset>
                 {% endblock %}
             {% endembed %}
-            {% for family in rare %}{{ _self.single(rules, family, now) }}{% endfor %}
+            {% for family in rare %}{{ _self.single(rules, family, now, notes[family] ?? null) }}{% endfor %}
             {% for family in list_families %}{{ _self.list(rules, family, now) }}{% endfor %}
         </ul>
     </details>

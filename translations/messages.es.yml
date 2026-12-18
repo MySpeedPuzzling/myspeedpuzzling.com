@@ -18677,13 +18677,13 @@ league:
                 name: "Mejores semanas"
                 help: "Elige cuántas semanas cuentan. Las demás se descartan: al final de la temporada o cada semana durante la temporada. Una semana perdida es la primera que se descarta."
                 explain_all: "Cuentan todas las semanas"
-                explain_at_end: "Cuentan las %n% mejores semanas: las demás se descartan al final de la temporada"
-                explain_every_week: "Cuentan las %n% mejores semanas: las demás se descartan durante la temporada"
+                explain_at_end: "{1}Cuenta la mejor semana: las demás se descartan al final de la temporada|[0,Inf[Cuentan las %n% mejores semanas: las demás se descartan al final de la temporada"
+                explain_every_week: "{1}Cuenta la mejor semana: las demás se descartan durante la temporada|[0,Inf[Cuentan las %n% mejores semanas: las demás se descartan durante la temporada"
                 summary: "Las mejores %n% de %count% semanas"
                 summary_all: "{1}Cuenta la única semana|[0,Inf[Cuentan las %count% semanas"
                 describe_all: "{1}La temporada tiene una semana y cuenta.|[0,Inf[Cada una de las %count% semanas suma al total."
-                describe_at_end: "De las %count% semanas de la temporada cuentan las %n% mejores. Hasta la última semana suma cada resultado; después se apartan las semanas más flojas."
-                describe_every_week: "De las %count% semanas de la temporada cuentan las %n% mejores. Las semanas más flojas se apartan sobre la marcha, no solo al final."
+                describe_at_end: "De las %count% semanas de la temporada cuentan las %n% mejores. Hasta la última semana suma cada resultado; después se descartan las demás semanas."
+                describe_every_week: "De las %count% semanas de la temporada cuentan las %n% mejores. Las semanas más flojas se descartan sobre la marcha, no solo al final."
                 params:
                     n: "Semanas que cuentan (vacío = todas)"
                     dropTiming: "Cuándo se descartan las demás semanas"
@@ -18696,6 +18696,8 @@ league:
                     substituteNights:
                         counts: "Cuenta"
                         not_counted: "No cuenta, como si el equipo no hubiera jugado esa semana"
+                explain_at_end_of: "{1}Cuenta la mejor de %total% semanas: las demás se descartan al final de la temporada|[0,Inf[Cuentan las %n% mejores de %total% semanas: las demás se descartan al final de la temporada"
+                explain_every_week_of: "{1}Cuenta la mejor de %total% semanas: las demás se descartan durante la temporada|[0,Inf[Cuentan las %n% mejores de %total% semanas: las demás se descartan durante la temporada"
         missed_week:
             not_counted:
                 name: "No cuenta"
@@ -18719,12 +18721,18 @@ league:
                     seconds: "Tiempo por una semana perdida (segundos)"
         together:
             set_aside: "Una semana perdida es la primera que se descarta"
-            no_place: "Quien se pierde una semana se queda sin puesto"
+            no_place:
+                solo: "Quien se pierde una semana no entra en la clasificación"
+                duo: "Una pareja que se pierde una semana no entra en la clasificación"
+                team: "Un equipo que se pierde una semana no entra en la clasificación"
             zero: "Una semana perdida vale 0"
             zero_missing: "Con menos de %count% semanas jugadas, cada una que falta vale 0"
-            weeks_needed: "{1}Basta con una semana para tener puesto|[0,Inf[Al final de la temporada hacen falta %count% semanas para tener puesto"
-            weeks_needed_until_end: "{1}Durante la temporada, quien se perdió una semana aún no tiene puesto; al final basta con una semana jugada|[0,Inf[Durante la temporada, quien se perdió una semana aún no tiene puesto; al final bastan %count% semanas jugadas"
-            min_weeks: "Hay puesto a partir de %count% semanas jugadas"
+            weeks_needed: "{1}Basta con una semana jugada para entrar en la clasificación|[0,Inf[Al final de la temporada hacen falta %count% semanas jugadas para entrar en la clasificación"
+            weeks_needed_until_end:
+                solo: "{1}Durante la temporada, quien se perdió una semana aún no entra en la clasificación. Al final basta con una semana jugada para entrar|[0,Inf[Durante la temporada, quien se perdió una semana aún no entra en la clasificación. Al final bastan %count% semanas jugadas para entrar"
+                duo: "{1}Durante la temporada, una pareja que se perdió una semana aún no entra en la clasificación. Al final basta con una semana jugada para entrar|[0,Inf[Durante la temporada, una pareja que se perdió una semana aún no entra en la clasificación. Al final bastan %count% semanas jugadas para entrar"
+                team: "{1}Durante la temporada, un equipo que se perdió una semana aún no entra en la clasificación. Al final basta con una semana jugada para entrar|[0,Inf[Durante la temporada, un equipo que se perdió una semana aún no entra en la clasificación. Al final bastan %count% semanas jugadas para entrar"
+            min_weeks: "Se entra en la clasificación a partir de %count% semanas jugadas"
             unfinished_limit: "{1}Sin terminar a tiempo: el límite de tiempo más 1 segundo por cada pieza que falta|[0,Inf[Sin terminar a tiempo: el límite de tiempo más %count% segundos por cada pieza que falta"
             unfinished_zero: "Sin terminar a tiempo: 0 en esa semana"
             unfinished_by_pieces: "Sin terminar a tiempo: detrás de quienes terminaron, por orden de piezas colocadas"
@@ -19400,14 +19408,14 @@ league_public:
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
     key:
-        dropped: "Tachado = apartado según las reglas de la liga"
+        dropped: "Tachado = no cuenta según las reglas de la liga"
         missed: "– = sin resultado esa semana"
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"
         substitute: "* = con un sustituto"
         make_up: "↺ = noche de recuperación"
         unfinished: "s/t = sin terminar en una noche sin límite de tiempo"
         shared: "El mismo puesto dos veces = mismo total, el puesto se comparte"
-        no_place: "{1}Sin puesto: todavía ninguna semana jugada|[0,Inf[Sin puesto: menos de %count% semanas jugadas hasta ahora"
+        no_place: "{1}Aún sin clasificar: todavía ninguna semana jugada|[0,Inf[Aún sin clasificar: menos de %count% semanas jugadas hasta ahora"
         substitute_not_counted: "* en una semana sin resultado = jugado con un suplente, no cuenta"
         one_missing_pair: "faltó uno de la pareja"
         one_missing_team: "faltó alguien del equipo"
@@ -20145,6 +20153,9 @@ league_ranking:
         not_ranked_help: "Hace falta %count% resultado para tener puesto.|Hacen falta %count% resultados para tener puesto."
         line:
             not_among_best: "No cuenta: otro resultado salió mejor.|No cuenta: no está entre los %count% mejores."
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    help: "JPG, PNG, GIF o WebP, hasta 5 MB."
 league_wizard:
     title: "Una liga"
     entry:
@@ -20307,6 +20318,9 @@ league_wizard:
         refused: "No se pudieron guardar estas reglas. Revisa las respuestas."
         best_of_too_many: "Como máximo %weeks%: la liga tiene %weeks% noches."
         count_elsewhere: "Las noches se cuentan de otra forma, elegida en la página de ajustes de la liga."
+        your_nights: "{1}Tu noche: %dates%|[0,Inf[Tus %count% noches: %dates%"
+        your_nights_weeks: "{1}Tu noche es en la semana del %dates%|[0,Inf[Tus %count% noches son en las semanas del %dates%"
+        no_puzzling: "{1}(sin puzzles en la semana del %dates%)|[0,Inf[(sin puzzles en las semanas del %dates%)"
     puzzles:
         title: "¿Qué puzzle cada noche?"
         intro: "Elige los puzzles ahora o más tarde. Los jugadores los ven en cuanto se publica la liga. ¿Quieres que uno sea una sorpresa? No lo pongas aquí y añádelo como secreto en la página Puzzles de su noche."
@@ -22867,6 +22881,14 @@ event_manage:
         title: "{0,1}%rounds% es un día fuera del evento|]1,Inf[En días fuera del evento: %rounds%"
         text: "El evento es %dates%. Cambia los días del evento en Detalles, o el día de la ronda."
         button: "Abrir Detalles"
+    league_places:
+        title: "Estas son las noches de %places% de la liga %league%."
+        others: "{1}El otro lugar de la liga es un evento aparte:|[0,Inf[Los otros lugares de la liga son eventos aparte:"
+        others_hidden: "{1}1 lugar más que no gestionas|[0,Inf[%count% lugares más que no gestionas"
+        only_here: "La ubicación, el enlace de inscripción y el logo de aquí son solo para %places%."
+        open_league: "Abrir la liga"
+        others_not_yours: "{1}El otro lugar de la liga es un evento que no gestionas.|[0,Inf[Los otros %count% lugares de la liga son eventos que no gestionas."
+        field_only: "Solo para %places%"
 series_manage:
     tabs:
         dates: "Fechas"

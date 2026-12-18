@@ -484,6 +484,8 @@ const scenarios = {
         assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: ROUND }), 'beat');
         assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
         assert.equal(pushAction(held, { type: 'something.new', roundId: ROUND }), 'ignore');
+        // The live board's signal (venue-parts.md §2) is the board panel's: 150 phones never fetch their state for it
+        assert.equal(pushAction(held, { type: 'online.board', roundId: ROUND }), 'ignore');
         assert.equal(pushAction(held, null), 'ignore');
         assert.equal(pushAction(null, clock), 'ignore');
     },

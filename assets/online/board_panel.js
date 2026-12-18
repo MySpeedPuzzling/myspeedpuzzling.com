@@ -279,9 +279,6 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
     let on = true;
     let parts = null;
 
-    const t = (key, params) => context.t(key, params);
-    const tc = (key, count, params) => context.tc(key, count, params);
-
     const build = () => {
         const doc = element.ownerDocument;
         const make = (tag, className) => {
@@ -294,7 +291,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
         const card = make('section', 'compete-board');
         const head = make('div', 'compete-board__head');
         const title = make('h2', 'compete-board__title');
-        title.textContent = t('board_title');
+        title.textContent = context.t('board_title');
         const toggle = make('button', 'compete-board__switch');
         toggle.type = 'button';
         toggle.addEventListener('click', () => switchTo(!on));
@@ -363,7 +360,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
             return formatClock(row.seconds * 1000);
         }
 
-        return row.pieces !== null ? tc('board_pieces', row.pieces, { '%count%': row.pieces }) : '';
+        return row.pieces !== null ? context.tc('board_pieces', row.pieces, { '%count%': row.pieces }) : '';
     };
 
     const rowElement = (row) => {
@@ -379,20 +376,20 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
         who.className = 'compete-board__who';
         const name = doc.createElement('span');
         name.className = 'compete-board__name';
-        name.textContent = row.names.length > 0 ? row.names.join(', ') : t('board_you');
+        name.textContent = row.names.length > 0 ? row.names.join(', ') : context.t('board_you');
         who.append(name);
 
         // The own row says "You" (as its name until the names came), every row what its time still waits for
         const tags = [];
 
         if (row.own && row.names.length > 0) {
-            tags.push(t('board_you'));
+            tags.push(context.t('board_you'));
         }
 
         if (row.state === JUST_NOW) {
-            tags.push(t('board_just_now'));
+            tags.push(context.t('board_just_now'));
         } else if (row.state === WAITING) {
-            tags.push(t('board_waiting'));
+            tags.push(context.t('board_waiting'));
         }
 
         for (const text of tags) {
@@ -419,11 +416,11 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
         const full = FULL_SCREENS.includes(screen);
         parts.card.classList.toggle('is-off', !on);
         parts.card.classList.toggle('is-full', full);
-        parts.toggle.textContent = on ? t('board_hide') : t('board_show');
+        parts.toggle.textContent = on ? context.t('board_hide') : context.t('board_show');
         parts.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
 
         if (!on) {
-            parts.line.textContent = t('board_off');
+            parts.line.textContent = context.t('board_off');
             parts.list.replaceChildren();
             parts.list.hidden = true;
 
@@ -440,13 +437,13 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
         let line = '';
 
         if (failing) {
-            line = t('board_offline');
+            line = context.t('board_offline');
         } else if (answer === null) {
-            line = t('board_loading');
+            line = context.t('board_loading');
         } else if (counts !== null && view.status === 'running') {
-            line = `${tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 })}, ${tc('board_puzzling', counts.puzzling ?? 0, { '%count%': counts.puzzling ?? 0 })}`;
+            line = `${context.tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 })}, ${context.tc('board_puzzling', counts.puzzling ?? 0, { '%count%': counts.puzzling ?? 0 })}`;
         } else if (counts !== null) {
-            line = tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 });
+            line = context.tc('board_finished', counts.finished ?? 0, { '%count%': counts.finished ?? 0 });
         }
 
         parts.line.textContent = line;

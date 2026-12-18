@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
  *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
- *   the link's round: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
+ *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
@@ -48,7 +48,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, boardOnly?: true}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
@@ -83,7 +83,7 @@ final readonly class OnlinePeople
                 $people[] = $person;
             } elseif (isset($onTheBoard[$person['id']])) {
                 // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
-                $people[] = [...$person, 'video' => null];
+                $people[] = [...$person, 'video' => null, 'boardOnly' => true];
             }
         }
 

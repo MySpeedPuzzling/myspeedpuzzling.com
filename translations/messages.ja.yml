@@ -170,6 +170,8 @@
     meta_description: "%event%の%round%の公式結果：主催者による%count%組の出場者の順位を、タイムとはめたピース数とともに掲載しています。"
     connect: "あなたのお名前はありますか？"
     connect_link: "プロフィールに紐付ける"
+    league_night: "この夜は%league%でリーグのルールに従って集計されます。"
+    league_table: "リーグ表を見る"
   challenge:
     nav_label: "順位"
     overall: "ラウンド全体"
@@ -6507,6 +6509,8 @@ results_desk:
     preview_unfinished: "残り%missing%ピース → %pieces%ピース中%placed%ピース"
     league_counts: "リーグでは%time%として計算"
     league_counts_in: "%league%では%time%として計算"
+    did_you_mean: "%placed%個配置 = %missing%個不足。%placed%個不足のことですか？"
+    did_you_mean_yes: "はい、%placed%個不足"
   status:
     saving: "保存中…"
     waiting: "未保存 - 接続を待っています"
@@ -17812,7 +17816,7 @@ finished_missing:
         field: "欠けたピース"
         none: "欠けたピースなし"
     desk:
-        label: "欠けたピース："
+        label: "完成したが欠けたピースあり："
 
 event_result_solo:
     button: "これは私でした"

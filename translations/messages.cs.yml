@@ -189,6 +189,8 @@ live_refresh:
     meta_description: "Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžící, s časy a položenými dílky.|Oficiální výsledky kola %round% na události %event%: pořadí organizátora, %count% soutěžících, s časy a položenými dílky."
     connect: "Je tu vaše jméno?"
     connect_link: "Propojte ho se svým profilem"
+    league_night: "Tento večer se počítá do ligy %league% podle jejích pravidel."
+    league_table: "Zobrazit tabulku ligy"
   challenge:
     nav_label: "Pořadí"
     overall: "Celé kolo"
@@ -6583,6 +6585,8 @@ results_desk:
     preview_unfinished: "chybí %missing% → položeno %placed% z %pieces%"
     league_counts: "v lize se počítá jako %time%"
     league_counts_in: "v lize %league% se počítá jako %time%"
+    did_you_mean: "%placed% složeno = %missing% chybí. Myslíš %placed% chybějících?"
+    did_you_mean_yes: "Ano, %placed% chybí"
   status:
     saving: "Ukládání…"
     waiting: "Zatím neuloženo - čeká na připojení"
@@ -17819,7 +17823,7 @@ finished_missing:
         field: "Chybějící dílky"
         none: "žádné chybějící dílky"
     desk:
-        label: "chybějící dílky:"
+        label: "Dokončeno, ale chyběly dílky:"
 
 event_result_solo:
     button: "Tohle jsem byl(a) já"

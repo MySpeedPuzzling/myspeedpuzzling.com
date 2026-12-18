@@ -189,6 +189,7 @@ SQL;
             divisions: $view->divisions,
             division: $chosenDivision,
             allTogether: $allTogether,
+            rankedDivisionIds: array_keys(array_filter($view->rankedCountByDivision, static fn (int $count): bool => $count > 0)),
         );
     }
 

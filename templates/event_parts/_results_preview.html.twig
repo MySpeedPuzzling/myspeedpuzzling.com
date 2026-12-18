@@ -23,7 +23,7 @@
         <div class="custom-table-wrapper lb-wrapper mb-2">
             <table class="table custom-table lb-table official-results-table mb-0">
                 <caption class="visually-hidden">{{ ranking.division is not null or ranking.withoutDivision ? 'round_results.division.caption'|trans({'%round%': round.name, '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
-                <thead>
+                <thead{% if not loop.first %} class="visually-hidden"{% endif %}>{# one red header bar for the teaser - the next divisions' tables keep theirs for screen readers #}
                 <tr>
                     <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
                     <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>

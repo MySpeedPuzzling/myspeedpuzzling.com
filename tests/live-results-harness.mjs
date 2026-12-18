@@ -51,7 +51,7 @@ import { isMine, parseTables, recentMine, splitMine, todo } from '../assets/live
 import { ageOf, applyOutcome, choiceAfterProposal, confirmFields, decisionOnDevice, mergeProposals, proposalAlternative, proposalChoiceLabels, proposalChoiceNote, proposalChoiceUntouched, proposalNotes, proposalOfEntry, proposalPanel, proposalTiming, proposalValue, proposerName, rejectionChange, waitingNote, waitingProposals } from '../assets/live_entry_proposals.js';
 import { validate } from '../assets/official_results_puzzles.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../assets/official_results_finished_missing.js';
-import { entryPieces, leagueTimes, shownCount } from '../assets/official_results_desk_unfinished.js';
+import { entryPieces, leagueTimes, looksMissing, shownCount } from '../assets/official_results_desk_unfinished.js';
 import { convertTyped, count, MISSING, openAfterPick, openFor, opensUnfinished, openOfRecord, PLACED, pickUnfinished, piecesMode, timesUp, toggleOpen, typedPieces } from '../assets/official_results_missing.js';
 
 const ROUND_A = '018d0020-0000-0000-0000-000000000101';
@@ -2085,6 +2085,14 @@ const scenarios = {
         assert.deepEqual(leagueTimes(leagues, 0), []);
         assert.deepEqual(leagueTimes([], 43), []);
         assert.deepEqual(leagueTimes([...leagues, { name: 'Spring Cup', baseSeconds: 1800, secondsPerPiece: 30 }], 2).map((one) => one.seconds), [1280, 1860]);
+
+        // On Placed, 43 of 6000 reads like the missing ones: "Did you mean 43 missing?" - under half placed only
+        assert.deepEqual(looksMissing(43, 6000), { placed: 43, missing: 5957 });
+        assert.deepEqual(looksMissing(2999, 6000), { placed: 2999, missing: 3001 });
+        assert.equal(looksMissing(3000, 6000), null, 'half placed: a real count');
+        assert.equal(looksMissing(5957, 6000), null);
+        assert.equal(looksMissing(0, 6000), null, 'nothing placed');
+        assert.equal(looksMissing(43, null), null, 'pieces not known');
     },
 
     "time's up: a limit reached while running or stopped after it - never before it, never without a limit (T1)"() {

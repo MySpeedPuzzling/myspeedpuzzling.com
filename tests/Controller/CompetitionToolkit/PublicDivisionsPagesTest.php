@@ -93,9 +93,9 @@ final class PublicDivisionsPagesTest extends WebTestCase
         ], $this->rows($page));
         self::assertSame('Senior 55+', $page->filter('[data-official-entry="participant_round:' . F::ENTRY_A_BEN . '"] [data-official-division-badge]')->attr('title'));
 
-        // The chips: By division, the round's divisions in the event's order - a short label in the URL when there is one -,
-        // All together (chosen)
-        self::assertSame(['By division', 'Regular', 'Senior 55+', 'Junior U16', 'All together'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
+        // The chips: By division, the round's divisions somebody is ranked in, in the event's order - a short label in the
+        // URL when there is one -, All together (chosen); Junior has nobody ranked, so no chip (an old link still works)
+        self::assertSame(['By division', 'Regular', 'Senior 55+', 'All together'], $page->filter('[data-official-division-chip]')->each(static fn (Crawler $chip): string => trim($chip->text())));
         self::assertSame('page', $page->filter('[data-official-division-chip="all"]')->attr('aria-current'));
         self::assertCount(1, $page->filter('[data-official-all-together]'));
         self::assertCount(0, $page->filter('[data-official-division-section]'));
@@ -127,7 +127,8 @@ final class PublicDivisionsPagesTest extends WebTestCase
             self::assertSame('1', $page->filter('[data-official-division-count]')->attr('data-official-division-count'));
         }
 
-        // A division nobody is ranked in (Eva did not start): nothing to show, 0 ranked - the chips stay
+        // A division nobody is ranked in (Eva did not start), by an old link: nothing to show, 0 ranked - its chip stays
+        // while the page is filtered to it
         $page = $this->browser->request('GET', self::GROUP_A . '?division=J');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('[data-official-entry]'));

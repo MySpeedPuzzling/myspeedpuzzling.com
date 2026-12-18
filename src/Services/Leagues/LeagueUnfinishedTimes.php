@@ -64,6 +64,27 @@ readonly final class LeagueUnfinishedTimes
     }
 
     /**
+     * A night of a league that also penalises pieces missing from a finished puzzle - the results desk shows the
+     * finished time's "pieces missing" box there (results-desk.md "Didn't finish")
+     */
+    public function penalisesFinishedMissing(string $roundId): bool
+    {
+        foreach ($this->getLeaguesOfRounds->rulesOfRound($roundId) as $league) {
+            try {
+                $rules = LeagueRules::fromArray($league['rules']);
+            } catch (InvalidLeagueRules) {
+                continue;
+            }
+
+            if ($rules->penaliseFinishedMissing && $rules->penaltySecondsPerPiece > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @return null|array{baseSeconds: int, secondsPerPiece: int} null = the league gives an unfinished result no time of
      *     its own (a mode that compares teams, no penalty per missing piece)
      */

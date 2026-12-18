@@ -187,6 +187,8 @@
     meta_description: "Résultats officiels de %round% à %event% : le classement de l'organisateur de %count% concurrent, avec temps et pièces posées.|Résultats officiels de %round% à %event% : le classement de l'organisateur de %count% concurrents, avec temps et pièces posées."
     connect: "Votre nom est ici ?"
     connect_link: "Reliez-le à votre profil"
+    league_night: "Cette soirée compte dans %league% selon les règles de la ligue."
+    league_table: "Voir le classement de la ligue"
   challenge:
     nav_label: "Classement"
     overall: "Manche entière"
@@ -6574,6 +6576,8 @@ results_desk:
     preview_unfinished: "%missing% manquantes → %placed% posées sur %pieces%"
     league_counts: "compte pour %time% dans la ligue"
     league_counts_in: "compte pour %time% dans %league%"
+    did_you_mean: "%placed% posées = %missing% manquantes. Vouliez-vous dire %placed% manquantes ?"
+    did_you_mean_yes: "Oui, %placed% manquantes"
   status:
     saving: "Enregistrement…"
     waiting: "Pas encore enregistré - en attente de la connexion"
@@ -17816,7 +17820,7 @@ finished_missing:
         field: "Pièces manquantes"
         none: "aucune pièce manquante"
     desk:
-        label: "pièces manquantes :"
+        label: "Terminé, mais il manquait des pièces :"
 
 event_result_solo:
     button: "C’était moi"

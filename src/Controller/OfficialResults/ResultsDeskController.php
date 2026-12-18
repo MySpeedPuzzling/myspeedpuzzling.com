@@ -132,6 +132,7 @@ final class ResultsDeskController extends AbstractController
                 'entries' => $this->getRoundResultEntries->forRound($roundId),
                 ...($planned !== [] ? ['plannedPuzzles' => $planned] : []),
                 ...($leagueUnfinished !== [] ? ['leagueUnfinished' => $leagueUnfinished] : []),
+                ...($overview->isLeagueNight && $this->leagueUnfinishedTimes->penalisesFinishedMissing($roundId) ? ['leaguePenalisedMissing' => true] : []),
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,

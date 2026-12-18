@@ -88,6 +88,16 @@ final class LeagueUnfinishedTimesTest extends WebTestCase
         $state = json_decode((string) $page->filter('[data-results-desk-state-value]')->attr('data-results-desk-state-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($state);
         self::assertSame([['name' => LeagueFixture::LEAGUE_PAIRS_NAME, 'baseSeconds' => 5400, 'secondsPerPiece' => 10]], $state['leagueUnfinished'] ?? null);
+        // Pieces missing from a finished puzzle cost nothing in this league: no box for them on the desk
+        self::assertArrayNotHasKey('leaguePenalisedMissing', $state);
+
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules::jsonb, '{penaliseFinishedMissing}', 'true')::jsonb WHERE id = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertTrue(self::getContainer()->get(LeagueUnfinishedTimes::class)->penalisesFinishedMissing($round));
+        $page = $browser->request('GET', $desk);
+        $state = json_decode((string) $page->filter('[data-results-desk-state-value]')->attr('data-results-desk-state-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+        self::assertTrue($state['leaguePenalisedMissing'] ?? null);
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules::jsonb, '{penaliseFinishedMissing}', 'false')::jsonb WHERE id = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]);
 
         // What the desk says is what the league's table counts, with the pieces the desk counts against: a pick night
         // (the chosen 1000-piece puzzle, 900 placed: 100 missing) and a one-puzzle night (the round's 6000 pieces, 5957

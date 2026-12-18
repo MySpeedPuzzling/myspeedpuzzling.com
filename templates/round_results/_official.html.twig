@@ -97,7 +97,9 @@
         </div>{% endfor %}
 
 
-        {% endif %}{# Linked to no entry of the round, and some names here are nobody's: one may be theirs - the event's join flow connects it #}
+        {% endif %}{% for league in round.leagues %}{# A night of a public league: what a result counts as there is the league's to say (round-results.md "Divisions") #}
+        <p class="small text-muted mb-1" data-official-league="{{ league.slug }}">{{ 'round_results.official.league_night'|trans({'%league%': league.name}) }} <a href="{{ path('league_detail', {slug: league.slug}) }}">{{ 'round_results.official.league_table'|trans }}</a></p>
+{% endfor %}{# Linked to no entry of the round, and some names here are nobody's: one may be theirs - the event's join flow connects it #}
         {% if official.offersConnecting %}
             <p class="small mb-1" data-official-connect>
                 {{ 'round_results.official.connect'|trans }}

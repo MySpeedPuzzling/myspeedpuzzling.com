@@ -190,7 +190,8 @@ A league night with a Competitive and a Development division in one round opened
 overall were Development pairs, and people had to read the "Dev · 1st" chips to find who won. Now **the page opens on
 each division's own ranking** (`PublishedRoundResults::rankingGroups()`): a heading with the division's name, then its
 table with its own 1st, 2nd and 3rd (the division rank big, podium colours by it, no division chip), in the event's
-order of divisions; a division nobody is ranked in is left out; entries no division holds come last under "Not in a
+order of divisions; a division nobody is ranked in is left out (its chip too, `divisionChips()`, unless the page is
+filtered to it); entries no division holds come last under "Not in a
 division" with their overall places. Chosen over "the first division's tab first" because nobody has to tap to find
 their own division's podium - at 375 px the sections simply follow each other, on a desktop both podiums are on one
 screen. Chips: **By division** (the bare URL, default) · each division (`?division=`, as before - old links keep
@@ -203,10 +204,13 @@ displays (the organiser picks a division per leaderboard), standings (their own 
 
 An unfinished official result reads **"457 of 500 pieces · 43 missing"** wherever the pieces are known (the round's one
 puzzle, a pick entry's chosen puzzles; `official_results/_result.html.twig`: the round page, the event page's top 3, the
-competitor page, the challenge table), "43 missing" on a small line of its own. What it counts as in a league is **not**
-shown on the public round page: the round page is the event's ranking (by pieces placed), a round may be a night of
-several leagues with different rules (or of an unpublished league whose rules are not public), and the league's own
-page shows its value. The results desk says it to the organiser (results-desk.md "What it counts as in the league").
+competitor page, the challenge table), on one line (a narrow cell breaks before " · 43 missing"). What it counts as in
+a league is **not** shown as a number on the public round page: the round page is the event's ranking (by pieces
+placed), a round may be a night of several leagues with different rules, and the league's own page shows its value.
+Under the table of a night of a **published league with a public home** one line per league says so and links its
+table: "This night counts in <league> by the league's own rules. See the league table" (`EditionRoundDetail::$leagues`,
+in `GetEditionRounds`' one statement, `GetLeaguePublicHead::sqlPublicLeaguesJson()` - a draft league or a hidden home
+never). The results desk says the number to the organiser (results-desk.md "What it counts as in the league").
 
 ### URLs
 

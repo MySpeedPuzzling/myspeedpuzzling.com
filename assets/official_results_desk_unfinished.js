@@ -80,3 +80,18 @@ export function leagueTimes(leagues, missing) {
         .filter((league) => Number.isInteger(league?.baseSeconds) && Number.isInteger(league?.secondsPerPiece))
         .map((league) => ({ name: String(league.name ?? ''), seconds: league.baseSeconds + league.secondsPerPiece * missing }));
 }
+
+/**
+ * A count typed on Placed that reads like a count of the missing pieces - under half of them placed (an organiser typed
+ * 43 meaning missing on a remembered Placed, review 2026-12-18): {placed, missing} for the "Did you mean 43 missing?"
+ * line, null otherwise (pieces not known, nothing placed, half or more placed)
+ *
+ * @returns {{placed: number, missing: number}|null}
+ */
+export function looksMissing(placed, pieces) {
+    if (!known(pieces) || pieces < 2 || !Number.isInteger(placed) || placed < 1 || placed * 2 >= pieces) {
+        return null;
+    }
+
+    return { placed, missing: pieces - placed };
+}

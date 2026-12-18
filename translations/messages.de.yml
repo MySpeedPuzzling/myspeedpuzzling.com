@@ -168,6 +168,8 @@
     meta_description: "Offizielle Ergebnisse von %round% bei %event%: die Rangliste des Veranstalters mit %count% Teilnehmer, mit Zeiten und gelegten Teilen.|Offizielle Ergebnisse von %round% bei %event%: die Rangliste des Veranstalters mit %count% Teilnehmern, mit Zeiten und gelegten Teilen."
     connect: "Ist Ihr Name dabei?"
     connect_link: "Mit Ihrem Profil verknüpfen"
+    league_night: "Dieser Abend zählt in %league% nach den Regeln der Liga."
+    league_table: "Zur Ligatabelle"
   challenge:
     nav_label: "Rangliste"
     overall: "Ganze Runde"
@@ -6517,6 +6519,8 @@ results_desk:
     preview_unfinished: "%missing% fehlen → %placed% von %pieces% gelegt"
     league_counts: "zählt in der Liga als %time%"
     league_counts_in: "zählt in %league% als %time%"
+    did_you_mean: "%placed% gelegt = %missing% fehlen. Meinten Sie %placed% fehlende?"
+    did_you_mean_yes: "Ja, %placed% fehlen"
   status:
     saving: "Speichern…"
     waiting: "Noch nicht gespeichert – wartet auf die Verbindung"
@@ -17820,7 +17824,7 @@ finished_missing:
         field: "Fehlende Teile"
         none: "keine fehlenden Teile"
     desk:
-        label: "fehlende Teile:"
+        label: "Fertig, aber Teile fehlten:"
 
 event_result_solo:
     button: "Das war ich"

@@ -93,13 +93,19 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   (typing is never wiped); focus is restored after every re-render.
 - **Didn't finish** (2026-12-18, an organiser typed 43 meaning *missing* into the old "pieces placed" option and the
   league added 457 × 10 s): ONE option "Didn't finish" with a **Missing | Placed** switch beside it, like the live
-  entry's (`assets/official_results_desk_unfinished.js` + `official_results_missing.js`): default Missing, the choice
-  kept per device in the live entry's own preference (`msp.liveResults.prefs` `piecesMode` - one switch for both
-  pages), Placed only where the puzzle's piece count is not known. A saved result opens converted into the mode
+  entry's (`assets/official_results_desk_unfinished.js` + `official_results_missing.js`): it **always opens on Missing**
+  (review 2026-12-18 - her mistake was a remembered Placed; the remembered choice `msp.liveResults.prefs` `piecesMode`
+  is the live entry's only), Placed only where the puzzle's piece count is not known. On Placed a count under half the
+  pieces reads like a missing one: a warning line "43 placed = 5957 missing. Did you mean 43 missing?" with **Yes, 43
+  missing** - it keeps the 43 and reads it as missing (no conversion, unlike the switch). A saved result opens converted into the mode
   (`shownCount()`: 457 placed of 500 opens as 43 in Missing); switching converts what was typed; the per-puzzle editor
   of pick rounds does the same per puzzle (placeholder "Missing of 500" / "Placed of 300"). The preview always says
-  both - "43 missing → 457 placed of 500" -, a saved row "457 of 500 pieces · 43 missing". The old separate "Didn't
-  finish (missing pieces)" option is gone. Saving is unchanged: `piecesPlaced`.
+  both - "43 missing → 457 placed of 500" -, a saved row, the save toast and "Replace a saved result?" "457 of 500
+  pieces · 43 missing" (a pick round: of the chosen puzzles). A pick night adds "… placed in total" only for two or more
+  unfinished puzzles. The old separate "Didn't finish (missing pieces)" option is gone. Saving is unchanged:
+  `piecesPlaced`. The box for pieces missing from a *finished* puzzle ("Finished, but pieces were missing:") shows only
+  where they cost a penalty - a standing's rule (`round.penalisedMissing`) or a league's `penaliseFinishedMissing`
+  (`leaguePenalisedMissing`) - or when a value is saved (never uneditable).
 - **What it counts as in the league** (a league night, `leagueUnfinished` in the page's state - absent otherwise):
   "counts as 1:37:10 in the league" after the preview and under a saved unfinished result; on a night of several such
   leagues one line each, named. `LeagueUnfinishedTimes` asks the league's own code (`StandingCalculator::scoreOf()` +

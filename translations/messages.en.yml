@@ -191,6 +191,8 @@ round_results:
         player_times: "Times added by puzzlers (%count%)"
         connect: "Is your name here?"
         connect_link: "Connect it to your profile"
+        league_night: "This night counts in %league% by the league's own rules."
+        league_table: "See the league table"
         meta_description: "Official results of %round% at %event%: the organiser's ranking of %count% entrant, with times and pieces placed.|Official results of %round% at %event%: the organiser's ranking of %count% entrants, with times and pieces placed."
     challenge:
         nav_label: "Ranking"
@@ -7091,6 +7093,8 @@ results_desk:
         preview_unfinished: "%missing% missing → %placed% placed of %pieces%"
         league_counts: "counts as %time% in the league"
         league_counts_in: "counts as %time% in %league%"
+        did_you_mean: "%placed% placed = %missing% missing. Did you mean %placed% missing?"
+        did_you_mean_yes: "Yes, %placed% missing"
     status:
         saving: "Saving…"
         waiting: "Not saved yet - waiting for the connection"
@@ -18070,7 +18074,7 @@ finished_missing:
         field: "Pieces missing"
         none: "no pieces missing"
     desk:
-        label: "pieces missing:"
+        label: "Finished, but pieces were missing:"
 
 event_result_solo:
     button: "This was me"

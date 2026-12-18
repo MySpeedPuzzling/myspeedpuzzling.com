@@ -17,6 +17,7 @@ readonly final class PublishedRoundResults
      *     filter, no labels
      * @param list<PublishedChallengeRow> $challengeRows the `?challenge=` view (real events W4): the entries the viewer may
      *     see by their place in that challenge, the unranked after - empty without one
+     * @param list<string> $rankedDivisionIds
      */
     public function __construct(
         public array $entries,
@@ -45,7 +46,23 @@ readonly final class PublishedRoundResults
         // `?division=all` on a round with divisions: every entry in one ranking, as asked - the page otherwise opens on
         // each division's own ranking (rankingGroups())
         public bool $allTogether = false,
+        // The divisions somebody is ranked in, whoever the viewer is (OfficialRoundEntrants::$rankedCountByDivision)
+        public array $rankedDivisionIds = [],
     ) {
+    }
+
+    /**
+     * The division chips: the divisions somebody is ranked in - a division without results has no section and no chip
+     * (review 2026-12-18), unless the page is filtered to it
+     *
+     * @return list<RoundDivision>
+     */
+    public function divisionChips(): array
+    {
+        return array_values(array_filter(
+            $this->divisions,
+            fn (RoundDivision $division): bool => in_array($division->id, $this->rankedDivisionIds, true) || $this->division?->id === $division->id,
+        ));
     }
 
     /**

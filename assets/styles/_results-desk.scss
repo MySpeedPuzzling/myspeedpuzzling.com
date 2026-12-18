@@ -653,7 +653,8 @@
     .results-desk-line-up-note {
       grid-area: lineup;
       justify-self: end;
-      margin-top: 0;
+      // the result button reaches .625rem below its words (44 px to tap), as the league line under the row
+      margin-top: .625rem;
       text-align: right;
       // the result's 44 px tap area reaches under it: a tap on the note edits the result
       pointer-events: none;

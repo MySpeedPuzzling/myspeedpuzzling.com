@@ -22,7 +22,7 @@ script refuses to run there.
 | `bin/worktree composer <args>` | Composer |
 | `bin/worktree run <command…>` | anything else in the same container |
 | `bin/worktree status` | vendor, test database, result cache, busy slots |
-| `bin/worktree cleanup` | drops the worktree's test databases - before `git worktree remove` |
+| `bin/worktree cleanup` | drops the worktree's test databases, deletes its Xcode DerivedData (`~/Library/Developer/Xcode/DerivedData/*` whose `WorkspacePath` is inside the worktree) and its own simulators/emulators (named `wt_<slug>` or `wt_<slug>-…`; a booted or running one is left with a message) - before `git worktree remove`. The shared devices (`msp-iphone`, `msp_pixel`, `msp_play`, Xcode's standard ones) never match |
 
 ## What it does
 

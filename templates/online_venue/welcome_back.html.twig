@@ -29,7 +29,7 @@
             {# A win waiting for its choice (venue-parts.md §6): the personal link chooses, so the card only leads there #}
             {% set giveaway_wins = online_giveaway_choices_waiting(participant.id.toString) %}
             {% if giveaway_wins > 0 %}
-                <p class="online-giveaway-won mt-3 mb-0" data-venue-giveaway-won>
+                <p class="mt-3 mb-0" data-venue-giveaway-won>
                     <i class="bi bi-gift me-1" aria-hidden="true"></i>{{ 'online_giveaways.venue.won'|trans({'%count%': giveaway_wins}) }}
                     <a href="{{ path('compete_page', {token: participant.onlineToken}) }}">{{ 'online_giveaways.venue.choose'|trans }}</a>
                 </p>

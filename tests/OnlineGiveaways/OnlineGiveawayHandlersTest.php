@@ -70,6 +70,20 @@ final class OnlineGiveawayHandlersTest extends KernelTestCase
              VALUES (:id, :competition, :round, :participant, '[\"Arthur Anonymous\"]', 3600, 'sent', 'accepted', true, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => self::ARTHUR],
         );
+        // Withdrawn: a row taken off the list, a row on the waitlist - never in any pool
+        $withdrawn = OnlineGiveawaysScene::person($this->database, 'Dan Deleted');
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $withdrawn]);
+        $waitlisted = OnlineGiveawaysScene::person($this->database, 'Wanda Waitlisted');
+        $this->database->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = :id", ['id' => $waitlisted]);
+        // Tess puzzled on Olivia's phone - same team, only the captain's entry has the online entry: Tess came too, as herself
+        $team = Uuid::uuid7()->toString();
+        $tess = OnlineGiveawaysScene::person($this->database, 'Tess Teammate');
+        $this->database->executeStatement('INSERT INTO competition_team (id, round_id) VALUES (:id, :round)', ['id' => $team, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE id = :id', ['team' => $team, 'id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->database->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (:id, :participant, :round, :team)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $tess, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'team' => $team],
+        );
         // Olivia finished officially
         $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
 
@@ -84,7 +98,10 @@ final class OnlineGiveawayHandlersTest extends KernelTestCase
         self::assertArrayNotHasKey(self::NORA, $byId, 'Somebody a host kept out of the venue is never in the pool');
         self::assertArrayHasKey(self::OLIVIA, $byId);
         self::assertArrayHasKey(self::ARTHUR, $byId);
-        self::assertCount(2, $people, 'Olivia once, though her player has two rows');
+        self::assertArrayNotHasKey($withdrawn, $byId, 'Taken off the list');
+        self::assertArrayNotHasKey($waitlisted, $byId, 'On the waitlist');
+        self::assertTrue($byId[$tess]->came, 'A team member came through the captain\'s phone');
+        self::assertCount(3, $people, 'Olivia once, though her player has two rows');
         self::assertTrue($byId[self::OLIVIA]->came);
         self::assertTrue($byId[self::OLIVIA]->finished);
         self::assertFalse($byId[self::ARTHUR]->came);
@@ -92,7 +109,7 @@ final class OnlineGiveawayHandlersTest extends KernelTestCase
         self::assertTrue($byId[self::ARTHUR]->unofficial);
 
         // The pools as the draw takes them
-        foreach (['came' => [self::OLIVIA], 'finished' => [self::OLIVIA], 'unofficial' => [self::ARTHUR, self::OLIVIA], 'listed' => [self::ARTHUR, self::OLIVIA]] as $pool => $expected) {
+        foreach (['came' => [self::OLIVIA, $tess], 'finished' => [self::OLIVIA], 'unofficial' => [self::ARTHUR, self::OLIVIA], 'listed' => [self::ARTHUR, self::OLIVIA, $tess]] as $pool => $expected) {
             $giveawayId = $this->save(pool: $pool, prizes: [['label' => 'Mug', 'pieces' => 5]]);
             $winners = $this->draw($giveawayId, count($expected));
             $drawn = array_map(static fn (OnlineGiveawayWinner $winner): string => $winner->participant->id->toString(), $winners);
@@ -211,6 +228,26 @@ final class OnlineGiveawayHandlersTest extends KernelTestCase
         // A prize a winner held stays in the history - never deleted from the giveaway
         $this->bus->dispatch(new ChooseGiveawayPrize($newId, self::COMPETITION, $this->prizeId($giveawayId, 'Puzzle'), participantId: $new->participant->id->toString()));
         self::assertSame('prize_in_use', $this->refusal(new SaveOnlineGiveaway($giveawayId, self::COMPETITION, self::HOST, 'Spring', 'listed', false, [], [['id' => $this->prizeId($giveawayId, 'Mug'), 'label' => 'Mug', 'pieces' => 1]])));
+    }
+
+    public function testReplacingAWinnerOfTheOnlyPrizeHandsTheirPieceOn(): void
+    {
+        $giveawayId = $this->save(pool: 'listed', prizes: [['label' => 'Mug', 'pieces' => 2]]);
+        [$first] = $this->draw($giveawayId, 1);
+        self::assertSame('Mug', $first->prize?->label);
+
+        $newId = $this->bus->dispatch(new ReplaceGiveawayWinner($first->id->toString(), self::COMPETITION, self::HOST))->last(HandledStamp::class)?->getResult();
+        self::assertIsString($newId);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $new = $entityManager->find(OnlineGiveawayWinner::class, $newId);
+        self::assertNotNull($new);
+        self::assertSame('Mug', $new->prize?->label, 'The new winner gets the replaced one\'s prize');
+
+        // The replaced row holds no piece: one more mug to draw, then none
+        $this->draw($giveawayId, 1);
+        self::assertSame('too_few_pieces', $this->refusal(new DrawOnlineGiveaway($giveawayId, self::COMPETITION, self::HOST, 1)));
+        self::assertEquals(2, $this->database->fetchOne('SELECT COUNT(*) FROM online_giveaway_winner WHERE giveaway_id = :id AND replaced_at IS NULL AND prize_id IS NOT NULL', ['id' => $giveawayId]));
     }
 
     public function testRemovingKeepsTheHistoryOnceSomebodyWasDrawn(): void

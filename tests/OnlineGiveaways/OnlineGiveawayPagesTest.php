@@ -31,8 +31,22 @@ final class OnlineGiveawayPagesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
         self::assertResponseStatusCodeSame(403, 'A puzzler of the event is no host');
+        $browser->request('POST', OnlineGiveawaysScene::HOSTS_PAGE . '/save', ['giveaway_title' => 'Mine', 'prize_label' => ['Mug'], 'prize_pieces' => ['1']]);
+        self::assertResponseStatusCodeSame(403, 'Nor may they save one');
+        $winnerId = OnlineGiveawaysScene::seed(self::getContainer()->get(Connection::class));
+        foreach (['replace', 'choose'] as $action) {
+            $browser->request('POST', OnlineGiveawaysScene::HOSTS_PAGE . '/winners/' . $winnerId . '/' . $action);
+            self::assertResponseStatusCodeSame(403, $action);
+        }
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM online_giveaway');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        // Where hosts find it: the event's More tab and the round's control room
+        $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION . '/more');
+        self::assertSelectorExists('a[data-online-giveaways-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
+        $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control');
+        self::assertSelectorExists('a[data-online-tool="giveaways"][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
+
         $crawler = $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));

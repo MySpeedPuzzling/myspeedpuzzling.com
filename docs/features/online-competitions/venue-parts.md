@@ -998,7 +998,8 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
   finished or an accepted `round_unofficial_result` of their row (a sender not on the list has no row and is never drawn -
   TODO); *on the list* = every going row. Always out: hosts (the event's / series' / organisation's creators and
   maintainers), anybody with an active `LiveVideoBan`, names a host took out, everybody drawn in this giveaway (replaced
-  ones too), a winner of another giveaway of the event unless "may win again" is ticked. One person = one player (rows of
+  ones too), a winner of another giveaway of the event unless "may win again" is ticked; withdrawn and waitlisted rows
+  (`CompetitionParticipantGoing`). A pair/team member came when the team's phone did (only the captain has the entry). One person = one player (rows of
   one account count once). The page shows each pool's count.
 - **The draw** (`DrawOnlineGiveaway`, `SerializedByLock` on the event's participants lock): `random_int` over the sorted
   pool, one winner after another (each from who is left), every winner row stores its pool, size and pick -
@@ -1007,7 +1008,8 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
 - **Choosing** (`ChooseGiveawayPrize`, same lock): winners choose in turn order (`OnlineGiveawayTurns`); a host may
   choose for the winner whose turn it is or skip it (`skip_turn`; a skipped winner may still choose later). Under the lock
   the last piece goes to one: the other gets `gone`. `ReplaceGiveawayWinner` draws a new one from the giveaway's pool now,
-  who takes the replaced one's **turn** (and prize, if chosen); the replaced row stays as history. Remove = deleted while
+  who takes the replaced one's **turn** and, when it had one, its prize (a replaced row holds no piece); the replaced row
+  stays as history. Remove = deleted while
   nobody was drawn, else `removed_at` (history kept, nothing public).
 - **Hosts' page** `online_giveaways` (`/en/online-competitions/{competitionId}/giveaways`, `ONLINE_ROUNDS_MANAGE`,
   no-store, noindex), linked from the event's **More** tab and the control room (part F's Moderation is not built). Forms

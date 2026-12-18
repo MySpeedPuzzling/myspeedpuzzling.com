@@ -8908,22 +8908,6 @@ api_usage:
     open: "API-Nutzung"
     requests_last_30_days: "{0}Keine Anfragen in den letzten 30 Tagen|{1}1 Anfrage in den letzten 30 Tagen|]1,Inf[%count% Anfragen in den letzten 30 Tagen"
     app_requests_last_30_days: "{0}Keine Anfragen in den letzten 30 Tagen|{1}1 Anfrage in den letzten 30 Tagen (alle Nutzer)|]1,Inf[%count% Anfragen in den letzten 30 Tagen (alle Nutzer)"
-    admin:
-        title: "API-Nutzung"
-        intro: "Alle authentifizierten Anfragen an die öffentliche API (/api/v1), nach Aufrufer und Anfragetyp. Wird alle 5 Minuten aktualisiert, Tage in UTC."
-        everything: "Alles"
-        kind:
-            pat: "Persönliche Zugriffstoken"
-            oauth: "Apps für Spieler"
-            client: "Apps (Client Credentials)"
-        clear_filter: "Filter entfernen"
-        too_many_requests: "Über dem Limit (429)"
-        callers: "Aufrufer"
-        per_caller: "Nach Aufrufer"
-        caller: "Aufrufer"
-        kind_column: "Art"
-        player_profile: "Spielerprofil"
-        per_status: "Nach Status"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.

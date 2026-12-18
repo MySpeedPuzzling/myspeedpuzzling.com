@@ -8989,22 +8989,6 @@ api_usage:
     open: "Využití API"
     requests_last_30_days: "%count% požadavek za posledních 30 dní|%count% požadavky za posledních 30 dní|%count% požadavků za posledních 30 dní"
     app_requests_last_30_days: "%count% požadavek za posledních 30 dní (všichni uživatelé)|%count% požadavky za posledních 30 dní (všichni uživatelé)|%count% požadavků za posledních 30 dní (všichni uživatelé)"
-    admin:
-        title: "Využití API"
-        intro: "Všechny přihlášené požadavky na veřejné API (/api/v1) podle volajícího a typu požadavku. Aktualizuje se každých 5 minut, dny jsou v UTC."
-        everything: "Všechno"
-        kind:
-            pat: "Osobní přístupové tokeny"
-            oauth: "Aplikace za hráče"
-            client: "Aplikace (client credentials)"
-        clear_filter: "Zrušit filtr"
-        too_many_requests: "Nad limit (429)"
-        callers: "Volající"
-        per_caller: "Podle volajícího"
-        caller: "Volající"
-        kind_column: "Druh"
-        player_profile: "Profil hráče"
-        per_status: "Podle stavu"
 suspicious_time:
     # The add/edit time form's notice for a typed time far off the player's own times
     # (templates/suspicious_time/_form_notice.html.twig) - it asks, it never blames.

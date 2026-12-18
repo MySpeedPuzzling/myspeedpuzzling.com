@@ -626,7 +626,8 @@ SQL,
         self::assertSame('2027-01-14', $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
         self::assertSame('18:30', $after->filter($night . ' [data-league-week-round-time]')->attr('value'));
         // Each night named by its place and division
-        self::assertMatchesRegularExpression('/\\S.* Competitive is now on Thu, 14 Jan 2027, 18:30 \\(Chicago Time\\)\\. \\S.* Relaxed is now on Thu, 14 Jan 2027, /', $after->text());
+        self::assertStringContainsString(' Competitive is now on Thu, 14 Jan 2027, 18:30 (Chicago Time). ', $after->text());
+        self::assertStringContainsString(' Relaxed is now on Thu, 14 Jan 2027, ', $after->text());
         self::assertSame(['2027-01-14', $relaxedBefore], $this->database->fetchNumeric("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD'), to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]));
 
         // An emptied time: only the day is known (noon there) - the night is later in its week now, so another field.

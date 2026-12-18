@@ -10,7 +10,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A "Block" beside "Hide this person" in the chat for a signed-in person (today Hide is per device; blocks made
       elsewhere are honoured)
 - [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
-- [ ] Apps: the microphone in the iOS / Android shells (permission prompt, WKWebView media capture) - walk it before F2
+- [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
+      `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
 - [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
 

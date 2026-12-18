@@ -681,6 +681,30 @@ still work."
   `assets/online/stage_panel.js`. Today's `online_studio_controller.js` is not rewritten: the publishing of camera and
   screen is moved out of it into `assets/online/host_publisher.js`, used by both.
 
+### Keep the door open: venue cameras and a broadcast (Jan, 2026-12-19)
+
+Jan's research into streaming competitions (mostly in-person: cameras at the venue streaming into a studio that
+produces the broadcast) is **not built now**. Part E must not close that door. Five rules for `venue-studio`, near zero cost:
+
+1. **Sources, not people.** Every on-air or spotlight entry of `online_stage` (and the screen host) is a typed reference
+   `{"kind": "participant" | "host" | "camera", "id": "…"}` in jsonb, never a bare participant id. Only `participant`
+   and `host` are written today; `camera` is reserved for a venue camera with no person behind it.
+2. **The stage belongs to the event day, not to an online round.** Key it on (competition, day). A nullable `label` is
+   allowed, so an event can later have several stages (two halls). Nothing in `online_stage` refers to an online round.
+3. **Layout is a pure function.** `stage_panel.js` turns the stage state into a layout in one module with no page or
+   session code, so a later **program page** (token-protected, 1920×1080, the same idea as the toolkit's `/display/{token}`
+   and `?obs=1`) can draw the same stage for OBS or a broadcast without a second scene engine.
+4. **Broadcast is a separate seam.** Sending out (RTMP/HLS) and taking in (WHIP/RTMP ingest) never become another
+   `LIVE_VIDEO_PROVIDER` value; they are their own adapter later. Keep the provider field and the adapter loading even
+   after LiveKit goes.
+5. **The "not recorded" promise is scoped.** The privacy texts (`venue-privacy`, #1006) say the *puzzle camera of an
+   online round* is not recorded, not "nothing is ever recorded", so a recorded broadcast can come later with its own
+   consent key instead of breaking a promise.
+
+Reserved for later, in the doc only: the identity prefix `c:` and a `camera` role in `LiveVideoIdentity` /
+`LiveVideoRole` (venue.md §2.7), and `people` rows that may carry `sources: [{video, label}]` like `hosts`. Venue
+phones on a stand film landscape, and the apps are portrait only, so venue cameras use the browser first.
+
 ### Tests
 
 State: order of clicks, fall-back, refusal before the start. `SecretPuzzleRoutesTest`: the `venue` read never holds the

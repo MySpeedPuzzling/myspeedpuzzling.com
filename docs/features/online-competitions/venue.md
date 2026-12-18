@@ -354,6 +354,11 @@ besides the picture and the sound; repeat the check with every version of the SD
   default is. No title, no slug, no id of ours in any request; the ids in them are RealtimeKit's own and one random per call.
 - The SDK can ask for the location, but nothing in it calls that function - and our `navigator` has none.
 
+
+**Reserved (not built, Jan 2026-12-19):** the identity prefix `c:` and a role `camera` for a venue camera with no person
+(no compete link; a token like `/display/{token}`), and `sources: [{video, label}]` on a `people` row. Broadcast out or
+ingest in is its own seam, never a `LIVE_VIDEO_PROVIDER` value (venue-parts §3 "Keep the door open").
+
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
 RealtimeKit has no names of ours (§2.7), but a number is still a record of somebody's calls.

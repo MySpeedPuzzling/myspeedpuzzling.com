@@ -177,11 +177,18 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `video_banned` 403) and its answer names its `provider`; pages import `assets/online/live_session.js` only, never an
   adapter (`livekit_session.js` / `realtimekit_session.js`, each SDK its own lazy chunk). RealtimeKit: hall per event
   day + studio per round (`LiveVideoScope`, `live_video_room`), one participant per person and room
-  (`live_video_member`, `p:` / `h:{random}` / `s:` - never a player id, a private player's name masked), keys always
-  expire, who may be heard = `voices` (`LiveVideoVoices`), whom the participant blocked = `hidden`
-  (`GetLiveVideoHiddenIdentities`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
+  (`live_video_member`), keys always
+  expire, who may be heard = `voices` (`LiveVideoVoices`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
   retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
-  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). The switch
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). **RealtimeKit never
+  gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
+  (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page and both providers, is `OnlinePeople`
+  (`…/people`, decided per viewer: private masked, blocked missing, a participant only whom they may meet; host pages keep
+  unnamed cameras (`showUnnamed`); `assets/online/people.js`, venue.md §2.7) - never show a
+  name from a video room, extend that answer instead; a private player has the organiser's name there (Jan, 2026-12-17).
+  The SDK also gets a `navigator` without device names (`assets/build/realtimekit-navigator-loader.js`); a new SDK version
+  fails `OnlineRealtimeKitSdkScriptTest` until it is read again. Daily `myspeedpuzzling:prune-live-video-people` deletes the people at
+  RealtimeKit 7 days after the event, deleted events by `DeleteLiveVideoPeopleOfDeletedEvent` (§2.8). The switch
   "Participants see each other" only decides what our pages show (`live_video.*` texts). `StudioInvite`; after
   `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the video server" + Try again and keeps
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:

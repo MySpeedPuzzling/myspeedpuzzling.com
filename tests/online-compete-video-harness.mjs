@@ -28,6 +28,7 @@ import {
     saveStripHidden,
     secondScreenOffered,
     STRIP_LAYER,
+    STRIP_MAX,
     stripPlan,
     studioHoldsPhone,
     studioReducer,
@@ -243,6 +244,9 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             list: [],
             setSubscribers(allow) {
                 this.calls.push(['setSubscribers', allow]);
+            },
+            lookAgain() {
+                this.calls.push(['lookAgain']);
             },
             onParticipants(fn) {
                 listeners.participants.push(fn);
@@ -739,6 +743,21 @@ const scenarios = {
         assert.deepEqual(people.speaking, ['Hannah Host']);
         assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
         assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [] });
+        // A second screen: the player's own camera is not one of the others
+        assert.deepEqual(hallPeople([{ ...participantCamera(PARTICIPANT, 'Me'), own: true }, participantCamera(OTHER, 'Zoe')]).cameras.map((entry) => entry.name), ['Zoe']);
+    },
+
+    async 'no names yet or the read fails with none known: "Names are loading", never "0 other participants"'() {
+        const { video } = runtime();
+        let state = 'loading';
+        video.people = { state: () => state };
+        assert.equal(video.snapshot().namesLoading, true);
+        state = 'failing';
+        assert.equal(video.snapshot().namesLoading, true);
+        state = 'ready';
+        assert.equal(video.snapshot().namesLoading, false);
+        video.people = null;
+        assert.equal(video.snapshot().namesLoading, false);
     },
 
     'the API asks for video tokens and answers invitations at their URLs'() {
@@ -945,9 +964,17 @@ const scenarios = {
         const zoe = participantCamera(OTHER, 'Zoe');
         session.setList([zoe, moderator()]);
         assert.equal(zoe.camera.isDesired, false, 'not while the strip is hidden');
+        // Whom the page would show is looked up at once, everybody else later (live_session.js)
+        const { showsCameras } = session.options;
+        const looked = () => session.calls.filter(([name]) => name === 'lookAgain').length;
+        assert.deepEqual([showsCameras(), looked()], [false, 0]);
 
         video.apply({ ...HALL_CAMERA, camera, subscribers: 'all', strip: true });
         await settle();
+        assert.deepEqual([showsCameras(), looked()], [true, 1]);
+        session.setList(Array.from({ length: STRIP_MAX }, (_, i) => participantCamera(`many-${i}`, `No ${i}`)));
+        assert.equal(showsCameras(), false, 'the strip is full');
+        session.setList([zoe, moderator()]);
         assert.equal(zoe.camera.isDesired, true);
         assert.deepEqual(zoe.camera.dimensions, STRIP_LAYER);
         assert.equal(containers.strip.children.length, 1);

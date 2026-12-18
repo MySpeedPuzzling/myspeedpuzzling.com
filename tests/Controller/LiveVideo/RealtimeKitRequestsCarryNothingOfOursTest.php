@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\LiveVideo;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\AnswerStudioInvite;
+use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
+use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
+use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
+use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\StudioInviteAnswer;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+
+/**
+ * What the privacy policy promises: Cloudflare RealtimeKit never gets a name of ours - only a random number
+ * (docs/features/online-competitions/venue.md §2.7). One event day, walked through the real services with a participant
+ * who has a public profile, one with a private profile, a guest without an account and a private host: no request
+ * carries anybody's name, code or e-mail, nor an id of our database. Every public method of the API client has to be met
+ * on the way - a new call fails here until the walk makes it.
+ */
+final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
+{
+    use CompeteApiRequests;
+    use LiveVideoTesting;
+
+    private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+    private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    private const string NAMED = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+    private const string PRIVATE_ONE = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+    private const string GUEST = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+    private const string GUEST_TOKEN = 'GuestWithoutAccount234';
+
+    /** The client's methods by the request each one sends */
+    private const array CALLS = [
+        'createMeeting' => '~^POST .*/meetings$~',
+        'meetingExists' => '~^GET .*/meetings/[^/]+$~',
+        'addParticipant' => '~^POST .*/participants$~',
+        'refreshKey' => '~^POST .*/participants/[^/]+/token$~',
+        'deleteParticipant' => '~^DELETE .*/participants/[^/]+$~',
+        'participants' => '~^GET .*/participants\?~',
+        'liveParticipantCount' => '~^GET .*/active-session$~',
+        'presets' => '~^GET .*/presets(\?|$)~',
+        'createPreset' => '~^POST .*/presets$~',
+        'updatePreset' => '~^(PATCH|PUT) .*/presets/[^/]+$~',
+    ];
+
+    protected function setUp(): void
+    {
+        self::resetLiveVideoDoubles();
+        $this->useRealtimeKit();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreLiveVideo();
+
+        parent::tearDown();
+    }
+
+    public function testNoCallCarriesANameACodeAnEmailOrAnIdOfOurs(): void
+    {
+        $browser = self::createClient();
+        // The kernel stays: one mock, one list of requests
+        $browser->disableReboot();
+        $database = self::getContainer()->get(Connection::class);
+        $this->seed($database);
+
+        // The roles, made and then changed
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new SyncLiveVideoRoles(dryRun: false));
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([['id' => 'preset-a', 'name' => 'puzzler'], ['id' => 'preset-b', 'name' => 'host'], ['id' => 'preset-c', 'name' => 'viewer']]));
+        $bus->dispatch(new SyncLiveVideoRoles(dryRun: false));
+
+        // Everybody into the hall, each with a second device
+        foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS, self::GUEST_TOKEN] as $token) {
+            foreach (['phone', 'laptop'] as $device) {
+                self::postJson($browser, self::api($token, 'video-token'), ['deviceId' => $device . '-1', 'room' => 'hall', 'role' => 'screen']);
+                self::assertResponseIsSuccessful();
+            }
+        }
+
+        // The studio with each of them, a "Thank you" and a spectator
+        foreach ([self::NAMED => OnlineRoundsFixture::TOKEN_CONNECTED, self::PRIVATE_ONE => OnlineRoundsFixture::TOKEN_ANONYMOUS, self::GUEST => self::GUEST_TOKEN] as $participantId => $token) {
+            $invite = $bus->dispatch(new InviteToStudio(self::COMPETITION, self::ROUND, $participantId, PlayerFixture::PLAYER_ADMIN))->last(HandledStamp::class)?->getResult();
+            self::assertInstanceOf(StudioInvite::class, $invite);
+            $bus->dispatch(new AnswerStudioInvite($invite->id->toString(), $participantId, StudioInviteAnswer::Join));
+            self::postJson($browser, self::api($token, 'video-token'), ['deviceId' => 'phone-1', 'room' => 'studio', 'role' => 'screen']);
+            self::assertResponseIsSuccessful();
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        }
+
+        $browser->request('POST', '/en/online-rounds/' . self::ROUND . '/watch/token');
+        self::assertResponseIsSuccessful();
+
+        // The host (a private profile) in both rooms, letting somebody be heard, keeping somebody out
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        foreach (['hall', 'studio'] as $room) {
+            $this->asHost($browser, 'video-token', ['room' => $room]);
+        }
+        $this->asHost($browser, 'studio-invites/' . $invite->id->toString() . '/end', []);
+        $this->asHost($browser, 'live-video/voices', ['participantId' => self::NAMED, 'allowed' => true]);
+        $this->asHost($browser, 'live-video/ban', ['participantId' => self::PRIVATE_ONE]);
+
+        // RealtimeKit lost the hall: it is asked about the meeting and everything is made again
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound(), RealtimeKitHttpMock::notFound());
+        self::postJson($browser, self::api(self::GUEST_TOKEN, 'video-token'), ['deviceId' => 'phone-1', 'room' => 'hall', 'role' => 'screen']);
+        self::assertResponseIsSuccessful();
+
+        $ours = $this->everythingOfOurs($database);
+
+        // A week after the event
+        $database->executeStatement("UPDATE competition SET date_from = " . TestClock::SQL_NOW . " - INTERVAL '20 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '20 days' WHERE id = :id", ['id' => self::COMPETITION]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " - INTERVAL '20 days' WHERE competition_id = :id", ['id' => self::COMPETITION]);
+        $database->executeStatement('UPDATE live_video_room SET created_at = ' . TestClock::SQL_NOW . " - INTERVAL '20 days'");
+        $bus->dispatch(new PruneLiveVideoPeople(7));
+
+        $sent = array_map(
+            static fn (array $request): string => $request['method'] . ' ' . $request['url'] . ($request['body'] === [] ? '' : "\n" . json_encode($request['body'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            RealtimeKitHttpMock::requests(),
+        );
+
+        foreach ($sent as $request) {
+            $plain = mb_strtolower(rawurldecode($request));
+
+            foreach ($ours as $what => $values) {
+                foreach ($values as $value) {
+                    self::assertStringNotContainsString($value, $plain, "RealtimeKit was sent {$what}.");
+                }
+            }
+        }
+
+        // Nobody was forgotten: every method of the client was called
+        $methods = array_diff(
+            array_map(static fn (\ReflectionMethod $method): string => $method->getName(), (new \ReflectionClass(RealtimeKitApi::class))->getMethods(\ReflectionMethod::IS_PUBLIC)),
+            ['__construct'],
+        );
+        self::assertEqualsCanonicalizing(array_keys(self::CALLS), array_values($methods), 'A new call of the API client: add it to CALLS and make the walk send it.');
+
+        $lines = array_map(static fn (string $request): string => explode("\n", $request)[0], $sent);
+
+        foreach (self::CALLS as $method => $pattern) {
+            self::assertNotSame([], preg_grep($pattern, $lines), "The walk never called {$method}().");
+        }
+
+        // And the names that did go out are the neutral ones
+        $names = [];
+
+        foreach (RealtimeKitHttpMock::requests() as $request) {
+            if (str_ends_with($request['url'], '/participants') && $request['method'] === 'POST') {
+                $names[] = [$request['body']['name'] ?? null, array_keys($request['body'])];
+                $number = $request['body']['custom_participant_id'] ?? null;
+                self::assertIsString($number);
+                self::assertMatchesRegularExpression('/^[phs]:[0-9a-f]{16}$/', $number);
+            }
+        }
+
+        self::assertSame([['Guest', ['name', 'preset_name', 'custom_participant_id', 'token']]], array_values(array_unique($names, SORT_REGULAR)));
+    }
+
+    private function seed(Connection $database): void
+    {
+        self::turnRoundVideoOn($database);
+        $database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :player, email = :email WHERE id = :id', ['player' => PlayerFixture::PLAYER_PRIVATE, 'email' => 'private.one@example.com', 'id' => self::PRIVATE_ONE]);
+        $database->executeStatement('UPDATE competition_participant SET online_token = :token, email = :email WHERE id = :id', ['token' => self::GUEST_TOKEN, 'email' => 'nora.guest@example.com', 'id' => self::GUEST]);
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => self::GUEST, 'round_id' => self::ROUND]);
+    }
+
+    /**
+     * @return array<string, list<string>> lower case
+     */
+    private function everythingOfOurs(Connection $database): array
+    {
+        $ours = [];
+
+        foreach (
+            [
+                'a name' => 'SELECT name FROM player WHERE name IS NOT NULL UNION SELECT name FROM competition_participant WHERE competition_id = :event UNION SELECT name FROM competition WHERE id = :event',
+                'a code' => 'SELECT code FROM player',
+                'an e-mail' => 'SELECT email FROM competition_participant WHERE competition_id = :event AND email IS NOT NULL UNION SELECT email FROM user_account',
+                'a personal link' => 'SELECT online_token FROM competition_participant WHERE online_token IS NOT NULL',
+                'an id of ours' => <<<SQL
+SELECT id::text FROM player UNION SELECT id::text FROM competition_participant UNION SELECT id::text FROM competition UNION SELECT id::text FROM competition_round
+UNION SELECT id::text FROM competition_participant_round UNION SELECT id::text FROM studio_invite
+UNION SELECT id::text FROM live_video_room UNION SELECT id::text FROM live_video_member UNION SELECT id::text FROM live_video_host UNION SELECT id::text FROM live_video_ban
+SQL,
+            ] as $what => $sql
+        ) {
+            /** @var list<string> $values */
+            $values = $database->fetchFirstColumn($sql, str_contains($sql, ':event') ? ['event' => self::COMPETITION] : []);
+            $ours[$what] = array_values(array_unique(array_map(mb_strtolower(...), $values)));
+            self::assertNotSame([], $ours[$what]);
+        }
+
+        self::assertContains('olivia online', $ours['a name']);
+
+        return $ours;
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function asHost(KernelBrowser $browser, string $path, array $body): void
+    {
+        $browser->request('POST', '/en/online-rounds/' . self::ROUND . '/' . $path, server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_REFERER' => 'http://localhost/',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode($body, JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful((string) $browser->getResponse()->getContent());
+    }
+}

@@ -592,7 +592,8 @@ export function saveStripHidden(storage, hidden) {
 
 /**
  * The hall's people as the page needs them: the moderators (their voice, their camera for a second screen) and the
- * other participants' camera devices (the strip) - a second screen (`p:…:screen`) is nobody's camera. `speaking`: a
+ * other participants' camera devices (the strip) - a second screen (`p:…:screen`) is nobody's camera, and the player's
+ * own other device (`own`, live_session.js) is not one of the others. `speaking`: a
  * moderator's microphone is open (push-to-talk publishes it muted and opens it while held).
  *
  * @param {Array<{identity: string, name?: string, kind: string, id: string|null, camera: object|null, microphone: object|null}>} list
@@ -605,7 +606,7 @@ export function hallPeople(list) {
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
-        } else if (entry?.kind === 'participant' && entry.camera) {
+        } else if (entry?.kind === 'participant' && entry.camera && entry.own !== true) {
             cameras.push(entry);
         }
     }

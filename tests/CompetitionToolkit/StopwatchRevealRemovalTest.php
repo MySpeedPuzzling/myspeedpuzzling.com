@@ -195,7 +195,9 @@ final class StopwatchRevealRemovalTest extends WebTestCase
             'delete round' => 22,
             // 16 + the read of its displays' uploaded pictures, deleted after the commit (D7)
             // 17 + the read of the event's photo paths, queued for deletion after the commit (docs/features/galleries.md §4.6, 2026-12-07)
-            'delete event' => 18,
+            // 18 + the read of its live video rooms, whose names are deleted at RealtimeKit after the commit (online-competitions/venue.md
+            // §2.7, 2026-12-17) - only where an app is configured, as in the tests
+            'delete event' => 19,
         ], $counts);
     }
 

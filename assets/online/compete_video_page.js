@@ -33,6 +33,7 @@ import {
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
 import { clockText, countdownText } from './compete_flow.js';
+import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
 // Marks this chunk (the bundle check looks for it)
 export const VIDEO_CHUNK_NAME = 'msp-compete-video-runtime';
@@ -40,7 +41,7 @@ export const VIDEO_CHUNK_NAME = 'msp-compete-video-runtime';
 export class CompeteVideoPage {
     /**
      * @param {object} options
-     * @param {object} options.api                 compete_api.js: videoToken(), studioAnswer()
+     * @param {object} options.api                 compete_api.js: videoToken(), people(), studioAnswer()
      * @param {string} options.deviceId
      * @param {Storage|null} options.storage
      * @param {Map<string, Element>} options.parts  the [data-compete-video] elements
@@ -68,7 +69,10 @@ export class CompeteVideoPage {
         this.input = null;
         this.hall = { room: null, publish: false, subscribers: 'moderators' };
 
+        // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
+        this.people = new PeopleDirectory({ load: () => this.api.people() });
         this.video = createVideo({
+            people: this.people,
             requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
             audioContext,
             containers: {
@@ -81,6 +85,15 @@ export class CompeteVideoPage {
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
         });
+    }
+
+    /**
+     * A push of the round's topic: somebody's name changed, a block, a private profile
+     */
+    received(data) {
+        if (data?.type === PEOPLE_MESSAGE) {
+            this.people.changed();
+        }
     }
 
     /**
@@ -289,8 +302,8 @@ export class CompeteVideoPage {
         // The others
         shown('videoStrip', strip.shown);
         shown('videoStripTiles', strip.tiles);
-        shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0);
-        field('videoStripTitle', tc('video_strip_title', snapshot.cameras));
+        shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
+        field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation

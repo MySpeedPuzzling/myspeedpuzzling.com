@@ -603,8 +603,8 @@
   "player_code_help": "Un code joueur unique - au moins 3 caractères, jusqu'à 8 caractères. Il ne peut contenir que des lettres et des chiffres, pas de caractères spéciaux ou d'espaces."
   "global_search_placeholder": "Rechercher puzzle ou joueur..."
   "private_profile": "Profil privé"
-  "private_profile_help": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué : votre nom n'est jamais associé à vos résultats. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
-  "private_profile_help_qa": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué : votre nom n'est jamais associé à vos résultats. Vos commentaires, questions, réponses et astuces apparaissent aussi en tant que Puzzleur masqué. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
+  "private_profile_help": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
+  "private_profile_help_qa": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué. Vos commentaires, questions, réponses et astuces apparaissent aussi en tant que Puzzleur masqué. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
 "comparison":
   "meta":
     "title": "Comparer"
@@ -7993,7 +7993,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Qui peut voir mon profil"
-    intro: "Votre profil est privé, tout le monde vous voit donc comme un Puzzleur masqué. Les joueurs que vous ajoutez ici vous voient comme si votre profil était public : votre nom, votre profil et vos résultats sur les puzzles, dans l'activité récente et dans leurs notifications. Personne d'autre, et vous pouvez retirer n'importe qui à tout moment. Les classements globaux et le classement MSP Rating restent fermés aux profils privés pour tout le monde."
+    intro: "Votre profil est privé, vos résultats affichent donc « Puzzleur masqué » à la place de votre nom. Les joueurs que vous ajoutez ici vous voient comme si votre profil était public : votre nom, votre profil et vos résultats sur les puzzles, dans l'activité récente et dans leurs notifications. Personne d'autre, et vous pouvez retirer n'importe qui à tout moment. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur. Les classements globaux et le classement MSP Rating restent fermés aux profils privés pour tout le monde."
     profile_is_public: "Votre profil est actuellement public, cette liste n'a donc aucun effet. Elle est conservée pour le jour où vous repasserez en profil privé."
     membership_ended: "Votre adhésion a pris fin. Vous pouvez toujours retirer des personnes de la liste, mais il faut une adhésion pour en ajouter."
     back_to_settings: "Confidentialité"
@@ -11377,6 +11377,7 @@ compete:
         connecting: "Liaison de ce lien à votre profil…"
         failed: "Ce lien n'a pas pu être relié à votre profil – il fonctionne quand même pour participer."
     video:
+        names_loading: "Chargement des noms…"
         title: "Vidéo en direct"
         status_connecting: "Vidéo : connexion…"
         status_live: "Vidéo active"
@@ -12026,6 +12027,7 @@ online_rounds:
             median_delta: "Délai d'appui médian"
             unknown: "Inconnu"
     console:
+        names_loading: "Chargement des noms…"
         title: "Vidéo"
         intro: "Toutes les caméras de puzzle de la manche, en direct. Cliquez sur une caméra – ou appuyez sur Entrée quand elle est sélectionnée – pour l'afficher en grand. Activez le micro pour parler à tous les participants."
         open_studio: "Studio"
@@ -12114,6 +12116,7 @@ online_rounds:
             unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, le studio ne peut donc pas s'ouvrir."
             "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez le studio."
         stage:
+            name_loading: "Chargement du nom…"
             title: "Sur le plateau"
             you: "Vous"
             on_air: "À l'antenne"
@@ -22391,8 +22394,8 @@ settings:
             'on': "Vos résultats affichent « Puzzleur masqué »"
             'off': "Désactivé : tout le monde voit votre nom et vos résultats"
             members: "Affiche « Puzzleur masqué » à la place de votre nom"
-            more: "Vos résultats affichent « Puzzleur masqué ». Vous quittez le classement MSP Rating et le classement des XP. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs qui vous voient toujours."
-            more_qa: "Vos résultats, commentaires, questions et astuces affichent « Puzzleur masqué ». Vous quittez le classement MSP Rating et le classement des XP. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs qui vous voient toujours."
+            more: "Vos résultats affichent « Puzzleur masqué ». Vous quittez le classement MSP Rating et le classement des XP. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur. Vous pouvez choisir des joueurs qui vous voient toujours."
+            more_qa: "Vos résultats, commentaires, questions et astuces affichent « Puzzleur masqué ». Vous quittez le classement MSP Rating et le classement des XP. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur. Vous pouvez choisir des joueurs qui vous voient toujours."
             failed: "Impossible d'enregistrer. Votre profil est toujours public, veuillez réessayer."
             ended: "Votre adhésion a pris fin"
             ended_help: "Votre profil reste privé. Vous pouvez le rendre public à tout moment, mais il faut une adhésion pour le rendre privé à nouveau."
@@ -22414,7 +22417,7 @@ settings:
         wrote: "Ce que vous avez écrit"
         ask_private:
             title: "Rendre votre profil privé ?"
-            text: "Vos résultats afficheront « Puzzleur masqué » à la place de votre nom, et vous quitterez le classement MSP Rating et le classement des XP. Votre nom restera visible dans les annonces du marché, les évaluations, les messages, les prêts et les demandes de fonctionnalités."
+            text: "Vos résultats afficheront « Puzzleur masqué » à la place de votre nom, et vous quitterez le classement MSP Rating et le classement des XP. Votre nom restera visible dans les annonces du marché, les évaluations, les messages, les prêts et les demandes de fonctionnalités. Lors des événements auxquels vous participez, les résultats officiels et la vidéo en direct affichent le nom saisi par l'organisateur."
             links: "1 lien de galerie que vous partagez sera mis en pause jusqu'à ce que vous le confirmiez.|%count% liens de galerie que vous partagez seront mis en pause jusqu'à ce que vous les confirmiez."
             yes: "Rendre privé"
         ask_public:

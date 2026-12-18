@@ -33,6 +33,7 @@
              data-controller="online-studio"
              data-online-studio-urls-value="{{ {
                  token: path('online_video_token', {roundId: round_id}),
+                 people: path('online_live_people', {roundId: round_id}),
                  studio: path('online_studio', {roundId: round_id}),
                  end: path('online_studio_end', {roundId: round_id, inviteId: invite_placeholder}),
              }|json_encode|e('html_attr') }}"

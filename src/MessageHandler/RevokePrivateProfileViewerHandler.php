@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RevokePrivateProfileViewer;
+use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PrivateProfileViewerRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class RevokePrivateProfileViewerHandler
@@ -16,6 +19,7 @@ readonly final class RevokePrivateProfileViewerHandler
     public function __construct(
         private PlayerRepository $playerRepository,
         private PrivateProfileViewerRepository $privateProfileViewerRepository,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -34,5 +38,8 @@ readonly final class RevokePrivateProfileViewerHandler
         }
 
         $this->privateProfileViewerRepository->remove($privateProfileViewer);
+
+        // An online event's open pages
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($owner->id->toString()), [new DispatchAfterCurrentBusStamp()]);
     }
 }

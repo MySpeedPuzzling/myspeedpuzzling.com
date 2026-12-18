@@ -9,11 +9,11 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
-use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,6 +33,7 @@ final class OnlineLiveVideoVoiceController extends AbstractController
     public function __construct(
         private readonly OnlineOrganiserApi $api,
         private readonly LiveVideoVoices $liveVideoVoices,
+        private readonly LiveVideoKeys $liveVideoKeys,
         private readonly MessageBusInterface $messageBus,
         private readonly CompetitionParticipantRepository $competitionParticipantRepository,
     ) {
@@ -85,7 +86,12 @@ final class OnlineLiveVideoVoiceController extends AbstractController
         }
 
         $scope = LiveVideoScope::hall($round);
-        $identity = LiveVideoIdentity::participant($participantId);
+        $identity = $this->liveVideoKeys->identityOf($round, $participantId);
+
+        if ($identity === null) {
+            // No key of the day yet: nobody is there to be heard
+            return OfficialResultsApi::error('participant_not_in_room', JsonResponse::HTTP_CONFLICT);
+        }
 
         $this->messageBus->dispatch($allowed
             ? new AllowLiveVideoVoice($round->competition->id->toString(), $scope->value, $identity, $access['playerId'])

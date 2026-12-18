@@ -93,6 +93,8 @@ final class OnlineStudioController extends AbstractController
             'invite_placeholder' => Uuid::NIL,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
+        // The video's SDK calls another company: it gets our host, never the address of the page (venue.md §2.7)
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $response;
     }

@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
-use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -99,7 +98,7 @@ final class OnlineLiveVideoBanController extends AbstractController
             /** @var LiveVideoRemoval $removal */
             $removal = $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $competitionId,
-                customParticipantIds: [LiveVideoIdentity::participant($participantId)],
+                participantIds: [$participantId],
             ))->last(HandledStamp::class)?->getResult() ?? $removal;
         }
 

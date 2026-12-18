@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddCompetitionRoundWithPuzzles;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddTableRow;
+use SpeedPuzzling\Web\Message\DeleteCompetition;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
@@ -83,6 +84,34 @@ final class MoveRoundToCompetitionHandlerTest extends KernelTestCase
         self::assertSame(
             ['route' => 'event_round_results', 'params' => ['slug' => 'granite-falls-finals', 'roundSlug' => 'main-final']],
             self::getContainer()->get(GetEventUrlRedirect::class)->target(EventUrlPath::eventRound('granite-falls-puzzle-open', 'main-final')),
+        );
+    }
+
+    public function testItsLiveVideoStudioMovesToo(): void
+    {
+        $source = $this->createEvent('Granite Falls Puzzle Open', 'granite-falls-puzzle-open', 'cz');
+        $target = $this->createEvent('Granite Falls Puzzle Open - Finals', 'granite-falls-finals', 'cz');
+        $roundId = $this->createRound($source, 'Main Final', [PuzzleFixture::PUZZLE_500_03]);
+
+        foreach (['studio:' . $roundId, 'hall:' . $source . ':2026-12-17'] as $scope) {
+            $this->database->insert('live_video_room', [
+                'id' => Uuid::uuid7()->toString(),
+                'competition_id' => $source,
+                'scope' => $scope,
+                'kind' => explode(':', $scope)[0],
+                'provider_app_id' => 'app',
+                'provider_meeting_id' => $scope,
+                'created_at' => '2026-12-17 10:00:00',
+            ]);
+        }
+
+        $this->move($roundId, $source, $target);
+        $this->messageBus->dispatch(new DeleteCompetition(competitionId: $source));
+
+        self::assertSame(
+            ['studio:' . $roundId => $target],
+            $this->database->fetchAllKeyValue('SELECT scope, competition_id FROM live_video_room'),
+            'the studio belongs to its round, the hall to the event that is gone',
         );
     }
 

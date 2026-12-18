@@ -158,6 +158,7 @@ final class OnlineStudioPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSame('Studio', $crawler->filter('h1')->text());
 
@@ -166,6 +167,7 @@ final class OnlineStudioPageTest extends WebTestCase
         $urls = json_decode((string) $studio->attr('data-online-studio-urls-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
             'token' => '/en/online-rounds/' . self::ROUND . '/video-token',
+            'people' => '/en/online-rounds/' . self::ROUND . '/people.json',
             'studio' => '/en/online-rounds/' . self::ROUND . '/studio',
             'end' => '/en/online-rounds/' . self::ROUND . '/studio-invites/00000000-0000-0000-0000-000000000000/end',
         ], $urls);

@@ -140,8 +140,8 @@ what that is (`GET` state + Mercure):
   made in a controller or a handler outside a transaction (`HandledOutsideTransaction`).
 - `LiveVideoRooms` - the meeting of a room, created on first need, stored in `live_video_room` (event day or table, kind,
   provider id; unique).
-- `LiveVideoKeys` - one participant per person and room, one key per device. `custom_participant_id` = `p:{participant id}`
-  for puzzlers and `h:{random id kept in live_video_host}` for hosts - never a player's id (today's `m:{playerId}` goes); `expires_on` always set (end of the round + 3 h, at most 12 h).
+- `LiveVideoKeys` - one participant per person and room, one key per device. `custom_participant_id` = a random
+  number kept by us (§2.7) - never an id of our own; `expires_on` always set (end of the round + 3 h, at most 12 h).
 - `live_video_ban` - event, participant or player, by whom, until when; checked before any key is made. A ban deletes the
   provider's participant in every room of the event.
 - `live_video_voice` - the people who may be heard now, per room.
@@ -196,11 +196,9 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   person and room under a lock, `live_video_member`; a second participant made in a race is deleted at once; keys
   expire at the round's end + 3 h, at least 30 min and at most 12 h from now; a host's id under a lock too),
   `LiveVideoKeys` (the provider-neutral
-  entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`, `LiveVideoNames`.
-- Ids in a room: `p:{participantId}` for **every** device of a participant (the camera device and a second screen are
-  one participant - the page tells the camera by what is published), `h:{random}` for hosts (`live_video_host`, one per
-  player and event), `s:{random}` for hidden viewers. Names: the participant's name, `Hidden Puzzler` for a private
-  player, `Host` for a private host; no pictures; meeting titles carry ids only.
+  entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`.
+- Ids in a room: one participant for **every** device of a person (the camera device and a second screen - the page tells
+  the camera by what is published). Ids and names: §2.7.
 - **Rooms - a decision of this branch:** the hall is one meeting per event day (`hall:{competitionId}:{Y-m-d}` in the
   round's zone), **but the studio stays a meeting per round** (`studio:{roundId}`): the public watch page gives a key to
   anybody, and in RealtimeKit any key may subscribe to any camera of its meeting - a hall key for strangers would show
@@ -230,16 +228,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   was still being made - the ban and the invitation are looked at once more, the participant deleted, the key never
   handed out (`video_banned`, `studio_not_joined`). The ban answers `{banned, removed, failed}`: `failed` > 0 = that many
   participants may still be in a room, the same request tries again.
-- **Names:** `live_video_member.name_hash` remembers the name RealtimeKit has; another one now (a profile turned
-  private) is sent (`PATCH` participant) before the next key - no rename, no key. Measured: an open connection shows the
-  old name until that person joins again, then everybody sees the new one.
-- **Blocked people:** a participant's key lists `hidden` (only when there is somebody, both providers;
-  `GetLiveVideoHiddenIdentities`): the people their player blocked, with the rest of their pair or team (one camera
-  shows both; pairs and teams of the round the key is for), never the viewer's own line-up. The page neither lists nor
-  loads them. With RealtimeKit a blocked host keeps their voice (the round's instructions) without a name or a camera;
-  with LiveKit a host stays as they are - their identity there is the player's id, and a block an admin made must not
-  hand it out. One direction, hosts see everybody, the blocked one is told
-  nothing. Like the camera switch it is a matter of our page: the provider would hand out any camera.
+- **Names and blocked people:** decided by our own answer, never by the key (§2.7).
 - Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
   failure's message is cleaned of them and never chains the HTTP client's exception.
 
@@ -273,10 +262,133 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is
   refused new keys (the ban names the player) but not taken out of a room it is in;
-- a name changed or a person blocked while connected counts from the next key (a reload, a rejoin); the public watch page
-  has no viewer, so nobody is hidden there - like the round's public results;
+- the public watch page has no viewer, so nobody is hidden there - like the round's public results;
 - `@cloudflare/realtimekit` bundles `@cloudflare/realtimekit-callstats` (licence field `null`) - the SDK sends call
   statistics to Cloudflare: the privacy texts (§7) must say so.
+
+### 2.7 RealtimeKit gets numbers, the names come from us (branch `venue-names`, 2026-12-17)
+
+**Decided** (2026-12-17): no name of ours goes to Cloudflare, only a random number. What RealtimeKit is sent is the neutral
+name `Guest` for everybody (`RealtimeKitApi::NEUTRAL_NAME`), the meeting title `msp`, a role and an id:
+
+| Who | Id | One per |
+|---|---|---|
+| Participant | `p:{16 random hex}`, in `live_video_member` (`custom_participant_id`, `participant_id`, `day`) | participant and event day - the same in the hall and in the studio, on every device |
+| Host | `h:{16 random hex}`, in `live_video_host` | host and event |
+| Hidden viewer | `s:{16 random hex}`, nowhere | key |
+
+`RealtimeKitRequestsCarryNothingOfOursTest` walks an event day through every method of the API client with a named, a
+private and a guest participant: no name, code, e-mail, link or id of our database in any request. A new method fails it.
+There is nothing to rename any more. `live_video_member.name_hash` is written with a constant until a later release drops the
+column (blue-green). LiveKit, our own server, keeps its identities (`p:{participantId}`…) and the names in its tokens.
+
+**Who is who** is an answer of ours, the first version of `people` of [venue-parts.md](venue-parts.md) §0 and §1
+(`OnlinePeople`), the same for both providers:
+
+| Read | For | Who is in it |
+|---|---|---|
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
+| `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
+| `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
+
+`{serverNowMs, people: [{id, name, country, avatar, video}], hosts: [{video, name}]}` - `id` the participant, `video` their id in
+the rooms of the round's day (null before their first key). A private player the viewer may not see has the name the official
+results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile - **decided by Jan,
+2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". The
+help of a private profile (Settings → Privacy, the old form, the allow list) says so. `hosts` is empty with
+LiveKit (the token names them); a private host has the name null.
+
+- **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
+  first read after somebody appears knows them.
+- **The participants sheet** (a name, a flag, somebody added or removed) **and a round's settings that change who meets whom**
+  (video, "Participants see each other", the studio): `SignalOnlineEventPeopleChanged` does the same for every online round
+  of the event within 24 h. The signal also lets a page ask again for cameras it had given up on (`UNKNOWN_TRIES`).
+- **A block, an unblock, a private profile, its allow list, another name:** `SignalOnlinePeopleChanged` forgets the rows and
+  sends `{type: "online.people", roundId}` on the stopwatch topic of the rounds within 24 h the player is in - no names, no
+  ids of people. The pages read again; nobody needs a new key. The participant who blocked somebody stops seeing and hearing
+  them within a few seconds (measured: 0.6-3.4 s).
+- **The page** (`assets/online/people.js`): reads when it joins a room, on the signal (spread over 2 s), every minute in case
+  a signal got lost, and when a number it does not know appears - at once when this page would show or play that person now
+  (the strip is open and has room, the studio, a voice), else within 10-15 s, one read for everybody who came meanwhile.
+  150 arrivals are not 150 reads of every page. A failed read (500, 429, no answer in time: 10 s on the host pages and the watch page,
+  `readPeople()`; 15 s on a participant's page, which reads through `compete_api.js`) keeps the last answer and is
+  tried again after 3, 6, 12, 24 s and then every 30 s, each ±20 %; `Retry-After` is honoured, an answer starts over.
+- **A failed or late read never takes a camera away on a host page:** the control room and the studio join with
+  `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:
+  "Name loading…"), and the control room's badge says "Names are loading…". A participant's page keeps the last names it
+  had and shows nobody it cannot name (a blocked person must never appear); with no names yet its strip says "Names are
+  loading…" instead of "0 other participants". The watch page shows a guest whose name is late without a name: everybody in
+  the studio is on air for everybody, and its answer hides nobody from anybody. A second screen does not count the
+  player's own camera among the others (`self`).
+- **Limits of their own**, so `people` never uses up the heartbeat's: 90 a minute per personal link and 6,000 per address
+  (a hall behind one Wi-Fi), the watch page's 2,000 per address (`online_people*`, `online_watch_people_ip`).
+- **Who is in it** are the people taking part (`CompetitionParticipantGoing`): the waiting list is not.
+- **A round moved to another event** takes its studio along (`LiveVideoRoom::roundMovedTo()`), with its people's numbers;
+  deleting the event it came from leaves them alone.
+- **No page knows who carries the video:** `joinRoom({people, …})` of `live_session.js` puts `id`, `name`, `country` and `avatar`
+  into every entry. A participant who is not in the answer is not in the list; RealtimeKit is not even asked for their camera
+  or voice (`isKnown`). `hidden` stays in LiveKit's key answer for one release, for pages opened before
+  the deploy (docs/TODO.md). A host who is not in it keeps the voice (the
+  round's instructions), without a name or a camera.
+- A host can let a participant be heard only once that participant has a number: before their first key
+  `online_live_video_voice` answers 409 `participant_not_in_room` with RealtimeKit.
+
+**What the browser itself sends to Cloudflare** (SDK 2.2.0, run in Chromium against mocked answers, 2026-12-17). Two channels
+besides the picture and the sound; repeat the check with every version of the SDK:
+
+- `POST /logs` every 7 s: by default with the **address of the page** - on the compete page that is the personal link - plus
+  battery level, time zone offset and device data. Switched off in `realtimekit_session.js` (`QUIET_MODULES`, log level `off`;
+  `tracing: false` alone does not stop it), pinned by the harness. With it no request carries the link.
+- `POST /telemetry`, the call statistics: no switch in the SDK. The number of the participant in the call, user agent,
+  processor cores, memory, kind of connection, quality of the call, when the page goes to the background, and the **list of
+  the cameras, microphones and speakers** - as the SDK comes with their names and ids. People name them after themselves
+  ("Anna's AirPods"), so **the SDK never learns them**: the build gives its files a `navigator` of ours
+  (`assets/build/realtimekit-navigator-loader.js` → `assets/online/realtimekit_navigator.js`), whose device list is made
+  from the kinds alone ("camera", "microphone", "speaker", no ids), and it gets our tracks without label and ids. The page's
+  own navigator is not touched: our pickers, the scanner and LiveKit see the real names, and leaving a room has nothing to
+  undo. Fails safe: an SDK file that reaches the navigator another way stops the build, an SDK built without the step is not
+  started. `OnlineRealtimeKitSdkScriptTest` runs the real SDK both ways (start, join, publish, lost connection, new device,
+  leave) and fails on any other version than the one read; the same in Chromium, 2026-12-17.
+- The address of the page only as our host (`Referer`): the pages set their `Referrer-Policy`, whatever an old browser's
+  default is. No title, no slug, no id of ours in any request; the ids in them are RealtimeKit's own and one random per call.
+- The SDK can ask for the location, but nothing in it calls that function - and our `navigator` has none.
+
+### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
+
+RealtimeKit has no names of ours (§2.7), but a number is still a record of somebody's calls.
+
+**What Cloudflare keeps** (its documentation and API schema, read 2026-12-17):
+
+| What | How long | Can we delete it? |
+|---|---|---|
+| Participant of a meeting (`Guest`, our number as `custom_participant_id`) | indefinitely ([data retention](https://developers.cloudflare.com/realtime/realtimekit/platform/data-retention/)) | **yes**, `DELETE …/meetings/{id}/participants/{id}` ([participants](https://developers.cloudflare.com/realtime/realtimekit/concepts/participant/), [FAQ](https://developers.cloudflare.com/realtime/realtimekit/faq/)) |
+| Meeting (titled `msp`) | indefinitely (same page) | no method in the [API schema](https://github.com/cloudflare/api-schemas) (commit `3a5b1ed`) |
+| Past session and its people: `display_name`, `custom_participant_id`, `joined_at`, `left_at`, `duration` | **not stated** | no method: `/sessions` has reads only ([sessions](https://developers.cloudflare.com/api/resources/realtime_kit/subresources/sessions/)) |
+| Call analytics | 6 months (data retention) | no method |
+| Chat, recordings, transcripts, whiteboard | 7 days or indefinitely | we use none of them (`createMeeting()`, `LiveVideoRoles`) |
+
+Nothing documented says that deleting a participant takes the number out of past sessions, so the policy says that we
+cannot delete what Cloudflare keeps about past calls, and puts the 6 months only to the statistics.
+
+**What we do.** `myspeedpuzzling:prune-live-video-people [days=7]`, daily → `PruneLiveVideoPeople`
+(`HandledOutsideTransaction`): for every room of an event that ended that long ago (`GetLiveVideoMeetings`), everybody
+RealtimeKit lists in the meeting is deleted (`LiveVideoPeopleRemoval`), then the room and its members are forgotten here
+(`ForgetLiveVideoRoom`). A key asked for later makes a new room, cleared the same way.
+
+- **RealtimeKit's list decides**, not `live_video_member`: it also holds participants of a lost race or a failed deletion.
+  Hidden viewers of the watch page stay (a random id nobody is linked to, possibly thousands).
+- **The event has ended** = its last day and the planned end of its last round, as they stand today - never the day in the
+  room's name. An event moved or going on for weeks keeps everybody; a studio also waits for its own round, wherever it
+  moved. With neither a date nor a round the day the room was made counts. A room made less than a day ago and a room with somebody connected wait (a deletion throws people out).
+- **A failure** leaves the room for the next day; one warning per run, with the number of rooms. No answer, a refused
+  token or too many requests (Cloudflare: 1,200 calls in 5 minutes for everything together) end the run; a run stops
+  after 600 participants.
+- **A deleted event** (also with its series, or turned into a series) takes its rooms with it, so the meetings go into
+  `DeleteLiveVideoPeopleOfDeletedEvent` (async, after the commit; Messenger retries).
+- Bans stay (`live_video_ban` is about the event). Who carries the video today does not matter, only whether
+  `REALTIMEKIT_*` is set: people made before a switch back to LiveKit go too. Not set = nothing happens, quietly.
+- **Another `REALTIMEKIT_APP_ID` leaves the old app's participants behind**: we can no longer reach them. Before changing it, run
+  the command with the old one until it reports nothing left, or delete the old app's participants in the dashboard.
 
 ## 3. Address and check-in (A)
 
@@ -546,8 +658,8 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   the new kinds get their own rule in the same change that adds them.
 - Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge join
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
-- The room itself sends a name, a picture and an id to every device. A private player's name and picture are masked
-  **before** the provider gets them.
+- The room itself sends only a random number to every device; names, flags and pictures come from our `people` read, decided
+  for the person who looks (§2.7).
 - Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
 - Chat and reports live in our database, not at the provider.
 

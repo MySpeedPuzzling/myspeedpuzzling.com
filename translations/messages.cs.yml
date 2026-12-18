@@ -577,8 +577,8 @@ puzzle_result:
   "player_code_help": "Unikátní kód hráče - minimálně 3 znaky, maximálně 8 znaků. Může obsahovat pouze písmena a číslice, bez speciálních znaků nebo mezer."
   "global_search_placeholder": "Hledat puzzle nebo hráče..."
   "private_profile": "Skrytý profil"
-  "private_profile_help": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
-  "private_profile_help_qa": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jako Utajený Puzzler se zobrazují i vaše komentáře, otázky, odpovědi a tipy. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
+  "private_profile_help": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
+  "private_profile_help_qa": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler. Jako Utajený Puzzler se zobrazují i vaše komentáře, otázky, odpovědi a tipy. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
   "add": "Přidat"
   "back": "Zpět"
   "clear": "Vymazat"
@@ -8001,7 +8001,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Kdo vidí můj profil"
-    intro: "Váš profil je soukromý, takže vás všichni vidí jako Utajeného Puzzlera. Hráči, které sem přidáte, vás uvidí, jako by byl váš profil veřejný: vaše jméno, profil a výsledky u puzzlí, v nedávné aktivitě i ve svých oznámeních. Nikdo jiný ne a kohokoli můžete kdykoli odebrat. Celkové žebříčky a žebříček MSP Rating zůstávají soukromým profilům uzavřené pro všechny."
+    intro: "Váš profil je soukromý, takže u vašich výsledků je místo jména „Utajený Puzzler“. Hráči, které sem přidáte, vás uvidí, jako by byl váš profil veřejný: vaše jméno, profil a výsledky u puzzlí, v nedávné aktivitě i ve svých oznámeních. Nikdo jiný ne a kohokoli můžete kdykoli odebrat. Na akcích, kterých se účastníte, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Celkové žebříčky a žebříček MSP Rating zůstávají soukromým profilům uzavřené pro všechny."
     profile_is_public: "Váš profil je teď veřejný, takže tento seznam nemá žádný vliv. Zůstane uložený pro případ, že se k soukromému profilu vrátíte."
     membership_ended: "Vaše členství skončilo. Lidi můžete ze seznamu dál odebírat, ale na přidání nových potřebujete členství."
     back_to_settings: "Soukromí"
@@ -11380,6 +11380,7 @@ compete:
         connecting: "Propojování odkazu s vaším profilem…"
         failed: "Tento odkaz se nepodařilo propojit s vaším profilem - soutěžit s ním ale můžete dál."
     video:
+        names_loading: "Jména se načítají…"
         title: "Živé video"
         status_connecting: "Video: připojování"
         status_live: "Video zapnuté"
@@ -12029,6 +12030,7 @@ online_rounds:
             median_delta: "Medián prodlevy klepnutí"
             unknown: "Neznámé"
     console:
+        names_loading: "Jména se načítají…"
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
         open_studio: "Studio"
@@ -12117,6 +12119,7 @@ online_rounds:
             unavailable: "Živé video na tomto serveru zatím není k dispozici, proto studio nelze otevřít."
             "off": "Živé video je pro toto kolo vypnuté. Zapněte ho v online časomíře kola a pak studio otevřete znovu."
         stage:
+            name_loading: "Jméno se načítá…"
             title: "Na scéně"
             you: "Vy"
             on_air: "Ve vysílání"
@@ -22394,8 +22397,8 @@ settings:
             'on': "U tvých výsledků je „Utajený Puzzler“"
             'off': "Vypnuto: tvé jméno a výsledky vidí všichni"
             members: "Místo tvého jména ukáže „Utajený Puzzler“"
-            more: "U tvých výsledků bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Můžeš vybrat hráče, kteří tě uvidí dál."
-            more_qa: "U tvých výsledků, komentářů, otázek a tipů bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Můžeš vybrat hráče, kteří tě uvidí dál."
+            more: "U tvých výsledků bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Můžeš vybrat hráče, kteří tě uvidí dál."
+            more_qa: "U tvých výsledků, komentářů, otázek a tipů bude „Utajený Puzzler“. Zmizíš z žebříčku MSP Rating i z žebříčku XP. Tvé jméno zůstává vidět tam, kde vystupuješ osobně: nabídky na tržišti, hodnocení, zprávy, půjčování a návrhy funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel. Můžeš vybrat hráče, kteří tě uvidí dál."
             failed: "Nepodařilo se uložit. Tvůj profil je stále veřejný, zkus to prosím znovu."
             ended: "Tvé členství skončilo"
             ended_help: "Tvůj profil zůstává soukromý. Kdykoli ho můžeš zveřejnit, ale skrýt ho znovu jde jen s členstvím."
@@ -22417,7 +22420,7 @@ settings:
         wrote: "Co jsi napsal/a"
         ask_private:
             title: "Nastavit profil jako soukromý?"
-            text: "U tvých výsledků bude místo jména „Utajený Puzzler“ a zmizíš z žebříčku MSP Rating i z žebříčku XP. Jméno zůstane vidět u nabídek na tržišti, hodnocení, zpráv, půjčování a návrhů funkcí."
+            text: "U tvých výsledků bude místo jména „Utajený Puzzler“ a zmizíš z žebříčku MSP Rating i z žebříčku XP. Jméno zůstane vidět u nabídek na tržišti, hodnocení, zpráv, půjčování a návrhů funkcí. Na akcích, kterých se účastníš, je v oficiálních výsledcích a v živém videu jméno, které zadal pořadatel."
             links: "1 sdílený odkaz na galerii se pozastaví, než ho potvrdíš.|%count% sdílené odkazy na galerie se pozastaví, než je potvrdíš.|%count% sdílených odkazů na galerie se pozastaví, než je potvrdíš."
             yes: "Nastavit jako soukromý"
         ask_public:

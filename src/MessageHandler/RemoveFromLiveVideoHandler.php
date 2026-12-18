@@ -35,7 +35,7 @@ readonly final class RemoveFromLiveVideoHandler
         $removed = 0;
         $failed = 0;
 
-        foreach ($this->liveVideoMemberRepository->ofCompetition($message->competitionId, $message->customParticipantIds) as $member) {
+        foreach ($this->liveVideoMemberRepository->ofParticipants($message->participantIds) as $member) {
             if ($message->scope !== null && $member->room->scope !== $message->scope) {
                 continue;
             }

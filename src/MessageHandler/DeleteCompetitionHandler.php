@@ -10,10 +10,13 @@ use SpeedPuzzling\Web\Exceptions\CompetitionHasResults;
 use SpeedPuzzling\Web\Message\DeleteCompetition;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
+use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplayImagePaths;
+use SpeedPuzzling\Web\Query\GetLiveVideoMeetings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Results\LiveVideoMeeting;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
@@ -35,6 +38,7 @@ readonly final class DeleteCompetitionHandler
         private GetCompetitionDisplayImagePaths $getCompetitionDisplayImagePaths,
         private MessageBusInterface $messageBus,
         private EventPhotoRepository $eventPhotoRepository,
+        private GetLiveVideoMeetings $getLiveVideoMeetings,
     ) {
     }
 
@@ -118,6 +122,8 @@ readonly final class DeleteCompetitionHandler
         // Its photos (Official and Community) cascade too - their objects likewise go once the deletion committed
         // (docs/features/galleries.md §4.6)
         $eventPhotos = $this->eventPhotoRepository->pathsOfCompetition($competitionId);
+        // And its live video rooms - the people in them are deleted at RealtimeKit (online-competitions/venue.md §2.8)
+        $liveVideoMeetings = $this->getLiveVideoMeetings->ofCompetition($competitionId);
 
         $competition = $this->competitionRepository->get($competitionId);
         // An edition: its series' picks are re-matched once it is gone (SeriesEditionsChanged)
@@ -132,6 +138,13 @@ readonly final class DeleteCompetitionHandler
 
         if ($eventPhotos !== []) {
             $this->messageBus->dispatch(new DeleteEventPhotoFiles($eventPhotos), [new DispatchAfterCurrentBusStamp()]);
+        }
+
+        if ($liveVideoMeetings !== []) {
+            $this->messageBus->dispatch(
+                new DeleteLiveVideoPeopleOfDeletedEvent(array_map(static fn (LiveVideoMeeting $meeting): string => $meeting->meetingId, $liveVideoMeetings)),
+                [new DispatchAfterCurrentBusStamp()],
+            );
         }
     }
 }

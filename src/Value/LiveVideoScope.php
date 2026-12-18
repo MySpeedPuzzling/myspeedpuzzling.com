@@ -33,9 +33,16 @@ final readonly class LiveVideoScope
 
     public static function hall(CompetitionRound $round): self
     {
-        $day = $round->startsAt->setTimezone(new \DateTimeZone($round->displayTimezone()))->format('Y-m-d');
+        return new self(self::HALL . ':' . strtolower($round->competition->id->toString()) . ':' . self::day($round), self::HALL);
+    }
 
-        return new self(self::HALL . ':' . strtolower($round->competition->id->toString()) . ':' . $day, self::HALL);
+    /**
+     * The event day a round belongs to (`Y-m-d`, in the round's zone) - the hall's, and the one a person's number is for
+     * (LiveVideoMember::$day)
+     */
+    public static function day(CompetitionRound $round): string
+    {
+        return $round->startsAt->setTimezone(new \DateTimeZone($round->displayTimezone()))->format('Y-m-d');
     }
 
     public static function studio(string $roundId): self

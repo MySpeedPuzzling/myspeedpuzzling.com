@@ -121,7 +121,7 @@ final class ResultsImportPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('/results-import', (string) $this->browser->getResponse()->getContent());
 
-        // "You organize" lists the organization with the same actions
+        // "Manage events" lists the organization with the same actions
         $this->browser->request('GET', '/en/you-organize');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('/en/organizations/' . self::SLUG . '/results-import', (string) $this->browser->getResponse()->getContent());

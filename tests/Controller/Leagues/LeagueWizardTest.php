@@ -784,7 +784,7 @@ SQL, ['player' => self::ORGANISER]);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/league-wizard/' . $leagueId, $crawler->filter('[data-league-wizard-continue]')->attr('href'));
 
-        // "Continue setting up" of the league's draft series ("You organize", its own page) goes on with the league - never
+        // "Continue setting up" of the league's draft series ("Manage events", its own page) goes on with the league - never
         // with the series' dates, whose nights would not be the league's
         $series = $this->database->fetchAssociative('SELECT cs.id::text AS id, cs.slug FROM competition_series cs JOIN league l ON l.series_id = cs.id WHERE l.id = :id', ['id' => $leagueId]);
         self::assertIsArray($series);

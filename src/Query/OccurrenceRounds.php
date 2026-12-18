@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The rounds an occurrence is dated by (OccurrenceDates::sessions()), shared by every statement that dates
- * occurrences - the events page (GetEventOccurrences), the archive years of the sitemap and "You organize". One LEFT
+ * occurrences - the events page (GetEventOccurrences), the archive years of the sitemap and "Manage events". One LEFT
  * JOIN aliased `r` on `c` (competition): `r.rounds` (a JSON list in start order, NULL without rounds) and
  * `r.round_count`.
  *
@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * own Results tag (docs/features/events-page/detail-pages.md, conflict 5) - its `category` and `puzzles`: the names of
  * its **revealed** round puzzles (docs/features/events-page/high-frequency-series.md "Events search by puzzle" - never
  * one the round still keeps secret, RoundPuzzleReveal::sqlHidden(), nor a puzzle hidden on the whole site,
- * puzzle.hide_until), read at `:now`. The sitemap's years and "You organize" do not need them and keep the lighter join.
+ * puzzle.hide_until), read at `:now`. The sitemap's years and "Manage events" do not need them and keep the lighter join.
  */
 final class OccurrenceRounds
 {

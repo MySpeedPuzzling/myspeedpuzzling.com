@@ -168,6 +168,8 @@
     meta_description: "Offizielle Ergebnisse von %round% bei %event%: die Rangliste des Veranstalters mit %count% Teilnehmer, mit Zeiten und gelegten Teilen.|Offizielle Ergebnisse von %round% bei %event%: die Rangliste des Veranstalters mit %count% Teilnehmern, mit Zeiten und gelegten Teilen."
     connect: "Ist Ihr Name dabei?"
     connect_link: "Mit Ihrem Profil verknüpfen"
+    league_night: "Dieser Abend zählt in %league% nach den Regeln der Liga."
+    league_table: "Zur Ligatabelle"
   challenge:
     nav_label: "Rangliste"
     overall: "Ganze Runde"
@@ -183,11 +185,15 @@
     round_result: "Runde: %rank%. · %result%"
   division:
     filter_label: "Wertungsklassen"
-    all: "Alle"
     place: "%division% · %place%"
     ranked: "{0}%count% gewertet in %division%|{1}%count% gewertet in %division%|]1,Inf[%count% gewertet in %division%"
     overall: "%rank% gesamt"
     overall_title: "Offizielle Platzierung unter allen Einträgen der Runde"
+    by_division: "Nach Divisionen"
+    all_together: "Alle zusammen"
+    all_together_note: "Alle Divisionen in einer Liste - jede Zeile nennt ihren Platz in ihrer Division."
+    caption: "Offizielle Ergebnisse von %round% - %division%"
+    without: "Ohne Division"
 "badge":
   "relax": "Relax"
   "suspicious": "Überprüfung erforderlich"
@@ -6509,6 +6515,12 @@ results_desk:
     save: "Speichern"
     cancel: "Abbrechen"
     error_time_one: "Gib die Zeit ein, z. B. 4110 = 41:10."
+    count_switch: "Fehlende oder gelegte Teile zählen"
+    preview_unfinished: "%missing% fehlen → %placed% von %pieces% gelegt"
+    league_counts: "zählt in der Liga als %time%"
+    league_counts_in: "zählt in %league% als %time%"
+    did_you_mean: "%placed% gelegt = %missing% fehlen. Meinten Sie %placed% fehlende?"
+    did_you_mean_yes: "Ja, %placed% fehlen"
   status:
     saving: "Speichern…"
     waiting: "Noch nicht gespeichert – wartet auf die Verbindung"
@@ -6814,6 +6826,8 @@ official_results:
     pieces_placed: "%placed% Teile"
     pieces_placed_of: "%placed% / %pieces% Teile"
     did_not_start: "Nicht gestartet"
+    unfinished_of: "%placed% von %pieces% Teilen"
+    unfinished_missing: "%missing% fehlen"
   reason:
     invalid_change: "Diese Änderung konnte nicht gelesen werden."
     entry_not_found: "Dieser Teilnehmer ist nicht (mehr) in der Runde."
@@ -10123,8 +10137,8 @@ participants_sheet_people:
 
 "events_organizer":
   "organize":
-    "button": "Von dir organisiert"
-    "title": "Von dir organisiert"
+    "button": "Veranstaltungen verwalten"
+    "title": "Veranstaltungen verwalten"
     "note": "Veranstaltungen und Serien, die du erstellt hast oder betreust. Die Schaltfläche ⋯ in ihren Zeilen öffnet dieselben Aktionen."
     "empty": "Du organisierst noch keine Veranstaltung."
     "reason": "Grund: %reason%"
@@ -16154,7 +16168,6 @@ competition_toolkit:
             not_finished: "Nicht fertig – tippen, wenn fertig"
             total: "Insgesamt %placed% Teile gelegt"
             type_all: "Geben Sie für jedes nicht fertige Puzzle eine Zahl ein."
-            desk_mode: "Nicht fertig (fehlende Teile)"
             desk_row_invalid: "Puzzle %position%: Geben Sie 0 bis %max% fehlende Teile ein."
     round_page:
         puzzles: "Von diesem Eintrag gelöste Puzzles, in Reihenfolge"
@@ -17811,7 +17824,7 @@ finished_missing:
         field: "Fehlende Teile"
         none: "keine fehlenden Teile"
     desk:
-        label: "fehlende Teile:"
+        label: "Fertig, aber Teile fehlten:"
 
 event_result_solo:
     button: "Das war ich"
@@ -18432,6 +18445,7 @@ native_app:
         puzzle_library: "Puzzlebibliothek"
         activity_calendar: "Aktivitätskalender"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Events verwalten"
     gate:
         add:
             title: "Trag deine Puzzlezeiten ein"

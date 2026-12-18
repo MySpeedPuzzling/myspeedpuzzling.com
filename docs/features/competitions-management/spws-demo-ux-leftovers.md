@@ -175,7 +175,7 @@ with published results is done**, so it is never "next" or "upcoming", whatever 
 
 Untouched events: their published rounds have begun, so every page reads as before (goldens unchanged). Not changed:
 the round results page (a published round shows its official results anyway; "Add time" keeps following the start,
-like the timeline), the events agenda, the series page and "You organize" (they date occurrences by their schedule
+like the timeline), the events agenda, the series page and "Manage events" (they date occurrences by their schedule
 and have no "next round").
 
 Left on purpose: a team whose only entries are no-shows is left out of the standing (Jan asks SPWS).

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -15,6 +16,7 @@ readonly final class EditionRoundDetail
      * @param array<EditionRoundPuzzle> $puzzles
      * @param list<RoundPuzzleSlot> $puzzleSlots a `pick` round's puzzles as places with their labels (RoundPuzzlesVisibleNow,
      *                                          hidden ones by their label only) - empty for every other round
+     * @param list<LeagueLink> $leagues
      */
     public function __construct(
         public string $id,
@@ -47,6 +49,9 @@ readonly final class EditionRoundDetail
         public array $puzzleSlots = [],
         // The round's stopwatch start while it has one (GetEditionRounds) - startedAt() lets an early start win
         public null|DateTimeImmutable $stopwatchStartedAt = null,
+        // A published round that is a night of public leagues (published, public home): the round results page links
+        // their tables - what a result counts as there is the league's to say (round-results.md "Divisions")
+        public array $leagues = [],
     ) {
     }
 

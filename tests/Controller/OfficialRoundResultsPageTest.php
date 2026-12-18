@@ -62,7 +62,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $rows->each(static fn (Crawler $row): string => $row->filter('.lb-name')->text()),
         );
         self::assertSame(
-            ['01:00:00', '01:10:00', '01:10:00', '850 / 1000 pcs'],
+            ['01:00:00', '01:10:00', '01:10:00', '850 of 1000 pieces · 150 missing'],
             $rows->each(static fn (Crawler $row): string => $row->filter('.lb-time-value')->text()),
         );
 
@@ -148,7 +148,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $rows->each(static fn (Crawler $row): string => trim($row->filter('[data-official-team-name]')->text())),
         );
         self::assertSame(['Anna Fast', 'Ben Steady'], $rows->eq(0)->filter('.lb-name')->each(static fn (Crawler $name): string => $name->text()));
-        self::assertSame('1700 / 2000 pcs', $rows->eq(2)->filter('.lb-time-value')->text());
+        self::assertSame('1700 of 2000 pieces · 300 missing', $rows->eq(2)->filter('.lb-time-value')->text());
         $this->assertSelectorTextContains('[data-official-results] thead', 'Pair');
     }
 

@@ -191,6 +191,8 @@ round_results:
         player_times: "Times added by puzzlers (%count%)"
         connect: "Is your name here?"
         connect_link: "Connect it to your profile"
+        league_night: "This night counts in %league% by the league's own rules."
+        league_table: "See the league table"
         meta_description: "Official results of %round% at %event%: the organiser's ranking of %count% entrant, with times and pieces placed.|Official results of %round% at %event%: the organiser's ranking of %count% entrants, with times and pieces placed."
     challenge:
         nav_label: "Ranking"
@@ -207,11 +209,15 @@ round_results:
         round_result: "Round: %rank%. · %result%"
     division:
         filter_label: "Divisions"
-        all: "All"
         place: "%division% · %place%"
         ranked: "%count% ranked in %division%|%count% ranked in %division%"
         overall: "%rank% overall"
         overall_title: "Official place among all entries of the round"
+        by_division: "By division"
+        all_together: "All together"
+        all_together_note: "All divisions in one list - each row says its place in its own division."
+        caption: "Official results of %round% - %division%"
+        without: "Not in a division"
 
 badge:
     relax: "Relax"
@@ -1079,8 +1085,8 @@ events_calendar:
 # Events page - organisers and following (workstream C)
 events_organizer:
     organize:
-        button: "You organize"
-        title: "You organize"
+        button: "Manage events"
+        title: "Manage events"
         note: "Events and series you created or maintain. The ⋯ button on their rows opens the same actions."
         empty: "You don't organise any event yet."
         reason: "Reason: %reason%"
@@ -7083,6 +7089,12 @@ results_desk:
         save: "Save"
         cancel: "Cancel"
         error_time_one: "Type the time, e.g. 4110 = 41:10."
+        count_switch: "Count the pieces missing or placed"
+        preview_unfinished: "%missing% missing → %placed% placed of %pieces%"
+        league_counts: "counts as %time% in the league"
+        league_counts_in: "counts as %time% in %league%"
+        did_you_mean: "%placed% placed = %missing% missing. Did you mean %placed% missing?"
+        did_you_mean_yes: "Yes, %placed% missing"
     status:
         saving: "Saving…"
         waiting: "Not saved yet - waiting for the connection"
@@ -9422,6 +9434,8 @@ official_results:
         pieces_placed: "%placed% pcs"
         pieces_placed_of: "%placed% / %pieces% pcs"
         did_not_start: "Did not start"
+        unfinished_of: "%placed% of %pieces% pieces"
+        unfinished_missing: "%missing% missing"
     reason:
         invalid_change: "This change could not be read."
         results_only: "Referees enter results only - table numbers and qualification are up to the organisers."
@@ -16404,7 +16418,6 @@ competition_toolkit:
             not_finished: "Not finished - tap if finished"
             total: "Placed %placed% pieces in all"
             type_all: "Type a count for every puzzle not finished."
-            desk_mode: "Didn't finish (missing pieces)"
             desk_row_invalid: "Puzzle %position%: type 0 to %max% missing pieces."
     round_page:
         puzzles: "Puzzles this entry solved, in order"
@@ -18061,7 +18074,7 @@ finished_missing:
         field: "Pieces missing"
         none: "no pieces missing"
     desk:
-        label: "pieces missing:"
+        label: "Finished, but pieces were missing:"
 
 event_result_solo:
     button: "This was me"
@@ -18686,6 +18699,7 @@ native_app:
         puzzle_library: "Puzzle library"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        manage_events: "Manage events"
     gate:
         add:
             title: "Add your puzzle times"

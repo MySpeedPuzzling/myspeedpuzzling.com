@@ -98,10 +98,11 @@ final class SolveAllMissingPiecesTest extends WebTestCase
         $ivan = array_values(array_filter($state['entries'], static fn (array $entry): bool => $entry['ref'] === self::IVAN))[0] ?? null;
         self::assertIsArray($ivan);
         self::assertSame($puzzles, $ivan['puzzles'] ?? null);
-        // The missing-pieces mode's texts are there
+        // Didn't finish's Missing | Placed texts are there (results-desk.md "Didn't finish")
         $texts = json_decode((string) $desk->attr('data-results-desk-texts-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
-        self::assertSame('missing %missing% → placed %placed% of %pieces%', $texts['preview_missing'] ?? null);
+        self::assertSame('%missing% missing → %placed% placed of %pieces%', $texts['preview_unfinished'] ?? null);
+        self::assertSame(['Missing', 'Placed'], [$texts['count_missing'] ?? null, $texts['count_placed'] ?? null]);
 
         // The export: three puzzles, the two not finished with their pieces
         $this->browser->request('GET', '/en/manage-round-results/' . self::ROUND . '/export/csv');

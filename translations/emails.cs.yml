@@ -426,7 +426,7 @@ organization_rejected:
         <p>Bohužel vaše organizace <strong>%organizationName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
         <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "Otevřít „Pořádáte“"
+    button: "Otevřít „Správa událostí“"
 
 activity_digest:
     puzzler: "puzzler"

@@ -9,7 +9,7 @@ use DateTimeZone;
 
 /**
  * The days an occurrence (a one-time event or an edition) takes place on (docs/features/events-page/README.md,
- * "Dates") - the one rule of the events page, its archive, the archive years in the sitemap and "You organize", the
+ * "Dates") - the one rule of the events page, its archive, the archive years in the sitemap and "Manage events", the
  * same for one-time events and editions. Days are date-only values at 00:00 UTC.
  *
  * Rounds are grouped into sessions by their start day in their own zone (an evening round in Toronto is that evening's
@@ -123,7 +123,7 @@ readonly final class OccurrenceDates
     }
 
     /**
-     * The one of an occurrence's sessions that stands for it where it is listed once ("You organize"): the first that
+     * The one of an occurrence's sessions that stands for it where it is listed once ("Manage events"): the first that
      * is not over, else the last.
      *
      * @param non-empty-list<self> $sessions in date order

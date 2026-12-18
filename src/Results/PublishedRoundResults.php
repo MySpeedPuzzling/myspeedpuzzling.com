@@ -17,6 +17,7 @@ readonly final class PublishedRoundResults
      *     filter, no labels
      * @param list<PublishedChallengeRow> $challengeRows the `?challenge=` view (real events W4): the entries the viewer may
      *     see by their place in that challenge, the unranked after - empty without one
+     * @param list<string> $rankedDivisionIds
      */
     public function __construct(
         public array $entries,
@@ -42,7 +43,65 @@ readonly final class PublishedRoundResults
         public array $divisions = [],
         // The division the page is filtered to (`?division=`) - null: every entry
         public null|RoundDivision $division = null,
+        // `?division=all` on a round with divisions: every entry in one ranking, as asked - the page otherwise opens on
+        // each division's own ranking (rankingGroups())
+        public bool $allTogether = false,
+        // The divisions somebody is ranked in, whoever the viewer is (OfficialRoundEntrants::$rankedCountByDivision)
+        public array $rankedDivisionIds = [],
     ) {
+    }
+
+    /**
+     * The division chips: the divisions somebody is ranked in - a division without results has no section and no chip
+     * (review 2026-12-18), unless the page is filtered to it
+     *
+     * @return list<RoundDivision>
+     */
+    public function divisionChips(): array
+    {
+        return array_values(array_filter(
+            $this->divisions,
+            fn (RoundDivision $division): bool => in_array($division->id, $this->rankedDivisionIds, true) || $this->division?->id === $division->id,
+        ));
+    }
+
+    /**
+     * The rankings the page shows (round-results.md "Divisions"): a round with divisions opens on each division's own
+     * ranking, in the event's order (a division nobody is ranked in is left out), then the entries no division holds;
+     * one ranking otherwise - without divisions, filtered to one (`?division=`), all together (`?division=all`) or a
+     * challenge.
+     *
+     * @return list<PublishedDivisionRanking>
+     */
+    public function rankingGroups(): array
+    {
+        if (!$this->bySections()) {
+            return [new PublishedDivisionRanking(null, $this->entries)];
+        }
+
+        $rankings = [];
+
+        foreach ($this->divisions as $division) {
+            $entries = array_values(array_filter($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->division?->id === $division->id));
+
+            if ($entries !== []) {
+                $rankings[] = new PublishedDivisionRanking($division, $entries);
+            }
+        }
+
+        $without = array_values(array_filter($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->division === null));
+
+        if ($without !== []) {
+            $rankings[] = new PublishedDivisionRanking(null, $without, withoutDivision: true);
+        }
+
+        return $rankings;
+    }
+
+    /** The page shows each division's own ranking - a round with divisions, neither filtered nor all together */
+    public function bySections(): bool
+    {
+        return $this->divisions !== [] && $this->division === null && $this->allTogether === false && $this->challenge === null;
     }
 
     public function linkableTimeId(PublishedRoundEntry $entry): null|string

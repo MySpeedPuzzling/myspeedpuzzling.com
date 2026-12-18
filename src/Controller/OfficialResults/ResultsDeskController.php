@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
+use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
@@ -45,6 +46,7 @@ final class ResultsDeskController extends AbstractController
         private readonly GetCompetitionAdvancementSteps $getCompetitionAdvancementSteps,
         private readonly GetRoundStandingRules $getRoundStandingRules,
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
+        private readonly LeagueUnfinishedTimes $leagueUnfinishedTimes,
     ) {
     }
 
@@ -102,6 +104,11 @@ final class ResultsDeskController extends AbstractController
         // readiness line names them; `round.penalisedMissing` - the help line under "Pieces missing". Absent otherwise.
         $standingKeys = $this->getRoundStandingRules->forRound($roundId)->roundKeys(withNoShows: true);
 
+        // A league night: what a result that did not finish counts as in each league adding time per missing piece -
+        // "counts as 1:37:10 in the league" in the editor's preview and under a saved result (LeagueUnfinishedTimes).
+        // Absent otherwise; a page-level key, so a refreshed round overview never drops it
+        $leagueUnfinished = $overview->isLeagueNight ? $this->leagueUnfinishedTimes->forRound($roundId, $overview->minutesLimit) : [];
+
         $response = $this->render('official_results/results_desk.html.twig', [
             'advancement_steps' => $advancementSteps,
             'competition' => $competition,
@@ -124,6 +131,8 @@ final class ResultsDeskController extends AbstractController
                 'rounds' => $rounds,
                 'entries' => $this->getRoundResultEntries->forRound($roundId),
                 ...($planned !== [] ? ['plannedPuzzles' => $planned] : []),
+                ...($leagueUnfinished !== [] ? ['leagueUnfinished' => $leagueUnfinished] : []),
+                ...($overview->isLeagueNight && $this->leagueUnfinishedTimes->penalisesFinishedMissing($roundId) ? ['leaguePenalisedMissing' => true] : []),
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,

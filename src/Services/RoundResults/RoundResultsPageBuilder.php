@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\EventDetail\RoundResultsPreview;
+use SpeedPuzzling\Web\Results\PublishedDivisionRanking;
 use SpeedPuzzling\Web\Results\RoundResultsPage;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -192,6 +193,8 @@ readonly final class RoundResultsPageBuilder
                     puzzle: $firstPuzzle,
                     officialEntries: array_slice($official->entries, 0, RoundResultsPreview::SHOWN),
                     eventName: $eventName,
+                    // A round with divisions: the top 3 of each division, as the round page opens on each one's ranking
+                    officialRankings: $official->bySections() ? PublishedDivisionRanking::topOf($official->rankingGroups(), RoundResultsPreview::SHOWN) : [],
                 );
             }
         }

@@ -21,7 +21,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Publish a draft one-time event or edition (docs/features/organizations/README.md "Drafts") - from the draft banner,
- * the ⋯ menu or "You organize". Always a redirect: to `return`, else the event's page. The flash says when the event
+ * the ⋯ menu or "Manage events". Always a redirect: to `return`, else the event's page. The flash says when the event
  * is not visible yet: waiting for approval, or an edition whose series is still a draft.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

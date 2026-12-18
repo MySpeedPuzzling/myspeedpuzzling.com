@@ -11,7 +11,7 @@ which is built from the same parts.
 
 **Organizations and drafts** (PR #252, [../organizations/README.md](../organizations/README.md)) add a level above
 series and one-time events and let every item be prepared as a draft. On this page: organization names in the search,
-"by …" on series lines, organizations as a third follow target, organizations in "You organize", Publish / Unpublish
+"by …" on series lines, organizations as a third follow target, organizations in "Manage events", Publish / Unpublish
 and the restructuring tools in the ⋯ menu, a "Who can enter" tag - and **drafts appear nowhere, admins included**.
 
 ## Goal
@@ -43,7 +43,7 @@ countries and online; 15 ongoing online events; 1 in-person event without a date
 | Default scope | **Everywhere, for everyone, always.** No remembered or personal default. Your country is the first chip (from the profile); guests get a country guessed in the browser, offered as a chip and never applied. |
 | Favourites | **Yes, in phase 1, series included.** Signed-in players star a one-time event or a whole series. "Your events" lists events you are going to, followed events and the next edition of every followed series, by date, each marked Going or Following. |
 | Calendar on mobile | **Keep it and make it better**: a List \| Calendar switch, a compact month grid with the month's rows below it. |
-| Organiser tools | **In phase 1.** One "You organize" entry point in the page header for anyone who created or maintains something, one ⋯ menu on each row they can manage, the approval status always visible. Admins see unapproved items in the list with Approve and Reject. |
+| Organiser tools | **In phase 1.** One "Manage events" entry point in the page header for anyone who created or maintains something, one ⋯ menu on each row they can manage, the approval status always visible. Admins see unapproved items in the list with Approve and Reject. |
 | A map | **Not now** (recommendation). 21 upcoming dates, 11 online: a map shows a few dots and needs a map library and tiles. Reconsider at 40+ upcoming in-person events. |
 
 Decisions taken while planning (2026-10-08, can be revisited): dates are shown in the event's own time zone (see
@@ -99,7 +99,7 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
   only sign of the country. Online occurrences say "Online"; one with a country (`location_country_code`, which also
   sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: an organisation's virtual events only
   Canadian residents may enter) - with the country's name visually hidden after the word, flag and word on one line.
-  The same everywhere a place shows: rows, lines, series directory, detail pages, "You organize", the site search, the
+  The same everywhere a place shows: rows, lines, series directory, detail pages, "Manage events", the site search, the
   creation wizard's review and "Is it one of these?"; the browser's lines (`placeParts()` in `assets/events_index.js`)
   build the server's markup. `Place` keeps the country of an online occurrence (`EventRowFactory::place()`).
 - **Tags**: Waiting for approval (admins only, never a draft) · ✓ Going · Recurring (editions) · Who can enter (the
@@ -131,7 +131,7 @@ sessions behind it, so the calendar's day lights it up like a chip
 ### Dates
 
 `OccurrenceDates` is the one rule - the events page, the archive, `GetCompetitionSlugsForSitemap::archiveYears()` and
-"You organize" all date through `OccurrenceDates::sessions()`, fed by one shared rounds join (`OccurrenceRounds`, a
+"Manage events" all date through `OccurrenceDates::sessions()`, fed by one shared rounds join (`OccurrenceRounds`, a
 JSON list of every round inside the same single statement).
 
 - A round's day is its start in the **event's own zone** (`RoundTimezone::resolve()`: the round's zone, else the
@@ -151,7 +151,7 @@ JSON list of every round inside the same single statement).
 - **A span over 31 days its rounds do not define is never live** - no rounds, or `date_to` more than 31 days after
   the last round (one opening round of a 14-month event): while it runs it is *ongoing*. It counts as "upcoming" in
   the summary, the chips and the country counts (something is on there), but is not an upcoming *date* in the month
-  headers. "You organize" shows it as Live.
+  headers. "Manage events" shows it as Live.
 
 **"Today" is today in the occurrence's own zone** - the zone its days are in (`OccurrenceDates::zone()`: its first
 round's zone, else the event's or the series' country zone, else the assumed one - exactly the zone that dates its
@@ -201,10 +201,10 @@ organiser's Monday bar night a Tuesday. The field shows the day with its weekday
 | Edition, date not set | Not in the agenda or calendar (the series page lists it last). Counted in the series' edition count. | series page |
 | Several editions in one month | One row with a chip per date. | name: series; chip: edition |
 | Past editions | Archive and country views: one line per series and year ("Harbor Jigsaw Nights · 5 editions in 2026" - editions, never sessions); a single edition stays its own line, and so do the sessions of one edition (or one-time event), from its first to its last day. The year chip and "Show all 2026 (N)" count events held (editions and one-time events, sessions once) - like the directory's edition counts; month headers count dates. Search lists matching sessions one by one. | series page (single: its page) |
-| Waiting for approval | Only admins see it in the list ("Waiting for approval" tag, Approve/Reject in ⋯) - unless it is a draft too; its creator sees it under "You organize". Never counted. | its own page |
-| Draft (a one-time event, an edition, a series and its editions) | **Nowhere** - not in the agenda, calendar, archive, search index, series directory, "Your events" or counts, also not for admins and not for its own team; the team finds it under "You organize" (Draft badge). | its own page (404 except for its team) |
+| Waiting for approval | Only admins see it in the list ("Waiting for approval" tag, Approve/Reject in ⋯) - unless it is a draft too; its creator sees it under "Manage events". Never counted. | its own page |
+| Draft (a one-time event, an edition, a series and its editions) | **Nowhere** - not in the agenda, calendar, archive, search index, series directory, "Your events" or counts, also not for admins and not for its own team; the team finds it under "Manage events" (Draft badge). | its own page (404 except for its team) |
 | Under an organization | As without one; a series line says "by {organization}" and the search finds its items by the organization's name - both only while the organization is publicly visible. | its own page |
-| Rejected | Nobody sees it in the list; its creator sees it under "You organize" with the reason. | - |
+| Rejected | Nobody sees it in the list; its creator sees it under "Manage events" with the reason. | - |
 | Series without editions | Series directory, "No dates yet". | series page |
 
 An occurrence without the slugs its route needs (`CompetitionReference::routeName()` is null) is listed without a link.
@@ -303,7 +303,7 @@ added - the viewer statement carries the organization follows.
 The star is a stateless-CSRF POST form (like the comparison buttons): with JavaScript it is sent with `fetch` and
 flips in place (every star of the same target on the page); without, it redirects back. Guests get the sign-in note.
 
-## "You organize" (`organized_events`, `/{_locale}/you-organize`)
+## "Manage events" (`organized_events`, `/{_locale}/you-organize`)
 
 Every event and series the viewer created or maintains (and an edition they organise directly, when they do not
 organise its series): name, kind, status badge - **Rejected** with "Reason: …", **Draft**, **Waiting for approval**,
@@ -335,14 +335,14 @@ names what goes before anything is published, taken back or deleted (two steps w
   `publish_competition_series`, `publish_organization`); **Unpublish** before Delete once published (`unpublish_*`) - when it would be refused (somebody joined, official results or linked solving times;
   `UnpublishBlockers`) the menu says "Can't go back to draft: …" instead. An edition of a draft series also gets
   **Publish series** (for the series' team).
-- Event / edition: Manage event (`manage_competition`; not beside the "Manage" button of "You organize"), Rounds (`manage_competition_rounds`), Participants
+- Event / edition: Manage event (`manage_competition`; not beside the "Manage" button of "Manage events"), Rounds (`manage_competition_rounds`), Participants
   (`participants_sheet`), Results (`competition_results_overview`, when it has rounds), Page content
   (`manage_competition_page`), Photos, Duplicate, **Move to another series** (editions, for the people who can edit its series -
   `move_edition`), Put its rounds into a league (when it has rounds), Delete (`delete_competition` / `delete_competition_edition`, owner only).
 - Series: Manage series (`manage_competition_series`), **Add the next dates** (`event_wizard_series_next_dates` - "Add
   edition" / "Add several dates" retired 2026-11-18), Page content (`manage_series_page`), **Turn into an organization** (no organization yet -
   `create_organization_from_series`), Delete series (`delete_competition_series`, owner only).
-- Organization ("You organize" and its own page): Edit organization (`edit_organization`), Add event
+- Organization ("Manage events" and its own page): Edit organization (`edit_organization`), Add event
   (`event_wizard?organization=<id>` - the classic `add_competition` retired 2026-11-18), Delete organization (`delete_organization`, its creator, only while it is
   empty).
 - Waiting for approval, admins: Approve / Reject… (`admin_approve_competition`, `admin_reject_competition`, the
@@ -388,7 +388,7 @@ step with the state (`history.replaceState`), and the server renders the same st
   `_competition_series_card.html.twig`, the `.events-calendar*` styles.
 - The WJPC link above the list and `events.wjpc_hub_link` (6 locales) - the WJPC hub stays and the footer links it on
   every page.
-- "My competitions" cards with edit/delete buttons - replaced by "You organize" and the ⋯ menus.
+- "My competitions" cards with edit/delete buttons - replaced by "Manage events" and the ⋯ menus.
 - Three outbound buttons per event (Info, Registration, Results) - they are on the event page.
 - Event logos in the list - their sizes and quality vary too much. They stay on event pages and in "Your events".
 - The ~250-country dropdown - replaced by chips and the sheet.

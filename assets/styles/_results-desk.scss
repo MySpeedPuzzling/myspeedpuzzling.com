@@ -212,6 +212,37 @@
   font-weight: 500;
 }
 
+// Under a saved result that did not finish: what it counts as in the league (results-desk.md "Didn't finish")
+.results-desk-league {
+  color: $gray-700;
+  font-size: .8125rem;
+
+  // A desk with room: one line, the result's own left edge
+  @include media-breakpoint-up(lg) {
+    white-space: nowrap;
+  }
+}
+
+// On Placed, a count under half the pieces reads like the missing ones: "43 placed = 5957 missing. Did you mean 43
+// missing?" (results-desk.md "Didn't finish")
+.results-desk-did-you-mean {
+  padding: .375rem .5rem;
+  border-radius: .375rem;
+  background: #fff4e0;
+  color: #7a4b00;
+  font-weight: 500;
+}
+
+// "Didn't finish": count the pieces missing or placed - beside the outcome, like the live entry's switch
+.results-desk-count-switch .btn {
+  min-width: 4.5rem;
+}
+
+// A finished time's "pieces missing" row is a flex label: d-flex would keep it shown under Didn't finish
+[data-editor-missing-row][hidden] {
+  display: none !important;
+}
+
 .results-desk-partner {
   color: #7a4b00;
   font-size: .875rem;
@@ -334,6 +365,12 @@
       .results-desk-edit {
         text-decoration-style: solid;
       }
+    }
+
+    // Focus given back after a save by mouse or touch shows no ring - the keyboard's does (:focus-visible)
+    &:focus:not(:focus-visible) {
+      outline: 0;
+      box-shadow: none;
     }
 
     // A tablet at the desk: 44 px targets
@@ -572,6 +609,16 @@
       margin: 0 !important;
     }
 
+    // What an unfinished result counts as in the league: a line of its own under the row, at the result's end
+    .results-desk-league {
+      grid-row: 5;
+      grid-column: 2 / -1;
+      justify-self: end;
+      // the result button reaches .625rem below its words (44 px to tap)
+      margin-top: .75rem;
+      text-align: right;
+    }
+
     &.no-tables [data-record] {
       grid-column: 2 / span 2;
     }
@@ -607,6 +654,15 @@
       max-width: 11rem;
       text-align: right;
       white-space: normal !important;
+    }
+
+    // "43 missing" on a line of its own, without the dot that would end the line above
+    .results-desk-result-dot {
+      display: none;
+    }
+
+    .results-desk-result-missing {
+      display: block;
     }
   }
 

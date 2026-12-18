@@ -202,7 +202,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.
 
-## A series, an organization, You organize
+## A series, an organization, Manage events
 
 - **A series** extends `series_manage/_layout.html.twig` (`series_id`, `active`: dates|page|details|null, `page_title`, the block
   `event_content`): head, Publish, ⋯ menu and the tabs **Dates · Page content · Details** (`series_head()`). One of its dates is an
@@ -211,7 +211,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
   than five; a round in a row leads to its form and back.
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
-- **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
+- **Manage events** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
   is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`). An event that has begun says "Next: Tue, 22 Dec"

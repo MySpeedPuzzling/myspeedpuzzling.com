@@ -185,6 +185,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   weeks page (a link per event) count the nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
 - A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+- The results desk says what a result that did not finish counts as in the league (`LeagueUnfinishedTimes`: `scoreOf()` +
+  `weekValue()` for 1 and 2 missing, the script extends the line - never a formula of its own; results-desk.md).
 
 ## Puzzle plan (2026-12) - as built
 - Organiser tab "Puzzle plan" (`league_puzzle_plan`, `docs/features/leagues/puzzle-plan.md`): sets with copies
@@ -257,7 +259,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 
 ## The way to a league (2026-12-16)
 - Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header
-  and on "You organize"; one menu entry "You organize" for players managing a league or an organization
+  and on "Manage events"; one menu entry "Manage events" for players managing a league or an organization
   (`ViewerOrganizing`, Twig `viewer_organizing`, remembered in the session - the menu must not query on every page).
 - "Enter times" carries `?return=` + `?return_title=`; the live entry's back arrow keeps it when the round is switched
   (README "The way to your leagues", `LeagueWayBackLinksTest`).

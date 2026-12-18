@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The optional `return` of approve/reject (admin) and delete (docs/features/events-page/implementation-plan.md, 2.C):
- * the ⋯ menu and "You organize" come back to where they were opened; an off-site value is ignored and the old
+ * the ⋯ menu and "Manage events" come back to where they were opened; an off-site value is ignored and the old
  * destination stays.
  */
 final class EventsAdminReturnTest extends WebTestCase

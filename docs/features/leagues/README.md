@@ -328,9 +328,9 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 An organiser gets to her league from where she already looks for her things (2026-12-16):
 - the **public page** of a published league shows "Manage this league" to people who may edit it (`LEAGUE_EDIT`), never
   in the guest copy of the page;
-- **"Your leagues"** stands in the events page header and on "You organize", for players who manage a league;
-- the **account menu** (web dropdown, the apps' "You" page) has one entry, "You organize", for players who manage a
-  league or an organization. `ViewerOrganizing` answers it from the session; opening the events page, "You organize" or
+- **"Your leagues"** stands in the events page header and on "Manage events", for players who manage a league;
+- the **account menu** (web dropdown, the apps' "You" page) has one entry, "Manage events", for players who manage a
+  league or an organization. `ViewerOrganizing` answers it from the session; opening the events page, "Manage events" or
   an organization asks the database again, so a player made a manager elsewhere sees it there first;
 - an **organization's page and the player's own profile** are one click apart: the organization in the own profile's
   header, "Your profile" on the organization's page (web only - in the apps the Me tab is one tap away);

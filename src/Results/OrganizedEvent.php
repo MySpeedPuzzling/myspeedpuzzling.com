@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\OrganizerBadge;
 use SpeedPuzzling\Web\Value\UnpublishBlocker;
 
 /**
- * One item of "You organize" (docs/features/events-page/README.md): a one-time event, an edition the viewer organises
+ * One item of "Manage events" (docs/features/events-page/README.md): a one-time event, an edition the viewer organises
  * directly, a series or an organization (docs/features/organizations/README.md) - drafts, waiting for approval and
  * rejected ones included.
  */
@@ -67,7 +67,7 @@ readonly final class OrganizedEvent
         public bool $ownDraft = false,
         // An edition whose series is a draft - it is published through its series
         public bool $seriesIsDraft = false,
-        // What keeps it from going back to draft (UnpublishBlockers) - "You organize" offers Unpublish only without any
+        // What keeps it from going back to draft (UnpublishBlockers) - "Manage events" offers Unpublish only without any
         public array $unpublishBlockers = [],
         // Organization: its results sources (docs/features/event-results-import/results-import-page.md) - "Results
         // import" in its menu only when it has one

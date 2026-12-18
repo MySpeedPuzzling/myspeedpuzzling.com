@@ -27,10 +27,10 @@
 
     {% if official.entries is empty %}
         <p class="text-muted">{{ 'round_results.official.nothing_to_show'|trans }}</p>
-    {% else %}{% if official.challenge is not null %}{{ include('round_results/_challenge_table.html.twig') }}{% else %}
+    {% else %}{% if official.challenge is not null %}{{ include('round_results/_challenge_table.html.twig') }}{% else %}{% for ranking in official.rankingGroups %}{% set by_division = official.division is not null or ranking.division is not null %}{% if official.bySections %}{{ include('round_results/_division_heading.html.twig') }}{% endif %}
         <div class="custom-table-wrapper lb-wrapper mb-2">
             <table class="table custom-table lb-table official-results-table mb-0">
-                <caption class="visually-hidden">{{ 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
+                <caption class="visually-hidden">{{ official.bySections ? 'round_results.division.caption'|trans({'%round%': round.name, '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
                 <thead>
                 <tr>
                     <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
@@ -39,10 +39,10 @@
                 </tr>
                 </thead>
                 <tbody>
-                {% for entry in official.entries %}
+                {% for entry in ranking.entries %}
                     <tr class="{{ entry.isViewers ? 'table-active-player' }}" data-official-entry="{{ entry.ref.toString() }}" data-official-rank="{{ entry.rank }}"{% if entry.division is not null %} data-official-division="{{ entry.division.id }}" data-official-division-rank="{{ entry.divisionRank }}"{% endif %}>
                         <td class="rank">
-                            <span class="lb-rank{{ (official.division is null ? entry.rank : entry.divisionRank) <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ (official.division is null ? entry.rank : entry.divisionRank) }}">{{ official.division is null ? entry.rank : entry.divisionRank }}</span>{{ official.division is null ? '' : include('round_results/_division_overall.html.twig') }}
+                            <span class="lb-rank{{ (by_division ? entry.divisionRank : entry.rank) <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ (by_division ? entry.divisionRank : entry.rank) }}">{{ by_division ? entry.divisionRank : entry.rank }}</span>{{ official.division is null ? '' : include('round_results/_division_overall.html.twig') }}
                         </td>
 
                         <td class="lb-solver">
@@ -50,7 +50,7 @@
                                 {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
                             {% endfor %}
 
-                            {% if (entry.isTeam and entry.teamName is not null) or entry.qualified or (entry.division is not null and official.division is null) %}
+                            {% if (entry.isTeam and entry.teamName is not null) or entry.qualified or (entry.division is not null and not by_division) %}
                                 <div class="lb-badges">
                                     {%- if entry.isTeam and entry.teamName is not null -%}
                                         <span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span>
@@ -58,7 +58,7 @@
                                     {%- if entry.qualified -%}
                                         <span class="badge rounded-pill official-qualified-badge" title="{{ 'official_results.qualified'|trans }}" data-official-qualified><span aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span><span class="visually-hidden">{{ 'official_results.qualified'|trans }}</span></span>
                                     {%- endif -%}
-                                    {%- if entry.division is not null and official.division is null -%}
+                                    {%- if entry.division is not null and not by_division -%}
                                         <span class="badge rounded-pill text-bg-light border fw-normal" title="{{ entry.division.name }}" data-official-division-badge>{{ 'round_results.division.place'|trans({'%division%': entry.division.label(), '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}) }}</span>
                                     {%- endif -%}
                                 </div>
@@ -94,9 +94,12 @@
                 {% endfor %}
                 </tbody>
             </table>
-        </div>
+        </div>{% endfor %}
 
-        {% endif %}{# Linked to no entry of the round, and some names here are nobody's: one may be theirs - the event's join flow connects it #}
+
+        {% endif %}{% for league in round.leagues %}{# A night of a public league: what a result counts as there is the league's to say (round-results.md "Divisions") #}
+        <p class="small text-muted mb-1" data-official-league="{{ league.slug }}">{{ 'round_results.official.league_night'|trans({'%league%': league.name}) }} <a href="{{ path('league_detail', {slug: league.slug}) }}">{{ 'round_results.official.league_table'|trans }}</a></p>
+{% endfor %}{# Linked to no entry of the round, and some names here are nobody's: one may be theirs - the event's join flow connects it #}
         {% if official.offersConnecting %}
             <p class="small mb-1" data-official-connect>
                 {{ 'round_results.official.connect'|trans }}

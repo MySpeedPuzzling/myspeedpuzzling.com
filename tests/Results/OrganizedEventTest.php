@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Results\OrganizedEvent;
 use SpeedPuzzling\Web\Value\OrganizerBadge;
 
 /**
- * "You organize" reads "today" in the event's own zone, like the events page (docs/features/events-page/README.md,
+ * "Manage events" reads "today" in the event's own zone, like the events page (docs/features/events-page/README.md,
  * "Dates") - not the UTC date.
  */
 final class OrganizedEventTest extends TestCase

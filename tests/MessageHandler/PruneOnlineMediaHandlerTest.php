@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
+use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Value\OnlineMediaObjectList;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use SpeedPuzzling\Web\Value\PresignedUpload;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Evidence past its retention (README §8): periodic photos after the given days, everything else after a year - from
@@ -213,6 +215,8 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
             $container->get(OnlineMediaStores::class),
             $container->get(ClockInterface::class),
             $logger,
+            $container->get(OnlineTimelapseVideoRepository::class),
+            $container->get(MessageBusInterface::class),
         );
     }
 

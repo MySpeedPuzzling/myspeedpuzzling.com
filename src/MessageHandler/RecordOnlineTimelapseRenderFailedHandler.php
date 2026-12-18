@@ -28,7 +28,7 @@ readonly final class RecordOnlineTimelapseRenderFailedHandler
             return;
         }
 
-        if ($video->status !== OnlineTimelapseVideoStatus::Rendering) {
+        if ($video->status !== OnlineTimelapseVideoStatus::Rendering || $video->isClaimedBy($message->claimToken) === false) {
             return;
         }
 

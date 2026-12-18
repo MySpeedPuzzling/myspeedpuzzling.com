@@ -103,7 +103,9 @@ final class OnlineTimelapseRenderTest extends KernelTestCase
         self::assertSame('timelapse_video', $media['kind']);
         self::assertSame(OnlineMediaStore::Dedicated->value, $media['store']);
         self::assertIsString($video['id']);
-        self::assertSame(sprintf('online/%s/%s/%s/%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $video['id']), $media['object_key']);
+        self::assertIsString($video['claim_token']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $video['claim_token']);
+        self::assertSame(sprintf('online/%s/%s/%s/%s-%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $video['id'], $video['claim_token']), $media['object_key']);
         self::assertSame(strlen(FakeOnlineTimelapseFfmpeg::VIDEO), $media['verified_bytes']);
         self::assertSame(FakeOnlineTimelapseFfmpeg::VIDEO, $this->storage->contentOf(OnlineMediaStore::Dedicated, $media['object_key']));
 
@@ -142,7 +144,7 @@ final class OnlineTimelapseRenderTest extends KernelTestCase
         $this->chunk($run, $run + 1_500, 20);
         $videoId = Uuid::uuid7()->toString();
         $this->database()->executeStatement(
-            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at) VALUES (:id, :entry, :run, 'rendering', 1, " . TestClock::SQL_NOW . " - INTERVAL '5 minutes')",
+            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, claim_token) VALUES (:id, :entry, :run, 'rendering', 1, " . TestClock::SQL_NOW . " - INTERVAL '5 minutes', 'deadworker000000')",
             ['id' => $videoId, 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run],
         );
 
@@ -150,11 +152,99 @@ final class OnlineTimelapseRenderTest extends KernelTestCase
         $this->render($run);
         self::assertCount(0, $this->ffmpeg->runs);
 
-        $this->database()->executeStatement("UPDATE online_timelapse_video SET claimed_at = " . TestClock::SQL_NOW . " - INTERVAL '31 minutes' WHERE id = :id", ['id' => $videoId]);
+        $this->database()->executeStatement("UPDATE online_timelapse_video SET claimed_at = " . TestClock::SQL_NOW . " - INTERVAL '61 minutes' WHERE id = :id", ['id' => $videoId]);
         $this->render($run);
         self::assertCount(1, $this->ffmpeg->runs);
         self::assertSame(['ready', null, 2], $this->videoState($run));
-        self::assertSame($videoId, $this->database()->fetchOne('SELECT media_id FROM online_timelapse_video WHERE id = :id', ['id' => $videoId]), 'the same id, the same key');
+        self::assertSame($videoId, $this->database()->fetchOne('SELECT media_id FROM online_timelapse_video WHERE id = :id', ['id' => $videoId]), 'the same id');
+    }
+
+    /**
+     * Two attempts at once (venue.md §5 "Two attempts at once"): the first went stale while still alive - its ffmpeg ran
+     * past the threshold - and the video was taken again and made. Each attempt has its own claim token, so its own work
+     * directory and object: the stale one still finishes its encode (nothing wiped its directory) and is then refused -
+     * its upload deleted, the ready video and its object untouched, one notice.
+     */
+    public function testAStaleAttemptFinishingAfterARetakeChangesNothing(): void
+    {
+        $run = $this->startRound(minutesAgo: 70);
+        $this->switchOn();
+        $this->chunk($run, $run + 1_500, 20);
+        $this->ffmpeg->meanwhile = function () use ($run): void {
+            $this->ffmpeg->meanwhile = null;
+            $this->database()->executeStatement('UPDATE online_timelapse_video SET claimed_at = ' . TestClock::SQL_NOW . " - INTERVAL '61 minutes'");
+            // Another worker takes the stale claim and makes the video, while the first one's ffmpeg still runs
+            $this->render($run);
+        };
+
+        $this->render($run);
+
+        self::assertCount(2, $this->ffmpeg->runs);
+        self::assertSame(['ready', null, 2], $this->videoState($run));
+        $key = $this->database()->fetchOne("SELECT object_key FROM online_entry_media WHERE kind = 'timelapse_video'");
+        self::assertIsString($key);
+        self::assertSame(FakeOnlineTimelapseFfmpeg::VIDEO, $this->storage->contentOf(OnlineMediaStore::Dedicated, $key), 'the ready video\'s object stays');
+        $deleted = array_values(array_filter($this->storage->deleted(), static fn (string $address): bool => str_ends_with($address, '.mp4')));
+        self::assertCount(1, $deleted, 'the stale attempt made its video in its own directory, and its upload is deleted');
+        self::assertNotSame('dedicated/' . $key, $deleted[0]);
+        self::assertSame(1, $this->rowsOf("SELECT COUNT(*) FROM notification WHERE type = 'OnlineTimelapseReady'"));
+    }
+
+    /**
+     * A claim no redelivery took again (the worker died, so did the message): the daily prune asks for it once more
+     * while attempts are left, then fails it as `stuck` - no video says "being made" for ever. A fresh claim is left alone.
+     */
+    public function testAStuckVideoIsAskedForAgainByThePruneThenFailsAsStuck(): void
+    {
+        $run = $this->startRound(minutesAgo: 70);
+        $this->switchOn();
+        $this->chunk($run, $run + 1_500, 20);
+        $this->database()->executeStatement(
+            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, claim_token) VALUES (:id, :entry, :run, 'rendering', 1, " . TestClock::SQL_NOW . " - INTERVAL '59 minutes', 'deadworker000000')",
+            ['id' => Uuid::uuid7()->toString(), 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run],
+        );
+
+        $this->bus->dispatch(new PruneOnlineMedia(30));
+        $early = $this->sent('timelapse', RenderOnlineTimelapse::class);
+        self::assertCount(0, $early, 'still within its time');
+
+        $this->database()->executeStatement('UPDATE online_timelapse_video SET claimed_at = ' . TestClock::SQL_NOW . " - INTERVAL '61 minutes'");
+        $this->bus->dispatch(new PruneOnlineMedia(30));
+        $asked = $this->sent('timelapse', RenderOnlineTimelapse::class);
+        self::assertCount(1, $asked);
+        self::assertInstanceOf(RenderOnlineTimelapse::class, $asked[0]->getMessage());
+        self::assertSame($run, $asked[0]->getMessage()->runStartedAtMs);
+        self::assertSame(['rendering', null, 1], $this->videoState($run), 'its claim counts the attempt when the worker takes it');
+
+        // That attempt died too: no attempt left
+        $this->database()->executeStatement('UPDATE online_timelapse_video SET attempts = 2');
+        // A new cron run reads the row afresh (this kernel's entity manager still holds the earlier one)
+        $this->entityManager->clear();
+        $this->transport('timelapse')->reset();
+        $this->bus->dispatch(new PruneOnlineMedia(30));
+        $noAttemptLeft = $this->sent('timelapse', RenderOnlineTimelapse::class);
+        self::assertCount(0, $noAttemptLeft);
+        self::assertSame(['failed', 'stuck', 2], $this->videoState($run));
+    }
+
+    /**
+     * More pictures than the worker takes (OnlineTimelapseComposer::MAX_FRAMES_BYTES) fail the same way every time - it is
+     * never taken again
+     */
+    public function testATooLargeVideoIsNeverTakenAgain(): void
+    {
+        $run = $this->startRound(minutesAgo: 70);
+        $this->switchOn();
+        $this->chunk($run, $run + 1_500, 20);
+        $this->database()->executeStatement(
+            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, claim_token, failure) VALUES (:id, :entry, :run, 'failed', 1, " . TestClock::SQL_NOW . " - INTERVAL '5 minutes', 'firstattempt0000', 'too_large')",
+            ['id' => Uuid::uuid7()->toString(), 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run],
+        );
+
+        $this->render($run);
+
+        self::assertCount(0, $this->ffmpeg->runs);
+        self::assertSame(['failed', 'too_large', 1], $this->videoState($run));
     }
 
     public function testAWithdrawalWhileTheVideoIsMadeKeepsNothingOfIt(): void
@@ -273,7 +363,7 @@ final class OnlineTimelapseRenderTest extends KernelTestCase
         self::assertSame(0, $this->rowsOf('SELECT COUNT(*) FROM online_timelapse_video'));
         self::assertSame(0, $this->rowsOf("SELECT COUNT(*) FROM online_entry_media WHERE kind = 'timelapse_video'"));
         self::assertSame(1, $this->rowsOf("SELECT COUNT(*) FROM online_entry_media WHERE kind <> 'timelapse_video'"), 'the evidence stays');
-        self::assertContains('dedicated/' . sprintf('online/%s/%s/%s/%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $kept), $this->storage->deleted());
+        self::assertContains('dedicated/' . sprintf('online/%s/%s/%s/%s-%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $kept, OnlineTimelapseScene::CLAIM_TOKEN), $this->storage->deleted());
     }
 
     private function startRound(int $minutesAgo): int

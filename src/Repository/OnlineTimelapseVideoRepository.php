@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseVideoNotFound;
+use SpeedPuzzling\Web\Value\OnlineTimelapseVideoStatus;
 
 readonly final class OnlineTimelapseVideoRepository
 {
@@ -64,6 +66,29 @@ readonly final class OnlineTimelapseVideoRepository
             ->getOneOrNullResult();
 
         return $video;
+    }
+
+    /**
+     * Rows still `rendering` with a claim older than `claimedBefore` (OnlineTimelapseVideo::isStuck()), the oldest first
+     *
+     * @return list<OnlineTimelapseVideo>
+     */
+    public function stuck(DateTimeImmutable $claimedBefore, int $limit): array
+    {
+        /** @var list<OnlineTimelapseVideo> $videos */
+        $videos = $this->entityManager->createQueryBuilder()
+            ->select('video')
+            ->from(OnlineTimelapseVideo::class, 'video')
+            ->where('video.status = :rendering')
+            ->andWhere('video.claimedAt < :claimedBefore')
+            ->setParameter('rendering', OnlineTimelapseVideoStatus::Rendering)
+            ->setParameter('claimedBefore', $claimedBefore)
+            ->orderBy('video.claimedAt', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return $videos;
     }
 
     public function save(OnlineTimelapseVideo $video): void

@@ -21,13 +21,18 @@ use SpeedPuzzling\Web\Value\OnlineTimelapseVideoStatus;
 /**
  * The time-lapse video of one run of an online entry (docs/features/online-competitions/venue.md §5 "As built: G, pull
  * request 2") - one row per entry and run (the unique key: a retry, a second trigger or a second worker never makes a
- * second video). Its id is the MP4's media id and names its object (`online/…/<id>.mp4`), so every attempt writes the
- * same key.
- * - `rendering`: a worker took it at `claimedAt` (ClaimOnlineTimelapseRender); a claim older than STALE_AFTER_SECONDS
- *   (the worker died in a deploy) is taken again, at most MAX_ATTEMPTS times in all;
+ * second video). Its id is the MP4's media id.
+ * - `rendering`: a worker took it at `claimedAt` (ClaimOnlineTimelapseRender) with a `claimToken` of that attempt alone:
+ *   the attempt's work directory and object (`online/…/<id>-<token>.mp4`) carry it, and only the attempt holding the
+ *   row's token is recorded (RecordOnlineTimelapseRendered / …Failed) - a stale attempt still alive after a re-claim
+ *   neither shares a directory or a key with the new one nor changes the row; its upload is deleted. A claim older than
+ *   STALE_AFTER_SECONDS (the worker died in a deploy) is taken again, at most MAX_ATTEMPTS times in all - by the
+ *   transport's redelivery or the daily prune (PruneOnlineMediaHandler: a stuck row with no attempt left fails as
+ *   `stuck`, so no video says "being made" for ever);
  * - `ready`: the MP4 is `media` (an OnlineEntryMedia of the kind `timelapse_video`, pruned after 30 days - the row goes
  *   with it, ON DELETE CASCADE);
- * - `failed`: `failure` says why (OnlineTimelapseRenderFailed's short reason) - never retried forever.
+ * - `failed`: `failure` says why (OnlineTimelapseRenderFailed's short reason) - never retried forever, never at all
+ *   when another attempt cannot change it (FINAL_FAILURES).
  * `sharedAt`: the owner lets others watch it (null = only the owner, the default - venue.md §7); downloading stays the
  * owner's.
  */
@@ -36,8 +41,11 @@ use SpeedPuzzling\Web\Value\OnlineTimelapseVideoStatus;
 class OnlineTimelapseVideo
 {
     public const int MAX_ATTEMPTS = 2;
-    // Far above a render's ffmpeg timeout (OnlineTimelapseRenderer::FFMPEG_TIMEOUT_SECONDS) plus the downloads
-    public const int STALE_AFTER_SECONDS = 1_800;
+    // Twice an attempt's worst case (OnlineTimelapseRenderer::WORST_CASE_SECONDS: downloads + ffmpeg + upload), so a
+    // living attempt is never taken as dead; the transport redelivers a held message only after it (messenger.php)
+    public const int STALE_AFTER_SECONDS = 3_600;
+    // The same chunks give the same outcome - another attempt would only cost the worker again
+    public const array FINAL_FAILURES = ['too_large'];
 
     #[Column(length: 16, enumType: OnlineTimelapseVideoStatus::class)]
     public OnlineTimelapseVideoStatus $status = OnlineTimelapseVideoStatus::Rendering;
@@ -79,6 +87,9 @@ class OnlineTimelapseVideo
         public int $runStartedAtMs,
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $claimedAt,
+        // The attempt holding the claim (random, set at every claim)
+        #[Column(length: 32)]
+        public string $claimToken,
     ) {
     }
 
@@ -91,8 +102,8 @@ class OnlineTimelapseVideo
             return false;
         }
 
-        return $this->status === OnlineTimelapseVideoStatus::Failed
-            || ($this->status === OnlineTimelapseVideoStatus::Rendering && $this->claimedAt < $now->modify(sprintf('-%d seconds', self::STALE_AFTER_SECONDS)));
+        return ($this->status === OnlineTimelapseVideoStatus::Failed && !in_array($this->failure, self::FINAL_FAILURES, true))
+            || $this->isStuck($now);
     }
 
     public function isStuck(DateTimeImmutable $now): bool
@@ -101,11 +112,12 @@ class OnlineTimelapseVideo
             && $this->claimedAt < $now->modify(sprintf('-%d seconds', self::STALE_AFTER_SECONDS));
     }
 
-    public function takeAgain(DateTimeImmutable $now): void
+    public function takeAgain(DateTimeImmutable $now, string $claimToken): void
     {
         $this->status = OnlineTimelapseVideoStatus::Rendering;
         $this->attempts++;
         $this->claimedAt = $now;
+        $this->claimToken = $claimToken;
         $this->failure = null;
         $this->finishedAt = null;
     }
@@ -133,6 +145,14 @@ class OnlineTimelapseVideo
     public function share(bool $shared, DateTimeImmutable $now): void
     {
         $this->sharedAt = $shared ? $this->sharedAt ?? $now : null;
+    }
+
+    /**
+     * The attempt that may record this video's outcome
+     */
+    public function isClaimedBy(string $claimToken): bool
+    {
+        return hash_equals($this->claimToken, $claimToken);
     }
 
     public function isReady(): bool

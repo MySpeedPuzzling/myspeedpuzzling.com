@@ -183,7 +183,7 @@ final class ApiTimelapseControllerTest extends WebTestCase
         self::assertSame('ready', $answer['status']);
         self::assertFalse($answer['shared']);
         self::assertIsString($answer['watchUrl']);
-        self::assertStringContainsString('/' . $videoId . '.mp4?X-Fake-Signature=get&X-Fake-Expires=900', $answer['watchUrl']);
+        self::assertStringContainsString('/' . $videoId . '-' . OnlineTimelapseScene::CLAIM_TOKEN . '.mp4?X-Fake-Signature=get&X-Fake-Expires=900', $answer['watchUrl']);
         self::assertIsString($answer['downloadUrl']);
         self::assertStringContainsString('response-content-disposition=attachment', $answer['downloadUrl']);
         self::assertSame('/en/time-lapse/' . $videoId, $answer['pageUrl']);

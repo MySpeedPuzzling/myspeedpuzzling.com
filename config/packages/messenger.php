@@ -147,10 +147,11 @@ return App::config([
                 // `async` container - its own consumer (lily.srv `timelapse-consumer`, `messenger:consume timelapse`). No
                 // retries: a failure is recorded on the video row (RecordOnlineTimelapseRenderFailed), a dead worker's
                 // claim goes stale and the next trigger takes it again (OnlineTimelapseVideo::MAX_ATTEMPTS)
-                // redeliver_timeout: a message a dead worker held goes to another after an hour - above the render's
-                // timeouts and OnlineTimelapseVideo::STALE_AFTER_SECONDS, so the claim is retaken, never doubled
+                // redeliver_timeout: a message a dead worker held goes to another after 65 minutes - after the claim went
+                // stale (OnlineTimelapseVideo::STALE_AFTER_SECONDS, 60 min = twice an attempt's worst case), so the claim
+                // is retaken; a living attempt is never doubled. What no redelivery takes again: the daily prune
                 'timelapse' => [
-                    'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=timelapse&redeliver_timeout=3600',
+                    'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=timelapse&redeliver_timeout=3900',
                     'retry_strategy' => [
                         'max_retries' => 0,
                     ],

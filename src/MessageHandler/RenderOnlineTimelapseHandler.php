@@ -66,6 +66,7 @@ readonly final class RenderOnlineTimelapseHandler
 
         $kept = $this->messageBus->dispatch(new RecordOnlineTimelapseRendered(
             videoId: $job->videoId,
+            claimToken: $job->claimToken,
             objectKey: $job->objectKey,
             bytes: $rendered->bytes,
             frames: $rendered->frames,
@@ -76,7 +77,8 @@ readonly final class RenderOnlineTimelapseHandler
             return;
         }
 
-        // The row went meanwhile (consent withdrawn, the switch off, the account deleted): nothing of it stays
+        // The row went meanwhile (consent withdrawn, the switch off, the account deleted) or another attempt holds it now:
+        // nothing of this attempt stays
         try {
             $this->onlineMediaStorage->deleteObjects(OnlineMediaStore::Dedicated, [$job->objectKey]);
         } catch (\Throwable $e) {
@@ -120,6 +122,6 @@ readonly final class RenderOnlineTimelapseHandler
             'exception' => $e,
         ]);
 
-        $this->messageBus->dispatch(new RecordOnlineTimelapseRenderFailed($job->videoId, $reason));
+        $this->messageBus->dispatch(new RecordOnlineTimelapseRenderFailed($job->videoId, $job->claimToken, $reason));
     }
 }

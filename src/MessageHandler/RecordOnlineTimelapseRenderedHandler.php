@@ -23,7 +23,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * The MP4 is in the own bucket: its media row (`timelapse_video`, the video's id, verified - the worker wrote it), the
  * video ready, and "Your time-lapse is ready" (venue.md §5) in the bell + a push (NotificationCreated) for a signed-in
  * owner whose link is proven - a guest finds it on the compete page only. Answers false when the video is not kept: its
- * row went meanwhile, or the participant no longer wants the time-lapse (the row goes now) - the worker deletes the object.
+ * row went meanwhile, another attempt holds the claim now (this one went stale and the row was taken again - the row
+ * stays the other attempt's), or the participant no longer wants the time-lapse (the row goes now) - the worker deletes
+ * the object.
  */
 #[AsMessageHandler]
 readonly final class RecordOnlineTimelapseRenderedHandler
@@ -42,7 +44,7 @@ readonly final class RecordOnlineTimelapseRenderedHandler
         // (RenderOnlineTimelapseHandler clears what the claim loaded, so the participant is read again too)
         $video = $this->onlineTimelapseVideoRepository->findForUpdate($message->videoId);
 
-        if ($video === null) {
+        if ($video === null || $video->isClaimedBy($message->claimToken) === false) {
             return false;
         }
 
@@ -55,7 +57,7 @@ readonly final class RecordOnlineTimelapseRenderedHandler
         }
 
         if ($video->status === OnlineTimelapseVideoStatus::Ready) {
-            // Recorded before (a worker that died after this commit and was given the job again): the same key, kept
+            // Recorded before by this very attempt (its message handled twice): the same key, kept
             return true;
         }
 

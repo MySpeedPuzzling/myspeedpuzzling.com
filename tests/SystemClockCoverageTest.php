@@ -67,6 +67,7 @@ final class SystemClockCoverageTest extends TestCase
         'Services/DataImport/GoogleSheetFile.php' => [['hrtime('], self::DURATION],
         'Services/DataImport/ImportFileStorage.php' => [['hrtime('], self::DURATION],
         'Services/DataImport/ImportProgress.php' => [['hrtime('], self::DURATION],
+        'Services/OnlineRounds/OnlineTimelapseRenderer.php' => [['hrtime('], self::DURATION],
         'Services/SpreadsheetReader/CpuClock.php' => [['hrtime('], self::DURATION],
         'Services/SpreadsheetReader/TemporaryFolder.php' => [['hrtime('], self::DURATION],
         'Services/GenerateManufacturerSlug.php' => [['microtime('], 'microtime() as entropy for a slug, not as a time.'],

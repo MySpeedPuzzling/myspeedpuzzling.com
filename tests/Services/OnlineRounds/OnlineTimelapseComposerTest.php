@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRenderFailed;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseComposer;
+use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 
 /**
  * What the time-lapse worker hands ffmpeg (venue.md §5 "As built: G, pull request 2"): the run's pictures in order,
@@ -78,6 +79,83 @@ final class OnlineTimelapseComposerTest extends TestCase
         self::assertContains('+faststart', $arguments);
         self::assertSame('2', $arguments[array_search('-threads', $arguments, true) + 1]);
         self::assertSame(OnlineTimelapseComposer::OUTPUT_FILE, $arguments[array_key_last($arguments)]);
+        self::assertSame((string) OnlineTimelapseComposer::FFMPEG_MAX_ALLOC_BYTES, $arguments[array_search('-max_alloc', $arguments, true) + 1], 'no allocation above the cap');
+    }
+
+    /**
+     * A hostile chunk (venue.md §5 "Limits of a hostile chunk"): 300 entries pointing at one 8 MB picture would write
+     * 2.4 GB - a slice that overlaps the one before, lies past the file or declares a huge size is never read
+     */
+    public function testOverlappingOutOfRangeAndHugeSlicesAreLeftOut(): void
+    {
+        $a = self::jpeg(64, 36);
+        $b = self::jpeg(64, 36);
+        $path = $this->directory . '/hostile.mjpeg';
+        file_put_contents($path, $a . $b);
+        $size = strlen($a . $b);
+        $chunk = ['path' => $path, 'manifest' => [
+            ['offset' => 0, 'length' => strlen($a), 'captureMs' => self::RUN + 1_000],
+            ['offset' => 0, 'length' => strlen($a), 'captureMs' => self::RUN + 2_000],
+            ['offset' => 2, 'length' => strlen($a) - 2, 'captureMs' => self::RUN + 2_500],
+            ['offset' => strlen($a), 'length' => strlen($b), 'captureMs' => self::RUN + 3_000],
+            ['offset' => strlen($a), 'length' => strlen($b), 'captureMs' => self::RUN + 4_000],
+            ['offset' => $size, 'length' => 4, 'captureMs' => self::RUN + 5_000],
+            ['offset' => $size - 2, 'length' => PHP_INT_MAX, 'captureMs' => self::RUN + 6_000],
+            ['offset' => PHP_INT_MAX - 3, 'length' => 100, 'captureMs' => self::RUN + 7_000],
+        ]];
+        $logger = new InMemoryLogger();
+
+        $composition = new OnlineTimelapseComposer($logger)->compose($this->directory, [$chunk], self::RUN, null, [], '', 1);
+
+        self::assertSame(2, $composition->frames, 'each byte of the chunk read once at most');
+        self::assertSame($a . $b, file_get_contents($this->directory . '/' . OnlineTimelapseComposer::FRAMES_FILE));
+        self::assertTrue($logger->hasRecord('info', 'left out of a time-lapse'));
+        self::assertSame(['slice' => 6, 'picture' => 0, 'dimensions' => 0, 'size' => 0], $logger->records[0]['context']['left_out'] ?? null);
+    }
+
+    /**
+     * Full HD a side and 2.1 Mpx at most, one size for the whole run (either way round - a phone turned mid-run keeps
+     * its pictures): a picture that breaks it is left out, the video is made of the rest
+     */
+    public function testPicturesTooLargeOrOfAnotherSizeAreLeftOut(): void
+    {
+        $chunks = [$this->chunk('a', [
+            [self::jpeg(1_921, 8), self::RUN + 1_000],
+            [self::jpeg(1_800, 1_200), self::RUN + 2_000],
+            [self::jpeg(64, 36), self::RUN + 3_000],
+            [self::jpeg(36, 64), self::RUN + 4_000],
+            [self::jpeg(100, 50), self::RUN + 5_000],
+            [self::jpeg(64, 36), self::RUN + 6_000],
+        ])];
+        $logger = new InMemoryLogger();
+
+        $composition = new OnlineTimelapseComposer($logger)->compose($this->directory, $chunks, self::RUN, null, [], '', 1);
+
+        self::assertSame(3, $composition->frames);
+        self::assertSame(['slice' => 0, 'picture' => 0, 'dimensions' => 2, 'size' => 1], $logger->records[0]['context']['left_out'] ?? null);
+        self::assertSame('36x64', $logger->records[0]['context']['run_size'] ?? null);
+    }
+
+    /**
+     * More pictures than frames.mjpeg may hold is the video's failure of its own (`too_large`, never taken again -
+     * OnlineTimelapseVideo::FINAL_FAILURES), not a disk filled by one run
+     */
+    public function testTheFramesFileHasACap(): void
+    {
+        $picture = self::jpeg(64, 36);
+        $chunks = [$this->chunk('a', [
+            [$picture, self::RUN + 1_000],
+            [$picture, self::RUN + 2_000],
+            [$picture, self::RUN + 3_000],
+        ])];
+
+        $two = new OnlineTimelapseComposer(maxFramesBytes: 2 * strlen($picture))->compose($this->directory, [$this->chunk('b', [[$picture, self::RUN + 1_000], [$picture, self::RUN + 2_000]])], self::RUN, null, [], '', 1);
+        self::assertSame(2, $two->frames, 'up to the cap');
+
+        $this->expectException(OnlineTimelapseRenderFailed::class);
+        $this->expectExceptionMessage('too_large');
+
+        new OnlineTimelapseComposer(maxFramesBytes: 3 * strlen($picture) - 1)->compose($this->directory, $chunks, self::RUN, null, [], '', 1);
     }
 
     public function testMostlyPortraitPicturesMakeAPortraitVideoAndNoFinalTimeKeepsTheLastClock(): void

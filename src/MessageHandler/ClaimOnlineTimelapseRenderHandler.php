@@ -66,16 +66,20 @@ readonly final class ClaimOnlineTimelapseRenderHandler
             return null;
         }
 
+        // This attempt's own: its work directory and object carry it, only it may record the outcome
+        $claimToken = bin2hex(random_bytes(8));
+
         if ($video === null) {
             $video = new OnlineTimelapseVideo(
                 id: Uuid::fromString($message->videoId),
                 onlineEntry: $onlineEntry,
                 runStartedAtMs: $message->runStartedAtMs,
                 claimedAt: $now,
+                claimToken: $claimToken,
             );
             $this->onlineTimelapseVideoRepository->save($video);
         } else {
-            $video->takeAgain($now);
+            $video->takeAgain($now, $claimToken);
         }
 
         assert($video->status === OnlineTimelapseVideoStatus::Rendering);
@@ -84,6 +88,7 @@ readonly final class ClaimOnlineTimelapseRenderHandler
 
         return new OnlineTimelapseRenderJob(
             videoId: $video->id->toString(),
+            claimToken: $claimToken,
             objectKey: self::objectKey($onlineEntry, $video),
             runStartedAtMs: $message->runStartedAtMs,
             finishedAtMs: $this->finishedAtMs($onlineEntry, $message->runStartedAtMs),
@@ -94,17 +99,19 @@ readonly final class ClaimOnlineTimelapseRenderHandler
     }
 
     /**
-     * Beside the chunks of the entry's participant: `online/{competition}/{round}/{participant}/{videoId}.mp4` - account
-     * deletion and withdrawal list that prefix (GetParticipantOnlineMedia::objectKeyPrefixes())
+     * Beside the chunks of the entry's participant: `online/{competition}/{round}/{participant}/{videoId}-{claimToken}.mp4`
+     * (every attempt its own object) - account deletion and withdrawal list that prefix
+     * (GetParticipantOnlineMedia::objectKeyPrefixes())
      */
     public static function objectKey(OnlineEntry $onlineEntry, OnlineTimelapseVideo $video): string
     {
         return sprintf(
-            'online/%s/%s/%s/%s.mp4',
+            'online/%s/%s/%s/%s-%s.mp4',
             $onlineEntry->entry->round->competition->id->toString(),
             $onlineEntry->entry->round->id->toString(),
             $onlineEntry->entry->participant->id->toString(),
             $video->id->toString(),
+            $video->claimToken,
         );
     }
 

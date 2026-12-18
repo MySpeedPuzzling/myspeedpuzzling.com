@@ -25,6 +25,7 @@ final class OnlineTimelapseScene
 
     public const string RESULTS_PAGE = '/en/events/online-test-cup/results/online-round';
     public const string OWNER_NAME = 'Olivia Online';
+    public const string CLAIM_TOKEN = '0123456789abcdef';
 
     /**
      * The time-lapse offered: ONLINE_TIMELAPSE on and the own bucket configured in full (OnlineTimelapseSettings)
@@ -56,7 +57,7 @@ final class OnlineTimelapseScene
         $database = $container->get(Connection::class); // @phpstan-ignore symfonyContainer.privateService
         $videoId = Uuid::uuid7()->toString();
         $run = TestClock::now()->modify('-1 day')->getTimestamp() * 1000 + 60_000 * ++self::$runs;
-        $key = sprintf('online/%s/%s/%s/%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $videoId);
+        $key = sprintf('online/%s/%s/%s/%s-%s.mp4', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $videoId, self::CLAIM_TOKEN);
         $madeAt = "(" . TestClock::SQL_NOW . " - INTERVAL '{$daysAgo} days')";
 
         $database->executeStatement('UPDATE competition SET is_draft = :draft WHERE id = :id', ['draft' => $draft ? 'true' : 'false', 'id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
@@ -70,9 +71,9 @@ final class OnlineTimelapseScene
             ['id' => $videoId, 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run, 'store' => OnlineMediaStore::Dedicated->value, 'key' => $key],
         );
         $database->executeStatement(
-            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, finished_at, media_id, frames, duration_ms, shared_at)
-             VALUES (:id, :entry, :run, 'ready', 1, {$madeAt}, {$madeAt}, :id, 40, 4334, " . ($shared ? TestClock::SQL_NOW : 'NULL') . ')',
-            ['id' => $videoId, 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run],
+            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, claim_token, finished_at, media_id, frames, duration_ms, shared_at)
+             VALUES (:id, :entry, :run, 'ready', 1, {$madeAt}, :token, {$madeAt}, :id, 40, 4334, " . ($shared ? TestClock::SQL_NOW : 'NULL') . ')',
+            ['id' => $videoId, 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'run' => $run, 'token' => self::CLAIM_TOKEN],
         );
 
         $container->get(FakeOnlineMediaStorage::class)->putContent(OnlineMediaStore::Dedicated, $key, 'VIDEO', 'video/mp4');

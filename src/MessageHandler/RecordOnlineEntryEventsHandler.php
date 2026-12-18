@@ -190,7 +190,8 @@ readonly final class RecordOnlineEntryEventsHandler
             if ($input->type === OnlineEventType::MediaUploaded) {
                 $media = $this->participantsMedia($participant, $onlineEntry, $input->mediaId());
 
-                if ($media === null) {
+                // A manifest pointing past the object's signed size is no upload of ours (the time-lapse worker reads by it)
+                if ($media === null || $input->manifestFitsIn($media->declaredBytes) === false) {
                     $refused[] = ['id' => $input->id, 'reason' => OnlineEventInput::INVALID_FIELDS];
 
                     continue;

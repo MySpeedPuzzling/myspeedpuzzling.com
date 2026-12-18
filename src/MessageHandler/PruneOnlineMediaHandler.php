@@ -10,12 +10,16 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Doctrine\UuidType;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
+use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
+use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Online competition evidence past its retention (docs/features/online-competitions/README.md §8, §13.6, venue.md §7):
@@ -24,6 +28,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * CASCADE; a video row that never got its video - failed, or stuck - goes after as long, on the first page), periodic photos after `olderThanDays` (the cron passes 30), everything else - start, finish
  * and end photos, bursts, the empty mat - after EVIDENCE_RETENTION_DAYS (12 months: disputes, records), counted from
  * when the row was made. A kind added later needs its own rule here in the change that adds it (else 12 months).
+ * Also on the first page: a time-lapse video stuck in `rendering` (OnlineTimelapseVideo::isStuck() - its worker died and
+ * no redelivery took it again) is asked for once more while attempts are left (RenderOnlineTimelapse - the claim counts
+ * it), else it fails as `stuck`: no video says "being made" for ever (venue.md §5).
  *
  * Never wedges:
  * - one page per message, oldest first by (created_at, id), at most PAGE_SIZE storage requests inside its transaction;
@@ -41,6 +48,8 @@ readonly final class PruneOnlineMediaHandler
     public const int TIMELAPSE_VIDEO_RETENTION_DAYS = 30;
     public const int PAGE_SIZE = 50;
     public const int MAX_FAILURES_IN_A_ROW = 3;
+    // Stuck time-lapse videos looked at per run - a day's are far fewer
+    public const int STUCK_VIDEOS_PER_RUN = 100;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -48,6 +57,8 @@ readonly final class PruneOnlineMediaHandler
         private OnlineMediaStores $onlineMediaStores,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private OnlineTimelapseVideoRepository $onlineTimelapseVideoRepository,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -72,6 +83,8 @@ readonly final class PruneOnlineMediaHandler
                     'DELETE FROM online_timelapse_video WHERE media_id IS NULL AND claimed_at < :before',
                     ['before' => $videoBefore->format('Y-m-d H:i:s')],
                 );
+
+                $this->takeStuckVideosAgain($now);
             }
         }
 
@@ -195,5 +208,24 @@ readonly final class PruneOnlineMediaHandler
             timelapse: $timelapse,
             timelapseVideos: $videos,
         );
+    }
+
+    private function takeStuckVideosAgain(\DateTimeImmutable $now): void
+    {
+        $stuck = $this->onlineTimelapseVideoRepository->stuck(
+            $now->modify(sprintf('-%d seconds', OnlineTimelapseVideo::STALE_AFTER_SECONDS)),
+            self::STUCK_VIDEOS_PER_RUN,
+        );
+
+        foreach ($stuck as $video) {
+            if ($video->mayBeTakenAgain($now)) {
+                // The `timelapse` transport is Doctrine on this connection: the message is sent with this transaction
+                $this->messageBus->dispatch(new RenderOnlineTimelapse($video->onlineEntry->id->toString(), $video->runStartedAtMs));
+
+                continue;
+            }
+
+            $video->markFailed('stuck', $now);
+        }
     }
 }

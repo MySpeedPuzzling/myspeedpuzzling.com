@@ -1513,6 +1513,8 @@ export default class extends Controller {
         }
 
         this.videoPage?.received(data);
+        // The panels' signals (`online.board`, `online.venue`…) - they read again themselves (panels.js received())
+        this.panels.received(data);
         const action = pushAction(this.state, data);
 
         // The organiser saved the online timing settings, or the round's puzzle came out - the push carries no puzzle

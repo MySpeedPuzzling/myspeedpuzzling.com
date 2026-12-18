@@ -13,7 +13,8 @@ use Symfony\Component\Process\Process;
  * tests/online-panels-harness.mjs: assets/online/panels.js - a panel mounts only on the screens it names, mount →
  * update → unmount in that order (leaving panels first, no second mount between screens that allow it, updates on a
  * change only), a panel that throws or rejects is reported and stops neither the others nor the page, unmount on a
- * screen change and when the page goes, and what register() refuses. Every scenario must report "ok".
+ * screen change and when the page goes, stream messages to the mounted panels, and what register() refuses. Every
+ * scenario must report "ok".
  */
 final class OnlinePanelsScriptTest extends TestCase
 {
@@ -29,7 +30,7 @@ final class OnlinePanelsScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(10, count($results));
+        self::assertGreaterThanOrEqual(11, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

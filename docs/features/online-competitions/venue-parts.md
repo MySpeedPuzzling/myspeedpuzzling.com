@@ -41,7 +41,8 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   again on every new state or screen while mounted (allowed → allowed is no new mount, the same frame twice nothing);
   `unmount()` when the screen no longer allows it and when the page goes. Leaving panels unmount before coming ones
   mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
-  otherwise.
+  otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
+  `online.message`, `online.venue`…) while mounted - the panel reads again itself.
 - **The context**: `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` - the page's live video
   (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null before its chunk is
   there; a panel never joins a room of its own (a second join would be a second participant in the room) -, `t` / `tc`

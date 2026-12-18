@@ -227,6 +227,39 @@ const scenarios = {
         assert.deepEqual(log, ['lounge.mount', 'lounge.update:1:after']);
     },
 
+    'stream messages reach the mounted panels that take them, a throwing one stops nothing': () => {
+        const log = [];
+        const { registry, reports, host } = setUp(['stage', 'board', 'lounge']);
+        const listening = (name, screens, { throws = false } = {}) => ({
+            ...panel(name, screens, log),
+            received(data) {
+                log.push(`${name}.received:${data.type}`);
+
+                if (throws) {
+                    throw new Error(`${name} received broke`);
+                }
+            },
+        });
+        registry.register(listening('stage', ['running'], { throws: true }));
+        // No received(): never asked
+        registry.register(panel('board', ['running'], log));
+        // Not mounted on this screen: never asked
+        registry.register(listening('lounge', ['after']));
+
+        host.sync('running', { v: 1 });
+        log.length = 0;
+        assert.doesNotThrow(() => host.received({ type: 'online.venue' }));
+
+        assert.deepEqual(log, ['stage.received:online.venue']);
+        assert.deepEqual(reports, ['stage.received: stage received broke']);
+        assert.throws(() => registry.register({ ...panel('messages', ['after'], log), received: 'yes' }), /received/);
+
+        host.close();
+        log.length = 0;
+        host.received({ type: 'online.board' });
+        assert.deepEqual(log, []);
+    },
+
     'close() unmounts every mounted panel and nothing mounts after it': () => {
         const log = [];
         const { registry, elements, host } = setUp(['stage', 'board']);

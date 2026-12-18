@@ -9,11 +9,13 @@
  * 2. `templates/compete/_panels.html.twig` has the panel's empty mount element `data-compete-panel="<name>"`, `hidden`
  *    (one line - or the panel's partial, included there). The five of venue-parts.md came with the seam.
  *
- * A panel: `{name, screens, mount(element, context), update(state, {screen}), unmount()}`:
+ * A panel: `{name, screens, mount(element, context), update(state, {screen}), unmount()}`, optionally `received(data)`:
  * - `screens` = the compete page's screens it may show on (SCREENS: compete_flow.js screenFor() + `practice`);
  * - mount() when the shown screen allows it, then update() at once with the current state; update() on every state
  *   change and screen change while it is mounted (allowed → allowed is no new mount); unmount() when the screen no
  *   longer allows it and when the page goes. unmount() leaves its element as mount() found it;
+ * - received(data), when the panel has it: every message of the page's live stream (the round's stopwatch topic -
+ *   `online.board`, `online.message`, `online.venue`… data-free signals, venue-parts.md §0) while it is mounted;
  * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
  *   on the element, HiddenAttributeDisplayUtilityTest);
  * - the context (the controller's panelContext()): `api` (compete_api.js), `clock` (clock_sync.js), `video()` (the
@@ -86,6 +88,10 @@ export function createRegistry() {
                 if (typeof panel[method] !== 'function') {
                     throw new TypeError(`The panel "${name}" needs ${method}()`);
                 }
+            }
+
+            if (panel.received !== undefined && typeof panel.received !== 'function') {
+                throw new TypeError(`The panel "${name}" has a received that is not a function`);
             }
 
             panels.set(name, panel);
@@ -248,6 +254,21 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
                 slot.mounted = true;
                 slot.element.hidden = false;
                 update(slot, screen, state);
+            }
+        },
+
+        /**
+         * A message of the page's live stream, to every mounted panel with received(). Never throws.
+         */
+        received(data) {
+            if (closed) {
+                return;
+            }
+
+            for (const slot of slots.values()) {
+                if (slot.mounted && typeof slot.panel.received === 'function') {
+                    call(slot.panel, 'received', () => slot.panel.received(data));
+                }
             }
         },
 

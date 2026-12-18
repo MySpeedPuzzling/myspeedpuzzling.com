@@ -243,6 +243,67 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   handlers. `participant-linking.md` §10.1 ("the result is never added automatically") and `official-results.md` change
   with it.
 
+### As built: B (2026-12-18, branch `venue-profile`)
+
+**The result to the profile** (server: `AddOnlineResultToProfileHandler`, the one place that decides):
+- `OnlineResultConfirmation::record()` / `withdraw()` queue `AddOnlineResultToProfile {roundId, participantId}` after the
+  commit (`async`, `HandledOutsideTransaction`); `QueueOnlineResultsToProfileWhenPublished` queues one per going entry on
+  `OfficialRoundResultsPublished` (online rounds only) - the catch-up. `NotifyWhenOfficialRoundResultsPublished` is untouched.
+- The handler **reconciles** the entry with what is on the profile (`online_profile_result`, unique per round + entry; status
+  `added` / `hidden` / `refused` + reason / `removed`): nothing there and a result + an adder → add; there and untouched →
+  follow. Idempotent: the result's id is a uuid5 of entry + player + time (or pieces) + the id it replaces, so a repeated
+  message changes nothing and a deleted id never comes back.
+- **Who adds:** the going members of the entry, captain first; the first whose switch is **on** (`true` - null adds nothing)
+  and whose link is proven (`isProvenToBeThePlayers()`) adds it. A guest adds nothing. The other members are filled in by
+  `#CODE` where the adder may see their profile (`GetOnlineProfileFacts::codesShownTo()`: public or the adder on the allow
+  list, no block either way), else by the organiser's name (a guest of the result). Team name = `CompetitionTeam::cleanName`.
+- **What is added:** the unchanged `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` with the round, the event, the
+  round's local day and `createdVia = online_round` (new `SolvingTimeSource`). Refused (`refused`): a draft or non-public
+  event waits (nothing recorded - publishing the results catches up), a round with ≠ 1 puzzle or a pick round (`puzzles`),
+  a time of the player in the round already (`already_there`: their own add wins), the final refusals of the add (too fast,
+  …). A first try taken → added without it (`first_try_taken`).
+- **Secret puzzle:** `SecretPuzzleAccess::pendingReveal()` → `SaveHiddenResult` with `HiddenUntil` at the reveal (clamped
+  into its 60 s … 90 days window; the release waits for the reveal anyway) and `onlineRoundId`: `SaveHiddenResultHandler`
+  skips `assertPuzzleUsableBy()` only when `GetOnlineProfileFacts::hasConfirmedOnlineResult()` finds the player's confirmed
+  online result with that puzzle in that round - checked on the server, the field is no proof itself.
+- **First try:** only `online_entry.result_first_try === true` (the window's Yes) sets it; nothing preselected. A Yes after
+  the add goes through `EditPuzzleSolvingTime` (finished results only).
+- **Follow:** "untouched" = the same tracker, seconds and pieces (for a hidden one the payload's). A correction or "Keep
+  puzzling" of an untouched result = `DeletePuzzleSolvingTime(via: online_round)` (new `SolvingTimeDeletedVia`) + a new add
+  (replace, not edit); the switch turned off = the untouched result goes (`removed`). Touched = left alone.
+- **The photo:** `OnlineResultPhotoPick` chooses from the evidence there is (no `finish_still` kind yet): a burst frame
+  1-4 s after the finish (inside the verified bytes; the largest JPEG = sharpest), else the Done photo (0-5 s), else the last
+  end photo. `OnlineResultPhotos` (ResetInterface) copies the frame's bytes into the add's `finishedPuzzlePhoto` - the
+  result's own storage, so the 7 days of the evidence do not matter; "Show to others" = `online_entry.result_photo_public`
+  ?? the player's `showNewResultPhotos`. Withdrawn media consent or Remove (`result_photo_choice = none`) = no photo; Remove
+  after the add = `ArrangeResultPhotos([])` when the cover is still ours.
+- Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
+  `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
+  `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),
+  `AddOnlineResultToProfile`, `RecordOnlineProfileResult` (no `FollowCorrectedOnlineResult`: the reconcile follows).
+
+**The page:** `GET/POST /api/compete/{token}/profile` (`ApiProfileController` + `OnlineProfileWindow`: `{offered, on,
+result: {status, url, showsAtMs, reason}, firstTry, photo: {url (15 min), offset, length, kept, public}}`; POST
+`{on?, firstTry?, keepPhoto?, photoPublic?}`, 403 `not_offered` for a guest, 422 for anything not a boolean). Panel
+`profile_panel.js` on Get ready (checklist, waiting: the switch, shown on while unanswered; "I'm ready" - or the window
+after Done on a page loaded again - stores it once) and lent into the window after Done first (`result_panel.js` `LENT`):
+status + link, the switch, "Was this your first try?" Yes / No with neither pressed, the photo (a burst frame sliced from
+its object in the browser) with Remove and Show to others. Texts `online_profile.*`, 6 locales.
+
+**Player cards:** `OnlinePeople` rows carry `following` (the viewer's `favorite_players`) and `card` (an account whose
+profile this viewer may see - never on a masked row, never with the player id in `people`). `GET /api/compete/{token}/people/
+{participantId}/card` (`OnlinePeople::cardFor()`) and the hosts' `online_live_card`
+(`/en/online-rounds/{roundId}/people/{participantId}/card.json` - under the round like `online_live_people`, not the
+event: one access rule) answer `{id, name, country, avatar, profileUrl, level, rating: {pieces, rating, rank, total}}`, 404 for
+anybody without a card. `player_card.js` (panel `player_card_panel.js`): a tap on a name with `data-person-card` opens a
+`<dialog>`; "Open the profile" in a new tab on the web, in the apps only after the round. The board's solo names carry it,
+and a heart for whom the viewer follows. Badges on the card: later.
+
+**Not built yet** (docs/TODO.md): the notification's "Your result is on your profile", the sentence in Online timing
+settings, the switch on the connect/claim pages and the add after a later sign-in, a photo that arrives after the add,
+"Choose another", the switch in the outbox's ready event (today a POST, repeated by the window), badges on the card,
+`templates/compete/_player_card.html.twig` (the card is drawn by the script, its texts are the panel's).
+
 ### Tests
 
 `BlocklistCanaryTest`, `PrivateProfileCanaryTest` (grep the player id in `people`, `board` and the card),

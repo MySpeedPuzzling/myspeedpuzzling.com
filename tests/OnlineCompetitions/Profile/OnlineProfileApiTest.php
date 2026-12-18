@@ -32,7 +32,7 @@ final class OnlineProfileApiTest extends WebTestCase
 
         $answer = self::read($browser, 'POST', OnlineRoundsFixture::TOKEN_CONNECTED, ['on' => false]);
         self::assertFalse($answer['on']);
-        self::assertSame(0, (int) $database->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE id = :id AND online_result_to_profile = true', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+        self::assertFalse($database->fetchOne('SELECT online_result_to_profile FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
 
         $answer = self::read($browser, 'POST', OnlineRoundsFixture::TOKEN_CONNECTED, ['on' => true]);
         self::assertTrue($answer['on']);
@@ -71,11 +71,14 @@ final class OnlineProfileApiTest extends WebTestCase
 
         $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '/card');
         self::assertResponseIsSuccessful();
-        /** @var array{id: string, profileUrl: string, level: null|int} $card */
+        /** @var array<string, mixed> $card */
         $card = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $card['id']);
+        self::assertIsString($card['profileUrl']);
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $card['profileUrl']);
-        self::assertArrayHasKey('rating', $card);
+        $keys = array_keys($card);
+        sort($keys);
+        self::assertSame(['avatar', 'country', 'id', 'level', 'name', 'profileUrl', 'rating', 'serverNowMs'], $keys, 'nothing more than the card shows');
 
         // Nobody with that id, and a guest's row (no account): the same 404
         foreach (['018d0050-0000-0000-0000-000000000999', OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN] as $id) {

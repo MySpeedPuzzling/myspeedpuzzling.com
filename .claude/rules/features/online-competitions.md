@@ -292,3 +292,11 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+- **The result to the profile + player cards** (venue-parts.md §1 "As built: B"): `OnlineResultConfirmation` queues
+  `AddOnlineResultToProfile` after the commit (and results publishing, `QueueOnlineResultsToProfileWhenPublished`); its
+  handler reconciles the entry with `online_profile_result` - adds through the unchanged add messages (`created_via =
+  online_round`, uuid5 id) only for a proven link whose `online_result_to_profile` is `true` (null adds nothing), a secret
+  puzzle through `SaveHiddenResult` + `onlineRoundId` (the server checks the confirmed online result, never trusts it), first
+  try only on the window's Yes, follows an untouched result by delete + add. Photo = `OnlineResultPhotoPick` over the
+  evidence. Page: `/api/compete/{token}/profile` + `profile_panel.js` (Get ready + lent into the window). `people` rows
+  carry `following` + `card`; the card = `/api/compete/{token}/people/{id}/card` / `online_live_card`, `player_card.js`.

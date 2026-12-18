@@ -4,8 +4,18 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
+- [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)
+- [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting
+- [ ] The switch on the connect / claim pages, and `AddOnlineResultToProfile` right after a later sign-in or claim
+- [ ] A photo that arrives after the add (for a day, unless removed); "Choose another" (other stills, an upload)
+- [ ] The switch inside the outbox's ready event (today a POST at "I'm ready", stored again by the window after Done)
+- [ ] Badges on the card (`GetBadges`, up to 5); Report / "Hide this person" from a camera or chat (part F)
+- [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
+- [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
+
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
-- [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
+- [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
 - [ ] "Hear the talk": wire the stored switch to the lounge's voices once part F builds them (today stored + "available when the hosts open the talk")
 - [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release

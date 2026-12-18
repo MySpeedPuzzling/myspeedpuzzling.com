@@ -228,7 +228,8 @@ const scenarios = {
     },
 
     'on its way: read every POLL_MS until it is on the profile, then never again; nothing after unmount': async () => {
-        const { panel, element, calls, timers } = setUp({ answers: [ON_ITS_WAY, ON_ITS_WAY, ADDED] });
+        const WAITING = { ...ON_ITS_WAY, on: true };
+        const { panel, element, calls, timers } = setUp({ answers: [WAITING, WAITING, ADDED] });
         await flush();
         panel.update({}, { screen: 'finished' });
         await flush();
@@ -257,6 +258,16 @@ const scenarios = {
         await flush();
         assert.deepEqual(calls.at(-1), { keepPhoto: false });
         assert.equal(element.find((node) => node.tagName === 'img'), null, 'removed = gone');
+    },
+
+    'the window after Done stores the switch shown on once when it was never answered (a page loaded again)': async () => {
+        const { panel, calls } = setUp({ answers: [ON_ITS_WAY, { ...ON_ITS_WAY, on: true }] });
+        await flush();
+        panel.update({}, { screen: 'finished' });
+        await flush();
+        panel.update({}, { screen: 'after' });
+        await flush();
+        assert.deepEqual(calls.filter((body) => body !== null), [{ on: true }]);
     },
 
     'an organiser\'s preview shows nothing': async () => {

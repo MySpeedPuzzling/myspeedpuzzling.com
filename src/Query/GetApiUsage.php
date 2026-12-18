@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Value\ApiUsageMonth;
 
 /**
  * Aggregates of the stored API usage (docs/features/api/usage-statistics.md) -
- * numbers only, never who the callers are (GetApiUsageCallers does that, for admins).
+ * numbers only, never who the callers are (GetAdminApiUsage does that, for admins).
  * Data up to the last 5-minute copy from the counters.
  */
 readonly final class GetApiUsage
@@ -286,7 +286,7 @@ SQL,
     }
 
     /**
-     * The filter as "AND …" conditions on the alias; shared with GetApiUsageCallers.
+     * The filter as "AND …" conditions on the alias.
      *
      * @param array<string, mixed> $parameters
      * @param-out array<string, mixed> $parameters

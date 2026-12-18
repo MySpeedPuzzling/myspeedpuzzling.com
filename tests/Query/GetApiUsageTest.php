@@ -8,13 +8,13 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetApiUsage;
-use SpeedPuzzling\Web\Query\GetApiUsageCallers;
+use SpeedPuzzling\Web\Query\GetAdminApiUsage;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\ApiCaller;
-use SpeedPuzzling\Web\Value\ApiCallerKind;
 use SpeedPuzzling\Web\Value\ApiUsageFilter;
 use SpeedPuzzling\Web\Value\ApiUsageMonth;
+use SpeedPuzzling\Web\Value\ApiUsageWindow;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetApiUsageTest extends KernelTestCase
@@ -117,24 +117,69 @@ final class GetApiUsageTest extends KernelTestCase
         self::assertSame(0, $recent->ownApp('somebody-elses-app'));
     }
 
-    public function testCallersAreNamedForAdmins(): void
+    public function testTheAdminOverviewGroupsCallersIntoAppsAndTokens(): void
     {
-        $callers = self::getContainer()->get(GetApiUsageCallers::class)->forMonth(new ApiUsageFilter(), $this->month);
-        $byKey = [];
+        $query = self::getContainer()->get(GetAdminApiUsage::class);
+        // The app's registration names its owner
+        $this->connection->executeStatement(
+            "UPDATE oauth2_client_request SET status = 'approved', client_identifier = :client WHERE client_name = 'Test Confidential App'",
+            ['client' => OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID],
+        );
+        // 28 Aug - 3 Sep: the October row falls out
+        $window = ApiUsageWindow::fromUserInput('7', new DateTimeImmutable('2026-09-03 12:00:00 UTC'));
 
-        foreach ($callers as $row) {
-            $byKey[$row->caller->key()] = $row;
-        }
+        $summary = $query->summary($window);
+        self::assertSame(2, $summary->requestsToday);
+        self::assertSame(15, $summary->requestsYesterday);
+        self::assertSame(27, $summary->requests);
+        // Disjoint: 429 is not an error
+        self::assertSame(3, $summary->clientErrors);
+        self::assertSame(2, $summary->rateLimited);
+        self::assertSame(0, $summary->serverErrors);
+        self::assertSame(11.1, $summary->errorPercent());
+        self::assertSame(1, $summary->apps);
+        self::assertSame(1, $summary->tokens);
+        self::assertSame(1, $summary->playersThroughApps);
+        self::assertEquals(new DateTimeImmutable('2026-09-03 12:00:00 UTC'), $summary->lastRequestAt);
 
-        self::assertSame(18, $byKey[$this->pat->key()]->requests);
-        self::assertSame('Spreadsheet', $byKey[$this->pat->key()]->tokenName);
-        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $byKey[$this->pat->key()]->playerName);
-        self::assertSame(4, $byKey[$this->pat->key()]->peakRequestsPerMinute);
-        self::assertSame(2, $byKey[$this->machine->key()]->tooManyRequests);
-        self::assertNull($byKey[$this->machine->key()]->playerName);
+        $users = $query->users($window);
+        self::assertCount(2, $users);
+        [$token, $app] = $users;
 
-        $onlyMachines = self::getContainer()->get(GetApiUsageCallers::class)->forMonth(new ApiUsageFilter(callerKind: ApiCallerKind::OAuth2Client), $this->month);
-        self::assertSame([$this->machine->key()], array_map(static fn ($row): string => $row->caller->key(), $onlyMachines));
+        self::assertFalse($token->isApp);
+        self::assertSame('pat:' . $this->pat->personalAccessTokenId, $token->key);
+        self::assertSame('Spreadsheet', $token->name);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $token->ownerName);
+        self::assertSame(18, $token->requests);
+        self::assertSame(3, $token->clientErrors);
+        self::assertSame(4, $token->peakRequestsPerMinute);
+
+        // The app's own client_credentials calls and its signed-in player in one row
+        self::assertTrue($app->isApp);
+        self::assertSame('app:' . OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, $app->key);
+        self::assertSame(9, $app->requests);
+        self::assertSame(1, $app->players);
+        self::assertSame(2, $app->rateLimited);
+        self::assertSame(0, $app->errors());
+        self::assertSame(9, $app->peakRequestsPerMinute);
+        self::assertNotNull($app->clientRequestId);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $app->ownerName);
+
+        self::assertSame([
+            $token->key => ['2026-09-01' => 10, '2026-09-02' => 8],
+            $app->key => ['2026-09-02' => 7, '2026-09-03' => 2],
+        ], $query->daily($window));
+
+        $endpoints = $query->endpoints($window);
+        self::assertSame(['GET /api/v1/me', 'GET /api/v1/me/results', 'GET /api/v1/puzzles'], array_map(static fn ($row): string => $row->operation, $endpoints));
+        self::assertSame(2, $endpoints[1]->callers);
+
+        // An app nobody registered through the form has no owner
+        $this->insert(ApiCaller::oauth2Client(OAuth2ClientFixture::PUBLIC_CLIENT_ID), '2026-09-03', 'GET /api/v1/puzzles', '2xx', 1, 1, peak: 1);
+        $unregistered = array_values(array_filter($query->users($window), static fn ($row): bool => $row->clientIdentifier === OAuth2ClientFixture::PUBLIC_CLIENT_ID));
+        self::assertCount(1, $unregistered);
+        self::assertNull($unregistered[0]->clientRequestId);
+        self::assertNull($unregistered[0]->ownerName);
     }
 
     private function insert(ApiCaller $caller, string $day, string $operation, string $statusClass, int $requests, int $durationMs, null|int $peak): void

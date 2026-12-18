@@ -140,9 +140,16 @@ Deleting a player deletes their rows (GDPR); `client_credentials` rows have no p
   app / own app the player has, daily chart (stacked by status), totals (requests, failed share, peak per
   minute, last request) and the breakdown per request type. An own app's numbers are summed over all of
   its users, never per user.
-- **`/admin/api-usage`** (`admin_api_usage`): every caller of the month, filter by caller and by request
-  type, daily chart stacked by the busiest callers, tables per caller (requests, failed, 429, average ms,
-  peak per minute, last request), per request type and per status.
+- **`/admin/api-usage`** (`admin_api_usage`, `GetAdminApiUsage`, redesigned 2026-12-17): the last 7 / 30 (default) /
+  90 UTC days (`?days=`, `ApiUsageWindow`), today included. Five tiles: requests today (+ yesterday), requests in the
+  window (+ a day on average), apps and tokens in use (+ players signed in through apps), errors = 4xx + 5xx as a share
+  (split in the note), rate limited = 429 apart (the puzzle search limit, 60 a minute per owner - not an error). Then
+  **one row per app** (its `client:` calls and every `oauth:` player summed, "N players") **or per personal access
+  token** - owner (the token's player / the app's registering player from `oauth2_client_request`), requests, errors,
+  last used (relative, UTC in the tooltip; average time and busiest minute of one caller in the requests' tooltip).
+  Below: requests per day stacked by the busiest six rows + "Everybody else", and the endpoints list. The old month
+  picker, caller/kind/request-type filters, the per-status table and the one row per OAuth player are gone (Jan found
+  98 rows and overlapping "Failed"/"429" numbers confusing). English only, no translation keys.
 
 ## Later: rate limiting
 

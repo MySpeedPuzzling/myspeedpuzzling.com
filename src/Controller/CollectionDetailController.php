@@ -199,6 +199,10 @@ final class CollectionDetailController extends AbstractController
             'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
             // Anybody signed in outside the team asks the club to lend (O14)
             'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $isTeam === false,
+            // What the club has lent out now: shown as lent out, not askable (O14)
+            'club_lent' => $organizationId !== null && $loggedPlayerProfile !== null && $isTeam === false
+                ? $this->getOrganizationCollectionLoans->lentOut($organizationId)
+                : [],
         ]);
     }
 }

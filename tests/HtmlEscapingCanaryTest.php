@@ -13,6 +13,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\StartConversation;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
@@ -609,6 +612,38 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
+    }
+
+    /**
+     * The team's bell row of an ask to borrow from its organization's collection ("… from {organization}",
+     * docs/features/collections/organization-collections.md O13): the organization's name inside a |raw translation
+     */
+    public function testBellRowOfAnAskToTheOrganization(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE organization SET name = :name WHERE id = :id',
+            ['name' => 'Riverbend ' . self::PAYLOAD, 'id' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+        );
+        $connection->executeStatement(
+            'UPDATE collection SET organization_id = :org WHERE id = :id',
+            ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => CollectionFixture::COLLECTION_STRIPE_TREFL],
+        );
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(
+            sendId: Uuid::uuid7()->toString(),
+            askerId: PlayerFixture::PLAYER_REGULAR,
+            puzzlesByOwner: [],
+            puzzlesByOrganization: [OrganizationFixture::ORGANIZATION_RIVERBEND => [PuzzleFixture::PUZZLE_1000_04]],
+        ));
+
+        // PLAYER_WITH_FAVORITES is on Riverbend's team
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'ask to an organization');
+        self::assertStringContainsString('from Riverbend ' . self::ESCAPED, $content, 'The ask does not name the organization - no canary.');
     }
 
     public function testOrganizationNameOnTheEventsPage(): void

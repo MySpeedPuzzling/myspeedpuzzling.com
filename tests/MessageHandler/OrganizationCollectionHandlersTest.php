@@ -325,6 +325,14 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         self::assertIsArray($answered);
         self::assertSame(self::OUTSIDER, $answered['player_id']);
         self::assertNull($answered['actor_player_id']);
+
+        // The chat a yes opens is with the team member who answered, and says whose puzzles they are (O14)
+        $chat = $this->database->fetchOne(
+            'SELECT m.content FROM chat_message m JOIN conversation c ON c.id = m.conversation_id WHERE m.sender_id = :team AND :asker IN (c.initiator_id, c.recipient_id) ORDER BY m.sent_at DESC, m.id DESC LIMIT 1',
+            ['team' => self::MAINTAINER, 'asker' => self::OUTSIDER],
+        );
+        self::assertIsString($chat);
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $chat);
     }
 
     public function testATeamMemberWithABlockEitherWayIsNotToldOfTheAsk(): void

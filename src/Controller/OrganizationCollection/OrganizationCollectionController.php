@@ -127,6 +127,8 @@ final class OrganizationCollectionController extends AbstractController
 
         $collectionId = $collection->id->toString();
         $action = $request->request->getString('action');
+        // Read before the handler changes the entity: a detached collection has no organization any more
+        $organizationSlug = $collection->organization?->slug;
 
         if (in_array($action, ['attach', 'detach', 'hand_over'], true) === false) {
             return $this->redirectToRoute('organization_collection', ['collectionId' => $collectionId]);
@@ -150,9 +152,12 @@ final class OrganizationCollectionController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('organization_collection.flash.' . $action));
 
-        // Detached, the collection is the holder's again - a team member who is not the holder can not see it any more
+        // Detached, the collection is the holder's again - a team member who is not the holder goes back to the
+        // organization's page it has just left
         if ($action === 'detach' && $collection->player->id->toString() !== $playerId) {
-            return $this->redirectToRoute('my_profile');
+            return $organizationSlug !== null
+                ? $this->redirectToRoute('organization_detail', ['slug' => $organizationSlug])
+                : $this->redirectToRoute('my_profile');
         }
 
         return $this->redirectToRoute('collection_detail', ['collectionId' => $collectionId]);

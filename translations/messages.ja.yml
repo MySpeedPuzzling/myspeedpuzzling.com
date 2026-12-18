@@ -13545,12 +13545,14 @@ borrow_request:
             settings_hint: "設定 → 通知から、いつでも再びオンにできます。"
     notification:
         requested: "%player%さんがあなたのパズル%count%個を借りたいそうです。"
+        requested_club: "{1}%player%さんが%organization%からパズルを借りたいそうです。|[0,Inf[%player%さんが%organization%からパズルを%count%個借りたいそうです。"
         answered: "{0}%player%さんが貸し借りのお願いに返事をしました：今回は見送り。|]0,Inf[%player%さんが貸し借りのお願いに返事をしました：%total%個中%count%個OK。"
         expired: "%player%さんへの貸し借りのお願いは期限切れになりました。"
         answer: "返事する"
         open: "開く"
     chat:
         yes: "%name%さん、%puzzles%をお貸しできます。受け渡しはどうしましょうか？"
+        yes_club: "%name%さん、こんにちは。%organization%のコレクションから%puzzles%をお貸しできます。受け渡しはどうしましょうか？"
         reply: "%name%さん、貸し借りのお願いについて："
     sheet:
         title: "借りたいとお願いする"
@@ -23515,9 +23517,15 @@ organization_collection:
         detach: "コレクションは管理者自身のものに戻りました。"
         hand_over: "引き継ぎました。"
     lend:
+        returned_flash: "%organization%のコレクションに戻りました。"
+        returned_button: "返却済み"
         title: "%organization% として貸し出す"
         lead: "この貸出は団体のものです。チームの全員が見られ、返却を記録できます。"
     ask:
+        team_items: "団体のコレクションにこれらのパズルがあります。%name%さんに貸しますか？パズルごとに答えてください。まだ何も受け渡されません。"
+        not_owned: "もうコレクションにありません"
+        team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、団体のコレクションで「プレイヤーに貸す」から記録してください。チーム全員に貸出が見えます。"
+        lent_out: "現在貸出中"
         button: "借りたいと頼む"
         hint: "借りたいものがあれば %organization% に頼んでください。"
         title: "%organization% に頼む"

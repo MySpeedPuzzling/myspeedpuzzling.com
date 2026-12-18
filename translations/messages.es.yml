@@ -13554,12 +13554,14 @@ borrow_request:
             settings_hint: "Puedes volver a activarlos cuando quieras en Ajustes → Notificaciones."
     notification:
         requested: "{1}%player% quiere pedirte prestado un puzzle.|[0,Inf[%player% quiere pedirte prestados %count% puzzles."
+        requested_club: "{1}%player% quiere pedir prestado un puzzle a %organization%.|[0,Inf[%player% quiere pedir prestados %count% puzzles a %organization%."
         answered: "{0}%player% respondió a tu solicitud de préstamo: esta vez no.|]0,Inf[%player% respondió a tu solicitud de préstamo: sí a %count% de %total%."
         expired: "Tu solicitud de préstamo a %player% ha caducado."
         answer: "Responder"
         open: "Abrir"
     chat:
         yes: "Hola %name%, sí, te puedo prestar %puzzles%. ¿Cómo prefieres que hagamos la entrega?"
+        yes_club: "Hola %name%, sí, puedes pedir prestado %puzzles% de la colección de %organization%. ¿Cómo quieres hacer la entrega?"
         reply: "Hola %name%, sobre tu solicitud de préstamo:"
     sheet:
         title: "Pedir prestado"
@@ -23554,9 +23556,15 @@ organization_collection:
         detach: "La colección vuelve a ser de quien la guarda."
         hand_over: "Hecho."
     lend:
+        returned_flash: "De vuelta en la colección de %organization%."
+        returned_button: "Devuelto"
         title: "Prestar en nombre de %organization%"
         lead: "El préstamo es de la organización: todo el equipo lo ve y puede registrar la devolución."
     ask:
+        team_items: "La colección de la organización tiene estos puzzles. ¿Puede %name% pedirlos prestados? Responde para cada puzzle - todavía no cambia nada de manos."
+        not_owned: "Ya no está en nuestra colección"
+        team_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo en la colección de la organización con \"Prestar a jugador\" - todo el equipo ve el préstamo."
+        lent_out: "Prestado ahora mismo"
         button: "Pedir prestado"
         hint: "¿Quieres uno? Pide a %organization% que te lo preste."
         title: "Pedir a %organization%"

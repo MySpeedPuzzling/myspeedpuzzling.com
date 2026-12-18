@@ -149,6 +149,23 @@ SQL,
     }
 
     /**
+     * The puzzles the organization has lent out now - for anybody who may ask it: a lent puzzle is shown as lent out,
+     * not askable (O14). Never who has it.
+     *
+     * @return list<string>
+     */
+    public function lentOut(string $organizationId): array
+    {
+        /** @var list<string> $lent */
+        $lent = $this->database->executeQuery(
+            'SELECT puzzle_id FROM lent_puzzle WHERE organization_id = :organizationId',
+            ['organizationId' => $organizationId],
+        )->fetchFirstColumn();
+
+        return $lent;
+    }
+
+    /**
      * The club's open loans as the statuses a collection page of the organization draws its "Lent to …" badges and
      * Return buttons from - for the organization's team only (O7). Nothing else of anybody's lists is in it.
      */

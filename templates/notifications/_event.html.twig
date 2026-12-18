@@ -135,7 +135,9 @@
     {%- set texts = listing ? 'listing_request.notification.' : 'borrow_request.notification.' -%}
     {%- set request_url = listing ? path('listing_request_detail', {requestId: n.listingRequestId}) : path('borrow_request_detail', {requestId: n.borrowRequestId}) -%}
     {%- set who = target_who -%}
-    {%- set text -%}{{ (texts ~ state)|trans({'%player%': target_html, '%count%': state in ['answered', 'unavailable'] ? yes : total, '%total%': total})|raw }}{%- endset -%}
+    {#- an organization's ask (organization-collections.md O13): its team reads which organization was asked -#}
+    {%- set club_asked = asked and not listing and n.borrowOrganizationName is not null -%}
+    {%- set text -%}{{ (texts ~ (club_asked ? 'requested_club' : state))|trans({'%player%': target_html, '%count%': state in ['answered', 'unavailable'] ? yes : total, '%total%': total, '%organization%': club_asked ? n.borrowOrganizationName|e : ''})|raw }}{%- endset -%}
     {%- set actions -%}<a class="{{ asked ? 'btn btn-sm btn-dark' : 'ntf-quiet' }}" href="{{ request_url }}" data-row-link-target="link">{{ (texts ~ (asked ? 'answer' : 'open'))|trans }}</a>{%- endset -%}
 {%- elseif n.isImportPartnerNotification -%}
     {#- "<importer> added N results with you from a spreadsheet" (docs/features/data-import/people.md): one per "Add" of

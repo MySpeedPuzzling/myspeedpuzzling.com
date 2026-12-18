@@ -34,7 +34,7 @@
                 {% if club %}
                     <p class="fs-sm" data-testid="borrow-request-club">{{ 'organization_collection.ask.team_explain'|trans({'%name%': name, '%organization%': request_overview.organizationName}) }}</p>
                 {% endif %}
-                <p class="fs-sm">{{ 'borrow_request.detail.owner_explain'|trans({'%name%': name}) }}</p>
+                <p class="fs-sm">{{ (club ? 'organization_collection.ask.team_items' : 'borrow_request.detail.owner_explain')|trans({'%name%': name}) }}</p>
 
                 <form method="post" action="{{ path('borrow_request_detail', {requestId: request_overview.requestId}) }}" data-testid="borrow-request-answer-form">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
@@ -54,7 +54,7 @@
                                                     <div class="form-check form-option form-check-inline mb-0">
                                                         <input type="radio" class="form-check-input" id="answer-{{ item.itemId }}-{{ answer }}"
                                                                name="answers[{{ item.itemId }}]" value="{{ answer }}">
-                                                        <label class="form-option-label fs-sm" for="answer-{{ item.itemId }}-{{ answer }}">{{ ('borrow_request.answer.' ~ answer)|trans }}</label>
+                                                        <label class="form-option-label fs-sm" for="answer-{{ item.itemId }}-{{ answer }}">{{ (club and answer == 'not_owned' ? 'organization_collection.ask.not_owned' : 'borrow_request.answer.' ~ answer)|trans }}</label>
                                                     </div>
                                                 {% endfor %}
                                             </div>
@@ -93,7 +93,7 @@
                             <i class="bi bi-chat-dots me-1"></i>{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}
                         </button>
                     </div>
-                    <p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.owner_hint'|trans({'%name%': name}) }}</p>
+                    <p class="fs-xs text-muted mt-2 mb-0">{{ (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name}) }}</p>
                 </form>
             {% else %}
                 <div class="d-flex flex-column gap-2 mb-3">

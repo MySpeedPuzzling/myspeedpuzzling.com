@@ -101,7 +101,14 @@ way gets `BorrowRequested` + the e-mail (`SendBorrowRequestEmail::$recipientId`,
 answers (`AnswerBorrowRequestHandler::replier()`), the asker's "answered" and "expired" notifications carry no actor and
 read the organization's name (`GetNotifications`), "I don't have it any more" removes nothing, a yes links to the
 organization's collections to lend from there. `CloseBorrowRequestWhenLent` closes club asks on a club loan. Borrow
-requests list `organizationName` (`BorrowRequestOverview::counterpartDisplayName()`).
+requests list `organizationName` (`BorrowRequestOverview::counterpartDisplayName()`). The team's words name the
+organization: the bell row and push say "… would like to borrow a puzzle from <organization>"
+(`borrow_request.notification.requested_club`, `GetNotifications` column `borrow_organization_name`), the answer page
+says "The organization's collection has these puzzles" (`organization_collection.ask.team_items`, `not_owned`,
+`team_hint`) and the chat a yes opens says "… from the collection of <organization>" (`borrow_request.chat.yes_club`).
+A puzzle the club has lent out shows "Lent out right now" instead of "Ask to borrow" to anybody who may ask
+(`GetOrganizationCollectionLoans::lentOut()`, never to whom), and the team's return button reads "Returned"
+("Back in the collection of <organization>").
 
 **Pages.** Collection page (`collection_detail`): the organization instead of the player header (`_belongs_to`), no
 holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the team row

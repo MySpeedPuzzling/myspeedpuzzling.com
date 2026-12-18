@@ -63,7 +63,7 @@ final class OrganizationCollectionReturnController extends AbstractController
         try {
             // The handler checks the team afresh
             $this->messageBus->dispatch(new ReturnLentPuzzle(lentPuzzleId: $lentPuzzleId, actingPlayerId: $player->playerId));
-            $this->addFlash('success', $this->translator->trans('lend_borrow.flash.returned'));
+            $this->addFlash('success', $this->translator->trans('organization_collection.lend.returned_flash', ['%organization%' => $collection->organization->name]));
         } catch (LentPuzzleNotFound) {
             $this->addFlash('warning', $this->translator->trans('lend_borrow.flash.no_longer_available'));
         }

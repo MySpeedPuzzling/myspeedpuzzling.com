@@ -70,6 +70,16 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         // A signed-in player outside the team may ask the organization
         self::assertStringContainsString('organization-collection-ask', $this->page($browser, self::COLLECTION_URL));
 
+        // ... except for what the organization has lent out: shown as lent out, never to whom (O14)
+        $this->database()->executeStatement(
+            "INSERT INTO lent_puzzle (id, lent_at, puzzle_id, organization_id, current_holder_name) VALUES (:id, " . TestClock::SQL_NOW . ", :puzzle, :org, 'Wombat Borrower')",
+            ['id' => Uuid::uuid7()->toString(), 'puzzle' => self::SENTINEL, 'org' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+        );
+        $lent = $this->page($browser, self::COLLECTION_URL);
+        self::assertStringContainsString('organization-collection-lent-out', $lent);
+        self::assertStringNotContainsString('/ask-to-borrow/' . self::SENTINEL, $lent);
+        self::assertStringNotContainsString('Wombat Borrower', $lent);
+
         // API v1: never in the holder's lists for anybody else
         $this->authenticate($browser, self::STRANGER);
         foreach (['/collections', '/library'] as $list) {
@@ -150,6 +160,9 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         // The team: the request on its page, the asker named (asking was their consent)
         $this->signIn($browser, self::TEAM);
         self::assertStringContainsString('John Doe', $this->page($browser, '/en/borrow-requests/' . $requestId));
+        $teamRows = $browser->request('GET', '/en/notifications')->filter('.ntf-row')->reduce(static fn ($row): bool => str_contains($row->html(), '/borrow-requests/' . $requestId));
+        self::assertCount(1, $teamRows, 'The team is not told of the ask.');
+        self::assertStringContainsString('from ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $teamRows->text(), 'The team\'s notification does not say which organization was asked.');
 
         $bus->dispatch(new AnswerBorrowRequest(requestId: $requestId, playerId: self::TEAM, answers: [$itemId => 'declined']));
 

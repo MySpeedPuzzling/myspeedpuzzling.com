@@ -13801,12 +13801,14 @@ borrow_request:
             settings_hint: "You can switch them on again any time in Settings → Notifications."
     notification:
         requested: "{1}%player% would like to borrow a puzzle from you.|[0,Inf[%player% would like to borrow %count% puzzles from you."
+        requested_club: "{1}%player% would like to borrow a puzzle from %organization%.|[0,Inf[%player% would like to borrow %count% puzzles from %organization%."
         answered: "{0}%player% answered your borrow request - not this time.|]0,Inf[%player% answered your borrow request: yes to %count% of %total%."
         expired: "Your borrow request to %player% has expired."
         answer: "Answer"
         open: "Open"
     chat:
         yes: "Hi %name%, yes, you can borrow %puzzles% from me. How would you like to hand them over?"
+        yes_club: "Hi %name%, yes, you can borrow %puzzles% from the collection of %organization%. How would you like to hand them over?"
         reply: "Hi %name%, about the puzzles you would like to borrow:"
     sheet:
         title: "Ask to borrow"
@@ -23812,9 +23814,15 @@ organization_collection:
         detach: "The collection is its keeper's own again."
         hand_over: "Handed over."
     lend:
+        returned_flash: "Back in the collection of %organization%."
+        returned_button: "Returned"
         title: "Lend for %organization%"
         lead: "The loan is the organization's: everybody on the team sees it and can record the return."
     ask:
+        team_items: "The organization's collection has these puzzles. Could %name% borrow them? Answer for each puzzle - nothing changes hands yet."
+        not_owned: "Not in our collection any more"
+        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it in the organization's collection with \"Lend to player\" - everybody on the team sees the loan."
+        lent_out: "Lent out right now"
         button: "Ask to borrow"
         hint: "Want one? Ask %organization% to lend it."
         title: "Ask %organization%"

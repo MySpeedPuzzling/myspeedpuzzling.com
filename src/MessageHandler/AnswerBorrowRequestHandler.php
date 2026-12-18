@@ -171,9 +171,11 @@ readonly final class AnswerBorrowRequestHandler
             initiatorId: $owner->id->toString(),
             recipientId: $asker->id->toString(),
             initialMessage: $yes !== []
-                ? $this->translator->trans('borrow_request.chat.yes', [
+                // A club's yes says whose puzzles they are - the team member writes for the organization (O14)
+                ? $this->translator->trans($request->organization !== null ? 'borrow_request.chat.yes_club' : 'borrow_request.chat.yes', [
                     '%name%' => $askerName,
                     '%puzzles%' => implode(', ', $yes),
+                    '%organization%' => $request->organization?->name ?? '',
                 ], locale: $locale)
                 : $this->translator->trans('borrow_request.chat.reply', ['%name%' => $askerName], locale: $locale),
             borrowRequestId: $request->id->toString(),

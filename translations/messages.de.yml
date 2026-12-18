@@ -13554,12 +13554,14 @@ borrow_request:
             settings_hint: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
     notification:
         requested: "{1}%player% möchte ein Puzzle von dir ausleihen.|[0,Inf[%player% möchte %count% Puzzles von dir ausleihen."
+        requested_club: "{1}%player% möchte ein Puzzle von %organization% ausleihen.|[0,Inf[%player% möchte %count% Puzzles von %organization% ausleihen."
         answered: "{0}%player% hat auf deine Ausleihanfrage geantwortet - diesmal nicht.|]0,Inf[%player% hat auf deine Ausleihanfrage geantwortet: Ja zu %count% von %total%."
         expired: "Deine Ausleihanfrage an %player% ist abgelaufen."
         answer: "Antworten"
         open: "Öffnen"
     chat:
         yes: "Hallo %name%, ja, du kannst dir %puzzles% von mir ausleihen. Wie sollen wir sie übergeben?"
+        yes_club: "Hallo %name%, ja, du kannst %puzzles% aus der Sammlung von %organization% ausleihen. Wie möchtest du die Übergabe machen?"
         reply: "Hallo %name%, zu deiner Ausleihanfrage:"
     sheet:
         title: "Zum Ausleihen anfragen"
@@ -23551,9 +23553,15 @@ organization_collection:
         detach: "Die Sammlung gehört wieder der Person, die sie führt."
         hand_over: "Übergeben."
     lend:
+        returned_flash: "Wieder in der Sammlung von %organization%."
+        returned_button: "Zurückbekommen"
         title: "Für %organization% verleihen"
         lead: "Die Verleihung gehört der Organisation: Das ganze Team sieht sie und kann die Rückgabe eintragen."
     ask:
+        team_items: "Diese Puzzles sind in der Sammlung der Organisation. Darf %name% sie ausleihen? Antworte für jedes Puzzle - noch wechselt nichts den Besitzer."
+        not_owned: "Nicht mehr in unserer Sammlung"
+        team_hint: "Ein Ja öffnet einen Chat mit %name%, um die Übergabe abzusprechen. Sobald das Puzzle übergeben ist, trage es in der Sammlung der Organisation mit \"An Spieler verleihen\" ein - das ganze Team sieht den Verleih."
+        lent_out: "Gerade verliehen"
         button: "Ausleihen anfragen"
         hint: "Möchtest du eins? Frag %organization%, ob sie es verleiht."
         title: "%organization% fragen"

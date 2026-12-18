@@ -13549,12 +13549,14 @@ borrow_request:
             settings_hint: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
     notification:
         requested: "{1}%player% aimerait vous emprunter un puzzle.|[0,Inf[%player% aimerait vous emprunter %count% puzzles."
+        requested_club: "{1}%player% aimerait emprunter un puzzle à %organization%.|[0,Inf[%player% aimerait emprunter %count% puzzles à %organization%."
         answered: "{0}%player% a répondu à votre demande d'emprunt : pas cette fois.|]0,Inf[%player% a répondu à votre demande d'emprunt : oui pour %count% sur %total%."
         expired: "Votre demande d'emprunt à %player% a expiré."
         answer: "Répondre"
         open: "Ouvrir"
     chat:
         yes: "Bonjour %name%, oui, je peux te prêter %puzzles%. Comment veux-tu qu'on fasse l'échange ?"
+        yes_club: "Bonjour %name%, oui, tu peux emprunter %puzzles% de la collection de %organization%. Comment veux-tu faire la remise ?"
         reply: "Bonjour %name%, au sujet de ta demande d'emprunt :"
     sheet:
         title: "Demander à emprunter"
@@ -23547,9 +23549,15 @@ organization_collection:
         detach: "La collection redevient celle de la personne qui la garde."
         hand_over: "Confiée."
     lend:
+        returned_flash: "De retour dans la collection de %organization%."
+        returned_button: "Rendu"
         title: "Prêter pour %organization%"
         lead: "Le prêt est celui de l'organisation : toute l'équipe le voit et peut enregistrer le retour."
     ask:
+        team_items: "La collection de l'organisation contient ces puzzles. %name% peut-il les emprunter ? Réponds pour chaque puzzle - rien ne change encore de mains."
+        not_owned: "N'est plus dans notre collection"
+        team_hint: "Un oui ouvre une discussion avec %name% pour convenir de la remise. Une fois le puzzle remis, enregistre-le dans la collection de l'organisation avec \"Prêter à un joueur\" - toute l'équipe voit le prêt."
+        lent_out: "Prêté en ce moment"
         button: "Demander à emprunter"
         hint: "Envie d'un puzzle ? Demandez à %organization% de vous le prêter."
         title: "Demander à %organization%"

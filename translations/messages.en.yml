@@ -11494,6 +11494,7 @@ compete:
         history: "1 message from the hosts|%count% messages from the hosts"
         history_title: "From the hosts"
         chars_left: "1 character left|%count% characters left"
+        more: "+1 more|+%count% more"
     board:
         title: "Live results"
         hide: "Hide"

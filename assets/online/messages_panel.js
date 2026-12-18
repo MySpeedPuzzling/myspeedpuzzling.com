@@ -10,10 +10,12 @@
  * (the server is idempotent per id). It never makes a result - a host decides in the control room.
  *
  * The sheet is a non-modal `<dialog>`: Android's system Back closes it first (native_overlay_controller.js closes
- * `dialog[open]`), the typed text stays for the next opening.
+ * `dialog[open]`), the typed text stays for the next opening. Opening it brings it into view with its first choice
+ * focused (it sits under the board, below the fold on a phone).
  *
  * **From the hosts**: their message to everybody in the round covers the top of the screen, with a sound, until OK - OK
- * answers every message up to the newest one shown. OK is kept per device (`OK_KEY`), so a reload shows only what was
+ * answers every message up to the newest one shown. The newest shows in full, the earlier ones waiting behind "+N more";
+ * the texts scroll inside a bounded box, so Finished below stays free. OK is kept per device (`OK_KEY`), so a reload shows only what was
  * not answered yet. **Only what is news to this device alerts**: a message that arrived at most FRESH_MS before the
  * device first read this link's messages (`SINCE_KEY`, the server's clock of that answer), or after it. Older ones - the
  * round's last three a device opened mid-round gets with its first read - are only in "read again", as seen. The last
@@ -23,7 +25,9 @@
  *
  * **When it reads** `GET …/messages?after=<id>` (compete_api.js messages()): at once when it mounts; on the data-free
  * signal `online.message` of the round's stopwatch topic after a random 0-2 s; never closer than 3 s; every 20 s without
- * a live stream (paced_reader.js, like the board). `more` = another page right after.
+ * a live stream (paced_reader.js, like the board); a failed read again after 3, 6, 12… ≤ 20 s, also with a stream; again
+ * when the page is back (resumed(): shown again, online again - the outbox goes then too). `more` = another page right
+ * after.
  */
 import { register } from './panels.js';
 import { deriveView, formatClock } from './round_state.js';
@@ -31,6 +35,7 @@ import { DEVICE_KEY, devicePlan, loadDeviceMode } from './compete_flow.js';
 import { PacedReader } from './paced_reader.js';
 import { Beeps } from './beeps.js';
 import { uuidv7 } from '../uuid_v7.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 export const MESSAGE_SIGNAL = 'online.message';
 export const OK_KEY = 'msp:compete:messages-ok:';
@@ -238,6 +243,8 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     // The sheet drawn into the box now - drawn anew only when another one opens, never under the puzzler's finger
     let drawnSheet = null;
     let historyOpen = false;
+    // The earlier messages of the notice shown too ("+N more" tapped) - until OK
+    let noticeExpanded = false;
     let note = '';
     let sound = null;
     let unlockListener = null;
@@ -358,6 +365,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     };
 
     const ok = () => {
+        noticeExpanded = false;
         answeredByOk(messages, okIds, sinceMs).forEach((id) => okIds.add(id));
         saveOk(store, participantId, okIds);
         draw();
@@ -462,13 +470,26 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
 
         const title = make('h2', 'compete-messages__notice-title');
         title.textContent = context.t('messages_notice_title');
+        // The newest in full, the earlier ones behind "+N more" - the notice stays low enough to leave Finished free
+        // (its texts scroll inside a bounded box, compete.scss)
         const list = make('div', 'compete-messages__notice-texts');
-        shown.forEach((message) => {
+        (noticeExpanded ? shown : shown.slice(-1)).forEach((message) => {
             const line = make('p', 'compete-messages__notice-text');
             line.textContent = message.text;
             list.append(line);
         });
-        parts.notice.replaceChildren(title, list, button('btn btn-light compete-messages__ok', context.t('messages_ok'), ok));
+        const actions = make('div', 'compete-messages__notice-actions');
+        const earlier = shown.length - 1;
+
+        if (!noticeExpanded && earlier > 0) {
+            actions.append(button('btn btn-link btn-sm compete-messages__more', context.tc('messages_more', earlier), () => {
+                noticeExpanded = true;
+                draw();
+            }));
+        }
+
+        actions.append(button('btn btn-light compete-messages__ok', context.t('messages_ok'), ok));
+        parts.notice.replaceChildren(title, list, actions);
     };
 
     const drawBar = () => {
@@ -480,13 +501,24 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
 
         if (messages.length > 0) {
             const count = Math.min(messages.length, HISTORY);
-            nodes.push(button('btn btn-link btn-sm compete-messages__link', context.tc('messages_history', count, { '%count%': count }), () => {
+            nodes.push(button('btn btn-link btn-sm compete-messages__link', context.tc('messages_history', count), () => {
                 historyOpen = !historyOpen;
                 draw();
             }));
         }
 
         parts.bar.replaceChildren(...nodes);
+    };
+
+    // The sheet opens under the board, often below the fold on a phone: brought into view (centred - the host's notice
+    // covers the top) with its first choice focused, never the text field (that would raise the keyboard)
+    const reveal = (box, first) => {
+        try {
+            first?.focus?.({ preventScroll: true });
+            box.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+        } catch (e) {
+            // Only where it shows
+        }
     };
 
     const drawSheet = () => {
@@ -504,7 +536,9 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             return;
         }
 
-        if (!box.open) {
+        const opening = !box.open;
+
+        if (opening) {
             box.show();
             // What is open over the page is reported on `toggle` (native_overlay_controller.js) - a WebView older than
             // the dialog's own toggle event gets this one
@@ -522,7 +556,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         const nodes = [title];
 
         if (sheet.elapsedMs !== null) {
-            nodes.push(button('btn btn-primary compete-messages__choice', context.t('messages_done', { '%time%': formatClock(sheet.elapsedMs) }), () => send('done')));
+            nodes.push(button('btn btn-primary compete-messages__choice', context.t('messages_done', { time: formatClock(sheet.elapsedMs) }), () => send('done')));
         }
 
         nodes.push(button('btn btn-outline-secondary compete-messages__choice', context.t('messages_problem'), () => send('problem')));
@@ -536,7 +570,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         const left = make('span', 'compete-messages__left');
         const showLeft = () => {
             const count = MAX_TEXT - String(field.value ?? '').length;
-            left.textContent = context.tc('messages_chars_left', count, { '%count%': count });
+            left.textContent = context.tc('messages_chars_left', count);
         };
         field.addEventListener('input', () => {
             sheet.text = String(field.value ?? '');
@@ -553,6 +587,10 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         );
         nodes.push(label, actions);
         parts.box.replaceChildren(...nodes);
+
+        if (opening) {
+            reveal(box, nodes.find((node) => node.tagName?.toLowerCase() === 'button') ?? null);
+        }
     };
 
     const drawStatus = () => {
@@ -663,6 +701,13 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             draw();
         },
 
+        // The page is back (shown again, online again - panels.js resumed()): the messages sent meanwhile are read
+        // (spread), what waits in the outbox goes now
+        resumed() {
+            reader?.resume();
+            flush();
+        },
+
         received(data) {
             if (data?.type === MESSAGE_SIGNAL && reader !== null && (roundId === null || String(data.roundId ?? '').toLowerCase() === roundId)) {
                 reader.signal();
@@ -692,6 +737,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             drawnSheet = null;
             sinceMs = null;
             historyOpen = false;
+            noticeExpanded = false;
             note = '';
             sending = false;
         },

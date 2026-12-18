@@ -11239,6 +11239,7 @@ compete:
         history: "主催者からのメッセージ %count% 件"
         history_title: "主催者から"
         chars_left: "残り %count% 文字"
+        more: "ほか %count% 件"
     board:
         title: "ライブ結果"
         hide: "隠す"

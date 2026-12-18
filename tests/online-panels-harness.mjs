@@ -417,6 +417,46 @@ const scenarios = {
         assert.deepEqual(log, []);
     },
 
+    'the page back (resumed) reaches the mounted panels that take it - not one mounting, not after close(), a throw stops nothing': async () => {
+        const log = [];
+        const { registry, reports, host } = setUp(['stage', 'board', 'lounge', 'messages']);
+        const resuming = (name, screens, { throws = false } = {}) => ({
+            ...panel(name, screens, log),
+            resumed() {
+                log.push(`${name}.resumed`);
+
+                if (throws) {
+                    throw new Error(`${name} resumed broke`);
+                }
+            },
+        });
+        registry.register(resuming('stage', ['running'], { throws: true }));
+        // No resumed(): never asked
+        registry.register(panel('board', ['running'], log));
+        // Not mounted on this screen: never asked
+        registry.register(resuming('lounge', ['after']));
+        const { panel: messages, mounts } = asyncPanel('messages', ['running'], log);
+        registry.register({ ...messages, resumed: () => log.push('messages.resumed') });
+
+        host.sync('running', { v: 1 });
+        log.length = 0;
+        assert.doesNotThrow(() => host.resumed());
+        assert.deepEqual(log, ['stage.resumed'], 'the one still mounting reads anyway when its mount() resolves');
+        assert.deepEqual(reports, ['stage.resumed: stage resumed broke']);
+
+        mounts[0].resolve();
+        await flush();
+        log.length = 0;
+        host.resumed();
+        assert.deepEqual(log, ['stage.resumed', 'messages.resumed']);
+        assert.throws(() => registry.register({ ...panel('winner', ['after'], log), resumed: 'yes' }), /resumed/);
+
+        host.close();
+        log.length = 0;
+        host.resumed();
+        assert.deepEqual(log, []);
+    },
+
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {
         // As the page renders it: the panel's partial (tests/fixtures/compete-panels/_example_texts.html.twig) in English
         const own = { example_waiting: 'Waiting for the organiser', example_minutes: { message: 'Time limit: 1 minute|Time limit: %count% minutes', locale: 'en' } };

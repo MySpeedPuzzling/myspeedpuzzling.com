@@ -17,9 +17,10 @@ import {
     RETRY_MS,
     SINCE_KEY,
 } from '../assets/online/messages_panel.js';
-import { MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
-import { DEVICE_KEY, saveDeviceMode } from '../assets/online/compete_flow.js';
-import { registeredPanels } from '../assets/online/panels.js';
+import { FAILED_READ_RETRY_MS, MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+import { DEVICE_KEY, fill, saveDeviceMode } from '../assets/online/compete_flow.js';
+import { panelTexts, registeredPanels } from '../assets/online/panels.js';
+import { chooseTranslation } from '../assets/translation_choice.js';
 
 // ---- fakes
 
@@ -99,6 +100,16 @@ function fakeElement(doc, tag) {
             }
         },
         dispatchEvent: () => true,
+        // Recorded: what the panel focused (and how), what it scrolled into view
+        focused: null,
+        focus(options) {
+            this.focused = options ?? {};
+            doc.focusedElement = this;
+        },
+        scrolledInto: [],
+        scrollIntoView(options) {
+            this.scrolledInto.push(options ?? {});
+        },
         setAttribute: (name, value) => { attributes[name] = String(value); },
         getAttribute: (name) => attributes[name] ?? null,
         addEventListener: (type, fn) => { listeners[type] = fn; },
@@ -175,7 +186,20 @@ const TEXTS = {
     messages_notice_title: 'From the hosts',
     messages_ok: 'OK',
     messages_history_title: 'From the hosts',
+    // Plural texts as browser_translation() gives them - read through the real panelTexts() + fill() + chooseTranslation()
+    messages_history: { message: '1 message from the hosts|%count% messages from the hosts', locale: 'en' },
+    messages_chars_left: { message: '1 character left|%count% characters left', locale: 'en' },
+    messages_more: { message: '+1 more|+%count% more', locale: 'en' },
 };
+
+// The texts as the controller makes them (compete_controller.js panelContext()) - and no %placeholder% ever left in one
+const realTexts = panelTexts(TEXTS, () => ({}), { fill, choose: chooseTranslation });
+const unfilled = (text) => {
+    assert.doesNotMatch(String(text), /%\w+%/, `a placeholder left in "${text}"`);
+
+    return text;
+};
+const historyLabel = (count) => (count === 1 ? '1 message from the hosts' : `${count} messages from the hosts`);
 
 const ME = '0190a000-0000-7000-8000-00000000000a';
 const ROUND = '0190a000-0000-7000-8000-0000000000r1'.replace('r1', '001');
@@ -185,6 +209,8 @@ const message = (n, text = `Message ${n}`) => ({ id: `0190a000-0000-7000-8000-${
 const running = (roundId = ROUND, extra = {}) => ({ round: { id: roundId, status: 'running', startedAtMs: STARTED_AT, stoppedAtMs: null }, serverNowMs: STARTED_AT + 60_000, ...extra });
 
 function setUp({ storage = memoryStorage(), answers = [], streamLive = true, timers = fakeTimers(), preview = false, sends = [], nowMs = STARTED_AT + 754_321 } = {}) {
+    // Changed by a scenario through scene.stream.live
+    const stream = { live: streamLive };
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
     const reads = [];
@@ -216,19 +242,28 @@ function setUp({ storage = memoryStorage(), answers = [], streamLive = true, tim
             },
         },
         clock: { serverNow: () => nowMs },
-        t: (key, params = {}) => Object.entries(params).reduce((text, [k, v]) => text.replace(k, String(v)), TEXTS[key] ?? key),
-        tc: (key, count) => `${key}:${count}`,
+        t: (key, params) => unfilled(realTexts.t(key, params)),
+        tc: (key, count, params) => unfilled(realTexts.tc(key, count, params)),
         participantId: ME,
         preview,
-        streamLive: () => streamLive,
+        streamLive: () => stream.live,
     };
 
-    return { panel, element, context, reads, sent, timers, beeps, storage, doc };
+    return { panel, element, context, reads, sent, timers, beeps, storage, doc, stream, queue };
 }
 
 const notice = (element) => element.children[0];
 const shownTexts = (element) => notice(element).hidden ? [] : notice(element).children[1].children.map((line) => line._text);
-const okButton = (element) => notice(element).children[2];
+const noticeButtons = (element) => notice(element).children[2].children;
+const okButton = (element) => noticeButtons(element).find((node) => node._text === TEXTS.messages_ok);
+const moreButton = (element) => noticeButtons(element).find((node) => node.className.includes('compete-messages__more')) ?? null;
+// Every message the notice holds: "+N more" tapped first
+const allShownTexts = (element) => {
+    moreButton(element)?.click();
+
+    return shownTexts(element);
+};
+const historyButton = (element, count) => element.children[1].children.find((node) => node._text === historyLabel(count));
 const linkButton = (element) => element.children[1].children.find((node) => node._text === TEXTS.messages_link) ?? null;
 
 const scenarios = {
@@ -256,7 +291,7 @@ const scenarios = {
         assert.deepEqual(JSON.parse(storage.getItem(OK_KEY + ME)), [message(1).id]);
 
         // Read again after OK: the bar's "Messages from the hosts (N)" opens the last ones, newest first
-        const again = first.element.children[1].children.find((node) => node._text === 'messages_history:1');
+        const again = historyButton(first.element, 1);
         assert.ok(again, 'the last messages can be read again');
         assert.equal(first.element.children[4].hidden, true);
         again.click();
@@ -313,9 +348,9 @@ const scenarios = {
         await scene.timers.advance(MIN_BETWEEN_READS_MS);
 
         assert.deepEqual(scene.reads.map((read) => read.after), [null, message(2).id, message(3).id]);
-        assert.deepEqual(shownTexts(scene.element), ['Message 2', 'Message 3', 'Message 4'], `the last ${HISTORY} not answered`);
+        assert.deepEqual(allShownTexts(scene.element), ['Message 2', 'Message 3', 'Message 4'], `the last ${HISTORY} not answered`);
         okButton(scene.element).click();
-        scene.element.children[1].children.find((node) => node._text === `messages_history:${HISTORY}`).click();
+        historyButton(scene.element, HISTORY).click();
         assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Message 4', 'Message 3', 'Message 2'], `only the last ${HISTORY}`);
 
         scene.panel.update(running(ROUND_2), { screen: 'waiting' });
@@ -442,7 +477,7 @@ const scenarios = {
         assert.deepEqual(shownTexts(scene.element), [], 'no replay of what happened before this device came');
         assert.equal(scene.beeps.notices, 0);
         assert.equal(JSON.parse(scene.storage.getItem(SINCE_KEY + ME)), now);
-        assert.ok(scene.element.children[1].children.find((node) => node._text === `messages_history:${HISTORY}`), 'they can be read again');
+        assert.ok(historyButton(scene.element, HISTORY), 'they can be read again');
 
         scene.panel.received({ type: 'online.message', roundId: ROUND });
         await scene.timers.advance(MIN_BETWEEN_READS_MS);
@@ -466,7 +501,7 @@ const scenarios = {
         scene.panel.mount(scene.element, scene.context);
         scene.panel.update(running(), { screen: 'running' });
         await scene.timers.advance(0);
-        assert.deepEqual(shownTexts(scene.element), ['Message 3', 'Message 4', 'Message 5'], `the newest ${HISTORY}`);
+        assert.deepEqual(allShownTexts(scene.element), ['Message 3', 'Message 4', 'Message 5'], `the newest ${HISTORY}`);
 
         okButton(scene.element).click();
         assert.equal(notice(scene.element).hidden, true);
@@ -498,7 +533,7 @@ const scenarios = {
         await scene.timers.advance(MIN_BETWEEN_READS_MS);
         assert.deepEqual(scene.reads.map((read) => read.after), [null, message(5).id]);
         okButton(scene.element).click();
-        scene.element.children[1].children.find((node) => node._text === 'messages_history:2').click();
+        historyButton(scene.element, 2).click();
         assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Second', 'First'], 'newest first, by the server');
     },
 
@@ -545,6 +580,165 @@ const scenarios = {
         scene.panel.update(running(), { screen: 'finished' });
         await scene.timers.advance(0);
         assert.equal(scene.element.children[2]._text, TEXTS.messages_seen, 'the newest one counts');
+    },
+
+    'the time in "I\'m done" is filled - no placeholder is ever left in a text': async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1), message(2)], more: false, mine: [] }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+        assert.ok(box.children.some((node) => node._text === "I'm done - my time is 00:12:34"));
+        assert.equal(box.find((node) => node.className.includes('compete-messages__left'))._text, `${MAX_TEXT} characters left`);
+        assert.ok(historyButton(scene.element, 2));
+        assert.equal(moreButton(scene.element)._text, '+1 more');
+        // The whole panel, every text in it
+        assert.doesNotMatch(scene.element.textContent, /%/);
+    },
+
+    'a failed read is tried again (3 s, 6 s, 12 s… ≤ 20 s) with a live stream too - the missed message shows without a new signal': async () => {
+        const scene = setUp({
+            streamLive: true,
+            answers: [
+                { roundId: ROUND, messages: [], more: false, mine: [], serverNowMs: STARTED_AT },
+                null,
+                null,
+                null,
+                { roundId: ROUND, messages: [message(1, 'Pause - we restart in 5 minutes')], more: false, mine: [] },
+            ],
+        });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+
+        // The signal of the message: its read fails (the hall's Wi-Fi hiccups) - no second signal ever comes
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(60_000);
+
+        const spread = SPREAD_MS * 0.5;
+        const signalAt = spread;
+        const at = scene.reads.map((read) => read.at);
+        assert.deepEqual(at.slice(0, 2), [0, MIN_BETWEEN_READS_MS], 'the signal, held to 3 s after the first read');
+        assert.ok(signalAt <= at[1]);
+        assert.deepEqual(
+            at.slice(2, 5).map((value, i) => value - at[i + 1]),
+            [FAILED_READ_RETRY_MS + spread, FAILED_READ_RETRY_MS * 2 + spread, FAILED_READ_RETRY_MS * 4 + spread],
+            'again after 3 s, 6 s, 12 s (+ a spread)',
+        );
+        assert.deepEqual(shownTexts(scene.element), ['Pause - we restart in 5 minutes']);
+        assert.equal(scene.beeps.notices, 1);
+        assert.equal(scene.reads.length, 5, 'a read that worked: back to waiting for signals');
+        at.slice(1).forEach((value, i) => assert.ok(value - at[i] >= MIN_BETWEEN_READS_MS, 'never closer than 3 s'));
+
+        // Many failures: never more than 20 s apart (+ the spread), never closer than 3 s
+        const down = setUp({ answers: [{ roundId: ROUND, messages: [], more: false, mine: [] }, ...Array(12).fill(null)] });
+        down.panel.mount(down.element, down.context);
+        down.panel.update(running(), { screen: 'running' });
+        await down.timers.advance(0);
+        down.panel.received({ type: 'online.message', roundId: ROUND });
+        await down.timers.advance(200_000);
+        const gaps = down.reads.map((read) => read.at).slice(1).map((value, i, list) => (i === 0 ? null : value - list[i - 1])).slice(1);
+        assert.ok(gaps.length >= 8);
+        gaps.forEach((gap) => assert.ok(gap >= MIN_BETWEEN_READS_MS && gap <= 20_000 + SPREAD_MS, `gap ${gap}`));
+        assert.equal(gaps[gaps.length - 1], 20_000 + spread, 'capped at 20 s');
+    },
+
+    'the page shown again (or online again) reads what was sent meanwhile and sends the outbox': async () => {
+        const storage = memoryStorage();
+        const scene = setUp({
+            storage,
+            answers: [{ roundId: ROUND, messages: [], more: false, mine: [], serverNowMs: STARTED_AT }, { roundId: ROUND, messages: [message(1, 'Ten minutes left')], more: false, mine: [] }],
+            sends: [null],
+        });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        linkButton(scene.element).click();
+        scene.element.children[3].children.find((node) => node._text === TEXTS.messages_problem).click();
+        await scene.timers.advance(0);
+        assert.equal(JSON.parse(storage.getItem(OUTBOX_KEY + ME)).length, 1, 'kept while offline');
+
+        // Hidden for a while: the signal was sent while the page slept - none arrives
+        await scene.timers.advance(5_000);
+        assert.equal(scene.reads.length, 1);
+        scene.panel.resumed();
+        assert.equal(scene.sent.length, 2, 'the outbox goes at once');
+        await scene.timers.advance(SPREAD_MS);
+        assert.equal(scene.reads.length, 2, 'read again (spread)');
+        assert.deepEqual(shownTexts(scene.element), ['Ten minutes left']);
+        assert.equal(JSON.parse(storage.getItem(OUTBOX_KEY + ME)).length, 0);
+
+        // Pacing holds: a resume right after a read waits the 3 s
+        scene.panel.resumed();
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(scene.reads.length, 3);
+        assert.equal(scene.reads[2].at - scene.reads[1].at, MIN_BETWEEN_READS_MS, 'held to 3 s after the last read');
+    },
+
+    'the stream open again after a read made without it: read once on the next tick': async () => {
+        const scene = setUp({ streamLive: false, answers: [{ roundId: ROUND, messages: [], more: false, mine: [], serverNowMs: STARTED_AT }, { roundId: ROUND, messages: [message(1, 'Go!')], more: false, mine: [] }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        scene.stream.live = true;
+        await scene.timers.advance(WITHOUT_STREAM_MS);
+        assert.equal(scene.reads.length, 2, 'the signals sent while it was down never come');
+        assert.deepEqual(shownTexts(scene.element), ['Go!']);
+        await scene.timers.advance(WITHOUT_STREAM_MS * 3);
+        assert.equal(scene.reads.length, 2, 'then the stream again');
+    },
+
+    'three messages: the newest in full, "+2 more" opens the others, OK answers all': async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1, 'Welcome'), message(2, 'Go!'), message(3, 'Half time')], more: false, mine: [], serverNowMs: STARTED_AT }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+
+        assert.deepEqual(shownTexts(scene.element), ['Half time']);
+        const more = moreButton(scene.element);
+        assert.equal(more.tagName, 'button');
+        assert.equal(more._text, '+2 more');
+        more.click();
+        assert.deepEqual(shownTexts(scene.element), ['Welcome', 'Go!', 'Half time']);
+        assert.equal(moreButton(scene.element), null);
+        okButton(scene.element).click();
+        assert.equal(notice(scene.element).hidden, true);
+
+        // The next one alone: no "+N more", and the notice starts folded again
+        scene.queue.push({ roundId: ROUND, messages: [message(4, 'Ten minutes left'), message(5, 'Five minutes left')], more: false, mine: [] });
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual(shownTexts(scene.element), ['Five minutes left']);
+        assert.equal(moreButton(scene.element)._text, '+1 more');
+    },
+
+    'the sheet is brought into view with its first choice focused - never the text field, once per opening': async () => {
+        const scene = setUp();
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+
+        assert.equal(scene.doc.focusedElement?._text, "I'm done - my time is 00:12:34");
+        assert.deepEqual(scene.doc.focusedElement.focused, { preventScroll: true });
+        assert.equal(box.scrolledInto.length, 1);
+        assert.equal(box.scrolledInto[0].block, 'center', 'the notice may cover the top');
+        assert.equal(box.scrolledInto[0].behavior, 'smooth');
+
+        // Drawn again while open (a read, a state): no jump
+        scene.panel.update(running(), { screen: 'running' });
+        scene.panel.received({ type: 'online.message', roundId: ROUND });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(box.scrolledInto.length, 1);
+
+        // Finished: no "I'm done" - the first choice is "I have a problem"
+        box.find((node) => node._text === TEXTS.messages_cancel).click();
+        scene.panel.update(running(ROUND, { round: { id: ROUND, status: 'running', startedAtMs: STARTED_AT, stoppedAtMs: STARTED_AT + 1000 } }), { screen: 'timeup' });
+        linkButton(scene.element).click();
+        assert.notEqual(scene.doc.focusedElement?.tagName, 'textarea');
+        assert.equal(box.scrolledInto.length, 2);
     },
 };
 

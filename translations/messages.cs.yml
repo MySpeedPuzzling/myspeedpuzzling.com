@@ -11247,6 +11247,7 @@ compete:
         history: "{1}1 zpráva od pořadatelů|[2,4]%count% zprávy od pořadatelů|[0,Inf[%count% zpráv od pořadatelů"
         history_title: "Od pořadatelů"
         chars_left: "{1}Zbývá 1 znak|[2,4]Zbývají %count% znaky|[0,Inf[Zbývá %count% znaků"
+        more: "{1}+1 další|[2,4]+%count% další|[0,Inf[+%count% dalších"
     board:
         title: "Výsledky živě"
         hide: "Skrýt"

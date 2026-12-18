@@ -11243,6 +11243,7 @@ compete:
         history: "1 message des organisateurs|%count% messages des organisateurs"
         history_title: "Des organisateurs"
         chars_left: "1 caractère restant|%count% caractères restants"
+        more: "+1 autre|+%count% autres"
     board:
         title: "Résultats en direct"
         hide: "Masquer"

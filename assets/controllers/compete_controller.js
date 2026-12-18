@@ -2448,6 +2448,8 @@ export default class extends Controller {
         this.beat();
         this.eventsOutbox?.flush();
         this.mediaOutbox?.flush();
+        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed())
+        this.panels?.resumed();
 
         if (this.progress.ready) {
             this.record('page.visible', { hiddenMs });
@@ -2481,6 +2483,7 @@ export default class extends Controller {
         this.clock.sync();
         this.refreshState();
         this.beat();
+        this.panels?.resumed();
         this.requestRender();
     }
 

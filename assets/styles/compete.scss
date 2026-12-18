@@ -1996,11 +1996,14 @@ html:has(.compete) body {
         overflow-wrap: anywhere;
     }
 
+    // Bounded in rem (what is above Finished is sized by the width, so its top stays where it is at 390 px): title
+    // ~1.1rem + at most three lines of text (scrolling inside) + the buttons' row 2.75rem + padding = about 10rem,
+    // below the ~12rem where Finished starts
     &__notice {
         position: fixed;
         inset: 0 0 auto;
         z-index: 1080;
-        padding: calc(env(safe-area-inset-top, 0px) + 0.875rem) 1rem 0.875rem;
+        padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 1rem 0.625rem;
         background: var(--compete-info);
         color: #fff;
         text-align: center;
@@ -2008,19 +2011,47 @@ html:has(.compete) body {
     }
 
     &__notice-title {
-        margin: 0 0 0.25rem;
-        font-size: 0.875rem;
+        margin: 0 0 0.125rem;
+        font-size: 0.75rem;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
 
-    &__notice-text {
+    &__notice-texts {
         max-width: 34rem;
-        margin: 0 auto 0.5rem;
-        font-size: 1.25rem;
+        max-height: 4.6rem;
+        margin: 0 auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    &__notice-text {
+        margin: 0 0 0.25rem;
+        font-size: 1.125rem;
         font-weight: 600;
+        line-height: 1.35;
         overflow-wrap: anywhere;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    &__notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem 1rem;
+        margin-top: 0.375rem;
+    }
+
+    &__more {
+        min-height: 2.75rem;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: underline;
     }
 
     &__ok {

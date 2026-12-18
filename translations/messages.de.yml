@@ -11248,6 +11248,7 @@ compete:
         history: "1 Nachricht von den Veranstaltern|%count% Nachrichten von den Veranstaltern"
         history_title: "Von den Veranstaltern"
         chars_left: "Noch 1 Zeichen|Noch %count% Zeichen"
+        more: "+1 weitere|+%count% weitere"
     board:
         title: "Live-Ergebnisse"
         hide: "Ausblenden"

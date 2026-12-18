@@ -373,6 +373,11 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
             }
         },
 
+        // The page is back (shown again, online again - panels.js resumed()): read again, spread
+        resumed() {
+            reader?.resume();
+        },
+
         received(data) {
             if (data?.type === BOARD_MESSAGE && reader !== null && (roundId === null || String(data.roundId ?? '').toLowerCase() === roundId)) {
                 reader.signal();

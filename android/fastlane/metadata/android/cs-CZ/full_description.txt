@@ -1,4 +1,4 @@
-MySpeedPuzzling je puzzle deník pro každého, kdo rád skládá, na čas i jen tak. Zapisuj každé složené puzzle, sleduj, jak se zrychluješ, překonávej osobní rekordy a porovnej se s více než 12 000 puzzlery z celého světa. Navíc ti udrží pořádek v puzzle knihovně: v puzzlích, která máš doma, v seznamu přání i v tom, co půjčuješ, prodáváš nebo nabízíš k výměně. Najdeš tu více než 600 000 zapsaných časů u více než 45 000 puzzlí.
+MySpeedPuzzling je puzzle deník pro každého, kdo rád skládá, jen tak pro radost i na čas jako speed puzzling. Zapisuj každé složené puzzle, sleduj, jak se zrychluješ, překonávej osobní rekordy a porovnej se s více než 12 000 puzzlery z celého světa. Navíc ti udrží pořádek v puzzle knihovně: v puzzlích, která máš doma, v seznamu přání i v tom, co půjčuješ, prodáváš nebo nabízíš k výměně. Najdeš tu více než 600 000 zapsaných časů u více než 45 000 puzzlí.
 
 Zapisuj a měř každé puzzle
 • Stopky přímo v aplikaci, nebo zapiš čas, který máš změřený jinak
@@ -36,7 +36,7 @@ Databáze puzzlí se skutečnými časy
 • Chybí ti nějaké puzzle? Přidej ho pro všechny
 
 Akce a soutěže
-• Kalendář soutěží a mistrovství ve skládání puzzle na čas i dalších puzzle akcí
+• Kalendář speed puzzling soutěží, mistrovství a dalších puzzle akcí
 • Výsledky minulých soutěží po jednotlivých kolech
 • Najdi si parťáka nebo tým na další akci
 

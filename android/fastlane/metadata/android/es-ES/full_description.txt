@@ -1,4 +1,4 @@
-MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con o sin cronómetro. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 12.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Aquí encontrarás más de 600.000 tiempos registrados en más de 45.000 puzzles.
+MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con calma o haciendo speed puzzling contra el reloj. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 12.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Aquí encontrarás más de 600.000 tiempos registrados en más de 45.000 puzzles.
 
 Registra y cronometra cada puzzle
 • Cronómetro integrado, o añade un tiempo que hayas medido tú
@@ -36,7 +36,7 @@ Una base de datos de puzzles con tiempos reales
 • ¿Falta un puzzle? Añádelo para todos
 
 Eventos y competiciones
-• Un calendario de competiciones y campeonatos de puzzles y otros eventos
+• Un calendario de competiciones de speed puzzling, campeonatos y otros eventos
 • Resultados de competiciones pasadas, ronda a ronda
 • Encuentra pareja o equipo para tu próximo evento
 

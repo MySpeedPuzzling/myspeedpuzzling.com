@@ -1,4 +1,4 @@
-MySpeedPuzzling est le carnet de puzzles de tous ceux qui aiment les puzzles, avec ou sans chrono. Suivez chaque puzzle terminé, voyez vos progrès, battez votre record personnel et comparez-vous à plus de 12 000 puzzleurs du monde entier. L'app range aussi votre bibliothèque : vos puzzles, votre liste de souhaits et ce que vous prêtez, vendez ou échangez. Vous y trouverez plus de 600 000 temps enregistrés sur plus de 45 000 puzzles.
+MySpeedPuzzling est le carnet de puzzles de tous ceux qui aiment les puzzles, tranquillement ou en speed puzzling contre la montre. Suivez chaque puzzle terminé, voyez vos progrès, battez votre record personnel et comparez-vous à plus de 12 000 puzzleurs du monde entier. L'app range aussi votre bibliothèque : vos puzzles, votre liste de souhaits et ce que vous prêtez, vendez ou échangez. Vous y trouverez plus de 600 000 temps enregistrés sur plus de 45 000 puzzles.
 
 Suivez et chronométrez chaque puzzle
 • Chronomètre intégré, ou ajoutez un temps mesuré vous-même
@@ -36,7 +36,7 @@ Une base de données de puzzles avec de vrais temps
 • Un puzzle manque ? Ajoutez-le pour tout le monde
 
 Événements et compétitions
-• Un calendrier des compétitions et championnats de puzzle et d'autres événements
+• Un calendrier des compétitions de speed puzzling, championnats et autres événements
 • Les résultats des compétitions passées, manche par manche
 • Trouvez un partenaire ou une équipe pour votre prochain événement
 

@@ -4,24 +4,48 @@
 {% block meta_description %}{{ 'puzzle_tracker_app.meta.description'|trans }}{% endblock %}
 
 {% block json_ld %}
+{# The web app and, once public, each store app: the store pages are what Google shows for the apps #}
+{% set app_description = 'Track your jigsaw puzzle collection, log solving times, compare statistics with other puzzlers, and join a community of puzzle enthusiasts.' %}
+{% set app_offers = {'@type': 'Offer', price: '0', priceCurrency: 'USD'} %}
+{% set app_author = {'@type': 'Organization', '@id': 'https://myspeedpuzzling.com/#organization', name: 'MySpeedPuzzling'} %}
+{% set apps = [{
+    '@type': 'WebApplication',
+    name: 'MySpeedPuzzling',
+    url: url('puzzle_tracker_app'),
+    description: app_description,
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Web',
+    offers: app_offers,
+    author: app_author,
+}] %}
+{% if app_store_page() is not null %}
+    {% set apps = apps|merge([{
+        '@type': 'MobileApplication',
+        name: 'MySpeedPuzzling Puzzle Tracker',
+        description: app_description,
+        applicationCategory: 'LifestyleApplication',
+        operatingSystem: 'iOS',
+        url: app_store_page(),
+        installUrl: app_store_page(),
+        offers: app_offers,
+        author: app_author,
+    }]) %}
+{% endif %}
+{% if google_play_page() is not null %}
+    {% set apps = apps|merge([{
+        '@type': 'MobileApplication',
+        name: 'MySpeedPuzzling Puzzle Tracker',
+        description: app_description,
+        applicationCategory: 'LifestyleApplication',
+        operatingSystem: 'Android',
+        url: google_play_page(),
+        installUrl: google_play_page(),
+        offers: app_offers,
+        author: app_author,
+    }]) %}
+{% endif %}
 <script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "MySpeedPuzzling",
-    "description": "Track your jigsaw puzzle collection, log solving times, compare statistics with other puzzlers, and join a community of puzzle enthusiasts.",
-    "applicationCategory": "LifestyleApplication",
-    "operatingSystem": "Web",
-    "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-    },
-    "author": {
-        "@type": "Organization",
-        "name": "MySpeedPuzzling"
-    }
-}
+{{ {'@context': 'https://schema.org', '@graph': apps}|json_ld }}
 </script>
 {% endblock %}
 
@@ -41,18 +65,7 @@
                             {{ 'puzzle_tracker_app.hero.cta_features'|trans }}
                         </a>
                     </div>
-                    {% if is_web() and (ios_app_is_public() or android_app_is_public()) %}
-                        <div class="d-flex flex-wrap gap-3 mb-4">
-                            {% if ios_app_is_public() %}
-                                <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'ios'}) }}" class="btn btn-dark"><i class="bi bi-apple me-1"></i> {{ 'puzzle_tracker_app.hero.ios_app'|trans }}</a>
-                            {% endif %}
-                            {% if android_app_is_public() %}
-                                <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'android'}) }}" class="btn btn-dark"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_app'|trans }}</a>
-                            {% else %}
-                                <span class="align-self-center text-muted"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_soon'|trans }}</span>
-                            {% endif %}
-                        </div>
-                    {% endif %}
+                    {{ include('_store_badges.html.twig', {from: 'app_page', class: 'd-flex flex-wrap gap-3 mb-4'}) }}
                     <div class="d-flex flex-wrap gap-4 text-muted small">
                         <span><i class="bi bi-check-circle text-primary me-1"></i> {{ 'puzzle_tracker_app.hero.trust_free'|trans }}</span>
                         <span><i class="bi bi-check-circle text-primary me-1"></i> {{ 'puzzle_tracker_app.hero.trust_community'|trans }}</span>

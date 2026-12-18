@@ -37,7 +37,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * (LiveVideoBan) - an old JWT kept by a modified page would let them back until it expires. LiveKit itself refreshes a
  * joined connection's token (valid 10 min after its last refresh, LiveKit's docs "Token refresh"), and every new join of
  * our pages asks the key endpoint again (compete_video_runtime.js RoomLink), so the short life costs no reconnect. A
- * removal ends the refreshes; at most 10 minutes later nothing of the person's opens the room any more.
+ * removal ends that connection's refreshes; 10 minutes later no token of the person's opens the room any more. Expiry
+ * is checked only on connect, so a modified page that rejoins with an old token inside those 10 minutes is refreshed
+ * again and stays until it is removed again - LiveKit has no deny list.
  *
  * A participant's studio token lives STUDIO_PARTICIPANT_TTL_SECONDS only (contract phase-1b.md §8, the studio's
  * safety): enough to join - LiveKit keeps a joined connection alive with tokens it refreshes itself -, never a ticket

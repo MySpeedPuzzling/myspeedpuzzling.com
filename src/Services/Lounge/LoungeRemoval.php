@@ -21,10 +21,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *   carries nothing of ours). Deleting a participant revokes every token RealtimeKit issued to it at once (Cloudflare's
  *   docs, "Delete Participant"), so an old key opens nothing; a ban refuses a new one (LiveVideoKeys).
  * - LiveKit: their camera and screen identities removed from the day's hall rooms (one per round, `round-{id}`).
- *   LiveKit keeps no list of removed people: a JWT the page kept still connects until it expires - a participant's hall
- *   token lives LiveKitTokens::HALL_PARTICIPANT_TTL_SECONDS (10 min), and the tokens LiveKit refreshed for the joined
- *   connection at most 10 min after the removal. Our own pages never use an old one: every join asks the key endpoint,
- *   which refuses a ban (`video_banned`). "Only take out" lets them back with their next key, as meant.
+ *   LiveKit keeps no list of removed people and checks a token's expiry only when connecting: a JWT a page kept still
+ *   connects for up to 10 min after it was given or last refreshed (LiveKitTokens::HALL_PARTICIPANT_TTL_SECONDS, the
+ *   refreshes LiveKit sends a joined connection), and a connection made that way is refreshed again by LiveKit - it
+ *   stays until somebody removes it again. Only a page modified to keep and reuse an old token can do that; our own
+ *   pages ask the key endpoint on every join, which refuses a ban (`video_banned`). "Only take out" lets them back
+ *   with their next key, as meant.
  * Never fails the host's answer: a failure is logged (warning) and the host may press again.
  */
 final readonly class LoungeRemoval

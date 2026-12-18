@@ -765,8 +765,9 @@ out.
   has none. **A ban against an old key**: every key goes through `LiveVideoKeys` (a ban = `video_banned`); RealtimeKit's
   Delete Participant revokes every token of that participant at once (Cloudflare docs), and `RemoveFromLiveVideo` uses
   it. LiveKit has no deny list: a participant's hall token lives 10 min (`HALL_PARTICIPANT_TTL_SECONDS`, the studio's
-  2 min) and the tokens the server refreshes during a session live at most 10 min, so a page modified to keep an old
-  token can rejoin for at most that long; our pages ask the key endpoint on every join, which refuses a ban. **Degraded, said here on purpose:** with both providers the
+  2 min) and the tokens the server refreshes during a session live at most 10 min. Expiry is checked only on connect:
+  a page modified to keep an old token can rejoin within those 10 minutes and is then refreshed again - it stays until
+  a host removes it again. Our pages ask the key endpoint on every join, which refuses a ban. **Degraded, said here on purpose:** with both providers the
   rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); LiveKit's hall
   is a room per round, so voices do not cross rounds there; while a person speaks, everybody in their room may subscribe to
   their microphone and only to it (`trackPermissions()` `{voice}` - per identity `allowedTrackSids`; the camera stays

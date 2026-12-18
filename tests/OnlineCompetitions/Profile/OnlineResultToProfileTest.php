@@ -238,8 +238,8 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $team = $this->seedTeam(RoundCategory::Team, ['Olivia Team', 'Mike Team', 'Gina Guest']);
         $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $team['competitionId']]);
         [$olivia, $mike, $gina] = $team['members'];
-        $this->link_($olivia['participantId'], PlayerFixture::PLAYER_REGULAR);
-        $this->link_($mike['participantId'], PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->linkMember($olivia['participantId'], PlayerFixture::PLAYER_REGULAR);
+        $this->linkMember($mike['participantId'], PlayerFixture::PLAYER_WITH_FAVORITES);
         $this->switchOn($olivia['participantId']);
         $this->switchOn($gina['participantId']);
 
@@ -360,7 +360,7 @@ final class OnlineResultToProfileTest extends KernelTestCase
         return (int) $value;
     }
 
-    private function link_(string $participantId, string $playerId): void
+    private function linkMember(string $participantId, string $playerId): void
     {
         $participant = $this->entityManager()->find(CompetitionParticipant::class, $participantId);
         $player = $this->entityManager()->find(Player::class, $playerId);

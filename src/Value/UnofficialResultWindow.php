@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * end (RoundClock - the stop, or the time limit) for the round's days for sending in (OnlineRound::$unofficialDays,
  * 0 = never). Before the end nothing is offered and nothing is said about the round - its puzzle may still be secret to
  * others. A round whose clock never ran has no end, so it never takes one. The one rule: the venue's list of rounds
- * (GetUnofficialResultRounds) and SendUnofficialResultHandler both ask it.
+ * (GetUnofficialResultRounds) and RecordUnofficialResultHandler both ask it; the retention counts from closingMoment().
  */
 final readonly class UnofficialResultWindow
 {

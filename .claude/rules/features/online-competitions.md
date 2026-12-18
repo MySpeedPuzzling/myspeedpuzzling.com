@@ -294,12 +294,16 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
 - **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
   `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
-  round's end + `online_round.unofficial_days`, default 14, 0 = off, a settings row). Messages under the participants lock:
-  `SendUnofficialResult` (venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
-  pieces, optional photo `private/unofficial-results/…`, note; one per person - equal name keys / same account / same
-  browser key `msp_unofficial` (hash stored); nobody with a result or a Finished tap; changed until accepted),
+  round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
+  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
+  pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
+  per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
+  nobody with a result or a Finished tap; changed until accepted),
   `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
-  Refuse / Correct, notifies a signed-in sender), `RemoveUnofficialResult`. Public: `round_results/_unofficial.html.twig`,
+  Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
+  row holds. Public: `round_results/_unofficial.html.twig`,
   accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows

@@ -689,6 +689,26 @@ const scenarios = {
         assert.equal(scene.reads.length, 2, 'then the stream again');
     },
 
+    'the lobby keeps the hosts\' last message readable after its OK; other screens do not show it': async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1, 'Welcome'), message(2, 'Cameras on, please')], more: false, mine: [], serverNowMs: STARTED_AT }] });
+        const waiting = { round: { id: ROUND, status: 'scheduled', startedAtMs: null, stoppedAtMs: null }, serverNowMs: STARTED_AT };
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(waiting, { screen: 'waiting' });
+        await scene.timers.advance(0);
+
+        const last = scene.element.children.find((node) => node.className.includes('compete-messages__last'));
+        assert.notEqual(last, undefined);
+        assert.equal(last.hidden, false);
+        assert.equal(last.textContent, `${TEXTS.messages_notice_title}|Cameras on, please`);
+
+        okButton(scene.element).click();
+        assert.equal(notice(scene.element).hidden, true);
+        assert.equal(last.hidden, false, 'still there to read after OK');
+
+        scene.panel.update(running(), { screen: 'running' });
+        assert.equal(last.hidden, true, 'only on the lobby');
+    },
+
     'three messages: the newest in full, "+2 more" opens the others, OK answers all': async () => {
         const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1, 'Welcome'), message(2, 'Go!'), message(3, 'Half time')], more: false, mine: [], serverNowMs: STARTED_AT }] });
         scene.panel.mount(scene.element, scene.context);

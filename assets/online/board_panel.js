@@ -13,8 +13,11 @@
  *   never more often than once per MIN_BETWEEN_READS_MS; without a live stream (context.streamLive()) every
  *   WITHOUT_STREAM_MS - only while it is mounted, i.e. on the screen. A failed read keeps the last answer and says "No
  *   connection - your time is saved" (the clock, Done and the undo work without any network).
- * - **The switch** "Live results" (default on, kept on the device - SWITCH_KEY): off = the panel shows the switch only,
- *   reads nothing and listens to no names. "Get ready" (§2) is not built yet, so the switch sits on the board itself.
+ * - **The switch** "Live results" (default on, kept on the device - SWITCH_KEY, round_settings.js): off = the panel shows
+ *   the switch only, reads nothing and listens to no names. Get ready has the same switch (settings_panel.js); the board
+ *   keeps its own Hide / Show for the running screen.
+ * - **Its newest answer** is lent to the window after Done (`boardShare`, result_panel.js: "3rd place so far") - the
+ *   window never reads the board itself.
  * - **Where**: the running screen shows the last LAST_FINISHERS finishers (the longest times are the latest finishes -
  *   everybody started together) with place and time, "12 finished, 138 still puzzling" and the own row marked; the screen
  *   after Done (and the one after the round) shows everybody. Below the screen and its Finished button, the rows of the
@@ -26,12 +29,14 @@
 import { register } from './panels.js';
 import { formatClock } from './round_state.js';
 import { MIN_BETWEEN_READS_MS, PacedReader, SPREAD_MS, WITHOUT_STREAM_MS } from './paced_reader.js';
+import { saveSetting, settingOn, SETTINGS } from './round_settings.js';
 
 // The board's reader is the panels' paced reader (paced_reader.js), its own name kept for its harness
 export { PacedReader as BoardReader };
 
 export const BOARD_MESSAGE = 'online.board';
-export const SWITCH_KEY = 'msp:compete:live-results';
+// The "Live results" switch - the same one as on Get ready (round_settings.js)
+export const SWITCH_KEY = SETTINGS.liveResults.key;
 // The pacing every panel shares (paced_reader.js) - exported here as before
 export { MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS };
 export const LAST_FINISHERS = 5;
@@ -47,19 +52,51 @@ const UNFINISHED = 'unfinished';
  * The switch as the device keeps it - on unless it was turned off
  */
 export function liveResultsOn(storage) {
-    try {
-        return storage?.getItem?.(SWITCH_KEY) !== 'off';
-    } catch (e) {
-        return true;
-    }
+    return settingOn(storage, 'liveResults');
 }
 
 export function saveLiveResults(storage, on) {
-    try {
-        storage?.setItem?.(SWITCH_KEY, on ? 'on' : 'off');
-    } catch (e) {
-        // A private window without storage: the switch holds for this page
+    saveSetting(storage, 'liveResults', on);
+}
+
+/**
+ * The board's newest answer on this page - for the window after Done ("3rd place so far", result_panel.js), which never
+ * reads the board itself. Null while the board does not read (not on its screens, the switch off).
+ */
+export function createBoardShare() {
+    let answer = null;
+
+    return {
+        latest: () => answer,
+        set: (next) => {
+            answer = next;
+        },
+    };
+}
+
+export const boardShare = createBoardShare();
+
+/**
+ * The own row's place in a board answer: `{place, state, running}` - place null while it waits for a host (or the own
+ * row is not there). Null without an answer or without the own row.
+ */
+export function ownPlace(answer, self) {
+    if (answer === null || typeof answer !== 'object' || !Array.isArray(answer.rows) || typeof self !== 'string') {
+        return null;
     }
+
+    const me = self.toLowerCase();
+    const row = answer.rows.find((candidate) => Array.isArray(candidate?.ids) && candidate.ids.some((id) => typeof id === 'string' && id.toLowerCase() === me)) ?? null;
+
+    if (row === null) {
+        return null;
+    }
+
+    return {
+        place: Number.isInteger(row.place) && row.state !== WAITING ? row.place : null,
+        state: typeof row.state === 'string' ? row.state : 'official',
+        running: answer.status === 'running',
+    };
 }
 
 /**
@@ -134,9 +171,67 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
 }
 
 /**
+ * One row of live results: place, names (as text), "You" / "just now" / "waiting for the host", the time or the pieces.
+ * Shared with the practice's local results (practice_panel.js), so both look alike.
+ *
+ * @param {Document} doc
+ * @param {{own: boolean, names: string[], state: string, place: number|null, seconds: number|null, pieces: number|null}} row   boardView()
+ * @param {{t: function, tc: function}} context   the panel's context - its texts need board_you, board_just_now,
+ *        board_waiting, board_pieces
+ */
+export function drawBoardRow(doc, row, context) {
+    const item = doc.createElement('li');
+    item.className = `compete-board__row${row.own ? ' is-own' : ''}${row.state === WAITING ? ' is-waiting' : ''}`;
+
+    const place = doc.createElement('span');
+    place.className = 'compete-board__place';
+    place.textContent = row.place === null ? '–' : String(row.place);
+
+    const who = doc.createElement('span');
+    who.className = 'compete-board__who';
+    const name = doc.createElement('span');
+    name.className = 'compete-board__name';
+    name.textContent = row.names.length > 0 ? row.names.join(', ') : context.t('board_you');
+    who.append(name);
+
+    // The own row says "You" (as its name until the names came), every row what its time still waits for
+    const tags = [];
+
+    if (row.own && row.names.length > 0) {
+        tags.push(context.t('board_you'));
+    }
+
+    if (row.state === JUST_NOW) {
+        tags.push(context.t('board_just_now'));
+    } else if (row.state === WAITING) {
+        tags.push(context.t('board_waiting'));
+    }
+
+    for (const text of tags) {
+        const note = doc.createElement('span');
+        note.className = 'compete-board__tag';
+        note.textContent = text;
+        who.append(note);
+    }
+
+    const time = doc.createElement('span');
+    time.className = `compete-board__time${row.state === UNFINISHED || (row.seconds === null && row.pieces !== null) ? ' is-pieces' : ''}`;
+
+    if (row.seconds !== null) {
+        time.textContent = formatClock(row.seconds * 1000);
+    } else {
+        time.textContent = row.pieces !== null ? context.tc('board_pieces', row.pieces, { '%count%': row.pieces }) : '';
+    }
+
+    item.append(place, who, time);
+
+    return item;
+}
+
+/**
  * The panel itself - created per mount
  */
-export function createBoardPanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
+export function createBoardPanel({ storage = globalThis.localStorage ?? null, readerOptions = {}, share = boardShare } = {}) {
     let element = null;
     let context = null;
     let reader = null;
@@ -193,6 +288,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
                 if (read !== null && typeof read === 'object' && Array.isArray(read.rows)) {
                     answer = read;
                     failing = false;
+                    share.set(read);
                 } else {
                     failing = true;
                 }
@@ -208,6 +304,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
     const stopReading = () => {
         reader?.stop();
         reader = null;
+        share.set(null);
         offPeople?.();
         offPeople = null;
         people = null;
@@ -226,58 +323,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
         draw();
     };
 
-    const timeOf = (row) => {
-        if (row.seconds !== null) {
-            return formatClock(row.seconds * 1000);
-        }
-
-        return row.pieces !== null ? context.tc('board_pieces', row.pieces, { '%count%': row.pieces }) : '';
-    };
-
-    const rowElement = (row) => {
-        const doc = element.ownerDocument;
-        const item = doc.createElement('li');
-        item.className = `compete-board__row${row.own ? ' is-own' : ''}${row.state === WAITING ? ' is-waiting' : ''}`;
-
-        const place = doc.createElement('span');
-        place.className = 'compete-board__place';
-        place.textContent = row.place === null ? '–' : String(row.place);
-
-        const who = doc.createElement('span');
-        who.className = 'compete-board__who';
-        const name = doc.createElement('span');
-        name.className = 'compete-board__name';
-        name.textContent = row.names.length > 0 ? row.names.join(', ') : context.t('board_you');
-        who.append(name);
-
-        // The own row says "You" (as its name until the names came), every row what its time still waits for
-        const tags = [];
-
-        if (row.own && row.names.length > 0) {
-            tags.push(context.t('board_you'));
-        }
-
-        if (row.state === JUST_NOW) {
-            tags.push(context.t('board_just_now'));
-        } else if (row.state === WAITING) {
-            tags.push(context.t('board_waiting'));
-        }
-
-        for (const text of tags) {
-            const note = doc.createElement('span');
-            note.className = 'compete-board__tag';
-            note.textContent = text;
-            who.append(note);
-        }
-
-        const time = doc.createElement('span');
-        time.className = `compete-board__time${row.state === UNFINISHED || (row.seconds === null && row.pieces !== null) ? ' is-pieces' : ''}`;
-        time.textContent = timeOf(row);
-
-        item.append(place, who, time);
-
-        return item;
-    };
+    const rowElement = (row) => drawBoardRow(element.ownerDocument, row, context);
 
     const draw = () => {
         if (element === null || parts === null) {
@@ -355,6 +401,7 @@ export function createBoardPanel({ storage = globalThis.localStorage ?? null, re
             if (reader !== null && roundId !== null && (nextRoundId !== roundId || nextStatus !== roundStatus)) {
                 if (nextRoundId !== roundId) {
                     answer = null;
+                    share.set(null);
                 }
 
                 reader.signal();

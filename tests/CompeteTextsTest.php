@@ -51,7 +51,7 @@ final class CompeteTextsTest extends KernelTestCase
     // Chosen in a ternary or passed on - not visible to the t('…') pattern
     private const array INDIRECT = ['pieces_question_left', 'pieces_question_placed', 'pieces_reported_left', 'pieces_reported_placed', 'team_one_phone', 'team_one_phone_only_link'];
 
-    private const array PLURAL = ['time_limit', 'status_pending', 'check_uploads_pending', 'check_uploads_refused', 'video_strip_title'];
+    private const array PLURAL = ['time_limit', 'status_pending', 'check_uploads_pending', 'check_uploads_refused', 'video_strip_title', 'practice_starts_in'];
 
     // The reload banner's texts - on every page (stream SP)
     private const array RELOAD_TEXTS = ['detection_turned_on', 'detection_turned_on_reload'];

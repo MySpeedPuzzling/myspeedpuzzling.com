@@ -23,6 +23,8 @@
  * devicePlan()) shows it quietly. The messages carry no name of anybody; their order is the server's (`seq`, the
  * order they were committed in).
  *
+ * **In the lobby** (`waiting`) the hosts' newest message stays readable in a line above the rest - after its OK too.
+ *
  * **When it reads** `GET …/messages?after=<id>` (compete_api.js messages()): at once when it mounts; on the data-free
  * signal `online.message` of the round's stopwatch topic after a random 0-2 s; never closer than 3 s; every 20 s without
  * a live stream (paced_reader.js, like the board); a failed read again after 3, 6, 12… ≤ 20 s, also with a stream; again
@@ -49,6 +51,8 @@ export const HISTORY = 3;
 export const KEPT_OK = 50;
 export const OUTBOX_MAX = 10;
 export const RETRY_MS = 15_000;
+// The lobby: the hosts' newest message stays there to be read (venue-parts.md §2 "Get ready")
+export const LAST_SCREEN = 'waiting';
 // The link to the hosts: while the round is on or just over, and on a device that lost Done (taken over, second screen)
 export const LINK_SCREENS = Object.freeze(['running', 'finished', 'timeup', 'after', 'taken_over', 'second_screen']);
 // A host's message reaches every screen with a link that still works
@@ -247,6 +251,8 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
     let noticeExpanded = false;
     // What the notice shows now (expanded or not + the ids) - drawn anew only when it changes
     let drawnNotice = null;
+    // The newest message drawn in the lobby's line (its id) - drawn anew only when it changes
+    let drawnLast = null;
     let note = '';
     let sound = null;
     let unlockListener = null;
@@ -289,9 +295,12 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         status.setAttribute('role', 'status');
         const history = make('div', 'compete-messages__history');
         history.hidden = true;
-        element.replaceChildren(notice, bar, status, box, history);
+        // The lobby's "the hosts' last message" (venue-parts.md §2 "Get ready")
+        const last = make('p', 'compete-messages__last');
+        last.hidden = true;
+        element.replaceChildren(notice, bar, status, box, history, last);
 
-        return { notice, bar, status, box, history };
+        return { last, notice, bar, status, box, history };
     };
 
     // ---- reading the host messages
@@ -639,11 +648,37 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
         parts.history.replaceChildren(title, list);
     };
 
+    // The lobby (`waiting`): the hosts' newest message stays readable there after its OK - the round's instructions
+    const drawLast = () => {
+        const newest = screen === LAST_SCREEN && messages.length > 0 ? messages[messages.length - 1] : null;
+        const key = newest === null ? null : newest.id;
+
+        if (key === drawnLast) {
+            return;
+        }
+
+        drawnLast = key;
+        parts.last.hidden = newest === null;
+
+        if (newest === null) {
+            parts.last.replaceChildren();
+
+            return;
+        }
+
+        const title = make('strong', 'compete-messages__last-title');
+        title.textContent = context.t('messages_notice_title');
+        const text = make('span', 'compete-messages__last-text');
+        text.textContent = newest.text;
+        parts.last.replaceChildren(title, text);
+    };
+
     const draw = () => {
         if (element === null || parts === null) {
             return;
         }
 
+        drawLast();
         drawNotice();
         drawBar();
         drawSheet();
@@ -752,6 +787,7 @@ export function createMessagesPanel({ storage = globalThis.localStorage ?? null,
             historyOpen = false;
             noticeExpanded = false;
             drawnNotice = null;
+            drawnLast = null;
             note = '';
             sending = false;
         },

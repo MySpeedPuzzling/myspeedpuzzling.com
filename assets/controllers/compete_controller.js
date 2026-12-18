@@ -59,8 +59,10 @@ import {
     photosAgreed,
     PRACTICE_MINUTES,
     practiceAllowed,
+    practiceEndsNow,
     practiceStartAt,
     practiceState,
+    practiceUndone,
     readiness,
     readPieces,
     recordingAllowed,
@@ -133,6 +135,7 @@ import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
+import { startBeepsHere } from '../online/round_settings.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -274,6 +277,8 @@ export default class extends Controller {
         const deviceStorage = browserStorage();
         // An organiser's preview keeps nothing - it is not the participant
         this.storage = this.preview || deviceStorage === null ? memoryStorage() : deviceStorage;
+        // The device's own switches (round_settings.js: "Beeps before the start"…) - the ones its panels keep
+        this.deviceStorage = deviceStorage;
         this.deviceId = deviceIdFrom(this.preview ? memoryStorage() : this.storage, () => uuidv7());
         this.participantId = this.participantIdValue;
         // What this device is for (venue.md §4) - a device opened from /pair is the Done button of the pair
@@ -1317,6 +1322,19 @@ export default class extends Controller {
     endPractice() {
         this.practice = null;
         this.beeps.cancelCountdown();
+        this.render();
+    }
+
+    /**
+     * The practice's "I tapped by mistake" (practice_panel.js, venue-parts.md §2 "Practice" step 3): the page's practice
+     * object only - nothing is sent or kept (compete_flow.js practiceUndone())
+     */
+    undoPractice() {
+        if (this.practice === null) {
+            return;
+        }
+
+        this.practice = practiceUndone(this.practice, this.clock.serverNow());
         this.render();
     }
 
@@ -2589,8 +2607,8 @@ export default class extends Controller {
                 finish: Array.isArray(this.state?.entry?.runTaps) ? this.shownFinish() : undefined,
             });
 
-            // The real round comes first: a countdown or a running round ends a practice
-            if (this.practice !== null && !practiceAllowed(view) && view.screen !== 'ended') {
+            // The real round comes first: a countdown or a running round ends a practice, whatever step it is on
+            if (practiceEndsNow(this.practice, view)) {
                 this.practice = null;
                 this.beeps.cancelCountdown();
             }
@@ -2682,8 +2700,8 @@ export default class extends Controller {
         if (this.practice !== null) {
             this.practiceEffects(serverNow);
         } else if (view.screen === 'countdown' && screen === 'countdown') {
-            // One device of a pairing has the sound (venue.md §4)
-            if (this.soundsHere()) {
+            // One device of a pairing has the sound (venue.md §4) - and its "Beeps before the start" is on (round_settings.js)
+            if (startBeepsHere(this.deviceStorage, this.soundsHere())) {
                 this.beeps.scheduleCountdown(view.startedAtMs, serverNow);
             } else {
                 this.beeps.cancelCountdown();
@@ -2813,7 +2831,12 @@ export default class extends Controller {
         const view = deriveView(practiceState(practice), serverNow);
 
         if (view.screen === 'countdown') {
-            this.beeps.scheduleCountdown(practice.startedAtMs, serverNow);
+            // The practice sounds as the real start will: "Beeps before the start" (round_settings.js)
+            if (startBeepsHere(this.deviceStorage, true)) {
+                this.beeps.scheduleCountdown(practice.startedAtMs, serverNow);
+            } else {
+                this.beeps.cancelCountdown();
+            }
         } else if (view.screen === 'ended' && practice.finishMs === null && !practice.alarmed) {
             practice.alarmed = true;
             this.beeps.alarm();
@@ -2983,6 +3006,19 @@ export default class extends Controller {
         this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
         this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
         this.setShown('afterSavedPieces', after === 'saved' && finish === null);
+
+        // The window after Done (result_panel.js) says exactly this - never a rule of its own (venue-parts.md §2)
+        this.resultFacts = ['finished', 'after'].includes(screen) && seconds !== null
+            ? Object.freeze({
+                seconds,
+                limitMs: view.limitMs,
+                undoLeftMs: screen === 'finished' ? undoLeft : 0,
+                caption: screen === 'finished' ? caption : after,
+                forPictures,
+                pictures,
+                decided,
+            })
+            : null;
     }
 
     paintBanners(screen, view) {
@@ -3251,6 +3287,12 @@ export default class extends Controller {
 
         const seconds = finished ? resultSeconds(practice.finishMs, practice.startedAtMs) : null;
         this.setField('practiceResult', seconds === null ? '' : clockText(seconds * 1000, { limitMs }));
+
+        // The yellow bar: when the real round starts - "Round 1 starts in 12 minutes" (venue-parts.md §2 "Practice")
+        const real = this.view;
+        const { round } = pageNames(this.state);
+        const startsInMs = real?.screen === 'scheduled' && Number.isFinite(real.countdownMs) && round !== '' ? real.countdownMs : null;
+        this.setField('practiceStartsIn', startsInMs === null ? '' : this.tc('practice_starts_in', Math.max(1, Math.ceil(startsInMs / 60000)), { round }));
     }
 
     paintConnect() {
@@ -3852,6 +3894,17 @@ export default class extends Controller {
             people: () => this.peopleDirectory(),
             // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)
             streamLive: () => this.stream?.isLive() === true,
+            // The window after Done (result_panel.js): the page's own result as the finished screen says it (paintFinish()
+            // - the finish of whichever device, offline too; finishCaption(), waitsForHost(), personDecision()) or null,
+            // and its undo (undoFinish(), with the guard against the Finished tap's own click)
+            result: () => this.resultFacts ?? null,
+            undo: () => this.undoFinish(),
+            // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
+            device: () => ({ look: this.look().look, sound: this.soundsHere() }),
+            // The practice (practice_panel.js): the page's own practice and its two taps - nothing of it is sent
+            practice: () => (this.practice === null ? null : { startedAtMs: this.practice.startedAtMs, finishMs: this.practice.finishMs }),
+            undoPractice: () => this.undoPractice(),
+            endPractice: () => this.endPractice(),
         });
     }
 

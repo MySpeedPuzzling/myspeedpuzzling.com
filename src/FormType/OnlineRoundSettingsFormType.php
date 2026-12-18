@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\FormData\OnlineRoundSettingsFormData;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -84,6 +86,14 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'label' => 'online_rounds.settings.publishing.enabled',
             'help' => 'online_rounds.settings.publishing.help',
             'label_attr' => ['class' => 'checkbox-switch'],
+        ]);
+
+        // venue-parts.md §5: days for sending in an unofficial result after the round
+        $builder->add('unofficialDays', IntegerType::class, [
+            'required' => true,
+            'label' => 'online_rounds.settings.unofficial_days.label',
+            'help' => 'online_rounds.settings.unofficial_days.help',
+            'attr' => ['min' => 0, 'max' => OnlineRound::MAX_UNOFFICIAL_DAYS, 'inputmode' => 'numeric'],
         ]);
 
         if ($options['video_available'] === true) {

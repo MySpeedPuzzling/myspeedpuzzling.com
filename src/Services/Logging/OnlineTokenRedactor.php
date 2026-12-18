@@ -34,8 +34,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   (`gallery_link`, `gallery`, `gallery_card`), or the account deletion / password reset page - and on the join page
  *   also the personal link the browser's join cookie holds (OnlineJoinCookie); on the pairing page's POST the pairing
  *   code typed there (venue.md §4 - in the body, which Sentry sends);
- * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its two
- *   cookies (OnlineVenueCookie): a guest's personal link and a waiting check-in's secret - the venue's URLs carry none -
+ * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its three
+ *   cookies (OnlineVenueCookie): a guest's personal link, a waiting check-in's secret and "Send your time"'s sender key
+ *   (venue-parts.md §5) - the venue's URLs carry none -
  *   and the one its check-in form posts (the same kind of secret, before the check-in is made).
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
@@ -238,7 +239,7 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
-            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME] as $name) {
+            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
                 $cookie = $request->cookies->get($name);
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {

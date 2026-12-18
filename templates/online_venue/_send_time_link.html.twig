@@ -1,0 +1,5 @@
+{#- "Send your time" on the venue's pages (docs/features/online-competitions/venue-parts.md §5): only while a round of
+    the organisation takes unofficial results, never on the send page itself. One statement. Variables: venue -#}
+{%- if on_send_time_page is not defined and venue_takes_unofficial_results(venue.organization.id.toString) -%}
+<p class="text-center small mb-3" data-unofficial-send-link><a href="{{ path('online_venue_send_time', {slug: venue.slug}) }}"><i class="bi bi-send me-1" aria-hidden="true"></i>{{ 'unofficial_results.send.link'|trans }}</a></p>
+{%- endif -%}

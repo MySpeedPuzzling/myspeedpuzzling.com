@@ -1,0 +1,13 @@
+{#- Days for sending in an unofficial result after the round (docs/features/online-competitions/venue-parts.md §5) - a
+    line of the Online timing settings card; 0 = the venue's "Send your time" never offers the round. Expects the
+    settings form's context (form, key, refused) -#}
+{% set unofficial_days = form.unofficialDays.vars.value %}
+{% set unofficial_days_options %}
+    <fieldset>
+        <legend class="visually-hidden">{{ (key ~ 'unofficial_days.title')|trans }}</legend>
+        {{ form_row(form.unofficialDays) }}
+    </fieldset>
+{% endset %}
+{% embed 'organizer/_edit_row.html.twig' with {id: 'setting-unofficial-days', locked: false, title: (key ~ 'unofficial_days.title')|trans, value: (unofficial_days is same as(0) or unofficial_days == '0' ? (key ~ 'unofficial_days.is_off')|trans : (key ~ 'unofficial_days.is_on')|trans({'%count%': unofficial_days})), open: refused and not form.unofficialDays.vars.valid} %}
+    {% block panel %}{{ unofficial_days_options }}{% endblock %}
+{% endembed %}

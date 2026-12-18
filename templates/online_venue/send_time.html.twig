@@ -1,0 +1,164 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Send your time" (SendUnofficialResultController, docs/features/online-competitions/venue-parts.md §5): for people who
+    were not at the live round. The rounds that take one now (names only, never a puzzle), the passcode, the name (a
+    signed-in player's own, partners typed), the time or the pieces placed, an optional photo and a note for the hosts.
+    Then what was sent and the answer. Variables: venue, rounds (list<UnofficialResultRound>), chosen_round, sent
+    (list<SentUnofficialResult>), just_sent, values, errors (field => key), profile, viewer_name, turnstile_site_key,
+    page_url, venue_url, login_url, csrf_token_id.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set on_send_time_page = true %}
+
+{% block title %}{{ 'unofficial_results.send.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-venue-state="send-time">
+        {{ include('online_venue/_head.html.twig') }}
+
+        <h2 class="h5 mb-1">{{ 'unofficial_results.send.title'|trans }}</h2>
+        <p class="small text-muted mb-3">{{ 'unofficial_results.send.intro'|trans }}</p>
+
+        {% if just_sent %}
+            <div class="alert alert-success" role="status" data-unofficial-sent>{{ 'unofficial_results.send.sent'|trans }}</div>
+        {% endif %}
+
+        {% if sent is not empty %}
+            <section class="online-join-card mb-3" data-unofficial-mine aria-labelledby="unofficial-mine-heading">
+                <h3 class="h6" id="unofficial-mine-heading">{{ 'unofficial_results.send.mine'|trans }}</h3>
+                <ul class="list-unstyled mb-0">
+                    {% for result in sent %}
+                        <li class="{{ not loop.last ? 'mb-2 pb-2 border-bottom' }}" data-unofficial-mine-row="{{ result.status.value }}">
+                            <div class="fw-semibold">{{ result.competitionName }} · {{ result.roundName }}</div>
+                            <div class="small">
+                                {{ result.names|join(', ') }} ·
+                                {% if result.seconds is not null %}{{ result.seconds|puzzlingTime }}{% else %}{{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}{% endif %}
+                                {%- if result.hasPhoto %} · <i class="bi bi-image" aria-hidden="true"></i><span class="visually-hidden">{{ 'unofficial_results.send.has_photo'|trans }}</span>{% endif %}
+                            </div>
+                            <div class="small text-muted" data-unofficial-mine-status>{{ ('unofficial_results.send.status.' ~ result.status.value)|trans }}</div>
+                            {% if result.canChange %}
+                                <a class="small" href="{{ page_url }}?change={{ result.id }}#unofficial-send-form" data-unofficial-change>{{ 'unofficial_results.send.change'|trans }}</a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="small text-muted mt-2 mb-0">{{ 'unofficial_results.send.add_to_profile'|trans }}{% if profile is not null %} <a href="{{ path('puzzle_add') }}">{{ 'unofficial_results.send.add_to_profile_link'|trans }}</a>{% endif %}</p>
+            </section>
+        {% endif %}
+
+        {% if rounds is empty %}
+            <p class="online-join-card text-muted" data-unofficial-no-rounds>{{ 'unofficial_results.send.no_rounds'|trans }}</p>
+        {% else %}
+            <form method="post" action="{{ page_url }}" enctype="multipart/form-data" class="online-join-card" id="unofficial-send-form" data-turbo="false" novalidate
+                  {% if turnstile_site_key %}
+                  data-controller="turnstile"
+                  data-turnstile-site-key-value="{{ turnstile_site_key }}"
+                  data-turnstile-action-value="online_venue"
+                  data-turnstile-language-value="{{ app.request.locale }}"
+                  {% endif %}
+                  data-unofficial-send-form>
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+
+                {% if errors.form is defined %}
+                    <div class="alert alert-danger" role="alert" data-unofficial-error="form">{{ errors.form|trans }}</div>
+                {% endif %}
+
+                {% if rounds|length > 1 %}
+                    <fieldset class="mb-3" data-unofficial-rounds>
+                        <legend class="form-label fs-base">{{ 'unofficial_results.send.round'|trans }}</legend>
+                        {% for round in rounds %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="round" id="unofficial-round-{{ loop.index }}" value="{{ round.roundId }}"{% if chosen_round is not null and chosen_round.roundId == round.roundId %} checked{% endif %}>
+                                <label class="form-check-label" for="unofficial-round-{{ loop.index }}">
+                                    {{ round.competitionName }} · {{ round.roundName }}
+                                    <span class="small text-muted d-block">{{ 'unofficial_results.send.until'|trans({'%date%': round.closesAt|format_datetime('medium', 'short')}) }}</span>
+                                </label>
+                            </div>
+                        {% endfor %}
+                        {% if errors.round is defined %}<div class="invalid-feedback d-block">{{ errors.round|trans }}</div>{% endif %}
+                    </fieldset>
+                {% else %}
+                    <input type="hidden" name="round" value="{{ rounds[0].roundId }}">
+                    <p class="fw-semibold mb-0" data-unofficial-round>{{ rounds[0].competitionName }} · {{ rounds[0].roundName }}</p>
+                    <p class="small text-muted mb-3">{{ 'unofficial_results.send.until'|trans({'%date%': rounds[0].closesAt|format_datetime('medium', 'short')}) }}</p>
+                    {% if errors.round is defined %}<div class="alert alert-warning py-2" role="alert">{{ errors.round|trans }}</div>{% endif %}
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="unofficial-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
+                    <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="unofficial-passcode" name="passcode" value="" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                    {% if errors.passcode is defined %}<div class="invalid-feedback" data-unofficial-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
+                </div>
+
+                {% set names_allowed = chosen_round is not null ? chosen_round.namesAllowed : (rounds|map(r => r.namesAllowed)|reduce((a, b) => max(a, b), 1)) %}
+                <fieldset class="mb-3" data-unofficial-names>
+                    <legend class="form-label fs-base">{{ (names_allowed > 1 ? 'unofficial_results.form.names' : 'unofficial_results.form.name')|trans }}</legend>
+                    {% for i in 0..(names_allowed - 1) %}
+                        {% if i == 0 and profile is not null %}
+                            <input type="hidden" name="names[]" value="">
+                            <span class="online-join-you mb-1" data-unofficial-you><span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>{{ viewer_name }}</span>
+                        {% else %}
+                            <input type="text" class="form-control{{ i > 0 ? ' mt-1' }}{% if errors.names is defined %} is-invalid{% endif %}" name="names[]" value="{{ values.names[i] ?? '' }}" maxlength="100" autocomplete="{{ i == 0 ? 'name' : 'off' }}" aria-label="{{ i == 0 ? 'unofficial_results.form.name'|trans : 'unofficial_results.form.partner'|trans({'%number%': i}) }}" placeholder="{{ i == 0 ? '' : 'unofficial_results.form.partner'|trans({'%number%': i}) }}">
+                        {% endif %}
+                    {% endfor %}
+                    {% if errors.names is defined %}<div class="invalid-feedback d-block" data-unofficial-error="names">{{ errors.names|trans }}</div>{% endif %}
+                    {% if names_allowed > 1 %}<p class="online-join-why">{{ 'unofficial_results.send.partners_help'|trans }}</p>{% endif %}
+                </fieldset>
+
+                <fieldset class="mb-2">
+                    <legend class="form-label fs-base">{{ 'unofficial_results.form.time'|trans }}</legend>
+                    <div class="d-flex gap-1 align-items-center">
+                        <input type="number" class="form-control" style="max-width: 5.5rem" name="hours" min="0" max="23" inputmode="numeric" placeholder="{{ 'unofficial_results.form.hours'|trans }}" aria-label="{{ 'unofficial_results.form.hours'|trans }}" value="{{ values.hours }}">:
+                        <input type="number" class="form-control" style="max-width: 5.5rem" name="minutes" min="0" max="59" inputmode="numeric" placeholder="{{ 'unofficial_results.form.minutes'|trans }}" aria-label="{{ 'unofficial_results.form.minutes'|trans }}" value="{{ values.minutes }}">:
+                        <input type="number" class="form-control" style="max-width: 5.5rem" name="seconds" min="0" max="59" inputmode="numeric" placeholder="{{ 'unofficial_results.form.seconds'|trans }}" aria-label="{{ 'unofficial_results.form.seconds'|trans }}" value="{{ values.seconds }}">
+                    </div>
+                </fieldset>
+                <details class="mb-3"{% if values.unfinished %} open{% endif %}>
+                    <summary class="small">{{ 'unofficial_results.form.unfinished'|trans }}</summary>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="unfinished" value="1" id="unofficial-unfinished"{{ values.unfinished ? ' checked' }}>
+                        <label class="form-check-label" for="unofficial-unfinished">{{ 'unofficial_results.form.unfinished_switch'|trans }}</label>
+                    </div>
+                    <label class="form-label mt-2" for="unofficial-pieces">{{ 'unofficial_results.form.pieces_placed'|trans }}</label>
+                    <input type="number" class="form-control" style="max-width: 9rem" id="unofficial-pieces" name="pieces_placed" min="1" inputmode="numeric" value="{{ values.pieces_placed }}">
+                </details>
+                {% if errors.result is defined %}<div class="alert alert-warning py-2" role="alert" data-unofficial-error="result">{{ errors.result|trans }}</div>{% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="unofficial-photo">{{ 'unofficial_results.send.photo'|trans }}</label>
+                    <input type="file" class="form-control{% if errors.photo is defined %} is-invalid{% endif %}" id="unofficial-photo" name="photo" accept="image/*">
+                    {% if errors.photo is defined %}<div class="invalid-feedback" data-unofficial-error="photo">{{ errors.photo|trans }}</div>{% endif %}
+                    <p class="online-join-why">{{ 'unofficial_results.send.photo_help'|trans }}</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="unofficial-note">{{ 'unofficial_results.form.note'|trans }}</label>
+                    <textarea class="form-control" id="unofficial-note" name="note" rows="2" maxlength="500">{{ values.note }}</textarea>
+                    <p class="online-join-why">{{ 'unofficial_results.send.note_help'|trans }}</p>
+                </div>
+
+                {% if turnstile_site_key %}
+                    <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+                    <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-unofficial-submit>{{ 'unofficial_results.send.submit'|trans }}</button>
+            </form>
+        {% endif %}
+
+        <p class="text-center small"><a href="{{ venue_url }}">{{ 'unofficial_results.send.back_to_venue'|trans }}</a></p>
+
+        {% if profile is null %}
+            <p class="text-center small" data-venue-sign-in>
+                {{ 'online_venue.form.have_account'|trans }}
+                <a href="{{ login_url }}">{{ 'online_venue.sign_in'|trans }}</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

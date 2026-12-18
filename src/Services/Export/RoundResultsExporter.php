@@ -8,12 +8,15 @@ use DateTimeZone;
 use LogicException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use SpeedPuzzling\Web\Results\Export\ExportFile;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Results\RoundPuzzleFormatView;
 use SpeedPuzzling\Web\Results\RoundPuzzleSlot;
 use SpeedPuzzling\Web\Results\RoundResultEntryMember;
+use SpeedPuzzling\Web\Results\UnofficialResults\HostUnofficialResult;
+use SpeedPuzzling\Web\Value\UnofficialResultStatus;
 use SpeedPuzzling\Web\Value\ExportFormat;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SpeedPuzzling\Web\Value\TableLabels;
@@ -36,6 +39,10 @@ use SpeedPuzzling\Web\Value\TableLabels;
  *
  * A round with table labels (table-labels-and-plates.md) writes the label in "Table" and the number in "Table number"
  * right after it.
+ *
+ * A round with accepted unofficial results (docs/features/online-competitions/venue-parts.md §5) adds them apart, never
+ * ranked with the official ones: XLSX a second sheet "Unofficial results", CSV the rows at the end with an empty rank
+ * and a last column "Unofficial" (venue-parts.md §5 "Export"). Without any the file is byte for byte what it was.
  */
 readonly final class RoundResultsExporter
 {
@@ -50,8 +57,9 @@ readonly final class RoundResultsExporter
      * @param bool $withDivisions the round uses divisions
      * @param null|TableLabels $tableLabels the round's table labels
      * @param bool $pairs a pair round - "Who played" in the pair's words
+     * @param list<HostUnofficialResult> $unofficial the round's unofficial results - only the accepted ones are written
      */
-    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null, bool $pairs = false): ExportFile
+    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null, bool $pairs = false, array $unofficial = []): ExportFile
     {
         // Finished with pieces missing (competition toolkit T6): a last column only when some entry has them - every other
         // round exports exactly the columns it did
@@ -71,9 +79,11 @@ readonly final class RoundResultsExporter
             ];
         }
 
+        $unofficialRows = $this->unofficialRows($unofficial, $piecesCount);
+
         return match ($format) {
-            ExportFormat::Csv => new ExportFile($this->csv($rows), 'text/csv; charset=UTF-8', 'csv'),
-            ExportFormat::Xlsx => new ExportFile($this->xlsx($rows), $format->contentType(), 'xlsx'),
+            ExportFormat::Csv => new ExportFile($this->csv($unofficialRows === [] ? $rows : $this->withUnofficialRows($rows, $unofficial, $piecesCount, $withDivisions, $tableLabels !== null)), 'text/csv; charset=UTF-8', 'csv'),
+            ExportFormat::Xlsx => new ExportFile($this->xlsx($rows, $unofficialRows), $format->contentType(), 'xlsx'),
             default => throw new LogicException('Round results export only as CSV or XLSX.'),
         };
     }
@@ -109,6 +119,94 @@ readonly final class RoundResultsExporter
             $entry->resultEnteredAutomatically ? $this->translator->trans('official_results.entered_automatically') : $entry->resultEnteredByName,
             $entry->resultEnteredAt?->setTimezone($zone)->format('Y-m-d H:i:s'),
         ];
+    }
+
+    /**
+     * CSV: the official rows, then the accepted unofficial ones in the same columns (no rank, no table), a last column
+     * "Unofficial" saying which is which
+     *
+     * @param list<list<null|int|string>> $rows the header first
+     * @param list<HostUnofficialResult> $unofficial
+     * @return list<list<null|int|string>>
+     */
+    private function withUnofficialRows(array $rows, array $unofficial, null|int $piecesCount, bool $withDivisions, bool $withTableLabels): array
+    {
+        $width = count($rows[0] ?? []);
+        $marked = [];
+
+        foreach ($rows as $index => $row) {
+            $marked[] = [...$row, $index === 0 ? $this->translator->trans('unofficial_results.export.column.unofficial') : null];
+        }
+
+        // Where "Entrant" is in this round's columns: rank, [division, division rank], table, [table number], entrant
+        $entrant = 1 + ($withDivisions ? 2 : 0) + 1 + ($withTableLabels ? 1 : 0);
+        $yes = $this->translator->trans('results_desk.export.yes');
+
+        foreach ($unofficial as $result) {
+            if ($result->status !== UnofficialResultStatus::Accepted) {
+                continue;
+            }
+
+            $row = array_fill(0, $width, null);
+            $row[$entrant] = $result->names[0] ?? '';
+            $row[$entrant + 1] = implode(', ', $result->names);
+            $row[$entrant + 3] = $this->unofficialResultText($result, $piecesCount);
+            $row[$entrant + 4] = $result->seconds;
+            $row[$entrant + 5] = $result->piecesPlaced;
+            $marked[] = [...$row, $yes];
+        }
+
+        return $marked;
+    }
+
+    private function unofficialResultText(HostUnofficialResult $result, null|int $piecesCount): null|string
+    {
+        if ($result->seconds !== null) {
+            return self::time($result->seconds) . ($result->missingPieces !== null ? ' (' . $this->translator->trans('finished_missing.missing_short', ['%count%' => $result->missingPieces]) . ')' : '');
+        }
+
+        if ($result->piecesPlaced === null) {
+            return null;
+        }
+
+        return $piecesCount !== null
+            ? $this->translator->trans('official_results.result.pieces_placed_of', ['%placed%' => $result->piecesPlaced, '%pieces%' => $piecesCount])
+            : $this->translator->trans('official_results.result.pieces_placed', ['%placed%' => $result->piecesPlaced]);
+    }
+
+    /**
+     * The accepted unofficial results with their own header - none = no rows at all
+     *
+     * @param list<HostUnofficialResult> $unofficial
+     * @return list<list<null|int|string>>
+     */
+    private function unofficialRows(array $unofficial, null|int $piecesCount): array
+    {
+        $accepted = array_values(array_filter($unofficial, static fn (HostUnofficialResult $result): bool => $result->status === UnofficialResultStatus::Accepted));
+
+        if ($accepted === []) {
+            return [];
+        }
+
+        $rows = [array_map(
+            fn (string $column): string => $this->translator->trans('unofficial_results.export.column.' . $column),
+            ['names', 'result', 'seconds', 'pieces_placed', 'missing_pieces', 'source', 'on_the_list', 'note'],
+        )];
+
+        foreach ($accepted as $result) {
+            $rows[] = [
+                implode(', ', $result->names),
+                $this->unofficialResultText($result, $piecesCount),
+                $result->seconds,
+                $result->piecesPlaced,
+                $result->missingPieces,
+                $this->translator->trans('unofficial_results.desk.source.' . $result->source->value),
+                $result->onTheList ? $this->translator->trans('results_desk.export.yes') : null,
+                $result->note,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -239,13 +337,40 @@ readonly final class RoundResultsExporter
 
     /**
      * @param list<list<null|int|string>> $rows
+     * @param list<list<null|int|string>> $unofficialRows a second sheet when there are any
      */
-    private function xlsx(array $rows): string
+    private function xlsx(array $rows, array $unofficialRows = []): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(self::sheetTitle($this->translator->trans('results_desk.export.sheet')));
+        self::fillSheet($sheet, $rows);
 
+        if ($unofficialRows !== []) {
+            $second = $spreadsheet->createSheet();
+            $second->setTitle(self::sheetTitle($this->translator->trans('unofficial_results.export.sheet')));
+            self::fillSheet($second, $unofficialRows);
+            $spreadsheet->setActiveSheetIndex(0);
+        }
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'round_results_');
+        assert(is_string($tempFile));
+
+        try {
+            new Xlsx($spreadsheet)->save($tempFile);
+            $content = file_get_contents($tempFile);
+        } finally {
+            unlink($tempFile);
+        }
+
+        return $content !== false ? $content : '';
+    }
+
+    /**
+     * @param list<list<null|int|string>> $rows the header first
+     */
+    private static function fillSheet(Worksheet $sheet, array $rows): void
+    {
         foreach ($rows as $rowIndex => $values) {
             foreach ($values as $columnIndex => $value) {
                 if ($rowIndex === 0) {
@@ -265,17 +390,5 @@ readonly final class RoundResultsExporter
         for ($column = 1; $column <= $columns; $column++) {
             $sheet->getColumnDimensionByColumn($column)->setAutoSize(true);
         }
-
-        $tempFile = tempnam(sys_get_temp_dir(), 'round_results_');
-        assert(is_string($tempFile));
-
-        try {
-            new Xlsx($spreadsheet)->save($tempFile);
-            $content = file_get_contents($tempFile);
-        } finally {
-            unlink($tempFile);
-        }
-
-        return $content !== false ? $content : '';
     }
 }

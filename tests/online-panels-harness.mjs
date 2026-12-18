@@ -4,7 +4,18 @@
 // page goes, and what register() refuses. Pure: fake elements ({hidden}), no DOM, no timers.
 
 import assert from 'node:assert/strict';
-import { createPanelHost, createRegistry, SCREENS } from '../assets/online/panels.js';
+import {
+    createPanelHost,
+    createRegistry,
+    PANEL_TEXTS_ATTRIBUTE,
+    panelTexts,
+    readPanelTexts,
+    registeredPanels,
+    SCREENS,
+} from '../assets/online/panels.js';
+import { fill } from '../assets/online/compete_flow.js';
+import { chooseTranslation } from '../assets/translation_choice.js';
+import examplePanel from './fixtures/compete-panels/example_panel.js';
 
 const CONTEXT = Object.freeze({ marker: 'context' });
 
@@ -48,7 +59,7 @@ function setUp(names, { missing = [] } = {}) {
     const host = createPanelHost({
         registry,
         element: (name) => elements.get(name) ?? null,
-        context: CONTEXT,
+        context: () => CONTEXT,
         report: (error, where) => reports.push(`${where.panel}.${where.phase}: ${error.message}`),
     });
 
@@ -200,7 +211,7 @@ const scenarios = {
         const host = createPanelHost({
             registry,
             element: (name) => elements.get(name),
-            context: CONTEXT,
+            context: () => CONTEXT,
             report: (error, where) => {
                 reports.push(`${where.panel}.${where.phase}`);
                 throw new Error('the report broke too');
@@ -258,6 +269,63 @@ const scenarios = {
         log.length = 0;
         host.received({ type: 'online.board' });
         assert.deepEqual(log, []);
+    },
+
+    'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {
+        // As the page renders it: the panel's partial (tests/fixtures/compete-panels/_example_texts.html.twig) in English
+        const own = { example_waiting: 'Waiting for the organiser', example_minutes: { message: 'Time limit: 1 minute|Time limit: %count% minutes', locale: 'en' } };
+        const page = { go: 'GO!', example_waiting: 'the page\'s text loses to the panel\'s own' };
+        const element = {
+            hidden: true,
+            textContent: '',
+            getAttribute: (name) => (name === PANEL_TEXTS_ATTRIBUTE ? JSON.stringify(own) : null),
+        };
+        const contexts = [];
+        const reports = [];
+        const host = createPanelHost({
+            element: (name) => (name === 'example' ? element : null),
+            // compete_controller.js panelContext()
+            context: (name, mountElement) => {
+                contexts.push(name);
+
+                return panelTexts(readPanelTexts(mountElement), () => page, { fill, choose: chooseTranslation });
+            },
+            report: (error, where) => reports.push(`${where.panel}.${where.phase}: ${error.message}`),
+        });
+
+        assert.ok(registeredPanels().list().includes(examplePanel));
+        host.sync('welcome', { round: { minutesLimit: 3 } });
+        assert.equal(element.hidden, true);
+
+        host.sync('waiting', { round: { minutesLimit: 3 } });
+        assert.equal(element.textContent, 'Waiting for the organiser · Time limit: 3 minutes');
+        host.sync('countdown', { round: { minutesLimit: 1 } });
+        assert.equal(element.textContent, 'Waiting for the organiser · Time limit: 1 minute · GO!');
+        assert.equal(element.hidden, false);
+        assert.deepEqual(contexts, ['example']);
+
+        host.sync('running', { round: { minutesLimit: 1 } });
+        assert.equal(element.textContent, '');
+        assert.equal(element.hidden, true);
+        assert.deepEqual(reports, []);
+        host.close();
+    },
+
+    'a panel\'s texts: none, broken or missing read as nothing, a missing text shows its key or the count': () => {
+        const at = (json) => ({ getAttribute: () => json });
+
+        assert.deepEqual(readPanelTexts(at(null)), {});
+        assert.deepEqual(readPanelTexts(at('')), {});
+        assert.deepEqual(readPanelTexts(at('{broken')), {});
+        assert.deepEqual(readPanelTexts(at('["a list"]')), {});
+        assert.deepEqual(readPanelTexts(null), {});
+        assert.deepEqual(readPanelTexts(at('{"hello":"Hi %name%"}')), { hello: 'Hi %name%' });
+
+        const { t, tc } = panelTexts({ hello: 'Hi %name%' }, () => ({ bye: 'Bye' }), { fill, choose: chooseTranslation });
+        assert.equal(t('hello', { name: 'Ann' }), 'Hi Ann');
+        assert.equal(t('bye'), 'Bye');
+        assert.equal(t('nowhere'), 'nowhere');
+        assert.equal(tc('nowhere', 4, { count: 4 }), '4');
     },
 
     'close() unmounts every mounted panel and nothing mounts after it': () => {

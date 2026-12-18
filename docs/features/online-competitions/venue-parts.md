@@ -31,8 +31,9 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
 
 - **A part adds a panel** with two things and no edit of the controller: a module `assets/online/<name>_panel.js`
   that calls `register({name, screens, mount, update, unmount})` from `panels.js` when it is imported, and its mount
-  element in `_panels.html.twig` (`<div class="compete-panel" data-compete-panel="<name>" hidden></div>`, the five
-  above came with the seam; a part's own markup or texts go in as a partial included inside its element). The
+  element in `_panels.html.twig` (`<div class="compete-panel" data-compete-panel="<name>" hidden></div>`). All seven
+  came with the seam: `stage` (E), `board`, `result` and `messages` (D), `lounge` (F), `winner` - the winner's card (I,
+  §6) - and `advance` - solving in advance (J, §7). The
   controller imports every `*_panel.js` of `assets/online/` with its own chunk (`require.context`, synchronous - no
   request of its own) and finds mount elements by `data-compete-panel`, never by a list of names.
 - **The API**: `screens` = the page's screens (`panels.js` `SCREENS`: those of `compete_flow.js` `screenFor()` plus
@@ -43,15 +44,27 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
   otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
   `online.message`, `online.venue`…) while mounted - the panel reads again itself.
-- **The context**: `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` - the page's live video
-  (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null before its chunk is
-  there; a panel never joins a room of its own (a second join would be a second participant in the room) -, `t` / `tc`
-  (`_texts.html.twig`), `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
+  the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
+  before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
+  room) -, `t` / `tc`, `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **A panel's own texts**, never an edit of `_texts.html.twig`: a partial `templates/compete/panels/_<name>_texts.html.twig`
+  (one JSON object like `_texts.html.twig`: `|trans`, plural texts by `browser_translation()`) put on its mount element
+  by the same one line - `data-compete-panel-texts="{{ include('compete/panels/_<name>_texts.html.twig')|e('html_attr') }}"`.
+  `t` / `tc` read the panel's texts first, then the page's (`panels.js` `panelTexts()`). `CompeteTextsTest` checks every
+  `t('…')` / `tc('…')` of every `assets/online/*_panel.js` against its partial and the page's texts, the partial on its
+  mount line, and every message of the partial in all six locales; the test-only panel `tests/fixtures/compete-panels/`
+  proves it (and runs in the harness).
+- **Lazy parts**: a panel module is part of the compete page's chunk - every phone downloads it with the page, whether
+  the panel ever shows or not. What is heavy (an SDK, a big list, a picture library) is not imported at the top of the
+  module: it loads with `import()` inside `mount()` (a chunk of its own, as `compete_video_page.js` is for live video),
+  and the panel shows its element only once that is there - a failed load is a rejected `mount()`, reported, the page
+  goes on.
 - **A panel never breaks the page**: every call is caught - a returned promise's rejection too - and reported
   (`console.error`, like the page's other parts). The host runs after the frame (`panelsTick()`, beside the video and
   the detection), so the clock and Finished never wait for it. A panel whose `mount` threw stays down until the screen
   lets it go and allows it again - no retry and no report 20 times a second. A broken `update` keeps it mounted.
-- Without a registered panel nothing happens: the five elements stay empty and hidden, no request, the heartbeat as it
+- Without a registered panel nothing happens: the seven elements stay empty and hidden, no request, the heartbeat as it
   was. Tests: `OnlinePanelsScriptTest` (`tests/online-panels-harness.mjs`), the mount elements in
   `CompetePageControllerTest`.
 
@@ -320,6 +333,12 @@ Places follow `OfficialResultsRanking`, so nothing jumps when a time becomes off
 at once. Rounds with several puzzles show what their official results show; no puzzle names are in the answer.
 
 Only people of the event with a personal link, and its hosts, see this before publishing.
+
+**Open question for the board panel** (2026-12-18, from the panel seam): a Finished tap made offline lives in the
+page's own progress on the device (`compete_flow.js` `saveProgress()`, the event outbox) until it is sent - it is not
+in `state`, which is all a panel gets in `update()`. So the board and the result window cannot show "my time, just now"
+while offline from what the seam passes. To decide before D builds them: pass the page's own finish (`shownFinish()`,
+`pageFinish()`) beside the state in `update(state, {screen, …})`, or let the board read the outbox itself. Not built.
 
 ### Publishing
 

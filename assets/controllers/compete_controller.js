@@ -130,7 +130,7 @@ import {
 } from '../online/compete_detection_basics.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
-import { createPanelHost, PANEL_ATTRIBUTE } from '../online/panels.js';
+import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -384,7 +384,7 @@ export default class extends Controller {
         // The panels' mount elements (templates/compete/_panels.html.twig) - mounted from the first render on
         this.panels = createPanelHost({
             element: (name) => this.element.querySelector(`[${PANEL_ATTRIBUTE}="${name}"]`),
-            context: this.panelContext(),
+            context: (name, element) => this.panelContext(element),
         });
         this.camera = new Camera({
             storage: deviceStorage,
@@ -3786,16 +3786,19 @@ export default class extends Controller {
     // ---- panels (assets/online/panels.js, venue-parts.md §0)
 
     /**
-     * What every panel's mount() gets. `video()` = the page's live video (compete_video_page.js, which holds the hall
-     * room of live_session.js) once its chunk is there, else null - a panel never joins a room of its own.
+     * What a panel's mount() gets. `video()` = the page's live video (compete_video_page.js, which holds the hall room of
+     * live_session.js) once its chunk is there, else null - a panel never joins a room of its own. `t` / `tc` read the
+     * panel's own texts (its mount element's, templates/compete/panels/_<name>_texts.html.twig) before the page's.
      */
-    panelContext() {
+    panelContext(element) {
+        const texts = panelTexts(readPanelTexts(element), () => this.textsValue, { fill, choose: chooseTranslation });
+
         return Object.freeze({
             api: this.api,
             clock: this.clock,
             video: () => this.videoPage,
-            t: (key, params) => this.t(key, params),
-            tc: (key, count, params) => this.tc(key, count, params),
+            t: texts.t,
+            tc: texts.tc,
             notify: (text, level) => this.notify(text, level),
             participantId: this.participantId,
             preview: this.preview,

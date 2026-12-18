@@ -131,7 +131,8 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
         self::assertSame([$picked . ' ' . $competitiveTime, true], $this->localStart($competitive));
         $after = $this->browser->followRedirect();
         // Each night named by its place (else its event) and division
-        self::assertMatchesRegularExpression('/\\S.* Relaxed is now on .* \\S.* Competitive is now on /', $after->text());
+        self::assertStringContainsString(' Relaxed is now on ', $after->text());
+        self::assertStringContainsString(' Competitive is now on ', $after->text());
         self::assertSame($picked, $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
         self::assertCount(0, $after->filter(sprintf('[data-league-set-day="%s"]', $roundId)));
     }

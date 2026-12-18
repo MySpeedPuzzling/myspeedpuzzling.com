@@ -263,7 +263,7 @@ final class LeagueRosterImportTest extends KernelTestCase
         $venueA = $targets->event(LeagueFixture::VENUE_A);
         self::assertNotNull($venueA);
         self::assertSame(['Taproom Front', 'Taproom Back'], $venueA->places());
-        self::assertCount(1, array_unique(array_map(static fn ($round): ?int => $round->weekday, array_filter($venueA->rounds, static fn ($round): bool => $round->makeUp === false))), 'Both places play on the same weekday');
+        self::assertCount(1, array_unique(array_map(static fn ($round): null|int => $round->weekday, array_filter($venueA->rounds, static fn ($round): bool => $round->makeUp === false))), 'Both places play on the same weekday');
         self::assertSame([LeagueFixture::VENUE_A . '|taproom front', LeagueFixture::VENUE_A . '|taproom back', LeagueFixture::VENUE_B], array_column($targets->venues(), 'id'));
 
         $plan = $this->plan(new RosterTable(teams: [

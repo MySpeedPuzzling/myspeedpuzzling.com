@@ -11703,7 +11703,7 @@ online_rounds:
         unofficial_days:
             title: "Enviar un tiempo después"
             is_off: "Desactivado"
-            is_on: "{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda|{0}Durante %count% días después de la ronda"
+            is_on: "{0}Desactivado|{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda"
             label: "Días para enviar un tiempo después de la ronda"
             help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados. 0 = desactivado."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."

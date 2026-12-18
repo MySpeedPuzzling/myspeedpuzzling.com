@@ -52,7 +52,8 @@ final class SendUnofficialResultController extends AbstractController
 {
     // The venue's own check (one Turnstile widget for the venue's pages)
     public const string TURNSTILE_ACTION = OnlineVenueController::TURNSTILE_ACTION;
-    public const string CSRF_TOKEN_ID = 'unofficial_result_send';
+    // The venue's stateless token (a guest's page opens no session)
+    public const string CSRF_TOKEN_ID = OnlineVenueController::CSRF_TOKEN_ID;
 
     public function __construct(
         private readonly OnlineVenueRepository $venueRepository,

@@ -93,14 +93,14 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
 
         // After the days for sending in
         UnofficialResultsScene::ended($this->database);
-        self::assertCount(1, $this->openRounds());
+        self::assertSame([self::ROUND], $this->openRounds(), 'open again once it ended');
         $this->database->executeStatement('UPDATE online_round SET unofficial_days = 1 WHERE round_id = :round', ['round' => self::ROUND]);
         self::assertSame(UnofficialResultRefusal::Closed, $this->send(['Zoe Zed']));
         self::assertSame([], $this->openRounds());
 
         // 0 = off, set in the round's Online timing settings
         $this->bus->dispatch($this->settings(0));
-        self::assertSame(0, (int) $this->database->fetchOne('SELECT unofficial_days FROM online_round WHERE round_id = :round', ['round' => self::ROUND]));
+        self::assertSame(0, $this->number('SELECT unofficial_days FROM online_round WHERE round_id = :round', ['round' => self::ROUND]));
         $this->bus->dispatch($this->settings(14));
         self::assertCount(1, $this->openRounds());
 
@@ -169,7 +169,7 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         $this->bus->dispatch(new AddUnofficialResult(Uuid::uuid7()->toString(), self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, null, ['Walk In'], null, 1200, null, null));
         self::assertSame(2, $this->rowCount());
         self::assertSame(UnofficialResultRefusal::AlreadySent, $this->refusalOf(new AddUnofficialResult(Uuid::uuid7()->toString(), self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, null, ['olivia online'], 3000, null, null, null)));
-        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM round_unofficial_result WHERE player_id IS NOT NULL AND names::text LIKE '%Walk In%'"));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM round_unofficial_result WHERE player_id IS NOT NULL AND names::text LIKE '%Walk In%'"));
 
         self::assertSame($officialBefore, $this->officialResults(), 'An unofficial result never becomes an official one.');
     }
@@ -231,24 +231,40 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int}
      */
     private function onlyRow(): array
     {
-        $rows = $this->database->fetchAllAssociative('SELECT * FROM round_unofficial_result WHERE round_id = :round', ['round' => self::ROUND]);
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT id, status, source, names, seconds, on_the_list, player_id, participant_id, sender_key_hash, decided_by_id, missing_pieces FROM round_unofficial_result WHERE round_id = :round',
+            ['round' => self::ROUND],
+        );
         self::assertCount(1, $rows);
+        /** @var array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int} $row */
+        $row = $rows[0];
 
-        return $rows[0];
+        return $row;
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    private function number(string $sql, array $params = []): int
+    {
+        $value = $this->database->fetchOne($sql, $params);
+        self::assertIsNumeric($value);
+
+        return (int) $value;
     }
 
     private function rowCount(): int
     {
-        return (int) $this->database->fetchOne('SELECT COUNT(*) FROM round_unofficial_result');
+        return $this->number('SELECT COUNT(*) FROM round_unofficial_result');
     }
 
     private function notifications(string $type): int
     {
-        return (int) $this->database->fetchOne(
+        return $this->number(
             'SELECT COUNT(*) FROM notification WHERE type = :type AND player_id = :player AND target_competition_round_id = :round',
             ['type' => $type, 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'round' => self::ROUND],
         );

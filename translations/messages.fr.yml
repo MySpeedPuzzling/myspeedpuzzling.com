@@ -11698,7 +11698,7 @@ online_rounds:
         unofficial_days:
             title: "Envoyer un temps après coup"
             is_off: "Désactivé"
-            is_on: "{0}Pendant %count% jour après la manche|{1}Pendant 1 jour après la manche|]1,Inf[Pendant %count% jours après la manche"
+            is_on: "{0}Désactivé|{1}Pendant 1 jour après la manche|]1,Inf[Pendant %count% jours après la manche"
             label: "Jours pour envoyer un temps après la manche"
             help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés. 0 = désactivé."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."

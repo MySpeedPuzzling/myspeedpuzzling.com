@@ -11703,7 +11703,7 @@ online_rounds:
         unofficial_days:
             title: "Zeit nachträglich einsenden"
             is_off: "Aus"
-            is_on: "{1}1 Tag nach der Runde|]1,Inf[%count% Tage nach der Runde|{0}%count% Tage nach der Runde"
+            is_on: "{0}Aus|{1}1 Tag nach der Runde|]1,Inf[%count% Tage nach der Runde"
             label: "Tage zum Einsenden einer Zeit nach der Runde"
             help: "Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit auf der Seite deines Ortes mit dem Passwort ein. Du nimmst sie am Ergebnistisch an; sie stehen getrennt von den offiziellen Ergebnissen, nie in der Wertung. 0 = aus."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."

@@ -11702,7 +11702,7 @@ online_rounds:
         unofficial_days:
             title: "Poslání času dodatečně"
             is_off: "Vypnuto"
-            is_on: "{1}1 den po kole|[2,4]%count% dny po kole|]4,Inf[%count% dní po kole|{0}%count% dní po kole"
+            is_on: "{0}Vypnuto|{1}1 den po kole|[2,4]%count% dny po kole|]4,Inf[%count% dní po kole"
             label: "Dny na poslání času po kole"
             help: "Kdo nemohl být u živého kola, pošle svůj čas na stránce vašeho místa s heslem. Přijímáš je ve správě výsledků; ukazují se odděleně od oficiálních výsledků, nikdy v pořadí. 0 = vypnuto."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."

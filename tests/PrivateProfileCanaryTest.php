@@ -44,6 +44,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -3500,5 +3501,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
         } finally {
             $this->restoreFeatureFlagEnv();
         }
+    }
+
+    /**
+     * A private player's accepted unofficial result (venue-parts.md §5): on the round's results page as "Private
+     * puzzler" for everybody but the friend she allowed - not even the name she sent it under
+     */
+    public function testHerUnofficialResultIsMaskedButForTheFriend(): void
+    {
+        $browser = self::createClient();
+        UnofficialResultsScene::seed(self::getContainer()->get(Connection::class), [self::OWNER_NAME], playerId: self::OWNER);
+
+        $this->assertOnlyTheFriendSees($browser, UnofficialResultsScene::RESULTS_PAGE, self::OWNER_NAME);
+        $browser->getCookieJar()->clear();
+        self::assertStringContainsString('data-unofficial-result', $this->get($browser, UnofficialResultsScene::RESULTS_PAGE), 'The masked row is still listed.');
     }
 }

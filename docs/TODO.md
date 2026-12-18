@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
+- [ ] "Send your time" on the personal link too (compete page panel, part B) - today the venue's page only
+- [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`)
+- [ ] Retention of a sent photo (and the rows): no prune today - if Jan names a period, add the prune + its lily cron row
+- [ ] Hosts adding an unofficial result for a round without online timing (the desk section shows for online rounds only)
+- [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
+
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
 - [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
 - [ ] "Hear the talk": wire the stored switch to the lounge's voices once part F builds them (today stored + "available when the hosts open the talk")

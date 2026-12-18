@@ -872,6 +872,51 @@ seen on the same page; a signed-in player also gets a notification.
 `HtmlEscapingCanaryTest`; places and standings unchanged with and without; export unchanged without.
 **Built last:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
 
+### As built (2026-12-18, branch `venue-extras-unofficial`)
+
+- **Data**: `round_unofficial_result` (`RoundUnofficialResult`: names jsonb ≤ 8 × 100 characters, seconds **or** pieces,
+  missing pieces, note ≤ 500, photo `private/unofficial-results/<round>/<hex>.jpg`, `source` host / sent, `status`
+  waiting / accepted / refused, `on_the_list`, `sender_key_hash` = sha256 of the guest browser's key, decided by / at).
+  `online_round.unofficial_days` (default 14, 0..90, 0 = off) - a row of the round's Online timing settings
+  (`online_rounds/_setting_unofficial_days.html.twig`).
+- **The window** is one rule, `UnofficialResultWindow`: from the round's end (`RoundClock`: the stop or the time limit) for
+  its days; a clock that never ran has no end. Asked by `GetUnofficialResultRounds` (the venue's list) and the handler.
+- **Messages** (all under `CompetitionParticipantsLock`): `SendUnofficialResult` (venue + passcode = the ticket; public
+  event of the venue's organisation; names, a result that fits the round; "mine" = the same account or the same browser key,
+  changed until accepted - `AlreadyAccepted`; another row with an equal name (`VenueNameMatcher` keys) or the same account
+  = `AlreadySent`; a result or a Finished / time-up tap of the account's own participant or of an exactly matching name =
+  `HasResult`; the photo is stored last), `AddUnofficialResult` (host; from the list = that participant's name + account,
+  typed = never an account; accepted at once), `AnswerUnofficialResult` (Accept / Refuse / Correct = the host's numbers +
+  accepted; a signed-in sender gets `UnofficialResultAccepted` / `Refused` on a change - bell + push, leads to
+  `unofficial_result_of_round` → the venue's send page), `RemoveUnofficialResult`. Refusals = `UnofficialResultRefused`
+  with `UnofficialResultRefusal` (one translated line each). Nothing here writes an official result.
+- **Send your time**: `online_venue_send_time` (`/en/play/{slug}/send-your-time`, cs `/hrat/{slug}/poslat-cas`): rounds
+  that take one now (names only, never a puzzle), the passcode (`OnlineVenueAttempts`), the name (a signed-in player is
+  themselves, partners typed), time or "did not finish" + pieces, optional photo, a note; Turnstile for guests (the venue's
+  action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
+  paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
+  organisation's public events with their status and "Change" while not accepted. The venue's pages link it
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+- **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
+  results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
+  statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:
+  blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`, not even the name sent under),
+  drafts: the round page's own rule. Photo and note are hosts only.
+- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
+  every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
+  Correct / Remove, and Add (from the list = people of the round without a result, or a typed name). Rounds with online
+  timing only.
+- **Export**: XLSX a second sheet "Unofficial results"; CSV the rows at the end in the same columns, no place, a last
+  column "Unofficial" - both only with accepted rows, otherwise byte for byte as before.
+- **Account deletion**: rows the player sent are deleted with their photo; rows a host added stay, without the account.
+- **No prune**: the doc names no retention (question below).
+- Tests: `UnofficialResultsHandlersTest`, `UnofficialResultsPagesTest`, the Blocklist / PrivateProfile / Draft /
+  HtmlEscaping canaries (`UnofficialResultsScene`).
+
+**Left for later / questions** (docs/TODO.md "Online venue - unofficial results"): "Send your time" on the personal link
+(the compete page, part B's), the board's full list once published (part D's `OnlineBoard`), how long a sent photo is
+kept, and whether hosts may add one for a round without online timing.
+
 ## 6. Part I - giveaways
 
 ### Who sees what

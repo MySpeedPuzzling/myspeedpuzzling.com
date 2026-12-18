@@ -11949,7 +11949,7 @@ online_rounds:
         unofficial_days:
             title: "Sending in a time afterwards"
             is_off: "Off"
-            is_on: "{1}For 1 day after the round|]1,Inf[For %count% days after the round"
+            is_on: "{0}Off|{1}For 1 day after the round|]1,Inf[For %count% days after the round"
             label: "Days for sending in a time after the round"
             help: "People who could not be at the live round send their time on your venue's page with the passcode. You accept them on the results desk; they are shown apart from the official results, never ranked. 0 = off."
         live_note: "Participants' phones that are open pick up a change within seconds."

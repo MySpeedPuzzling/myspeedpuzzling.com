@@ -62,13 +62,15 @@ final class UnofficialResultsScene
     }
 
     /**
-     * The round's clock ran two days ago for its 60 minutes and was stopped: it has ended, its days are open
+     * The round's clock ran $daysAgo days ago for its 60 minutes and was stopped: it has ended, and it takes unofficial
+     * results for 14 days after (the database default is 0 = off)
      */
-    public static function ended(Connection $database, string $roundId = self::ROUND): void
+    public static function ended(Connection $database, string $roundId = self::ROUND, int $daysAgo = 2): void
     {
         $database->executeStatement(
-            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '2 days', stopwatch_stopped_at = " . TestClock::SQL_NOW . " - INTERVAL '2 days' + INTERVAL '60 minutes' WHERE id = :id",
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '{$daysAgo} days', stopwatch_stopped_at = " . TestClock::SQL_NOW . " - INTERVAL '{$daysAgo} days' + INTERVAL '60 minutes' WHERE id = :id",
             ['id' => $roundId],
         );
+        $database->executeStatement('UPDATE online_round SET unofficial_days = 14 WHERE round_id = :id', ['id' => $roundId]);
     }
 }

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
 use SpeedPuzzling\Web\Services\UnofficialResults\UnofficialResultDispatcher;
+use SpeedPuzzling\Web\Services\UnofficialResults\UnofficialResultPhotos;
 use SpeedPuzzling\Web\Value\UnofficialResultInput;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -64,6 +65,7 @@ final class SendUnofficialResultController extends AbstractController
         private readonly OnlineVenueAttempts $attempts,
         private readonly TurnstileVerifier $turnstile,
         private readonly UnofficialResultDispatcher $dispatcher,
+        private readonly UnofficialResultPhotos $photos,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -112,23 +114,26 @@ final class SendUnofficialResultController extends AbstractController
                     // A signed-in player is themselves - their partners are typed
                     ? [PlayerDisplayName::of($profile->playerName, $profile->code), ...array_slice($input->names, 1)]
                     : $input->names;
-                $photo = $request->files->get('photo');
+                $photo = self::photoOf($request);
                 $key = $senderKey ?? OnlineToken::generate();
 
-                $refusal = $this->dispatcher->dispatch(new SendUnofficialResult(
-                    resultId: Uuid::uuid7()->toString(),
-                    venueId: $venue->id->toString(),
-                    competitionId: $round->competitionId,
-                    roundId: $round->roundId,
-                    passcode: $request->request->getString('passcode'),
-                    playerId: $profile?->playerId,
-                    senderKey: $key,
-                    names: $names,
-                    seconds: $input->seconds,
-                    piecesPlaced: $input->piecesPlaced,
-                    note: $input->note,
-                    photo: $photo instanceof UploadedFile && $photo->isValid() ? $photo : null,
-                ));
+                // A photo that is no image, too large or too many pixels: refused before anything is dispatched
+                $refusal = $photo !== null && $this->photos->isAcceptable($photo) === false
+                    ? UnofficialResultRefusal::PhotoUnreadable
+                    : $this->dispatcher->dispatch(new SendUnofficialResult(
+                        resultId: Uuid::uuid7()->toString(),
+                        venueId: $venue->id->toString(),
+                        competitionId: $round->competitionId,
+                        roundId: $round->roundId,
+                        passcode: $request->request->getString('passcode'),
+                        playerId: $profile?->playerId,
+                        senderKey: $key,
+                        names: $names,
+                        seconds: $input->seconds,
+                        piecesPlaced: $input->piecesPlaced,
+                        note: $input->note,
+                        photo: $photo,
+                    ));
 
                 if ($refusal === null) {
                     $response = $this->redirect($pageUrl . '?sent=1', Response::HTTP_SEE_OTHER);
@@ -267,6 +272,21 @@ final class SendUnofficialResultController extends AbstractController
         }
 
         return null;
+    }
+
+    /**
+     * The photo sent, or null when none was chosen. An upload that failed on the way (too large for PHP, cut off)
+     * comes back as a file that is not valid - refused as unreadable, never saved without it unnoticed.
+     */
+    private static function photoOf(Request $request): null|UploadedFile
+    {
+        $photo = $request->files->get('photo');
+
+        if ($photo instanceof UploadedFile === false || $photo->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        return $photo;
     }
 
     private static function fieldOf(UnofficialResultRefusal $refusal): string

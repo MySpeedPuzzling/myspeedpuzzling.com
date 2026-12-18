@@ -72,13 +72,9 @@ readonly final class AddUnofficialResultHandler
             throw new UnofficialResultRefused(UnofficialResultRefusal::AlreadySent);
         }
 
-        $listed = $participant !== null ? [$participant->id->toString()] : [];
+        $listed = $this->rules->participantsOfNames($competitionId, $names, participantId: $participant?->id->toString());
 
-        foreach ($names as $name) {
-            $listed = [...$listed, ...$this->rules->exactParticipants($competitionId, $name)];
-        }
-
-        if ($this->rules->anyTookPart($round->id->toString(), array_values(array_unique($listed)))) {
+        if ($this->rules->anyTookPart($round->id->toString(), $listed)) {
             throw new UnofficialResultRefused(UnofficialResultRefusal::HasResult);
         }
 

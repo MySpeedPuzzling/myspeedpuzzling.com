@@ -32,7 +32,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 #[Entity]
 class OnlineRound
 {
-    public const int DEFAULT_UNOFFICIAL_DAYS = 14;
+    // A new round of an organisation with a venue takes unofficial results for this long (EnableOnlineRoundHandler)
+    public const int VENUE_UNOFFICIAL_DAYS = 14;
     public const int MAX_UNOFFICIAL_DAYS = 90;
 
     /**
@@ -73,11 +74,13 @@ class OnlineRound
 
     /**
      * For how many days after the round's end somebody who did not take part live may send a time, an unofficial result
-     * beside the ranking (docs/features/online-competitions/venue-parts.md §5 "Rules") - 0 = not offered
+     * beside the ranking (docs/features/online-competitions/venue-parts.md §5 "Rules") - 0 = not offered: every older
+     * round keeps the database default, nothing opens by a deploy; a round set up while the organisation has a venue
+     * gets VENUE_UNOFFICIAL_DAYS (Jan, 2026-12-18)
      */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-    #[Column(type: Types::SMALLINT, options: ['default' => self::DEFAULT_UNOFFICIAL_DAYS])]
-    public int $unofficialDays = self::DEFAULT_UNOFFICIAL_DAYS;
+    #[Column(type: Types::SMALLINT, options: ['default' => 0])]
+    public int $unofficialDays = 0;
 
     public function __construct(
         #[Id]

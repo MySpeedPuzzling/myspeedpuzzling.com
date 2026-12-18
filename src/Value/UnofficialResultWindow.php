@@ -45,17 +45,35 @@ final readonly class UnofficialResultWindow
             return null;
         }
 
+        $closesAt = self::closingMoment($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $days, $now);
+
+        if ($closesAt === null || $now >= $closesAt) {
+            return null;
+        }
+
+        return $closesAt;
+    }
+
+    /**
+     * The moment the window closes (or closed) - the round's end plus its days (0 days = the end itself); null while the
+     * round has not ended (never run, running, or Reset). The retention of unofficial results counts from it
+     * (PruneUnofficialResultsHandler).
+     */
+    public static function closingMoment(
+        null|string $stopwatchStatus,
+        null|DateTimeImmutable $startedAt,
+        null|DateTimeImmutable $stoppedAt,
+        int $minutesLimit,
+        int $days,
+        DateTimeImmutable $now,
+    ): null|DateTimeImmutable {
         $clock = RoundClock::fromStopwatch($stopwatchStatus, $startedAt, $stoppedAt, $minutesLimit, $now);
 
         if ($clock->hasEnded() === false || $clock->endsAtMs === null) {
             return null;
         }
 
-        $closesAtMs = $clock->endsAtMs + $days * 86_400_000;
-
-        if (RoundClock::milliseconds($now) >= $closesAtMs) {
-            return null;
-        }
+        $closesAtMs = $clock->endsAtMs + max(0, $days) * 86_400_000;
 
         return new DateTimeImmutable('@' . intdiv($closesAtMs, 1000))->setTimezone(new DateTimeZone('UTC'));
     }

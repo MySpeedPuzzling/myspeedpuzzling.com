@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultNotFound;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultRefused;
 use SpeedPuzzling\Web\Message\AnswerUnofficialResult;
+use SpeedPuzzling\Web\Message\DeleteUnofficialResultPhotos;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
@@ -19,10 +20,14 @@ use SpeedPuzzling\Web\Value\UnofficialResultAnswer;
 use SpeedPuzzling\Web\Value\UnofficialResultRefusal;
 use SpeedPuzzling\Web\Value\UnofficialResultSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * A host answers an unofficial result (docs/features/online-competitions/venue-parts.md §5): Accept, Refuse, or Correct
- * (names and result as given - the rules of UnofficialResultRules, one per person included - then accepted). A signed-in
+ * (names and result as given - the rules of UnofficialResultRules, one per person included - then accepted). Accept and
+ * Correct check again that no other row holds a name of it and that nobody of it got an official result or a finish
+ * since the send (`official_result_since` - the host refuses it or leaves it). A refused row lets go of its photo. A signed-in
  * sender is told when the answer changes something for them - another status, or a correction (UnofficialResultAccepted
  * / Refused); a host's own row and an answer that changes nothing tell nobody. Accepting never makes an official result: that is a separate,
  * deliberate entry on the desk (§5 "Rules").
@@ -34,7 +39,9 @@ readonly final class AnswerUnofficialResultHandler
         private RoundUnofficialResultRepository $repository,
         private PlayerRepository $playerRepository,
         private NotificationRepository $notificationRepository,
+        private UnofficialResultRules $rules,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -54,9 +61,24 @@ readonly final class AnswerUnofficialResultHandler
         $now = $this->clock->now();
         $before = $result->status;
 
-        if ($message->answer === UnofficialResultAnswer::Correct) {
-            $names = UnofficialResultRules::names($message->names ?? $result->names, $result->round);
-            UnofficialResultRules::checkResult($message->seconds, $message->piecesPlaced, $result->round);
+        if ($message->answer === UnofficialResultAnswer::Refuse) {
+            $photoPath = $result->photoPath;
+            $result->refuse($host, $now);
+
+            // A refused row keeps no photo (venue-parts.md §5 "Retention")
+            if ($photoPath !== null) {
+                $this->messageBus->dispatch(new DeleteUnofficialResultPhotos([$photoPath]), [new DispatchAfterCurrentBusStamp()]);
+            }
+        } else {
+            $correcting = $message->answer === UnofficialResultAnswer::Correct;
+            $names = $correcting ? UnofficialResultRules::names($message->names ?? $result->names, $result->round) : $result->names;
+
+            if ($correcting) {
+                UnofficialResultRules::checkResult($message->seconds, $message->piecesPlaced, $result->round);
+            }
+
+            // Accepting - a correction too - checks again what sending checked: a refused row may hold a name that
+            // somebody else sent since, and an official result may have come after the send
             $others = array_values(array_filter(
                 $this->repository->ofRound($message->roundId),
                 static fn ($row): bool => $row->id->equals($result->id) === false,
@@ -66,12 +88,24 @@ readonly final class AnswerUnofficialResultHandler
                 throw new UnofficialResultRefused(UnofficialResultRefusal::AlreadySent);
             }
 
-            $missing = $message->seconds !== null && $message->missingPieces !== null && $message->missingPieces > 0 ? $message->missingPieces : null;
-            $result->correct($names, $message->seconds, $message->piecesPlaced, $missing, $host, $now);
-        } elseif ($message->answer === UnofficialResultAnswer::Accept) {
-            $result->accept($host, $now);
-        } else {
-            $result->refuse($host, $now);
+            $competitionId = $result->competition->id->toString();
+            $listed = $this->rules->participantsOfNames(
+                $competitionId,
+                $names,
+                $result->player?->id->toString(),
+                $result->participant?->id->toString(),
+            );
+
+            if ($this->rules->anyTookPart($result->round->id->toString(), $listed)) {
+                throw new UnofficialResultRefused(UnofficialResultRefusal::OfficialResultSince);
+            }
+
+            if ($correcting) {
+                $missing = $message->seconds !== null && $message->missingPieces !== null && $message->missingPieces > 0 ? $message->missingPieces : null;
+                $result->correct($names, $message->seconds, $message->piecesPlaced, $missing, $host, $now);
+            } else {
+                $result->accept($host, $now);
+            }
         }
 
         // Told when the answer changed something for them: another status, or their time corrected

@@ -8,13 +8,14 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Unofficial results of a round (docs/features/online-competitions/venue-parts.md §5)
+ * Unofficial results of a round (docs/features/online-competitions/venue-parts.md §5) - `unofficial_days` 0 for every
+ * existing round, so nothing opens by the deploy
  */
-final class Version20261218204544 extends AbstractMigration
+final class Version20261218214002 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Unofficial results (venue part H): round_unofficial_result + online_round.unofficial_days';
+        return 'Unofficial results (venue part H): round_unofficial_result + online_round.unofficial_days (0 = off)';
     }
 
     public function up(Schema $schema): void
@@ -32,7 +33,7 @@ final class Version20261218204544 extends AbstractMigration
         $this->addSql('ALTER TABLE round_unofficial_result ADD CONSTRAINT FK_DBB7DA0FA6005CA0 FOREIGN KEY (round_id) REFERENCES competition_round (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE round_unofficial_result ADD CONSTRAINT FK_DBB7DA0F9D1C3019 FOREIGN KEY (participant_id) REFERENCES competition_participant (id) ON DELETE SET NULL NOT DEFERRABLE');
         $this->addSql('ALTER TABLE round_unofficial_result ADD CONSTRAINT FK_DBB7DA0F99E6F5DF FOREIGN KEY (player_id) REFERENCES player (id) ON DELETE SET NULL NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE online_round ADD unofficial_days SMALLINT DEFAULT 14 NOT NULL');
+        $this->addSql('ALTER TABLE online_round ADD unofficial_days SMALLINT DEFAULT 0 NOT NULL');
     }
 
     public function down(Schema $schema): void

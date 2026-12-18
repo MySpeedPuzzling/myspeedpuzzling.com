@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -66,6 +67,14 @@ final class UnofficialResultsPagesTest extends WebTestCase
         $this->browser->request('POST', self::SEND, $this->fields(['passcode' => 'wrong']));
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $this->browser->getCrawler()->filter('[data-unofficial-error="passcode"]'), $this->browser->getCrawler()->filter('[data-unofficial-send-form]')->text());
+        self::assertEquals(0, $this->database->fetchOne('SELECT COUNT(*) FROM round_unofficial_result'));
+
+        // A photo that is no picture of the site's types (an SVG): 422 on the photo, refused before anything is dispatched
+        $svg = (string) tempnam(sys_get_temp_dir(), 'unofficial_');
+        file_put_contents($svg, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+        $this->browser->request('POST', self::SEND, $this->fields([]), ['photo' => new UploadedFile($svg, 'finished.svg', 'image/svg+xml', null, true)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-unofficial-error="photo"]'));
         self::assertEquals(0, $this->database->fetchOne('SELECT COUNT(*) FROM round_unofficial_result'));
 
         $this->browser->request('POST', self::SEND, $this->fields([]));

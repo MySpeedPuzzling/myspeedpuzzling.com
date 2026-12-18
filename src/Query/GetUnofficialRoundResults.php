@@ -32,9 +32,13 @@ use SpeedPuzzling\Web\Value\UnofficialResultWindow;
  * - forHosts(): every row for the results desk, behind COMPETITION_EDIT (the organiser's view: nobody hidden, nothing
  *   masked - they run the event).
  * - ofSender(): the sender's own ones on the venue's page - their account's, or their browser's secret's.
+ * - expiredIds(): the rows past their retention, for PruneUnofficialResults.
  */
 readonly final class GetUnofficialRoundResults
 {
+    // venue-parts.md §5 "Retention" (Jan, 2026-12-18): rows and their photos go 90 days after the window closed
+    public const int RETENTION_DAYS = 90;
+
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
@@ -226,7 +230,7 @@ INNER JOIN competition_round cr ON cr.id = urr.round_id
 INNER JOIN competition c ON c.id = urr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE urr.source = '{$sent}'
-    AND (urr.player_id = :playerId OR urr.sender_key_hash = :keyHash)
+    AND (urr.player_id = :playerId OR (urr.sender_key_hash = :keyHash AND (urr.player_id IS NULL OR urr.player_id = :playerId)))
     AND (c.organization_id = :organizationId OR cs.organization_id = :organizationId)
     AND {$visible}
 ORDER BY urr.created_at DESC, urr.id
@@ -254,6 +258,49 @@ SQL,
             status: UnofficialResultStatus::from($row['status']),
             windowOpen: isset($open[strtolower($row['round_id'])]),
         ), $rows);
+    }
+
+    /**
+     * The rows whose retention is over (venue-parts.md §5 "Retention"): RETENTION_DAYS after the round's window closed
+     * (UnofficialResultWindow::closingMoment() - the round's end plus its days; 0 days = the end). A round without an end
+     * (never run, or Reset) closes no window - its rows go RETENTION_DAYS after their last change.
+     *
+     * @return list<string>
+     */
+    public function expiredIds(DateTimeImmutable $now): array
+    {
+        $retention = self::RETENTION_DAYS;
+
+        /** @var list<array{id: string, updated_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, unofficial_days: null|int}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT urr.id, urr.updated_at, cr.minutes_limit, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at,
+    o.unofficial_days
+FROM round_unofficial_result urr
+INNER JOIN competition_round cr ON cr.id = urr.round_id
+LEFT JOIN online_round o ON o.round_id = cr.id
+ORDER BY urr.id
+SQL,
+        );
+
+        $expired = [];
+
+        foreach ($rows as $row) {
+            $closedAt = UnofficialResultWindow::closingMoment(
+                $row['stopwatch_status'],
+                $row['stopwatch_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_started_at']) : null,
+                $row['stopwatch_stopped_at'] !== null ? new DateTimeImmutable($row['stopwatch_stopped_at']) : null,
+                $row['minutes_limit'] ?? 0,
+                $row['unofficial_days'] ?? 0,
+                $now,
+            ) ?? new DateTimeImmutable($row['updated_at']);
+
+            if ($now >= $closedAt->modify("+{$retention} days")) {
+                $expired[] = $row['id'];
+            }
+        }
+
+        return $expired;
     }
 
     /**

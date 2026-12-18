@@ -16,6 +16,8 @@ enum UnofficialResultRefusal: string
     case Door = 'door';
     // Somebody of the names has an official result or a finish in the round
     case HasResult = 'has_result';
+    // A host's Accept: somebody of the names got an official result or a finish in the round after the send
+    case OfficialResultSince = 'official_result_since';
     // Somebody else sent one with this name already
     case AlreadySent = 'already_sent';
     // Theirs was accepted - it no longer changes

@@ -161,8 +161,12 @@ class RoundUnofficialResult
         $this->decide(UnofficialResultStatus::Accepted, $host, $now);
     }
 
+    /**
+     * A refused row keeps no photo (venue-parts.md §5 "Retention") - the caller deletes the object after the commit
+     */
     public function refuse(Player $host, DateTimeImmutable $now): void
     {
+        $this->photoPath = null;
         $this->decide(UnofficialResultStatus::Refused, $host, $now);
     }
 
@@ -178,6 +182,15 @@ class RoundUnofficialResult
         $this->piecesPlaced = $piecesPlaced;
         $this->missingPieces = $missingPieces;
         $this->decide(UnofficialResultStatus::Accepted, $host, $now);
+    }
+
+    /**
+     * A guest's row sent again from the same browser, now signed in (RecordUnofficialResultHandler): it is the account's
+     * from now on - the answer reaches the bell, account deletion takes it
+     */
+    public function becomeTheSendersOwn(Player $player): void
+    {
+        $this->player = $player;
     }
 
     /**

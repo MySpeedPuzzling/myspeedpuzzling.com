@@ -23729,6 +23729,7 @@ unofficial_results:
         closed: "Cette manche n'accepte pas de temps en ce moment."
         door: "Ce code d'accès n'ouvre rien pour le moment."
         has_result: "Cette personne a déjà un résultat dans cette manche - il n'y a rien à envoyer."
+        official_result_since: "Quelqu'un de ce résultat a obtenu un résultat officiel dans cette manche après l'envoi - il ne peut pas être accepté. Refuse-le ou laisse-le en attente."
         already_sent: "Un temps de cette personne a déjà été envoyé pour cette manche."
         already_accepted: "Votre temps a déjà été accepté - il ne peut plus être modifié."
         name_missing: "Écrivez le nom."

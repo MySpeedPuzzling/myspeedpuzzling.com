@@ -25,7 +25,12 @@ readonly final class UnofficialResultDispatcher
         try {
             $this->messageBus->dispatch($message);
         } catch (HandlerFailedException $failed) {
+            // A refusal of RecordUnofficialResult comes wrapped twice (dispatched by SendUnofficialResultHandler)
             $previous = $failed->getPrevious();
+
+            while ($previous instanceof HandlerFailedException) {
+                $previous = $previous->getPrevious();
+            }
 
             if ($previous instanceof UnofficialResultRefused) {
                 return $previous->refusal;

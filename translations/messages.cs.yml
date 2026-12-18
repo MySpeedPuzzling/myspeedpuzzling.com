@@ -23733,6 +23733,7 @@ unofficial_results:
         closed: "Toto kolo teď časy nepřijímá."
         door: "Toto heslo teď nic neotevře."
         has_result: "Tento člověk už má v tomto kole výsledek - není co posílat."
+        official_result_since: "Někdo z tohoto výsledku má po jeho poslání oficiální výsledek v tomto kole - nejde ho přijmout. Odmítni ho, nebo ho nech čekat."
         already_sent: "Čas tohoto člověka v tomto kole už byl poslán."
         already_accepted: "Tvůj čas už byl přijat - nedá se změnit."
         name_missing: "Napiš jméno."

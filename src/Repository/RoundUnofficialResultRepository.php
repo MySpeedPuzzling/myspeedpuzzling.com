@@ -73,6 +73,30 @@ readonly final class RoundUnofficialResultRepository
         return $results;
     }
 
+    /**
+     * @param list<string> $ids
+     * @return list<RoundUnofficialResult>
+     */
+    public function byIds(array $ids): array
+    {
+        $ids = array_values(array_filter(array_map(strtolower(...), $ids), Uuid::isValid(...)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        /** @var list<RoundUnofficialResult> $results */
+        $results = $this->entityManager->createQueryBuilder()
+            ->select('result')
+            ->from(RoundUnofficialResult::class, 'result')
+            ->where('result.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+
+        return $results;
+    }
+
     public function save(RoundUnofficialResult $result): void
     {
         $this->entityManager->persist($result);

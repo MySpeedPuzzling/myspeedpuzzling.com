@@ -23736,6 +23736,7 @@ unofficial_results:
         closed: "Esta ronda no acepta tiempos ahora."
         door: "Esa contraseña no abre nada ahora mismo."
         has_result: "Esta persona ya tiene un resultado en esta ronda - no hay nada que enviar."
+        official_result_since: "Alguien de este resultado obtuvo un resultado oficial en esta ronda después de enviarlo, así que no se puede aceptar. Recházalo o déjalo en espera."
         already_sent: "Ya se envió un tiempo de esta persona en esta ronda."
         already_accepted: "Tu tiempo ya fue aceptado - ya no se puede cambiar."
         name_missing: "Escribe el nombre."

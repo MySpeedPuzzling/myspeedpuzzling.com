@@ -13,14 +13,16 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\UnofficialResultRefusal;
+use SpeedPuzzling\Web\Value\UnofficialResultStatus;
 
 /**
  * The rules every writer of an unofficial result keeps (docs/features/online-competitions/venue-parts.md §5 "Rules"),
  * the handlers' only copy:
  * - names: trimmed, at least one, a solo round one, a pair two at most, a team its expected size at most (8 without one);
  * - a result: a time (1 s … under a day) or the pieces placed (1 … the round's pieces less one), never both, never none;
- * - **one per person and round**: no name of it may be a name of another row of the round (ParticipantNameKey, first and
- *   last name swapped too - VenueNameMatcher::keysOf());
+ * - **one per person and round**: no name of it may be a name of another row of the round that was not refused
+ *   (ParticipantNameKey, first and last name swapped too - VenueNameMatcher::keysOf()) - a refused row never blocks the
+ *   real person;
  * - **nobody who took part**: a participant of the event whose name is exactly one of the names, or the signed-in
  *   sender's own entry, with an official result (time or pieces) or a Done / time-up pieces on their phone in the round
  *   cannot send one. "Did not start" is exactly who may.
@@ -144,7 +146,7 @@ readonly final class UnofficialResultRules
     }
 
     /**
-     * Whether any of these names belongs to another row of the round already
+     * Whether any of these names belongs to another row of the round already - a refused row holds no name
      *
      * @param list<string> $names
      * @param list<RoundUnofficialResult> $others the round's other rows
@@ -160,6 +162,10 @@ readonly final class UnofficialResultRules
         }
 
         foreach ($others as $other) {
+            if ($other->status === UnofficialResultStatus::Refused) {
+                continue;
+            }
+
             foreach ($other->names as $name) {
                 $key = VenueNameMatcher::keysOf($name)[0] ?? null;
 
@@ -170,6 +176,28 @@ readonly final class UnofficialResultRules
         }
 
         return false;
+    }
+
+    /**
+     * The event's participants a row of these names stands for: the signed-in sender's own rows, the row a host picked,
+     * and every participant whose name is exactly one of the names
+     *
+     * @param list<string> $names
+     * @return list<string> their ids
+     */
+    public function participantsOfNames(string $competitionId, array $names, null|string $playerId = null, null|string $participantId = null): array
+    {
+        $listed = $playerId !== null ? $this->participantsOfPlayer($competitionId, $playerId) : [];
+
+        if ($participantId !== null) {
+            $listed[] = strtolower($participantId);
+        }
+
+        foreach ($names as $name) {
+            $listed = [...$listed, ...$this->exactParticipants($competitionId, $name)];
+        }
+
+        return array_values(array_unique($listed));
     }
 
     /**

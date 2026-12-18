@@ -23994,6 +23994,7 @@ unofficial_results:
         closed: "This round does not take times now."
         door: "That passcode does not open anything right now."
         has_result: "A result of this round is already recorded for this person - there is nothing to send."
+        official_result_since: "Somebody of this result got an official result in this round after sending it - it can't be accepted. Refuse it, or leave it waiting."
         already_sent: "A time for this person in this round has been sent already."
         already_accepted: "Your time was accepted already - it can no longer be changed."
         name_missing: "Write the name."

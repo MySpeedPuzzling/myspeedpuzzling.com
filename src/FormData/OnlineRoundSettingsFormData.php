@@ -46,7 +46,7 @@ final class OnlineRoundSettingsFormData
     // Days for sending in an unofficial result after the round (venue-parts.md §5), 0 = none
     #[Assert\NotNull]
     #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
-    public null|int $unofficialDays = OnlineRound::DEFAULT_UNOFFICIAL_DAYS;
+    public null|int $unofficialDays = 0;
 
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {

@@ -1718,10 +1718,13 @@ html:has(.compete) body {
     text-align: center;
 }
 
-// As wide as the screens above them (.compete-screen)
+// As wide as the screens above them (.compete-screen) - the time-lapse's cards too, so on a 390 px phone they keep the
+// screens' 1rem from the edges like "Use a second device" below them
 .compete-device-alert,
 .compete-film-consent,
-.compete-devices {
+.compete-devices,
+.compete-timelapse,
+.compete-timelapse-video {
     width: calc(100% - 2rem);
     max-width: 38rem;
     margin: 0 auto 1rem;
@@ -1909,14 +1912,11 @@ html:has(.compete) body {
 }
 
 // The time-lapse's cards (venue.md §5): "Make my time-lapse" (assets/online/timelapse_panel.js) and "Your time-lapse is
-// ready" (assets/online/timelapse_video_panel.js) - white cards with the soft card shadow like the board, so on a 390 px
-// phone the switch keeps its inner margin instead of sitting on the screen's edge (PR 1's walk). The switch's own
-// indent (Bootstrap's form-switch: 2.5em for the toggle) comes on top of the card's padding.
+// ready" (assets/online/timelapse_video_panel.js) - white cards with the soft card shadow like the board, the switch
+// keeping its inner margin (PR 1's walk); width and outer margin are the screens' (the rule with .compete-devices above).
+// The switch's own indent (Bootstrap's form-switch: 2.5em for the toggle) comes on top of the card's padding.
 .compete-timelapse,
 .compete-timelapse-video {
-    width: 100%;
-    max-width: 34rem;
-    margin: 0.75rem auto 0;
     padding: 0.75rem 0.875rem;
     border-radius: 0.875rem;
     background: var(--compete-surface);

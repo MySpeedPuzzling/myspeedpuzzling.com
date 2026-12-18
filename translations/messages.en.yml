@@ -12070,7 +12070,7 @@ online_rounds:
     review:
         more: "More of the review"
         look:
-            check_confirm: "To check: %check% · to confirm: %confirm%"
+            examine_confirm: "To check: %check% · to confirm: %confirm%"
             confirm: "To confirm: %confirm%"
             done: "Everything is confirmed."
             open: "To look at: %count%"

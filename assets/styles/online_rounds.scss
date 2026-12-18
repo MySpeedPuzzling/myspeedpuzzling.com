@@ -1453,8 +1453,8 @@ $online-danger: #b92740;
         display: inline-flex;
     }
 
-    // Confirm stays in reach at the bottom of the screen - the finish's, or the pieces' when that is the one
-    .online-review[data-main-confirmation="unfinished"] .online-review-unfinished form,
+    // The finish's Confirm stays in reach at the bottom of the screen while the frames above it scroll by (the pieces'
+    // form sits in a short panel of its own - nothing to scroll past there)
     .online-review:not([data-main-confirmation="unfinished"]) .online-review-moment-box {
         position: sticky;
         bottom: 0;

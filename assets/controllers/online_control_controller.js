@@ -722,7 +722,7 @@ export default class extends Controller {
      */
     renderSummary(counts, screen, views) {
         if (this.hasSummaryTarget) {
-            const summary = summaryOf(counts, screen);
+            const summary = summaryOf(counts, screen, views.map((item) => item.view));
             const items = [[summary.key, this.t(`summary_${summary.key}`, { count: summary.count, of: summary.of })]];
 
             if (summary.offline > 0) {

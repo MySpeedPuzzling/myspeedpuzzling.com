@@ -327,7 +327,7 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
 - **Control room** (`control.html.twig`, short head on a phone): the round's head with ⋯ (Online timing settings, Round
   Stopwatch - Reset lives there -, Displays, Analytics studio, Accuracy, the studio with video; `data-online-control-tools`
   wraps it). The clock's bar - its state as a word, the time, "Ready: 22 of 24" before the start / "Finished: 9 of 24"
-  from it, "Offline: 2", "Updated … ago" - stays at the top while the list scrolls (sticky, thinner then; the same elements).
+  from it, "Offline: 2" (still to come and gone - not who finished or never opened the page, none once ended), "Updated … ago" - stays at the top while the list scrolls (sticky, thinner then; the same elements).
   Under it the one thing to do now: before the start **Start in 10 s** (solid coral) and "Start at" (outline), counting down
   **Cancel the start** (large, no question) with "146 of 150 phones online have the start" and who not yet, while it runs
   "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
@@ -341,8 +341,8 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   what is left ("To check: 1 · to confirm: 8"); whoever has something to check (a flag, a late result) comes first, after
   `reviewOrder()` (`checkFirst()` in `review_logic.js`). "3 of 12" with Previous / Next over the person. The solid confirm is
   the one that fits the person (`mainConfirmation()`: pieces when time was up, else the finish), coral; the other outline.
-  Below 992 px one person per screen: the list lies over the page, opened from "To look at: 12", closed by a name; Confirm
-  stays at the bottom edge. Everything confirmed: **Results desk** is the one solid button. The keys are one quiet line at
+  Below 992 px one person per screen: the list lies over the page, opened from "To look at: 12", closed by a name; the
+  finish's Confirm stays at the bottom edge while the frames scroll by. Everything confirmed: **Results desk** is the one solid button. The keys are one quiet line at
   992 px and up with a mouse, gone on touch (kept in the page). No frames: one line, not a black box.
 - **Studio** (`studio.html.twig`): only classes and places - **Go on air** solid coral, "Off air" red outline at the end of
   the row.

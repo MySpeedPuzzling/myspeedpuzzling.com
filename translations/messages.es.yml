@@ -11824,7 +11824,7 @@ online_rounds:
     review:
         more: "Más de la revisión"
         look:
-            check_confirm: "Por revisar: %check% · por confirmar: %confirm%"
+            examine_confirm: "Por revisar: %check% · por confirmar: %confirm%"
             confirm: "Por confirmar: %confirm%"
             done: "Todo está confirmado."
             open: "Por mirar: %count%"

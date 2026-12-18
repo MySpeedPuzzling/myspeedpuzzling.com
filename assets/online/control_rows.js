@@ -118,19 +118,24 @@ export function waitingForReview(views) {
 
 /**
  * The one number beside the clock: before the start who is ready, from the start who has finished - of everybody
- * entered; and who is offline (a phone that never opened the page is not offline - it was never there).
+ * entered; and who is offline among those still to come (rowState()'s "offline": a phone that never opened the page
+ * was never there, whoever finished or sent their pieces may close it, after the end nobody is chased).
  *
  * @param {ReturnType<import('./review_control.js').countsOf>} counts
  * @param {string} screen  deriveView()'s screen
+ * @param {Array<ReturnType<import('./review_control.js').participantView>>} views
  * @returns {{key: 'ready'|'finished', count: number, of: number, offline: number}}
  */
-export function summaryOf(counts, screen) {
+export function summaryOf(counts, screen, views = []) {
     const before = BEFORE_START.includes(screen);
 
     return {
         key: before ? 'ready' : 'finished',
         count: before ? counts.ready : counts.finished,
         of: counts.entered,
-        offline: Math.max(0, counts.seen - counts.online),
+        offline: screen === 'ended' ? 0 : (Array.isArray(views) ? views : []).filter((view) => !view.finished
+            && (view.reported === null || view.reported === undefined)
+            && view.readiness !== 'not_seen'
+            && view.online === false).length,
     };
 }

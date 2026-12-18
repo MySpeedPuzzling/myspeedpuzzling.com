@@ -11815,7 +11815,7 @@ online_rounds:
     review:
         more: "判定のその他"
         look:
-            check_confirm: "確認が必要：%check%人・確定待ち：%confirm%人"
+            examine_confirm: "確認が必要：%check%人・確定待ち：%confirm%人"
             confirm: "確定待ち：%confirm%人"
             done: "すべて確定しました。"
             open: "見る人：%count%人"

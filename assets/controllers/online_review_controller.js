@@ -391,7 +391,7 @@ export default class extends Controller {
 
         if (counts.open > 0) {
             line = counts.check > 0
-                ? this.t('look_check_confirm', { check: counts.check, confirm: counts.confirm })
+                ? this.t('look_examine_confirm', { check: counts.check, confirm: counts.confirm })
                 : this.t('look_confirm', { confirm: counts.confirm });
         } else if (entries.length > 0) {
             line = this.t('look_done');

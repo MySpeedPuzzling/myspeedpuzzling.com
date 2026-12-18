@@ -11823,7 +11823,7 @@ online_rounds:
     review:
         more: "Další ke kontrole"
         look:
-            check_confirm: "K prověření: %check% · k potvrzení: %confirm%"
+            examine_confirm: "K prověření: %check% · k potvrzení: %confirm%"
             confirm: "K potvrzení: %confirm%"
             done: "Všechno je potvrzené."
             open: "K projití: %count%"

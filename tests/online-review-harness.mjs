@@ -694,10 +694,21 @@ scenarios['control room rows: one word of state, problems first, the finished fo
 scenarios['control room: the number beside the clock and "Review · N"'] = () => {
     const counts = { entered: 24, seen: 22, ready: 20, online: 19, cameraOff: 0, finished: 9, reported: 1 };
 
-    assert.deepEqual(summaryOf(counts, 'waiting'), { key: 'ready', count: 20, of: 24, offline: 3 });
-    assert.deepEqual(summaryOf(counts, 'scheduled'), { key: 'ready', count: 20, of: 24, offline: 3 });
-    assert.deepEqual(summaryOf(counts, 'running'), { key: 'finished', count: 9, of: 24, offline: 3 });
-    assert.equal(summaryOf({ ...counts, online: 30 }, 'ended').offline, 0);
+    // Offline = still to come and gone: not who never opened the page, not who finished or sent pieces
+    const views = [
+        { finished: false, reported: null, readiness: 'ready', online: false },
+        { finished: false, reported: null, readiness: 'waiting', online: false },
+        { finished: false, reported: null, readiness: 'not_seen', online: false },
+        { finished: true, reported: null, readiness: 'ready', online: false },
+        { finished: false, reported: 37, readiness: 'ready', online: false },
+        { finished: false, reported: null, readiness: 'ready', online: true },
+    ];
+
+    assert.deepEqual(summaryOf(counts, 'waiting', views), { key: 'ready', count: 20, of: 24, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'scheduled', views), { key: 'ready', count: 20, of: 24, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'running', views), { key: 'finished', count: 9, of: 24, offline: 2 });
+    assert.equal(summaryOf(counts, 'ended', views).offline, 0, 'after the end nobody is chased');
+    assert.equal(summaryOf(counts, 'running').offline, 0);
     assert.equal(waitingForReview([{ finished: true, confirmed: false }, { finished: true, confirmed: true }, { finished: false, confirmed: false }]), 1);
     assert.equal(waitingForReview(null), 0);
 };

@@ -11819,7 +11819,7 @@ online_rounds:
     review:
         more: "Plus pour la vérification"
         look:
-            check_confirm: "À vérifier : %check% · à confirmer : %confirm%"
+            examine_confirm: "À vérifier : %check% · à confirmer : %confirm%"
             confirm: "À confirmer : %confirm%"
             done: "Tout est confirmé."
             open: "À regarder : %count%"

@@ -52,6 +52,16 @@ final class OnlineRoundsTextsTest extends KernelTestCase
             $used[] = 'status_' . $connection;
         }
 
+        // A row's one word without live video (assets/online/control_rows.js rowState()) and the number beside the clock
+        // (summaryOf())
+        foreach (['late', 'no_pictures', 'confirmed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
+            $used[] = 'row_' . $word;
+        }
+
+        foreach (['ready', 'finished'] as $summary) {
+            $used[] = 'summary_' . $summary;
+        }
+
         // A refused stopwatch action: the stopwatch's own refusals, the controller's errors and the page's own
         foreach (RoundStopwatchRefusal::cases() as $refusal) {
             $used[] = 'refused_' . $refusal->value;

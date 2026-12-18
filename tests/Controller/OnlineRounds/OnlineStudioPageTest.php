@@ -181,6 +181,9 @@ final class OnlineStudioPageTest extends WebTestCase
 
         // The host goes on air with a click; the control room is one click away
         self::assertSame('Start camera and microphone', trim($crawler->filter('[data-online-studio-target="goLive"]')->text()));
+        // Coral like every main action, Off air apart at the end of the row (organizer-pages.md "Studio")
+        self::assertSame('btn btn-primary', $crawler->filter('[data-online-studio-target="goLive"]')->attr('class'));
+        self::assertSame('offAir', $crawler->filter('.online-studio-controls > button')->last()->attr('data-online-studio-target'));
         self::assertSame('/en/online-rounds/' . self::ROUND . '/control', $crawler->filter('[data-online-tool="control"]')->attr('href'));
 
         // Never interrupted by an announcement modal

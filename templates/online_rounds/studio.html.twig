@@ -78,7 +78,7 @@
                     <p class="text-body-secondary small mt-2 mb-0" data-online-studio-target="stageEmpty">{{ 'online_rounds.studio.stage.empty'|trans }}</p>
 
                     <div class="online-studio-controls" role="group" aria-label="{{ 'online_rounds.studio.controls.label'|trans }}">
-                        <button type="button" class="btn btn-danger" data-online-studio-target="goLive" data-action="online-studio#goOnAir">
+                        <button type="button" class="btn btn-primary" data-online-studio-target="goLive" data-action="online-studio#goOnAir">
                             <i class="bi bi-camera-video-fill me-1" aria-hidden="true"></i><span>{{ 'online_rounds.studio.controls.go_on_air'|trans }}</span>
                         </button>
                         <button type="button" class="btn btn-outline-secondary" data-online-studio-target="micToggle" data-action="online-studio#toggleMicrophone" aria-pressed="false" hidden>
@@ -90,11 +90,12 @@
                         <button type="button" class="btn btn-outline-secondary" data-online-studio-target="shareToggle" data-action="online-studio#toggleScreen" hidden>
                             <i class="bi bi-display me-1" aria-hidden="true"></i><span>{{ 'online_rounds.studio.controls.share'|trans }}</span>
                         </button>
-                        <button type="button" class="btn btn-outline-danger" data-online-studio-target="offAir" data-action="online-studio#goOffAir" hidden>
-                            <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.off_air'|trans }}
-                        </button>
                         <button type="button" class="btn btn-outline-primary" data-online-studio-target="sound" data-action="online-studio#startSound" hidden>
                             <i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.sound'|trans }}
+                        </button>
+                        {# Apart from the rest: the end of being on air #}
+                        <button type="button" class="btn btn-outline-danger online-studio-off-air" data-online-studio-target="offAir" data-action="online-studio#goOffAir" hidden>
+                            <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.off_air'|trans }}
                         </button>
                     </div>
                     <p class="form-text mb-0">{{ 'online_rounds.studio.controls.help'|trans }}</p>

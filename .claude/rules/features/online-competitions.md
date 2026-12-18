@@ -43,11 +43,11 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   the big clock `round_stopwatch` is **"Stopwatch screen"** (`competition.stopwatch.screen`) - the toolkit's hall display
   is another thing, **"Stopwatch display (hall TV)"** (`event_wizard.extras.timer_screen`, since 2026-12-15). Link to a page with its
   own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
-- **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; the
-  control room, the review and the studio still have their own head): the event's name is the h1, the page's name a section
-  title. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
-  which single row holds the solid button (start buttons are coral, not green; the control room's
-  follows with its own page), `GetOnlineRoundsWaiting` counts what waits
+- **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; only
+  the studio keeps its own head): the event's name is the h1, the page's name a section title. Control room without video
+  = a row per person (`assets/online/control_rows.js`), with video the console's cards; review = flagged first
+  (`checkFirst()`), the fitting Confirm solid (`mainConfirmation()`) - drawing only, never other requests. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
+  which single row holds the solid button (start buttons are coral, not green - the control room's too), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
   "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants
   sheet is the solid button. A round of today with nobody in it says so (`OnlineTimingRound::$isEmpty`), as does the
@@ -97,7 +97,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a running round's page
   beats every 15 s, without a live stream every 5 s (`heartbeatEveryMs()`). **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
-  every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent.
+  every phone at once…". "Back to …" on online timing pages only with `?return` (the crumbs lead up).
 - **Everybody starts at the same instant** (`docs/features/online-competitions/start-precision.md`; measured there):
   - While a start may come (`waitsForStart()`) the page beats every 3 s **whatever the stream looks like**, and the answer
     carries the round's `clock`. After a clock's commit `OnlineAccessLight::roundClockChanged()` empties the caches.

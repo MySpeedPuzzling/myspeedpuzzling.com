@@ -2,7 +2,8 @@
     JS texts of the control room (assets/controllers/online_control_controller.js): one JSON object, keys = what the JS
     asks for. Plain texts with |trans (their %placeholders% filled in the browser), plural texts with browser_translation()
     (chosen by translation_choice.js). A refused stopwatch action is shown as `refused_<code>` (the stopwatch's own
-    RoundStopwatchRefusal texts) or `error_<code>`. Pinned by tests/OnlineRoundsTextsTest.php.
+    RoundStopwatchRefusal texts) or `error_<code>`; a row's one word as `row_<word>` (assets/online/control_rows.js
+    rowState()). Pinned by tests/OnlineRoundsTextsTest.php.
     With live video (video_console, stream VM) the console's texts follow (`video_*`, assets/online/console_video.js);
     without it the object is exactly the Phase 1 one.
 #}
@@ -86,6 +87,24 @@
     unit_s: 'online_rounds.control.unit.s'|trans,
     unit_min: 'online_rounds.control.unit.min'|trans,
     unit_h: 'online_rounds.control.unit.h'|trans,
+    summary_ready: 'online_rounds.control.summary.ready'|trans,
+    summary_finished: 'online_rounds.control.summary.finished'|trans,
+    summary_offline: 'online_rounds.control.summary.offline'|trans,
+    row_late: 'online_rounds.control.row.late'|trans,
+    row_no_pictures: 'online_rounds.control.row.no_pictures'|trans,
+    row_confirmed: 'online_rounds.control.row.confirmed'|trans,
+    row_finished: 'online_rounds.control.row.finished'|trans,
+    row_reported: 'online_rounds.control.row.reported'|trans,
+    row_no_finish: 'online_rounds.control.row.no_finish'|trans,
+    row_not_opened: 'online_rounds.control.row.not_opened'|trans,
+    row_offline: 'online_rounds.control.row.offline'|trans,
+    row_not_ready: 'online_rounds.control.row.not_ready'|trans,
+    row_camera_off: 'online_rounds.control.row.camera_off'|trans,
+    row_page_hidden: 'online_rounds.control.row.page_hidden'|trans,
+    row_other_device: 'online_rounds.control.row.other_device'|trans,
+    row_ready: 'online_rounds.control.row.ready'|trans,
+    row_solving: 'online_rounds.control.row.solving'|trans,
+    row_done: 'online_rounds.control.row.done'|trans,
 } -%}
 {%- if video_console ?? false -%}
     {%- set texts = texts|merge({

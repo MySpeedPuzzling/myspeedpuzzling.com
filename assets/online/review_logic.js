@@ -426,3 +426,63 @@ export function photosAround(media, atMs) {
 
     return { before, after };
 }
+
+/**
+ * Still to look at: a row nobody confirmed that has something to confirm (what nextToReview() stops at)
+ *
+ * @param {{status: string}} row
+ */
+export function isOpen(row) {
+    return row !== null && typeof row === 'object' && row.status !== 'confirmed' && row.status !== 'no_finish';
+}
+
+/**
+ * Something to check, not only to confirm: a flag, a result that came late and waits for a host, or no pictures
+ * around the finish (those are flags too)
+ *
+ * @param {{status: string, flags?: Array, late?: {waiting?: boolean}|null}} row
+ */
+export function hasSomethingToCheck(row) {
+    return isOpen(row) && ((Array.isArray(row.flags) && row.flags.length > 0) || row.late?.waiting === true);
+}
+
+/**
+ * The review's order after reviewOrder() (the completeness check's): whoever has something to check first, everybody
+ * else as they were - the same order for the list, Previous / Next and the next one after Confirm
+ *
+ * @template T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function checkFirst(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+
+    return [...list.filter((row) => hasSomethingToCheck(row)), ...list.filter((row) => !hasSomethingToCheck(row))];
+}
+
+/**
+ * "1 with something to check, 8 to confirm" - of the rows still to look at
+ *
+ * @param {Array<{status: string}>} rows
+ * @returns {{check: number, confirm: number, open: number}}
+ */
+export function lookAtCounts(rows) {
+    const open = (Array.isArray(rows) ? rows : []).filter((row) => isOpen(row));
+    const check = open.filter((row) => hasSomethingToCheck(row)).length;
+
+    return { check, confirm: open.length - check, open: open.length };
+}
+
+/**
+ * Which of the two confirmations is the one to press: the pieces once time was up without a finish, else the finish
+ *
+ * @param {{suggestion?: {kind?: string}|null, official?: object|null}} entry
+ * @returns {'finish'|'unfinished'}
+ */
+export function mainConfirmation(entry) {
+    if (Number.isInteger(entry?.official?.piecesPlaced)) {
+        return 'unfinished';
+    }
+
+    return entry?.suggestion?.kind === 'unfinished' ? 'unfinished' : 'finish';
+}

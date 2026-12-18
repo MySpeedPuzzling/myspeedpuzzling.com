@@ -47,12 +47,15 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
         $weekOf = $local->format('j M');
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
-        // The weeks page: the day box says "Week of", the date field is empty, setting it is one tap away
+        // The weeks page: the day box is the week as a range (dashed), the date field is empty, setting it is one tap away
         $page = $this->browser->request('GET', self::PAIRS . '/weeks');
         self::assertResponseIsSuccessful();
         $night = $page->filter(sprintf('[data-league-week-round="%s"]', $roundId));
-        self::assertSame('Week of', $night->filter('.mng-day--week .mng-day-name')->text());
+        $lastDay = $local->modify('+6 days');
+        self::assertSame($local->format('D') . '–' . $lastDay->format('D'), $night->filter('.mng-day--week .mng-day-name')->text());
+        self::assertSame($local->format('j') . '–' . $lastDay->format('j'), $night->filter('.mng-day--week .mng-day-date')->text());
         self::assertSame('', $night->filter('[data-league-week-round-day]')->attr('value'));
+        self::assertSame('Not known yet', $night->filter('[data-league-week-round-day]')->attr('placeholder'));
         self::assertSame('#night-' . $roundId . '-day', $night->filter(sprintf('[data-league-set-day="%s"]', $roundId))->attr('href'));
         self::assertCount(1, $night->filter('#night-' . $roundId . '-day'));
         self::assertStringContainsString('week of ' . $weekOf, $night->text());
@@ -100,7 +103,10 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
     public function testTheOrganiserSetsTheDayOnTheWeeksPage(): void
     {
         $roundId = LeagueFixture::round('a', 'relaxed', 5);
-        $local = $this->unknownDays([$roundId]);
+        // The other division of the same evening, its day not known either
+        $competitive = LeagueFixture::round('a', 'competitive', 5);
+        $local = $this->unknownDays([$roundId, $competitive]);
+        $competitiveTime = substr($this->localStart($competitive)[0], 11);
         $night = sprintf('[data-league-week-round="%s"]', $roundId);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
@@ -112,15 +118,20 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
         self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
         self::assertSame([$local->format('Y-m-d') . ' 20:15', false], $this->localStart($roundId));
 
-        // A day of its week picked: the day is known from now on
+        // A day of its week picked: the day is known from now on - and the other division's, offered ticked, follows
         $page = $this->browser->followRedirect();
+        self::assertNotNull($page->filter(sprintf('%s [data-league-week-round-also-move="%s"] input', $night, $competitive))->attr('checked'));
+        self::assertStringContainsString('Same day for Competitive too (week of ' . $local->format('j M'), $page->filter(sprintf('%s [data-league-week-round-also-move="%s"]', $night, $competitive))->text());
         $form = $page->filter('[data-league-weeks-save]')->form();
         $picked = $local->modify('+2 days')->format('Y-m-d');
         $form[(string) $page->filter($night . ' [data-league-week-round-day]')->attr('name')] = $picked;
         $this->browser->submit($form);
         self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
         self::assertSame([$picked . ' 20:15', true], $this->localStart($roundId));
+        self::assertSame([$picked . ' ' . $competitiveTime, true], $this->localStart($competitive));
         $after = $this->browser->followRedirect();
+        // Each night named by its place (else its event) and division
+        self::assertMatchesRegularExpression('/\\S.* Relaxed is now on .* \\S.* Competitive is now on /', $after->text());
         self::assertSame($picked, $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
         self::assertCount(0, $after->filter(sprintf('[data-league-set-day="%s"]', $roundId)));
     }

@@ -56,7 +56,7 @@
                          data-league-night-day-week-from-value="{{ week_from }}" data-league-night-day-week-to-value="{{ week_to }}"
                          data-league-night-day-event-from-value="{{ fact.eventFrom }}" data-league-night-day-event-to-value="{{ fact.eventTo }}">
                         <label class="d-block" id="{{ night.anchor }}-day"><span class="form-label d-block">{{ 'league_manage.weeks.night_day'|trans }}</span>
-                            <input type="text" class="form-control date-picker{{ field_error == 'day' ? ' is-invalid' }}" name="{{ name }}[day]" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day data-league-night-day-target="field"
+                            <input type="text" class="form-control date-picker{{ field_error == 'day' ? ' is-invalid' }}" name="{{ name }}[day]" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day data-league-night-day-target="field"{% if not fact.dayKnown %} placeholder="{{ 'league_wizard.places.changing_day_placeholder'|trans }}"{% endif %}
                                    {%- if field_error == 'day' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-day-error"{% endif %}
                                    data-datepicker-options="{{ ({dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (field_error == 'day' ? ' is-invalid')}|merge(fact.dayKnown ? {} : {minDate: fact.day|date('Y-m-d', 'UTC'), maxDate: fact.day|date_modify('+6 days')|date('Y-m-d', 'UTC')}))|json_encode }}">
                         </label>
@@ -80,7 +80,7 @@
                             {% set other_divisions = divisions|filter(d => d.id.toString|lower in other.divisionIds)|map(d => d.name)|join(' & ') %}
                             <label class="mng-check mt-2" data-league-week-round-also-move="{{ other.roundId }}">
                                 <input type="checkbox" class="form-check-input" name="{{ name }}[alsoMove][]" value="{{ other.roundId }}" checked>
-                                <span>{{ 'league_manage.weeks.also_move'|trans({'%night%': other_divisions ?: (other_fact.ownName ?: other_fact.roundName), '%when%': (other_fact.dayKnown ? other_fact.day|events_date('MMMEd') : week_of(other_fact.startsAt, other_fact.timezone, 'MMMd')) ~ (other_fact.time ? ', ' ~ other_fact.startsAt|date('H:i', other_fact.timezone))}) }}</span>
+                                <span>{{ (fact.dayKnown ? 'league_manage.weeks.also_move' : 'league_manage.weeks.also_set_day')|trans({'%night%': other_divisions ?: (other_fact.ownName ?: other_fact.roundName), '%when%': (other_fact.dayKnown ? other_fact.day|events_date('MMMEd') : week_of(other_fact.startsAt, other_fact.timezone, 'MMMd', true)) ~ (other_fact.time ? ', ' ~ other_fact.startsAt|date('H:i', other_fact.timezone))}) }}</span>
                             </label>
                         {% endfor %}
                     </div>

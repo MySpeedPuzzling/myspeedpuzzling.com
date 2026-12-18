@@ -65,8 +65,8 @@ final readonly class LeagueNightStarts
 
     /**
      * "Also move …" (`weeks[n][rounds][m][alsoMove][]`, round ids): the other nights of one evening - another division's
-     * round at the same place on the same day - follow a night whose day was changed, each at its own time, unless its
-     * own row changes it. A night's evening is rarely meant to be split.
+     * round at the same place on the same day, or in the same week while neither day is known - follow a night whose day
+     * was changed (or set), each at its own time, unless its own row changes it. An evening is rarely meant to be split.
      *
      * @param array<string, array{day: string, time: string}> $typed
      * @param array<mixed> $postedWeeks the request's `weeks`

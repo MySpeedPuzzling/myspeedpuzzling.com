@@ -246,7 +246,7 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/places');
         // The guide's choices keep their words and order - the new one is only appended
         self::assertSame(
-            ['Pick a day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'The day changes'],
+            ['Pick a day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Varies'],
             $crawler->filter('select[name="places[places][0][weekday]"] option')->each(static fn (Crawler $option): string => $option->text()),
         );
 
@@ -263,7 +263,9 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // The season counts the changing place's weeks whole; the preview says the weeks of the nights without a day
         self::assertSame('3 weeks · Mon, 18 Jan 2027 – Sun, 7 Feb 2027', trim((string) preg_replace('/\s+/u', ' ', $crawler->filter('[data-league-wizard-preview-season]')->text())));
-        self::assertStringContainsString('First night week of 18 Jan 2027 19:00, last night week of 1 Feb 2027 19:00', $crawler->filter('[data-league-wizard-preview-place]')->text());
+        self::assertStringContainsString('Nights in the weeks of 18 Jan – 1 Feb, at 19:00, Central Time (Chicago)', $crawler->filter('[data-league-wizard-preview-place]')->text());
+        // The short choice's meaning is the heading of its days
+        self::assertStringContainsString('Lantern Loft: the day changes from week to week', $crawler->filter('[data-league-wizard-changing-days="0"] legend')->text());
         // A day per played week in the strip, the picked one kept, only that week's days offered
         $days = $crawler->filter('[data-league-wizard-changing-days="0"]');
         self::assertSame(['2027-01-18', '2027-01-25', '2027-02-01'], $days->filter('[data-league-wizard-changing-day]')->each(static fn (Crawler $day): string => (string) $day->attr('data-league-wizard-changing-day')));

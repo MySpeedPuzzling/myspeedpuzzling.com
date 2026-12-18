@@ -274,7 +274,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **A night whose day is not known yet** (README section of that name): `competition_round.day_known = false`, start =
   the week's first day at the place's time; everything clock-driven reads `RoundDay` latest start (+144 h), dates show
   "Week of …" (`week_of()`, `RoundWeekOf`) - never the stored day as the night's day; weeks page "Set the day"; wizard
-  choice "The day changes" (`DAY_CHANGES` = 8, appended last, never a weekday). Guard: `LeagueNightDayNotKnownTest`.
+  choice "Varies" (`DAY_CHANGES` = 8, appended last, never a weekday; short for 375 px). Day box = the week's range,
+  dashed. "Same day for … too" moves the other unknown-day division of the evening. Guard: `LeagueNightDayNotKnownTest`.
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.

@@ -362,7 +362,9 @@ Tests: `LeagueWayBackLinksTest`, `LiveEntryShellScriptsTest`.
 
 ## A night whose day is not known yet (2026-12)
 Some places play one evening a week but not always on the same weekday. The wizard's weekday list has one more choice
-appended after Sunday, **"The day changes"** (`LeagueWizardPlaceFormData::DAY_CHANGES` = 8, never read as a weekday).
+appended after Sunday, **"Varies"** (`LeagueWizardPlaceFormData::DAY_CHANGES` = 8, never read as a weekday; short so
+it fits the Day select at 375 px in every language - its meaning is the heading of the place's days below, "Lantern
+Loft: the day changes from week to week").
 - **Stored:** `competition_round.day_known` (default `true`). `false` = the night is played on one of the 7 days from
   its start, which one is not known yet. Its start is the **week's first day at the place's time** - a real moment in its
   week, never passed off as its day. `RoundDay` holds the one rule: the **latest start** = start + 144 hours (PHP
@@ -375,14 +377,20 @@ appended after Sunday, **"The day changes"** (`LeagueWizardPlaceFormData::DAY_CH
   pickers and the add form's "When was it?" event day never offer such a round.
 - **Shown:** everywhere the night's date appears it says "Week of 18 Jan" (`RoundWeekOf`, Twig `week_of()` /
   `week_first_day()`, `OrganizerMoment` with `dayKnown`): the round page head, event and edition pages (timeline leaf =
-  the week's range), the series' dates list, organiser lists (the day box says "Week of"), the weeks page and overview,
-  the puzzle plan screen, print and cards, "Your puzzle", the public league page, the competitor page, the wizard's
-  preview. The season facts box names no common weekday while one night's day is unknown.
-- **Set later:** the weeks page shows an empty date (the calendar limited to that week) and a quiet **"Set the day"**
-  on the night (also on the overview) that opens its date field. Left empty, only the time changes (the week's first
+  the week's range), the series' dates list, organiser lists (the day box is the week as a range, "WED–TUE / 7–13 /
+  OCT" as the events page's leaf, dashed with the number muted - `organizer/_day.html.twig` `week`), the weeks page and
+  overview, the puzzle plan screen, print and cards ("Week of 19 Jan" beside "Tue, 19 Jan" - one style on a sheet),
+  "Your puzzle", the public league page, the competitor page, the wizard's preview (one line: "Nights in the weeks of
+  18 Jan – 8 Feb, at 19:00, Central Time (Chicago)"). The season facts box names no common weekday while one night's day is unknown.
+- **Set later:** the weeks page shows an empty date ("Not known yet", the calendar limited to that week) and a quiet
+  **"Set the day"** after the night's facts (also on the overview) that opens its Edit with the calendar open. Another
+  division's night at the same place in the same week whose day is not known either is offered "Same day for
+  Competitive too", ticked, and follows at its own time (`LeagueNightStarts::withPartners()`); the message names each
+  night by place + division. Left empty, only the time changes (the week's first
   day at the new time); a date picked makes the day known. Moving such a night to another week moves its start to that
   week's first day (`LeagueNightStarts::withWeekMoves()`). The round's own form asks "The day is not known yet" while it
-  is not (untick = the date given is the day) - only such a round asks. A day picked earlier than the latest start moves
+  is not (untick = the date given is the day) - only such a round asks; while ticked its start field is labelled "Week
+  starts on" and reads "Week of 7 Oct, 14:00" (`round_day_unknown_controller.js`). A day picked earlier than the latest start moves
   a secret puzzle's automatic reveal earlier: the weeks page keeps the start and sends the organiser to the round form,
   which asks first (as for any earlier start).
 - **APIs:** internal API round GET `dayKnown`, `PATCH /internal-api/rounds/{id}` `dayKnown` (with `startsAt` only;

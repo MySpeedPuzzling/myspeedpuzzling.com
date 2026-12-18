@@ -83,6 +83,18 @@
     }
 }
 
+// The device's own date field (a touch-first phone, datepicker_controller.js) shows no placeholder: the words go under it
+.lw-day-empty {
+    display: none;
+    margin-top: .25rem;
+    color: $text-muted;
+    font-size: .8125rem;
+
+    @media (hover: none) and (pointer: coarse) {
+        display: block;
+    }
+}
+
 .lw-week-day {
     color: $text-muted;
     font-size: .8125rem;

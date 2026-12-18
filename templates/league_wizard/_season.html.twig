@@ -51,6 +51,8 @@
                                 <input type="text" class="form-control date-picker" name="places[places][{{ index }}][days][{{ day }}]" value="{{ place.days[day] ?? '' }}" autocomplete="off"
                                        placeholder="{{ 'league_wizard.places.changing_day_placeholder'|trans }}"
                                        data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: day, maxDate: week.startsOn|date_modify('+6 days')|date('Y-m-d')}|json_encode }}">
+                                {#- The device's own date field has no placeholder: on a phone the words stand under an empty one -#}
+                                {% if (place.days[day] ?? '') is empty %}<span class="lw-day-empty">{{ 'league_wizard.places.changing_day_empty'|trans }}</span>{% endif %}
                             </label>
                         {% endfor %}
                     </div>

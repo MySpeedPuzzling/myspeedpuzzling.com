@@ -23,8 +23,6 @@
         {% endif %}
     </div>
     <ul class="mng-facts mng-facts--small">
-        {# Its day is not known yet: setting it is the next thing to do (docs/features/leagues/README.md "A night whose day is not known yet") #}
-        {% if fact and not fact.dayKnown and fact.mayEdit and set_day_url|default(null) %}<li><a href="{{ set_day_url }}" class="mng-quiet" data-action="organizer-landing#show" data-league-set-day="{{ fact.roundId }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> {{ 'league_manage.weeks.set_day'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a></li>{% endif %}
         {% if fact and fact.time %}<li>{{ event_time_parts(fact.time).time }}</li>{% endif %}
         {% if fact and fact.ownName is not empty and fact.ownName != title %}<li>{{ fact.ownName }}</li>{% endif %}
         {% if fact and many_events and fact.competitionName != title %}<li>{{ fact.competitionName }}</li>{% endif %}
@@ -44,6 +42,8 @@
                 {% endif -%}
             </li>
         {% endif %}
+        {# Its day is not known yet: setting it is the next thing to do, after the facts (docs/features/leagues/README.md "A night whose day is not known yet") #}
+        {% if fact and not fact.dayKnown and fact.mayEdit and set_day_url|default(null) %}<li class="mng-fact-action"><a href="{{ set_day_url }}" class="mng-quiet" data-action="organizer-landing#show" data-league-set-day="{{ fact.roundId }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> {{ 'league_manage.weeks.set_day'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a></li>{% endif %}
         {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
         {% if quiet and not keep_work|default(false) %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
     </ul>

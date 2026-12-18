@@ -64,12 +64,21 @@
                                     {% for place in event.places|filter(p => p.side is same as(side)) %}
                                         <li data-league-wizard-preview-place>
                                             <span>{{ place.name }}</span>
-                                            {#- A night whose day is not known yet is its week (RoundDay) -#}
-                                            <small class="d-block">{{ 'league_wizard.places.preview_place'|trans({
-                                                '%first%': (place.firstDayKnown ? place.first|events_date('yMMMEd') : week_of(place.first, place.timezone, 'yMMMd', true)) ~ ' ' ~ place.first|date('H:i', false),
-                                                '%last%': (place.lastDayKnown ? place.last|events_date('yMMMEd') : week_of(place.last, place.timezone, 'yMMMd', true)) ~ ' ' ~ place.last|date('H:i', false),
-                                                '%zone%': place.timezone|replace({'_': ' '}),
-                                            }) }}</small>
+                                            {#- A place whose day changes: its weeks, one line - never a made-up day (RoundDay) -#}
+                                            {% if place.firstDayKnown and place.lastDayKnown %}
+                                                <small class="d-block">{{ 'league_wizard.places.preview_place'|trans({
+                                                    '%first%': place.first|events_date('yMMMEd') ~ ' ' ~ place.first|date('H:i', false),
+                                                    '%last%': place.last|events_date('yMMMEd') ~ ' ' ~ place.last|date('H:i', false),
+                                                    '%zone%': place.timezone|replace({'_': ' '}),
+                                                }) }}</small>
+                                            {% else %}
+                                                <small class="d-block" data-league-wizard-preview-weeks>{{ 'league_wizard.places.preview_place_weeks'|trans({
+                                                    '%from%': week_first_day(place.first, place.timezone, 'MMMd'),
+                                                    '%to%': week_first_day(place.last, place.timezone, 'MMMd'),
+                                                    '%time%': place.first|date('H:i', false),
+                                                    '%zone%': start_time_zone_label(place.timezone),
+                                                }) }}</small>
+                                            {% endif %}
                                         </li>
                                     {% endfor %}
                                 </ul>

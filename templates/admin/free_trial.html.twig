@@ -1,96 +1,197 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'admin.free_trial.title'|trans }}{% endblock %}
+{#
+    Admin only, English only. One question per block: what became of the trials (tiles), when they started (months),
+    where they started (platform + place), and the pop-ups shown. Every count is a number of trials = of players
+    (a player gets one trial, ever).
+#}
+
+{% block title %}Free trial{% endblock %}
+
+{% macro rate(counts) %}
+    {%- if counts.conversionPercent is not null -%}
+        {{ counts.conversionPercent|number_format(1) }} %
+    {%- else -%}
+        <span class="text-muted">-</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro count_cells(counts) %}
+    <td class="text-end fw-medium">{{ counts.started|plain_number }}</td>
+    <td class="text-end d-none d-sm-table-cell">{{ counts.inTrial|plain_number }}</td>
+    <td class="text-end text-success">{{ counts.subscribed|plain_number }}</td>
+    <td class="text-end d-none d-sm-table-cell">{{ counts.endedWithoutPaying|plain_number }}</td>
+    <td class="text-end text-nowrap fw-medium pe-3">{{ _self.rate(counts) }}</td>
+{% endmacro %}
+
+{% macro count_head(first_column) %}
+    <thead>
+        <tr class="fs-sm text-muted">
+            <th class="fw-normal ps-3">{{ first_column }}</th>
+            <th class="fw-normal text-end" title="Trials started">Started</th>
+            <th class="fw-normal text-end text-nowrap d-none d-sm-table-cell" title="Free days not over yet, no subscription yet">In trial</th>
+            <th class="fw-normal text-end" title="Started a subscription, during the free days or later">Subscribed</th>
+            <th class="fw-normal text-end d-none d-sm-table-cell" title="Free days over, never subscribed">Ended</th>
+            <th class="fw-normal text-end pe-3" title="Subscribed ÷ (Subscribed + Ended) - trials still running left out">Rate</th>
+        </tr>
+    </thead>
+{% endmacro %}
 
 {% block content %}
-    <h1 class="h3 mb-2">{{ 'admin.free_trial.title'|trans }}</h1>
-    <p class="text-muted mb-4">
-        {{ 'admin.free_trial.intro'|trans }}
+    {% set total = statistics.total %}
+    {% set places = {
+        membership_page: 'Membership page',
+        members_modal: 'Members-only pop-up (a locked feature)',
+        offer_modal: 'Free trial offer pop-up',
+        insights: 'Insights page lock',
+        unknown: 'Not recorded',
+    } %}
+    {% set platforms = {
+        web: {icon: 'bi-globe2', name: 'Web', note: '10 days free, no card'},
+        app_store: {icon: 'bi-apple', name: 'iPhone app', note: 'App Store offer: 1 week, card, turns paid by itself'},
+        google_play: {icon: 'bi-android2', name: 'Android app', note: 'Google Play offer: 1 week, card, turns paid by itself'},
+    } %}
+    {% set modal_names = {
+        free_trial_offer: 'Free trial offer',
+        gift_voucher: 'Gift vouchers (Christmas)',
+        xp_launch_reveal: 'XP launch reveal',
+    } %}
+    {% set offer_modal = modals|filter(m => m.modal == 'free_trial_offer')|first %}
+
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
+        <h1 class="h3 mb-0">Free trial</h1>
+        <span class="fs-sm text-muted">Numbers as of {{ now|date('j M Y, H:i', 'UTC') }} UTC</span>
+    </div>
+    <p class="text-muted fs-sm mb-3">
+        Every player can have one free trial, ever: on the web (10 days, no card) or in the apps (the stores' 1-week
+        intro offer). {{ statistics.eligiblePlayers|plain_number }} players have never had any membership and can still start one.
     </p>
 
-    <h2 class="h5">{{ 'admin.free_trial.modals_title'|trans }}</h2>
-    <p class="text-muted fs-sm">{{ 'admin.free_trial.modals_intro'|trans }}</p>
-
-    {% if modals is empty %}
-        <p class="text-muted">{{ 'admin.free_trial.modals_empty'|trans }}</p>
-    {% else %}
-        <div class="table-responsive mb-4">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>{{ 'admin.free_trial.modal'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.displayed'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.seen'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.last_24_hours'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.last_7_days'|trans }}</th>
-                        <th>{{ 'admin.free_trial.first_displayed'|trans }}</th>
-                        <th>{{ 'admin.free_trial.last_displayed'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for modal in modals %}
-                        <tr>
-                            <td><code>{{ modal.modal }}</code></td>
-                            <td class="text-end fw-medium">{{ modal.displayed|plain_number }}</td>
-                            <td class="text-end">
-                                {{ modal.seen|plain_number }}
-                                {% if modal.seenPercent is not null %}<small class="text-muted">({{ modal.seenPercent }} %)</small>{% endif %}
-                            </td>
-                            <td class="text-end">{{ modal.displayedLast24Hours|plain_number }}</td>
-                            <td class="text-end">{{ modal.displayedLast7Days|plain_number }}</td>
-                            <td>{{ modal.firstDisplayedAt ? modal.firstDisplayedAt|date('d.m.Y H:i') : '-' }}</td>
-                            <td>{{ modal.lastDisplayedAt ? modal.lastDisplayedAt|date('d.m.Y H:i') : '-' }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
-
-    <h2 class="h5">{{ 'admin.free_trial.funnel_title'|trans }}</h2>
-
-    <div class="row g-3 mb-4">
-        {% for label, value in {
-            'admin.free_trial.eligible_players': funnel.eligiblePlayers,
-            'admin.free_trial.started': funnel.started,
-            'admin.free_trial.running': funnel.running,
-            'admin.free_trial.ended': funnel.ended,
-            'admin.free_trial.subscribed_during_trial': funnel.subscribedDuringTrial,
-            'admin.free_trial.subscribed_total': funnel.subscribedTotal,
-        } %}
-            <div class="col-6 col-md-4 col-lg-2">
-                <div class="card card-body shadow-sm h-100 text-center">
-                    <div class="h3 mb-1">{{ value|plain_number }}</div>
-                    <div class="fs-sm text-muted">{{ label|trans }}</div>
+    <div class="row g-2 g-md-3 mb-4" data-testid="free-trial-funnel">
+        {% for tile in [
+            {key: 'started', icon: 'bi-play-circle', value: total.started|plain_number, label: 'Trials started', help: 'All trials, web and apps' ~ (statistics.firstStartedAt.web is defined ? ', since ' ~ statistics.firstStartedAt.web|date('j M Y') : '')},
+            {key: 'in-trial', icon: 'bi-hourglass-split', value: total.inTrial|plain_number, label: 'Still in trial', help: 'Free days not over yet, no subscription yet'},
+            {key: 'subscribed', icon: 'bi-credit-card', value: total.subscribed|plain_number, label: 'Subscribed', help: total.stillSubscribed|plain_number ~ ' of them still subscribed today', color: 'text-success'},
+            {key: 'ended', icon: 'bi-x-circle', value: total.endedWithoutPaying|plain_number, label: 'Ended without paying', help: 'Free days over, never subscribed'},
+            {key: 'rate', icon: 'bi-graph-up-arrow', value: total.conversionPercent is not null ? total.conversionPercent|number_format(1) ~ ' %' : '-', label: 'Conversion', help: 'Subscribed out of the finished trials (running ones left out)'},
+        ] %}
+            <div class="col-6 col-md-4 col-xl{{ loop.last ? ' col-12' : '' }}">
+                <div class="card card-body shadow-sm h-100 py-3" data-testid="tile-{{ tile.key }}">
+                    <div class="fs-sm text-muted mb-1"><i class="bi {{ tile.icon }} me-1" aria-hidden="true"></i>{{ tile.label }}</div>
+                    <div class="h3 mb-1 {{ tile.color ?? '' }}" data-testid="tile-value">{{ tile.value }}</div>
+                    <div class="fs-xs text-muted lh-sm">{{ tile.help }}</div>
                 </div>
             </div>
         {% endfor %}
     </div>
 
-    {% if funnel.conversionPercent is not null %}
-        <p>{{ 'admin.free_trial.conversion'|trans({'%percent%': funnel.conversionPercent}) }}</p>
-    {% endif %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body pb-2">
+            <h2 class="h5 mb-1">By month of start</h2>
+            <p class="fs-sm text-muted mb-2">
+                Each trial counts in the month it started (UTC), with what became of it up to today. A young month
+                still has trials running, so its rate is not final yet.
+                <span class="d-sm-none">On a phone only Started, Subscribed and Rate are shown.</span>
+            </p>
+        </div>
+        {% if statistics.byMonth is empty %}
+            <p class="text-muted px-3">No trial has been started yet.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-testid="free-trial-months">
+                    {{ _self.count_head('Month') }}
+                    <tbody>
+                        {% for month, counts in statistics.byMonth %}
+                            <tr data-month="{{ month }}">
+                                <td class="text-nowrap ps-3">{{ (month ~ '-01')|date('M Y') }}</td>
+                                {{ _self.count_cells(counts) }}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
 
-    {% if funnel.startedBySource is not empty %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body pb-2">
+            <h2 class="h5 mb-1">Where trials start</h2>
+            <p class="fs-sm text-muted mb-2">
+                Web trials by the place the player pressed "Start free trial". App trials are counted from
+                the store's answer (only real purchases, never sandbox tests).
+            </p>
+        </div>
         <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>{{ 'admin.free_trial.source'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.started'|trans }}</th>
-                        <th class="text-end">{{ 'admin.free_trial.subscribed_total'|trans }}</th>
-                    </tr>
-                </thead>
+            <table class="table table-sm align-middle mb-0" data-testid="free-trial-platforms">
+                {{ _self.count_head('Started on') }}
                 <tbody>
-                    {% for source, started in funnel.startedBySource %}
-                        <tr>
-                            <td><code>{{ source }}</code></td>
-                            <td class="text-end">{{ started|plain_number }}</td>
-                            <td class="text-end">{{ funnel.subscribedBySource[source]|default(0)|plain_number }}</td>
+                    {% for platform, counts in statistics.byPlatform %}
+                        {% set info = platforms[platform] %}
+                        <tr data-platform="{{ platform }}">
+                            <td class="ps-3">
+                                <i class="bi {{ info.icon }} me-1" aria-hidden="true"></i><span class="fw-medium">{{ info.name }}</span>
+                                <div class="fs-xs text-muted lh-sm">
+                                    {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|date('j M Y') }}{% endif %}
+                                </div>
+                            </td>
+                            {{ _self.count_cells(counts) }}
                         </tr>
+                        {% if platform == 'web' %}
+                            {% for place, place_counts in statistics.webByPlace %}
+                                <tr class="fs-sm" data-place="{{ place }}">
+                                    <td class="ps-4 text-muted">
+                                        {{ places[place] ?? place }}
+                                        {% if place == 'offer_modal' and offer_modal %}
+                                            <div class="fs-xs lh-sm">shown to {{ offer_modal.displayed|plain_number }} players</div>
+                                        {% endif %}
+                                    </td>
+                                    {{ _self.count_cells(place_counts) }}
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-    {% endif %}
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body pb-2">
+            <h2 class="h5 mb-1">Announcement pop-ups</h2>
+            <p class="fs-sm text-muted mb-2">
+                All one-time pop-ups, not only the trial offer. A player sees each pop-up at most once, ever, so
+                "Shown to" counts players. "Opened" is what the browser confirmed, a bit lower (closed tabs, blocked requests).
+            </p>
+        </div>
+        {% if modals is empty %}
+            <p class="text-muted px-3">No pop-up has been shown yet.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-testid="announcement-modals">
+                    <thead>
+                        <tr class="fs-sm text-muted">
+                            <th class="fw-normal ps-3">Pop-up</th>
+                            <th class="fw-normal text-end text-nowrap" title="Players it was shown to">Shown to</th>
+                            <th class="fw-normal text-end" title="Share of them whose browser confirmed it opened">Opened</th>
+                            <th class="fw-normal text-end text-nowrap d-none d-sm-table-cell" title="Players it was shown to in the last 7 days">Last 7 days</th>
+                            <th class="fw-normal text-nowrap pe-3">Last shown</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for modal in modals %}
+                            <tr data-modal="{{ modal.modal }}">
+                                <td class="ps-3">{{ modal_names[modal.modal] ?? modal.modal }}</td>
+                                <td class="text-end fw-medium">{{ modal.displayed|plain_number }}</td>
+                                <td class="text-end text-nowrap">{{ modal.seenPercent is not null ? modal.seenPercent ~ ' %' : '-' }}</td>
+                                <td class="text-end d-none d-sm-table-cell">{{ modal.displayedLast7Days|plain_number }}</td>
+                                <td class="text-nowrap fs-sm pe-3"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i') }} UTC"{% endif %}>
+                                    {{ modal.lastDisplayedAt ? modal.lastDisplayedAt|ago : '-' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
 {% endblock %}

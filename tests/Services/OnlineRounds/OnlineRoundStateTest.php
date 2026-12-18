@@ -26,7 +26,9 @@ use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -76,6 +78,8 @@ final class OnlineRoundStateTest extends KernelTestCase
                     'name' => PlayerFixture::PLAYER_REGULAR_NAME,
                     'code' => 'player1',
                 ],
+                'timelapse' => false,
+                'timelapseOffered' => false,
             ],
             'competition' => [
                 'id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
@@ -316,6 +320,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OnlineRoundPuzzle::class),
             $container->get(OnlinePresence::class),
             new NullLogger(),
+            new OnlineTimelapseSettings(false, $container->get(OnlineMediaStores::class)),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));

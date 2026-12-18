@@ -7,7 +7,8 @@
     compete/panels/_<name>_texts.html.twig (one JSON object, like _texts.html.twig) included and escaped with
     e('html_attr'), on the same line. context.t / tc read them before the page's texts; CompeteTextsTest checks them in
     every locale.
-    stage (part E), board, result window and messages (part D), lounge (F), winner's card (I, §6), solving in advance (J, §7).
+    stage (part E), board, result window and messages (part D), lounge (F), winner's card (I, §6), solving in advance (J, §7),
+    "Make my time-lapse" (G, venue.md §5).
 #}
 <div class="compete-panel" data-compete-panel="stage" hidden></div>
 <div class="compete-panel" data-compete-panel="board" data-compete-panel-texts="{{ include('compete/panels/_board_texts.html.twig')|e('html_attr') }}" hidden></div>
@@ -16,3 +17,7 @@
 <div class="compete-panel" data-compete-panel="messages" hidden></div>
 <div class="compete-panel" data-compete-panel="winner" hidden></div>
 <div class="compete-panel" data-compete-panel="advance" hidden></div>
+{# Only while the time-lapse is offered (ONLINE_TIMELAPSE, OnlineTimelapseSettings): off = no element, no texts #}
+{% if timelapse_offered|default(false) %}
+<div class="compete-panel" data-compete-panel="timelapse" data-compete-panel-texts="{{ include('compete/panels/_timelapse_texts.html.twig')|e('html_attr') }}" hidden></div>
+{% endif %}

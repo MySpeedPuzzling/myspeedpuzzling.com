@@ -23594,3 +23594,9 @@ organization_collection:
         title: "Nos puzzles"
         lead: "Des puzzles à emprunter – ouvrez une collection et demandez-en un."
         lead_team: "Les collections de votre organisation. Les autres ne voient que les publiques."
+online_timelapse:
+    switch:
+        label: "Faire mon time-lapse"
+        help: "Pendant que vous faites le puzzle, la caméra prend une photo toutes les 3 secondes pour un time-lapse de votre puzzle. Les photos sont supprimées après 7 jours. Vous pouvez changer cela jusqu'au début de la manche."
+        not_possible: "Vous avez retiré votre consentement aux photos, donc aucune photo de time-lapse n'est prise."
+        failed: "Cela n'a pas été enregistré. Vérifiez votre connexion et réessayez."

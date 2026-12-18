@@ -15,13 +15,14 @@ use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
-use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Online competition evidence past its retention (docs/features/online-competitions/README.md §8, §13.6): periodic
- * photos after `olderThanDays` (the cron passes 30), everything else - start, finish and end photos, bursts, the empty
- * mat - after EVIDENCE_RETENTION_DAYS (12 months: disputes, records), counted from when the row was made.
+ * Online competition evidence past its retention (docs/features/online-competitions/README.md §8, §13.6, venue.md §7):
+ * time-lapse pictures (`timelapse_chunk`) after TIMELAPSE_RETENTION_DAYS (7 - the video made of them stays 30 days, part
+ * G's second pull request), periodic photos after `olderThanDays` (the cron passes 30), everything else - start, finish
+ * and end photos, bursts, the empty mat - after EVIDENCE_RETENTION_DAYS (12 months: disputes, records), counted from
+ * when the row was made. A kind added later needs its own rule here in the change that adds it (else 12 months).
  *
  * Never wedges:
  * - one page per message, oldest first by (created_at, id), at most PAGE_SIZE storage requests inside its transaction;
@@ -29,12 +30,13 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * - each object on its own: a delete that fails keeps its row (a warning; the next run tries again), the rows of the
  *   deleted ones go; a store failing MAX_FAILURES_IN_A_ROW times in a row is down - the page stops (`storeFailing`)
  *   and the command with it;
- * - a row of the second store while none is configured is left alone, with a warning.
+ * - a row of a store that is not configured (the second store, the own bucket) is left alone, with a warning.
  */
 #[AsMessageHandler]
 readonly final class PruneOnlineMediaHandler
 {
     public const int EVIDENCE_RETENTION_DAYS = 365;
+    public const int TIMELAPSE_RETENTION_DAYS = 7;
     public const int PAGE_SIZE = 50;
     public const int MAX_FAILURES_IN_A_ROW = 3;
 
@@ -52,12 +54,19 @@ readonly final class PruneOnlineMediaHandler
         $now = $this->clock->now();
         $periodicBefore = $now->modify(sprintf('-%d days', max(1, $message->olderThanDays)));
         $evidenceBefore = $now->modify(sprintf('-%d days', max(self::EVIDENCE_RETENTION_DAYS, $message->olderThanDays)));
+        $timelapseBefore = $now->modify(sprintf('-%d days', self::TIMELAPSE_RETENTION_DAYS));
 
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('media')
             ->from(OnlineEntryMedia::class, 'media')
-            ->where('(media.kind = :periodic AND media.createdAt < :periodicBefore) OR (media.kind <> :periodic AND media.createdAt < :evidenceBefore)')
+            ->where(
+                '(media.kind = :timelapse AND media.createdAt < :timelapseBefore)'
+                . ' OR (media.kind = :periodic AND media.createdAt < :periodicBefore)'
+                . ' OR (media.kind NOT IN (:periodic, :timelapse) AND media.createdAt < :evidenceBefore)',
+            )
             ->setParameter('periodic', OnlineMediaKind::Periodic)
+            ->setParameter('timelapse', OnlineMediaKind::TimelapseChunk)
+            ->setParameter('timelapseBefore', $timelapseBefore)
             ->setParameter('periodicBefore', $periodicBefore)
             ->setParameter('evidenceBefore', $evidenceBefore)
             ->orderBy('media.createdAt', 'ASC')
@@ -77,14 +86,18 @@ readonly final class PruneOnlineMediaHandler
         $deleted = [];
         $periodic = 0;
         $evidence = 0;
+        $timelapse = 0;
         $failed = 0;
         $failuresInARow = 0;
         $storeFailing = false;
         $skippedIds = [];
+        /** @var array<string, int> $skippedByStore */
+        $skippedByStore = [];
 
         foreach ($page as $media) {
-            if ($media->store === OnlineMediaStore::Secondary && $this->onlineMediaStores->hasSecondary() === false) {
+            if ($this->onlineMediaStores->isConfigured($media->store) === false) {
                 $skippedIds[] = $media->id->toString();
+                $skippedByStore[$media->store->value] = ($skippedByStore[$media->store->value] ?? 0) + 1;
 
                 continue;
             }
@@ -112,15 +125,19 @@ readonly final class PruneOnlineMediaHandler
             $failuresInARow = 0;
             $deleted[] = $media;
 
-            if ($media->kind === OnlineMediaKind::Periodic) {
-                $periodic++;
-            } else {
-                $evidence++;
-            }
+            match ($media->kind) {
+                OnlineMediaKind::Periodic => $periodic++,
+                OnlineMediaKind::TimelapseChunk => $timelapse++,
+                default => $evidence++,
+            };
         }
 
         if ($skippedIds !== []) {
-            $this->logger->warning('Online evidence in the second store while none is configured - left alone', [
+            // An error, not a warning (Sentry): the rows stay, but their objects outlive their retention until the store's
+            // configuration is back (venue.md §6 - the own bucket's must stay while rows of it exist)
+            $this->logger->error('Online evidence in a store that is not configured (second store, own bucket) - left alone, past its retention', [
+                'count' => count($skippedIds),
+                'by_store' => $skippedByStore,
                 'media_ids' => $skippedIds,
             ]);
         }
@@ -151,6 +168,7 @@ readonly final class PruneOnlineMediaHandler
             nextAfterCreatedAt: $full ? $last->createdAt : null,
             nextAfterId: $full ? $last->id->toString() : null,
             storeFailing: $storeFailing,
+            timelapse: $timelapse,
         );
     }
 }

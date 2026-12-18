@@ -76,6 +76,23 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
+     * Time-lapse pictures (venue.md §5, §7) go after 7 days, whatever the periodic photos' days are
+     */
+    public function testTimelapseChunksGoAfterAWeek(): void
+    {
+        $oldChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-8 days');
+        $recentChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-6 days');
+        $periodic = $this->media(OnlineMediaKind::Periodic, '-8 days');
+
+        $pruned = $this->prune(new PruneOnlineMedia(30));
+
+        self::assertSame(1, $pruned->timelapse);
+        self::assertSame(0, $pruned->periodic + $pruned->evidence);
+        self::assertSame([$recentChunk->id->toString(), $periodic->id->toString()], $this->mediaLeft());
+        self::assertSame(['primary/' . $oldChunk->objectKey], $this->storage->deleted());
+    }
+
+    /**
      * A round's reference image (OnlineReferenceImages) is no evidence - the prune works on evidence rows only, so it
      * never deletes one, however old (the orphan sweep keeps it while a round holds it: SweepOnlineMediaOrphansHandlerTest)
      */
@@ -159,21 +176,26 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
-     * No second store is configured here: its rows are left alone, with a warning - never a crash of the prune
+     * Neither a second store nor the own bucket is configured here: their rows stay (never deleted blindly) and it is an
+     * error with the count (Sentry) - their objects outlive the retention until the store is configured again (venue.md §6)
      */
-    public function testARowOfASecondStoreThatIsNotConfiguredIsSkipped(): void
+    public function testARowOfAStoreThatIsNotConfiguredIsSkippedLoudly(): void
     {
         $secondary = $this->media(OnlineMediaKind::Burst, '-400 days', OnlineMediaStore::Secondary);
+        $ownBucket = $this->media(OnlineMediaKind::TimelapseChunk, '-400 days', OnlineMediaStore::Dedicated);
         $primary = $this->media(OnlineMediaKind::Burst, '-399 days');
         $logger = new InMemoryLogger();
 
         $pruned = $this->handler($this->storage, $logger)(new PruneOnlineMedia(30));
 
-        self::assertSame(1, $pruned->skipped);
+        self::assertSame(2, $pruned->skipped);
         self::assertSame(1, $pruned->evidence);
-        self::assertSame([$secondary->id->toString()], $this->mediaLeft());
+        self::assertEqualsCanonicalizing([$secondary->id->toString(), $ownBucket->id->toString()], $this->mediaLeft());
         self::assertSame(['primary/' . $primary->objectKey], $this->storage->deleted());
-        self::assertTrue($logger->hasRecord('warning', 'second store while none is configured'));
+        self::assertTrue($logger->hasRecord('error', 'store that is not configured'));
+        $record = array_values(array_filter($logger->records, static fn (array $record): bool => $record['level'] === 'error'))[0];
+        self::assertSame(2, $record['context']['count'] ?? null);
+        self::assertSame(['secondary' => 1, 'dedicated' => 1], $record['context']['by_store'] ?? null);
     }
 
     private function prune(PruneOnlineMedia $message): PrunedOnlineMedia

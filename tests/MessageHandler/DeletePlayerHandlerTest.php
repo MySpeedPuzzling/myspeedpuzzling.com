@@ -670,6 +670,33 @@ SQL,
     }
 
     /**
+     * An entry that stays (the organiser's import): its evidence stays until its retention, the person's time-lapse
+     * pictures go after the commit and their time-lapse switch goes with the account (venue.md §5)
+     */
+    public function testTheTimelapseOfAnEntryThatStaysGoes(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $chunkId = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO online_entry_media (id, online_entry_id, kind, taken_ms, store, object_key, content_type, declared_bytes, run_started_at_ms, created_at)
+             VALUES (:id, :entry, 'timelapse_chunk', 1792002832345, 'primary', :key, 'application/octet-stream', 2400000, 1792002800000, " . TestClock::SQL_NOW . ')',
+            ['id' => $chunkId, 'entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED, 'key' => 'online/test/' . $chunkId . '.mjpeg'],
+        );
+        $connection->executeStatement(
+            'UPDATE competition_participant SET online_timelapse_consent_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+
+        self::assertSame(['empty_mat'], $connection->fetchFirstColumn(
+            'SELECT kind FROM online_entry_media WHERE online_entry_id = :entry',
+            ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
+        ));
+        self::assertNull($connection->fetchOne('SELECT online_timelapse_consent_at FROM competition_participant WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+    }
+
+    /**
      * Object storage down: the account is deleted all the same, the photos stay for the retention prune
      */
     public function testAStoreThatFailsNeverStopsTheDeletion(): void

@@ -27,9 +27,17 @@ import {
     openMediaOutbox,
     putToStore,
     REFUSED_LISTED,
+    TIMELAPSE_MAX_AGE_MS,
     UPLOAD_TIMEOUT_FLOOR_MS,
     uploadTimeoutMs,
 } from '../assets/online/media_outbox.js';
+import {
+    buildChunk,
+    FRAMES_PER_CHUNK,
+    TIMELAPSE_EVERY_MS,
+    TimelapseCapture,
+    timelapseCapturing,
+} from '../assets/online/timelapse.js';
 
 const ROUND = '018d0020-0000-0000-0000-000000000101';
 const START = 1_800_000_000_000;
@@ -272,7 +280,7 @@ function mediaWorld(w = world()) {
     return { w, api, store, presign, put, reportUploaded };
 }
 
-function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, maxBytes = undefined, autoFlush = false, lock = null, scope = 'participant-1', w = world(), quotaShare = undefined, isOnline = undefined } = {}) {
+function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, maxBytes = undefined, maxTimelapseBytes = undefined, autoFlush = false, lock = null, scope = 'participant-1', w = world(), quotaShare = undefined, isOnline = undefined } = {}) {
     const media = mediaWorld(w);
     let ids = 0;
     const outbox = new MediaOutbox({
@@ -287,6 +295,7 @@ function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, max
         cancel: w.cancel,
         estimate,
         maxBytes,
+        maxTimelapseBytes,
         quotaShare,
         autoFlush,
         isOnline,
@@ -1438,6 +1447,446 @@ const scenarios = {
         assert.equal(w.clock.now - started, 69_932);
         assert.equal(outbox.items[0].stage, 'queued', 'a fresh URL next time');
         assert.deepEqual(outbox.items[0].lastFailure, { status: 0, store: 'primary', mediaId: 'm2' });
+    },
+    // ---- the time-lapse (timelapse.js + its lane in media_outbox.js, venue.md §5)
+
+    async 'timelapse: a picture every 3 s while the round runs; 20 make one chunk - frames one after another + manifest, with its run'() {
+        const w = world();
+        const chunks = [];
+        let shots = 0;
+        const capture = new TimelapseCapture({
+            grab: async () => {
+                shots += 1;
+
+                return { blob: photo(`f${shots}`, 10 + shots), captureMs: w.clock.now };
+            },
+            enqueue: async (item) => chunks.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+        });
+        const RUN = START - 5000;
+        const running = { capturing: true, consent: true, roundId: ROUND, runStartedAtMs: RUN };
+
+        capture.update(running);
+        await settle();
+        assert.equal(shots, 1, 'the first at once');
+
+        for (let beat = 1; beat < FRAMES_PER_CHUNK; beat++) {
+            await w.advance(TIMELAPSE_EVERY_MS - 1);
+            assert.equal(shots, beat, `not before ${TIMELAPSE_EVERY_MS} ms`);
+            await w.advance(1);
+            capture.update(running);
+        }
+
+        assert.equal(shots, FRAMES_PER_CHUNK);
+        assert.equal(chunks.length, 1, 'one chunk a minute');
+        const [chunk] = chunks;
+        assert.equal(chunk.kind, 'timelapse_chunk');
+        assert.equal(chunk.contentType, 'application/octet-stream');
+        assert.equal(chunk.roundId, ROUND);
+        assert.equal(chunk.runStartedAtMs, RUN);
+        assert.equal(chunk.takenMs, START, 'its first frame\'s moment');
+        assert.equal(chunk.manifest.length, FRAMES_PER_CHUNK);
+        assert.deepEqual(chunk.manifest[0], { offset: 0, length: 11, captureMs: START });
+        assert.deepEqual(chunk.manifest[1], { offset: 11, length: 12, captureMs: START + TIMELAPSE_EVERY_MS });
+        const last = chunk.manifest[FRAMES_PER_CHUNK - 1];
+        assert.equal(chunk.blob.size, last.offset + last.length);
+        // The frames are the blob's bytes in order: each slice is one picture
+        assert.equal((await chunk.blob.slice(last.offset, last.offset + last.length).text()).replace(/\.+$/, ''), `f${FRAMES_PER_CHUNK}`);
+
+        // Done: the rest goes as a shorter chunk, and nothing more is taken
+        await w.advance(TIMELAPSE_EVERY_MS);
+        await w.advance(TIMELAPSE_EVERY_MS);
+        capture.update({ ...running, capturing: false });
+        await settle();
+        assert.equal(chunks.length, 2);
+        assert.equal(chunks[1].manifest.length, 2);
+        await w.advance(60_000);
+        assert.equal(shots, FRAMES_PER_CHUNK + 2);
+        assert.equal(w.timers.length, 0);
+    },
+
+    async 'timelapse: a slow phone skips a beat instead of piling pictures up; a failing grab is swallowed'() {
+        const w = world();
+        const chunks = [];
+        let calls = 0;
+        let release = null;
+        const capture = new TimelapseCapture({
+            grab: () => {
+                calls += 1;
+
+                if (calls === 1) {
+                    return new Promise((resolve) => {
+                        release = () => resolve({ blob: photo('slow'), captureMs: w.clock.now });
+                    });
+                }
+
+                if (calls === 3) {
+                    return Promise.reject(new Error('the camera went'));
+                }
+
+                return Promise.resolve({ blob: photo(`f${calls}`), captureMs: w.clock.now });
+            },
+            enqueue: async (item) => chunks.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+            framesPerChunk: 3,
+        });
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
+        await w.advance(TIMELAPSE_EVERY_MS * 2);
+        assert.equal(calls, 1, 'two beats skipped while the first picture is not done');
+        release();
+        await settle();
+        await w.advance(TIMELAPSE_EVERY_MS);
+        await w.advance(TIMELAPSE_EVERY_MS);
+        await w.advance(TIMELAPSE_EVERY_MS);
+        assert.equal(calls, 4);
+        assert.equal(chunks.length, 1);
+        assert.equal(chunks[0].manifest.length, 3, 'slow + 2nd + 4th - the failed one is no frame');
+        capture.close();
+        assert.equal(w.timers.length, 0);
+    },
+
+    async 'timelapse: a Reset starts another time-lapse - the frames of the run before are dropped, never sent; off = nothing'() {
+        const w = world();
+        const chunks = [];
+        const capture = new TimelapseCapture({
+            grab: async () => ({ blob: photo('f'), captureMs: w.clock.now }),
+            enqueue: async (item) => chunks.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+        });
+        const first = START - 1000;
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: first });
+        await settle();
+        await w.advance(TIMELAPSE_EVERY_MS * 4);
+        assert.equal(capture.frames.length, 5);
+
+        // Reset: the clock waits again (no start) - the 5 frames go nowhere
+        capture.update({ capturing: false, consent: true, roundId: ROUND, runStartedAtMs: null });
+        await settle();
+        assert.equal(chunks.length, 0);
+        assert.equal(capture.frames.length, 0);
+
+        // The new run: its own frames, its own run on every chunk
+        const second = START + 60_000;
+        w.clock.now = second;
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: second });
+        await w.advance(TIMELAPSE_EVERY_MS);
+        capture.update({ capturing: false, consent: true, roundId: ROUND, runStartedAtMs: second });
+        await settle();
+        assert.equal(chunks.length, 1);
+        assert.equal(chunks[0].runStartedAtMs, second);
+        assert.ok(chunks[0].manifest.every((frame) => frame.captureMs >= second));
+
+        // A start moved while running (a Reset straight into a new start): the run before is dropped too
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: second });
+        await w.advance(TIMELAPSE_EVERY_MS);
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: second + 1 });
+        assert.equal(capture.frames.length, 0);
+
+        // Switched off: the frames waiting here are dropped, nothing more is taken
+        await w.advance(TIMELAPSE_EVERY_MS);
+        assert.ok(capture.frames.length > 0);
+        capture.update({ capturing: false, consent: false, roundId: ROUND, runStartedAtMs: second + 1 });
+        await settle();
+        assert.equal(chunks.length, 1);
+        assert.equal(capture.frames.length, 0);
+        assert.equal(w.timers.length, 0);
+    },
+
+    async 'timelapse: only a running camera round on the device that films, the switch on, never practice or a preview'() {
+        const yes = { wanted: true, withCamera: true, cameraLive: true, mayRecord: true, practice: false, screen: 'running' };
+        assert.equal(timelapseCapturing(yes), true);
+
+        for (const [what, change] of [
+            ['switch off (or the media consent withdrawn)', { wanted: false }],
+            ['a simple-timer round, or the Done button of a pairing', { withCamera: false }],
+            ['the camera is not live', { cameraLive: false }],
+            ['may not record (a preview, no consent, not entered)', { mayRecord: false }],
+            ['practice', { practice: true }],
+            ['waiting', { screen: 'waiting' }],
+            ['countdown', { screen: 'countdown' }],
+            ['finished', { screen: 'finished' }],
+            ['timeup', { screen: 'timeup' }],
+        ]) {
+            assert.equal(timelapseCapturing({ ...yes, ...change }), false, what);
+        }
+
+        const { blob, manifest } = buildChunk([{ blob: photo('a', 3), captureMs: 1 }, { blob: photo('b', 4), captureMs: 2 }]);
+        assert.deepEqual(manifest, [{ offset: 0, length: 3, captureMs: 1 }, { offset: 3, length: 4, captureMs: 2 }]);
+        assert.equal(await blob.text(), 'a..b...');
+    },
+
+    async 'timelapse outbox: chunks go after all evidence, oldest first; never counted among the evidence, never on the uploads row'() {
+        const { outbox, api } = mediaSetup();
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t1', 50), takenMs: START + 1, runStartedAtMs: START, roundId: ROUND });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t2', 50), takenMs: START + 2, runStartedAtMs: START, roundId: ROUND });
+        await outbox.enqueue({ kind: 'periodic', blob: photo('p'), takenMs: START + 3 });
+        await outbox.enqueue({ kind: 'button', blob: photo('b'), takenMs: START + 4 });
+
+        assert.equal(outbox.pendingCount(), 2, 'chunks are no evidence to wait for');
+        assert.equal(outbox.hasUnsent(), true);
+        assert.equal(outbox.timelapsePendingCount(), 2);
+        await outbox.flush();
+
+        assert.deepEqual(presignedIds(api), [`button@${START + 4}`, `periodic@${START + 3}`, `timelapse_chunk@${START + 1}`, `timelapse_chunk@${START + 2}`]);
+        assert.equal(api.presigns[2].runStartedAtMs, START, 'the run goes with the presign');
+        assert.equal(api.presigns[2].contentType, 'application/octet-stream');
+        assert.equal(api.reports[2].runStartedAtMs, START);
+        assert.equal(outbox.status().uploaded, 2);
+        assert.deepEqual(outbox.status().timelapse, { pending: 0, uploaded: 2, refused: 0, dropped: 0 });
+        assert.equal(outbox.hasUnsent(), false);
+        await assert.rejects(outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('x'), takenMs: START }), TypeError, 'a chunk without its run');
+    },
+
+    async 'timelapse outbox: finish evidence taken while a chunk uploads aborts that upload - the evidence first, then the chunk again on the same URL; a periodic photo waits'() {
+        const w = world();
+        const media = mediaWorld(w);
+        const uploads = [];
+        const put = (url, headers, blob, { signal = null } = {}) => {
+            const upload = { url, at: w.clock.now, aborted: false, bytes: blob.size };
+            uploads.push(upload);
+            signal?.addEventListener('abort', () => {
+                upload.aborted = true;
+            });
+
+            return new Promise((resolve, reject) => {
+                w.schedule(() => (upload.aborted ? reject(new Error('aborted')) : resolve({ status: 200 })), blob.size > 1000 ? 40_000 : 100);
+            });
+        };
+        let ids = 0;
+        const outbox = new MediaOutbox({
+            storage: createMediaMemoryStorage(),
+            presign: media.presign,
+            put,
+            reportUploaded: media.reportUploaded,
+            scope: 'participant-1',
+            now: w.now,
+            schedule: w.schedule,
+            cancel: w.cancel,
+            autoFlush: true,
+            isOnline: () => true,
+            newId: () => `item-${++ids}`,
+        });
+
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk', 2_400_000), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await settle();
+        await w.advance(10_000);
+        assert.equal(uploads.length, 1, 'the chunk is on its way');
+
+        // A periodic photo waits for the chunk (aborting it every 30 s would starve the time-lapse on a slow uplink)
+        await outbox.enqueue({ kind: 'periodic', blob: photo('periodic', 300), takenMs: START + 9_000 });
+        await settle();
+        assert.equal(uploads[0].aborted, false);
+        assert.equal(uploads.length, 1);
+
+        // Finished: the button photo must not wait 30 more seconds behind the chunk
+        await outbox.enqueue({ kind: 'button', blob: photo('button', 200), takenMs: START + 10_000 });
+        await settle();
+        await w.advance(500);
+        assert.equal(uploads[0].aborted, true);
+        assert.equal(uploads[1].bytes, 200);
+        assert.equal(uploads[2].bytes, 300, 'then the periodic photo');
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button', 'periodic']);
+        assert.equal(outbox.status().offline, false, 'a preempted chunk is no failure');
+
+        // Then the chunk again - on the URL it had, nothing counted against it
+        await w.advance(41_000);
+        assert.equal(uploads.length, 4);
+        assert.equal(uploads[3].url, uploads[0].url);
+        assert.equal(media.api.presigns.length, 3, 'no new presign for the chunk');
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button', 'periodic', 'timelapse_chunk']);
+        assert.equal(outbox.status().refused, 0);
+    },
+
+    async 'timelapse outbox: the time-lapse off (dropTimelapse) - chunks waiting, presigning, uploading and stored by an earlier page all leave the device; evidence goes on'() {
+        const w = world();
+        const media = mediaWorld(w);
+        const storage = createMediaMemoryStorage();
+
+        // An earlier page left a chunk on the device
+        const earlier = new MediaOutbox({ storage, presign: media.presign, put: media.put, reportUploaded: media.reportUploaded, scope: 'participant-1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false, newId: () => 'earlier-chunk' });
+        await earlier.enqueue({ kind: 'timelapse_chunk', blob: photo('old', 500), takenMs: START - 60_000, runStartedAtMs: START - 120_000, roundId: ROUND });
+        earlier.close?.();
+
+        const uploads = [];
+        const put = (url, headers, blob, { signal = null } = {}) => {
+            const upload = { url, aborted: false, bytes: blob.size };
+            uploads.push(upload);
+            signal?.addEventListener('abort', () => {
+                upload.aborted = true;
+            });
+
+            return new Promise((resolve, reject) => {
+                w.schedule(() => (upload.aborted ? reject(new Error('aborted')) : resolve({ status: 200 })), blob.size > 1000 ? 40_000 : 100);
+            });
+        };
+        // The second chunk's presign answers late - after the drop
+        let releasePresign = null;
+        const presign = (input) => (input.takenMs === START + 60_000
+            ? new Promise((resolve) => {
+                releasePresign = () => resolve(media.presign(input));
+            })
+            : media.presign(input));
+        let ids = 0;
+        const outbox = new MediaOutbox({ storage, presign, put, reportUploaded: media.reportUploaded, scope: 'participant-1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false, isOnline: () => true, newId: () => `item-${++ids}` });
+
+        // The page opens with the time-lapse off: the earlier page's chunk goes before anything was loaded
+        assert.equal(await outbox.dropTimelapse(), 1);
+        assert.equal((await storage.getAll()).length, 0);
+
+        // Switched on again, then off: a chunk uploading (40 s) and a second one waiting behind it
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk', 2_400_000), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk2', 2_000), takenMs: START + 30_000, runStartedAtMs: START, roundId: ROUND });
+        const flushing = outbox.flush();
+        await settle();
+        await w.advance(10_000);
+        assert.equal(uploads.length, 1, 'the first chunk is on its way');
+
+        // The state says the time-lapse is off: the upload is aborted, every chunk leaves the device
+        const dropped = await outbox.dropTimelapse();
+        await settle();
+        assert.equal(dropped, 2, 'the uploading one and the waiting one');
+        assert.equal(uploads[0].aborted, true);
+        assert.equal(outbox.items.filter((item) => item.kind === 'timelapse_chunk').length, 0);
+        assert.equal((await storage.getAll()).filter((item) => item.kind === 'timelapse_chunk').length, 0);
+
+        await w.advance(60_000);
+        await flushing;
+        assert.equal(uploads.length, 1, 'no chunk went after the drop');
+        assert.deepEqual(media.api.reports, []);
+
+        // Switched on and off once more while a chunk's presign is in flight: its late answer is never stored,
+        // uploaded or reported
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('chunk3', 2_000), takenMs: START + 60_000, runStartedAtMs: START, roundId: ROUND });
+        const presigning = outbox.flush();
+        await settle();
+        assert.equal(typeof releasePresign, 'function', 'its presign is in flight');
+        assert.equal(await outbox.dropTimelapse(), 1);
+        releasePresign();
+        await settle();
+        await w.advance(60_000);
+        await presigning;
+        assert.equal(uploads.length, 1, 'no chunk went after the drops');
+        assert.deepEqual(media.api.reports, []);
+        assert.equal((await storage.getAll()).filter((item) => item.kind === 'timelapse_chunk').length, 0);
+
+        // The evidence is untouched and goes on
+        await outbox.enqueue({ kind: 'button', blob: photo('button', 200), takenMs: START + 70_000 });
+        const sending = outbox.flush();
+        await settle();
+        await w.advance(500);
+        await sending;
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button']);
+        assert.equal(outbox.status().timelapse.pending, 0);
+        assert.equal(outbox.status().timelapse.dropped, 4);
+
+        // Asked again with nothing left: nothing read, nothing counted
+        assert.equal(await outbox.dropTimelapse(), 0);
+    },
+
+    async 'timelapse outbox: a chunk the store fails or the server refuses pauses only the chunks - evidence goes on, the breaker hears nothing'() {
+        const { outbox, api, store, w } = mediaSetup();
+        store.answers.push({ status: 503 });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t1', 50), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await outbox.flush();
+
+        assert.equal(outbox.status().waitingUntil, null, 'no pause for the evidence');
+        // Named for the server, which marks it abandoned on a fresh URL and never tells its circuit breaker of a chunk
+        assert.deepEqual(outbox.items[0].lastFailure, { status: 503, store: 'primary', mediaId: 'm1' });
+        assert.ok(outbox.timelapseRetryAt > w.clock.now);
+
+        await outbox.enqueue({ kind: 'candidate', blob: photo('c'), takenMs: START + 1 });
+        await outbox.flush();
+        assert.deepEqual(api.reports.map((report) => report.kind), ['candidate'], 'the evidence went at once');
+        assert.equal(api.presigns.length, 2);
+
+        // The lane's pause over: the chunk again on its URL
+        w.clock.now = outbox.timelapseRetryAt + 1;
+        await outbox.flush();
+        assert.deepEqual(api.reports.map((report) => report.kind), ['candidate', 'timelapse_chunk']);
+
+        // Refused (the switch off, the round closed for chunks): gone, counted apart, not among the refusals the page lists
+        api.presignAnswers.push({ kind: 'client', status: 409, data: { error: 'timelapse_closed' } });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t2', 50), takenMs: START + 2, runStartedAtMs: START, roundId: ROUND });
+        await outbox.flush();
+        assert.equal(outbox.status().refused, 0);
+        assert.deepEqual(outbox.refusedItems(), []);
+        assert.equal(outbox.status().timelapse.refused, 1);
+        assert.equal(outbox.items.length, 0);
+
+        // A busy server answering a chunk: the chunk waits, the evidence is not told to
+        api.presignAnswers.push({ kind: 'server', status: 429, busy: true, retryAfter: 30_000 });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t3', 50), takenMs: START + 3, runStartedAtMs: START, roundId: ROUND });
+        await outbox.flush();
+        assert.equal(outbox.status().busy, false);
+        assert.equal(outbox.timelapseRetryAt, w.clock.now + 30_000);
+        assert.ok(api.presigns.every((input) => input.previousFailure === null));
+    },
+
+    async 'timelapse outbox: space runs out - chunks are given up first (oldest first), before any periodic photo; a chunk never thins evidence'() {
+        const { outbox } = mediaSetup({ maxBytes: 1000, maxTimelapseBytes: 300 });
+
+        // The chunks' own budget: the oldest goes for the newest
+        for (const index of [1, 2, 3, 4]) {
+            const stored = await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo(`t${index}`, 100), takenMs: START + index, runStartedAtMs: START, roundId: ROUND });
+            assert.equal(stored.dropped, false);
+        }
+
+        const chunks = () => outbox.items.filter((item) => item.kind === 'timelapse_chunk').map((item) => item.takenMs - START);
+        assert.deepEqual(chunks(), [2, 3, 4]);
+        assert.equal(outbox.status().timelapse.dropped, 1);
+
+        // Evidence fills the device: every chunk goes before a single periodic photo
+        for (const second of [0, 30, 60, 90, 120, 150, 180]) {
+            await outbox.enqueue({ kind: 'periodic', blob: photo(`p${second}`, 100), takenMs: second * 1000 });
+        }
+
+        assert.equal(outbox.queuedBytes(), 1000);
+        await outbox.enqueue({ kind: 'periodic', blob: photo('p210', 100), takenMs: 210_000 });
+        assert.deepEqual(chunks(), [3, 4], 'the oldest chunk went');
+        assert.equal(outbox.status().thinned, 0, 'no periodic photo yet');
+        await outbox.enqueue({ kind: 'button', blob: photo('b', 250), takenMs: 220_000 });
+        assert.deepEqual(chunks(), [], 'then every chunk');
+        assert.equal(outbox.status().thinned, 1, 'and only then a periodic photo');
+        assert.equal(outbox.status().timelapse.dropped, 4);
+
+        // No room for a chunk unless older chunks make it: the chunk itself is given up, the evidence stays whole
+        const before = outbox.items.map((item) => item.id);
+        const chunk = await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t5', 100), takenMs: START + 5, runStartedAtMs: START, roundId: ROUND });
+        assert.equal(chunk.dropped, true);
+        assert.deepEqual(outbox.items.map((item) => item.id), before);
+        assert.equal(outbox.status().timelapse.dropped, 5);
+    },
+
+    async 'timelapse outbox: the store refuses to keep a chunk - given up, never held in memory; chunks older than their age leave the device'() {
+        const memory = createMediaMemoryStorage();
+        const storage = {
+            ...memory,
+            put: async (item) => {
+                if (item.kind === 'timelapse_chunk') {
+                    throw new DOMException('full', 'QuotaExceededError');
+                }
+
+                return memory.put(item);
+            },
+        };
+        const { outbox } = mediaSetup({ storage });
+        const chunk = await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t'), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        assert.deepEqual([chunk.persisted, chunk.dropped], [false, true]);
+        assert.equal(outbox.items.length, 0);
+        assert.equal(outbox.unpersisted.size, 0);
+
+        const w = world();
+        const kept = createMediaMemoryStorage();
+        const first = mediaSetup({ storage: kept, w });
+        await first.outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('old'), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await first.outbox.enqueue({ kind: 'button', blob: photo('b'), takenMs: START });
+        w.clock.now += TIMELAPSE_MAX_AGE_MS + 1;
+        const later = mediaSetup({ storage: kept, w });
+        assert.equal(await later.outbox.prune(), 1);
+        assert.deepEqual((await kept.getAll()).map((item) => item.kind), ['button'], 'evidence keeps its own week');
     },
 };
 

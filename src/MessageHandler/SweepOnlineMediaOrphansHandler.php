@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Results\SweptOnlineMediaOrphans;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
-use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -50,7 +49,7 @@ readonly final class SweepOnlineMediaOrphansHandler
     {
         $store = $message->store;
 
-        if ($store === OnlineMediaStore::Secondary && $this->onlineMediaStores->hasSecondary() === false) {
+        if ($this->onlineMediaStores->isConfigured($store) === false) {
             return new SweptOnlineMediaOrphans(0, 0, 0, 0, false);
         }
 

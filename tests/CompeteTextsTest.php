@@ -23,7 +23,8 @@ use Twig\Environment;
  * The panels (assets/online/<name>_panel.js, venue-parts.md §0) bring their own texts: a partial
  * templates/compete/panels/_<name>_texts.html.twig on their mount element in templates/compete/_panels.html.twig. Every
  * t('…') / tc('…') of a panel is in that partial or the page's texts, and every text the partial translates exists in
- * all six locales - proven on the test-only panel tests/fixtures/compete-panels/ (no panel of the page has texts yet).
+ * all six locales - proven on the test-only panel tests/fixtures/compete-panels/ and on every panel of the page
+ * (the time-lapse switch, timelapse_panel.js).
  */
 final class CompeteTextsTest extends KernelTestCase
 {

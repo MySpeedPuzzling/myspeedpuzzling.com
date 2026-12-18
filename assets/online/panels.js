@@ -32,7 +32,8 @@
  *   on the element, HiddenAttributeDisplayUtilityTest);
  * - the context (the controller's panelContext()): `api` (compete_api.js), `clock` (clock_sync.js), `video()` (the
  *   page's live video - compete_video_page.js, which holds the hall room of live_session.js - or null), `t` / `tc`
- *   (its own texts, then the page's), `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+ *   (its own texts, then the page's), `notify`, `participantId`, `preview` (an organiser's preview records nothing), `refresh()` (asks for
+ *   the state now - after a panel changed something the state carries, e.g. the time-lapse switch).
  *
  * **A panel never breaks the page**: every call is caught (a returned promise's rejection too) and reported, the clock,
  * Finished and the other panels go on. A panel whose mount() threw (or rejected) stays down until the screen lets it go and allows

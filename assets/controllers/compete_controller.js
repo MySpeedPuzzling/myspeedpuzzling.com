@@ -23,6 +23,7 @@ import { puzzleCard } from '../online/round_puzzle.js';
 import { StateCatchUp } from '../online/state_catch_up.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
+import { TimelapseCapture, timelapseCapturing } from '../online/timelapse.js';
 import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js';
 import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
@@ -395,6 +396,8 @@ export default class extends Controller {
         });
         this.element.dataset.facing = this.camera.facing;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
+        // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
+        this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.requestRender() }).attach();
         this.beeps = new Beeps();
 
@@ -459,6 +462,7 @@ export default class extends Controller {
             // Closed already
         }
 
+        this.timelapse.close();
         this.grabber.stop();
         this.camera.stop();
         this.frameBuffer.cancelAll();
@@ -1419,6 +1423,7 @@ export default class extends Controller {
                 contentType: request.contentType,
                 relatedEventId: request.eventId,
                 previousFailure: request.previousFailure,
+                ...(request.runStartedAtMs === null || request.runStartedAtMs === undefined ? {} : { runStartedAtMs: request.runStartedAtMs }),
             }),
             reportUploaded: (report) => this.reportUploaded(report),
             onChange: () => this.requestRender(),
@@ -2732,6 +2737,25 @@ export default class extends Controller {
                 this.takePeriodic(serverNow);
             }
         }
+
+        this.timelapse.update({
+            capturing: timelapseCapturing({
+                wanted: this.state?.participant?.timelapse === true,
+                withCamera: this.withCamera(),
+                cameraLive: this.camera.status === 'live',
+                mayRecord: this.mayRecord(),
+                practice: this.practice !== null,
+                screen,
+            }),
+            consent: this.state?.participant?.timelapse === true,
+            roundId: this.state?.round?.id ?? null,
+            runStartedAtMs: view.startedAtMs,
+        });
+
+        // The time-lapse off for this person (switched off, consent withdrawn, not offered): its chunks leave the device
+        if (this.state?.participant?.timelapse === false) {
+            this.mediaOutbox?.dropTimelapse().catch(() => {});
+        }
     }
 
     /**
@@ -3811,6 +3835,8 @@ export default class extends Controller {
             notify: (text, level) => this.notify(text, level),
             participantId: this.participantId,
             preview: this.preview,
+            // Ask for the state now (a panel changed something the state carries - the time-lapse switch)
+            refresh: () => this.refreshState(),
             // Who is who (people.js): the page's one directory, live video's too - read only while somebody listens
             people: () => this.peopleDirectory(),
             // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)

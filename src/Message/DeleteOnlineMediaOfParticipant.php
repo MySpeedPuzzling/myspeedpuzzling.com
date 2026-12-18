@@ -19,6 +19,9 @@ readonly final class DeleteOnlineMediaOfParticipant implements HandledOutsideTra
 {
     public function __construct(
         public string $participantId,
+        // Only the time-lapse pictures (venue.md §5): "Make my time-lapse" switched off, an account deleted whose entry
+        // stays - the evidence stays; nothing found = nothing asked of the stores
+        public bool $timelapseOnly = false,
     ) {
     }
 }

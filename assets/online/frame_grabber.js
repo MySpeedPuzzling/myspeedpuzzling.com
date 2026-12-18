@@ -19,6 +19,9 @@
  * tests/online-devices-harness.mjs.
  */
 
+export const TIMELAPSE_WIDTH = 1280;
+export const TIMELAPSE_HEIGHT = 720;
+export const TIMELAPSE_QUALITY = 0.7;
 export const SMALL_WIDTH = 640;
 export const SMALL_HEIGHT = 360;
 // JPEG qualities: burst frames (~25 KB), periodic photos (~35 KB), full-resolution stills
@@ -165,6 +168,14 @@ export class FrameGrabber {
      */
     small() {
         return this.photo(SMALL_WIDTH, SMALL_HEIGHT, PHOTO_QUALITY);
+    }
+
+    /**
+     * One time-lapse picture of the next frame (timelapse.js): at most 1280×720, never larger than the stream. Null: no
+     * frame to take.
+     */
+    timelapse() {
+        return this.photo(TIMELAPSE_WIDTH, TIMELAPSE_HEIGHT, TIMELAPSE_QUALITY);
     }
 
     /**

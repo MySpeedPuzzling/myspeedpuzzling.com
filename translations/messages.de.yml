@@ -23598,3 +23598,9 @@ organization_collection:
         title: "Unsere Puzzles"
         lead: "Puzzles zum Ausleihen – öffne eine Sammlung und frag nach einem."
         lead_team: "Die Sammlungen eurer Organisation. Andere sehen nur die öffentlichen."
+online_timelapse:
+    switch:
+        label: "Meinen Zeitraffer machen"
+        help: "Während du puzzelst, macht die Kamera alle 3 Sekunden ein Bild für einen Zeitraffer deines Puzzles. Die Bilder werden nach 7 Tagen gelöscht. Du kannst das bis zum Start der Runde ändern."
+        not_possible: "Du hast deine Einwilligung zu den Fotos widerrufen, deshalb werden keine Zeitraffer-Bilder gemacht."
+        failed: "Das wurde nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal."

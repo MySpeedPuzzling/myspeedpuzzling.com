@@ -184,6 +184,14 @@ export function createCompeteApi({
         },
 
         /**
+         * "Make my time-lapse" (venue.md §5): `{consent: bool}` → `{timelapse: bool}` (off whatever was asked while the
+         * media consent is withdrawn). A page without the switch: never sent.
+         */
+        timelapse(body) {
+            return json('timelapse', urls.timelapse ?? null, body);
+        },
+
+        /**
          * The round's live board (venue-parts.md §2, board_panel.js): `{roundId, status, counts, rows: [{ids, state, place,
          * seconds, pieces}]}` - participant ids only, the names come from people()
          */

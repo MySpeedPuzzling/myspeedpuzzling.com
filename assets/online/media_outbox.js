@@ -29,6 +29,14 @@
  *   is spread evenly; the newest stays - and critical items are never dropped: kept in memory and uploaded anyway when
  *   the store refuses them.
  * - One tab uploads at a time (official_results_outbox.js createTabLock); it retries by itself (injected timers).
+ * - Time-lapse chunks (`timelapse_chunk`, venue.md §5, timelapse.js) are the lowest priority and never in the way of the
+ *   evidence: uploaded after everything else (oldest first), a critical item stored while a chunk uploads aborts that
+ *   upload (the chunk goes again later on the same URL, nothing counted as a failure) - a periodic photo waits for it; a chunk's own trouble - the store
+ *   failing it, a busy answer, a refusal - pauses that chunk only and never feeds the circuit breaker (a 2.4 MB upload on
+ *   a poor connection looks like a store that hangs); a refused chunk is counted apart (status().timelapseRefused), never
+ *   among the refusals the page shows. Space: chunks have their own budget (MAX_TIMELAPSE_BYTES) and are given up first
+ *   - the oldest - whenever anything needs room, before a single periodic photo is thinned; a chunk never thins evidence
+ *   (no room after dropping older chunks = the chunk itself is dropped). They wait for TIMELAPSE_MAX_AGE_MS at most.
  *
  * Storage, the requests, the clock, the timers, the quota and the lock are injected - pinned by
  * tests/online-outbox-harness.mjs.
@@ -49,9 +57,11 @@ import {
 export const MEDIA_DATABASE = 'msp-online-media';
 export const MEDIA_LOCK = 'msp-online-media';
 // OnlineMediaKind (contract §2)
-export const MEDIA_KINDS = ['periodic', 'empty_mat', 'start', 'candidate', 'button', 'burst', 'end'];
+export const MEDIA_KINDS = ['periodic', 'empty_mat', 'start', 'candidate', 'button', 'burst', 'end', 'timelapse_chunk'];
+export const TIMELAPSE_KIND = 'timelapse_chunk';
 export const CRITICAL = 'critical';
 export const PERIODIC = 'periodic';
+export const TIMELAPSE = 'timelapse';
 // A URL with less than this left is presigned again before the upload
 export const EXPIRY_MARGIN_MS = 15000;
 // Fresh URLs refused by the store this many times in a row: the item pauses like a failing server
@@ -60,6 +70,10 @@ export const MAX_PRESIGNS_IN_A_ROW = 5;
 export const QUOTA_SHARE = 0.8;
 // This outbox's own budget of waiting bytes (a 90-minute round is ~20 MB; an outage of hours fits easily)
 export const MAX_BYTES = 200 * 1024 * 1024;
+// The time-lapse chunks' own budget of waiting bytes (~2.4 MB a minute: ~25 minutes offline) - never the evidence's
+export const MAX_TIMELAPSE_BYTES = 60 * 1024 * 1024;
+// A chunk waiting longer than this is no use any more (the server takes them until 30 minutes after the round's end)
+export const TIMELAPSE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 export const BURST_CONTENT_TYPE = 'application/octet-stream';
 export const PHOTO_CONTENT_TYPE = 'image/jpeg';
 // Items older than this are dropped when a page opens the outbox (prune())
@@ -157,6 +171,7 @@ export function uploadTimeoutMs(bytes) {
 }
 
 // What the upload timer resolves the race with
+const PREEMPTED = Symbol('preempted');
 const TIMED_OUT = Symbol('timed out');
 
 /**
@@ -208,7 +223,8 @@ function clone(value) {
  * @property {number} seq
  * @property {number} createdAt
  * @property {string} kind               MEDIA_KINDS
- * @property {'critical'|'periodic'} priority
+ * @property {'critical'|'periodic'|'timelapse'} priority
+ * @property {number|null} runStartedAtMs  a time-lapse chunk's run (the round clock's start)
  * @property {number} takenMs
  * @property {string|null} eventId       the event it belongs to (relatedEventId)
  * @property {string|null} roundId
@@ -246,6 +262,7 @@ export class MediaOutbox {
      * @param {function(*): void} [options.cancel]
      * @param {function(): Promise<{usage: number, quota: number}>|null} [options.estimate]  navigator.storage.estimate
      * @param {number} [options.maxBytes]
+     * @param {number} [options.maxTimelapseBytes]
      * @param {number} [options.quotaShare]
      * @param {function(): string} [options.newId]
      * @param {function(): void} [options.onChange]
@@ -264,6 +281,7 @@ export class MediaOutbox {
         cancel = (timer) => clearTimeout(timer),
         estimate = () => globalThis.navigator?.storage?.estimate?.() ?? null,
         maxBytes = MAX_BYTES,
+        maxTimelapseBytes = MAX_TIMELAPSE_BYTES,
         quotaShare = QUOTA_SHARE,
         newId = newClientId,
         onChange = () => {},
@@ -286,6 +304,7 @@ export class MediaOutbox {
         this.cancel = cancel;
         this.estimate = estimate;
         this.maxBytes = maxBytes;
+        this.maxTimelapseBytes = maxTimelapseBytes;
         this.quotaShare = quotaShare;
         this.newId = newId;
         this.onChange = onChange;
@@ -294,12 +313,15 @@ export class MediaOutbox {
         /** @type {MediaItem[]} */
         this.items = [];
         this.writing = new Set();
+        this.writingTimelapse = new Set();
         this.unpersisted = new Map();
         this.storageFailed = false;
         this.lastSeq = 0;
         this.queue = Promise.resolve();
         // The item being uploaded right now - never thinned
         this.active = null;
+        // The time-lapse chunk's upload in flight - an evidence item stored meanwhile aborts it (preemptTimelapse())
+        this.timelapseUpload = null;
 
         this.flushing = null;
         this.flushRequested = false;
@@ -317,9 +339,21 @@ export class MediaOutbox {
 
         this.thinnedCount = 0;
         this.uploadedCount = 0;
+        this.timelapseUploadedCount = 0;
         // Refused by the server this page: listed (the newest REFUSED_LISTED) and counted - the items themselves are gone
         this.refused = [];
         this.refusedCount = 0;
+        // Time-lapse chunks: refused by the server, given up for room - never among the refusals above
+        this.timelapseRefusedCount = 0;
+        this.timelapseDroppedCount = 0;
+        // Chunks dropped because the time-lapse is off for this person now (dropTimelapse()): never written, loaded or
+        // uploaded again, whatever was in flight
+        this.goneTimelapse = new Set();
+        // dropTimelapse() swept the stored chunks since the last chunk came - the next call has nothing to read
+        this.timelapseCleared = false;
+        // The time-lapse lane's own pause (a chunk's trouble never pauses the evidence)
+        this.timelapseRetryAt = 0;
+        this.timelapseFailures = 0;
     }
 
     serial(operation) {
@@ -352,7 +386,7 @@ export class MediaOutbox {
 
             if (stored !== null) {
                 // Refused ones an older page kept are no work - prune() drops them
-                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused');
+                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused' && !this.goneTimelapse.has(item.id));
                 const ids = new Set(mine.map((item) => item.id));
                 this.items = [...mine, ...[...this.unpersisted.values()].filter((item) => !ids.has(item.id))]
                     .sort((a, b) => a.seq - b.seq);
@@ -377,9 +411,10 @@ export class MediaOutbox {
      * @param {string|null} [media.contentType] default: the blob's, else image/jpeg (a burst: application/octet-stream)
      * @param {string|null} [media.roundId]
      * @param {number} [media.delayMs]          not before this long (spreads the uploads at the end of a round)
+     * @param {number|null} [media.runStartedAtMs]  a time-lapse chunk's run (the round clock's start)
      * @returns {Promise<{id: string, persisted: boolean, dropped: boolean}>}
      */
-    async enqueue({ kind, blob, takenMs, eventId = null, priority = null, manifest = null, contentType = null, roundId = null, delayMs = 0 }) {
+    async enqueue({ kind, blob, takenMs, eventId = null, priority = null, manifest = null, contentType = null, roundId = null, delayMs = 0, runStartedAtMs = null }) {
         if (!MEDIA_KINDS.includes(kind)) {
             throw new TypeError(`Unknown media kind ${kind}`);
         }
@@ -388,7 +423,17 @@ export class MediaOutbox {
             throw new TypeError('A media item needs its blob and when it was taken');
         }
 
-        const level = priority === CRITICAL || priority === PERIODIC ? priority : (kind === 'periodic' ? PERIODIC : CRITICAL);
+        const timelapse = kind === TIMELAPSE_KIND;
+
+        if (timelapse && !Number.isFinite(runStartedAtMs)) {
+            throw new TypeError('A time-lapse chunk needs its run');
+        }
+
+        if (timelapse) {
+            this.timelapseCleared = false;
+        }
+
+        const level = timelapse ? TIMELAPSE : (priority === CRITICAL || priority === PERIODIC ? priority : (kind === 'periodic' ? PERIODIC : CRITICAL));
         const now = this.now();
         const item = {
             id: this.newId(),
@@ -400,7 +445,8 @@ export class MediaOutbox {
             takenMs,
             eventId,
             roundId,
-            contentType: contentType ?? (kind === 'burst' ? BURST_CONTENT_TYPE : (blob.type || PHOTO_CONTENT_TYPE)),
+            contentType: contentType ?? (kind === 'burst' || timelapse ? BURST_CONTENT_TYPE : (blob.type || PHOTO_CONTENT_TYPE)),
+            runStartedAtMs: timelapse ? runStartedAtMs : null,
             bytes: blob.size,
             manifest: clone(manifest),
             blob,
@@ -421,11 +467,33 @@ export class MediaOutbox {
         };
 
         this.writing.add(item.id);
+
+        if (timelapse) {
+            this.writingTimelapse.add(item.id);
+        }
+
         this.changed();
         let persisted = false;
         let dropped = false;
 
         await this.serial(async () => {
+            if (timelapse) {
+                // Only ever older chunks make room for a chunk; no room or no store = this chunk is given up
+                persisted = (await this.makeRoomForTimelapse(item)) && (await this.tryPut(item));
+
+                if (!persisted) {
+                    dropped = true;
+                    this.timelapseDroppedCount += 1;
+
+                    return;
+                }
+
+                this.items.push(item);
+                this.items.sort((a, b) => a.seq - b.seq);
+
+                return;
+            }
+
             if (!(await this.makeRoom(item))) {
                 dropped = true;
                 this.thinnedCount += 1;
@@ -460,7 +528,14 @@ export class MediaOutbox {
         });
 
         this.writing.delete(item.id);
+        this.writingTimelapse.delete(item.id);
         this.changed();
+
+        if (!dropped && level === CRITICAL) {
+            // The finish evidence never waits behind a time-lapse upload. A periodic photo does (it would abort a 2.4 MB
+            // chunk every 30 s - on a 32 KB/s uplink a chunk needs 75 s and would never get through)
+            this.preemptTimelapse();
+        }
 
         if (!dropped && this.autoFlush) {
             this.flush();
@@ -564,7 +639,9 @@ export class MediaOutbox {
             }
 
             for (const item of stored) {
-                if (item.state === 'refused' || !Number.isFinite(item.createdAt) || now - item.createdAt > MAX_AGE_MS) {
+                const maxAge = item.kind === TIMELAPSE_KIND ? TIMELAPSE_MAX_AGE_MS : MAX_AGE_MS;
+
+                if (item.state === 'refused' || !Number.isFinite(item.createdAt) || now - item.createdAt > maxAge) {
                     await this.erase(item.id);
                     gone += 1;
                 }
@@ -582,10 +659,19 @@ export class MediaOutbox {
     }
 
     /**
-     * Items not reported yet (being stored, waiting, uploading) - refused ones are not counted.
+     * Evidence not reported yet (being stored, waiting, uploading) - refused ones and time-lapse chunks are not counted
+     * (a chunk is no evidence: nobody is told to wait for it, nor warned on leaving the page).
      */
     pendingCount() {
-        return this.items.filter((item) => item.state === 'pending').length + this.writing.size;
+        return this.items.filter((item) => item.state === 'pending' && item.priority !== TIMELAPSE).length
+            + [...this.writing].filter((id) => !this.writingTimelapse.has(id)).length;
+    }
+
+    /**
+     * Time-lapse chunks waiting on the device.
+     */
+    timelapsePendingCount() {
+        return this.items.filter((item) => item.state === 'pending' && item.priority === TIMELAPSE).length;
     }
 
     hasUnsent() {
@@ -602,10 +688,81 @@ export class MediaOutbox {
     }
 
     /**
-     * Bytes of blobs waiting on the device.
+     * Bytes of blobs waiting on the device (`timelapseOnly`: of the time-lapse chunks).
      */
-    queuedBytes() {
-        return this.items.reduce((sum, item) => sum + (item.blob === null ? 0 : item.bytes), 0);
+    queuedBytes(timelapseOnly = false) {
+        return this.items.reduce((sum, item) => sum + (item.blob === null || (timelapseOnly && item.priority !== TIMELAPSE) ? 0 : item.bytes), 0);
+    }
+
+    /**
+     * A critical item came: the time-lapse upload in flight (if any) is aborted; the chunk goes again later on the same
+     * URL, nothing counted against it.
+     */
+    preemptTimelapse() {
+        if (this.timelapseUpload !== null) {
+            this.timelapseUpload();
+            this.timelapseUpload = null;
+        }
+    }
+
+    /**
+     * The time-lapse is off for this person now (the state's participant.timelapse false: the switch off, the media
+     * consent withdrawn, the time-lapse not offered): every chunk leaves the device - waiting, presigned or uploading (the
+     * upload is aborted), also ones an earlier page stored - and none is presigned, uploaded or reported later. The
+     * evidence is untouched. Called with every state that says so: nothing to do costs one look at the list.
+     *
+     * @returns {Promise<number>} chunks dropped
+     */
+    dropTimelapse() {
+        const inMemory = this.items.filter((item) => item.priority === TIMELAPSE);
+
+        if (this.timelapseCleared && inMemory.length === 0) {
+            return Promise.resolve(0);
+        }
+
+        this.timelapseCleared = true;
+
+        for (const chunk of inMemory) {
+            this.goneTimelapse.add(chunk.id);
+            this.unpersisted.delete(chunk.id);
+        }
+
+        this.items = this.items.filter((item) => !this.goneTimelapse.has(item.id));
+        this.preemptTimelapse();
+        this.changed();
+
+        return this.serial(async () => {
+            let stored = [];
+
+            try {
+                stored = await this.storage.getAll();
+            } catch (e) {
+                this.storageFailed = true;
+            }
+
+            const gone = new Set(inMemory.map((chunk) => chunk.id));
+
+            for (const item of stored) {
+                if (item.priority !== TIMELAPSE || (this.scope !== null && item.scope !== this.scope)) {
+                    continue;
+                }
+
+                this.goneTimelapse.add(item.id);
+                gone.add(item.id);
+
+                try {
+                    await this.storage.delete(item.id);
+                } catch (e) {
+                    this.storageFailed = true;
+                }
+            }
+
+            this.items = this.items.filter((item) => !this.goneTimelapse.has(item.id));
+            this.timelapseDroppedCount += gone.size;
+            this.changed();
+
+            return gone.size;
+        });
     }
 
     status() {
@@ -615,7 +772,7 @@ export class MediaOutbox {
         return {
             pending: this.pendingCount(),
             refused: this.refusedCount,
-            uploading: active === undefined ? null : active.kind,
+            uploading: active === undefined || active.priority === TIMELAPSE ? null : active.kind,
             offline: this.offline,
             busy: this.busy,
             blocked: this.blocked,
@@ -624,6 +781,12 @@ export class MediaOutbox {
             thinned: this.thinnedCount,
             uploaded: this.uploadedCount,
             storageFailed: this.storageFailed,
+            timelapse: {
+                pending: this.timelapsePendingCount(),
+                uploaded: this.timelapseUploadedCount,
+                refused: this.timelapseRefusedCount,
+                dropped: this.timelapseDroppedCount,
+            },
         };
     }
 
@@ -652,6 +815,11 @@ export class MediaOutbox {
     }
 
     async write(item) {
+        // A chunk dropped while its presign or upload was in flight is never stored again
+        if (this.goneTimelapse.has(item.id)) {
+            return;
+        }
+
         if (!(await this.tryPut(item))) {
             this.storageFailed = true;
             this.unpersisted.set(item.id, item);
@@ -710,13 +878,60 @@ export class MediaOutbox {
     }
 
     /**
-     * Drops periodic photos until `need` bytes are free: each time the one closest to the photo before it (ties: the
+     * Room for a time-lapse chunk: within the chunks' own budget, and within the whole budget and the quota share - made
+     * only by giving up older chunks, never a single photo of the evidence.
+     *
+     * @returns {Promise<boolean>} it may be stored
+     */
+    async makeRoomForTimelapse(item) {
+        const own = this.queuedBytes(true) + item.bytes - this.maxTimelapseBytes;
+        let need = Math.max(own, this.queuedBytes() + item.bytes - this.maxBytes);
+        const estimate = await this.readEstimate();
+
+        if (estimate !== null) {
+            need = Math.max(need, estimate.usage + item.bytes - estimate.quota * this.quotaShare);
+        }
+
+        if (need <= 0) {
+            return true;
+        }
+
+        return (await this.giveUpTimelapse(need, item)) >= need;
+    }
+
+    /**
+     * Gives up time-lapse chunks, the oldest first, until `need` bytes are free - the one uploading right now stays.
+     *
+     * @returns {Promise<number>} bytes freed
+     */
+    async giveUpTimelapse(need, keep = null) {
+        const chunks = this.items
+            .filter((item) => item.priority === TIMELAPSE && item.blob !== null && item !== keep && item.id !== this.active)
+            .sort((a, b) => a.takenMs - b.takenMs || a.seq - b.seq);
+        let freed = 0;
+
+        for (const chunk of chunks) {
+            if (freed >= need) {
+                break;
+            }
+
+            await this.erase(chunk.id);
+            freed += chunk.bytes;
+            this.timelapseDroppedCount += 1;
+        }
+
+        return freed;
+    }
+
+    /**
+     * Gives up the time-lapse chunks (giveUpTimelapse()), then drops periodic photos until `need` bytes are free: each time the one closest to the photo before it (ties: the
      * older), so what stays is spread evenly; the newest periodic photo and the one being uploaded stay.
      *
      * @returns {Promise<number>} bytes freed
      */
     async thin(need, keep = null) {
-        let freed = 0;
+        // The time-lapse goes before a single periodic photo does
+        let freed = await this.giveUpTimelapse(need, keep);
 
         while (freed < need) {
             const periodic = this.items
@@ -811,18 +1026,54 @@ export class MediaOutbox {
      * is never ahead of the others.
      */
     nextItem(now) {
-        const ready = this.items.filter((item) => item.state === 'pending' && item.nextAttemptAt <= now);
+        const ready = this.items.filter((item) => item.state === 'pending' && this.readyAt(item) <= now);
 
         if (ready.length === 0) {
             return null;
         }
 
-        const rank = (item) => (item.attempts > 0 ? 3 : 0) + (item.stage === 'uploaded' ? 0 : (item.priority === CRITICAL ? 1 : 2));
+        // Time-lapse chunks after all of the evidence, the oldest first (a report left first)
+        const rank = (item) => (item.priority === TIMELAPSE
+            ? 6 + (item.stage === 'uploaded' ? 0 : 1)
+            : (item.attempts > 0 ? 3 : 0) + (item.stage === 'uploaded' ? 0 : (item.priority === CRITICAL ? 1 : 2)));
         ready.sort((a, b) => rank(a) - rank(b)
-            || (rank(a) % 3 === 2 ? b.takenMs - a.takenMs : a.takenMs - b.takenMs)
+            || (rank(a) % 3 === 2 && rank(a) < 6 ? b.takenMs - a.takenMs : a.takenMs - b.takenMs)
             || a.seq - b.seq);
 
         return ready[0];
+    }
+
+    /**
+     * When an item may go: its own wait - and for a time-lapse chunk also the lane's.
+     */
+    readyAt(item) {
+        return item.priority === TIMELAPSE ? Math.max(item.nextAttemptAt, this.timelapseRetryAt) : item.nextAttemptAt;
+    }
+
+    /**
+     * A time-lapse chunk's own trouble (a busy server, a store error, no answer, a refused URL in a row): that chunk and
+     * the lane wait, the evidence goes on - and nothing reaches the circuit breaker (the server ignores a chunk's
+     * previousFailure for it and only marks the upload it names abandoned).
+     *
+     * @returns {Promise<'next'>}
+     */
+    async timelapseTrouble(item, { retryAfter = 0, freshUrl = false, status = 0 } = {}) {
+        const now = this.now();
+        this.timelapseFailures += 1;
+        item.attempts += 1;
+        // Names the upload a fresh URL replaces (its row is marked abandoned, so it never fills the chunks' limit); the
+        // server never feeds a chunk's failure to its circuit breaker
+        item.lastFailure = item.mediaId === null ? null : { status, store: item.store, mediaId: item.mediaId };
+        item.nextAttemptAt = now + Math.max(backoff(SERVER_BACKOFF_MS, item.attempts), retryAfter);
+        this.timelapseRetryAt = now + Math.max(backoff(SERVER_BACKOFF_MS, this.timelapseFailures), retryAfter);
+
+        if (freshUrl || item.attempts >= 2) {
+            this.dropPresign(item);
+        }
+
+        await this.write(item);
+
+        return 'next';
     }
 
     /**
@@ -841,12 +1092,21 @@ export class MediaOutbox {
             }
         }
 
+        // Dropped meanwhile (dropTimelapse()): no upload, no report
+        if (this.goneTimelapse.has(item.id)) {
+            return true;
+        }
+
         if (item.stage === 'presigned') {
             const outcome = await this.upload(item);
 
             if (outcome !== 'ok') {
                 return outcome === 'next';
             }
+        }
+
+        if (this.goneTimelapse.has(item.id)) {
+            return true;
         }
 
         if (item.stage === 'uploaded') {
@@ -869,6 +1129,8 @@ export class MediaOutbox {
                 roundId: item.roundId,
                 itemId: item.id,
                 previousFailure: clone(item.lastFailure),
+                // A time-lapse chunk's run - only theirs, the evidence's requests are unchanged
+                ...(item.priority === TIMELAPSE ? { runStartedAtMs: item.runStartedAtMs } : {}),
             }));
         } catch (e) {
             answer = { kind: 'offline' };
@@ -884,6 +1146,12 @@ export class MediaOutbox {
 
         this.offline = false;
         this.offlineAttempts = 0;
+
+        const timelapse = item.priority === TIMELAPSE;
+
+        if (timelapse && answer.kind === 'server') {
+            return this.timelapseTrouble(item, { retryAfter: typeof answer.retryAfter === 'number' && answer.retryAfter > 0 ? Math.min(answer.retryAfter, MAX_RETRY_AFTER_MS) : 0 });
+        }
 
         if (answer.kind === 'server' && answer.busy === true) {
             this.busy = true;
@@ -907,6 +1175,15 @@ export class MediaOutbox {
                 return 'stop';
             }
 
+            if (timelapse) {
+                // A chunk the server does not take (the switch off, the round closed for them, a limit): gone, counted
+                // apart - never among the evidence's refusals
+                this.timelapseRefusedCount += 1;
+                await this.erase(item.id);
+
+                return 'next';
+            }
+
             // The item itself can not be taken (too large, unknown kind, the round is not online): reported - counted and
             // listed - and dropped; it would never be taken, its blob must not fill the device
             this.refusedCount += 1;
@@ -921,6 +1198,10 @@ export class MediaOutbox {
         }
 
         const data = answer.kind === 'ok' ? answer.data : null;
+
+        if (!usablePresign(data) && timelapse) {
+            return this.timelapseTrouble(item);
+        }
 
         if (!usablePresign(data)) {
             // A server error (or an answer without a URL): everything pauses; this item waits its own turn too
@@ -965,34 +1246,57 @@ export class MediaOutbox {
                 resolve(TIMED_OUT);
             }, uploadTimeoutMs(item.bytes));
         });
+        const timelapse = item.priority === TIMELAPSE;
+        const preempted = new Promise((resolve) => {
+            if (timelapse) {
+                this.timelapseUpload = () => resolve(PREEMPTED);
+            }
+        });
 
         try {
             response = await Promise.race([
                 this.put(item.url, { ...item.headers }, item.blob, { method: item.method, signal: abort?.signal ?? null }),
                 timeout,
+                preempted,
             ]);
         } catch (e) {
-            return this.unreachable(item);
+            return timelapse ? this.timelapseTrouble(item) : this.unreachable(item);
         } finally {
             if (timer !== null) {
                 this.cancel(timer);
                 timer = null;
             }
+
+            if (timelapse) {
+                this.timelapseUpload = null;
+            }
+        }
+
+        if (response === PREEMPTED) {
+            // Evidence came: it goes first; this chunk later, on the same URL while it is valid
+            abort?.abort();
+
+            return 'next';
         }
 
         if (response === TIMED_OUT) {
             abort?.abort();
 
-            return this.unreachable(item, { timedOut: true });
+            return timelapse ? this.timelapseTrouble(item, { freshUrl: true }) : this.unreachable(item, { timedOut: true });
         }
 
         const now = this.now();
         const status = Number.isFinite(response?.status) ? response.status : 0;
 
+        if (status >= 200 && status < 300 && timelapse) {
+            this.timelapseFailures = 0;
+            this.timelapseRetryAt = 0;
+        }
+
         if (status >= 200 && status < 300) {
             this.offline = false;
             this.offlineAttempts = 0;
-            this.storeFailures = 0;
+            this.storeFailures = timelapse ? this.storeFailures : 0;
             item.stage = 'uploaded';
             // The bytes are in the store - the device needs only the report
             item.blob = null;
@@ -1010,7 +1314,11 @@ export class MediaOutbox {
 
         if (status === 0) {
             // Nothing readable came back (a dropped connection, a blocked request)
-            return this.unreachable(item);
+            return timelapse ? this.timelapseTrouble(item) : this.unreachable(item);
+        }
+
+        if (timelapse && (status === 408 || status === 429 || status >= 500)) {
+            return this.timelapseTrouble(item, { retryAfter: retryAfterOf(response), status });
         }
 
         item.lastFailure = { status, store: item.store, mediaId: item.mediaId };
@@ -1057,6 +1365,7 @@ export class MediaOutbox {
                 takenMs: item.takenMs,
                 eventId: item.eventId,
                 roundId: item.roundId,
+                ...(item.priority === TIMELAPSE ? { runStartedAtMs: item.runStartedAtMs } : {}),
                 store: item.store,
                 contentType: item.contentType,
                 itemId: item.id,
@@ -1070,7 +1379,12 @@ export class MediaOutbox {
         }
 
         await this.erase(item.id);
-        this.uploadedCount += 1;
+
+        if (item.priority === TIMELAPSE) {
+            this.timelapseUploadedCount += 1;
+        } else {
+            this.uploadedCount += 1;
+        }
 
         return true;
     }
@@ -1142,7 +1456,7 @@ export class MediaOutbox {
         const now = this.now();
         const at = lockRetry
             ? now + LOCK_RETRY_MS
-            : Math.max(this.retryAt, Math.min(...pending.map((item) => item.nextAttemptAt)));
+            : Math.max(this.retryAt, Math.min(...pending.map((item) => this.readyAt(item))));
 
         this.timer = this.schedule(() => {
             this.timer = null;

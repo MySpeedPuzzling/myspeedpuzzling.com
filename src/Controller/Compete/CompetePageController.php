@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -80,6 +81,7 @@ final class CompetePageController extends AbstractController
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
+        private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -136,6 +138,8 @@ final class CompetePageController extends AbstractController
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
+            // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
+            'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
         ]));
     }
 
@@ -240,7 +244,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, board: null|string, people: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, board: null|string, people: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -254,6 +258,8 @@ final class CompetePageController extends AbstractController
             'pairingCode' => $this->pathOrNull('compete_api_pairing_code', ['token' => $token]) ?? '/api/compete/' . $token . '/pairing-code',
             // Where a device without a code types one (venue.md §4)
             'pairPage' => $this->generateUrl('online_pair_page'),
+            // "Make my time-lapse" (venue.md §5)
+            'timelapse' => $this->pathOrNull('compete_api_timelapse', ['token' => $token]) ?? '/api/compete/' . $token . '/timelapse',
             // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
             'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
             'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),

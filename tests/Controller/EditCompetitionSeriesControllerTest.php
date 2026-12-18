@@ -26,6 +26,7 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('euro-jigsaw-jam-series', $crawler->filter('#competition_form_slug')->attr('value'));
         $this->assertSelectorTextSame('[data-slug-prefix]', 'localhost/en/series/');
+        $this->assertSelectorTextSame('#competition_form_logo_help', 'JPG, PNG, GIF or WebP, up to 5 MB.');
     }
 
     /**

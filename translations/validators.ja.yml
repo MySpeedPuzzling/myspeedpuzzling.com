@@ -48,6 +48,10 @@ auth:
     password_required: "パスワードを入力してください。"
     password_too_short: "{{ limit }}文字以上にしてください。"
     current_password_required: "現在のパスワードを入力してください。"
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    wrong_type: "このファイルは画像として使えません。JPG・PNG・GIF・WebPの画像を選んでください。"
+    too_big: "画像が大きすぎます（{{ size }} {{ suffix }}）。{{ limit }} {{ suffix }}までの画像を選んでください。"
 league_wizard:
     category_required: "参加する形を選んでください。"
     country_required: "国を選んでください。"

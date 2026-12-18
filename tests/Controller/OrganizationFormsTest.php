@@ -42,6 +42,7 @@ final class OrganizationFormsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('button[name="organization_form[saveDraft]"]'), 'the secondary "Save as draft"');
         self::assertCount(0, $crawler->filter('input[name="organization_form[slug]"]'), 'a new organization gets its URL from its name');
+        self::assertSelectorTextSame('#organization_form_logo_help', 'JPG, PNG, GIF or WebP, up to 5 MB.');
 
         $form = $crawler->selectButton('Submit for approval')->form([
             'organization_form[name]' => 'Willowmere Puzzle Society',

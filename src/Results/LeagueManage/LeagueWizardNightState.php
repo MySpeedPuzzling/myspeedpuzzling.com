@@ -43,6 +43,8 @@ final readonly class LeagueWizardNightState
         public null|string $sideId = null,
         public array $secretPuzzleIds = [],
         public array $puzzleRows = [],
+        /** false = played on one of the 7 days from its start, which one is not known yet (RoundDay) */
+        public bool $dayKnown = true,
     ) {
     }
 

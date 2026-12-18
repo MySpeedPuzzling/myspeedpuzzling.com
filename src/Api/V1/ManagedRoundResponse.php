@@ -29,6 +29,8 @@ final class ManagedRoundResponse
         public ManagedStopwatchResponse $stopwatch,
         array $revealsOnStopwatchStart,
         array $puzzles,
+        // false = played on one of the 7 days from startsAt, which one is not known yet (a league night)
+        public bool $dayKnown = true,
     ) {
         $this->revealsOnStopwatchStart = $revealsOnStopwatchStart;
         $this->puzzles = $puzzles;

@@ -80,7 +80,12 @@
                             <span data-league-progress>{{ 'league_public.progress.counted'|trans({'%counted%': table.weeksCounted, '%count%': table.weeksCounting})|raw }}</span>
                         {% endif %}
                         {% if state and state.nextNight %}
-                            <span data-league-next-night>{{ 'league_public.progress.next_night'|trans({'%date%': state.nextNight|format_date(pattern: 'league_public.date.night'|trans, timezone: false)}) }}</span>
+                            <span data-league-next-night>{%- if state.nextNightDayKnown -%}
+                                {{ 'league_public.progress.next_night'|trans({'%date%': state.nextNight|format_date(pattern: 'league_public.date.night'|trans, timezone: false)}) }}
+                            {%- else -%}
+                                {#- Its day is not known yet: its week, never a made-up day (RoundDay) -#}
+                                {{ 'league_public.progress.next_night_week'|trans({'%date%': state.nextNight|events_date('MMMd')}) }}
+                            {%- endif -%}</span>
                         {% endif %}
                     </span>
                 </div>
@@ -95,7 +100,9 @@
                 <p class="lg-notice" role="status" data-league-pending>
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <span>
-                        {%- if week.playedOn -%}
+                        {%- if week.playedOn and not week.playedOnDayKnown -%}
+                            {{ 'league_public.pending.played_in_week'|trans({'%week%': _self.week_label(week), '%date%': week.playedOn|events_date('MMMd')}) }}
+                        {%- elseif week.playedOn -%}
                             {{ 'league_public.pending.played_on'|trans({'%week%': _self.week_label(week), '%date%': week.playedOn|format_date(pattern: 'league_public.date.night'|trans, timezone: 'UTC')}) }}
                         {%- else -%}
                             {{ 'league_public.pending.played'|trans({'%week%': _self.week_label(week)}) }}

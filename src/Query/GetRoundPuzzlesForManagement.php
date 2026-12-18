@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\RoundPuzzleForManagement;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundPuzzleLabel;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundPuzzleOwnership;
 use SpeedPuzzling\Web\Value\RoundPuzzleStatus;
@@ -35,6 +36,8 @@ readonly final class GetRoundPuzzlesForManagement
         $otherHidden = RoundPuzzleReveal::sqlHidden('name_crp', 'name_cr');
         $sharedWithRounds = SharedRoundPuzzle::sqlSharingRoundNames('crp', 'cr');
         $sharedHideDiffers = SharedRoundPuzzle::sqlHideDiffers('crp', 'cr');
+        // A day not known yet reveals from the last day of its week (RoundDay)
+        $roundStart = RoundDay::sqlLatestStart('cr');
         $query = <<<SQL
 SELECT
     crp.id AS round_puzzle_id,
@@ -66,7 +69,7 @@ SELECT
     crp.unboxed,
     {$sharedWithRounds} AS shared_with_rounds,
     {$sharedHideDiffers} AS shared_hide_differs,
-    cr.starts_at AS round_starts_at,
+    {$roundStart} AS round_starts_at,
     cr.reveal_delay_minutes AS round_reveal_delay_minutes,
     p.id AS puzzle_id,
     p.name AS puzzle_name,

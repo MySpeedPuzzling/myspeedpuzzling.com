@@ -113,6 +113,11 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         // Six nights count, not the awards night: all but one are proposed
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
         self::assertSame('5', $crawler->filter('input[name$="[bestOf]"]')->attr('value'));
+        // …and which they are: the break named, so nobody counts the gap as a night
+        self::assertSame(
+            "Your 6 nights are in the weeks of 18\u{a0}Jan, 25\u{a0}Jan, 1\u{a0}Feb, 15\u{a0}Feb, 22\u{a0}Feb, 1\u{a0}Mar (no puzzling in the week of 8\u{a0}Feb)",
+            $crawler->filter('[data-league-wizard-counting-nights]')->text(),
+        );
 
         // Continued later: the same season, read from what is stored
         foreach (['places', 'review'] as $step) {
@@ -233,6 +238,60 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
             ],
             $this->rows('SELECT c.name, cr.name, lwr.place FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id JOIN competition c ON c.id = cr.competition_id WHERE lw.league_id = :id ORDER BY cr.starts_at', $leagueId),
         );
+    }
+
+    /**
+     * "The day changes" (docs/features/leagues/README.md "A night whose day is not known yet"): appended after the
+     * weekdays, never a weekday itself; each played week may get its day in the strip (a day of that week only), a week
+     * without one is created with its day not known yet - its week's first day at the place's time, never a made-up day.
+     */
+    public function testAPlaceWhoseDayChangesKeepsItsWeekUntilADayIsPicked(): void
+    {
+        $leagueId = $this->startLeague('Lantern Loft Pairs League');
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/places');
+        // The guide's choices keep their words and order - the new one is only appended
+        self::assertSame(
+            ['Pick a day', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Varies'],
+            $crawler->filter('select[name="places[places][0][weekday]"] option')->each(static fn (Crawler $option): string => $option->text()),
+        );
+
+        $place = ['name' => 'Lantern Loft', 'weekday' => '8', 'startTime' => '19:00', 'timezone' => 'America/Chicago'];
+        $answers = $this->twoSides(['sides' => '0', 'weeks' => '3', 'places' => [$place + ['days' => ['2027-01-25' => '2027-01-28', '2027-02-01' => '2027-01-28']]]]);
+
+        // A day of another week is asked again, on the place
+        $crawler = $this->showNights($leagueId, $answers);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Pick a day of week 3', $crawler->filter('[data-league-wizard-place]')->text());
+
+        $answers = $this->twoSides(['sides' => '0', 'weeks' => '3', 'places' => [$place + ['days' => ['2027-01-25' => '2027-01-28', '2027-02-01' => '']]]]);
+        $crawler = $this->showNights($leagueId, $answers);
+        self::assertResponseIsSuccessful();
+        // The season counts the changing place's weeks whole; the preview says the weeks of the nights without a day
+        self::assertSame('3 weeks · Mon, 18 Jan 2027 – Sun, 7 Feb 2027', trim((string) preg_replace('/\s+/u', ' ', $crawler->filter('[data-league-wizard-preview-season]')->text())));
+        self::assertStringContainsString('Nights in the weeks of 18 Jan – 1 Feb, at 19:00, Central Time (Chicago)', $crawler->filter('[data-league-wizard-preview-place]')->text());
+        // The short choice's meaning is the heading of its days
+        self::assertStringContainsString('Lantern Loft: the day changes from week to week', $crawler->filter('[data-league-wizard-changing-days="0"] legend')->text());
+        // A day per played week in the strip, the picked one kept, only that week's days offered
+        $days = $crawler->filter('[data-league-wizard-changing-days="0"]');
+        self::assertSame(['2027-01-18', '2027-01-25', '2027-02-01'], $days->filter('[data-league-wizard-changing-day]')->each(static fn (Crawler $day): string => (string) $day->attr('data-league-wizard-changing-day')));
+        $picked = $days->filter('input[name="places[places][0][days][2027-01-25]"]');
+        self::assertSame('2027-01-28', $picked->attr('value'));
+        self::assertStringContainsString('"minDate":"2027-01-25","maxDate":"2027-01-31"', (string) $picked->attr('data-datepicker-options'));
+
+        $this->browser->submit($crawler->filter('form[data-league-wizard-create-nights]')->form());
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
+
+        // Weeks 1 and 3: the week's first day at 19:00 Chicago, the day not known; week 2: the day picked
+        self::assertSame(
+            [
+                ['Week 1', '2027-01-19 01:00:00', false],
+                ['Week 2', '2027-01-29 01:00:00', true],
+                ['Week 3', '2027-02-02 01:00:00', false],
+            ],
+            $this->rows("SELECT cr.name, to_char(cr.starts_at, 'YYYY-MM-DD HH24:MI:SS'), cr.day_known FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id ORDER BY cr.starts_at", $leagueId),
+        );
+        // The event lasts until the last day of the last week
+        self::assertSame([['2027-01-18', '2027-02-07']], $this->rows("SELECT DISTINCT to_char(c.date_from, 'YYYY-MM-DD'), to_char(c.date_to, 'YYYY-MM-DD') FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id JOIN competition c ON c.id = cr.competition_id WHERE lw.league_id = :id", $leagueId));
     }
 
     private function startLeague(string $name): string

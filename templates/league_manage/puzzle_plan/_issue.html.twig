@@ -18,7 +18,7 @@
     {{- include('league_manage/puzzle_plan/_no_puzzles.html.twig', {name: plan.divisions[issue.divisionId] ?? '', league_id: plan.leagueId}, with_context = false) -}}
 {%- elseif issue.kind.value == 'second_night' -%}
     {%- set nights = [] -%}
-    {%- for id in issue.roundIds -%}{%- set night = plan.nights[id] -%}{%- set nights = nights|merge([[night.localStart|events_date('MMMEd'), night.place ?: night.roundName]|filter(part => part)|join(' · ')]) -%}{%- endfor -%}
+    {%- for id in issue.roundIds -%}{%- set night = plan.nights[id] -%}{%- set nights = nights|merge([[night.dayKnown ? night.localStart|events_date('MMMEd') : week_of(night.startsAt, night.timezone, 'MMMd'), night.place ?: night.roundName]|filter(part => part)|join(' · ')]) -%}{%- endfor -%}
     {{- ('league_manage.puzzle_plan.problem.second_night' ~ (issue.teamName ? '_one'))|trans({'%count%': issue.without, '%team%': issue.teamName ?? '', '%nights%': nights|join(', ')}) -}}
 {%- elseif issue.kind.value == 'nothing_left' and issue.teamName -%}
     {{- 'league_manage.puzzle_plan.problem.nothing_left_one'|trans(parameters) -}}

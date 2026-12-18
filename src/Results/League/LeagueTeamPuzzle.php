@@ -21,6 +21,8 @@ final readonly class LeagueTeamPuzzle
         // As the night's own clock shows it
         public DateTimeImmutable $localStart,
         public bool $timeKnown,
+        // false = the night's day is not known yet: localStart is the first day of its week (RoundDay)
+        public bool $dayKnown,
         public null|string $place,
         public string $puzzleId,
         public string $puzzleName,

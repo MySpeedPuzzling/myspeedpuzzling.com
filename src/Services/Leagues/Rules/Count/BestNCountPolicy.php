@@ -71,7 +71,22 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
 
         return new TranslatableMessage(
             self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.explain_every_week' : 'league.rules.count.best_n.explain_at_end',
-            ['%n%' => $n],
+            // %count% picks the plural form ("The best week counts")
+            ['%n%' => $n, '%count%' => $n],
+        );
+    }
+
+    public function explainSeason(array $params, int $counting): TranslatableMessage
+    {
+        $n = self::n($params);
+
+        if ($n === null || $n >= $counting) {
+            return $this->explain($params);
+        }
+
+        return new TranslatableMessage(
+            self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.explain_every_week_of' : 'league.rules.count.best_n.explain_at_end_of',
+            ['%n%' => $n, '%count%' => $n, '%total%' => $counting],
         );
     }
 

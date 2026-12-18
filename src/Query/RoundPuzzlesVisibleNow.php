@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\VisibleRoundPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundPuzzleLabel;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -61,6 +62,8 @@ readonly final class RoundPuzzlesVisibleNow
 
         // The embargo columns are compared in SQL like every other puzzle query does; their moments come along only for
         // nextRevealAtMs
+        // A day not known yet reveals from the last day of its week (RoundDay)
+        $roundStart = RoundDay::sqlLatestStart('cr');
         $query = <<<SQL
 SELECT
     crp.id AS round_puzzle_id,
@@ -89,7 +92,7 @@ SELECT
     p.hide_until IS NOT NULL AND p.hide_until > :now::timestamp AS puzzle_embargoed,
     CASE WHEN p.hide_until > :now::timestamp THEN p.hide_until END AS puzzle_embargoed_until,
     m.name AS manufacturer_name,
-    cr.starts_at AS round_starts_at,
+    {$roundStart} AS round_starts_at,
     cr.reveal_delay_minutes AS round_reveal_delay_minutes,
     (cr.unboxed OR crp.unboxed) AND cr.results_first_published_at IS NULL AS round_keeps_pictures_unboxed
 FROM competition_round_puzzle crp

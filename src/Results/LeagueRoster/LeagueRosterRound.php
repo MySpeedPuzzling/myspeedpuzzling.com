@@ -15,8 +15,8 @@ readonly final class LeagueRosterRound
         public string $id,
         public string $name,
         public DateTimeImmutable $startsAt,
-        /** ISO day of the week in the round's own zone (1 = Monday) */
-        public int $weekday,
+        /** ISO day of the week in the round's own zone (1 = Monday) - null while its day is not known yet (RoundDay) */
+        public null|int $weekday,
         public null|string $divisionId,
         public bool $makeUp,
         public int $week,
@@ -26,6 +26,8 @@ readonly final class LeagueRosterRound
         public null|string $sideId = null,
         /** A result is recorded in it - the night is over for a late sign-up (LeagueRosterPlanner) */
         public bool $recorded = false,
+        /** The start clock-driven things read: the last day of its week while its day is not known yet (RoundDay) */
+        public null|DateTimeImmutable $latestStartsAt = null,
     ) {
     }
 }

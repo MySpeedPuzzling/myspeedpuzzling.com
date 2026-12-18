@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -126,9 +127,10 @@ readonly final class RoundsTimelineBuilder
 
             $timelineRounds[] = new TimelineRound(
                 round: $round,
+                // A day not known yet: its week, never a made-up day (RoundDay)
                 leaf: new DateLeaf(
                     from: $localDay,
-                    to: null,
+                    to: $round->dayKnown ? null : $localDay->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1)),
                     tone: $past ? DateLeaf::TONE_MUTED : ($isOnline ? DateLeaf::TONE_ONLINE : DateLeaf::TONE_IN_PERSON),
                 ),
                 status: $status,
@@ -218,7 +220,8 @@ readonly final class RoundsTimelineBuilder
             return new WhenLabel(WhenLabel::LIVE, 0, false);
         }
 
-        if ($status !== RoundStatus::Next) {
+        // "Today", "In 3 days" would name a day nobody knows yet (RoundDay)
+        if ($status !== RoundStatus::Next || $round->dayKnown === false) {
             return null;
         }
 

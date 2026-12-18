@@ -30,7 +30,8 @@ Usage: bin/worktree <command> [arguments]
   checks                every gate after a PHP change: cs-fix, phpstan, tests, schema:validate, cache:warmup
   run <command…>        any command in the container (no slot, no cap on time)
   status                what this worktree uses (vendor, test database, result cache, busy slots)
-  cleanup               drop this worktree's test databases (before `git worktree remove`)
+  cleanup               drop this worktree's test databases, Xcode DerivedData and own simulators/emulators
+                        (`wt_<slug>…`) - before `git worktree remove`
 USAGE
 }
 
@@ -91,6 +92,61 @@ test_database_url() {
 
 test_database_name() {
     test_database_url | sed -E 's~^[^/]*//[^/]*/([^?]*).*~\1~'
+}
+
+# A worktree's own iOS simulators and Android emulators are named `wt_<slug>` or `wt_<slug>-<anything>` (as
+# `bin/worktree status` prints); the shared ones (msp-iphone, msp_pixel, msp_play, Xcode's standard devices) never match
+own_device() {
+    case "$1" in
+        "wt_${SLUG}"|"wt_${SLUG}-"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# What iOS/Android work leaves outside the worktree (several GB each, 2026-12-18 the disk was down to 15 GB): Xcode's
+# DerivedData of this worktree's project, and the worktree's own simulators and emulators. A booted simulator or a
+# running emulator is left alone.
+cleanup_mobile() {
+    local derived="$HOME/Library/Developer/Xcode/DerivedData" dir workspace name udid state avd
+    if [ -d "$derived" ]; then
+        for dir in "$derived"/*/; do
+            [ -f "${dir}info.plist" ] || continue
+            workspace="$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "${dir}info.plist" 2>/dev/null || true)"
+            case "$workspace" in
+                "$WORKTREE"/*)
+                    rm -rf "${dir%/}"
+                    echo "removed Xcode DerivedData $(basename "$dir")"
+                    ;;
+            esac
+        done
+    fi
+
+    if command -v xcrun >/dev/null 2>&1; then
+        while IFS=$'\t' read -r name udid state; do
+            [ -n "$udid" ] && own_device "$name" || continue
+            if [ "$state" = "Shutdown" ]; then
+                xcrun simctl delete "$udid" && echo "deleted simulator $name"
+            else
+                echo "simulator $name is $state - shut it down and run cleanup again"
+            fi
+        done < <(xcrun simctl list devices -j 2>/dev/null | /usr/bin/python3 -c '
+import json, sys
+for devices in json.load(sys.stdin).get("devices", {}).values():
+    for d in devices:
+        print(d["name"], d["udid"], d["state"], sep="\t")' 2>/dev/null || true)
+    fi
+
+    for avd in "$HOME/.android/avd/wt_${SLUG}".avd "$HOME/.android/avd/wt_${SLUG}"-*.avd; do
+        [ -d "$avd" ] || continue
+        name="$(basename "$avd" .avd)"
+        own_device "$name" || continue
+        if pgrep -f -- "-avd ${name}( |\$)" >/dev/null 2>&1; then
+            echo "emulator $name is running - stop it and run cleanup again"
+            continue
+        fi
+        rm -rf "$avd" "$HOME/.android/avd/$name.ini"
+        echo "deleted emulator $name"
+    done
 }
 
 same_lock() {
@@ -317,6 +373,7 @@ case "$command" in
     status)
         echo "worktree:       $WORKTREE"
         echo "main checkout:  $MAIN"
+        echo "own devices:    wt_${SLUG} or wt_${SLUG}-… (iOS simulator / Android emulator; cleanup deletes them)"
         if [ -f "$WORKTREE/vendor/autoload.php" ]; then
             echo "vendor:         own"
         elif same_lock; then
@@ -348,15 +405,16 @@ case "$command" in
         databases="$("${postgres[@]}" -c "SELECT datname FROM pg_database WHERE datname = '$database' OR datname LIKE '${database}\\_%' ORDER BY 1")"
         if [ -z "$databases" ]; then
             echo "No test databases of this worktree (${database}…)."
-            exit 0
+        else
+            in_use="$("${postgres[@]}" -c "SELECT count(*) FROM pg_stat_activity WHERE datname = '$database' OR datname LIKE '${database}\\_%'")"
+            [ "$in_use" = "0" ] || die "$in_use connection(s) still use ${database}… - stop the tests first"
+            for db in $databases; do
+                "${postgres[@]}" -c "ALTER DATABASE \"$db\" WITH IS_TEMPLATE false" >/dev/null
+                "${postgres[@]}" -c "DROP DATABASE \"$db\"" >/dev/null
+                echo "dropped $db"
+            done
         fi
-        in_use="$("${postgres[@]}" -c "SELECT count(*) FROM pg_stat_activity WHERE datname = '$database' OR datname LIKE '${database}\\_%'")"
-        [ "$in_use" = "0" ] || die "$in_use connection(s) still use ${database}… - stop the tests first"
-        for db in $databases; do
-            "${postgres[@]}" -c "ALTER DATABASE \"$db\" WITH IS_TEMPLATE false" >/dev/null
-            "${postgres[@]}" -c "DROP DATABASE \"$db\"" >/dev/null
-            echo "dropped $db"
-        done
+        cleanup_mobile
         ;;
 
     -h|--help|help)

@@ -120,13 +120,14 @@
                             {{ include('league_manage/_night.html.twig', {
                                 fact: night,
                                 title: title,
-                                full_name: title ~ ', ' ~ night.day|events_date('MMMEd'),
+                                full_name: title ~ ', ' ~ include('league_manage/_night_when.html.twig', {night: night}, with_context: false),
                                 division_names: info.divisions,
                                 side_names: info.weeks|merge(info.sides),
                                 make_up: info.make_up,
                                 many_events: many_events,
                                 works: night.mayEdit,
                                 quiet: night.mayEdit and night.toCome,
+                                set_day_url: weeks_url ~ '#night-' ~ night.roundId ~ '-day',
                                 keep_work: true,
                                 back: back,
                                 is_main: now.main and now.main.roundId == night.roundId,
@@ -240,7 +241,7 @@
                                             {{ include('league_manage/_night.html.twig', {
                                                 fact: night,
                                                 title: title,
-                                                full_name: title ~ ', ' ~ night.day|events_date('MMMEd'),
+                                                full_name: title ~ ', ' ~ include('league_manage/_night_when.html.twig', {night: night}, with_context: false),
                                                 division_names: info.divisions,
                                                 side_names: info.sides,
                                                 make_up: info.make_up,
@@ -248,6 +249,7 @@
                                                 works: night.mayEdit,
                                                 quiet: false,
                                                 plain: true,
+                                                set_day_url: weeks_url ~ '#night-' ~ night.roundId ~ '-day',
                                                 back: back,
                                                 is_main: false,
                                             }, with_context: false) }}

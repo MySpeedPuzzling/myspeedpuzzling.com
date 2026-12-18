@@ -17,7 +17,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * skips has no nights and no number, and the season runs on until every week is played. The places of one week share it
  * whatever their weekday ("Mondays at one place, Tuesdays at the other" = one week); a place plays on the first day of
  * its weekday inside the week. Each night's start is its own local date and time, so a season across a daylight saving
- * change keeps the typed time, in each place's own zone. Pure.
+ * change keeps the typed time, in each place's own zone. A place whose day changes plays on the day picked for each
+ * week, else on a day not known yet (nights()). Pure.
  */
 final readonly class LeagueWizardSeason
 {
@@ -54,9 +55,13 @@ final readonly class LeagueWizardSeason
     }
 
     /**
+     * A place whose day changes (weekday null) plays on the day picked for the week (`days`, by the week's first day,
+     * a day of that week) - a week without one has its night on the week's first day with its day not known yet
+     * (RoundDay), never a made-up day.
+     *
      * @param list<LeagueWizardCalendarWeek> $calendar
-     * @param list<array{weekday: int, startTime: string, timezone: string}> $places ISO weekday (1 = Monday), "HH:MM",
-     *                                                                        the place's IANA zone
+     * @param list<array{weekday: null|int, startTime: string, timezone: string, days?: array<string, DateTimeImmutable>}> $places
+     *        ISO weekday (1 = Monday) or null = the day changes, "HH:MM", the place's IANA zone, the days picked
      *
      * @return list<LeagueWizardNight> by week, then place
      *
@@ -72,7 +77,13 @@ final readonly class LeagueWizardSeason
             }
 
             foreach ($places as $placeIndex => $place) {
-                $day = self::dayOf($calendarWeek->startsOn, $place['weekday']);
+                $picked = $place['days'][$calendarWeek->startsOn->format('Y-m-d')] ?? null;
+                $dayKnown = $place['weekday'] !== null || $picked !== null;
+                $day = match (true) {
+                    $place['weekday'] !== null => self::dayOf($calendarWeek->startsOn, $place['weekday']),
+                    $picked !== null => $picked,
+                    default => $calendarWeek->startsOn,
+                };
 
                 try {
                     $startsAt = RoundTimezone::toInstant($day->format('Y-m-d') . ' ' . $place['startTime'], $place['timezone']);
@@ -85,6 +96,7 @@ final readonly class LeagueWizardSeason
                     week: $calendarWeek->week,
                     day: $day,
                     startsAt: $startsAt,
+                    dayKnown: $dayKnown,
                 );
             }
         }

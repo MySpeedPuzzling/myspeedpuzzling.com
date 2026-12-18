@@ -66,6 +66,10 @@ readonly final class EditCompetitionRound implements SerializedByLock
         // false = still only the day is known, $startsAt is noon of it (CompetitionRound::$startTimeKnown). Ignored while
         // `startsAt` is kept
         public bool $startTimeKnown = true,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (CompetitionRound::$dayKnown).
+        // Null = as the round has it under the handler's lock (every caller that does not set it). Ignored while
+        // `startsAt` is kept
+        public null|bool $dayKnown = null,
     ) {
     }
 

@@ -36,6 +36,40 @@ readonly class StoreLinks
         };
     }
 
+    /**
+     * The store page itself, without a campaign: the address search engines know the listing by (footer badges,
+     * JSON-LD `sameAs`). Null for an app that is not public or not configured.
+     */
+    public function appStorePage(): null|string
+    {
+        if ($this->appStoreAppId === '' || $this->appLaunch->isPublic(Platform::Ios) === false) {
+            return null;
+        }
+
+        return 'https://apps.apple.com/app/id' . rawurlencode($this->appStoreAppId);
+    }
+
+    /**
+     * The App Store id for Safari's Smart App Banner (`apple-itunes-app`); null while the iPhone app is not public.
+     */
+    public function appStoreAppId(): null|string
+    {
+        if ($this->appStoreAppId === '' || $this->appLaunch->isPublic(Platform::Ios) === false) {
+            return null;
+        }
+
+        return $this->appStoreAppId;
+    }
+
+    public function googlePlayPage(): null|string
+    {
+        if ($this->googlePlayPackageName === '' || $this->appLaunch->isPublic(Platform::Android) === false) {
+            return null;
+        }
+
+        return 'https://play.google.com/store/apps/details?' . http_build_query(['id' => $this->googlePlayPackageName]);
+    }
+
     public function appStore(AppLinkSource $source): null|string
     {
         if ($this->appStoreAppId === '' || $this->appLaunch->isPublic(Platform::Ios) === false) {

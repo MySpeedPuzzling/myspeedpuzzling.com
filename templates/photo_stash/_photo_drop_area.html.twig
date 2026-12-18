@@ -5,7 +5,8 @@
 
     Required: field - the file field's view, stash_field - its name in FormPhotoStash::FIELDS, kept_photo - the kept
               photo or null
-    Optional: kept_message - the translation key of the "still here" note
+    Optional: kept_message - the translation key of the "still here" note; hint - a small line under the drop message
+              that is read before choosing (which files work), hint_id - its id (the field's aria-describedby)
     The icon carries data-role="drop-icon" - file_drop_area_controller rewrites its class for the preview, and
     assets/photo_drop_area.js finds it again to empty the area.
 #}
@@ -17,6 +18,7 @@
             <div class="file-drop-icon ci-cloud-upload" data-role="drop-icon"></div>
         {% endif %}
         <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
+        {% if hint|default %}<span class="file-drop-hint form-text d-block mt-0 mb-2"{% if hint_id|default %} id="{{ hint_id }}"{% endif %}>{{ hint }}</span>{% endif %}
         {{ form_widget(field, {attr: field.vars.attr|merge({class: 'file-drop-input'})}) }}
         <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
         {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: stash_field, kept_message: kept_message|default('photo_stash.kept')}) }}

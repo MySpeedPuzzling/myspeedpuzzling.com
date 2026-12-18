@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
 final readonly class LeagueWizardPlacesPlan
 {
     /**
-     * @param list<array{name: string, nights: int, places: list<array{name: string, side: null|string, timezone: string, first: DateTimeImmutable, last: DateTimeImmutable, nights: int}>}> $events
+     * @param list<array{name: string, nights: int, places: list<array{name: string, side: null|string, timezone: string, first: DateTimeImmutable, last: DateTimeImmutable, firstDayKnown: bool, lastDayKnown: bool, nights: int}>}> $events
      * @param list<DateTimeImmutable> $skippedWeeks the first day of each
      */
     public function __construct(

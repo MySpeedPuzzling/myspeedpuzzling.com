@@ -44,6 +44,7 @@ SELECT
     cr.minutes_limit,
     cr.starts_at,
     cr.start_time_known,
+    cr.day_known,
     cr.category,
     cr.badge_background_color,
     cr.badge_text_color,
@@ -108,7 +109,7 @@ SQL;
 
         // Rounds come ordered by start, so the index is the round's position in the schedule
         return array_map(static function (array $row, int $schedulePosition) use ($puzzlesByRound, $slotsByRound): EditionRoundDetail {
-            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, public_leagues: null|string} $row */
+            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, day_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, public_leagues: null|string} $row */
 
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
             $puzzleFormat = RoundPuzzleFormat::tryFrom($row['puzzle_format']) ?? RoundPuzzleFormat::Total;
@@ -137,6 +138,7 @@ SQL;
                 puzzleSlots: $puzzleFormat === RoundPuzzleFormat::Pick ? ($slotsByRound[$row['id']] ?? []) : [],
                 stopwatchStartedAt: $row['stopwatch_first_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_first_started_at'], new \DateTimeZone('UTC')) : null,
                 leagues: LeagueLink::listFromJson($row['public_leagues']),
+                dayKnown: $row['day_known'],
             );
         }, $rounds, array_keys($rounds));
     }

@@ -67,7 +67,7 @@ leagues of `README.md`) or **A ranking over time** (this). Design: `docs/feature
   time), so events without a ranking pay one cache read; it never fails the write (a warning, the nightly check repairs).
 - **Nightly check:** `myspeedpuzzling:recalculate-rankings` queues `RecalculateRanking` for every ranking - this repairs
   what no trigger announces (an event turned draft or approved, moved to another organisation, a participant removed or
-  linked to an account, a category changed). Cron on lily: `30 3 * * *` (`docs/TODO.md`).
+  linked to an account, a category changed). Cron on lily: `30 3 * * *`, production and sandbox (since 2026-12-18).
 
 ## Who is who
 

@@ -1,0 +1,26 @@
+{#
+  The official App Store and Google Play badges, unmodified artwork in the page's language (Apple's and Google's
+  badge rules: no redrawing, recolouring or own text). Web only - the apps never link to a store.
+  `from` null: plain followed links to the store pages, so search engines tie the listings to this site (footer).
+  `from` set: through get_app, which counts the click and adds the store campaign (app page).
+#}
+{% set from = from|default(null) %}
+{% set app_store_url = app_store_page() %}
+{% set google_play_url = google_play_page() %}
+{% if is_web() and (app_store_url is not null or google_play_url is not null) %}
+    {% set badge_locale = app.request.locale in ['en', 'cs', 'de', 'es', 'fr', 'ja'] ? app.request.locale : 'en' %}
+    {# Width at 40 px height: Apple's badges differ by language, Google's are 646 x 250 in every language #}
+    {% set app_store_width = {fr: 127, ja: 109}[badge_locale] ?? 120 %}
+    <span class="store-badges {{ class|default('') }}">
+        {% if app_store_url is not null %}
+            <a href="{{ from is null ? app_store_url : path('get_app', {from: from, store: 'ios'}) }}" {{ from is null ? 'target="_blank" rel="noopener"' : 'rel="nofollow"' }} data-turbo="false">
+                <img src="{{ asset('img/store-badges/app-store-' ~ badge_locale ~ '.svg') }}" alt="{{ 'footer.app_store_badge'|trans }}" width="{{ app_store_width }}" height="40" loading="lazy">
+            </a>
+        {% endif %}
+        {% if google_play_url is not null %}
+            <a href="{{ from is null ? google_play_url : path('get_app', {from: from, store: 'android'}) }}" {{ from is null ? 'target="_blank" rel="noopener"' : 'rel="nofollow"' }} data-turbo="false">
+                <img src="{{ asset('img/store-badges/google-play-' ~ badge_locale ~ '.png') }}" alt="{{ 'footer.google_play_badge'|trans }}" width="103" height="40" loading="lazy">
+            </a>
+        {% endif %}
+    </span>
+{% endif %}

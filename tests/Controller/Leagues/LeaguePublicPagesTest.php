@@ -58,12 +58,12 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringContainsString('once the results of the night are published', $crawler->filter('[data-league-pending]')->first()->text());
         self::assertCount(0, $crawler->filter('[data-league-next-night]'), 'every night is over');
         // The chips: each strategy's own words for this division's season, never a key
-        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'A missed week is the first one set aside'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'A missed week is the first one dropped'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
         self::assertStringNotContainsString('total_time', $crawler->filter('[data-league-rules]')->text());
         // How scoring works: best N of M once, in plain words
         self::assertStringContainsString('Of the 5 weeks of the season, the best 4 count.', $crawler->filter('[data-league-how-count]')->first()->text());
-        self::assertStringNotContainsString('Best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
-        self::assertStringContainsString('During the season, whoever missed a week has no place yet; at the end, 4 weeks played are enough', $crawler->filter('[data-league-how]')->first()->text());
+        self::assertStringNotContainsString('best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
+        self::assertStringContainsString('During the season, a pair that missed a week is not ranked yet. At the end, 4 weeks played are enough to be ranked', $crawler->filter('[data-league-how]')->first()->text());
         // Division tabs without JavaScript: a radio each, the first checked, the count of its rows
         self::assertCount(2, $crawler->filter('[data-league-tab-input]'));
         self::assertNotNull($crawler->filter('[data-league-tab-input]')->first()->attr('checked'));
@@ -366,7 +366,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame('', (string) $last->attr('data-league-rank'));
         self::assertSame('–', trim($last->filter('[data-league-total]')->text()));
         // The key says why, from the rules (best 4 at the end: every week counted so far - 4 of them)
-        self::assertStringContainsString('Without a place: fewer than 4 weeks played so far', $relaxed->filter('[data-league-legend-line="no_place"]')->text());
+        self::assertStringContainsString('Not ranked yet: fewer than 4 weeks played so far', $relaxed->filter('[data-league-legend-line="no_place"]')->text());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
@@ -456,7 +456,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertGreaterThan(0, $dropped->count());
         self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
         self::assertContains('dropped', $crawler->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line')));
-        self::assertStringContainsString('set aside as the season goes on, not only at the end', $crawler->filter('[data-league-how-count]')->first()->text());
+        self::assertStringContainsString('dropped as the season goes on, not only at the end', $crawler->filter('[data-league-how-count]')->first()->text());
     }
 
     /**

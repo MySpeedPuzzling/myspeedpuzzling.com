@@ -1,0 +1,7 @@
+{#- A league night's day in a line of text: `night` (LeagueNight), `skeleton` (default 'MMMEd'). A night whose day is not
+    known yet says its week ("week of Jan 18") - never a made-up day (RoundDay) -#}
+{%- if night.dayKnown -%}
+    {{- night.day|events_date(skeleton|default('MMMEd')) -}}
+{%- else -%}
+    {{- week_of(night.startsAt, night.timezone, 'MMMd', true) -}}
+{%- endif -%}

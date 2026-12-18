@@ -29,6 +29,9 @@ readonly final class OccurrenceRound
         public array $puzzleNames = [],
         // false = only the day is known, $startsAt is noon of it (CompetitionRound::$startTimeKnown)
         public bool $startTimeKnown = true,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet: it dates its session as that
+        // whole week, never as its first day (RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 
@@ -38,5 +41,13 @@ readonly final class OccurrenceRound
     public function localDay(): DateTimeImmutable
     {
         return OccurrenceDates::localDay($this->startsAt, $this->zone);
+    }
+
+    /**
+     * The last calendar day the round may be on: its day, or the last of its week while that is not known (RoundDay)
+     */
+    public function lastLocalDay(): DateTimeImmutable
+    {
+        return $this->dayKnown ? $this->localDay() : $this->localDay()->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1));
     }
 }

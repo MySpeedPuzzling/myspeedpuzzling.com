@@ -18,6 +18,20 @@ that would otherwise be forgotten. Newest section on top.
   server said this device holds the entry
 - [ ] A let-go Done phone reloaded no longer names its own saved tap ("Saved: 07:27"): `unpaired` is learned only from
   the change between two states (`unpairedElsewhere()`), not from a fresh page - the state would need to say it
+- [ ] "Automatic (online)" label (`src/Query/OnlineAutomaticResult.php`): the rule for rows written before 2026-12
+  (entered by the player who turned online timing on, within a minute of the automatic record) also reads a NEW row the
+  organiser confirmed within that minute as automatic - desk, sheet and export say "Automatic (online)" and typing the same
+  value sends again. The result is safe (`decidedByPerson()` reads who entered it); limit the rule to rows before the date
+  automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
+
+## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
+- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
+      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
+      Ship with the January release of both apps (normal icon)
+- [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
+      Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
+- [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
+      "speed puzzling"? If not, the Play title is the next lever ("puzzle tracker" first)
 
 ## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
 - [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
@@ -940,10 +954,11 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
-- [ ] Ranking over time (`leagues/ranking.md`): the nightly `myspeedpuzzling:recalculate-rankings` needs its cron line on lily (`30 3 * * *`)
 - [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
 - [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
 - [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
+- [ ] Clearer words (2026-12-18, cr4-d): "To make up a missed night, enter its result in that week's night" was left out of the rules sentences - the make-up words belong to the make-up nights work; say it there next to "A missed week is the first one dropped"
+- [ ] An event per place (`EventLeaguePlacesNotes`): a league built from events without a place on their nights (place NULL = the event is the place) says nothing on its events - name the other events there too
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the

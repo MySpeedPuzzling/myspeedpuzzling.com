@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Results\EventRound;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
+use SpeedPuzzling\Web\Value\RoundDay;
 
 /**
  * The rounds of one event for its organiser (Overview, Rounds, Results): when each is played at the venue and what it waits for -
@@ -49,18 +50,21 @@ readonly final class EventRounds
             $zone = new DateTimeZone($round->timezone);
             $day = $round->startsAt->setTimezone($zone)->format('Y-m-d');
             $today = $now->setTimezone($zone)->format('Y-m-d');
+            // A round whose day is not known yet is on some day of its week (RoundDay): never "today", to come until its
+            // week is over, begun from its latest start
+            $lastDay = $round->dayKnown ? $day : new DateTimeImmutable($day)->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1))->format('Y-m-d');
 
             $rounds[] = new EventRound(
                 round: $round,
                 results: $results,
                 day: new DateTimeImmutable($day, new DateTimeZone('UTC')),
                 time: $round->startTimeKnown ? new EventTime($round->startsAt, $round->timezone, $round->timezoneAssumed) : null,
-                today: $day === $today,
-                toCome: $day > $today,
+                today: $round->dayKnown && $day === $today,
+                toCome: $lastDay >= $today && ($round->dayKnown === false || $day > $today),
                 otherYear: substr($day, 0, 4) !== substr($today, 0, 4),
-                state: $day < $today && $results->entriesTotal === 0 && $results->resultsPublishedAt === null
+                state: $lastDay < $today && $results->entriesTotal === 0 && $results->resultsPublishedAt === null
                     ? null
-                    : LeagueNightState::of($results->resultsPublishedAt !== null, $round->startsAt <= $now, $results->entriesTotal, $results->entriesWithResult, $day, $today),
+                    : LeagueNightState::of($results->resultsPublishedAt !== null, RoundDay::latestStart($round->startsAt, $round->dayKnown) <= $now, $results->entriesTotal, $results->entriesWithResult, $day, $today),
                 entries: $results->entriesTotal,
                 withResult: $results->entriesWithResult,
                 official: $resultsRound,

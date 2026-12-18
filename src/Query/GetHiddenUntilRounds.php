@@ -84,6 +84,8 @@ LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE cr.starts_at > :earliest
     AND cr.starts_at <= :latest
     AND cr.start_time_known = true
+    -- Its day not known yet (RoundDay): no start to wait for
+    AND cr.day_known = true
     AND ({$public} OR c.id::text IN (:editable))
     {$onlyRound}
 ORDER BY cr.starts_at, c.name, cr.name, cr.id

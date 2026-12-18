@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingEntryInput;
 use SpeedPuzzling\Web\Value\StandingRoundInput;
@@ -61,10 +62,11 @@ readonly final class LeagueRulesInWords
 
     /**
      * @param int $weeks the weeks of the league that count (0 = none yet)
+     * @param RoundCategory $category who plays - "a pair that missed a week", never "anyone" for a pair
      *
      * @return list<TranslatableMessage> what decides the places
      */
-    public function together(LeagueRules $rules, int $weeks, bool $withSides = false): array
+    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, bool $withSides = false): array
     {
         $resolved = $this->leagueRulesResolver->resolve($rules);
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
@@ -72,7 +74,7 @@ readonly final class LeagueRulesInWords
         return [
             $explain($resolved->scoring),
             self::count($resolved, $weeks),
-            ...self::missedWeek($resolved, $weeks),
+            ...self::missedWeek($resolved, $weeks, $category),
             ...self::substitute($resolved),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
@@ -87,19 +89,24 @@ readonly final class LeagueRulesInWords
     {
         $count = $rules->count;
 
-        return $weeks > 0 && self::needed($rules, $weeks) >= $weeks && self::needed($rules, League::MAX_WEEKS) < League::MAX_WEEKS
+        if ($weeks === 0) {
+            return $count->rule->explain($count->params);
+        }
+
+        return self::needed($rules, $weeks) >= $weeks && self::needed($rules, League::MAX_WEEKS) < League::MAX_WEEKS
             ? $count->rule->summary($count->params, $weeks)
-            : $count->rule->explain($count->params);
+            : $count->rule->explainSeason($count->params, $weeks);
     }
 
     /**
-     * What missing a week does, and having fewer weeks than count. The words fit players, pairs and teams alike.
+     * What missing a week does, and having fewer weeks than count - who did it named by the league's category (a pair,
+     * a team, anyone of the players).
      *
      * @param int $weeks the weeks that count (0 = none yet)
      *
      * @return non-empty-list<TranslatableMessage>
      */
-    public static function missedWeek(LeagueResolvedRules $rules, int $weeks): array
+    public static function missedWeek(LeagueResolvedRules $rules, int $weeks, RoundCategory $category): array
     {
         $weeks = $weeks > 0 ? $weeks : League::MAX_WEEKS;
         $needed = self::needed($rules, $weeks);
@@ -117,11 +124,11 @@ readonly final class LeagueRulesInWords
         // No value at all, and only complete teams have a place: the weeks that count are the weeks a team needs
         if ($value === null && $mode->rule->ranksOnlyComplete($mode->params)) {
             if ($everyWeek) {
-                return [new TranslatableMessage('league.rules.together.no_place')];
+                return [new TranslatableMessage('league.rules.together.no_place.' . $category->value)];
             }
 
             $untilTheEnd = $rules->count->rule->required($weeks - 1, $weeks, $rules->count->params) === $weeks - 1;
-            return [$aside, new TranslatableMessage('league.rules.together.' . ($untilTheEnd ? 'weeks_needed_until_end' : 'weeks_needed'), ['%count%' => max($needed, $minWeeks)])];
+            return [$aside, new TranslatableMessage('league.rules.together.' . ($untilTheEnd ? 'weeks_needed_until_end.' . $category->value : 'weeks_needed'), ['%count%' => max($needed, $minWeeks)])];
         }
 
         $lines = match (true) {

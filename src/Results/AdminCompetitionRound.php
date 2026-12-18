@@ -48,6 +48,8 @@ readonly final class AdminCompetitionRound
         public int $tableLabelsCount = 0,
         public null|string $firstTableLabel = null,
         public null|string $lastTableLabel = null,
+        // false = played on one of the 7 days from startsAt, which one is not known yet (RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 
@@ -73,6 +75,7 @@ readonly final class AdminCompetitionRound
      *     puzzle_format?: string,
      *     puzzles_to_solve?: null|int,
      *     unboxed?: bool,
+     *     day_known?: bool,
      *     table_labels_count?: int,
      *     first_table_label?: null|string,
      *     last_table_label?: null|string,
@@ -116,6 +119,7 @@ readonly final class AdminCompetitionRound
             tableLabelsCount: $row['table_labels_count'] ?? 0,
             firstTableLabel: $row['first_table_label'] ?? null,
             lastTableLabel: $row['last_table_label'] ?? null,
+            dayKnown: $row['day_known'] ?? true,
         );
     }
 
@@ -131,6 +135,7 @@ readonly final class AdminCompetitionRound
             'name' => $this->name,
             'category' => $this->category,
             'startsAt' => $this->startsAt,
+            'dayKnown' => $this->dayKnown,
             'timezone' => $this->timezone,
             'minutesLimit' => $this->minutesLimit,
             'revealDelayMinutes' => $this->revealDelayMinutes,

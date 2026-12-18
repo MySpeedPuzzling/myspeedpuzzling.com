@@ -112,6 +112,7 @@ final class EditCompetitionRoundController extends AbstractController
             'minutes_limit_required' => $formData->minutesLimitUnknown === false,
             'single_day' => $singleDay !== null,
             'start_time_known' => $round->startTimeKnown,
+            'day_unknown' => $round->dayKnown === false && $singleDay === null,
             'timezone_offset_at' => $round->startsAt,
             'reveal_confirmation' => $hasSecretPuzzles,
             'timezone_assumed' => $round->isTimezoneNeverSaved(),
@@ -139,6 +140,8 @@ final class EditCompetitionRoundController extends AbstractController
             $previousPuzzleFormat = [$round->puzzleFormat, $round->puzzlesToSolve];
             $previousAutomaticRevealAt = $round->automaticRevealAt();
             $startsAt = null;
+            // Null = kept: only a round whose day is not known yet asks (RoundDay)
+            $dayKnown = $form->has('dayUnknown') ? $data->dayUnknown === false : null;
             $ticked = $form->has('confirmReveal') && $form->get('confirmReveal')->getData() === true;
 
             try {
@@ -152,7 +155,7 @@ final class EditCompetitionRoundController extends AbstractController
             // A start or a delay moving the automatic reveal (start + delay) earlier lets the round's secret puzzles out
             // earlier than planned (a moment already over: right away) - only on an explicit yes
             if ($startsAt !== null) {
-                $revealedEarlier = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes);
+                $revealedEarlier = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes, $dayKnown);
                 // The yes counts only for exactly the list it was given (shown with the form, re-computed now)
                 $confirmed = $ticked && $request->request->get('confirm_reveal_hash') === SecretRevealPreview::hash($revealedEarlier);
 
@@ -194,6 +197,7 @@ final class EditCompetitionRoundController extends AbstractController
                         // Read by the next stopwatch start only - no confirmation (that start's own names the delay)
                         stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
                         startTimeKnown: $data->isStartTimeKnown($singleDay),
+                        dayKnown: $dayKnown,
                         keepFields: $data->minutesLimit === null ? ['minutesLimit'] : [],
                     ));
 

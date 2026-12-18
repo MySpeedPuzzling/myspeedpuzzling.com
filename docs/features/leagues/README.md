@@ -320,7 +320,14 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 
 - **Organiser** (`LeagueEditVoter`, noindex, `src/Controller/Leagues/ManageLeague*`, `LeagueTeams*`, `templates/league_manage/`):
   your leagues, new league, overview (preview of the organiser view + warnings + publish), settings (the generic rules
-  form), divisions and sides, weeks, add nights, teams (needs a look, not in the league yet, set by hand, linked
+  form), divisions and sides, weeks (a night's "Edit" also sets its date and start time - `LeagueNightStarts`, the
+  event's own `EditCompetitionRound` after the weeks are saved, every other field kept; checked first, a 422 on the night
+  for a date or time that cannot be, said at its field with what was typed kept - the browser keeps an unreadable time
+  too instead of emptying it, `keepUnreadableTime()`; the help says "18:00 or 6 pm" as the refusal does; a date outside
+  the week's 7 days or the event's days is said under the field before saving; another division's night at the same
+  place on the same day is offered "Also move …", ticked, and follows at its own time; the message names each night by
+  place + division; a new start that would show a secret puzzle earlier keeps the old one and a warning sends the
+  organiser to the night's own page, which asks; the night stays in its week whatever the date), add nights, teams (needs a look, not in the league yet, set by hand, linked
   automatically, removed teams), roster import ([roster-import.md](roster-import.md)). Entry points: the event /
   series / organization ⋯ menus, the series page, the toolkit hub's league card, and the event wizard's "A league" card.
 - **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON
@@ -352,6 +359,48 @@ An organiser gets to her league from where she already looks for her things (202
 - **"Enter times"** opens the live entry with `?return=` back to the league page it came from; switching to another night
   there keeps the way back.
 Tests: `LeagueWayBackLinksTest`, `LiveEntryShellScriptsTest`.
+
+## A night whose day is not known yet (2026-12)
+Some places play one evening a week but not always on the same weekday. The wizard's weekday list has one more choice
+appended after Sunday, **"Varies"** (`LeagueWizardPlaceFormData::DAY_CHANGES` = 8, never read as a weekday; short so
+it fits the Day select at 375 px in every language - its meaning is the heading of the place's days below, "Lantern
+Loft: the day changes from week to week").
+- **Stored:** `competition_round.day_known` (default `true`). `false` = the night is played on one of the 7 days from
+  its start, which one is not known yet. Its start is the **week's first day at the place's time** - a real moment in its
+  week, never passed off as its day. `RoundDay` holds the one rule: the **latest start** = start + 144 hours (PHP
+  `latestStart()`, SQL `sqlLatestStart()`; across a clock change it is an hour off, on purpose: a safe upper bound).
+- **Clock-driven things read the latest start:** the automatic reveal of secret puzzles (`RoundPuzzleReveal`,
+  `CompetitionRound::automaticRevealAt()`, `SecretRevealPreview`), puzzles visible now, "has begun" / "missed" in the
+  puzzle plan and "Your puzzle", the public page's next night and "played but not published", the night's state on the
+  organiser pages, hidden results released with the round, the roster import's late sign-ups. **Sorting, edition days
+  and matching results to rounds keep the stored start** (the week's first day is the lower bound). Hidden-until round
+  pickers and the add form's "When was it?" event day never offer such a round.
+- **Shown:** everywhere the night's date appears it says "Week of 18 Jan" (`RoundWeekOf`, Twig `week_of()` /
+  `week_first_day()`, `OrganizerMoment` with `dayKnown`): the round page head, event and edition pages (timeline leaf =
+  the week's range), the series' dates list, organiser lists (the day box is the week as a range, "WED–TUE / 7–13 /
+  OCT" as the events page's leaf, dashed with the number muted - `organizer/_day.html.twig` `week`), the weeks page and
+  overview, the puzzle plan screen, print and cards ("Week of 19 Jan" beside "Tue, 19 Jan" - one style on a sheet),
+  "Your puzzle", the public league page, the competitor page, the wizard's preview (one line: "Nights in the weeks of
+  18 Jan – 8 Feb, at 19:00, Central Time (Chicago)"). The season facts box names no common weekday while one night's day is unknown.
+- **Set later:** the weeks page shows an empty date ("Not known yet", the calendar limited to that week) and a quiet
+  **"Set the day"** after the night's facts (also on the overview) that opens its Edit with the calendar open. Another
+  division's night at the same place in the same week whose day is not known either is offered "Same day for
+  Competitive too", ticked, and follows at its own time (`LeagueNightStarts::withPartners()`); the message names each
+  night by place + division. Left empty, only the time changes (the week's first
+  day at the new time); a date picked makes the day known. Moving such a night to another week moves its start to that
+  week's first day (`LeagueNightStarts::withWeekMoves()`). The round's own form asks "The day is not known yet" while it
+  is not (untick = the date given is the day) - only such a round asks; while ticked its start field is labelled "Week
+  starts on" and reads "Week of 7 Oct, 14:00" (`round_day_unknown_controller.js`). A day picked earlier than the latest start moves
+  a secret puzzle's automatic reveal earlier: the weeks page keeps the start and sends the organiser to the round form,
+  which asks first (as for any earlier start).
+- **APIs:** internal API round GET `dayKnown`, `PATCH /internal-api/rounds/{id}` `dayKnown` (with `startsAt` only;
+  left out = kept), the league organiser JSON and puzzle plan JSON `dayKnown`; API v1 competition rounds and managed
+  rounds `dayKnown`. The public league JSON, embed and API v1 leagues carry only week dates.
+- **Left out on purpose:** a night cannot be made "not known" again on the weeks page (only on its round form, or a new
+  league from the wizard); brackets and advancement steps (event stages, never league nights) show the stored date;
+  community times on the round page wait for the week's last day unless the day is set.
+- Tests: `LeagueNightDayNotKnownTest` (every surface + "Set the day"), `LeagueWizardCompetingPlacesTest` ("The day
+  changes"), `LeagueWizardSeasonTest`, `RoundDayTest`.
 
 ## Puzzles per division (2026-12)
 

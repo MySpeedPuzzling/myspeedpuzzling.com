@@ -30,7 +30,7 @@
                                 {% set nights = block.nights[week_id] ?? [] %}
                                 <th scope="col" class="lpp-cell{{ week_id == current_week_id ? ' is-active' }}" data-week="{{ week_id }}">
                                     <span class="lpp-week-name">{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) }}</span>
-                                    {% if nights|length == 1 %}<span class="lpp-week-day">{{ nights[0].localStart|events_date('MMMd') }}</span>{% endif %}
+                                    {% if nights|length == 1 %}<span class="lpp-week-day">{{ nights[0].dayKnown ? nights[0].localStart|events_date('MMMd') : week_of(nights[0].startsAt, nights[0].timezone, 'MMMd') }}</span>{% endif %}
                                 </th>
                             {% endfor %}
                         </tr>

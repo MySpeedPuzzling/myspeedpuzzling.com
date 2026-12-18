@@ -137,11 +137,14 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
   "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
   `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
-  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "without a place" line
+  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
   week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
-  by category, "set aside" (never "dropped") in public texts.
+  by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
+  2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
+  "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);
+  with weeks the count says its total ("The best 6 of 7 weeks count", `LeagueCountPolicy::explainSeason()`).
 - **Polish (UI2, 2026-12):** "Divisions" label before the tabs, every table headed / captioned "Division: …" (one
   division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
   participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
@@ -172,6 +175,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
   counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
+  A night's "Edit" carries its date + start time (`LeagueNightStarts`): checked before the save, written after it by the
+  event's own `EditCompetitionRound` (keep every other field; a secret revealed earlier = kept + warning), the week stays.
+  A refusal is said at its field (typed text kept; an unreadable time is never emptied in the browser either -
+  `keepUnreadableTime()` in `datepicker_locale.js`); "Also move <division>" (`LeagueNightStarts::withPartners`) moves
+  the evening's other nights along; a date outside the week / the event's days is said before saving.
 - **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
   unfinished puzzle too - the penalty per missing piece matters only where times are added up);
   while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
@@ -214,6 +222,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   the Teams page has the same "Confirm": `ConfirmParticipantLinks` makes the link the organiser's. Only people of events the
   viewer may edit are named, others counted; forms carry `ParticipantToConfirm::formValue()`, never a player id.
 - In the organiser's plan a secret puzzle is its letter; templates and JSON write `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
+- Print: sheets per night, the season, or **cards for the boxes** (`?part=cards`, 8 to a US Letter / A4 sheet by language +
+  switch, by puzzle or team); a night's date on paper only through `puzzle_plan/_night_day.html.twig`.
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).
@@ -264,9 +274,22 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Puzzles step: what the nights hold is read as sets (`LeagueWizardPuzzleGroup`), a save only adds, and takes out only what
   the page listed and was unticked; nights that differ stay ("keep"); a night's secret puzzle stays on it. The home series
   of an unpublished league never opens the series' dates step (`EventWizardSeriesAccess::unfinishedLeague()`).
+- **A night whose day is not known yet** (README section of that name): `competition_round.day_known = false`, start =
+  the week's first day at the place's time; everything clock-driven reads `RoundDay` latest start (+144 h), dates show
+  "Week of …" (`week_of()`, `RoundWeekOf`) - never the stored day as the night's day; weeks page "Set the day"; wizard
+  choice "Varies" (`DAY_CHANGES` = 8, appended last, never a weekday; short for 375 px). Day box = the week's range,
+  dashed. "Same day for … too" moves the other unknown-day division of the evening. Guard: `LeagueNightDayNotKnownTest`.
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.
+- "How many of the N nights count?" (scoring step) and the settings' "Which weeks count" row name the N nights:
+  `LeagueCountingWeekDays` = the first regular night of each counting week (no awards night, no skipped week; a week
+  without a night = its first day; none when a counting week has no day); places on different weekdays = "in the weeks
+  of"; a whole week between two = "(no puzzling in the week of 8 Feb)". One sentence for both pages:
+  `league_wizard/_counting_nights.html.twig`. **An event per place says so** (`EventLeaguePlacesNotes`, Twig
+  `event_league_places()`, Overview + Details tab, and "For <place> only" under Location, Logo and Registration URL):
+  "These are the <place> nights of <league>", other events linked only with `COMPETITION_EDIT` (else counted), the
+  league with `LEAGUE_EDIT`; nothing when the event holds every place or its nights have no place (`LeagueWizardTest`).
 
 ## The way to a league (2026-12-16)
 - Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header

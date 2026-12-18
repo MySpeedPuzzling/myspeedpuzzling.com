@@ -269,7 +269,7 @@ readonly final class LeagueRosterPlanner
             $kept = array_values(array_filter(
                 $targets->event((string) $event)->rounds ?? [],
                 static fn (LeagueRosterRound $round): bool => in_array($round->id, $rounds, true)
-                    && (in_array($round->id, $entered, true) || ($round->recorded === false && $round->startsAt >= $now)),
+                    && (in_array($round->id, $entered, true) || ($round->recorded === false && ($round->latestStartsAt ?? $round->startsAt) >= $now)),
             ));
 
             // Every night at its venue is over: the team is still added to the league, entered at no night - the

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\RemoveUnofficialResult;
 use SpeedPuzzling\Web\Message\SendUnofficialResult;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Query\GetUnofficialResultRounds;
+use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Services\UnofficialResults\UnofficialResultPhotos;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -286,6 +287,12 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         self::assertNull($this->send(['Someone Else'], seconds: 3200, key: 'key-browser', playerId: PlayerFixture::PLAYER_ADMIN));
         self::assertSame(2, $this->rowCount());
         self::assertSame(3300, $this->number('SELECT seconds FROM round_unofficial_result WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
+
+        // "What you sent" by the same rule: the browser's key shows an account's row only to that account
+        $sent = self::getContainer()->get(GetUnofficialRoundResults::class);
+        $secondsOf = static fn (array $rows): array => array_map(static fn ($row): null|int => $row->seconds, $rows);
+        self::assertSame([3200], $secondsOf($sent->ofSender(OnlineVenueScene::ORGANIZATION, PlayerFixture::PLAYER_ADMIN, 'key-browser', [self::ROUND])));
+        self::assertSame([], $sent->ofSender(OnlineVenueScene::ORGANIZATION, null, 'key-browser', [self::ROUND]), 'signed out, the browser sees no account\'s row');
     }
 
     public function testAPhotoOfASendThatIsNotSavedDoesNotStay(): void

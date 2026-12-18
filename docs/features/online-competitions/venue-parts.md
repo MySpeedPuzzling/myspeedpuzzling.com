@@ -52,14 +52,18 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   (one JSON object like `_texts.html.twig`: `|trans`, plural texts by `browser_translation()`) put on its mount element
   by the same one line - `data-compete-panel-texts="{{ include('compete/panels/_<name>_texts.html.twig')|e('html_attr') }}"`.
   `t` / `tc` read the panel's texts first, then the page's (`panels.js` `panelTexts()`). `CompeteTextsTest` checks every
-  `t('…')` / `tc('…')` of every `assets/online/*_panel.js` against its partial and the page's texts, the partial on its
+  `t('…')` / `tc('…')` (also `context.t(`, either quote) of every `assets/online/*_panel.js` against its partial and the
+  page's texts - a key that is not a plain string literal fails, a panel without texts passes -, the partial on its
   mount line, and every message of the partial in all six locales; the test-only panel `tests/fixtures/compete-panels/`
   proves it (and runs in the harness).
 - **Lazy parts**: a panel module is part of the compete page's chunk - every phone downloads it with the page, whether
   the panel ever shows or not. What is heavy (an SDK, a big list, a picture library) is not imported at the top of the
   module: it loads with `import()` inside `mount()` (a chunk of its own, as `compete_video_page.js` is for live video),
-  and the panel shows its element only once that is there - a failed load is a rejected `mount()`, reported, the page
-  goes on.
+  and returns that promise: the host counts the panel as mounted - element shown, `update()`, stream messages - only
+  once it resolved, and then gives it one `update()` with the newest state and screen. Never two `mount()` calls at
+  once (a screen that lets it go and allows it again meanwhile keeps the one in flight); resolved after the screen let it
+  go or the page went = `unmount()` at once, the element stays hidden; a failed load is a rejected `mount()`, reported,
+  down until the screen changes, the page goes on.
 - **A panel never breaks the page**: every call is caught - a returned promise's rejection too - and reported
   (`console.error`, like the page's other parts). The host runs after the frame (`panelsTick()`, beside the video and
   the detection), so the clock and Finished never wait for it. A panel whose `mount` threw stays down until the screen

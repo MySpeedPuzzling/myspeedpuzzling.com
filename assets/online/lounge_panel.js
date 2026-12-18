@@ -32,7 +32,6 @@ export const HEAR_KEY = 'msp:compete:lounge-hear';
 export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
 export const MAX_TEXT = 500;
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
-const REFUSALS = ['still_solving', 'closed', 'taken_out', 'not_in_room', 'chat_closed', 'too_soon', 'empty', 'too_long', 'own', 'not_found', 'taken', 'no_lounge'];
 
 export function hearOn(storage) {
     try {
@@ -149,7 +148,39 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
     let said = '';
     let busy = false;
 
-    const t = (key, parameters) => context.t(key, parameters);
+    // Every text by its literal key (CompeteTextsTest checks each one against the panel's texts and every locale)
+    const refusalText = (reason) => {
+        switch (reason) {
+            case 'still_solving': return context.t('lounge_refused_still_solving');
+            case 'closed': return context.t('lounge_refused_closed');
+            case 'taken_out': return context.t('lounge_refused_taken_out');
+            case 'not_in_room': return context.t('lounge_refused_not_in_room');
+            case 'chat_closed': return context.t('lounge_refused_chat_closed');
+            case 'too_soon': return context.t('lounge_refused_too_soon');
+            case 'empty': return context.t('lounge_refused_empty');
+            case 'too_long': return context.t('lounge_refused_too_long');
+            case 'own': return context.t('lounge_refused_own');
+            case 'not_found': return context.t('lounge_refused_not_found');
+            case 'taken': return context.t('lounge_refused_taken');
+            case 'no_lounge': return context.t('lounge_refused_no_lounge');
+            default: return context.t('lounge_refused');
+        }
+    };
+    const actionText = (kind) => {
+        switch (kind) {
+            case 'delete': return context.t('lounge_delete');
+            case 'report': return context.t('lounge_report');
+            default: return context.t('lounge_hide');
+        }
+    };
+    const videoText = (state) => {
+        switch (state) {
+            case 'down': return context.t('lounge_video_down');
+            case 'mic_refused': return context.t('lounge_video_mic_refused');
+            case 'away': return context.t('lounge_video_away');
+            default: return context.t('lounge_video_none');
+        }
+    };
 
     const build = () => {
         const doc = element.ownerDocument;
@@ -165,7 +196,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         };
 
         const card = make('section', 'compete-lounge');
-        const title = make('h2', 'compete-lounge__title', t('lounge_title'));
+        const title = make('h2', 'compete-lounge__title', context.t('lounge_title'));
         const line = make('p', 'compete-lounge__line');
         line.setAttribute('role', 'status');
 
@@ -184,7 +215,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             draw();
         });
         const videoLine = make('p', 'compete-lounge__video small mb-0');
-        const retry = make('button', 'btn btn-link btn-sm p-0 compete-lounge__retry', t('lounge_retry'));
+        const retry = make('button', 'btn btn-link btn-sm p-0 compete-lounge__retry', context.t('lounge_retry'));
         retry.type = 'button';
         retry.addEventListener('click', () => {
             context.video?.()?.retryVideo?.();
@@ -203,12 +234,12 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
         // A non-modal <dialog>: Android's system Back closes it (native_overlay_controller.js), the typed text stays
         const box = make('dialog', 'compete-lounge__box');
-        box.setAttribute('aria-label', t('lounge_chat_title'));
-        const boxTitle = make('h3', 'compete-lounge__box-title', t('lounge_chat_title'));
+        box.setAttribute('aria-label', context.t('lounge_chat_title'));
+        const boxTitle = make('h3', 'compete-lounge__box-title', context.t('lounge_chat_title'));
         const list = make('ol', 'compete-lounge__lines list-unstyled');
         list.setAttribute('aria-live', 'polite');
         const form = make('form', 'compete-lounge__form');
-        const label = make('label', 'visually-hidden', t('lounge_text_label'));
+        const label = make('label', 'visually-hidden', context.t('lounge_text_label'));
         label.htmlFor = 'compete-lounge-text';
         const text = make('textarea', 'form-control form-control-sm');
         text.id = 'compete-lounge-text';
@@ -216,9 +247,9 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         text.maxLength = MAX_TEXT;
         const counter = make('span', 'small text-body-secondary compete-lounge__count');
         text.addEventListener('input', () => drawCounter());
-        const send = make('button', 'btn btn-primary btn-sm', t('lounge_send'));
+        const send = make('button', 'btn btn-primary btn-sm', context.t('lounge_send'));
         send.type = 'submit';
-        const close = make('button', 'btn btn-link btn-sm', t('lounge_close'));
+        const close = make('button', 'btn btn-link btn-sm', context.t('lounge_close'));
         close.type = 'button';
         close.addEventListener('click', () => box.close());
         const refusal = make('p', 'small text-danger mb-0 compete-lounge__said');
@@ -298,9 +329,9 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         const data = read?.kind === 'ok' ? read.data : null;
 
         if (data === null) {
-            said = t('lounge_offline');
+            said = context.t('lounge_offline');
         } else if (data.done === false) {
-            said = REFUSALS.includes(data.refused) ? t(`lounge_refused_${data.refused}`) : t('lounge_refused');
+            said = refusalText(data.refused);
         }
 
         venueReader?.signal();
@@ -329,8 +360,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             chatReader?.signal();
         } else {
             parts.refusal.textContent = data === null
-                ? t('lounge_offline')
-                : (REFUSALS.includes(data.refused) ? t(`lounge_refused_${data.refused}`) : t('lounge_refused'));
+                ? context.t('lounge_offline')
+                : (refusalText(data.refused));
         }
     };
 
@@ -351,8 +382,8 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         }
 
         parts.refusal.textContent = data?.done === true
-            ? (kind === 'report' ? t('lounge_reported') : '')
-            : t('lounge_refused');
+            ? (kind === 'report' ? context.t('lounge_reported') : '')
+            : context.t('lounge_refused');
         chatReader?.signal();
         draw();
     };
@@ -363,7 +394,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         item.className = `compete-lounge__line-item${line.own ? ' is-own' : ''}${line.host ? ' is-host' : ''}`;
         const who = doc.createElement('strong');
         who.className = 'compete-lounge__who';
-        who.textContent = line.host ? t('lounge_host') : (line.own ? t('lounge_you') : line.name);
+        who.textContent = line.host ? context.t('lounge_host') : (line.own ? context.t('lounge_you') : line.name);
         const words = doc.createElement('span');
         words.className = 'compete-lounge__words';
         // Typed text: never HTML
@@ -376,7 +407,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             const button = doc.createElement('button');
             button.type = 'button';
             button.className = `btn btn-link btn-sm p-0 ms-2 compete-lounge__${kind}`;
-            button.textContent = t(`lounge_${kind}`);
+            button.textContent = actionText(kind);
             button.addEventListener('click', () => lineAction(kind, line));
             item.append(button);
         }
@@ -397,17 +428,17 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         let line = '';
 
         if (failing && answer === null) {
-            line = t('lounge_offline');
+            line = context.t('lounge_offline');
         } else if (lounge === null) {
-            line = answer === null ? t('lounge_loading') : '';
+            line = answer === null ? context.t('lounge_loading') : '';
         } else if (view.state === 'off') {
-            line = REFUSALS.includes(view.reason) ? t(`lounge_refused_${view.reason}`) : t('lounge_refused');
+            line = refusalText(view.reason);
         } else if (view.state === 'speaking') {
-            line = t('lounge_speaking');
+            line = context.t('lounge_speaking');
         } else if (view.state === 'in_line') {
             line = context.tc('lounge_in_line', view.place, { '%count%': view.place });
         } else if (view.state === 'forced') {
-            line = t('lounge_hands_only');
+            line = context.t('lounge_hands_only');
         } else {
             line = context.tc('lounge_voices', lounge.voices.length, { '%count%': lounge.voices.length, '%max%': lounge.maxVoices });
         }
@@ -418,18 +449,18 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         const inside = lounge !== null && lounge.open === true && view.state !== 'off';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        parts.mic.textContent = view.state === 'speaking' ? t('lounge_mic_stop') : t('lounge_mic');
+        parts.mic.textContent = view.state === 'speaking' ? context.t('lounge_mic_stop') : context.t('lounge_mic');
         parts.mic.setAttribute('aria-pressed', view.state === 'speaking' ? 'true' : 'false');
         parts.mic.disabled = busy || down;
         parts.mic.hidden = view.state === 'forced' || view.state === 'in_line';
-        parts.hand.textContent = view.state === 'in_line' ? t('lounge_hand_down') : t('lounge_hand');
+        parts.hand.textContent = view.state === 'in_line' ? context.t('lounge_hand_down') : context.t('lounge_hand');
         parts.hand.disabled = busy || down;
         parts.hand.hidden = view.state === 'speaking';
-        parts.hearSwitch.textContent = hear ? t('lounge_hear_off') : t('lounge_hear_on');
+        parts.hearSwitch.textContent = hear ? context.t('lounge_hear_off') : context.t('lounge_hear_on');
         parts.hearSwitch.setAttribute('aria-pressed', hear ? 'true' : 'false');
-        parts.videoLine.textContent = down ? t(`lounge_video_${video}`) : '';
+        parts.videoLine.textContent = down ? videoText(video) : '';
         parts.retry.hidden = video !== 'down' && video !== 'mic_refused';
-        parts.openChat.textContent = t('lounge_open_chat');
+        parts.openChat.textContent = context.t('lounge_open_chat');
 
         const chat = chatView(messages, {
             person: (id) => people?.personById?.(id) ?? null,
@@ -441,14 +472,14 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         if (chat.lines.length === 0) {
             const empty = element.ownerDocument.createElement('li');
             empty.className = 'text-body-secondary small';
-            empty.textContent = t('lounge_chat_empty');
+            empty.textContent = context.t('lounge_chat_empty');
             parts.list.append(empty);
         }
 
         const closed = lounge?.chat === 'closed';
         parts.text.disabled = closed;
         parts.send.disabled = closed;
-        parts.text.placeholder = closed ? t('lounge_refused_chat_closed') : '';
+        parts.text.placeholder = closed ? context.t('lounge_refused_chat_closed') : '';
         drawCounter();
 
         if (people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {

@@ -525,7 +525,7 @@ urgent first). Blocks, each with its count:
 4. **Reports**: Delete, Keep, Remove the person.
 5. Switches: Mute everyone, Hands only, Slow chat, Close chat, Call tables back, Close the lounge.
 6. **People**: where, microphone, camera; Mute, Ask to the stage, **Remove** → "Only take out" (may come back) /
-   "Take out for the rest of the event" (`LiveVideoBan`). A ban is by person: all rows and devices of the same player,
+   "Take out for the rest of the event" (`LiveVideoBan`, ends with the event day: venue.md §7). A ban is by person: all rows and devices of the same player,
    and chat and tables with it. It never touches the round: their clock, Done and result go on.
 7. Tables with Visit. 8. **What happened**: who did what when.
 

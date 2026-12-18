@@ -38,6 +38,7 @@ final class CompetePageVideoTest extends WebTestCase
         'videoAudioTap',
         'compete-voice',
         'compete-second-offer',
+        'compete-camera-seen',
         'second_screen',
         'compete-studio',
         'compete-strip',
@@ -142,6 +143,8 @@ final class CompetePageVideoTest extends WebTestCase
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
             '/<p class="compete-voice[^"]*".*?<\/p>/s',
             '/<div class="compete-second-offer".*?<\/div>/s',
+            // Get ready: who can see the puzzle camera (venue.md §7)
+            '/<p class="compete-camera-seen[^"]*".*?<\/p>/s',
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
             '/<section class="compete-studio".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',

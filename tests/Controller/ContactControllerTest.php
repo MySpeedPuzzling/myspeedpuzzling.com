@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Controller\PrivacyPolicyController;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -21,6 +22,24 @@ final class ContactControllerTest extends WebTestCase
 {
     /** docs/features/feature_flags.md "LEGAL_TEXTS_V2" */
     private const string LEGAL_FLAG = 'LEGAL_TEXTS_V2';
+
+    /**
+     * The privacy policy's last line - the day is PrivacyPolicyController::UPDATED_ON, nothing to change here
+     */
+    private static function updatedOn(string $locale): string
+    {
+        $day = new \DateTimeImmutable(PrivacyPolicyController::UPDATED_ON);
+
+        return match ($locale) {
+            'en' => 'Last updated: ' . $day->format('j F Y'),
+            'cs' => 'Poslední aktualizace: ' . new \IntlDateFormatter('cs', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE)->format($day),
+            'de' => 'Zuletzt aktualisiert: ' . new \IntlDateFormatter('de', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE)->format($day),
+            'es' => 'Última actualización: ' . new \IntlDateFormatter('es', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE)->format($day),
+            'fr' => 'Dernière mise à jour : ' . new \IntlDateFormatter('fr', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE)->format($day),
+            'ja' => '最終更新: ' . $day->format('Y年n月j日'),
+            default => throw new \LogicException($locale),
+        };
+    }
 
     protected function tearDown(): void
     {
@@ -268,7 +287,38 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('21. Competitions and events', $text);
         self::assertStringContainsString('22. Online competitions', $text);
         self::assertStringContainsString('23. Other data we process', $text);
-        self::assertStringContainsString('The live video runs through our own server and we do not record it.', $text);
+        // The online venue (venue.md §7): live video and files at Cloudflare, nothing recorded, and no promise that only
+        // the organisers can see the puzzle camera; the time-lapse has its own consent and its own time limits
+        self::assertStringContainsString('The names come from our own servers; the live video runs through Cloudflare (section 13)', $text);
+        self::assertStringContainsString('We do not record the live video and do not have Cloudflare record it', $text);
+        // Cloudflare gets numbers only, the names come from our own answer, so a private profile counts at once
+        // (venue.md §2.7); what the statistics of the SDK carry is said; the names of the devices are not in them
+        // (OnlineRealtimeKitSdkScriptTest)
+        self::assertStringContainsString('We do not give your name to Cloudflare. It gets a random number for you', $text);
+        self::assertStringContainsString('the quality of the connection, and information about your device and browser', $text);
+        self::assertStringContainsString('The names of your cameras, microphones and speakers are not sent to Cloudflare', $text);
+        self::assertStringContainsString('the others see the change within about a minute, without you joining again', $text);
+        self::assertStringNotContainsString('the name shown in the room', $text);
+        self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
+        self::assertStringContainsString('For the time-lapse, your consent (Art. 6(1)(a) GDPR)', $text);
+        self::assertStringContainsString('7 days after they were taken', $text);
+        // The numbers go a week after the event (myspeedpuzzling:prune-live-video-people), and nothing is promised
+        // about what only Cloudflare can delete
+        self::assertStringContainsString('Seven days after the end of the event we delete the record of your number at Cloudflare', $text);
+        self::assertStringContainsString('we cannot delete that data, and Cloudflare does not say how long it keeps it', $text);
+        // The parts of the venue (venue-parts.md): a solve in advance is the one time-lapse the organisers watch anyway
+        self::assertStringContainsString('for a solve in advance, 7 days after the end of the round', $text);
+        self::assertStringContainsString('for a solve in advance, 30 days after the end of the round', $text);
+        self::assertStringContainsString('The only exception is a solve in advance', $text);
+        self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
+        self::assertSame(['msp_venue', 'msp_venue_wait', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        // Jan, 2026-12-17: the finish photo follows the player's "Show to others", the files stay in the EU, and deleting
+        // the account deletes the time-lapses
+        self::assertStringContainsString('if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there', $text);
+        self::assertStringContainsString('The photo an online competition adds to your result follows the same rule (section 22)', $text);
+        self::assertStringContainsString('Cloudflare stores and processes the photos and time-lapses of online rounds within the EU', $text);
+        self::assertStringContainsString('when you delete your account, we delete their pictures and videos at once', $text);
+        self::assertStringNotContainsString('stay on our own servers', $text);
         // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
         // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id
         self::assertStringContainsString('for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it', $text);
@@ -278,6 +328,8 @@ final class ContactControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.terms-of-service h2#online-competitions'));
         $englishSections = $crawler->filter('.terms-of-service h2')->count();
         $englishSubsections = $crawler->filter('.terms-of-service h3')->count();
+        $englishItems = $crawler->filter('.terms-of-service li')->count();
+        $englishRows = $crawler->filter('.terms-of-service tr')->count();
         $router = $browser->getContainer()->get('router');
         $englishTerms = $browser->request('GET', '/en/terms-of-service');
         self::assertStringContainsString('If you organise an event on MySpeedPuzzling', $englishTerms->filter('.terms-of-service')->text());
@@ -288,6 +340,8 @@ final class ContactControllerTest extends WebTestCase
             $this->assertResponseIsSuccessful();
             self::assertCount($englishSections, $localized->filter('.terms-of-service h2'), "{$locale}: sections");
             self::assertCount($englishSubsections, $localized->filter('.terms-of-service h3'), "{$locale}: sub-sections");
+            self::assertCount($englishItems, $localized->filter('.terms-of-service li'), "{$locale}: items");
+            self::assertCount($englishRows, $localized->filter('.terms-of-service tr'), "{$locale}: rows of the retention table");
             self::assertStringStartsWith('23.', $localized->filter('.terms-of-service h2')->last()->text(), $locale);
             self::assertCount(1, $localized->filter('.terms-of-service h2#online-competitions'), "{$locale}: section 22's id");
             $terms = $browser->request('GET', $router->generate('terms_of_service', ['_locale' => $locale]));
@@ -333,12 +387,12 @@ final class ContactControllerTest extends WebTestCase
      */
     public static function galleryAndEventPhotoLines(): iterable
     {
-        yield 'en' => ['en', ['<strong>Event photos:</strong>', '<strong>Galleries</strong>', '“Share my photos”', '“Shared with you”', 'our network provider (Cloudflare)', 'including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR)', 'or photos from an event)', 'The photos you uploaded to events\' Community tabs are deleted with your account.', 'Last updated: 14 December 2026', 'or “A puzzler” to people who may not see a private profile'], ['remove a photo when a person in it asks you to.', 'until you stop sharing or reset it.'], 'the Official photos you published for an event\'s organisers belong to the event'];
-        yield 'cs' => ['cs', ['<strong>Fotky z akce:</strong>', '<strong>Galerie</strong>', '„Sdílet moje fotky“', '„Sdíleno s tebou“', 'náš poskytovatel sítě (Cloudflare)', 'včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR)', 'nebo fotky z akce)', 'Poslední aktualizace: 14. prosince 2026', 'nebo „Puzzler“ pro ty, kdo nesmí vidět soukromý profil'], ['fotku odstraňte, když vás o to požádá někdo, kdo je na ní.', 'dokud sdílení nezastavíte nebo odkaz neobnovíte.'], 'oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci'];
-        yield 'de' => ['de', ['<strong>Fotos der Veranstaltung:</strong>', '<strong>Galerien</strong>', '„Meine Fotos teilen“', '„Mit dir geteilt“', 'unser Netzwerkanbieter (Cloudflare)', 'einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO)', 'oder Fotos von einer Veranstaltung)', 'Zuletzt aktualisiert: 14. Dezember 2026', 'oder „Ein Puzzler“ für alle, die ein privates Profil nicht sehen dürfen'], ['entfernen Sie ein Foto, wenn eine Person darauf Sie darum bittet.', 'bis Sie das Teilen beenden oder den Link erneuern.'], 'die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung'];
-        yield 'es' => ['es', ['<strong>Fotos del evento:</strong>', '<strong>galerías</strong>', '«Compartir mis fotos»', '«Compartido contigo»', 'nuestro proveedor de red (Cloudflare)', 'incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD)', 'o fotos de un evento)', 'Última actualización: 14 de diciembre de 2026', 'o «Un puzzler» a quienes no pueden ver un perfil privado'], ['elimina una foto cuando te lo pida una persona que aparece en ella.', 'hasta que dejes de compartir o renueves el enlace.'], 'las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento'];
-        yield 'fr' => ['fr', ['<strong>Photos de l\'événement :</strong>', '<strong>galeries</strong>', '« Partager mes photos »', '« Partagé avec vous »', 'notre fournisseur réseau (Cloudflare)', 'y compris les galeries, les liens de photos et l\'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD)', 'ou des photos d\'un événement)', 'Dernière mise à jour : 14 décembre 2026', 'ou « Un puzzleur » pour ceux qui n\'ont pas le droit de voir un profil privé'], ['retirez une photo lorsqu\'une personne qui y figure vous le demande.', 'jusqu\'à ce que vous arrêtiez le partage ou renouveliez le lien.'], 'les photos officielles que vous avez publiées pour les organisateurs d\'un événement appartiennent à l\'événement'];
-        yield 'ja' => ['ja', ['<strong>イベントの写真:</strong>', '<strong>ギャラリー</strong>', '「写真を共有」', '「あなたと共有」', 'ネットワークプロバイダー（Cloudflare）', '機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）', '（完成したパズルの写真やイベントの写真など）', '最終更新: 2026年12月14日', '非公開プロフィールを見ることができない人には「パズラー」と表示されます'], ['写真に写っている人から求められた場合は、その写真を削除してください。', '共有を停止するかリンクを再発行するまで'], 'イベントの主催者に代わって公開した公式写真は、イベントに属するため'];
+        yield 'en' => ['en', ['<strong>Event photos:</strong>', '<strong>Galleries</strong>', '“Share my photos”', '“Shared with you”', 'our network provider (Cloudflare)', 'including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR)', 'or photos from an event)', 'The photos you uploaded to events\' Community tabs are deleted with your account.', self::updatedOn('en'), 'or “A puzzler” to people who may not see a private profile'], ['remove a photo when a person in it asks you to.', 'until you stop sharing or reset it.'], 'the Official photos you published for an event\'s organisers belong to the event'];
+        yield 'cs' => ['cs', ['<strong>Fotky z akce:</strong>', '<strong>Galerie</strong>', '„Sdílet moje fotky“', '„Sdíleno s tebou“', 'náš poskytovatel sítě (Cloudflare)', 'včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR)', 'nebo fotky z akce)', self::updatedOn('cs'), 'nebo „Puzzler“ pro ty, kdo nesmí vidět soukromý profil'], ['fotku odstraňte, když vás o to požádá někdo, kdo je na ní.', 'dokud sdílení nezastavíte nebo odkaz neobnovíte.'], 'oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci'];
+        yield 'de' => ['de', ['<strong>Fotos der Veranstaltung:</strong>', '<strong>Galerien</strong>', '„Meine Fotos teilen“', '„Mit dir geteilt“', 'unser Netzwerkanbieter (Cloudflare)', 'einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO)', 'oder Fotos von einer Veranstaltung)', self::updatedOn('de'), 'oder „Ein Puzzler“ für alle, die ein privates Profil nicht sehen dürfen'], ['entfernen Sie ein Foto, wenn eine Person darauf Sie darum bittet.', 'bis Sie das Teilen beenden oder den Link erneuern.'], 'die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung'];
+        yield 'es' => ['es', ['<strong>Fotos del evento:</strong>', '<strong>galerías</strong>', '«Compartir mis fotos»', '«Compartido contigo»', 'nuestro proveedor de red (Cloudflare)', 'incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD)', 'o fotos de un evento)', self::updatedOn('es'), 'o «Un puzzler» a quienes no pueden ver un perfil privado'], ['elimina una foto cuando te lo pida una persona que aparece en ella.', 'hasta que dejes de compartir o renueves el enlace.'], 'las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento'];
+        yield 'fr' => ['fr', ['<strong>Photos de l\'événement :</strong>', '<strong>galeries</strong>', '« Partager mes photos »', '« Partagé avec vous »', 'notre fournisseur réseau (Cloudflare)', 'y compris les galeries, les liens de photos et l\'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD)', 'ou des photos d\'un événement)', self::updatedOn('fr'), 'ou « Un puzzleur » pour ceux qui n\'ont pas le droit de voir un profil privé'], ['retirez une photo lorsqu\'une personne qui y figure vous le demande.', 'jusqu\'à ce que vous arrêtiez le partage ou renouveliez le lien.'], 'les photos officielles que vous avez publiées pour les organisateurs d\'un événement appartiennent à l\'événement'];
+        yield 'ja' => ['ja', ['<strong>イベントの写真:</strong>', '<strong>ギャラリー</strong>', '「写真を共有」', '「あなたと共有」', 'ネットワークプロバイダー（Cloudflare）', '機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）', '（完成したパズルの写真やイベントの写真など）', self::updatedOn('ja'), '非公開プロフィールを見ることができない人には「パズラー」と表示されます'], ['写真に写っている人から求められた場合は、その写真を削除してください。', '共有を停止するかリンクを再発行するまで'], 'イベントの主催者に代わって公開した公式写真は、イベントに属するため'];
     }
 
     /**
@@ -461,12 +515,12 @@ final class ContactControllerTest extends WebTestCase
      */
     public static function commentLines(): iterable
     {
-        yield 'en' => ['en', ['<h3 class="h5">Comments on results</h3>', 'its text, the result, your account, when you wrote it and when you last edited it', 'otherwise it shows as “Hidden Puzzler”', 'your comments are never shown to a player who has blocked you', 'edit a comment for 15 minutes', 'The result\'s owner can delete any comment on their result', 'can report it', 'We keep its text for 30 days', 'Others can still comment on your results', 'They are deleted at once with your account or with the result.', 'Last updated: 14 December 2026'], ['nobody can comment', 'Comments are turned off']];
-        yield 'cs' => ['cs', ['<h3 class="h5">Komentáře k výsledkům</h3>', 'jeho text, výsledek, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili', 'jinak se zobrazí jako „Utajený Puzzler“', 'vaše komentáře se nikdy nezobrazí hráči, který vás zablokoval', 'do 15 minut od napsání upravit', 'Majitel výsledku může smazat jakýkoli komentář u svého výsledku', 'ho mohou nahlásit', 'Jeho text si ponecháme 30 dní', 'Ostatní mohou vaše výsledky komentovat dál', 'Se smazáním vašeho účtu nebo výsledku se hned smažou.', 'Poslední aktualizace: 14. prosince 2026'], ['nikdo nebude moct komentovat']];
-        yield 'de' => ['de', ['<h3 class="h5">Kommentare zu Ergebnissen</h3>', 'seinen Text, das Ergebnis, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben', 'sonst erscheint er als „Versteckter Puzzler“', 'Ihre Kommentare werden nie einem Spieler gezeigt, der Sie blockiert hat', '15 Minuten lang nach dem Schreiben bearbeiten', 'kann jeden Kommentar zu seinem Ergebnis löschen', 'können ihn melden', 'Seinen Text bewahren wir 30 Tage auf', 'Andere können Ihre Ergebnisse weiterhin kommentieren', 'Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.', 'Zuletzt aktualisiert: 14. Dezember 2026'], ['niemand kann Ihre Ergebnisse kommentieren']];
-        yield 'es' => ['es', ['<h3 class="h5">Comentarios en los resultados</h3>', 'su texto, el resultado, tu cuenta, cuándo lo escribiste y cuándo lo editaste por última vez', 'aparece como «Puzzlero Oculto»', 'tus comentarios nunca se muestran a un jugador que te haya bloqueado', 'editar un comentario durante 15 minutos', 'puede eliminar cualquier comentario en su resultado', 'pueden reportarlo', 'Guardamos su texto 30 días', 'Los demás pueden seguir comentando tus resultados', 'Se eliminan al momento con tu cuenta o con el resultado.', 'Última actualización: 14 de diciembre de 2026'], ['nadie podrá comentar']];
-        yield 'fr' => ['fr', ['<h3 class="h5">Commentaires sur les résultats</h3>', 'son texte, le résultat, votre compte, le moment où vous l\'avez écrit et celui de sa dernière modification', 'sinon il apparaît comme « Puzzleur masqué »', 'vos commentaires ne sont jamais montrés à un joueur qui vous a bloqué', 'modifier un commentaire pendant 15 minutes', 'peut supprimer n\'importe quel commentaire sur son résultat', 'peuvent le signaler', 'Nous gardons son texte 30 jours', 'Les autres peuvent toujours commenter vos résultats', 'Ils sont supprimés immédiatement avec votre compte ou avec le résultat.', 'Dernière mise à jour : 14 décembre 2026'], ['personne ne peut commenter']];
-        yield 'ja' => ['ja', ['<h3 class="h5">記録へのコメント</h3>', '本文、記録、あなたのアカウント、書いた日時、最後に編集した日時', 'それ以外は「秘密のパズラー」と表示されます', 'あなたのコメントは、あなたをブロックしたプレイヤーには表示されません', 'コメントは書いてから15分間編集でき', '記録の持ち主は自分の記録へのどのコメントも削除でき', 'そのコメントを報告できます', '30日間保管し', '他の人は引き続きあなたの記録にコメントできます', 'アカウントまたは記録の削除とともにすぐに削除されます', '最終更新: 2026年12月14日'], ['誰もあなたの結果にコメントできなく']];
+        yield 'en' => ['en', ['<h3 class="h5">Comments on results</h3>', 'its text, the result, your account, when you wrote it and when you last edited it', 'otherwise it shows as “Hidden Puzzler”', 'your comments are never shown to a player who has blocked you', 'edit a comment for 15 minutes', 'The result\'s owner can delete any comment on their result', 'can report it', 'We keep its text for 30 days', 'Others can still comment on your results', 'They are deleted at once with your account or with the result.', self::updatedOn('en')], ['nobody can comment', 'Comments are turned off']];
+        yield 'cs' => ['cs', ['<h3 class="h5">Komentáře k výsledkům</h3>', 'jeho text, výsledek, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili', 'jinak se zobrazí jako „Utajený Puzzler“', 'vaše komentáře se nikdy nezobrazí hráči, který vás zablokoval', 'do 15 minut od napsání upravit', 'Majitel výsledku může smazat jakýkoli komentář u svého výsledku', 'ho mohou nahlásit', 'Jeho text si ponecháme 30 dní', 'Ostatní mohou vaše výsledky komentovat dál', 'Se smazáním vašeho účtu nebo výsledku se hned smažou.', self::updatedOn('cs')], ['nikdo nebude moct komentovat']];
+        yield 'de' => ['de', ['<h3 class="h5">Kommentare zu Ergebnissen</h3>', 'seinen Text, das Ergebnis, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben', 'sonst erscheint er als „Versteckter Puzzler“', 'Ihre Kommentare werden nie einem Spieler gezeigt, der Sie blockiert hat', '15 Minuten lang nach dem Schreiben bearbeiten', 'kann jeden Kommentar zu seinem Ergebnis löschen', 'können ihn melden', 'Seinen Text bewahren wir 30 Tage auf', 'Andere können Ihre Ergebnisse weiterhin kommentieren', 'Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.', self::updatedOn('de')], ['niemand kann Ihre Ergebnisse kommentieren']];
+        yield 'es' => ['es', ['<h3 class="h5">Comentarios en los resultados</h3>', 'su texto, el resultado, tu cuenta, cuándo lo escribiste y cuándo lo editaste por última vez', 'aparece como «Puzzlero Oculto»', 'tus comentarios nunca se muestran a un jugador que te haya bloqueado', 'editar un comentario durante 15 minutos', 'puede eliminar cualquier comentario en su resultado', 'pueden reportarlo', 'Guardamos su texto 30 días', 'Los demás pueden seguir comentando tus resultados', 'Se eliminan al momento con tu cuenta o con el resultado.', self::updatedOn('es')], ['nadie podrá comentar']];
+        yield 'fr' => ['fr', ['<h3 class="h5">Commentaires sur les résultats</h3>', 'son texte, le résultat, votre compte, le moment où vous l\'avez écrit et celui de sa dernière modification', 'sinon il apparaît comme « Puzzleur masqué »', 'vos commentaires ne sont jamais montrés à un joueur qui vous a bloqué', 'modifier un commentaire pendant 15 minutes', 'peut supprimer n\'importe quel commentaire sur son résultat', 'peuvent le signaler', 'Nous gardons son texte 30 jours', 'Les autres peuvent toujours commenter vos résultats', 'Ils sont supprimés immédiatement avec votre compte ou avec le résultat.', self::updatedOn('fr')], ['personne ne peut commenter']];
+        yield 'ja' => ['ja', ['<h3 class="h5">記録へのコメント</h3>', '本文、記録、あなたのアカウント、書いた日時、最後に編集した日時', 'それ以外は「秘密のパズラー」と表示されます', 'あなたのコメントは、あなたをブロックしたプレイヤーには表示されません', 'コメントは書いてから15分間編集でき', '記録の持ち主は自分の記録へのどのコメントも削除でき', 'そのコメントを報告できます', '30日間保管し', '他の人は引き続きあなたの記録にコメントできます', 'アカウントまたは記録の削除とともにすぐに削除されます', self::updatedOn('ja')], ['誰もあなたの結果にコメントできなく']];
     }
 
     /**

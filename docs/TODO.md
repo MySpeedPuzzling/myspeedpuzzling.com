@@ -166,8 +166,12 @@ that would otherwise be forgotten. Newest section on top.
       same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
       (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
-  does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [ ] **Server step (lily.srv, the orchestrator; before #1006's privacy texts go live):** a daily crontab row for
+  `myspeedpuzzling:prune-live-video-people` (no argument = 7 days, the number the privacy policy gives - change both
+  together; venue.md §2.8), in the form of the other prune rows (e.g. `prune-online-media`), at a free minute between 03:00
+  and 05:00 (taken in this file: 03:29, 03:37, 03:47, 04:56 - check the crontab). Then run it once by hand and read its
+  summary. It does nothing while `REALTIMEKIT_*` is empty, so it may go in before the switch. The messenger consumer needs
+  `REALTIMEKIT_*` too (deleted events).
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
 - [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -

@@ -662,6 +662,71 @@ not recorded (`messages.en.yml`, the privacy policy's online part and the compet
   for the person who looks (§2.7).
 - Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
 - Chat and reports live in our database, not at the provider.
+- **Texts written** (branch `venue-privacy`, waits for Jan's approval and for the infrastructure): privacy policy
+  `content_v2` sections 13, 15, 16, 19, 22 and 23 (time-lapse, result photo on the profile, live video through Cloudflare with
+  call statistics, who sees the camera, lounge, retention table, legal bases), `data_deletion.content`, the compete page's
+  consent card (`compete.page.consent_*`) and the get-ready note `compete.checklist.camera_seen`. Markup
+  without logic, switched by template variables the building branches pass: `timelapse_offered` (the time-lapse's own
+  unticked box `#compete-timelapse-consent`, `data-compete-timelapse-consent-box` - venue-timelapse reads and records it)
+  and `result_to_profile` (`consent_result_photo`, `compete.checklist.result_photo` - venue-round).
+  With `timelapse_offered` on, the consent card holds a second `data-compete-show="team"` line:
+  `CompetePageControllerTest` expects one - venue-timelapse updates it. The texts say no more than the code must do: the
+  video room is the event day's (`hall`), Cloudflare gets a number instead of a name (§2.7), and
+  storage in the EU holds only with the bucket's `eu` jurisdiction (§6).
+- **What the texts say about the parts of [venue-parts.md](venue-parts.md)** (2026-12-17): the result goes to the
+  profile shortly after Done and waits hidden while the puzzle is secret; messages 30 days, reported ones in the
+  moderation records; the log of the hosts 30 days; slides 30 days after the event; tables; a solve in advance (its
+  time-lapse **is** the evidence, so the organisers watch it; pictures until 7 days after the end of the **round**);
+  unofficial results and winners with the name on the results page; the check-in page and its two cookies; a random
+  number, the picture and sound, the IP address and the SDK's call statistics at Cloudflare, without the names of the
+  devices (§2.7), the number's record deleted after 7 days (§2.8); a private player is seen by the name they are entered with, as in the
+  official results, in the lounge and its chat too.
+- **What the texts promise and the branches build:** the finish photo on the profile follows the player's "Show to
+  others" like every result photo, with that switch next to it in the window after Done (also for a guest who claims
+  later); deleting the account deletes the time-lapse pictures and videos **at once** while the evidence photos keep
+  their periods; organisers open a time-lapse only with the player's permission.
+
+### Go-live list of the texts
+
+The sites show the policy the moment it is merged (`LEGAL_TEXTS_V2=1`), so `venue-privacy` is merged **in the release that
+switches the venue on**, with all of this true:
+
+- [ ] **"Last updated"** = that day: `PrivacyPolicyController::UPDATED_ON`, the only place (six languages and the tests
+      follow it).
+- [ ] **Cloudflare carries the live video** in the same release: `LIVE_VIDEO_PROVIDER=realtimekit` + `REALTIMEKIT_*` on the
+      web, the cron **and** the messenger containers; `myspeedpuzzling:live-video:roles` run once.
+- [ ] **The numbers are live** (`venue-names`, §2.7) and a real call was checked in the browser's network log: no name, no
+      device's name and no personal link in anything sent to `*.realtime.cloudflare.com`.
+- [ ] **Recording is off**: `record_on_start: false` in `RealtimeKitApi::createMeeting()`, no recording right in
+      `LiveVideoRoles`, none switched on in the app's dashboard (the same for transcripts and stored chat).
+- [ ] **Files of online rounds in the EU bucket** (R2 with the `eu` jurisdiction, §6) - photos, time-lapses, slides.
+- [ ] **Cloudflare's data processing agreement in place** for the account - checked by Jan.
+- [ ] **Cron** on lily: `myspeedpuzzling:prune-live-video-people` daily (§2.8); `prune-online-media` knows the new kinds (pictures 7
+      days, videos 30 days, both of a solve in advance counted from the end of the round); messages, the hosts' log and slides 30 days.
+- [ ] **Deleting an account** deletes the player's messages, tables' seats and reports with it (venue-parts.md "For every
+      part"): the policy names only entries and the evidence photos as what stays (16). If a branch keeps them for their
+      30 days, 16 and "How to delete your data" must say so.
+- [ ] **Each part below is live, or its sentences go out again** (all six languages):
+
+| Sentences | Branch |
+|---|---|
+| Check-in page (22 "Joining"), cookies `msp_venue` + `msp_venue_wait` (14) | `venue-address` |
+| Time-lapse: own consent, own download, sharing, deleted at once with the account (16, 22, "How to delete your data") | `venue-timelapse` |
+| Result and photo on the profile, hidden while the puzzle is secret; messages to and from the hosts; microphone test (19) | `venue-round` |
+| Lounge, tables, chats, reports, the hosts' log | `venue-lounge` |
+| Slides | `venue-studio` |
+| Unofficial results, giveaways | `venue-extras` |
+| Solving in advance | `venue-recorded` |
+
+**Decided for the later branches** (2026-12-17):
+
+- [ ] `venue-recorded`: the finished **video** of a solve in advance is kept until 30 days after the end of the **round**, not
+      after it was made, so it outlives the judging - the same anchor as its pictures (7 days). The policy's table says so;
+      `compete.page.timelapse_consent_how_long` ("7 days … 30 days") needs its own wording on the solve-ahead page.
+- [ ] `venue-lounge`: a ban (`live_video_ban`) ends with the event day; its row is deleted with the moderation log, 30 days
+      after it was made.
+
+**Open:** check-in rows keep the typed name as long as the event (the texts say so).
 
 ## 8. Results and links
 

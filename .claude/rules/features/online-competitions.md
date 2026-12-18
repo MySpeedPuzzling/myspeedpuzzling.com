@@ -170,7 +170,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Live video moves to Cloudflare RealtimeKit, the venue's
   files to Cloudflare R2** (Jan, 2026-12-17 - replaces "open source + self-hosted only" for these two; plan:
-  `docs/features/online-competitions/venue.md`, read it before any work on the venue). `LIVE_VIDEO_PROVIDER`
+  `docs/features/online-competitions/venue.md`, read it before any work on the venue; its privacy
+  texts - policy section 22, the consent card's time-lapse box and result photo, gated by `timelapse_offered` /
+  `result_to_profile` - are venue.md §7). `LIVE_VIDEO_PROVIDER`
   (`LiveVideoSettings`) picks who carries it: `livekit` (default, our own LiveKit: `src/Services/LiveKit/`, empty
   `LIVEKIT_*` = video off, dev server in compose profile `video`) or `realtimekit` (`src/Services/LiveVideo/`, empty
   `REALTIMEKIT_*` = off; venue.md §2 "As built"). Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,

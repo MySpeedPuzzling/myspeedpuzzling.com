@@ -10,8 +10,6 @@ flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`").
 `PUZZLED_2026_ANNOUNCEMENT`"). On 1-10 January the month recap's card takes its place until it is shared or hidden
 (month-recap.md). Rule file for sessions: `.claude/rules/features/puzzled.md`.
 
-`/puzzled/2026` (no language, `PuzzledStoryLinkController`) sends on to the story in the visitor's language (`PreferredLocale`) and decides nothing itself - the one link of the App Store in-app event (2026-12-18).
-
 ## The gate
 
 - **`PuzzledFeature`** (`src/Services/Puzzled/`) is the single decision point:

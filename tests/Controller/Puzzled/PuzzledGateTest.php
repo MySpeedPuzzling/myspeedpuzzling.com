@@ -66,16 +66,6 @@ final class PuzzledGateTest extends WebTestCase
      * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}>>
      */
     private const array ROUTES = [
-        // The address without a language (the App Store's in-app event): always on to the story in the visitor's
-        // language, which then applies the gate
-        'puzzled_story_link' => [
-            'to the story' => [
-                'method' => 'GET',
-                'parameters' => [],
-                'query' => [],
-                'expected' => [self::ANONYMOUS => 302, self::PLAYER => 302, self::ADMIN => 302],
-            ],
-        ],
         'puzzled_story' => [
             'own story' => [
                 'method' => 'GET',
@@ -466,17 +456,6 @@ final class PuzzledGateTest extends WebTestCase
     private static function request(string $route, string $case): array
     {
         return self::ROUTES[$route][$case];
-    }
-
-    public function testTheLinkWithoutALanguageGoesToTheStoryInTheVisitorsLanguage(): void
-    {
-        $browser = self::createClient();
-
-        $browser->request('GET', '/puzzled/2026', server: ['HTTP_ACCEPT_LANGUAGE' => 'cs-CZ,cs;q=0.9,en;q=0.8']);
-        self::assertResponseRedirects('/cs/puzzled/2026');
-
-        $browser->request('GET', '/puzzled/2026', server: ['HTTP_ACCEPT_LANGUAGE' => 'pl-PL']);
-        self::assertResponseRedirects('/en/puzzled/2026');
     }
 
     public function testTheAdminPreviewNamesThePlayerAndOwnStoryHasNoBar(): void

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Value;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -53,7 +54,8 @@ final class RoundPuzzleRevealMomentTest extends TestCase
     {
         $sql = RoundPuzzleReveal::sqlRevealAt('crp', 'cr');
 
-        self::assertStringContainsString('cr.starts_at + make_interval(mins => cr.reveal_delay_minutes)', $sql);
+        // From the latest start: a round whose day is not known yet reveals after its week's last possible start (RoundDay)
+        self::assertStringContainsString(RoundDay::sqlLatestStart('cr') . ' + make_interval(mins => cr.reveal_delay_minutes)', $sql);
         self::assertStringNotContainsString(' minutes\'', $sql);
         self::assertStringContainsString($sql, RoundPuzzleReveal::sqlHidden('crp', 'cr'));
     }

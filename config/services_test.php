@@ -121,6 +121,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\CompetitionToolkit\InMemoryCompetitorHeartbeats::class);
     $services->alias(\SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitorHeartbeats::class, \SpeedPuzzling\Web\Services\CompetitionToolkit\InMemoryCompetitorHeartbeats::class);
     $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage::class, \SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage::class);
+    // The time-lapse worker's ffmpeg (venue.md §5): CI's image has none - a stand-in that records its runs
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class)->public();
+    $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseFfmpeg::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class);
 
     // Live video (docs/features/online-competitions/contracts/phase-1b.md): LiveKit's server API answers from a static
     // MockHttpClient that records every request - no test ever needs a running LiveKit -, and the studio invitation

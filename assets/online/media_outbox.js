@@ -74,6 +74,9 @@ export const MAX_BYTES = 200 * 1024 * 1024;
 export const MAX_TIMELAPSE_BYTES = 60 * 1024 * 1024;
 // A chunk waiting longer than this is no use any more (the server takes them until 30 minutes after the round's end)
 export const TIMELAPSE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+// A chunk refused for one of these: the time-lapse is over for this person (the switch off, the round closed for chunks,
+// the media consent withdrawn - RegisterOnlineMediaHandler) - the page asks for the state at once (onTimelapseRefused)
+export const TIMELAPSE_STOPPED_REFUSALS = Object.freeze(['timelapse_off', 'timelapse_closed', 'media_consent_withdrawn']);
 export const BURST_CONTENT_TYPE = 'application/octet-stream';
 export const PHOTO_CONTENT_TYPE = 'image/jpeg';
 // Items older than this are dropped when a page opens the outbox (prune())
@@ -266,6 +269,9 @@ export class MediaOutbox {
      * @param {number} [options.quotaShare]
      * @param {function(): string} [options.newId]
      * @param {function(): void} [options.onChange]
+     * @param {function(string): void} [options.onTimelapseRefused]  a chunk refused because the time-lapse is over for this
+     *        person (TIMELAPSE_STOPPED_REFUSALS: switched off, the round closed for chunks, the media consent withdrawn) - the
+     *        page asks for the state at once, so the capture stops now instead of at the next state fetch
      * @param {boolean} [options.autoFlush]
      * @param {function(): boolean} [options.isOnline]  navigator.onLine - only its "offline" is certain
      */
@@ -285,6 +291,7 @@ export class MediaOutbox {
         quotaShare = QUOTA_SHARE,
         newId = newClientId,
         onChange = () => {},
+        onTimelapseRefused = () => {},
         autoFlush = true,
         isOnline = () => globalThis.navigator?.onLine !== false,
     }) {
@@ -308,6 +315,7 @@ export class MediaOutbox {
         this.quotaShare = quotaShare;
         this.newId = newId;
         this.onChange = onChange;
+        this.onTimelapseRefused = onTimelapseRefused;
         this.autoFlush = autoFlush;
 
         /** @type {MediaItem[]} */
@@ -1180,6 +1188,16 @@ export class MediaOutbox {
                 // apart - never among the evidence's refusals
                 this.timelapseRefusedCount += 1;
                 await this.erase(item.id);
+
+                if (TIMELAPSE_STOPPED_REFUSALS.includes(error)) {
+                    // The time-lapse is over for this person: the page asks for the state now, which stops the capture
+                    // and drops the waiting chunks (dropTimelapse()) - never a caught error in the outbox
+                    try {
+                        this.onTimelapseRefused(error);
+                    } catch (e) {
+                        // The page's business
+                    }
+                }
 
                 return 'next';
             }

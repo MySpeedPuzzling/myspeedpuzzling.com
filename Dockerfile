@@ -39,6 +39,16 @@ RUN rm -f $PHP_INI_DIR/conf.d/docker-php-ext-xdebug.ini $PHP_INI_DIR/conf.d/dock
 # through state surviving between requests of one worker - our mode). A stale base image fails the build here.
 RUN php -r 'if (version_compare(PHP_VERSION, "8.5.12", "<")) { fwrite(STDERR, "PHP " . PHP_VERSION . " < 8.5.12\n"); exit(1); }'
 
+# ffmpeg for the time-lapse worker (docs/features/online-competitions/venue.md §5 "As built: G, pull request 2" -
+# `messenger:consume timelapse`, OnlineTimelapseRenderer): Debian's own package (libx264, libass), updated with the base's
+# daily rebuild, no Docker Hub. Adds a ~300 MB layer (uncompressed, measured 2026-12-18); every container of the image
+# carries it, only the time-lapse worker runs it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' ass ' \
+    && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264
+
 COPY .docker/on-startup.sh /docker-entrypoint.d/
 
 # The finish detector's files at a versioned path outside /build/ (README §5.7 "Downloads"), and the Caddy rule that

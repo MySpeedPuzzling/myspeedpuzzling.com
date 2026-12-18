@@ -84,7 +84,7 @@ export function isDeadLink(answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -189,6 +189,24 @@ export function createCompeteApi({
          */
         timelapse(body) {
             return json('timelapse', urls.timelapse ?? null, body);
+        },
+
+        /**
+         * The person's time-lapse video (venue.md §5, timelapse_video_panel.js): GET → `{video: null|{status, watchUrl,
+         * downloadUrl, shared, pageUrl, durationMs}}`; with `{shared: bool}` the owner's "Others can watch it" (POST)
+         */
+        timelapseVideo(body = null) {
+            if (body !== null) {
+                return json('timelapseVideo', urls.timelapseVideo ?? null, body);
+            }
+
+            return call('timelapseVideo', urls.timelapseVideo ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
         },
 
         /**

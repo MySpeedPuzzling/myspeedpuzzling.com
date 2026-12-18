@@ -280,7 +280,7 @@ function mediaWorld(w = world()) {
     return { w, api, store, presign, put, reportUploaded };
 }
 
-function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, maxBytes = undefined, maxTimelapseBytes = undefined, autoFlush = false, lock = null, scope = 'participant-1', w = world(), quotaShare = undefined, isOnline = undefined } = {}) {
+function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, maxBytes = undefined, maxTimelapseBytes = undefined, autoFlush = false, lock = null, scope = 'participant-1', w = world(), quotaShare = undefined, isOnline = undefined, onTimelapseRefused = undefined } = {}) {
     const media = mediaWorld(w);
     let ids = 0;
     const outbox = new MediaOutbox({
@@ -299,6 +299,7 @@ function mediaSetup({ storage = createMediaMemoryStorage(), estimate = null, max
         quotaShare,
         autoFlush,
         isOnline,
+        onTimelapseRefused,
         newId: () => `item-${scope}-${++ids}`,
     });
 
@@ -1823,6 +1824,41 @@ const scenarios = {
         assert.equal(outbox.status().busy, false);
         assert.equal(outbox.timelapseRetryAt, w.clock.now + 30_000);
         assert.ok(api.presigns.every((input) => input.previousFailure === null));
+    },
+
+    async 'timelapse outbox: a chunk refused because the time-lapse is over (off, closed, consent withdrawn) - the page is asked for the state at once; other refusals and evidence never ask'() {
+        const asked = [];
+        const { outbox, api } = mediaSetup({ onTimelapseRefused: (error) => asked.push(error) });
+
+        for (const [index, error] of ['timelapse_off', 'timelapse_closed', 'media_consent_withdrawn'].entries()) {
+            api.presignAnswers.push({ kind: 'client', status: 409, data: { error } });
+            await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo(`t${index}`, 50), takenMs: START + index, runStartedAtMs: START, roundId: ROUND });
+            await outbox.flush();
+        }
+
+        assert.deepEqual(asked, ['timelapse_off', 'timelapse_closed', 'media_consent_withdrawn']);
+        assert.equal(outbox.status().timelapse.refused, 3);
+
+        // A chunk refused for a limit: the time-lapse goes on - nobody is asked
+        api.presignAnswers.push({ kind: 'client', status: 422, data: { error: 'media_quota_exceeded' } });
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t4', 50), takenMs: START + 4, runStartedAtMs: START, roundId: ROUND });
+        await outbox.flush();
+
+        // Evidence refused with the consent withdrawn: the evidence's own refusal, the time-lapse callback stays quiet
+        api.presignAnswers.push({ kind: 'client', status: 409, data: { error: 'media_consent_withdrawn' } });
+        await outbox.enqueue({ kind: 'candidate', blob: photo('c'), takenMs: START + 5 });
+        await outbox.flush();
+
+        assert.equal(asked.length, 3);
+        assert.equal(outbox.status().timelapse.refused, 4);
+
+        // A page whose callback throws never breaks the outbox
+        const broken = mediaSetup({ onTimelapseRefused: () => { throw new Error('page gone'); } });
+        broken.api.presignAnswers.push({ kind: 'client', status: 409, data: { error: 'timelapse_off' } });
+        await broken.outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('t', 50), takenMs: START, runStartedAtMs: START, roundId: ROUND });
+        await broken.outbox.flush();
+        assert.equal(broken.outbox.status().timelapse.refused, 1);
+        assert.equal(broken.outbox.items.length, 0);
     },
 
     async 'timelapse outbox: space runs out - chunks are given up first (oldest first), before any periodic photo; a chunk never thins evidence'() {

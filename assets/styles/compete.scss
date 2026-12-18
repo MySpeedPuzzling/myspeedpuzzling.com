@@ -1718,10 +1718,13 @@ html:has(.compete) body {
     text-align: center;
 }
 
-// As wide as the screens above them (.compete-screen)
+// As wide as the screens above them (.compete-screen) - the time-lapse's cards too, so on a 390 px phone they keep the
+// screens' 1rem from the edges like "Use a second device" below them
 .compete-device-alert,
 .compete-film-consent,
-.compete-devices {
+.compete-devices,
+.compete-timelapse,
+.compete-timelapse-video {
     width: calc(100% - 2rem);
     max-width: 38rem;
     margin: 0 auto 1rem;
@@ -1905,5 +1908,61 @@ html:has(.compete) body {
         &.is-pieces {
             color: var(--compete-muted);
         }
+    }
+}
+
+// The time-lapse's cards (venue.md §5): "Make my time-lapse" (assets/online/timelapse_panel.js) and "Your time-lapse is
+// ready" (assets/online/timelapse_video_panel.js) - white cards with the soft card shadow like the board, the switch
+// keeping its inner margin (PR 1's walk); width and outer margin are the screens' (the rule with .compete-devices above).
+// The switch's own indent (Bootstrap's form-switch: 2.5em for the toggle) comes on top of the card's padding.
+.compete-timelapse,
+.compete-timelapse-video {
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+}
+
+.compete-timelapse.form-switch {
+    padding-inline-start: calc(0.875rem + 2.5em);
+}
+
+.compete-timelapse-video {
+    &__title {
+        margin: 0 0 0.25rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__line {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__player {
+        display: block;
+        width: 100%;
+        max-height: 60vh;
+        margin: 0.5rem 0;
+        border-radius: 0.5rem;
+        background: #000;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+
+        .btn {
+            min-height: 2.75rem;
+        }
+    }
+
+    .form-switch {
+        margin-top: 0.75rem;
     }
 }

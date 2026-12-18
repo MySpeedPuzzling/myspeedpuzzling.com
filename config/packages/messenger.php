@@ -17,6 +17,9 @@ use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
+use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
@@ -139,6 +142,20 @@ return App::config([
                         'max_retries' => 0,
                     ],
                 ],
+                // The time-lapse worker's own queue (venue.md §5 "As built: G, pull request 2"): ffmpeg renders a run's
+                // video for seconds to a minute, so it never waits in front of `async` and never runs inside a web or
+                // `async` container - its own consumer (lily.srv `timelapse-consumer`, `messenger:consume timelapse`). No
+                // retries: a failure is recorded on the video row (RecordOnlineTimelapseRenderFailed), a dead worker's
+                // claim goes stale and the next trigger takes it again (OnlineTimelapseVideo::MAX_ATTEMPTS)
+                // redeliver_timeout: a message a dead worker held goes to another after 65 minutes - after the claim went
+                // stale (OnlineTimelapseVideo::STALE_AFTER_SECONDS, 60 min = twice an attempt's worst case), so the claim
+                // is retaken; a living attempt is never doubled. What no redelivery takes again: the daily prune
+                'timelapse' => [
+                    'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=timelapse&redeliver_timeout=3900',
+                    'retry_strategy' => [
+                        'max_retries' => 0,
+                    ],
+                ],
                 'content_digest_emails' => [
                     'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=content_digest_emails',
                     'retry_strategy' => [
@@ -216,6 +233,9 @@ return App::config([
                 // delayed past the tap's undo window (DelayStamp - the Doctrine transport keeps it in `available_at`), and
                 // the round-end safety net delayed to the round's end; each handled under the participants lock
                 AutoConfirmOnlineFinish::class => 'async',
+                PlanOnlineTimelapseRender::class => 'async',
+                PlanOnlineTimelapsesOfRound::class => 'async',
+                RenderOnlineTimelapse::class => 'timelapse',
                 AutoConfirmOnlineRound::class => 'async',
                 // A venue round's publishing by itself (venue-parts.md §2 "Publishing"): delayed from the round's end and
                 // asked again every 2 minutes until it publishes - under the participants lock

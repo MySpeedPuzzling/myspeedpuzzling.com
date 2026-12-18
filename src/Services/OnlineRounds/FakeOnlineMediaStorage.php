@@ -30,6 +30,9 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
     /** @var array<string, array{bytes: int, contentType: string, modifiedAt: DateTimeImmutable}> "store/key" => object */
     private array $objects = [];
 
+    /** @var array<string, string> "store/key" => the object's bytes, for the objects written with them */
+    private array $contents = [];
+
     /** @var list<string> "store/key" of every deleted object, in order */
     private array $deleted = [];
 
@@ -59,9 +62,58 @@ final class FakeOnlineMediaStorage implements OnlineMediaStorage
         );
     }
 
-    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string
+    public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string
     {
-        return self::BASE_URL . '/' . self::address($media->store, $media->objectKey) . '?X-Fake-Signature=get&X-Fake-Expires=' . $ttlSeconds;
+        return self::BASE_URL . '/' . self::address($media->store, $media->objectKey) . '?X-Fake-Signature=get&X-Fake-Expires=' . $ttlSeconds
+            . ($downloadName === null ? '' : '&response-content-disposition=' . rawurlencode('attachment; filename="' . $downloadName . '"'));
+    }
+
+    public function downloadTo(OnlineMediaStore $store, string $key, string $path): int
+    {
+        if ($this->failing) {
+            throw new \RuntimeException('The fake object storage fails every request.');
+        }
+
+        $address = self::address($store, $key);
+
+        if (!isset($this->objects[$address])) {
+            throw new \RuntimeException('No such object in the fake object storage.');
+        }
+
+        $content = $this->contents[$address] ?? str_repeat("\0", $this->objects[$address]['bytes']);
+        file_put_contents($path, $content);
+
+        return strlen($content);
+    }
+
+    public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int
+    {
+        if ($this->failing) {
+            throw new \RuntimeException('The fake object storage fails every request.');
+        }
+
+        $content = (string) file_get_contents($path);
+        $this->put($store, $key, strlen($content), $contentType);
+        $this->contents[self::address($store, $key)] = $content;
+
+        return strlen($content);
+    }
+
+    /**
+     * An object with its bytes (a time-lapse chunk the renderer downloads)
+     */
+    public function putContent(OnlineMediaStore $store, string $key, string $content, string $contentType = 'application/octet-stream'): void
+    {
+        $this->put($store, $key, strlen($content), $contentType);
+        $this->contents[self::address($store, $key)] = $content;
+    }
+
+    /**
+     * The bytes of an object storeFile() or putContent() wrote - null when there are none
+     */
+    public function contentOf(OnlineMediaStore $store, string $key): null|string
+    {
+        return isset($this->objects[self::address($store, $key)]) ? $this->contents[self::address($store, $key)] ?? null : null;
     }
 
     public function head(OnlineEntryMedia $media): null|int

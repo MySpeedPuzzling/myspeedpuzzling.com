@@ -1427,6 +1427,9 @@ export default class extends Controller {
             }),
             reportUploaded: (report) => this.reportUploaded(report),
             onChange: () => this.requestRender(),
+            // A chunk refused because the time-lapse is over for this person: the state now (venue.md §5) - its
+            // participant.timelapse false stops the capture and drops the waiting chunks
+            onTimelapseRefused: () => this.refreshState(),
         }).then((outbox) => {
             this.mediaOutbox = outbox;
 

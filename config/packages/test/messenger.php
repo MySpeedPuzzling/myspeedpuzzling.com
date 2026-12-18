@@ -25,6 +25,10 @@ return App::config([
                 'analytics_studio' => [
                     'dsn' => 'in-memory://',
                 ],
+                // The time-lapse worker's queue - in memory, tests see the render queued and run the handler directly
+                'timelapse' => [
+                    'dsn' => 'in-memory://',
+                ],
             ],
             'routing' => [
                 PrepareDigestEmailForPlayer::class => 'sync',

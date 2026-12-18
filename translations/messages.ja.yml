@@ -23563,6 +23563,26 @@ organization_collection:
         lead: "借りられるパズルです。コレクションを開いて頼んでください。"
         lead_team: "団体のコレクションです。ほかの人には公開のものだけが表示されます。"
 online_timelapse:
+    notification:
+        ready: "%competition%の%round%のタイムラプスができました"
+    video:
+        rendering: "タイムラプスを作成中です"
+        rendering_help: "数分かかります。このページに戻って見てください。"
+        ready: "タイムラプスができました"
+        failed: "タイムラプスを作成できませんでした。"
+        download: "ダウンロード"
+        share: "ほかの人も見られる"
+        share_help: "ラウンドの結果が公開されると、ほかの人も結果と一緒に見られます。作成から30日後に削除されるまでです。ダウンロードできるのはあなただけです。"
+        share_failed: "保存できませんでした。接続を確認して、もう一度お試しください。"
+    watch:
+        title: "%name%のタイムラプス"
+        shared: "この動画はほかの人も見られます。"
+        not_shared: "この動画を見られるのはあなただけです。"
+        start_sharing: "ほかの人にも見せる"
+        stop_sharing: "自分だけにする"
+        kept_until: "この動画は%date%に削除されます。"
+    results:
+        title: "タイムラプス"
     switch:
         label: "タイムラプスを作る"
         help: "パズル中、カメラが3秒ごとに写真を撮り、あなたの完成までのタイムラプスにします。写真は7日後に削除されます。ラウンド開始まで変更できます。"

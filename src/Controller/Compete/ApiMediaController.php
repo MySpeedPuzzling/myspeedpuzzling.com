@@ -97,13 +97,14 @@ final class ApiMediaController extends AbstractController
 
         $kind = is_string($body['kind'] ?? null) ? OnlineMediaKind::tryFrom($body['kind']) : null;
 
-        if ($kind === null) {
+        // A time-lapse video is the server's own (venue.md §5) - a phone never uploads one
+        if ($kind === null || $kind->isRendered()) {
             return $this->api->error('media_kind_unknown', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $bytes = self::integer($body['bytes'] ?? null);
 
-        $timelapse = $kind->isTimelapse();
+        $timelapse = $kind === OnlineMediaKind::TimelapseChunk;
 
         if ($bytes !== null && $bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNK_BYTES : OnlineEntryQuota::MAX_MEDIA_BYTES)) {
             return $this->api->error('media_too_large', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

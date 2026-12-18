@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
+use SpeedPuzzling\Web\MessageHandler\PlanOnlineTimelapseRenderHandler;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
@@ -35,11 +37,14 @@ readonly final class OnlineRoundEndSafetyNet
 {
     public function __construct(
         private MessageBusInterface $messageBus,
+        private OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
     public function plan(OnlineRound $onlineRound, DateTimeImmutable $now): void
     {
+        $this->planTimelapses($onlineRound, $now);
+
         if ($onlineRound->confirmsAutomatically() === false) {
             return;
         }
@@ -59,6 +64,30 @@ readonly final class OnlineRoundEndSafetyNet
         );
 
         $this->planPublishing($onlineRound, $now);
+    }
+
+    /**
+     * The time-lapse videos of everybody who has none yet, 3 minutes after the round's end (venue.md §5) - also those who
+     * never tapped Done; in a camera round with the time-lapse on, whatever the round's confirmation
+     */
+    private function planTimelapses(OnlineRound $onlineRound, DateTimeImmutable $now): void
+    {
+        if ($onlineRound->usesCamera() === false || $this->onlineTimelapseSettings->isOn() === false) {
+            return;
+        }
+
+        $clock = RoundClock::fromRound($onlineRound->round, $now);
+
+        if ($clock->endsAtMs === null || $clock->startedAtMs === null) {
+            return;
+        }
+
+        $delayMs = max(0, $clock->endsAtMs - RoundClock::milliseconds($now)) + PlanOnlineTimelapseRenderHandler::AFTER_DONE_MS;
+
+        $this->messageBus->dispatch(
+            new PlanOnlineTimelapsesOfRound($onlineRound->round->id->toString(), $clock->startedAtMs),
+            [new DelayStamp($delayMs), new DispatchAfterCurrentBusStamp()],
+        );
     }
 
     /**

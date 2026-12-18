@@ -42,6 +42,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -3178,5 +3179,50 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertSame(['2'], $places($crawler));
         $browser->request('GET', $lines);
         self::assertResponseStatusCodeSame(404, 'the lines of somebody the viewer blocked open by their address');
+    }
+
+    /**
+     * A time-lapse video its owner lets others watch (venue.md §5 "Watching"): on the round's results page and its watch
+     * page for a bystander; for whoever blocked the owner - and for whomever the owner blocked - neither the link nor
+     * the page (404)
+     */
+    public function testATimelapseVideoOfTheBlockedPlayerIsNotThere(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $videoId = OnlineTimelapseScene::seed(self::getContainer());
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+        self::assertStringContainsString(OnlineTimelapseScene::watchPage($videoId), (string) $browser->getResponse()->getContent(), 'The results page shows no video to anyone - it is no canary.');
+        $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+        self::assertResponseIsSuccessful();
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($videoId, (string) $browser->getResponse()->getContent(), 'The blocker is shown the time-lapse of a player they blocked.');
+        $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+        self::assertResponseStatusCodeSame(404);
+
+        // The other way: the owner blocked the viewer
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => self::BYSTANDER],
+        );
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', OnlineTimelapseScene::RESULTS_PAGE);
+        self::assertStringNotContainsString($videoId, (string) $browser->getResponse()->getContent(), 'A player sees the time-lapse of somebody who blocked them.');
+        $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
+        self::assertResponseStatusCodeSame(404);
     }
 }

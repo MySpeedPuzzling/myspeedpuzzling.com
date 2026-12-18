@@ -44,6 +44,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -1965,6 +1966,46 @@ final class DraftCanaryTest extends WebTestCase
         foreach (array_keys($urls) as $url) {
             $browser->request('GET', $url);
             self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'The ranking of a draft organization is shown: ' . $url);
+        }
+    }
+
+    /**
+     * A shared time-lapse video of a draft event (venue.md §5 "Watching"): published, a guest and a signed-in stranger
+     * watch it; as a draft nobody but its owner does
+     */
+    public function testATimelapseVideoOfADraftEventIsNotThere(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        try {
+            $browser = self::createClient();
+            $published = OnlineTimelapseScene::seed(self::getContainer());
+            $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+            self::assertResponseIsSuccessful('Published, a guest watches it - else the canary proves nothing');
+
+            $draft = OnlineTimelapseScene::seed(self::getContainer(), draft: true);
+
+            foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+                $browser->getCookieJar()->clear();
+
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+                self::assertResponseStatusCodeSame(404);
+                $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+                self::assertResponseStatusCodeSame(404, 'The other video of the same event is gone with it');
+            }
+
+            // Its owner still watches her own
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+            self::assertResponseIsSuccessful();
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

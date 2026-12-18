@@ -43,6 +43,11 @@ final class OnlineRoundSettingsFormData
     // The round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
     public bool $publishesItself = false;
 
+    // Days for sending in an unofficial result after the round (venue-parts.md §5), 0 = none
+    #[Assert\NotNull]
+    #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
+    public null|int $unofficialDays = 0;
+
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {
         $data = new self();
@@ -54,6 +59,7 @@ final class OnlineRoundSettingsFormData
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
         $data->publishesItself = $onlineRound->publishesItself;
+        $data->unofficialDays = $onlineRound->unofficialDays;
 
         return $data;
     }

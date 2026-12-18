@@ -285,25 +285,15 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   bounded; OK answers all up to the newest shown, kept per device; only news
   since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
-- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1"): one lounge per event day (`LoungeDays`,
-  hall scope, open first start → last end + 2 h, `online_lounge` switches, `LoungeLock`). Who gets in = `LoungeAccess`
-  only (closed / taken_out / still_solving). **The server decides voices**: `AskToSpeak` (≤ 12 open, then hands in
-  order, Hands only), hosts let speak / mute; `LiveVideoVoices::of()` → `…/venue` `heard` → `setVoices()` on both
-  adapters (`live_session.js` `SESSION_METHODS`). Chat = `online_message` channel `lounge` (`scope_seq`, ≤ 500, 2 s /
-  30 s / closed), blocked writers left out by `GetLoungeMessages::forViewer()`, names only from `people`
-  (`inTheLoungeOf()`); the read refuses whom `LoungeAccess` refuses. Reports: visible lines only, once per reporter, ≤ 20
-  a day → `content_report` (signed in at once, guests after a day). **Block** = `compete_lounge_block` (the link's own
-  signed-in player, `BlockUser`; guests keep Hide). Keys carry `voices` for both providers (LiveKit starts `h:*` too);
-  LiveKit hall token 10 min (no deny list). Panel `lounge_panel.js` (textContent, non-modal `<dialog>`). Hosts: `online_moderation` (+ `/list`, `/act`), take out / ban by person
-  (`TakePersonOutOfVenue`), log 30 days, Reply (`to_one`). Forms post `act`, never `action` (shadows `form.action`).
-  A board move sends `online.venue` (`LoungeSolvingAgain`), so the lounge opens after Done at once; refused by the
-  venue read = no Send box (lines stay, a calm line); the hosts' lists match buttons across a redraw by their form
-  (`formControlKeyOf()` for `FreshControls`); lounge `.btn-link` = `--compete-info` (AA in light mode); no video for the
-  person (`LiveVideoKeys::mayBeInTheHall()`) = chat only; own Microphone and a host's Let speak = one rule
-  `hallIdentityOf()` on the person's link round; the hall rejoins after a removal (a ban refused at the key) with the
-  microphone unpublished until a venue read after the join (`speaksNow()`); one "Hear the talk" key (`hearTalk`:
-  solving = the switch via `lounge_talk_panel.js`, lounge = on unless the device said off); `people.js` retries a
-  given-up name once it matters (a voice).
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one lounge per event day
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `LiveVideoVoices::of()` → `…/venue` `heard` →
+  `setVoices()` on both adapters; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
+  only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
+  non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
+  `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
@@ -311,3 +301,19 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+- **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
+  `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
+  round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
+  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
+  pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
+  per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
+  nobody with a result or a Finished tap; changed until accepted),
+  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
+  row holds. Public: `round_results/_unofficial.html.twig`,
+  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
+  organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
+  (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
+  deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).

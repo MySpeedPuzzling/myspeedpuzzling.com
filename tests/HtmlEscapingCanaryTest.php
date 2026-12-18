@@ -33,6 +33,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -672,6 +673,33 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
+    }
+
+    /**
+     * Unofficial results (venue-parts.md §5): the names a guest typed on the round's results page and on the results
+     * desk (with the note), the event's and round's names on "Send your time" and the sender's own list
+     */
+    public function testUnofficialResults(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        UnofficialResultsScene::ended($connection);
+        $connection->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => OnlineVenueScene::SOLO]);
+        UnofficialResultsScene::seed($connection, ['Zoe ' . self::PAYLOAD], note: 'Note ' . self::PAYLOAD);
+
+        $browser->request('GET', '/en/events/online-test-cup/results/online-round');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'unofficial results on the round page');
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'send your time');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/manage-round-results/' . OnlineVenueScene::SOLO);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'unofficial results on the results desk');
     }
 
     /**

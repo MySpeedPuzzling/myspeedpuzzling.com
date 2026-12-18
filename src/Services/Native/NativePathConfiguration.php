@@ -212,6 +212,8 @@ final readonly class NativePathConfiguration
         'online_join_page',
         // The online venue's check-in form (docs/features/online-competitions/venue.md §3)
         'online_venue_page',
+        // "Send your time" on the venue (venue-parts.md §5)
+        'online_venue_send_time',
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace

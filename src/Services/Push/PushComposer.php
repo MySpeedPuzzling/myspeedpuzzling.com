@@ -158,6 +158,11 @@ final readonly class PushComposer
                 $this->trans('online_timelapse.notification.ready', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_timelapse_of_round', ['roundId' => $n->roundId]) : $notifications,
             ],
+            NotificationType::UnofficialResultAccepted,
+            NotificationType::UnofficialResultRefused => [
+                $this->trans('unofficial_results.notification.' . ($type === NotificationType::UnofficialResultAccepted ? 'accepted' : 'refused'), ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('unofficial_result_of_round', ['roundId' => $n->roundId]) : $notifications,
+            ],
             NotificationType::PartnerRequest => [
                 $this->trans('partner_finder.notification.text_' . ($n->partnerRequestKind->value ?? 'pair'), ['%player%' => $actor, '%event%' => $n->partnerCompetitionName ?? '']),
                 $this->partnerFinderUrls->forSlugs($n->partnerCompetitionSlug, $n->partnerSeriesSlug) ?? $notifications,

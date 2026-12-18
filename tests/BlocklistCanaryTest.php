@@ -43,6 +43,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -3339,5 +3340,31 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString($videoId, (string) $browser->getResponse()->getContent(), 'A player sees the time-lapse of somebody who blocked them.');
         $browser->request('GET', OnlineTimelapseScene::watchPage($videoId));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * An unofficial result on the round's results page (venue-parts.md §5): the blocked player's accepted time is not
+     * there for the blocker
+     */
+    public function testAnUnofficialResultOfTheBlockedPlayerIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        UnofficialResultsScene::seed($database, ['Sent Under Another Name'], playerId: self::BLOCKED);
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The unofficial results name nobody - it is no canary.');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown the unofficial result of a player they blocked.');
+        self::assertStringNotContainsString('Sent Under Another Name', $content);
     }
 }

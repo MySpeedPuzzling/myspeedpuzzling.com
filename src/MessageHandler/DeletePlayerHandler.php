@@ -60,6 +60,7 @@ use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
+use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -68,6 +69,7 @@ use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayDeveloperApi;
 use SpeedPuzzling\Web\Exceptions\StoreApiUnavailable;
 use SpeedPuzzling\Web\Value\StoreKind;
+use SpeedPuzzling\Web\Value\UnofficialResultSource;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Repository\OauthIdentityRepository;
 use SpeedPuzzling\Web\Message\RevokeAppleSignInTokens;
@@ -119,6 +121,7 @@ final class DeletePlayerHandler
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
         private readonly OnlineMessageReportRepository $onlineMessageReportRepository,
+        private readonly RoundUnofficialResultRepository $roundUnofficialResultRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
@@ -226,6 +229,20 @@ final class DeletePlayerHandler
 
         foreach ($this->onlineMessageRepository->toHostsOfParticipants($participantIds) as $onlineMessage) {
             $this->onlineMessageRepository->delete($onlineMessage);
+        }
+
+        // Unofficial results (venue-parts.md §5): what they sent themselves goes with them, its photo after the commit; a
+        // host's row about them stays with the names the host gave it, without the account
+        foreach ($this->roundUnofficialResultRepository->ofPlayer($playerId) as $unofficialResult) {
+            if ($unofficialResult->source === UnofficialResultSource::Sent) {
+                if ($unofficialResult->photoPath !== null) {
+                    $storedFiles[] = $unofficialResult->photoPath;
+                }
+
+                $this->roundUnofficialResultRepository->delete($unofficialResult);
+            } else {
+                $unofficialResult->forgetPlayer();
+            }
         }
 
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);

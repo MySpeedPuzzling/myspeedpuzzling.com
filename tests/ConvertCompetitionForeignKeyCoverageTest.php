@@ -93,6 +93,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'partner_listing.competition_id' => self::CASCADES,
         // Every time becomes a series-level pick of the series (one bulk UPDATE)
         'puzzle_solving_time.competition_id' => self::MOVED,
+        // Unofficial results (venue-parts.md §5) belong to an online round, and an event with rounds is refused
+        // (SeriesConversionBlocker::Rounds); a row still there goes with the event
+        'round_unofficial_result.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::MarketplaceMarks
         'sell_swap_list_item_event.competition_id' => self::REFUSED,
         // "Link my results" waiting for an event to be approved (creation-wizard.md "Backfill") - the conversion is for

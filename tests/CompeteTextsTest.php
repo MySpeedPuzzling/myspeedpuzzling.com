@@ -80,10 +80,9 @@ final class CompeteTextsTest extends KernelTestCase
         }
 
         // The test-only panel: what a part's panel with its own texts looks like
-        self::assertSame([], $this->panelTextProblems(
-            (string) file_get_contents(self::PANEL_FIXTURES . '/example_panel.js'),
-            (string) file_get_contents(self::PANEL_FIXTURES . '/_example_texts.html.twig'),
-        ));
+        $example = (string) file_get_contents(self::PANEL_FIXTURES . '/example_panel.js');
+        self::assertSame(['example_waiting', 'example_minutes', 'go'], self::panelTextKeys($example)['keys']);
+        self::assertSame([], $this->panelTextProblems($example, (string) file_get_contents(self::PANEL_FIXTURES . '/_example_texts.html.twig')));
         self::assertNotContains('example', $checked, 'the example panel stays a test fixture');
     }
 
@@ -96,6 +95,31 @@ final class CompeteTextsTest extends KernelTestCase
         self::assertSame([], $this->panelTextProblems("t('own'); t('go'); tc('time_limit', 2);", $good));
         self::assertSame(['missing text: nowhere'], $this->panelTextProblems("t('own'); t('nowhere');", $good));
         self::assertSame(['missing text: own'], $this->panelTextProblems("t('own');", null));
+        // A panel without texts
+        self::assertSame([], $this->panelTextProblems('export default {};', null));
+
+        // Either quote, a line break after the bracket, `context.t(` / `this.context.t(`; never `$t(`, `foo.t(`,
+        // `this.t(`, `dot(`, `alert(`
+        $scan = self::panelTextKeys(<<<'JS'
+            t("own"); tc(
+                'time_limit', 3); context.t('go', {}); this.context.tc('status_pending', 2);
+            $t('a'); foo.t('b'); this.t('e'); dot('c'); alert('d'); foo.context.t('f');
+            JS);
+        self::assertSame(['own', 'time_limit', 'go', 'status_pending'], $scan['keys']);
+        self::assertSame([], $scan['dynamic']);
+
+        // A key that is not a plain string literal can not be checked - it is a problem itself
+        self::assertSame(
+            [
+                'a text key that is not a plain string: t(`own_${kind}`)',
+                'a text key that is not a plain string: tc(key, 2)',
+                "a text key that is not a plain string: context.t('own_' + kind)",
+                'a text key that is not a plain string: t()',
+            ],
+            $this->panelTextProblems(<<<'JS'
+                t(`own_${kind}`); tc(key, 2); context.t('own_' + kind); t();
+                JS, $good),
+        );
 
         $problems = $this->panelTextProblems("t('own'); t('gone');", $untranslated);
         self::assertSame(array_map(static fn (string $locale): string => "compete.no_such_text_anywhere not translated in {$locale}", self::LOCALES), $problems);
@@ -193,13 +217,11 @@ final class CompeteTextsTest extends KernelTestCase
      */
     private function panelTextProblems(string $script, null|string $partial): array
     {
-        preg_match_all("/\\bt[c]?\\('([A-Za-z0-9_]+)'/", $script, $matches);
-        $used = array_values(array_unique($matches[1]));
-        self::assertNotSame([], $used, 'a panel script that asks for no text checks nothing');
+        ['keys' => $used, 'dynamic' => $dynamic] = self::panelTextKeys($script);
 
         $page = $this->render();
         $own = [];
-        $problems = [];
+        $problems = array_map(static fn (string $call): string => 'a text key that is not a plain string: ' . $call, $dynamic);
 
         if ($partial !== null) {
             $json = self::getContainer()->get(Environment::class)->createTemplate($partial)->render();
@@ -227,6 +249,36 @@ final class CompeteTextsTest extends KernelTestCase
         }
 
         return $problems;
+    }
+
+    /**
+     * The text calls of a panel script: `t(` / `tc(` alone or as `context.t(` (never `$t(`, `foo.t(`, `dot(`), with a
+     * string literal of either quote as the first argument (`keys`) - or anything else there (`dynamic`: a template
+     * literal, a variable), which no test can check.
+     *
+     * @return array{keys: list<string>, dynamic: list<string>}
+     */
+    private static function panelTextKeys(string $script): array
+    {
+        // A literal counts only when it is the whole first argument - `t('own_' + kind)` is dynamic
+        $pattern = <<<'REGEX'
+            /(?<![\w$.])(?:(?:this\.)?context\.)?tc?\(\s*(?:'([A-Za-z0-9_]+)'(?=\s*[,)])|"([A-Za-z0-9_]+)"(?=\s*[,)])|[^)\n]*\)?)/
+            REGEX;
+        preg_match_all(trim($pattern), $script, $matches, PREG_SET_ORDER);
+        $keys = [];
+        $dynamic = [];
+
+        foreach ($matches as $match) {
+            $key = ($match[1] ?? '') !== '' ? $match[1] : ($match[2] ?? '');
+
+            if ($key !== '') {
+                $keys[] = $key;
+            } else {
+                $dynamic[] = trim($match[0]);
+            }
+        }
+
+        return ['keys' => array_values(array_unique($keys)), 'dynamic' => $dynamic];
     }
 
     private static function mountLine(string $template, string $name): null|string

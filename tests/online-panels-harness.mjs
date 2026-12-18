@@ -68,6 +68,30 @@ function setUp(names, { missing = [] } = {}) {
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+/**
+ * A panel whose mount() returns a promise the scenario settles (`mounts`: one {resolve, reject} per call) - as a part's
+ * panel that loads its heavy parts with import() inside mount()
+ */
+function asyncPanel(name, screens, log) {
+    const mounts = [];
+    const base = panel(name, screens, log);
+
+    return {
+        mounts,
+        panel: {
+            ...base,
+            mount(element, context) {
+                base.mount(element, context);
+
+                return new Promise((resolve, reject) => mounts.push({ resolve, reject }));
+            },
+            received(data) {
+                log.push(`${name}.received:${data.type}`);
+            },
+        },
+    };
+}
+
 const scenarios = {
     'a panel shows only on the screens it names': () => {
         const log = [];
@@ -203,10 +227,10 @@ const scenarios = {
         assert.deepEqual([...elements.values()].map((element) => element.hidden), [true, true, true]);
     },
 
-    'an async panel that rejects is reported, and a report that throws breaks nothing': async () => {
+    'a mount that rejects leaves the panel down and hidden, a rejected update is reported, a throwing report breaks nothing': async () => {
         const log = [];
         const registry = createRegistry();
-        const elements = new Map([['messages', { name: 'messages', hidden: true }], ['board', { name: 'board', hidden: true }]]);
+        const elements = new Map(['messages', 'board', 'lounge'].map((name) => [name, { name, hidden: true }]));
         const reports = [];
         const host = createPanelHost({
             registry,
@@ -217,14 +241,136 @@ const scenarios = {
                 throw new Error('the report broke too');
             },
         });
-        registry.register(panel('messages', ['waiting'], log, { rejects: { mount: true, update: true } }));
-        registry.register(panel('board', ['waiting'], log, { throws: { update: true } }));
+        registry.register(panel('messages', ['waiting', 'countdown'], log, { rejects: { mount: true } }));
+        registry.register(panel('board', ['waiting', 'countdown'], log, { throws: { update: true } }));
+        registry.register(panel('lounge', ['waiting', 'countdown'], log, { rejects: { update: true } }));
 
         assert.doesNotThrow(() => host.sync('waiting', { v: 1 }));
         await flush();
 
-        assert.deepEqual(reports.sort(), ['board.update', 'messages.mount', 'messages.update']);
-        assert.deepEqual(host.mounted(), ['messages', 'board']);
+        assert.deepEqual(reports.sort(), ['board.update', 'lounge.update', 'messages.mount']);
+        assert.deepEqual(host.mounted(), ['board', 'lounge']);
+        assert.equal(elements.get('messages').hidden, true);
+
+        // Down until the screen lets it go: no update, no second mount, no report on the next frames
+        host.sync('waiting', { v: 2 });
+        host.sync('countdown', { v: 2 });
+        await flush();
+        assert.deepEqual(log.filter((entry) => entry.startsWith('messages.')), ['messages.mount']);
+        assert.equal(elements.get('messages').hidden, true);
+        assert.equal(reports.filter((entry) => entry === 'messages.mount').length, 1);
+    },
+
+    'an async mount: hidden and without updates until it resolves, then one update with the newest state and screen': async () => {
+        const log = [];
+        const { registry, elements, host } = setUp(['board']);
+        const { panel: board, mounts } = asyncPanel('board', ['waiting', 'countdown', 'running'], log);
+        registry.register(board);
+
+        const newest = { v: 3 };
+        host.sync('waiting', { v: 1 });
+        host.sync('waiting', { v: 2 });
+        host.sync('countdown', newest);
+        await flush();
+
+        assert.deepEqual(log, ['board.mount']);
+        assert.equal(elements.get('board').hidden, true);
+        assert.deepEqual(host.mounted(), []);
+
+        mounts[0].resolve();
+        await flush();
+        assert.deepEqual(log, ['board.mount', 'board.update:3:countdown']);
+        assert.equal(elements.get('board').hidden, false);
+        assert.deepEqual(host.mounted(), ['board']);
+
+        // From here on as any mounted panel: the same state and screen again is nothing
+        host.sync('countdown', newest);
+        host.sync('running', newest);
+        assert.deepEqual(log.slice(2), ['board.update:3:running']);
+        assert.equal(mounts.length, 1);
+    },
+
+    'an async mount that rejects: reported, never shown or updated, down until the screen lets it go and allows it again': async () => {
+        const log = [];
+        const { registry, elements, reports, host } = setUp(['board']);
+        const { panel: board, mounts } = asyncPanel('board', ['waiting', 'countdown'], log);
+        registry.register(board);
+
+        host.sync('waiting', { v: 1 });
+        mounts[0].reject(new Error('the chunk did not load'));
+        await flush();
+
+        assert.deepEqual(reports, ['board.mount: the chunk did not load']);
+        assert.deepEqual(host.mounted(), []);
+        assert.equal(elements.get('board').hidden, true);
+
+        host.sync('waiting', { v: 2 });
+        host.sync('countdown', { v: 2 });
+        host.received({ type: 'online.board' });
+        await flush();
+        assert.deepEqual(log, ['board.mount']);
+
+        // Let go and allowed again: tried once more
+        host.sync('after', { v: 2 });
+        host.sync('waiting', { v: 2 });
+        assert.equal(mounts.length, 2);
+        mounts[1].resolve();
+        await flush();
+        assert.deepEqual(log, ['board.mount', 'board.mount', 'board.update:2:waiting']);
+        assert.equal(elements.get('board').hidden, false);
+    },
+
+    'an async mount the screen lets go of meanwhile is unmounted when it resolves, never shown, and one mount() at a time': async () => {
+        const log = [];
+        const { registry, elements, host } = setUp(['lounge']);
+        const { panel: lounge, mounts } = asyncPanel('lounge', ['after'], log);
+        registry.register(lounge);
+
+        // Allowed, let go before the mount resolved
+        host.sync('after', { v: 1 });
+        host.sync('no_round', { v: 1 });
+        mounts[0].resolve();
+        await flush();
+        assert.deepEqual(log, ['lounge.mount', 'lounge.unmount']);
+        assert.equal(elements.get('lounge').hidden, true);
+        assert.deepEqual(host.mounted(), []);
+
+        // Back and forth while it mounts: the one mount() in flight is kept, no second one, the newest state after it
+        log.length = 0;
+        host.sync('after', { v: 2 });
+        host.sync('no_round', { v: 2 });
+        host.sync('after', { v: 3 });
+        host.sync('no_round', { v: 3 });
+        host.sync('after', { v: 4 });
+        assert.equal(mounts.length, 2);
+        mounts[1].resolve();
+        await flush();
+        assert.deepEqual(log, ['lounge.mount', 'lounge.update:4:after']);
+        assert.equal(elements.get('lounge').hidden, false);
+
+        // The page goes while a mount is in flight: cleaned up when it resolves
+        host.sync('no_round', { v: 4 });
+        host.sync('after', { v: 5 });
+        host.close();
+        mounts[2].resolve();
+        await flush();
+        assert.deepEqual(log.slice(2), ['lounge.unmount', 'lounge.mount', 'lounge.unmount']);
+        assert.equal(elements.get('lounge').hidden, true);
+    },
+
+    'stream messages never reach a panel still mounting': async () => {
+        const log = [];
+        const { registry, host } = setUp(['stage']);
+        const { panel: stage, mounts } = asyncPanel('stage', ['waiting'], log);
+        registry.register(stage);
+
+        host.sync('waiting', { v: 1 });
+        host.received({ type: 'online.venue' });
+        mounts[0].resolve();
+        await flush();
+        host.received({ type: 'online.board' });
+
+        assert.deepEqual(log, ['stage.mount', 'stage.update:1:waiting', 'stage.received:online.board']);
     },
 
     'a panel registered late is mounted on the next frame': () => {

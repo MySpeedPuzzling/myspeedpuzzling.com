@@ -21,6 +21,11 @@
  * - mount() when the shown screen allows it, then update() at once with the current state; update() on every state
  *   change and screen change while it is mounted (allowed → allowed is no new mount); unmount() when the screen no
  *   longer allows it and when the page goes. unmount() leaves its element as mount() found it;
+ * - mount() may be async (a heavy part loaded by import()): the panel counts as mounted - shown, updated, sent stream
+ *   messages - only once its promise resolved, then it gets one update() with the newest state and screen. Never two
+ *   mount() calls at once: a screen that lets it go and allows it again meanwhile keeps the one in flight. Resolved
+ *   after the screen let it go (or the page went): unmount() at once, the element stays hidden. Rejected: as a mount()
+ *   that threw;
  * - received(data), when the panel has it: every message of the page's live stream (the round's stopwatch topic -
  *   `online.board`, `online.message`, `online.venue`… data-free signals, venue-parts.md §0) while it is mounted;
  * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
@@ -30,7 +35,7 @@
  *   (its own texts, then the page's), `notify`, `participantId`, `preview` (an organiser's preview records nothing).
  *
  * **A panel never breaks the page**: every call is caught (a returned promise's rejection too) and reported, the clock,
- * Finished and the other panels go on. A panel whose mount() threw stays down until the screen lets it go and allows
+ * Finished and the other panels go on. A panel whose mount() threw (or rejected) stays down until the screen lets it go and allows
  * it again - render() runs 20 times a second, a retry on every frame would only repeat the error. Nothing here
  * navigates (the one-document rule): a panel changes its own element only.
  */
@@ -189,7 +194,12 @@ function defaultReport(error, { panel, phase }) {
  * @param {function(*, {panel: string, phase: string}): void} [options.report]
  */
 export function createPanelHost({ registry = pageRegistry, element, context, report = defaultReport }) {
-    // name → {element, mounted, failed, state, screen} - `failed`: mount() threw on this stretch of allowed screens
+    // name → slot: {panel, element, phase, keep, failed, latest, state, screen}
+    // - phase: 'down' | 'mounting' (mount() resolves later) | 'mounted';
+    // - keep: while mounting, whether the screen still allows the panel (false = clean up when the mount resolves);
+    // - failed: mount() threw or rejected on this stretch of allowed screens;
+    // - latest: the newest {state, screen} seen while mounting - its first update();
+    // - state, screen: what the mounted panel was last given
     const slots = new Map();
     let closed = false;
 
@@ -201,20 +211,18 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
         }
     };
 
+    const isThenable = (value) => value !== null && typeof value === 'object' && typeof value.then === 'function';
+
     // A panel's call: whatever it throws or rejects with is reported, never passed on
     const call = (panel, phase, run) => {
         try {
             const result = run();
 
-            if (result !== null && typeof result === 'object' && typeof result.then === 'function') {
+            if (isThenable(result)) {
                 result.then(undefined, (error) => tell(panel.name, phase, error));
             }
-
-            return true;
         } catch (error) {
             tell(panel.name, phase, error);
-
-            return false;
         }
     };
 
@@ -230,7 +238,7 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
                 found = null;
             }
 
-            slot = { panel, element: found, mounted: false, failed: false, state: undefined, screen: undefined };
+            slot = { panel, element: found, phase: 'down', keep: false, failed: false, latest: null, state: undefined, screen: undefined };
             slots.set(panel.name, slot);
         }
 
@@ -238,7 +246,7 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
     };
 
     const unmount = (slot) => {
-        slot.mounted = false;
+        slot.phase = 'down';
         slot.state = undefined;
         slot.screen = undefined;
         call(slot.panel, 'unmount', () => slot.panel.unmount());
@@ -251,10 +259,68 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
         call(slot.panel, 'update', () => slot.panel.update(state, { screen }));
     };
 
+    // mount() came to an end: mounted and given the newest state - or cleaned up when the screen (or the page) let it
+    // go meanwhile, or down until the screen changes when it failed
+    const settle = (slot, ok) => {
+        const keep = slot.keep && !closed;
+        const latest = slot.latest;
+        slot.keep = false;
+        slot.latest = null;
+
+        if (!ok) {
+            slot.phase = 'down';
+            slot.failed = keep;
+            slot.element.hidden = true;
+
+            return;
+        }
+
+        if (!keep) {
+            unmount(slot);
+
+            return;
+        }
+
+        slot.phase = 'mounted';
+        slot.element.hidden = false;
+        update(slot, latest.screen, latest.state);
+    };
+
+    const mount = (slot, screen, state) => {
+        slot.phase = 'mounting';
+        slot.keep = true;
+        slot.latest = { screen, state };
+        let result;
+
+        try {
+            result = slot.panel.mount(slot.element, context(slot.panel.name, slot.element));
+        } catch (error) {
+            tell(slot.panel.name, 'mount', error);
+            settle(slot, false);
+
+            return;
+        }
+
+        if (!isThenable(result)) {
+            settle(slot, true);
+
+            return;
+        }
+
+        result.then(
+            () => settle(slot, true),
+            (error) => {
+                tell(slot.panel.name, 'mount', error);
+                settle(slot, false);
+            },
+        ).then(undefined, (error) => tell(slot.panel.name, 'mount', error));
+    };
+
     return {
         /**
          * The shown screen and the current state, on every frame the page draws: panels leave first, then the ones the
-         * screen allows mount (and get the state at once), then the mounted ones get what changed. Never throws.
+         * screen allows mount (and get the state at once - an async mount() once it resolved), then the mounted ones
+         * get what changed. Never throws.
          */
         sync(screen, state) {
             if (closed) {
@@ -283,40 +349,33 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
                 } else {
                     slot.failed = false;
 
-                    if (slot.mounted) {
+                    if (slot.phase === 'mounted') {
                         unmount(slot);
+                    } else if (slot.phase === 'mounting') {
+                        // Cleaned up when its mount() resolves
+                        slot.keep = false;
                     }
                 }
             }
 
             for (const slot of allowed) {
-                if (slot.mounted) {
+                if (slot.phase === 'mounted') {
                     if (slot.state !== state || slot.screen !== screen) {
                         update(slot, screen, state);
                     }
-
-                    continue;
+                } else if (slot.phase === 'mounting') {
+                    // The one mount() in flight goes on - given the newest state when it resolves
+                    slot.keep = true;
+                    slot.latest = { screen, state };
+                } else if (!slot.failed) {
+                    mount(slot, screen, state);
                 }
-
-                if (slot.failed) {
-                    continue;
-                }
-
-                if (!call(slot.panel, 'mount', () => slot.panel.mount(slot.element, context(slot.panel.name, slot.element)))) {
-                    slot.failed = true;
-                    slot.element.hidden = true;
-
-                    continue;
-                }
-
-                slot.mounted = true;
-                slot.element.hidden = false;
-                update(slot, screen, state);
             }
         },
 
         /**
-         * A message of the page's live stream, to every mounted panel with received(). Never throws.
+         * A message of the page's live stream, to every mounted panel with received() - not to one still mounting: the
+         * messages are signals to read again, and its first update() comes right after its mount(). Never throws.
          */
         received(data) {
             if (closed) {
@@ -324,14 +383,15 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
             }
 
             for (const slot of slots.values()) {
-                if (slot.mounted && typeof slot.panel.received === 'function') {
+                if (slot.phase === 'mounted' && typeof slot.panel.received === 'function') {
                     call(slot.panel, 'received', () => slot.panel.received(data));
                 }
             }
         },
 
         /**
-         * The page goes: every mounted panel is unmounted, nothing mounts again.
+         * The page goes: every mounted panel is unmounted (one still mounting when its mount() resolves), nothing mounts
+         * again.
          */
         close() {
             if (closed) {
@@ -341,14 +401,16 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
             closed = true;
 
             for (const slot of slots.values()) {
-                if (slot.mounted) {
+                if (slot.phase === 'mounted') {
                     unmount(slot);
+                } else if (slot.phase === 'mounting') {
+                    slot.keep = false;
                 }
             }
         },
 
         mounted() {
-            return [...slots.values()].filter((slot) => slot.mounted).map((slot) => slot.panel.name);
+            return [...slots.values()].filter((slot) => slot.phase === 'mounted').map((slot) => slot.panel.name);
         },
     };
 }

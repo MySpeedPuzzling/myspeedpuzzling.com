@@ -11474,6 +11474,26 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    messages:
+        link: "Message the hosts"
+        title: "Message the hosts"
+        done: "I'm done - my time is %time%"
+        problem: "I have a problem"
+        text_label: "Or write to them"
+        send: "Send"
+        cancel: "Cancel"
+        sending: "Sending…"
+        sent: "Sent - the hosts will see it."
+        waiting: "No connection - your message is kept and goes as soon as it can."
+        refused_too_many: "Many messages in a short time - yours goes in a minute."
+        refused: "This message could not be sent. Tell the hosts another way."
+        seen: "The hosts have seen your message."
+        handled: "The hosts have dealt with your message."
+        notice_title: "From the hosts"
+        ok: "OK"
+        history: "1 message from the hosts|%count% messages from the hosts"
+        history_title: "From the hosts"
+        chars_left: "1 character left|%count% characters left"
     board:
         title: "Live results"
         hide: "Hide"
@@ -11748,6 +11768,39 @@ compete:
 
 # Online competitions: the organiser's pages (docs/features/online-competitions/)
 online_rounds:
+    messages:
+        title: "Messages"
+        intro: "What puzzlers send you, newest first. Nothing is saved by itself: \"Use this time\" opens the place where you save it."
+        empty: "No messages yet."
+        open: "1 open|%count% open"
+        claimed: "round time %time%"
+        tapped: "tapped %time%"
+        arrived: "arrived %time%"
+        late: "arrived late"
+        use_time: "Use this time"
+        handled: "Handled"
+        is_handled: "Handled"
+        is_read: "Time opened"
+        send_title: "Message to everybody in the round"
+        send_help: "Shows at the top of every puzzler's screen with a sound, until they tap OK. No names."
+        send_label: "Message"
+        send: "Send to everybody"
+        sent_title: "Sent to everybody"
+        kind:
+            done: "Done"
+            problem: "Problem"
+            text: "Message"
+        preset:
+            restart: "Restart in 2 minutes"
+            wait: "Please wait - we are checking something"
+            go_on: "We go on in 1 minute"
+        flash:
+            sent: "Sent to everybody in the round."
+            handled: "Marked as handled."
+            empty: "Write a message first."
+            too_long: "A message can have at most 300 characters."
+            expired: "The page was open too long. Try again."
+            no_time: "This message has no time to use - open the results desk instead."
     start_timer: "Start timer"
     join_link:
         title: "Join link"

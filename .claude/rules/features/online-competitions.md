@@ -262,3 +262,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
   `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
   `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.
+- **Messages** (venue-parts.md §2 "As built: messages"): `online_message` (`to_hosts` / `to_all`, ≤ 300 characters, the
+  tap's `claimed_ms` + the server's `received_at`; never a result). Phone: panel `messages_panel.js` → `POST/GET
+  /api/compete/{token}/messages` (refusals answer 200; reads personal, paced like the board; OK kept per device, sound
+  only where `devicePlan().sound`). Hosts: the control-room partial `_messages.html.twig` (topic
+  `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.

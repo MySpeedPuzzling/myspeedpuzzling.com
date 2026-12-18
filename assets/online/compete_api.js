@@ -206,6 +206,31 @@ export function createCompeteApi({
         },
 
         /**
+         * Messages of the link's round (venue-parts.md §2, messages_panel.js): `after` = the last host message the page
+         * has (paging by arrival) → `{roundId, messages: [{id, text, atMs}], more, mine: [{id, kind, claimedMs,
+         * receivedMs, read, handled}]}`
+         */
+        messages({ after = null } = {}) {
+            const base = urls.messages ?? null;
+            const url = base === null || typeof after !== 'string' || after === '' ? base : `${base}?after=${encodeURIComponent(after)}`;
+
+            return call('messages', url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A message to the hosts: `{id, roundId, kind, text, claimedMs}` → `{id, sent}` or `{id, sent: false, refused}`
+         */
+        sendMessage(body) {
+            return json('sendMessage', urls.messages ?? null, body);
+        },
+
+        /**
          * Two devices (venue.md §4): a pairing code for a second device, shown on `{deviceId}` →
          * `{code, expiresAtMs, pairUrl, qrSvg}`
          */

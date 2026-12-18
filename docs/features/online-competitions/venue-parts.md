@@ -436,6 +436,43 @@ message to the hosts.
 - **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
   ranking per division; the RealtimeKit tile before names (docs/TODO.md).
 
+### As built: messages (2026-12-18, branch `venue-round-messages`)
+
+- **Table** `online_message` (id from the page or the host's form, competition, round, `channel` `to_hosts` / `to_all`,
+  `kind` done / problem / text, participant + entry for a puzzler's, `author_id` for a host's (SET NULL), `text` ≤ 300
+  characters, `claimed_ms` = the tap on the synced clock, `received_at` = the server's arrival, `read_at`, `handled_at`
+  + by whom). Parts F's `lounge` / `table` channels and "deleted by" come with F. A repeat of an id changes nothing.
+- **Puzzler → hosts**: `POST /api/compete/{token}/messages` (`ApiSendMessageController`) → `SendOnlineMessageToHosts`
+  (under the participants lock): a round of the link's online rounds, ≤ 5 a minute and ≤ 30 a round per participant,
+  text trimmed, Done carries no text; a moment ahead of the arrival or older than 12 h is kept as no moment (null).
+  A refusal answers **200** `{sent: false, refused}` (the page keeps no connection trouble); never a result, never an
+  entry event. A new message signals the hosts' list (`OnlineMessageSignal::toHosts()`, data-free, its own topic
+  `/online-round/messages/{roundId}`).
+- **The panel** `assets/online/messages_panel.js` (every screen but a dead link; the link only on `running`,
+  `finished`, `timeup`, `after`, `taken_over`, `second_screen`, never in a preview): the sheet keeps the moment of the tap on the link and shows the
+  round's time then ("I'm done - my time is 0:12:34"); a message waits in an outbox on the device (`msp:compete:messages-outbox:`)
+  and is sent again every 15 s until answered - a refusal drops it, `too_many_now` keeps it. The status line reads
+  the newest own message (sent / seen / dealt with).
+- **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
+  include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
+  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
+  the round's `to_all` messages after the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
+  board's pacing (`assets/online/paced_reader.js`, shared now: 0-2 s spread, ≥ 3 s apart, every 20 s only without a
+  live stream). A message not answered covers the top (`role="alertdialog"`) until OK; OK is kept per device and
+  participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). The sound
+  (`Beeps.notice()`) only on the device that has it (`devicePlan().sound` - a camera-only device stays quiet).
+- **Hosts see them**: `online_round_messages` (the list part, no-store) in the control room, newest first, name =
+  the entered name only (never a profile's), kind, the round time claimed, tap + arrival in the event's zone, "late"
+  past `OnlineLateReport::MAX_LATE_MS`. Live by the data-free topic + a 20 s poll (`online_messages_host_controller.js`,
+  the venue's `HeldList` / `FreshControls`). **Use this time** (Done with a time; a new tab, nothing saved): marks it read,
+  then the review with `?participant=&moment=` when the entry has a Finished tap (`online_review_controller.js` puts the
+  moment in once), else the results desk with `?entry=&time=H:MM:SS` (the editor opens with the time typed in). **Handled**
+  marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
+- **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
+  `myspeedpuzzling:prune-online-messages` (30 days) - its cron on lily is still to add.
+- **Not through the seam**: the page counts a failed messages read toward its connection line like any read (exempting it
+  needs a `compete_controller.js` change). Reply to one person and the Moderation page come with part F.
+
 ## 3. Part E - stage and studio
 
 ### The idea

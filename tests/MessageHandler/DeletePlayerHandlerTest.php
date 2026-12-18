@@ -697,6 +697,28 @@ SQL,
     }
 
     /**
+     * What they wrote to the hosts of an online round goes with the account, also from an entry that stays; a host's
+     * message to everybody stays without its author (venue-parts.md §2)
+     */
+    public function testTheirMessagesToTheHostsGo(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $insert = "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at)
+            VALUES (:id, :competition, :round, :channel, 'text', :participant, :author, 'My cat sat on it', " . TestClock::SQL_NOW . ')';
+        $mine = Uuid::uuid7()->toString();
+        $theirs = Uuid::uuid7()->toString();
+        $hosts = Uuid::uuid7()->toString();
+        $connection->executeStatement($insert, ['id' => $mine, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'channel' => 'to_hosts', 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'author' => null]);
+        $connection->executeStatement($insert, ['id' => $theirs, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'channel' => 'to_hosts', 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'author' => null]);
+        $connection->executeStatement($insert, ['id' => $hosts, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'channel' => 'to_all', 'participant' => null, 'author' => PlayerFixture::PLAYER_REGULAR]);
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+
+        self::assertEqualsCanonicalizing([$theirs, $hosts], $connection->fetchFirstColumn('SELECT id FROM online_message'));
+        self::assertNull($connection->fetchOne('SELECT author_id FROM online_message WHERE id = :id', ['id' => $hosts]));
+    }
+
+    /**
      * Object storage down: the account is deleted all the same, the photos stay for the retention prune
      */
     public function testAStoreThatFailsNeverStopsTheDeletion(): void

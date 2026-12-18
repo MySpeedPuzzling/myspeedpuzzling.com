@@ -244,7 +244,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, board: null|string, people: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, board: null|string, people: null|string, messages: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -263,6 +263,8 @@ final class CompetePageController extends AbstractController
             // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
             'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
             'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
+            // Messages between the puzzler and the hosts (venue-parts.md §2, messages_panel.js): GET reads, POST sends
+            'messages' => $this->pathOrNull('compete_api_messages', ['token' => $token]),
         ];
     }
 

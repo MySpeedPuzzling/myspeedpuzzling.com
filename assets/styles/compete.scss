@@ -1907,3 +1907,118 @@ html:has(.compete) body {
         }
     }
 }
+
+// Messages between the puzzler and the hosts (assets/online/messages_panel.js, venue-parts.md §2): a quiet link under
+// the board, the sheet in the page's flow, and a host's message over the top of the screen until OK - above everything
+// of the page, never under the Finished button's finger for longer than one tap.
+.compete-messages {
+    &__bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem 1rem;
+        margin-top: 0.5rem;
+    }
+
+    &__link {
+        min-height: 2.75rem;
+        color: var(--compete-info);
+    }
+
+    &__status {
+        max-width: 34rem;
+        margin: 0 auto;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+        text-align: center;
+    }
+
+    &__box,
+    &__history {
+        width: 100%;
+        max-width: 34rem;
+        margin: 0.5rem auto 0;
+        padding: 0.75rem 0.875rem;
+        border-radius: 0.875rem;
+        background: var(--compete-surface);
+        box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+        color: var(--compete-text);
+        text-align: start;
+    }
+
+    &__title,
+    &__history-title {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__choice {
+        display: block;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &__label {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    &__text {
+        margin-top: 0.25rem;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    &__left {
+        margin-inline-start: auto;
+        color: var(--compete-muted);
+        font-size: 0.8125rem;
+    }
+
+    &__history-list {
+        margin: 0;
+        padding-inline-start: 1.1rem;
+        overflow-wrap: anywhere;
+    }
+
+    &__notice {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 1080;
+        padding: calc(env(safe-area-inset-top, 0px) + 0.875rem) 1rem 0.875rem;
+        background: var(--compete-info);
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(17, 21, 29, 0.35);
+    }
+
+    &__notice-title {
+        margin: 0 0 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    &__notice-text {
+        max-width: 34rem;
+        margin: 0 auto 0.5rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &__ok {
+        min-width: 8rem;
+        min-height: 2.75rem;
+    }
+}

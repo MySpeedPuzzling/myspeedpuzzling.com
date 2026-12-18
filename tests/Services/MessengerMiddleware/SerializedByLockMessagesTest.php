@@ -161,6 +161,8 @@ use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
+use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
+use SpeedPuzzling\Web\Message\SendOnlineMessageToHosts;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
@@ -692,6 +694,8 @@ final class SerializedByLockMessagesTest extends TestCase
         PruneLiveVideoPeople::class => 'live video (venue.md 2.8): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',
         DeleteLiveVideoPeopleOfDeletedEvent::class => 'live video (venue.md 2.8): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
+        SendOnlineMessageToHosts::class => 'a puzzler\'s message to the hosts (venue-parts.md 2): reads the participant, round and entry only to check them and link the message, writes one online_message row - never a participant, entry, team or result',
+        SendOnlineHostMessage::class => 'a host\'s message to everybody in a round (venue-parts.md 2): reads the round only to check it has online timing, writes one online_message row - never a participant, entry, team or result',
         SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',

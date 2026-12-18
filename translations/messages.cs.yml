@@ -11227,6 +11227,26 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    messages:
+        link: "Napsat pořadatelům"
+        title: "Napsat pořadatelům"
+        done: "Mám hotovo - můj čas je %time%"
+        problem: "Mám problém"
+        text_label: "Nebo jim napiš"
+        send: "Odeslat"
+        cancel: "Zrušit"
+        sending: "Odesílám…"
+        sent: "Odesláno - pořadatelé to uvidí."
+        waiting: "Bez připojení - zprávu si držím a pošlu ji, jakmile to půjde."
+        refused_too_many: "Hodně zpráv za krátkou dobu - tvoje odejde za minutu."
+        refused: "Tuhle zprávu nešlo odeslat. Dej pořadatelům vědět jinak."
+        seen: "Pořadatelé tvou zprávu viděli."
+        handled: "Pořadatelé tvou zprávu vyřídili."
+        notice_title: "Od pořadatelů"
+        ok: "OK"
+        history: "{1}1 zpráva od pořadatelů|[2,4]%count% zprávy od pořadatelů|[0,Inf[%count% zpráv od pořadatelů"
+        history_title: "Od pořadatelů"
+        chars_left: "{1}Zbývá 1 znak|[2,4]Zbývají %count% znaky|[0,Inf[Zbývá %count% znaků"
     board:
         title: "Výsledky živě"
         hide: "Skrýt"
@@ -11501,6 +11521,39 @@ compete:
         turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načtěte."
         turned_on_reload: "Znovu načíst"
 online_rounds:
+    messages:
+        title: "Zprávy"
+        intro: "Co vám puzzleři posílají, nejnovější nahoře. Nic se neuloží samo: „Použít tento čas“ otevře místo, kde ho uložíte."
+        empty: "Zatím žádné zprávy."
+        open: "{1}1 otevřená|[2,4]%count% otevřené|[0,Inf[%count% otevřených"
+        claimed: "čas kola %time%"
+        tapped: "ťuknuto %time%"
+        arrived: "dorazila %time%"
+        late: "dorazila pozdě"
+        use_time: "Použít tento čas"
+        handled: "Vyřízeno"
+        is_handled: "Vyřízeno"
+        is_read: "Čas otevřen"
+        send_title: "Zpráva všem v kole"
+        send_help: "Ukáže se nahoře na obrazovce každého puzzlera se zvukem, dokud neťukne na OK. Bez jmen."
+        send_label: "Zpráva"
+        send: "Poslat všem"
+        sent_title: "Posláno všem"
+        kind:
+            done: "Hotovo"
+            problem: "Problém"
+            text: "Zpráva"
+        preset:
+            restart: "Restart za 2 minuty"
+            wait: "Chvilku počkejte - něco kontrolujeme"
+            go_on: "Pokračujeme za 1 minutu"
+        flash:
+            sent: "Posláno všem v kole."
+            handled: "Označeno jako vyřízené."
+            empty: "Nejdřív napište zprávu."
+            too_long: "Zpráva může mít nejvýš 300 znaků."
+            expired: "Stránka byla otevřená moc dlouho. Zkuste to znovu."
+            no_time: "Tahle zpráva nemá čas k použití - otevřete raději Výsledkový pult."
     start_timer: "Spustit stopky"
     join_link:
         title: "Odkaz pro přihlášení"

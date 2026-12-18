@@ -10,7 +10,8 @@
     addition is an inline condition that leaves no line behind.
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
     start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
-    for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any)
+    for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any), messages
+    (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2)
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -127,6 +128,8 @@
                 <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
             </div>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
+
+        {{ include('online_rounds/_messages.html.twig') }}
 
         <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
 

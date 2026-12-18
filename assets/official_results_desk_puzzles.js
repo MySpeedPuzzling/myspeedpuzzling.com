@@ -297,6 +297,22 @@ export function deskEntryFromQuery(search) {
 }
 
 /**
+ * The time a link fills into the editor it opens (`?entry=<ref>&time=H:MM:SS` - "Use this time" on a puzzler's message to
+ * the hosts, venue-parts.md §2): whole seconds, or null for anything else. Typed in only - the organiser saves.
+ *
+ * @param {string} search `location.search`
+ */
+export function deskTimeFromQuery(search) {
+    if (typeof search !== 'string' || search === '') {
+        return null;
+    }
+
+    const match = /^(\d{1,2}):([0-5]\d):([0-5]\d)$/.exec(new URLSearchParams(search).get('time') ?? '');
+
+    return match === null ? null : Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+}
+
+/**
  * The results desk's URL with one entry's editor open - null without a desk URL or for a ref the desk would ignore.
  */
 export function deskEntryUrl(deskUrl, ref) {

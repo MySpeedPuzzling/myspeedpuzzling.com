@@ -75,6 +75,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // The online venue's check-ins (docs/features/online-competitions/venue.md §3) are about the event's participants -
         // an event with participants converts only with dropParticipants; its check-ins go with the event
         'online_check_in_request.competition_id' => self::CASCADES,
+        // Messages of an online round (venue-parts.md §2) belong to its round, and an event with rounds is refused
+        // (SeriesConversionBlocker::Rounds); a row still there goes with the event
+        'online_message.competition_id' => self::CASCADES,
         // Participant link requests (participant-linking.md §3.3) are about the event's participants - an event with
         // participants converts only with dropParticipants, and its requests cascade with them (and with the event)
         'participant_link_request.competition_id' => self::CASCADES,

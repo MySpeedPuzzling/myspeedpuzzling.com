@@ -1,0 +1,23 @@
+{#- The messages' own texts (assets/online/messages_panel.js, venue-parts.md §2) - one JSON object, plain texts with
+    |trans, plural ones with browser_translation(). Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    messages_link: 'compete.messages.link'|trans,
+    messages_title: 'compete.messages.title'|trans,
+    messages_done: 'compete.messages.done'|trans,
+    messages_problem: 'compete.messages.problem'|trans,
+    messages_text_label: 'compete.messages.text_label'|trans,
+    messages_send: 'compete.messages.send'|trans,
+    messages_cancel: 'compete.messages.cancel'|trans,
+    messages_sending: 'compete.messages.sending'|trans,
+    messages_sent: 'compete.messages.sent'|trans,
+    messages_waiting: 'compete.messages.waiting'|trans,
+    messages_refused_too_many: 'compete.messages.refused_too_many'|trans,
+    messages_refused: 'compete.messages.refused'|trans,
+    messages_seen: 'compete.messages.seen'|trans,
+    messages_handled: 'compete.messages.handled'|trans,
+    messages_notice_title: 'compete.messages.notice_title'|trans,
+    messages_ok: 'compete.messages.ok'|trans,
+    messages_history: browser_translation('compete.messages.history'),
+    messages_history_title: 'compete.messages.history_title'|trans,
+    messages_chars_left: browser_translation('compete.messages.chars_left'),
+}|json_encode|raw -}}

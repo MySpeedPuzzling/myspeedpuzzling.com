@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMessageSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundStartPage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundTools;
@@ -35,6 +36,8 @@ final class OnlineRoundsTwigExtension extends AbstractExtension
             new TwigFunction('online_round_tools', $this->onlineRoundTools->forRound(...)),
             new TwigFunction('online_link_url', $this->onlineLinkUrl->of(...)),
             new TwigFunction('online_start_url', $this->onlineRoundStartPage->of(...)),
+            // The hosts' data-free topic of a round's messages (venue-parts.md §2, online_rounds/_messages.html.twig)
+            new TwigFunction('online_messages_topic', OnlineMessageSignal::hostsTopic(...)),
         ];
     }
 }

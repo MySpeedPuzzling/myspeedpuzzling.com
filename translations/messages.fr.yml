@@ -11223,6 +11223,26 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    messages:
+        link: "Écrire aux organisateurs"
+        title: "Écrire aux organisateurs"
+        done: "J'ai fini - mon temps est %time%"
+        problem: "J'ai un problème"
+        text_label: "Ou écris-leur"
+        send: "Envoyer"
+        cancel: "Annuler"
+        sending: "Envoi…"
+        sent: "Envoyé - les organisateurs le verront."
+        waiting: "Pas de connexion - ton message est gardé et part dès que possible."
+        refused_too_many: "Beaucoup de messages en peu de temps - le tien part dans une minute."
+        refused: "Ce message n'a pas pu être envoyé. Préviens les organisateurs autrement."
+        seen: "Les organisateurs ont vu ton message."
+        handled: "Les organisateurs ont traité ton message."
+        notice_title: "Des organisateurs"
+        ok: "OK"
+        history: "1 message des organisateurs|%count% messages des organisateurs"
+        history_title: "Des organisateurs"
+        chars_left: "1 caractère restant|%count% caractères restants"
     board:
         title: "Résultats en direct"
         hide: "Masquer"
@@ -11497,6 +11517,39 @@ compete:
         turned_on: "L'organisateur a activé la détection de l'arrivée – rechargez la page pour l'utiliser."
         turned_on_reload: "Recharger"
 online_rounds:
+    messages:
+        title: "Messages"
+        intro: "Ce que les puzzlers vous envoient, le plus récent en haut. Rien n'est enregistré tout seul : « Utiliser ce temps » ouvre l'endroit où vous l'enregistrez."
+        empty: "Pas encore de messages."
+        open: "1 ouvert|%count% ouverts"
+        claimed: "temps de la manche %time%"
+        tapped: "touché %time%"
+        arrived: "arrivé %time%"
+        late: "arrivé en retard"
+        use_time: "Utiliser ce temps"
+        handled: "Traité"
+        is_handled: "Traité"
+        is_read: "Temps ouvert"
+        send_title: "Message à tous dans la manche"
+        send_help: "S'affiche en haut de l'écran de chaque puzzler avec un son, jusqu'à ce qu'il touche OK. Sans noms."
+        send_label: "Message"
+        send: "Envoyer à tous"
+        sent_title: "Envoyé à tous"
+        kind:
+            done: "Fini"
+            problem: "Problème"
+            text: "Message"
+        preset:
+            restart: "Redémarrage dans 2 minutes"
+            wait: "Patientez - nous vérifions quelque chose"
+            go_on: "On reprend dans 1 minute"
+        flash:
+            sent: "Envoyé à tous dans la manche."
+            handled: "Marqué comme traité."
+            empty: "Écrivez d'abord un message."
+            too_long: "Un message peut avoir au plus 300 caractères."
+            expired: "La page est restée ouverte trop longtemps. Réessayez."
+            no_time: "Ce message n'a pas de temps à utiliser - ouvrez plutôt le bureau des résultats."
     start_timer: "Lancer le chrono"
     join_link:
         title: "Lien d'inscription"

@@ -103,18 +103,24 @@ SELECT
     item.request_id,
     item.puzzle_id,
     owner.id AS owner_id,
+    item.organization_id,
+    club.name AS organization_name,
+    club.slug AS organization_slug,
     CASE WHEN {$isPrivate} THEN NULL ELSE owner.name END AS owner_name,
     owner.code AS owner_code,
     item.status
 FROM borrow_request_item item
-JOIN player owner ON owner.id = item.owner_id
+-- An organization's ask has no owner: the organization was asked (organization-collections.md O14)
+LEFT JOIN player owner ON owner.id = item.owner_id
+LEFT JOIN organization club ON club.id = item.organization_id
 WHERE item.asker_id = :askerId
     AND item.puzzle_id = ANY(:puzzleIds)
+    AND (owner.id IS NOT NULL OR club.id IS NOT NULL)
     AND item.status IN ('waiting', 'yes'){$notHidden}
 ORDER BY item.status = 'yes' DESC, item.id
 SQL;
 
-        /** @var list<array{item_id: string, request_id: string, puzzle_id: string, owner_id: string, owner_name: null|string, owner_code: string, status: string}> $rows */
+        /** @var list<array{item_id: string, request_id: string, puzzle_id: string, owner_id: null|string, organization_id: null|string, organization_name: null|string, organization_slug: null|string, owner_name: null|string, owner_code: null|string, status: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, [
                 'askerId' => $askerId,
@@ -214,6 +220,9 @@ SQL;
                 requestId: $row['request_id'],
                 askerId: $row['asker_id'],
                 ownerId: $row['owner_id'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
+                organizationSlug: $row['organization_slug'],
                 counterpartId: $row['counterpart_id'],
                 counterpartName: $row['counterpart_name'],
                 counterpartCode: $row['counterpart_code'],

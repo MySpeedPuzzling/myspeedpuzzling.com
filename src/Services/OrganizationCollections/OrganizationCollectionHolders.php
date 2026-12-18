@@ -78,6 +78,8 @@ readonly final class OrganizationCollectionHolders
         $this->database->executeStatement('UPDATE collection_viewer SET owner_id = :newHolder WHERE collection_id = :collectionId', $parameters);
 
         $collection->handOverTo($newHolder);
+        // Written now: an account deletion deletes the former holder's collections by a bulk statement right after
+        $this->entityManager->flush();
 
         // Loaded items keep the old holder in memory - read them again when needed
         foreach ($this->entityManager->getUnitOfWork()->getIdentityMap()[CollectionItem::class] ?? [] as $item) {

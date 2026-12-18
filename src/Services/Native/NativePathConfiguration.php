@@ -219,6 +219,8 @@ final readonly class NativePathConfiguration
         'event_collection_add',
         // Adding to a collection somebody shared
         'shared_collection_add',
+        // An organization's collection: attach it, hand it over, detach it (organization-collections.md)
+        'organization_collection',
         'manage_event_collection',
         'manage_series_collection',
         'create_collection',

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Message\ChangeDefaultCollection;
 use SpeedPuzzling\Web\Message\DeleteCollection;
 use SpeedPuzzling\Web\Message\DeleteOrganization;
+use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DetachCollectionFromOrganization;
 use SpeedPuzzling\Web\Message\HandOverOrganizationCollection;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
@@ -188,9 +189,19 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         $itemId = $this->database->fetchOne('SELECT id FROM collection_item WHERE collection_id = :id AND puzzle_id = :p', ['id' => self::COLLECTION, 'p' => PuzzleFixture::PUZZLE_1000_04]);
         self::assertIsString($itemId);
 
+        // The holder's private data on the item: an own field value and a photo of their copy
+        $this->database->executeStatement('UPDATE collection_item SET custom_values = :values WHERE id = :id', ['values' => '{"shelf": "B2"}', 'id' => $itemId]);
+        $this->database->executeStatement(
+            'INSERT INTO copy_photo (id, path, thumbnail_path, position, created_at, player_id, collection_item_id) VALUES (:id, :path, :thumb, 0, ' . TestClock::SQL_NOW . ', :player, :item)',
+            ['id' => Uuid::uuid7()->toString(), 'path' => 'private/copies/x/a.jpg', 'thumb' => 'private/copies/x/a-thumb.jpg', 'player' => self::HOLDER, 'item' => $itemId],
+        );
+
         $this->messageBus->dispatch(new HandOverOrganizationCollection(self::HOLDER, self::COLLECTION, self::MAINTAINER));
 
         self::assertSame(self::MAINTAINER, $this->database->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+        // Never reaches the new holder (O16)
+        self::assertNull($this->database->fetchOne('SELECT custom_values FROM collection_item WHERE id = :id', ['id' => $itemId]));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :id', ['id' => $itemId]));
         self::assertSame(
             [self::MAINTAINER],
             array_values(array_unique($this->database->fetchFirstColumn('SELECT player_id FROM collection_item WHERE collection_id = :id', ['id' => self::COLLECTION]))),
@@ -216,6 +227,28 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
 
         self::assertSame(self::HOLDER, $this->database->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
         self::assertSame(self::ORGANIZATION, $this->database->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+    }
+
+    public function testDeletingTheHoldersAccountKeepsTheCollectionWithTheTeam(): void
+    {
+        $this->attach();
+        $items = $this->database->fetchOne('SELECT COUNT(*) FROM collection_item WHERE collection_id = :id', ['id' => self::COLLECTION]);
+        self::assertGreaterThan(0, $items);
+
+        $this->messageBus->dispatch(new DeletePlayer(self::HOLDER));
+
+        self::assertSame(self::MAINTAINER, $this->database->fetchOne('SELECT player_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+        self::assertSame($items, $this->database->fetchOne('SELECT COUNT(*) FROM collection_item WHERE collection_id = :id AND player_id = :p', ['id' => self::COLLECTION, 'p' => self::MAINTAINER]));
+    }
+
+    public function testDeletingTheAccountOfTheLastOneOnTheTeamDeletesTheCollection(): void
+    {
+        $this->attach();
+        $this->messageBus->dispatch(new RemoveOrganizationMaintainer(self::ORGANIZATION, self::MAINTAINER));
+
+        $this->messageBus->dispatch(new DeletePlayer(self::HOLDER));
+
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
     }
 
     public function testAnAttachedCollectionIsNotDeletedAndKeepsItsOrganizationFromBeingDeleted(): void

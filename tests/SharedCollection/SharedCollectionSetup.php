@@ -119,4 +119,44 @@ final class SharedCollectionSetup
 
         return $item === false ? null : $item;
     }
+
+    /**
+     * An organization's collection (docs/features/collections/organization-collections.md): the collection is attached to
+     * the organization and `$teamMemberId` - on its team, not its holder - opens every page the team gets for it.
+     *
+     * @return array<string, string> url => content
+     */
+    public static function whatTheTeamGets(KernelBrowser $browser, string $teamMemberId, string $collectionId, string $organizationId, string $puzzleId): array
+    {
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->update('collection', ['organization_id' => $organizationId], ['id' => $collectionId]);
+        $puzzleName = $database->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $puzzleId]);
+        assert(is_string($puzzleName));
+
+        $browser->setServerParameters([]);
+        $browser->restart();
+        TestingLogin::asPlayer($browser, $teamMemberId);
+        $pages = [];
+
+        foreach ([
+            '/en/collection/' . $collectionId,
+            '/en/collection/' . $collectionId . '/organization',
+            '/en/collection/' . $collectionId . '/add-puzzles?q=' . urlencode($puzzleName),
+            '/en/collection/' . $collectionId . '/lend/' . $puzzleId,
+        ] as $url) {
+            $browser->request('GET', $url);
+            Assert::assertSame(200, $browser->getResponse()->getStatusCode(), $url);
+            $pages[$url] = (string) $browser->getResponse()->getContent();
+        }
+
+        $editUrl = '/en/edit-collection/' . $collectionId . '?returnTo=detail';
+        $browser->request('GET', $editUrl, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        Assert::assertSame(200, $browser->getResponse()->getStatusCode(), $editUrl);
+        $pages[$editUrl] = (string) $browser->getResponse()->getContent();
+
+        Assert::assertStringContainsString('organization-collection-lend', $pages['/en/collection/' . $collectionId], 'No canary: the team member does not manage the collection.');
+
+        return $pages;
+    }
 }

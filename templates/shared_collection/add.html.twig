@@ -18,7 +18,7 @@
     <div class="ec-page ec-add-page">
         {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: collection_name}) }}
         <h1 class="ep-title">{{ 'event_collection.add.title'|trans }}</h1>
-        <p class="ep-lead mb-3"><a href="{{ list_url }}">{{ collection_name }}</a> · {{ organization_name|default(null) ?? profile_name(owner) }}</p>
+        <p class="ep-lead mb-3"><a href="{{ list_url }}">{{ collection_name }}</a> · {{ organization_name is not null ? organization_name : profile_name(owner) }}</p>
 
         <div data-controller="barcode-scanner event-puzzle-search" data-action="barcode-scanner:scanned->event-puzzle-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'shared_collection'}, with_context = false) }}>
             <form method="get" action="{{ path('shared_collection_add', {collectionId: collection_id}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="shared-puzzles-results">

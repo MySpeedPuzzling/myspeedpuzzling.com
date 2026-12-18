@@ -23513,12 +23513,12 @@ organization_collection:
         holder:
             title: "Kdo ji drží"
             you: "Tuhle kolekci držíš ty: je uložená u tvého účtu."
-            someone: "Tuhle kolekci drží %name%: je uložená u jeho/jejího účtu."
+            someone: "Tuhle kolekci drží %name%: je uložená u tohoto účtu."
             why: "Ví to jen tým – nikdo jiný nevidí, kdo ji drží."
         hand_over:
             label: "Předat komu"
             button: "Předat"
-            help: "Puzzle se přesunou k jeho/jejímu účtu. Vlastní pole a fotky těchto kusů od předchozího držitele se smažou."
+            help: "Puzzle se přesunou k účtu nového držitele. Vlastní pole a fotky těchto kusů od předchozího držitele se smažou."
             nobody: "V týmu zatím nikdo další není."
         detach:
             title: "Vyjmout z organizace"
@@ -23530,7 +23530,7 @@ organization_collection:
         lead: "Dej kolekci %collection% organizaci, v jejímž týmu jsi: její puzzle budou police organizace k půjčování."
         no_organization: "Zatím nejsi v týmu žádné organizace."
         which: "Které organizaci?"
-        loans_moving: "{1}Jedno puzzle, které jsi půjčil/a, bude výpůjčkou organizace.|[2,4]%count% puzzle, která jsi půjčil/a, budou výpůjčkami organizace.|[0,Inf[%count% puzzlí, která jsi půjčil/a, budou výpůjčkami organizace."
+        loans_moving: "{1}Jedno puzzle, které máš půjčené, bude výpůjčkou organizace.|[2,4]%count% puzzle, která máš půjčená, budou výpůjčkami organizace.|[0,Inf[%count% puzzlí, která máš půjčená, budou výpůjčkami organizace."
         effect:
             team: "Každý z týmu může její puzzle přidávat, odebírat, upravovat a půjčovat – zdarma."
             not_yours: "Její puzzle se přestanou počítat jako tvoje: ne do počtu tvých puzzlí, Nesložených ani Insights."

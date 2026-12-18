@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AnswerBorrowRequest;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -12,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * An organization's collection (docs/features/collections/organization-collections.md) must never tell who is on the
@@ -119,6 +123,57 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         $this->signIn($browser, self::TEAM);
         self::assertStringContainsString('data-org-collection="' . self::COLLECTION . '"', $this->page($browser, self::ORGANIZATION_URL));
         self::assertStringContainsString(self::SENTINEL, $this->page($browser, self::COLLECTION_URL));
+    }
+
+    /**
+     * Asking the club (O14): the asker reads the organization's name on the request and in the notification of its
+     * answer - never who on the team answered. The team sees the request on its own page.
+     */
+    public function testTheAskerReadsTheOrganizationNeverWhoAnswered(): void
+    {
+        $browser = self::createClient();
+        $this->attach(OrganizationFixture::ORGANIZATION_RIVERBEND);
+        $asker = PlayerFixture::PLAYER_REGULAR;
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+
+        $bus->dispatch(new AskToBorrowPuzzles(
+            sendId: Uuid::uuid7()->toString(),
+            askerId: $asker,
+            puzzlesByOwner: [],
+            puzzlesByOrganization: [OrganizationFixture::ORGANIZATION_RIVERBEND => [self::SENTINEL]],
+        ));
+        $requestId = $this->database()->fetchOne('SELECT id FROM borrow_request WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        self::assertIsString($requestId);
+        $itemId = $this->database()->fetchOne('SELECT id FROM borrow_request_item WHERE request_id = :id', ['id' => $requestId]);
+        self::assertIsString($itemId);
+
+        // The team: the request on its page, the asker named (asking was their consent)
+        $this->signIn($browser, self::TEAM);
+        self::assertStringContainsString('John Doe', $this->page($browser, '/en/borrow-requests/' . $requestId));
+
+        $bus->dispatch(new AnswerBorrowRequest(requestId: $requestId, playerId: self::TEAM, answers: [$itemId => 'declined']));
+
+        $this->signIn($browser, $asker);
+        $content = $this->page($browser, '/en/borrow-requests/' . $requestId);
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $content, 'No canary: the request does not name the organization.');
+        $this->assertNoTeam($content, 'borrow request page for the asker');
+
+        // The notification's row (the reader's other notifications may name these players for other reasons)
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('.ntf-row')->reduce(static fn ($row): bool => str_contains($row->html(), '/borrow-requests/' . $requestId));
+        self::assertCount(1, $rows, 'No canary: the answer is not among the asker\'s notifications.');
+        self::assertStringContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, $rows->html());
+        $this->assertNoTeam($rows->outerHtml(), 'notification of the answer');
+
+        // A team member who blocks the asker no longer sees the ask (BlocklistCanaryTest's rule for the team)
+        $this->database()->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::TEAM, 'blocked' => $asker],
+        );
+        $this->signIn($browser, self::TEAM);
+        $browser->request('GET', '/en/borrow-requests/' . $requestId);
+        self::assertResponseStatusCodeSame(404, 'A blocked asker\'s request is shown to the team member who blocked them.');
     }
 
     private function attach(string $organizationId): void

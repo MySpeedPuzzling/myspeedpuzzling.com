@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -92,6 +93,13 @@ final class PuzzlesOnAListAreNotOwnedTest extends KernelTestCase
         $nowhere = array_fill_keys(array_keys($surfaces), false);
 
         self::assertSame($everywhere, $answers(), 'In a collection of "My puzzles"');
+
+        // A "My puzzles" collection of an organization (docs/features/collections/organization-collections.md O2): the
+        // club's puzzles, not its holder's
+        $this->database()->executeStatement('UPDATE collection SET organization_id = :org WHERE id = :id', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => $this->collection]);
+        self::assertSame($nowhere, $answers(), 'In a collection of an organization');
+        $this->database()->executeStatement('UPDATE collection SET organization_id = NULL WHERE id = :id', ['id' => $this->collection]);
+        self::assertSame($everywhere, $answers(), 'Detached again');
 
         $this->changeType($this->collection, CollectionType::Ordered);
         self::assertSame($nowhere, $answers(), 'In a collection that does not count as owned');

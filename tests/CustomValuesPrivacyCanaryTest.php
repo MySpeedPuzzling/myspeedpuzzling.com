@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\CustomFieldType;
@@ -285,6 +286,20 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
         $secrets = $this->publicCollectionWithValuesOfItsOwner();
 
         foreach (SharedCollectionSetup::whatAManagerGets($browser, self::A, CollectionFixture::COLLECTION_PUBLIC, PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_1000_04) as $where => $content) {
+            $this->assertCarriesNothingOfA($content, $secrets, $where);
+        }
+    }
+
+    /**
+     * An organization's collection (docs/features/collections/organization-collections.md O3): the team manages it, the
+     * holder's own fields stay the holder's
+     */
+    public function testTheTeamOfAnOrganizationsCollectionGetsNothingOfTheValues(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->publicCollectionWithValuesOfItsOwner();
+
+        foreach (SharedCollectionSetup::whatTheTeamGets($browser, self::B, CollectionFixture::COLLECTION_PUBLIC, OrganizationFixture::ORGANIZATION_RIVERBEND, PuzzleFixture::PUZZLE_500_01) as $where => $content) {
             $this->assertCarriesNothingOfA($content, $secrets, $where);
         }
     }

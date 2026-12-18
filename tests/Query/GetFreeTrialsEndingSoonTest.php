@@ -74,16 +74,18 @@ final class GetFreeTrialsEndingSoonTest extends KernelTestCase
         $container = self::getContainer();
         $statistics = $container->get(GetFreeTrialStatistics::class);
 
-        $funnel = $statistics->funnel($this->now);
+        $trials = $statistics->statistics($this->now);
 
-        self::assertSame(1, $funnel->started);
-        self::assertSame(1, $funnel->running);
-        self::assertSame(0, $funnel->ended);
-        self::assertSame(0, $funnel->subscribedTotal);
-        self::assertSame(['membership_page' => 1], $funnel->startedBySource);
-        self::assertGreaterThan(0, $funnel->eligiblePlayers);
+        self::assertSame(1, $trials->total->started);
+        self::assertSame(1, $trials->total->inTrial);
+        self::assertSame(0, $trials->total->endedWithoutPaying);
+        self::assertSame(0, $trials->total->subscribed);
+        self::assertSame(1, $trials->byPlatform['web']->started);
+        self::assertSame(0, $trials->byPlatform['app_store']->started);
+        self::assertSame(['membership_page'], array_keys($trials->webByPlace));
+        self::assertGreaterThan(0, $trials->eligiblePlayers);
 
-        self::assertSame(1, $statistics->funnel($this->now->modify('+11 days'))->ended);
+        self::assertSame(1, $statistics->statistics($this->now->modify('+11 days'))->total->endedWithoutPaying);
 
         $container->get(Connection::class)->executeStatement(
             "INSERT INTO player_modal_impression (id, player_id, modal, displayed_at, seen_at) VALUES

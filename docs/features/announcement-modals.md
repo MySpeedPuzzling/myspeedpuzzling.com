@@ -58,8 +58,8 @@ page reads it (`GetAnnouncementModalSeen`): level already revealed = the achieve
 otherwise the level card comes first (docs/features/xp-levels/README.md §The launch reveal). For that modal "really
 opened" in the admin numbers therefore means "the level was revealed".
 
-- **Admin → "Free trial & modals"** (`/admin/free-trial`): per modal - players it was displayed to, how many
-  really opened, last 24 h / 7 days, first / last.
+- **Admin → "Free trial & modals"** (`/admin/free-trial`): per modal - players it was shown to, how many
+  really opened (%), last 7 days, last shown (first shown in its tooltip).
 - SQL: `SELECT modal, count(*) AS displayed, count(seen_at) AS seen FROM player_modal_impression GROUP BY 1;`
 
 `displayed` is a number of *players*, since nobody gets a modal twice.

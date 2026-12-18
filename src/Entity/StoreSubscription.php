@@ -104,6 +104,21 @@ class StoreSubscription
     public null|DateTimeImmutable $offerEndsAt = null;
 
     /**
+     * When the chain's store free trial (intro offer) started - set by the first sync that sees `offerPhase` free_trial,
+     * never cleared. `offerPhase` is only the current state: once the trial turns into a paid period it is gone, and this
+     * is the only record left that the chain began as a trial (admin /admin/free-trial, docs/features/free-trial/README.md)
+     */
+    #[Column(nullable: true)]
+    public null|DateTimeImmutable $freeTrialStartedAt = null;
+
+    /**
+     * The trial's last known end, kept like `freeTrialStartedAt`: a paid period is one that runs past it - a trial that
+     * was cancelled and lapsed never gets past it, whatever the store reports as the offer phase afterwards
+     */
+    #[Column(nullable: true)]
+    public null|DateTimeImmutable $freeTrialEndsAt = null;
+
+    /**
      * Google: when our server acknowledged the purchase (an unacknowledged one is refunded by Google after 3 days, H
      * §12.6); Apple: when the row was created (nothing to acknowledge). Drives the acknowledgement retry.
      */
@@ -221,6 +236,11 @@ class StoreSubscription
         $this->offerPhase = $snapshot->offerPhase;
         $this->offerEndsAt = $snapshot->offerEndsAt;
         $this->startedAt = $snapshot->startedAt ?? $this->startedAt;
+
+        if ($this->offerPhase === 'free_trial') {
+            $this->freeTrialStartedAt ??= $this->startedAt ?? $now;
+            $this->freeTrialEndsAt = $this->offerEndsAt ?? $this->freeTrialEndsAt;
+        }
         $this->latestTransactionId = $snapshot->latestTransactionId ?? $this->latestTransactionId;
         $this->linkedStoreKey = $snapshot->linkedStoreKey ?? $this->linkedStoreKey;
         $this->lastSnapshot = $snapshot->raw === [] ? $this->lastSnapshot : $snapshot->raw;

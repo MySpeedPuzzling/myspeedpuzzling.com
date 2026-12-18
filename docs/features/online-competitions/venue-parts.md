@@ -391,6 +391,44 @@ with its moment, publishing (waits, gives up after 30 minutes, never after an un
 **Built last:** practice steps 2 and 4, the microphone test, message history. **Never:** live results, the window, the
 message to the hosts.
 
+### As built: live results and publishing (2026-12-18, branch `venue-round-board`)
+
+- **The answer**: `GET /api/compete/{token}/board` (`ApiBoardController`, the compete API's limits, `private, no-store`) →
+  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v1.<round>`
+  with a generation, so an answer computed before a write's commit is not believed after it). `{roundId, asOfMs,
+  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}]}`
+  - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
+  `waiting` (review mode, or `OnlineWaitsForHost` - the rule the state's `entry.waitsForHost` uses, extracted from
+  `OnlineRoundState`), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row
+  and is not counted as puzzling. A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
+  over the rows with a place, across the whole round - **divisions are not ranked apart yet**.
+- **Names**: `OnlinePeople::forParticipant()` adds everybody entered in the link's round with `video: null,
+  boardOnly: true` (blocked missing, private masked as everywhere); whom a page may *meet* is unchanged. The page always
+  has the `people` and `board` addresses; one `PeopleDirectory` per page (the controller's), shared with live video.
+- **The signal** `online.board` (`OnlineBoardSignal`: forget, then a data-free public update on the stopwatch topic):
+  `ApiEventsController` after a tap, undo, "Keep puzzling" or time-up pieces (`RecordedOnlineEntryEvents::$boardRounds`);
+  `OfficialResultsLiveUpdates` (`entriesChanged`, `refresh`, `roundChanged` - desk, review, automatic confirmations and
+  withdrawals, publish/unpublish) for a round with online timing; the participants sheet for every online round of
+  the event. `round_state.js` `pushAction()` ignores it.
+- **The panel** `assets/online/board_panel.js` (screens `running`, `finished`, `after`): reads at once, on the signal
+  after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
+  once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
+  A row whose ids are not all in `people` is not drawn, the places stay. A failed read keeps the rows and says "No
+  connection - your time is saved". The panel context gained `people()` and `streamLive()`.
+- **The "Live results" switch**: "Get ready" is not built, so it sits on the board itself (Hide / Show live results),
+  kept in `localStorage` `msp:compete:live-results`, default on; off = only the switch, no reads, no names.
+- **Publishing by itself**: `online_round.publishes_itself` (default false; `EnableOnlineRound` turns it on when the
+  event's organisation - or its series' - has a venue; a switch "Publishing the results" in the Online timing settings,
+  `UpdateOnlineRoundSettings::$publishesItself`, null keeps). It counts only with automatic results
+  (`publishesItselfNow()`). `OnlineRoundEndSafetyNet::planPublishing()` queues `PublishOnlineRoundWhenDone(endsAtMs)`
+  45 s after the end (also when the switch is turned on later). Under the participants lock the handler stops for a
+  switch off / review mode / results ever published (an unpublish is final) / an end that moved; it publishes through
+  `PublishRoundResults` when no row of the fresh board is anything but `official` and either every entry is official
+  or did not start, or 5 minutes passed since the end - else it asks again every 2 minutes (and at 5 and 30 minutes);
+  at 30 minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit.
+- **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
+  ranking per division; the RealtimeKit tile before names (docs/TODO.md).
+
 ## 3. Part E - stage and studio
 
 ### The idea

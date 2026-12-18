@@ -237,3 +237,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that
   element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
   caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`.
+- **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
+  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s with a
+  generation; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
+  Names = `people`, which also lists the link's round with `video: null, boardOnly: true` - never meet anybody by that.
+  Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
+  `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
+  `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
+  `PublishOnlineRoundWhenDone` from the end: publishes when nothing waits and all are official or 5 min passed, at
+  30 min regardless; never after an unpublish or in review mode.

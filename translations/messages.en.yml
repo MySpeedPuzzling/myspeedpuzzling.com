@@ -9472,6 +9472,8 @@ official_results:
         proposals_off: "This event does not take time proposals from competitors (any more)."
         proposal_not_found: "This time proposal is not one of this entrant (any more)."
         no_label: "This round’s table names do not include that table."
+        line_up_not_team: "Who played is said only for a pair or a team."
+        line_up_no_result: "Who played goes with a result somebody played - enter the time or the pieces first."
     notification:
         published: "The official results of %round% at %competition% are out - see your result."
     guard:
@@ -18932,10 +18934,14 @@ league:
                     n: "Weeks that count (empty = all)"
                     dropTiming: "When the other weeks are dropped"
                     minWeeks: "Weeks needed to be ranked"
+                    substituteNights: "A night played with a substitute"
                 choices:
                     dropTiming:
                         at_end: "At the end of the season"
                         every_week: "Every week"
+                    substituteNights:
+                        counts: "Counts"
+                        not_counted: "Does not count - as if the team missed that week"
         missed_week:
             not_counted:
                 name: "Not counted"
@@ -18968,6 +18974,7 @@ league:
             unfinished_limit: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
             unfinished_zero: "Not finished in time: 0 for that week"
             unfinished_by_pieces: "Not finished in time: after everyone who finished, in the order of pieces placed"
+            substitute_not_counted: "A night played with a substitute does not count - as if the team missed that week"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -19148,6 +19155,9 @@ league_manage:
         table: "Table"
         show_all_teams: "Show all %count% teams"
         open_week: "Open %week% on Weeks"
+        substitute_not_counted: "With a substitute - not counted under your rules"
+        one_missing_pair: "One of the pair was missing"
+        one_missing_team: "Someone of the team was missing"
     publish:
         title: "Public page"
         publish: "Publish the league"
@@ -19604,6 +19614,9 @@ league_public:
         played_on: "%week% was played on %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Substitute nights don't count"
     key:
         dropped: "Struck through = set aside under the league's rules"
         missed: "– = no result that week"
@@ -19613,6 +19626,9 @@ league_public:
         unfinished: "n/f = not finished on a night without a time limit"
         shared: "The same place twice = the same total, the place is shared"
         no_place: "{1}Without a place: no week played yet|[0,Inf[Without a place: fewer than %count% weeks played so far"
+        substitute_not_counted: "* on a missed week = played with a substitute, not counted"
+        one_missing_pair: "one of the pair was missing"
+        one_missing_team: "someone of the team was missing"
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
@@ -19643,6 +19659,9 @@ league_public:
         dropped: "Set aside under the league's rules"
         with_substitute: "With a substitute"
         make_up: "From a make-up night"
+        substitute_not_counted: "Played with a substitute - not counted, as if the team missed this week"
+        one_missing_pair: "One of the pair was missing - the result counts"
+        one_missing_team: "Someone of the team was missing - the result counts"
     meta:
         title: "%name% - %home%"
         description: "%name%: the league table of %home% - every team's weeks and total."
@@ -23125,3 +23144,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "On: the participants' pages also show each other's puzzle cameras, like in a video call. Off: only the moderators' pages show them. This only decides what our pages show - other people in the round's video room could still see a puzzle camera."
+
+line_up:
+    label: "Who played"
+    sheet_choose: "Pick one of the choices in the list."
+    export_column: "Who played"
+    pair:
+        everyone: "Both played"
+        one_missing: "One was missing"
+        substitute: "With a substitute"
+    team:
+        everyone: "Everyone played"
+        one_missing: "Someone was missing"
+        substitute: "With a substitute"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "not counted in %league% (as a missed week)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Both played"
+            one_missing: "One missing"
+            substitute: "Substitute"
+        team:
+            everyone: "Everyone played"
+            one_missing: "Someone missing"
+            substitute: "Substitute"

@@ -22,6 +22,7 @@ import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
 import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
+import { FIELD as LINE_UP, LINE_UPS, asksLineUp, lineUpChange, lineUpKey, lineUpOf, lineUpWords, playedResult, withLineUp } from '../official_results_line_up.js';
 import { tableLabels, tableText } from '../table_labels.js';
 import { mostlyFilled, replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
 import { openReplaceDialog } from '../replace_results_dialog.js';
@@ -83,6 +84,8 @@ export default class extends Controller {
         this.leagueUnfinished = this.stateValue.leagueUnfinished ?? [];
         // A league night of a league that penalises pieces missing from a finished puzzle (LeagueUnfinishedTimes)
         this.leaguePenalisedMissing = this.stateValue.leaguePenalisedMissing === true;
+        // A league that does not count a night played with a substitute: its name after "With a substitute" (README "Who played")
+        this.substituteNotCountedIn = this.stateValue.substituteNotCountedIn ?? [];
         this.entries = new Map();
         this.rows = new Map();
         this.editor = null;
@@ -287,6 +290,10 @@ export default class extends Controller {
 
         if (field === PUZZLES) {
             return entry.puzzles ?? null;
+        }
+
+        if (field === LINE_UP) {
+            return entry.lineUp ?? null;
         }
 
         if (field === MISSING_PIECES) {
@@ -526,6 +533,7 @@ export default class extends Controller {
             <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span></button>
             ${this.leagueSavedHtml(entry)}
             ${this.recordHtml(entry)}
+            ${this.lineUpRowHtml(entry)}
             ${this.cellState(entry, RESULT)}
             ${this.pickFormat() !== null ? this.cellState(entry, PUZZLES) : ''}
             ${this.pending.get(entry.ref, MISSING_PIECES) !== null ? this.cellState(entry, MISSING_PIECES) : ''}
@@ -839,6 +847,10 @@ export default class extends Controller {
 
         if (field === MISSING_PIECES) {
             return missingOf(value) === null ? this.t('missing_none') : this.tc('missing_pieces', value);
+        }
+
+        if (field === LINE_UP) {
+            return this.lineUpText(value);
         }
 
         return value ? this.t('qualified_yes') : this.t('qualified_no');
@@ -1298,6 +1310,8 @@ export default class extends Controller {
         // Finished with pieces missing (toolkit T6): the count the editor shows is its `from` too (reliability F2)
         if (field === RESULT) {
             this.editor.missing = editorOpened(this.pending, ref, MISSING_PIECES, this.serverValue(entry, MISSING_PIECES));
+            // Who played (official-results.md "Who played"): what the editor shows is its `from` too
+            this.editor.lineUp = editorOpened(this.pending, ref, LINE_UP, this.serverValue(entry, LINE_UP));
         }
 
         // A `pick` round's result cell opens the per-puzzle editor: the result and the record are saved as one group,
@@ -1339,6 +1353,10 @@ export default class extends Controller {
         const value = shown === null ? '' : (Number.isInteger(shown.seconds) ? formatTimeEntry(shown.seconds) : (Number.isInteger(shown.piecesPlaced) ? shownCount(shown.piecesPlaced, countMode, pieces) : ''));
         const missing = missingOf(this.shown(entry, MISSING_PIECES));
         const option = (key, label) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        // Who played comes right after the time and before Save, as on the judge card (UX review of #1027)
+        const lineUp = this.lineUpEditorHtml(entry);
+        const buttons = `<button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>`;
 
         return `<form class="results-desk-editor" data-editor="result" data-count-mode="${countMode}" novalidate data-action="submit->results-desk#saveEditor keydown->results-desk#editorKeydown">
             ${this.editorRoundHtml()}
@@ -1352,9 +1370,9 @@ export default class extends Controller {
                 </select>
                 ${Number.isInteger(pieces) && pieces > 1 ? this.countSwitchHtml(countMode, mode === 'pieces') : ''}
                 <input type="text" class="form-control form-control-sm results-desk-input" data-editor-input ${mode === 'time' ? 'data-time-entry' : ''} inputmode="numeric" autocomplete="off" value="${escapeHtml(value)}" aria-label="${escapeHtml(this.t('editor_value'))}" aria-describedby="results-desk-preview" data-action="input->results-desk#editorPreview">
-                <button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>
+                ${lineUp === '' ? buttons : ''}
             </div>
+            ${lineUp === '' ? '' : `${lineUp}<div class="d-flex flex-wrap gap-1 align-items-center mt-2">${buttons}</div>`}
             ${this.penalisedMissing || missing !== null ? `<label class="d-flex flex-wrap align-items-center gap-1 small mt-1" data-editor-missing-row ${mode === 'time' ? '' : 'hidden'}>
                 <span class="text-body-secondary">${escapeHtml(this.t('missing_label'))}</span>
                 <input type="text" class="form-control form-control-sm" style="max-width: 5rem;" data-editor-missing inputmode="numeric" autocomplete="off" value="${missing !== null ? missing : ''}" data-action="input->results-desk#editorPreview">
@@ -1364,6 +1382,70 @@ export default class extends Controller {
             <div class="small mt-1 results-desk-did-you-mean" data-editor-did-you-mean role="status" hidden></div>
             <div class="small text-danger mt-1" data-editor-meanwhile role="alert" hidden></div>
         </form>`;
+    }
+
+    /**
+     * Who played (official-results.md "Who played") - a pair's/team's result: "Both played" is chosen unless saved
+     * otherwise, so the usual Save needs nothing here. Hidden while the result is did not start or none (editorPreview).
+     */
+    lineUpEditorHtml(entry) {
+        if (!asksLineUp(entry, this.round.category ?? null)) {
+            return '';
+        }
+
+        const shown = lineUpOf(this.shown(entry, LINE_UP));
+        // The same switch as the judge card's (its short words) and the editor's Missing | Placed: one tap, dark when chosen
+        const choices = LINE_UPS.map((value) => {
+            const chosen = lineUpOf(value) === shown;
+
+            return `<button type="button" class="btn ${chosen ? 'btn-dark' : 'btn-outline-secondary'}" data-editor-line-up="${escapeHtml(value ?? '')}" aria-pressed="${chosen ? 'true' : 'false'}" data-action="results-desk#chooseLineUp">${escapeHtml(this.t(`line_up.short.${lineUpKey(value, this.round.category ?? null)}`))}</button>`;
+        }).join('');
+
+        return `<div class="results-desk-line-up" data-editor-line-up-row>
+            <div class="results-desk-line-up-label" id="results-desk-line-up-label">${escapeHtml(this.t('line_up_label'))}</div>
+            <div class="btn-group btn-group-sm results-desk-line-up-switch" role="group" aria-labelledby="results-desk-line-up-label">${choices}</div>
+        </div>`;
+    }
+
+    /** A tap on the editor's who-played switch: that one pressed, the preview follows */
+    chooseLineUp(event) {
+        const button = event.currentTarget;
+
+        for (const other of button.parentElement.querySelectorAll('[data-editor-line-up]')) {
+            const chosen = other === button;
+            other.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+            other.classList.toggle('btn-dark', chosen);
+            other.classList.toggle('btn-outline-secondary', !chosen);
+        }
+
+        this.editorPreview();
+    }
+
+    /** The row's quiet note under a result played with somebody missing or with a substitute */
+    lineUpRowHtml(entry) {
+        if (!asksLineUp(entry, this.round.category ?? null)) {
+            return '';
+        }
+
+        const value = lineUpOf(this.shown(entry, LINE_UP));
+        const note = value !== null && playedResult(this.shown(entry, RESULT)) ? `<div class="results-desk-line-up-note" data-line-up-note>${escapeHtml(this.lineUpText(value))}</div>` : '';
+
+        // One spinner per result cell - who played travels with the result; its own line only for a problem or alone
+        const cell = this.pending.get(entry.ref, LINE_UP);
+        const withResult = cell !== null && this.pending.get(entry.ref, RESULT) !== null && (cell.status === 'sending' || cell.status === 'queued');
+
+        return `${note}${cell !== null && !withResult ? this.cellState(entry, LINE_UP) : ''}`;
+    }
+
+    lineUpText(value) {
+        return lineUpWords(value, this.substituteNotCountedIn, (mark) => this.t(`line_up.${lineUpKey(mark, this.round.category ?? null)}`), (leagues) => this.t('line_up_not_counted_in', { league: leagues }));
+    }
+
+    /** The editor's chosen line-up - undefined when the editor does not ask (a person, or nothing played) */
+    editorLineUp(form) {
+        const chosen = form?.querySelector('[data-editor-line-up][aria-pressed="true"]') ?? null;
+
+        return chosen === null ? undefined : lineUpOf(chosen.dataset.editorLineUp || null);
     }
 
     /**
@@ -1429,7 +1511,8 @@ export default class extends Controller {
                 <span class="small text-body-secondary"${format.toSolve === 1 ? ' hidden' : ''}>${escapeHtml(this.t(format.toSolve >= format.puzzles.length ? 'puzzles_format_all' : 'puzzles_format', { count: format.toSolve, total: format.puzzles.length }))}</span>
             </div>
             <ol class="list-unstyled mb-1" data-puzzle-rows>${rows}</ol>
-            <div class="d-flex flex-wrap gap-1 align-items-center">
+            ${this.lineUpEditorHtml(entry)}
+            <div class="d-flex flex-wrap gap-1 align-items-center${this.lineUpEditorHtml(entry) === '' ? '' : ' mt-2'}">
                 <button type="submit" class="btn btn-sm btn-primary" data-editor-save>${escapeHtml(this.t('save'))}</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-action="results-desk#cancelEditor">${escapeHtml(this.t('cancel'))}</button>
                 ${totalOnly}
@@ -1813,7 +1896,7 @@ export default class extends Controller {
 
         const wrong = outcome.error !== undefined && 'touched' in form.dataset;
         preview.className = `small mt-1 ${wrong ? 'text-danger' : 'text-body-secondary'}`;
-        preview.textContent = outcome.error ?? outcome.preview ?? '';
+        preview.textContent = outcome.error ?? this.withEditorLineUp(form, outcome) ?? '';
         input.setAttribute('aria-invalid', wrong ? 'true' : 'false');
 
         const hint = form.querySelector('[data-editor-did-you-mean]');
@@ -1823,6 +1906,23 @@ export default class extends Controller {
             hint.hidden = didYouMean === null;
             hint.innerHTML = didYouMean === null ? '' : this.didYouMeanHtml(didYouMean);
         }
+    }
+
+    /**
+     * Who played next to the preview - and its choice only while the result is one somebody played (a time, or pieces
+     * of a puzzle not finished): did not start and no result say nothing about it
+     */
+    withEditorLineUp(form, outcome) {
+        const row = form.querySelector('[data-editor-line-up-row]');
+        const mode = form.querySelector('[data-editor-mode]')?.value ?? null;
+
+        if (row !== null) {
+            row.hidden = mode === 'dns' || mode === 'none';
+        }
+
+        const result = this.editor?.pick ? outcome.value?.result : outcome.value;
+
+        return outcome.preview === undefined || row === null || row.hidden ? outcome.preview : withLineUp(outcome.preview, result, this.editorLineUp(form), (value) => this.lineUpText(value));
     }
 
     editorKeydown(event) {
@@ -1938,6 +2038,23 @@ export default class extends Controller {
 
     commitEditor(value, missing = undefined) {
         const entry = this.entries.get(this.editor.ref);
+        // Who played (official-results.md "Who played"): after the result, in its group when the result changes too
+        const lineUpChanged = entry !== undefined && this.editor.field === RESULT && asksLineUp(entry, this.round.category ?? null)
+            ? lineUpChange(this.editor.pick ? value.result : value, this.editorLineUp(this.editorForm()), this.editor.lineUp?.seen ?? this.shown(entry, LINE_UP))
+            : null;
+        // `from` = what the editor showed when it opened; an own unsent value replaced here starts from the server's (as
+        // the pieces missing below) - taken out before the result is set, so its old group never takes the new result along
+        const lineUpFrom = lineUpChanged === null ? null : (this.pending.get(this.editor.ref, LINE_UP) === null && this.editor.lineUp !== undefined ? this.editor.lineUp.seen : this.serverValue(entry, LINE_UP));
+
+        if (lineUpChanged !== null) {
+            this.pending.discard(this.editor.ref, LINE_UP);
+        }
+
+        const queueLineUp = (group) => {
+            if (lineUpChanged !== null) {
+                this.pending.set(this.editor.ref, LINE_UP, lineUpChanged.to, lineUpFrom, group);
+            }
+        };
         const missingChange = entry !== undefined && !this.editor.pick && this.editor.field === RESULT
             ? missingPiecesChange(value, missing, this.editor.missing?.seen ?? this.shown(entry, MISSING_PIECES))
             : null;
@@ -1955,6 +2072,7 @@ export default class extends Controller {
             this.pending.discard(this.editor.ref, MISSING_PIECES);
             this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, resultChanges ? group : null);
             this.pending.set(this.editor.ref, MISSING_PIECES, missingChange.to, missingFrom, resultChanges ? group : null);
+            queueLineUp(resultChanges ? group : null);
             this.closeEditor(true);
             this.flush();
 
@@ -1968,8 +2086,15 @@ export default class extends Controller {
                 const group = `puzzles:${this.editor.ref}`;
                 this.pending.set(this.editor.ref, RESULT, value.result, this.editor.seen, group);
                 this.pending.set(this.editor.ref, PUZZLES, value.puzzles, this.editor.puzzles.seen, group);
+                queueLineUp(group);
+            } else if (lineUpChanged !== null && !sameValue(value, this.shown(entry, RESULT))) {
+                // A changed result and who played: one group, the result first
+                const group = `line_up:${this.editor.ref}`;
+                this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, group);
+                queueLineUp(group);
             } else {
                 saveEditorValue(this.pending, this.editor, value);
+                queueLineUp(null);
             }
         }
 
@@ -2393,6 +2518,7 @@ export default class extends Controller {
         if (answer.kind === 'ok') {
             this.replaceEntries(answer.data.entries ?? []);
             this.plannedPuzzles = answer.data.plannedPuzzles ?? {};
+            this.substituteNotCountedIn = answer.data.substituteNotCountedIn ?? [];
             this.updateRound(answer.data.round);
             // A fresh token: the stream is renewed with it in its last minutes, or opened again if it is down
             this.events.update(answer.data.mercure ?? null);

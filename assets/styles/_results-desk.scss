@@ -519,7 +519,7 @@
 
     tr {
       display: grid;
-      grid-template-areas: "rank name name result menu" "rank people people people people" "rank table record qualified qualified";
+      grid-template-areas: "rank name name result menu" "rank lineup lineup lineup lineup" "rank people people people people" "rank table record qualified qualified";
       grid-template-columns: var(--desk-rank) auto minmax(0, 1fr) auto auto;
       gap: 0 .5rem;
       align-items: center;
@@ -561,7 +561,7 @@
     }
 
     .results-desk-people {
-      grid-row: 2;
+      grid-area: people;
     }
 
     // The rank says the division already
@@ -649,6 +649,17 @@
       margin-top: .5rem;
     }
 
+    // Who played: right under the result, at its end (an empty area takes no room)
+    .results-desk-line-up-note {
+      grid-area: lineup;
+      justify-self: end;
+      // the result button reaches .625rem below its words (44 px to tap), as the league line under the row
+      margin-top: .625rem;
+      text-align: right;
+      // the result's 44 px tap area reaches under it: a tap on the note edits the result
+      pointer-events: none;
+    }
+
     // Enough for the whole word where a result is words ("463 of 500 pieces")
     .results-desk-result {
       max-width: 11rem;
@@ -669,7 +680,7 @@
   // A phone: the name has its line to itself, the time or "Add result" stands at the end of the table's line
   @include media-breakpoint-down(md) {
     tr {
-      grid-template-areas: "rank name name name menu" "rank people people people people" "rank table table result result" "rank record qualified qualified qualified";
+      grid-template-areas: "rank name name name menu" "rank people people people people" "rank table table result result" "rank lineup lineup lineup lineup" "rank record qualified qualified qualified";
       grid-template-columns: var(--desk-rank) minmax(0, 1fr) auto auto auto;
     }
 
@@ -689,6 +700,11 @@
     &.no-tables tr [data-record] {
       grid-row: 3;
       grid-column: 2 / span 2;
+    }
+
+    // Under the whole row, as above - the row has one line more here (who played)
+    .results-desk-league {
+      grid-row: 6;
     }
   }
 }
@@ -716,4 +732,47 @@
     background: none !important;
     font-size: .875rem;
   }
+}
+
+// Who played a pair's/team's result (official-results.md "Who played"): one quiet line of choices in the editor, and a
+// muted note under the row's result when somebody was missing or a substitute played
+.results-desk-line-up {
+  margin: .5rem 0 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.results-desk-line-up-label {
+  margin-bottom: .25rem;
+  color: $gray-700;
+  font-size: .8125rem;
+}
+
+// Who played: three parts like the judge card's, full width on a phone, 44 px to tap (over the organiser pages' .mng .btn)
+.results-desk-line-up .results-desk-line-up-switch {
+  width: 100%;
+
+  .btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: .25rem .375rem;
+    font-size: .875rem;
+    line-height: 1.2;
+  }
+
+  @include media-breakpoint-up(md) {
+    width: auto;
+
+    .btn {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.results-desk-line-up-note {
+  margin-top: .125rem;
+  color: $gray-700;
+  font-size: .8125rem;
 }

@@ -103,7 +103,7 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         $validator = self::getContainer()->get(LeagueRulesValidator::class);
 
         $rules = $validator->validate(new LeagueRules(count: new LeagueRuleChoice('best_n', ['n' => 4])));
-        self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0], $rules->count->params);
+        self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0, 'substituteNights' => 'counts'], $rules->count->params);
         self::assertSame(['k' => null], $rules->sides->params);
 
         foreach (
@@ -131,7 +131,7 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         ));
 
         self::assertSame(BestNCountPolicy::KEY, $resolved->count->rule->key());
-        self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0], $resolved->count->params);
+        self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0, 'substituteNights' => 'counts'], $resolved->count->params);
         self::assertSame(['count.minWeeks', 'count.renamedSince'], $resolved->droppedParams);
         self::assertSame([], $resolved->unknownFamilies);
     }

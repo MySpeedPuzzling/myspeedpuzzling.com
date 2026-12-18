@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\ParticipantsSheet;
 
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -35,11 +36,13 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
         // (the division id, null = none); absent on every other round
         public bool $divisionUsed = false,
         public null|string $division = null,
+        // Who played the result (official-results.md "Who played") - the JSON carries `lineUp` only when set
+        public null|RoundEntryLineUp $lineUp = null,
     ) {
     }
 
     /**
-     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, division?: null|string}
+     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, division?: null|string, lineUp?: string}
      */
     public function jsonSerialize(): array
     {
@@ -55,6 +58,7 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
             ...($this->puzzlesUsed ? ['puzzles' => $this->puzzles?->toWire()] : []),
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
             ...($this->divisionUsed ? ['division' => $this->division] : []),
+            ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
         ];
     }
 }

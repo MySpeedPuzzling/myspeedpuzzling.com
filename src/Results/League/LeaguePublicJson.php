@@ -100,7 +100,7 @@ final class LeaguePublicJson
 
     /**
      * @param array<string, int> $weekPositions
-     * @return list<array{week: int, status: string, value: null|int, dropped: bool, playedTwice: bool, withSubstitute: bool, makeUp: bool}>
+     * @return list<array{week: int, status: string, value: null|int, dropped: bool, playedTwice: bool, withSubstitute: bool, oneMissing: bool, makeUp: bool}>
      */
     private static function cells(LeagueRow $row, array $weekPositions): array
     {
@@ -114,6 +114,7 @@ final class LeaguePublicJson
                 'dropped' => $cell->dropped,
                 'playedTwice' => $cell->playedTwice,
                 'withSubstitute' => $cell->withSubstitute,
+                'oneMissing' => $cell->oneMissing,
                 'makeUp' => $cell->makeUpForWeekId !== null,
             ];
         }

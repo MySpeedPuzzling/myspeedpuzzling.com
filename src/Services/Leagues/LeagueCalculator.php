@@ -36,6 +36,9 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * cutting; the reader drops their rows after ranking.
  *
  * Per division (null = a league without divisions), per week that counts now for it (LeagueInput::isCounted()):
+ * 0. a night played with a substitute (`LeagueRoundCell::$withSubstitute`) is left out when the count policy says it does
+ *    not count (substituteNightCounts(), README "Who played") - the week is a missed one, marked as played with a
+ *    substitute;
  * 1. a team's **week cell** = its best round cell of the week (the cells' `weekId` is final - the reader placed make-ups,
  *    LeagueMakeUpWeek): finished first (under `finished_rounds_first`), then the round score, then the pieces placed, a
  *    regular round before a make-up. Picked from the raw result, before any field exists - a points value cannot pick
@@ -200,9 +203,19 @@ final readonly class LeagueCalculator
         // Step 1: the round cells of the division's teams, by team and week; the best one per counted week
         /** @var array<string, array<string, non-empty-list<LeagueRoundCell>>> $cellsOf */
         $cellsOf = [];
+        // Step 0: nights played with a substitute that do not count - team id => week id => true (a missed week then)
+        $substituteCounts = $count->rule->substituteNightCounts($count->params);
+        /** @var array<string, array<string, true>> $substituteOnly */
+        $substituteOnly = [];
 
         foreach ($input->cells as $cell) {
             if (!isset($entrants[$cell->entrantId]) || !self::sameId($cell->divisionId, $divisionId) || !in_array($cell->score->status, self::SCORING_STATUSES, true)) {
+                continue;
+            }
+
+            if ($cell->withSubstitute && $substituteCounts === false) {
+                $substituteOnly[$cell->entrantId][$cell->weekId] = true;
+
                 continue;
             }
 
@@ -327,6 +340,12 @@ final readonly class LeagueCalculator
             }
 
             $valued = count($scores);
+            // Played with a substitute that does not count: a missed week as above, marked so
+            $substituteMissed = array_filter(
+                $substituteOnly[$entrantId] ?? [],
+                static fn (string $weekId): bool => in_array($weekValues[$weekId]['status'] ?? null, [LeagueCellStatus::Missed, LeagueCellStatus::MissedScored], true),
+                ARRAY_FILTER_USE_KEY,
+            );
             $keptIndices = array_flip(CountBest::select(
                 array_map(static fn (array $score): array => ['index' => $score['index'], 'value' => $score['value'], 'finished' => $score['finished'], 'order' => $score['order']], $scores),
                 $valued >= $required ? $required : $valued,
@@ -363,7 +382,8 @@ final readonly class LeagueCalculator
                     value: $weekValue['value'],
                     dropped: $dropped,
                     playedTwice: $weekValue['playedTwice'],
-                    withSubstitute: $cell !== null && $cell->withSubstitute,
+                    withSubstitute: ($cell !== null && $cell->withSubstitute) || isset($substituteMissed[$week->id]),
+                    oneMissing: $cell !== null && $cell->oneMissing,
                     roundId: $cell?->roundId,
                     puzzleId: $cell?->puzzleId,
                     makeUpForWeekId: $cell !== null && $cell->makeUp ? $week->id : null,

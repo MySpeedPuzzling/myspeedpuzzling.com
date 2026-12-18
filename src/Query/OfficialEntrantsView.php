@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -47,7 +48,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * At most two statements for any number of rounds - one for the solo rounds, one for the pair/team rounds (bringing
  * their members along as JSON); a single round runs one.
  *
- * @phpstan-type Row array{round_id: string, ref: RoundEntryRef, division_id: null|string, round_divisions: null|string, result: RoundEntryResult, missing_pieces: null|int, puzzles: null|RoundEntryPuzzles, qualified: bool, team_name: null|string, entrants: list<PublishedRoundEntrant>, participant_ids: list<string>, round_puzzles_count: int, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string}
+ * @phpstan-type Row array{round_id: string, ref: RoundEntryRef, division_id: null|string, round_divisions: null|string, result: RoundEntryResult, missing_pieces: null|int, line_up: null|RoundEntryLineUp, puzzles: null|RoundEntryPuzzles, qualified: bool, team_name: null|string, entrants: list<PublishedRoundEntrant>, participant_ids: list<string>, round_puzzles_count: int, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string}
  */
 readonly final class OfficialEntrantsView
 {
@@ -177,6 +178,7 @@ readonly final class OfficialEntrantsView
                 missingPieces: $row['missing_pieces'],
                 division: $divisionOf[$index],
                 divisionRank: $divisionRanks[$index] ?? null,
+                lineUp: $row['line_up'],
             );
         }
 
@@ -258,6 +260,7 @@ SQL,
                 'round_divisions' => $row['round_divisions'],
                 'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], false),
                 'missing_pieces' => $row['result_seconds'] !== null ? $row['result_missing_pieces'] : null,
+                'line_up' => null,
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 'qualified' => $row['qualified'],
                 'team_name' => null,
@@ -296,6 +299,7 @@ SELECT
     ct.result_seconds,
     ct.result_pieces_placed,
     ct.result_missing_pieces,
+    ct.result_line_up,
     ct.result_puzzles,
     ct.qualified_at IS NOT NULL AS qualified,
     ct.division_id,
@@ -332,7 +336,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_id: string, id: string, name: null|string, competition_id: string, names_shown: null|string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, round_puzzles_count: int|string, members: null|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
+            /** @var array{round_id: string, id: string, name: null|string, competition_id: string, names_shown: null|string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_line_up: null|string, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, round_puzzles_count: int|string, members: null|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
             /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             $names = $this->getPublicParticipantNames->forEvent($row['competition_id'], $row['names_shown']);
@@ -344,6 +348,7 @@ SQL,
                 'round_divisions' => $row['round_divisions'],
                 'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], false),
                 'missing_pieces' => $row['result_seconds'] !== null ? $row['result_missing_pieces'] : null,
+                'line_up' => $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 'qualified' => $row['qualified'],
                 'team_name' => $names->teamName($row['name']),

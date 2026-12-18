@@ -910,6 +910,12 @@ every modal and sheet on the site and in the apps and unify:
       them once in the iOS and Android apps
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
+- [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
+      result offers "Add to my profile" to nobody - store the person if players ask for it
+- [ ] Who played: "Puzzles this season" lists a team's time from a night played with a substitute also when the league does
+      not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
+- [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
+      tables do) - add a quiet note if organisers ask
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large

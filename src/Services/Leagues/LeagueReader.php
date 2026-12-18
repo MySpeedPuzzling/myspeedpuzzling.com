@@ -45,6 +45,7 @@ use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -74,7 +75,7 @@ use SpeedPuzzling\Web\Value\StandingRoundInput;
  *
  * @phpstan-import-type LeagueStructureRound from GetLeagueStructure
  * @phpstan-import-type LeagueStructure from GetLeagueStructure
- * @phpstan-type LeagueEntry array{ref: string, participantIds: list<string>, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, piecesCount: null|int, missingPieces: null|int, hidden: bool, people: list<LeagueViewPerson>}
+ * @phpstan-type LeagueEntry array{ref: string, participantIds: list<string>, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, piecesCount: null|int, missingPieces: null|int, lineUp: null|RoundEntryLineUp, hidden: bool, people: list<LeagueViewPerson>}
  */
 readonly class LeagueReader
 {
@@ -332,7 +333,9 @@ readonly class LeagueReader
                         'team' => $entrantId,
                         'score' => $score,
                         'makeUp' => $makeUp,
-                        'substitute' => $resolution->withSubstitute,
+                        // The league's "Played with a substitute" (link or override) and the result's own mark mean one thing
+                        'substitute' => $resolution->withSubstitute || $entry['lineUp'] === RoundEntryLineUp::Substitute,
+                        'oneMissing' => $entry['lineUp'] === RoundEntryLineUp::OneMissing,
                         'pieces' => $entry['piecesCount'],
                         'puzzle' => $puzzleId,
                         'ref' => $entry['ref'],
@@ -367,6 +370,7 @@ readonly class LeagueReader
             $draft['puzzle'] !== null ? $expected[$draft['puzzle']] ?? null : null,
             $draft['puzzle'],
             $draft['ref'],
+            $draft['oneMissing'],
         ), $cellDrafts);
 
         $entrants = [];
@@ -473,7 +477,7 @@ readonly class LeagueReader
      *
      * @param LeagueStructure $structure
      * @param array<string, LeagueStructureRound> $roundsById the rounds this view shows
-     * @param list<array{week: string, round: string, division: null|string, team: string, score: \SpeedPuzzling\Web\Results\StandingRoundScore, makeUp: bool, substitute: bool, pieces: null|int, puzzle: null|string, ref: string, hidden: bool}> $cellDrafts
+     * @param list<array{week: string, round: string, division: null|string, team: string, score: \SpeedPuzzling\Web\Results\StandingRoundScore, makeUp: bool, substitute: bool, oneMissing: bool, pieces: null|int, puzzle: null|string, ref: string, hidden: bool}> $cellDrafts
      * @param list<string> $divisionIds
      * @param array<string, LeagueViewTeam> $viewTeams
      * @param array<array-key, true> $removedTeams team id => true
@@ -642,6 +646,7 @@ readonly class LeagueReader
                     'puzzles' => $entry['puzzles'],
                     'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry['puzzles']),
                     'missingPieces' => $entry['missingPieces'],
+                    'lineUp' => $entry['lineUp'],
                     'hidden' => false,
                     'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer, PublicNames::full(), null)), $entry['members']),
                 ];
@@ -663,6 +668,7 @@ readonly class LeagueReader
                     'puzzles' => $entry->puzzles,
                     'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry->puzzles),
                     'missingPieces' => $entry->missingPieces,
+                    'lineUp' => $entry->lineUp,
                     'hidden' => $entry->hiddenFromViewer,
                     'people' => array_map(self::publicPerson(...), $entry->entrants),
                 ];
@@ -846,7 +852,7 @@ readonly class LeagueReader
                     $row->total,
                     $row->played,
                     $row->kept,
-                    array_map(static fn (LeagueWeekCell $cell): LeagueWeekCell => new LeagueWeekCell($cell->status, $cell->value, $cell->dropped, $cell->playedTwice, $cell->withSubstitute, $cell->roundId, null, $cell->makeUpForWeekId), $row->cells),
+                    array_map(static fn (LeagueWeekCell $cell): LeagueWeekCell => new LeagueWeekCell($cell->status, $cell->value, $cell->dropped, $cell->playedTwice, $cell->withSubstitute, $cell->roundId, null, $cell->makeUpForWeekId, $cell->oneMissing), $row->cells),
                 ),
                 array_filter($table->rows, static fn (LeagueRow $row): bool => ($entrants[$row->entrantId] ?? null)?->hiddenFromViewer !== true),
             )),

@@ -69,6 +69,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
   trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
   a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **Who played** (README "Who played"): the result's mark `competition_team.result_line_up` (event side, written by
+  `RecordRoundResults` field `line_up`) - `substitute` ORs into the cell's `withSubstitute` with the Teams-page override,
+  `one_missing` = `oneMissing` (always counts, `bi-person-dash` mark via `league/_one_missing_mark.html.twig` + key line, also under the overview). Rule = param `best_n.substituteNights`
+  (`counts` default / `not_counted` → the calculator drops the cell first, the week is missed, `withSubstitute` stays on
+  it); sentence only when not counted (`LeagueRulesInWords::substitute()`); the wizard asks nothing.
 - **In the sheet and the desk:** "Copy people to other rounds" never makes an entry's team unclear
   (`RoundPeopleLeagueGuard`); Qualified is left out on a league night without marks (`RoundIsLeagueNight` - not a round
   an advancement step starts from).

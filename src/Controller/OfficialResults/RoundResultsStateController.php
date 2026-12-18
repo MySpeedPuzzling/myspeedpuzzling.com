@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
+use SpeedPuzzling\Web\Services\Leagues\SubstituteNightsNotCounted;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -45,6 +46,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * A competition with time proposals on (competition toolkit P1, R §1.8) adds `proposals`: the round's pending proposals
  * and those decided in the last 10 minutes (GetTimeProposals, TimeProposalView) - absent otherwise.
  * A `pick 1` night of a league with a puzzle plan adds `plannedPuzzles` (entry ref => round puzzle id, PlannedRoundPuzzles).
+ * A pair/team night of a league that does not count a substitute night adds `substituteNotCountedIn` (league names).
  * docs/features/competitions-management/official-results.md - the JSON shape is documented there.
  */
 final class RoundResultsStateController extends AbstractController
@@ -59,6 +61,7 @@ final class RoundResultsStateController extends AbstractController
         private readonly RefereeEntriesView $refereeEntriesView,
         private readonly GetTimeProposals $getTimeProposals,
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
+        private readonly SubstituteNightsNotCounted $substituteNightsNotCounted,
     ) {
     }
 
@@ -137,6 +140,14 @@ final class RoundResultsStateController extends AbstractController
 
         if ($planned !== []) {
             $state['plannedPuzzles'] = $planned;
+        }
+
+        // A pair/team night of a league that does not count a night played with a substitute: the league names, for
+        // "With a substitute - not counted in … (as a missed week)" - absent on every other round
+        $notCountedIn = $thisRound !== null && $thisRound->isLeagueNight && $thisRound->category !== 'solo' ? $this->substituteNightsNotCounted->ofRound($thisRound->roundId) : [];
+
+        if ($notCountedIn !== []) {
+            $state['substituteNotCountedIn'] = $notCountedIn;
         }
 
         $state['mercure'] = $this->subscription->forRound($round->id->toString(), $organiser);

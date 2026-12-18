@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
 use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
+use SpeedPuzzling\Web\Services\Leagues\SubstituteNightsNotCounted;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -47,6 +48,7 @@ final class ResultsDeskController extends AbstractController
         private readonly GetRoundStandingRules $getRoundStandingRules,
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
         private readonly LeagueUnfinishedTimes $leagueUnfinishedTimes,
+        private readonly SubstituteNightsNotCounted $substituteNightsNotCounted,
     ) {
     }
 
@@ -89,6 +91,8 @@ final class ResultsDeskController extends AbstractController
         // A league night with a puzzle plan: the desk starts each entry from its planned puzzle
         $overview = $thisRound->overview;
         $planned = $this->plannedRoundPuzzles->ofRound($roundId, $overview->puzzleFormat, $overview->puzzlesToSolve);
+
+        $notCountedIn = $overview->isLeagueNight && $overview->category !== 'solo' ? $this->substituteNightsNotCounted->ofRound($roundId) : [];
 
         $countries = [];
         foreach (CountryCode::cases() as $country) {
@@ -133,6 +137,8 @@ final class ResultsDeskController extends AbstractController
                 ...($planned !== [] ? ['plannedPuzzles' => $planned] : []),
                 ...($leagueUnfinished !== [] ? ['leagueUnfinished' => $leagueUnfinished] : []),
                 ...($overview->isLeagueNight && $this->leagueUnfinishedTimes->penalisesFinishedMissing($roundId) ? ['leaguePenalisedMissing' => true] : []),
+                // A league that does not count a night played with a substitute (README "Who played") - absent otherwise
+                ...($notCountedIn !== [] ? ['substituteNotCountedIn' => $notCountedIn] : []),
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,

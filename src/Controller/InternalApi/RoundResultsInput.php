@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 
@@ -14,20 +15,24 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * and piece count is the controller's business against the round:
  *
  *     {"results": [{"participantId": "<competition_participant id>" | "entry": "team:<id>" | "participant_round:<id>",
- *                   "puzzleId"?: "<puzzle id>", "finished": true, "seconds": 2710, "missingPieces"?: 1},
+ *                   "puzzleId"?: "<puzzle id>", "finished": true, "seconds": 2710, "missingPieces"?: 1,
+ *                   "lineUp"?: "everyone" | "one_missing" | "substitute"},
  *                  {"participantId": "…", "puzzleId"?: "…", "finished": false, "missingPieces": 12 | "piecesPlaced": 488},
  *                  {"participantId": "…", "absent": true},
  *                  {"participantId": "…", "clear": true}]}
  *
+ * `lineUp` (who played a pair's/team's result, official-results.md "Who played") goes with a finished or unfinished
+ * result only; left out = as the entry has it.
+ *
  * Every shape problem of every item is collected - 400 with `results[<index>].<field>`.
  *
- * @phpstan-type RoundResultItem array{index: int, participantId: null|string, entry: null|RoundEntryRef, puzzleId: null|string, kind: 'finished'|'unfinished'|'absent'|'clear', seconds: null|int, missingPieces: null|int, piecesPlaced: null|int}
+ * @phpstan-type RoundResultItem array{index: int, participantId: null|string, entry: null|RoundEntryRef, puzzleId: null|string, kind: 'finished'|'unfinished'|'absent'|'clear', seconds: null|int, missingPieces: null|int, piecesPlaced: null|int, lineUpSent: bool, lineUp: null|RoundEntryLineUp}
  */
 final readonly class RoundResultsInput
 {
     public const int MAX_RESULTS = 500;
 
-    private const array FIELDS = ['participantId', 'entry', 'puzzleId', 'finished', 'seconds', 'missingPieces', 'piecesPlaced', 'absent', 'clear'];
+    private const array FIELDS = ['participantId', 'entry', 'puzzleId', 'finished', 'seconds', 'missingPieces', 'piecesPlaced', 'lineUp', 'absent', 'clear'];
 
     /**
      * @param array<string, mixed> $body
@@ -47,7 +52,7 @@ final readonly class RoundResultsInput
         $results = $body['results'] ?? null;
 
         if (!is_array($results) || !array_is_list($results) || $results === []) {
-            $errors['results'] = 'must be a non-empty list of {participantId | entry, puzzleId?, finished, seconds?, missingPieces?, piecesPlaced?, absent?, clear?}.';
+            $errors['results'] = 'must be a non-empty list of {participantId | entry, puzzleId?, finished, seconds?, missingPieces?, piecesPlaced?, lineUp?, absent?, clear?}.';
 
             throw new InternalApiInvalidInput($errors);
         }
@@ -141,9 +146,25 @@ final readonly class RoundResultsInput
             }
         }
 
+        $lineUpSent = array_key_exists('lineUp', $result);
+        $lineUpValue = $result['lineUp'] ?? null;
+        $lineUp = null;
+
+        if ($lineUpSent && $lineUpValue !== RoundEntryLineUp::EVERYONE) {
+            $lineUp = is_string($lineUpValue) ? RoundEntryLineUp::tryFrom($lineUpValue) : null;
+
+            if ($lineUp === null) {
+                $errors[$at('lineUp')] = sprintf('must be "%s", "%s" or "%s".', RoundEntryLineUp::EVERYONE, RoundEntryLineUp::OneMissing->value, RoundEntryLineUp::Substitute->value);
+            }
+        }
+
         $kind = null;
 
         if ($absent === true || $clear === true) {
+            if ($lineUpSent) {
+                $errors[$at('lineUp')] = sprintf('is not sent with "%s" - who played goes with a result somebody played.', $absent === true ? 'absent' : 'clear');
+            }
+
             if ($absent === true && $clear === true) {
                 $errors[$at('absent')] = 'send "absent" (did not start) or "clear" (no result), not both.';
             }
@@ -200,6 +221,8 @@ final readonly class RoundResultsInput
             'seconds' => $kind === 'finished' ? $seconds : null,
             'missingPieces' => $missingPieces,
             'piecesPlaced' => $piecesPlaced,
+            'lineUpSent' => $lineUpSent,
+            'lineUp' => $lineUp,
         ];
     }
 }

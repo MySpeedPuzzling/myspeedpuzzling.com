@@ -200,6 +200,28 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertSelectorExists('[data-league-new-no-home]');
     }
 
+    /**
+     * Who played (README "Who played"): the overview's table marks a result played with one of the pair missing (a person
+     * with a minus) or a substitute (*) in the slot right of the digits, and its key says what they mean.
+     */
+    public function testTheOverviewMarksWhoPlayedAndExplainsTheMarks(): void
+    {
+        $teams = $this->database->fetchFirstColumn('SELECT id FROM competition_team WHERE round_id = :round AND result_seconds IS NOT NULL ORDER BY id LIMIT 2', ['round' => LeagueFixture::round('b', 'competitive', 1)]);
+        self::assertCount(2, $teams);
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'one_missing' WHERE id = :id", ['id' => $teams[0]]);
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'substitute' WHERE id = :id", ['id' => $teams[1]]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $table = $page->filter('table.mng-table--marks')->first();
+        self::assertGreaterThan(0, $table->filter('td.is-week .mng-cell-marks [data-league-one-missing] i.bi-person-dash')->count());
+        $lines = $page->filter('[data-league-legend] [data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
+        self::assertContains('one_missing', $lines);
+        self::assertContains('substitute', $lines);
+        self::assertStringContainsString('one of the pair was missing', $page->filter('[data-league-legend-line="one_missing"]')->first()->text());
+    }
+
     public function testPublishingAndHiding(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

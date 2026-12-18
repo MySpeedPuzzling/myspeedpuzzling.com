@@ -187,6 +187,50 @@ final class LeagueCalculatorTest extends TestCase
         self::assertSame(['aster' => [1, 3000], 'birch' => [2, 3100]], self::ranks($table));
     }
 
+    public function testANightWithASubstituteCountsByDefaultAndIsAMissedWeekWhenTheLeagueSaysSo(): void
+    {
+        $cells = [
+            self::done('w1', 'aster', 3000), self::done('w2', 'aster', 2900, substitute: true),
+            self::done('w1', 'birch', 3100), self::done('w2', 'birch', 3200, oneMissing: true),
+        ];
+        $input = self::input(self::weeks(2), [self::team('aster'), self::team('birch')], $cells);
+
+        // Counts (the default): the substitute night is a week like any other, marked
+        $counted = self::table(self::compute(self::rules(), $input));
+        self::assertSame(['aster' => [1, 5900], 'birch' => [2, 6300]], self::ranks($counted));
+        self::assertSame(LeagueCellStatus::Scored, self::row($counted, 'aster')->cells['w2']->status);
+        self::assertTrue(self::row($counted, 'aster')->cells['w2']->withSubstitute);
+
+        // Does not count: as if aster missed week 2 - the missed-week rule applies (not counted: no time that week)
+        $rules = self::rules(countParams: ['substituteNights' => 'not_counted']);
+        $notCounted = self::table(self::compute($rules, $input));
+        $cell = self::row($notCounted, 'aster')->cells['w2'];
+        self::assertSame(LeagueCellStatus::Missed, $cell->status);
+        self::assertNull($cell->value);
+        self::assertTrue($cell->withSubstitute, 'the week says why it is missed');
+        // One was missing always counts, with its own mark
+        $birch = self::row($notCounted, 'birch')->cells['w2'];
+        self::assertSame([LeagueCellStatus::Scored, 3200, true, false], [$birch->status, $birch->value, $birch->oneMissing, $birch->withSubstitute]);
+        self::assertSame(3000, self::row($notCounted, 'aster')->total);
+        self::assertSame(6300, self::row($notCounted, 'birch')->total);
+
+        // With the time limit for a missed week, the substitute night scores like a missed one
+        $limits = [];
+        foreach (['w1', 'w2'] as $week) {
+            $limits[LeagueInput::weekDivisionKey($week, null)] = new LeagueWeekLimit(90, 500, 10);
+        }
+        $scored = self::table(self::compute(
+            self::rules(missedWeek: new TimeLimitMissedWeek(), countParams: ['substituteNights' => 'not_counted']),
+            self::input(self::weeks(2), [self::team('aster'), self::team('birch')], $cells, limits: $limits),
+        ));
+        self::assertSame([LeagueCellStatus::MissedScored, 10400, true], [self::row($scored, 'aster')->cells['w2']->status, self::row($scored, 'aster')->cells['w2']->value, self::row($scored, 'aster')->cells['w2']->withSubstitute]);
+
+        // Points by field size: the night left out is no team beaten either - birch alone in week 2's field (1 point)
+        $points = self::table(self::compute(self::rules(scoring: new PointsFieldSizeScoring(), countParams: ['substituteNights' => 'not_counted']), $input));
+        self::assertSame(1, self::row($points, 'birch')->cells['w2']->value);
+        self::assertSame(LeagueCellStatus::Missed, self::row($points, 'aster')->cells['w2']->status);
+    }
+
     public function testDivisionsHaveTheirOwnTablesAndSidesOnlyWhereTeamsHaveThem(): void
     {
         $result = self::compute(self::rules(), self::input(self::weeks(1), [

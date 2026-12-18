@@ -52,6 +52,7 @@ import { ageOf, applyOutcome, choiceAfterProposal, confirmFields, decisionOnDevi
 import { validate } from '../assets/official_results_puzzles.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../assets/official_results_finished_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../assets/official_results_desk_unfinished.js';
+import { FIELD as LINE_UP, LINE_UPS, asksLineUp, lineUpChange, lineUpKey, lineUpOf, lineUpWords, playedResult, withLineUp } from '../assets/official_results_line_up.js';
 import { convertTyped, count, MISSING, openAfterPick, openFor, opensUnfinished, openOfRecord, PLACED, pickUnfinished, piecesMode, timesUp, toggleOpen, typedPieces } from '../assets/official_results_missing.js';
 
 const ROUND_A = '018d0020-0000-0000-0000-000000000101';
@@ -2496,6 +2497,46 @@ const scenarios = {
         assert.equal(MISSING_PIECES, 'missing_pieces');
     },
 
+    'who played: asked of pairs/teams with a played result, untouched = no change, the mark next to the result'() {
+        const team = { ref: 'team:0190a0a0-0000-7000-8000-000000000001', kind: 'team' };
+        const person = { ref: 'participant:0190a0a0-0000-7000-8000-000000000002', kind: 'participant' };
+        assert.equal(asksLineUp(team, 'duo'), true);
+        assert.equal(asksLineUp(team, 'team'), true);
+        assert.equal(asksLineUp(person, 'solo'), false);
+        assert.equal(asksLineUp(person, null), false);
+        // A result somebody played: finished or pieces placed - never did not start or none
+        assert.equal(playedResult({ seconds: 3600 }), true);
+        assert.equal(playedResult({ piecesPlaced: 400 }), true);
+        assert.equal(playedResult({ didNotStart: true }), false);
+        assert.equal(playedResult(null), false);
+        assert.deepEqual(LINE_UPS, [null, 'one_missing', 'substitute']);
+        assert.equal(lineUpOf('everyone'), null);
+        assert.equal(lineUpOf('nonsense'), null);
+        // Untouched (undefined): stays as saved - the usual Save sends nothing about it
+        assert.equal(lineUpChange({ seconds: 3600 }, undefined, 'substitute'), null);
+        assert.deepEqual(lineUpChange({ seconds: 3600 }, 'one_missing', null), { field: LINE_UP, to: 'one_missing' });
+        assert.deepEqual(lineUpChange({ seconds: 3600 }, null, 'substitute'), { field: LINE_UP, to: null });
+        assert.equal(lineUpChange({ seconds: 3600 }, 'substitute', 'substitute'), null);
+        // Not played: nothing to send (the server drops the mark itself)
+        assert.equal(lineUpChange({ didNotStart: true }, 'one_missing', null), null);
+        assert.equal(lineUpChange(null, 'one_missing', 'one_missing'), null);
+        assert.equal(lineUpKey(null, 'duo'), 'pair.everyone');
+        assert.equal(lineUpKey('substitute', 'team'), 'team.substitute');
+        const label = (value) => ({ one_missing: 'One was missing', substitute: 'With a substitute' })[value];
+        assert.equal(withLineUp('1:23:45', { seconds: 5025 }, 'one_missing', label), '1:23:45 · One was missing');
+        assert.equal(withLineUp('1:23:45', { seconds: 5025 }, null, label), '1:23:45');
+        assert.equal(withLineUp('Did not start', { didNotStart: true }, 'substitute', label), 'Did not start');
+        // A league that does not count a substitute night says so after the words (UX review of #1027), each league named
+        const notCounted = (leagues) => `not counted in ${leagues} (as a missed week)`;
+        assert.equal(lineUpWords('substitute', ['Frost League'], label, notCounted), 'With a substitute - not counted in Frost League (as a missed week)');
+        assert.equal(lineUpWords('substitute', ['A League', 'B League'], label, notCounted), 'With a substitute - not counted in A League, B League (as a missed week)');
+        assert.equal(lineUpWords('substitute', [], label, notCounted), 'With a substitute');
+        assert.equal(lineUpWords('one_missing', ['Frost League'], label, notCounted), 'One was missing');
+        // The entry's value the devices compare against (official_results_live.js)
+        assert.equal(shownValue({ ref: team.ref, lineUp: 'substitute' }, LINE_UP, []).value, 'substitute');
+        assert.equal(shownValue({ ref: team.ref }, LINE_UP, []).value, null);
+    },
+
     finishedMissingText() {
         const label = (count) => (count === 1 ? '1 piece missing' : `${count} pieces missing`);
         assert.equal(withMissing('1:23:45', { seconds: 5025 }, 1, label), '1:23:45 · 1 piece missing');
@@ -2525,7 +2566,7 @@ const scenarios = {
         // Judge B opens table 47 (no result yet), types 1:10:47 and is on the confirm step
         const opened = entry(ANNA, 'Anna', 47);
         const shown = shownFromOf(opened);
-        assert.deepEqual(shown, { result: null, puzzles: null, missing_pieces: null });
+        assert.deepEqual(shown, { result: null, puzzles: null, missing_pieces: null, line_up: null });
         // Judge A saves 1:00:47 - the live update merges it into B's state
         const merged = { ...opened, result: { seconds: 3647 }, enteredBy: michael, enteredAt: '2026-11-17T18:35:00+00:00' };
         assert.equal(savedMeanwhile(shown, merged, outbox.all()), true);

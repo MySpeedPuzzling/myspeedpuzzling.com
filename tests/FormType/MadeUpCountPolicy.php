@@ -65,6 +65,11 @@ final readonly class MadeUpCountPolicy implements LeagueCountPolicy
         return 0;
     }
 
+    public function substituteNightCounts(array $params): bool
+    {
+        return true;
+    }
+
     public function summary(array $params, int $counting): TranslatableMessage
     {
         return new TranslatableMessage('league.rules.count.made_up.name');

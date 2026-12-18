@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\Export\RoundResultsExporter;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
 use SpeedPuzzling\Web\Value\ExportFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -80,6 +81,7 @@ final class ExportRoundResultsController extends AbstractController
             $pickFormat,
             $withDivisions,
             $tableLabels,
+            $round->category === RoundCategory::Duo,
         );
 
         $slugger = new AsciiSlugger();

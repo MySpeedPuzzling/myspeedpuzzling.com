@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\AdminCompetitionRound;
 use SpeedPuzzling\Web\Results\AdminRoundPuzzle;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Results\RoundResultEntryMember;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 
 /**
@@ -25,7 +26,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
  * them addresses the entry in the PUT), `status` none | finished | unfinished | did_not_start, `seconds`,
  * `piecesPlaced`, `missingPieces` (finished: pieces missing from the box; unfinished: the puzzle's pieces − placed, when
  * the puzzle is known), `puzzleId` (the round's one puzzle, or the puzzle a `pick` entry chose), `result` + `puzzles` in
- * the official results wire format.
+ * the official results wire format, `lineUp` (a pair/team: "everyone" | "one_missing" | "substitute" - who played,
+ * official-results.md "Who played"; null for a person).
  */
 final readonly class RoundResultsJson
 {
@@ -153,6 +155,7 @@ final readonly class RoundResultsJson
             'puzzleId' => $puzzleId,
             'result' => $result->toWire(),
             'puzzles' => $entry->puzzles?->toWire(),
+            'lineUp' => $entry->kind === RoundResultEntry::KIND_TEAM ? $entry->lineUp->value ?? RoundEntryLineUp::EVERYONE : null,
             'rank' => $entry->rank,
             'enteredAt' => $entry->resultEnteredAt?->format(DateTimeImmutable::ATOM),
         ];

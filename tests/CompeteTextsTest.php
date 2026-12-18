@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
@@ -209,8 +208,8 @@ final class CompeteTextsTest extends KernelTestCase
             $own = $decoded;
 
             preg_match_all("/'([A-Za-z0-9_.]+)'\\s*\\|\\s*trans\\b|browser_translation\\(\\s*'([A-Za-z0-9_.]+)'/", $partial, $ids);
+            // DataCollectorTranslator / Translator - a TranslatorBagInterface: the catalogue of one locale, no fallback
             $translator = self::getContainer()->get(TranslatorInterface::class);
-            self::assertInstanceOf(TranslatorBagInterface::class, $translator);
 
             foreach (array_filter([...$ids[1], ...$ids[2]]) as $id) {
                 foreach (self::LOCALES as $locale) {

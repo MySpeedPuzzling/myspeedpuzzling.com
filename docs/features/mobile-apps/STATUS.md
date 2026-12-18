@@ -519,10 +519,13 @@ Done in this round (after the server / web parts below):
   - Migration `Version20261202131104` (generated): `owner_history`, `warned_at`, store keys 1024, the index.
 - [x] **The paywall's bridge controller is lazy** (`stimulusFetch: 'lazy'`, like the social sign-in one): the
   `@hotwired/hotwire-native-bridge` library is never loaded for web visitors.
-- [x] **Admin** `/admin/store-subscriptions`: counts per store × environment × state, rows (player, writer badge,
-  state, plan, renewal, expiry, conflict, not acknowledged, last notification), filters conflict / production /
-  sandbox; detail with notifications, last snapshot and **Re-sync now** (POST, CSRF, through `SyncStoreSubscription`).
-  `StoreSubscriptionsControllerTest`.
+- [x] **Admin** `/admin/store-subscriptions`: summary tiles per store (Paying, Free trial, Payment trouble, Ended,
+  Needs a look), rows with a store icon, one plain status + its date (`StoreSubscriptionAdminStatus`), flags, TEST
+  badge; filters Needs a look / Test purchases (sandbox, or marked by hand - `marked_as_test_at`, display only);
+  legend; detail = plain summary (access, membership, flags), **Re-sync now** (POST, CSRF, through
+  `SyncStoreSubscription`), Mark as test / Not a test, Assign, notifications in plain words, raw fields + snapshot
+  folded. Redesigned 2026-12-18 (Jan: "confused about dates and statuses"). `StoreSubscriptionsControllerTest`,
+  `StoreSubscriptionAdminStatusTest`, `MarkStoreSubscriptionAsTestHandlerTest`.
 - [x] **WP15 Sign in with Apple revocation**: refresh token stored at every Apple sign-in (link, register, rule-1 sign-in;
   migration `Version20261202092117`), revoked after the deletion committed (`RevokeAppleSignInTokens`, best effort).
   `AppleSignInTokenRevocationTest`. The rest of WP15: the store notice and Google cancel were built in WP4; the web

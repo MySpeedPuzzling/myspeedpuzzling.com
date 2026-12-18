@@ -5,7 +5,7 @@ Feature-sized plans keep their own checklist in `docs/features/<feature>/` - thi
 that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
-- [ ] lily cron for `myspeedpuzzling:prune-online-messages` (daily, 30 days)
+- [x] lily cron for `myspeedpuzzling:prune-online-messages` (daily 03:52, production and sandbox, since 2026-12-18)
 - [ ] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F)
 - [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
 - [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk

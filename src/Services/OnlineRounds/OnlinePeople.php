@@ -114,13 +114,15 @@ final readonly class OnlinePeople
             $met[$guest] = true;
         }
 
-        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day
+        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (RealtimeKit) or `p:{participant}`
+        // (LiveKit, LiveVideoKeys::identityOf())
         $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
         $day = LiveVideoScope::day($round);
 
         foreach ($people as $row) {
             if (
                 ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
+                || in_array('p:' . $row['id'], $voices, true)
                 || (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true))
                 || ($seeEachOther && array_intersect($row['rounds'], $ownRounds) !== [])
             ) {

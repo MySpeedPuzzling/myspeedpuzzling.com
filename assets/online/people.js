@@ -9,10 +9,12 @@
  * - when somebody appears whom it does not know (missed()): soon when this page would show or play them now, else within
  *   10-15 s, one read for everybody who came meanwhile - 150 people arriving must not make 150 pages read 150 times. Who it
  *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event;
- * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile;
+ * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile, a round's
+ *   "Participants see each other" - whoever it gave up on is asked for again;
  * - every NET_MS, for a signal that got lost.
  * Never more often than once per MIN_BETWEEN_READS_MS, spread over SPREAD_MS so that a hall does not ask at one moment. A
- * read that fails (a struggling server, a 429, an expired login, no answer within REQUEST_TIMEOUT_MS) keeps the last
+ * read that fails (a struggling server, a 429, an expired login, no answer within REQUEST_TIMEOUT_MS here - 15 s through
+ * compete_api.js on a participant's page) keeps the last
  * answer and is tried again after 3 s, 6, 12, 24 and then every 30 s, each ±20 %, never before the server's Retry-After -
  * whoever asks for it meanwhile. An answer ends it.
  *
@@ -185,6 +187,12 @@ export class PeopleDirectory {
      * The server says somebody changed
      */
     changed() {
+        // Who this viewer may meet may have changed (a block, "Participants see each other"): whoever it gave up on is
+        // asked for again. A newcomer needs no such reset - their read answers for everybody still unknown
+        for (const [key, entry] of this.unknown) {
+            this.unknown.set(key, { ...entry, reads: 0 });
+        }
+
         if (this.reading) {
             // What is being read may be from before the change
             this.askedWhileReading = true;

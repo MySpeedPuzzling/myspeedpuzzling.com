@@ -300,8 +300,9 @@ LiveKit (the token names them); a private host has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
   first read after somebody appears knows them.
-- **The participants sheet** (a name, a flag, somebody added or removed): `SignalOnlineEventPeopleChanged` does the same for
-  every online round of the event within 24 h.
+- **The participants sheet** (a name, a flag, somebody added or removed) **and a round's settings that change who meets whom**
+  (video, "Participants see each other", the studio): `SignalOnlineEventPeopleChanged` does the same for every online round
+  of the event within 24 h. The signal also lets a page ask again for cameras it had given up on (`UNKNOWN_TRIES`).
 - **A block, an unblock, a private profile, its allow list, another name:** `SignalOnlinePeopleChanged` forgets the rows and
   sends `{type: "online.people", roundId}` on the stopwatch topic of the rounds within 24 h the player is in - no names, no
   ids of people. The pages read again; nobody needs a new key. The participant who blocked somebody stops seeing and hearing
@@ -309,7 +310,8 @@ LiveKit (the token names them); a private host has the name null.
 - **The page** (`assets/online/people.js`): reads when it joins a room, on the signal (spread over 2 s), every minute in case
   a signal got lost, and when a number it does not know appears - at once when this page would show or play that person now
   (the strip is open and has room, the studio, a voice), else within 10-15 s, one read for everybody who came meanwhile.
-  150 arrivals are not 150 reads of every page. A failed read (500, 429, no answer within 10 s) keeps the last answer and is
+  150 arrivals are not 150 reads of every page. A failed read (500, 429, no answer in time: 10 s on the host pages and the watch page,
+  `readPeople()`; 15 s on a participant's page, which reads through `compete_api.js`) keeps the last answer and is
   tried again after 3, 6, 12, 24 s and then every 30 s, each ±20 %; `Retry-After` is honoured, an answer starts over.
 - **A failed or late read never takes a camera away on a host page:** the control room and the studio join with
   `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:

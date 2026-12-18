@@ -18,13 +18,16 @@ use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
+use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRefused;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Query\GetOnlineEntryUsage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
@@ -52,11 +55,22 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * uploads presigned lately that the phone never reported done (uploads waiting for the async check do not count, nor do
  * abandoned ones). Every check comes before any change - a refusal rolls back, but leaves nothing changed in the unit of
  * work either.
+ *
+ * A time-lapse chunk (`timelapse_chunk`, venue.md §5) has rules of its own: the person's "Make my time-lapse" switch on
+ * (CompetitionParticipant::wantsOnlineTimelapse()) in a round that films (`timelapse_off` otherwise), of the round clock's
+ * current run and taken within it (`runStartedAtMs`; a Reset starts another time-lapse, the earlier run's leftovers are
+ * `timelapse_closed`), and sent until TIMELAPSE_AFTER_END_SECONDS after the round's end - also after the result was
+ * confirmed, because the last chunks come after Done. Its own caps (OnlineEntryQuota::MAX_TIMELAPSE_*): it never takes
+ * room from the evidence, nor the evidence from it. Key `….mjpeg` - the chunk's JPEGs one after another (MJPEG).
  */
 #[AsMessageHandler]
 readonly final class RegisterOnlineMediaHandler
 {
     public const int FINISH_EVIDENCE_AFTER_CONFIRMATION_SECONDS = 600;
+    // Time-lapse chunks are taken until this long after the round's end (venue.md §5): the last chunk leaves a working
+    // phone within a minute of Done or the end; the rest is for a phone that was offline - and the render (part G, pull
+    // request 2) need not wait longer than this for its pictures
+    public const int TIMELAPSE_AFTER_END_SECONDS = 1_800;
     // The photo at time-up is taken a moment after the round's end
     private const int END_PHOTO_SECONDS = 60;
 
@@ -67,6 +81,7 @@ readonly final class RegisterOnlineMediaHandler
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private GetOnlineEntryUsage $getOnlineEntryUsage,
         private OnlineStoreBreaker $onlineStoreBreaker,
+        private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -78,6 +93,7 @@ readonly final class RegisterOnlineMediaHandler
      * @throws OnlineMediaConsentWithdrawn
      * @throws OnlineMediaQuotaExceeded
      * @throws OnlineMediaPendingLimitReached
+     * @throws OnlineTimelapseRefused
      */
     public function __invoke(RegisterOnlineMedia $message): OnlineEntryMedia
     {
@@ -88,10 +104,18 @@ readonly final class RegisterOnlineMediaHandler
             throw new OnlineMediaConsentWithdrawn();
         }
 
+        $timelapse = $message->kind->isTimelapse();
+
+        if ($timelapse && $participant->wantsOnlineTimelapse() === false) {
+            throw new OnlineTimelapseRefused(OnlineTimelapseRefused::OFF);
+        }
+
         $onlineEntry = $this->onlineEntryResolver->resolve($participant, $message->roundId);
         $now = $this->clock->now();
 
-        if (
+        if ($timelapse) {
+            $this->admitTimelapseChunk($onlineEntry, $message, $now);
+        } elseif (
             $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
             && $this->isLateFinishEvidence($onlineEntry, $message, $now) === false
             && self::isOfAnOpenRun($onlineEntry, $message, $now) === false
@@ -101,19 +125,19 @@ readonly final class RegisterOnlineMediaHandler
 
         $superseded = $this->supersededMedia($participant, $onlineEntry, $message->supersededMediaId);
         $pendingSince = $now->modify(sprintf('-%d seconds', OnlineEntryQuota::PENDING_MEDIA_WINDOW_SECONDS));
-        $usage = $this->getOnlineEntryUsage->media($onlineEntry->id->toString(), $pendingSince);
+        $usage = $this->getOnlineEntryUsage->media($onlineEntry->id->toString(), $pendingSince, $timelapse);
 
         if (
-            $usage['media'] >= OnlineEntryQuota::MAX_MEDIA_PER_ENTRY
-            || $usage['bytes'] + $message->bytes > OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY
+            $usage['media'] >= ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
+            || $usage['bytes'] + $message->bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY)
         ) {
             throw new OnlineMediaQuotaExceeded();
         }
 
-        // The upload this one replaces is pending no more
-        $pending = $usage['pending'] - (self::countsAsPending($superseded, $onlineEntry->id->toString(), $pendingSince) ? 1 : 0);
+        // The upload this one replaces is pending no more (counted only when it is of the same limits)
+        $pending = $usage['pending'] - (self::countsAsPending($superseded, $onlineEntry->id->toString(), $pendingSince, $timelapse) ? 1 : 0);
 
-        if ($pending >= OnlineEntryQuota::MAX_PENDING_MEDIA_PER_ENTRY) {
+        if ($pending >= ($timelapse ? OnlineEntryQuota::MAX_PENDING_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_PENDING_MEDIA_PER_ENTRY)) {
             throw new OnlineMediaPendingLimitReached();
         }
 
@@ -127,7 +151,11 @@ readonly final class RegisterOnlineMediaHandler
             $onlineEntry->entry->round->id->toString(),
             $participant->id->toString(),
             $mediaId->toString(),
-            $message->contentType === 'image/jpeg' ? 'jpg' : 'bin',
+            match (true) {
+                $timelapse => 'mjpeg',
+                $message->contentType === 'image/jpeg' => 'jpg',
+                default => 'bin',
+            },
         );
 
         $media = new OnlineEntryMedia(
@@ -141,6 +169,7 @@ readonly final class RegisterOnlineMediaHandler
             declaredBytes: $message->bytes,
             createdAt: $now,
             relatedEventId: $message->relatedEventId === null ? null : Uuid::fromString($message->relatedEventId),
+            runStartedAtMs: $timelapse ? $message->runStartedAtMs : null,
         );
 
         $this->onlineEntryMediaRepository->save($media);
@@ -220,12 +249,43 @@ readonly final class RegisterOnlineMediaHandler
     }
 
     /**
-     * Counted by GetOnlineEntryUsage::media() as pending: of this entry, not uploaded, not abandoned, made in the window
+     * Counted by GetOnlineEntryUsage::media() as pending: of this entry and the same limits, not uploaded, not abandoned,
+     * made in the window
      */
-    private static function countsAsPending(null|OnlineEntryMedia $media, string $onlineEntryId, DateTimeImmutable $pendingSince): bool
+    private static function countsAsPending(null|OnlineEntryMedia $media, string $onlineEntryId, DateTimeImmutable $pendingSince, bool $timelapse): bool
     {
         return $media !== null
             && $media->onlineEntry->id->toString() === $onlineEntryId
+            && $media->kind->isTimelapse() === $timelapse
             && $media->createdAt > $pendingSince;
+    }
+
+    /**
+     * A time-lapse chunk: a round that films, the round clock's current run, taken within it, sent before the cutoff - a
+     * confirmed result does not close it (the last chunks come after Done)
+     *
+     * @throws OnlineTimelapseRefused
+     */
+    private function admitTimelapseChunk(OnlineEntry $onlineEntry, RegisterOnlineMedia $message, DateTimeImmutable $now): void
+    {
+        $round = $onlineEntry->entry->round;
+
+        if ($this->onlineRoundRepository->ofRound($round->id->toString())?->cameraMode !== OnlineCameraMode::Required) {
+            throw new OnlineTimelapseRefused(OnlineTimelapseRefused::OFF);
+        }
+
+        $clock = RoundClock::fromRound($round, $now);
+
+        if (
+            $clock->startedAtMs === null
+            || $clock->endsAtMs === null
+            || $clock->status === RoundClock::SCHEDULED
+            || $message->runStartedAtMs !== $clock->startedAtMs
+            || $message->takenMs < $clock->startedAtMs
+            || $message->takenMs > $clock->endsAtMs + self::END_PHOTO_SECONDS * 1000
+            || RoundClock::milliseconds($now) > $clock->endsAtMs + self::TIMELAPSE_AFTER_END_SECONDS * 1000
+        ) {
+            throw new OnlineTimelapseRefused(OnlineTimelapseRefused::CLOSED);
+        }
     }
 }

@@ -164,7 +164,7 @@ final class DeleteOnlineMediaOfParticipantHandlerTest extends KernelTestCase
         self::assertSame(1, $result->skipped);
         self::assertFalse($result->isComplete());
         self::assertSame([$secondary->id->toString()], $this->mediaIdsLeft());
-        self::assertTrue($logger->hasRecord('warning', 'second store while none is configured'));
+        self::assertTrue($logger->hasRecord('warning', 'store that is not configured'));
     }
 
     public function testOnlyAParticipantOfTheCompetitionNamed(): void

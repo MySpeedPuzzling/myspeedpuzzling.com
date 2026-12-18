@@ -13,7 +13,14 @@ use SpeedPuzzling\Web\Value\OnlineMediaStoreLocation;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * The object stores online competition evidence goes to (docs/features/online-competitions/README.md §5.11):
+ * The object stores online competition evidence goes to (docs/features/online-competitions/README.md §5.11, venue.md §6):
+ * - dedicated = the online media's own bucket (ONLINE_MEDIA_PRIMARY_*: Cloudflare R2, created in the `eu` jurisdiction,
+ *   `https://<account>.eu.r2.cloudflarestorage.com`) - optional: an empty ONLINE_MEDIA_PRIMARY_ENDPOINT = none, and
+ *   new uploads go to the site's bucket as they always did. One endpoint for the browser and the server (it is public).
+ *   Set only in part (an endpoint without its bucket or keys) is a configuration error, never a silent fallback.
+ * - uploadStore() = where a new upload goes: the dedicated bucket while it is configured, else the primary. A row keeps
+ *   the store it was made for (OnlineMediaStore), so configuring the dedicated bucket never sends an older row's reads,
+ *   prune or deletion anywhere else - the site's bucket stays configured for them.
  * - primary = the site's own bucket (S3_*). The server talks to it through the site's S3Client (S3_ENDPOINT, inside the
  *   network); presigned URLs are made for its public endpoint (ONLINE_MEDIA_PUBLIC_ENDPOINT), because a browser must
  *   reach them - production's Hetzner endpoint is both, the local Garage is `garage:3900` inside and the host port outside.
@@ -32,6 +39,8 @@ final readonly class OnlineMediaStores
     private OnlineMediaStoreLocation $primaryServer;
     private null|OnlineMediaStoreLocation $secondary;
     private null|S3Client $secondaryClient;
+    private null|OnlineMediaStoreLocation $dedicated;
+    private null|S3Client $dedicatedClient;
 
     public function __construct(
         private S3Client $primaryClient,
@@ -52,6 +61,14 @@ final readonly class OnlineMediaStores
         LoggerInterface $logger,
         // How the server reaches the primary (S3_ENDPOINT) - empty: the public endpoint (production: one for both)
         string $primaryServerEndpoint = '',
+        // The online media's own bucket (ONLINE_MEDIA_PRIMARY_*) - an empty endpoint = none
+        string $dedicatedEndpoint = '',
+        string $dedicatedRegion = '',
+        string $dedicatedBucket = '',
+        string $dedicatedAccessKey = '',
+        #[\SensitiveParameter]
+        string $dedicatedSecretKey = '',
+        bool $dedicatedPathStyle = true,
     ) {
         $this->primaryPublic = new OnlineMediaStoreLocation(
             endpoint: $primaryPublicEndpoint,
@@ -67,6 +84,19 @@ final readonly class OnlineMediaStores
             accessKey: $primaryAccessKey,
             secretKey: $primarySecretKey,
         );
+
+        $dedicated = self::dedicatedStore(
+            $dedicatedEndpoint,
+            $dedicatedRegion,
+            $dedicatedBucket,
+            $dedicatedAccessKey,
+            $dedicatedSecretKey,
+            $dedicatedPathStyle,
+            $httpClient,
+            $logger,
+        );
+        $this->dedicated = $dedicated[0];
+        $this->dedicatedClient = $dedicated[1];
 
         if (trim($secondaryEndpoint) === '') {
             $this->secondary = null;
@@ -99,6 +129,43 @@ final readonly class OnlineMediaStores
         return $this->secondary !== null;
     }
 
+    public function hasDedicated(): bool
+    {
+        return $this->dedicated !== null;
+    }
+
+    /**
+     * Where a new upload goes (before the circuit breaker sends it to the second store): the online media's own bucket
+     * while it is configured, else the site's
+     */
+    public function uploadStore(): OnlineMediaStore
+    {
+        return $this->dedicated !== null ? OnlineMediaStore::Dedicated : OnlineMediaStore::Primary;
+    }
+
+    /**
+     * The store can be reached with this configuration - a row of a store that is not (any more) is left alone by the
+     * prune, the sweeps and the deletions, with a warning
+     */
+    public function isConfigured(OnlineMediaStore $store): bool
+    {
+        return match ($store) {
+            OnlineMediaStore::Primary => true,
+            OnlineMediaStore::Secondary => $this->secondary !== null,
+            OnlineMediaStore::Dedicated => $this->dedicated !== null,
+        };
+    }
+
+    /**
+     * Every store of this configuration - the primary always (older rows live there)
+     *
+     * @return list<OnlineMediaStore>
+     */
+    public function configured(): array
+    {
+        return array_values(array_filter(OnlineMediaStore::cases(), $this->isConfigured(...)));
+    }
+
     /**
      * Where a browser reaches the store - what presigned URLs are made for
      */
@@ -107,6 +174,7 @@ final readonly class OnlineMediaStores
         return match ($store) {
             OnlineMediaStore::Primary => $this->primaryPublic,
             OnlineMediaStore::Secondary => $this->secondary ?? throw new LogicException('No second store for online media is configured.'),
+            OnlineMediaStore::Dedicated => $this->dedicated ?? throw new LogicException('No own bucket for online media is configured (ONLINE_MEDIA_PRIMARY_*).'),
         };
     }
 
@@ -118,6 +186,7 @@ final readonly class OnlineMediaStores
         return match ($store) {
             OnlineMediaStore::Primary => $this->primaryServer,
             OnlineMediaStore::Secondary => $this->secondary ?? throw new LogicException('No second store for online media is configured.'),
+            OnlineMediaStore::Dedicated => $this->dedicated ?? throw new LogicException('No own bucket for online media is configured (ONLINE_MEDIA_PRIMARY_*).'),
         };
     }
 
@@ -132,7 +201,7 @@ final readonly class OnlineMediaStores
     {
         $hosts = [];
 
-        foreach ([$this->primaryServer, $this->secondary] as $location) {
+        foreach ([$this->primaryServer, $this->dedicated, $this->secondary] as $location) {
             $host = $location?->urlHost();
             $host = $host === null ? null : strtolower($host);
 
@@ -174,11 +243,59 @@ final readonly class OnlineMediaStores
         return match ($store) {
             OnlineMediaStore::Primary => $this->primaryClient,
             OnlineMediaStore::Secondary => $this->secondaryClient ?? throw new LogicException('No second store for online media is configured.'),
+            OnlineMediaStore::Dedicated => $this->dedicatedClient ?? throw new LogicException('No own bucket for online media is configured (ONLINE_MEDIA_PRIMARY_*).'),
         };
     }
 
     public function bucket(OnlineMediaStore $store): string
     {
         return $this->publicLocation($store)->bucket;
+    }
+
+    /**
+     * The online media's own bucket and its client - none for an empty endpoint; an endpoint without its bucket or keys
+     * is refused (a half-done configuration must not silently keep uploads in the site's bucket)
+     *
+     * @return array{0: null|OnlineMediaStoreLocation, 1: null|S3Client}
+     */
+    private static function dedicatedStore(
+        string $endpoint,
+        string $region,
+        string $bucket,
+        string $accessKey,
+        #[\SensitiveParameter]
+        string $secretKey,
+        bool $pathStyle,
+        HttpClientInterface $httpClient,
+        LoggerInterface $logger,
+    ): array {
+        if (trim($endpoint) === '') {
+            return [null, null];
+        }
+
+        if (trim($bucket) === '' || trim($accessKey) === '' || trim($secretKey) === '') {
+            throw new LogicException('ONLINE_MEDIA_PRIMARY_ENDPOINT is set, but ONLINE_MEDIA_PRIMARY_BUCKET, ONLINE_MEDIA_PRIMARY_ACCESS_KEY or ONLINE_MEDIA_PRIMARY_SECRET_KEY is empty.');
+        }
+
+        $location = new OnlineMediaStoreLocation(
+            endpoint: trim($endpoint),
+            // R2 signs for the region `auto`
+            region: trim($region) !== '' ? trim($region) : 'auto',
+            bucket: trim($bucket),
+            accessKey: trim($accessKey),
+            secretKey: trim($secretKey),
+            pathStyle: $pathStyle,
+        );
+
+        // Built once, makes no request until used - the same short-timeout HTTP client as the site's own S3Client
+        $client = new S3Client([
+            Configuration::OPTION_REGION => $location->region,
+            Configuration::OPTION_ENDPOINT => $location->endpoint,
+            Configuration::OPTION_ACCESS_KEY_ID => $location->accessKey,
+            Configuration::OPTION_SECRET_ACCESS_KEY => $location->secretKey,
+            Configuration::OPTION_PATH_STYLE_ENDPOINT => $location->pathStyle ? 'true' : 'false',
+        ], null, $httpClient, $logger);
+
+        return [$location, $client];
     }
 }

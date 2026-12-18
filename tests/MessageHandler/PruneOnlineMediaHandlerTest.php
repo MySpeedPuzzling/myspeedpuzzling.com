@@ -173,7 +173,7 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
         self::assertSame(1, $pruned->evidence);
         self::assertSame([$secondary->id->toString()], $this->mediaLeft());
         self::assertSame(['primary/' . $primary->objectKey], $this->storage->deleted());
-        self::assertTrue($logger->hasRecord('warning', 'second store while none is configured'));
+        self::assertTrue($logger->hasRecord('warning', 'store that is not configured'));
     }
 
     private function prune(PruneOnlineMedia $message): PrunedOnlineMedia

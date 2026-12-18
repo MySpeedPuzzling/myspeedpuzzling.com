@@ -871,8 +871,9 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$redis', service('api_usage.redis'));
 
     // The primary store is the site's bucket: the server reaches it through the site's S3Client, a browser through
-    // ONLINE_MEDIA_PUBLIC_ENDPOINT (empty = S3_ENDPOINT, production's public Hetzner endpoint). The second store is
-    // optional (empty endpoint = none).
+    // ONLINE_MEDIA_PUBLIC_ENDPOINT (empty = S3_ENDPOINT, production's public Hetzner endpoint). The online media's own
+    // bucket (ONLINE_MEDIA_PRIMARY_*) takes new uploads while it is configured; the second store is optional (empty
+    // endpoint = none).
     $services->set(OnlineMediaStores::class)
         ->args([
             '$primaryClient' => service(S3Client::class),
@@ -891,6 +892,13 @@ return static function (ContainerConfigurator $configurator): void {
             '$logger' => service('monolog.logger.object_storage'),
             // The CV worker of the completeness check reads by URLs made for this one (OnlineCvInputs)
             '$primaryServerEndpoint' => env('S3_ENDPOINT'),
+            // The online media's own bucket (venue.md §6: Cloudflare R2, EU) - empty endpoint = new uploads stay in S3_BUCKET
+            '$dedicatedEndpoint' => env('ONLINE_MEDIA_PRIMARY_ENDPOINT'),
+            '$dedicatedRegion' => env('ONLINE_MEDIA_PRIMARY_REGION'),
+            '$dedicatedBucket' => env('ONLINE_MEDIA_PRIMARY_BUCKET'),
+            '$dedicatedAccessKey' => env('ONLINE_MEDIA_PRIMARY_ACCESS_KEY'),
+            '$dedicatedSecretKey' => env('ONLINE_MEDIA_PRIMARY_SECRET_KEY'),
+            '$dedicatedPathStyle' => env('ONLINE_MEDIA_PRIMARY_PATH_STYLE')->bool(),
         ]);
     $services->alias(OnlineMediaStorage::class, S3OnlineMediaStorage::class);
 

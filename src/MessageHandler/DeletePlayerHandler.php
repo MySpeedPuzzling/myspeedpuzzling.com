@@ -86,6 +86,7 @@ use SpeedPuzzling\Web\Value\PuzzlersGroup;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use SpeedPuzzling\Web\Message\DeleteOnlineMediaOfParticipant;
+use SpeedPuzzling\Web\Query\GetParticipantOnlineMedia;
 use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -112,6 +113,7 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
@@ -207,6 +209,9 @@ final class DeletePlayerHandler
             $checkIn->eraseNamesOfDeletedAccount($player, $this->clock->now());
         }
 
+        // Every entry of theirs - read while the rows still name the account: the time-lapse pictures of the entries that
+        // stay go too (venue.md §5, below)
+        $participantIds = $this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId);
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there
@@ -248,6 +253,16 @@ final class DeletePlayerHandler
         foreach ($erasedParticipantIds as $participantId) {
             $this->messageBus->dispatch(
                 new DeleteOnlineMediaOfParticipant($participantId),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
+
+        // The entries that stay (the organiser's, official results) keep their evidence until its retention, but not the
+        // person's time-lapse pictures (venue.md §5: their own consent, which goes with the account) - an entry without
+        // any asks no store
+        foreach (array_diff($participantIds, $erasedParticipantIds) as $participantId) {
+            $this->messageBus->dispatch(
+                new DeleteOnlineMediaOfParticipant($participantId, timelapseOnly: true),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }

@@ -21,10 +21,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * (PruneOnlineMediaHandler):
  * - a row goes only once its object is gone: up to BATCH_SIZE keys per request and store, a key the store refuses (or a
  *   request that fails as a whole) keeps its row - counted as failed, with a warning; calling again tries those again;
- * - a row of a second store while none is configured here is left alone (skipped, with a warning);
+ * - a row of a store that is not configured here (the second store, the own bucket) is left alone (skipped, with a warning);
  * - then the participant's own key prefixes are listed in every configured store, and an object no row holds (the rows
  *   read again at that point) is deleted too: an upload that arrived after its row was gone (its presigned URL was handed out before the consent
  *   was withdrawn). A store that does not answer the listing is a warning - the daily orphan sweep gets them later.
+ *
+ * With `timelapseOnly` only the time-lapse chunks go (venue.md §5) - the evidence rows stay and keep their objects.
  *
  * Handled outside a transaction (it waits for object storage); it writes nothing itself - the rows go through
  * ForgetOnlineMedia, each batch in a transaction of its own, so a run that stops midway keeps what it deleted.
@@ -46,7 +48,19 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
     public function __invoke(DeleteOnlineMediaOfParticipant $message): DeletedParticipantOnlineMedia
     {
         $participantId = strtolower($message->participantId);
-        $objects = $this->getParticipantOnlineMedia->objects($participantId);
+        $objects = $this->getParticipantOnlineMedia->objects($participantId, $message->timelapseOnly);
+
+        // Only the time-lapse, and there is none: no store is asked (the switch turned off before any picture)
+        if ($message->timelapseOnly && $objects === []) {
+            return new DeletedParticipantOnlineMedia(
+                participantId: $participantId,
+                found: 0,
+                deleted: 0,
+                failed: 0,
+                skipped: 0,
+                leftoverObjectsDeleted: 0,
+            );
+        }
 
         /** @var array<string, list<array{id: string, store: OnlineMediaStore, objectKey: string}>> $byStore */
         $byStore = [];
@@ -55,7 +69,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
         $skipped = 0;
 
         foreach ($objects as $object) {
-            if ($object['store'] === OnlineMediaStore::Secondary && $this->onlineMediaStores->hasSecondary() === false) {
+            if ($this->onlineMediaStores->isConfigured($object['store']) === false) {
                 $skipped++;
                 $keptKeys[$object['store']->value . '/' . $object['objectKey']] = true;
 
@@ -66,7 +80,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
         }
 
         if ($skipped > 0) {
-            $this->logger->warning('Online evidence of a withdrawn consent in the second store while none is configured - left alone', [
+            $this->logger->warning('Online evidence of a withdrawn consent in a store that is not configured (second store, own bucket) - left alone', [
                 'participant_id' => $participantId,
                 'skipped' => $skipped,
             ]);
@@ -126,7 +140,8 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
             }
         }
 
-        // Every row there is now - a row made after the first read (a presign that raced the withdrawal) keeps its object
+        // Every row there is now - a row made after the first read (a presign that raced the withdrawal) keeps its object,
+        // and so does all the evidence when only the time-lapse goes
         foreach ($this->getParticipantOnlineMedia->objects($participantId) as $object) {
             $keptKeys[$object['store']->value . '/' . $object['objectKey']] = true;
         }
@@ -158,7 +173,7 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
     private function deleteLeftoverObjects(string $participantId, array $keptKeys): int
     {
         $prefixes = $this->getParticipantOnlineMedia->objectKeyPrefixes($participantId);
-        $stores = $this->onlineMediaStores->hasSecondary() ? OnlineMediaStore::cases() : [OnlineMediaStore::Primary];
+        $stores = $this->onlineMediaStores->configured();
         $deleted = 0;
 
         foreach ($stores as $store) {

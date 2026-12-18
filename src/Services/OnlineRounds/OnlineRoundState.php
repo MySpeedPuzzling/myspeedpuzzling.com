@@ -116,7 +116,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  * @phpstan-type OnlineState array{
  *     serverNowMs: int,
  *     asOfMs: int,
- *     participant: array{id: string, name: string, connectedPlayer: null|array{id: string, name: null|string, code: string}},
+ *     participant: array{id: string, name: string, connectedPlayer: null|array{id: string, name: null|string, code: string}, timelapse: bool},
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
@@ -171,6 +171,8 @@ readonly final class OnlineRoundState
                     'name' => $player->name,
                     'code' => $player->code,
                 ],
+                // "Make my time-lapse" (venue.md §5): its pictures are taken - the switch on, the media consent not withdrawn
+                'timelapse' => $participant->wantsOnlineTimelapse(),
             ],
             'competition' => [
                 'id' => $context->competition->id->toString(),

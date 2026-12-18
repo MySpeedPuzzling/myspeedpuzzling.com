@@ -76,6 +76,7 @@ final class OnlineRoundStateTest extends KernelTestCase
                     'name' => PlayerFixture::PLAYER_REGULAR_NAME,
                     'code' => 'player1',
                 ],
+                'timelapse' => false,
             ],
             'competition' => [
                 'id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,

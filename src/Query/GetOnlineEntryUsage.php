@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 
 /**
  * How much one online entry holds already - the per-entry caps of a personal link (OnlineEntryQuota): its events, its
@@ -34,21 +35,26 @@ readonly final class GetOnlineEntryUsage
     }
 
     /**
+     * The evidence's usage, or the time-lapse's (`$timelapse`) - each has its own limits (OnlineEntryQuota)
+     *
      * @return array{media: int, bytes: int, pending: int} pending = not reported uploaded, not abandoned, made after $pendingSince
      */
-    public function media(string $onlineEntryId, DateTimeImmutable $pendingSince): array
+    public function media(string $onlineEntryId, DateTimeImmutable $pendingSince, bool $timelapse = false): array
     {
         if (!Uuid::isValid($onlineEntryId)) {
             return ['media' => 0, 'bytes' => 0, 'pending' => 0];
         }
 
         $row = $this->database->fetchAssociative(
-            'SELECT COUNT(*) AS media,
-                    COALESCE(SUM(declared_bytes), 0) AS bytes,
-                    COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending
-             FROM online_entry_media
-             WHERE online_entry_id = :id',
-            ['id' => $onlineEntryId, 'since' => $pendingSince->format('Y-m-d H:i:s')],
+            sprintf(
+                'SELECT COUNT(*) AS media,
+                        COALESCE(SUM(declared_bytes), 0) AS bytes,
+                        COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending
+                 FROM online_entry_media
+                 WHERE online_entry_id = :id AND kind %s :timelapse',
+                $timelapse ? '=' : '<>',
+            ),
+            ['id' => $onlineEntryId, 'since' => $pendingSince->format('Y-m-d H:i:s'), 'timelapse' => OnlineMediaKind::TimelapseChunk->value],
         );
 
         return [

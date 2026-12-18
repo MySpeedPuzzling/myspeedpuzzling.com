@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Results\ParticipantOnlineMedia;
 use SpeedPuzzling\Web\Results\ParticipantOnlineMediaRound;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 
 /**
@@ -111,27 +112,31 @@ SQL,
     }
 
     /**
-     * Every evidence row of the participant's online entries, with where its object is
+     * Every evidence row of the participant's online entries (time-lapse chunks included), with where its object is -
+     * only the time-lapse chunks with `$timelapseOnly` (venue.md §5)
      *
      * @return list<array{id: string, store: OnlineMediaStore, objectKey: string}>
      */
-    public function objects(string $participantId): array
+    public function objects(string $participantId, bool $timelapseOnly = false): array
     {
         if (!Uuid::isValid($participantId)) {
             return [];
         }
 
+        $onlyTimelapse = $timelapseOnly ? 'AND m.kind = :timelapse' : '';
+
         /** @var list<array{id: string, store: string, object_key: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
 SELECT m.id, m.store, m.object_key
 FROM online_entry_media m
 INNER JOIN online_entry oe ON oe.id = m.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
 WHERE cpr.participant_id = :id
+    {$onlyTimelapse}
 ORDER BY m.created_at, m.id
 SQL,
-            ['id' => strtolower($participantId)],
+            ['id' => strtolower($participantId), ...($timelapseOnly ? ['timelapse' => OnlineMediaKind::TimelapseChunk->value] : [])],
         );
 
         return array_map(

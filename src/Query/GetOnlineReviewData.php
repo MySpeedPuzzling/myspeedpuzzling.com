@@ -10,6 +10,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -300,7 +301,10 @@ SQL,
             ->select('media')
             ->from(OnlineEntryMedia::class, 'media')
             ->where('media.onlineEntry = :onlineEntryId')
+            // The evidence - never the person's time-lapse pictures (venue.md §5: their own consent, not for the review)
+            ->andWhere('media.kind <> :timelapse')
             ->setParameter('onlineEntryId', strtolower($onlineEntryId))
+            ->setParameter('timelapse', OnlineMediaKind::TimelapseChunk)
             ->orderBy('media.takenMs', 'ASC')
             ->addOrderBy('media.id', 'ASC')
             ->getQuery()

@@ -11219,6 +11219,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "ライブ結果"
+        hide: "隠す"
+        show: "ライブ結果を表示"
+        off: "ライブ結果はオフです。タイムはそのまま記録されます。"
+        offline: "接続なし - タイムは保存されています。"
+        loading: "ライブ結果を読み込み中…"
+        finished: "%count%人が完成"
+        puzzling: "%count%人がまだ挑戦中"
+        pieces: "%count%ピース"
+        you: "あなた"
+        just_now: "たった今"
+        waiting: "主催者の確認待ち"
     page:
         meta_description: "MySpeedPuzzlingのオンラインラウンドに出場する参加者の個人ページです。"
         no_script: "このページにはJavaScriptが必要です。ブラウザでJavaScriptを有効にするか、別のブラウザでリンクを開いてください。"
@@ -11574,6 +11587,12 @@ online_rounds:
             enabled: "ライブ映像"
             enabled_help: "参加者のスマートフォンのパズル用カメラの映像が、コントロールルームにライブで表示されます。進行役は全員に話しかけ、完成した参加者をスタジオに招待できます。"
             see_each_other: "参加者同士で映像を見られる"
+        publishing:
+            title: "結果の公開"
+            is_on: "終了時に自動で"
+            is_off: "あなたが公開したとき"
+            enabled: "終了時に結果を自動で公開する"
+            help: "自動記録の結果のみ。時間が終わり、あなたの確認を待つ結果がなくなった時点で、ラウンドは公式結果を公開します（遅くとも終了から30分後）。その時点でまだ待っている結果は、あなたが確認するとすぐに表示されます。公開を取り消した場合、ラウンドが自動で再び公開することはありません。"
         live_note: "参加者の開いているスマートフォンには、数秒以内に変更が反映されます。"
         save: "設定を保存"
         reference:

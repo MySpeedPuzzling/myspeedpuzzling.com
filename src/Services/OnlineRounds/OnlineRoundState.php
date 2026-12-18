@@ -18,16 +18,15 @@ use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
-use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\OnlineFinishTap;
-use SpeedPuzzling\Web\Value\OnlineLateReport;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\OnlineWaitsForHost;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -126,9 +125,6 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  */
 readonly final class OnlineRoundState
 {
-    private const string WAITS_LATE = 'late';
-    private const string WAITS_FOR_PICTURES = 'pictures';
-
     public function __construct(
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
@@ -287,7 +283,8 @@ readonly final class OnlineRoundState
         // Only then - every other entry keeps its keys
         $waitsFor = $onlineEntry === null || $runStartedAtMs === null ? null : $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs);
 
-        if ($waitsFor !== null) {
+        // The page has words for these two only - on the others it says "saved" until a host decides (OnlineWaitsForHost)
+        if ($waitsFor === OnlineWaitsForHost::LATE || $waitsFor === OnlineWaitsForHost::PICTURES) {
             $data['waitsForHost'] = true;
         }
 
@@ -298,7 +295,7 @@ readonly final class OnlineRoundState
             $data['decidedByPerson'] = $resultHolder->officialResult()->toWire();
         }
 
-        if ($waitsFor === self::WAITS_FOR_PICTURES) {
+        if ($waitsFor === OnlineWaitsForHost::PICTURES) {
             $data['waitsForPictures'] = true;
         }
 
@@ -327,51 +324,32 @@ readonly final class OnlineRoundState
     }
 
     /**
-     * The result would have come by itself, but reached the server too late after its own moment (OnlineLateReport,
-     * venue.md §4) or has no pictures around it in a camera round (OnlineFinishPictures), and nobody decided yet: the page
-     * says it waits for the organiser.
+     * The result would have come by itself, but reached the server too late after its own moment or has no pictures
+     * around it in a camera round, and nobody decided yet (OnlineWaitsForHost - the live board's rule too): the page says
+     * it waits for the organiser.
      *
      * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|OnlineFinishPictures}> $events
-     * @return null|self::WAITS_LATE|self::WAITS_FOR_PICTURES
+     * @return null|OnlineWaitsForHost::LATE|OnlineWaitsForHost::CLOCK|OnlineWaitsForHost::PICTURES
      */
     private function waitsForHost(OnlineAccessContext $context, OnlineEntry $onlineEntry, OnlineFinishRule $rule, array $events, int $runStartedAtMs): null|string
     {
         $resultHolder = $context->team ?? $context->entry;
 
-        if (
-            $context->onlineRound?->confirmsAutomatically() !== true
-            || $resultHolder === null
+        if ($resultHolder === null) {
+            return null;
+        }
+
+        return OnlineWaitsForHost::of(
+            confirmsAutomatically: $context->onlineRound?->confirmsAutomatically() === true,
             // Decided - by itself or by a person
-            || $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
-            || $resultHolder->officialResult()->isNone() === false
-        ) {
-            return null;
-        }
-
-        $late = null;
-        // The pictures of a Done get the time its automatic confirmation waits
-        $picturesMissing = $rule->finish !== null && $context->onlineRound->cameraMode === OnlineCameraMode::Required;
-
-        if ($rule->finish === null) {
-            $late = $onlineEntry->reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $runStartedAtMs);
-        } else {
-            foreach ($events as $event) {
-                if (strtolower($event['id']) === $rule->finish->eventId) {
-                    $late = OnlineLateReport::of(OnlineLateReport::DONE, $rule->finish->eventId, $event['client_ms'], $event['received_at_ms']);
-                    $picturesMissing = $picturesMissing && $event['received_at_ms'] + OnlineAutoConfirmTiming::DELAY_MS <= $context->asOfMs;
-                }
-
-                if (in_array(strtolower($event['id']), $rule->finish->tapIds, true) && $event['pictures']?->areEnough($rule->finish->momentMs) === true) {
-                    $picturesMissing = false;
-                }
-            }
-        }
-
-        if ($late === null && $picturesMissing === false) {
-            return null;
-        }
-
-        return $late === null ? self::WAITS_FOR_PICTURES : self::WAITS_LATE;
+            decided: $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed || $resultHolder->officialResult()->isNone() === false,
+            cameraRound: $context->onlineRound?->cameraMode === OnlineCameraMode::Required,
+            reportedPieces: $onlineEntry->reportedPieces,
+            rule: $rule,
+            events: $events,
+            runStartedAtMs: $runStartedAtMs,
+            asOfMs: $context->asOfMs,
+        );
     }
 
     /**

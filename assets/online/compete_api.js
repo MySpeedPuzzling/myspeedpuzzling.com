@@ -84,7 +84,7 @@ export function isDeadLink(answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -189,6 +189,20 @@ export function createCompeteApi({
          */
         timelapse(body) {
             return json('timelapse', urls.timelapse ?? null, body);
+        },
+
+        /**
+         * The round's live board (venue-parts.md §2, board_panel.js): `{roundId, status, counts, rows: [{ids, state, place,
+         * seconds, pieces}]}` - participant ids only, the names come from people()
+         */
+        board() {
+            return call('board', urls.board ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
         },
 
         /**

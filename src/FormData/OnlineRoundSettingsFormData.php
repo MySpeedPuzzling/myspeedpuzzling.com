@@ -40,6 +40,9 @@ final class OnlineRoundSettingsFormData
 
     public bool $participantsSeeEachOther = false;
 
+    // The round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
+    public bool $publishesItself = false;
+
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {
         $data = new self();
@@ -50,6 +53,7 @@ final class OnlineRoundSettingsFormData
         $data->missingPieceRule = $onlineRound->missingPieceRule;
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
+        $data->publishesItself = $onlineRound->publishesItself;
 
         return $data;
     }

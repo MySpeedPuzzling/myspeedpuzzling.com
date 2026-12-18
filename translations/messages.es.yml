@@ -11228,6 +11228,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Resultados en directo"
+        hide: "Ocultar"
+        show: "Mostrar resultados en directo"
+        off: "Los resultados en directo están desactivados. Tu tiempo cuenta igual."
+        offline: "Sin conexión: tu tiempo está guardado."
+        loading: "Cargando resultados en directo…"
+        finished: "{1}1 ha terminado|[0,Inf[%count% han terminado"
+        puzzling: "{1}1 sigue montando|[0,Inf[%count% siguen montando"
+        pieces: "{1}1 pieza|[0,Inf[%count% piezas"
+        you: "Tú"
+        just_now: "ahora mismo"
+        waiting: "esperando al organizador"
     page:
         meta_description: "La página personal de un participante de una ronda en línea de MySpeedPuzzling."
         no_script: "Esta página necesita JavaScript. Actívalo en tu navegador o abre el enlace en otro navegador."
@@ -11583,6 +11596,12 @@ online_rounds:
             enabled: "Vídeo en directo"
             enabled_help: "Los móviles de los participantes muestran en directo su cámara del puzzle en la sala de control. El presentador puede hablar con todos e invitar al estudio a quienes terminen."
             see_each_other: "Los participantes se ven entre sí"
+        publishing:
+            title: "Publicar los resultados"
+            is_on: "Solos al final"
+            is_off: "Cuando los publiques"
+            enabled: "Publicar los resultados solos al final"
+            help: "Solo con resultados automáticos. La ronda publica sus resultados oficiales en cuanto se acaba el tiempo y ningún resultado te espera, como muy tarde 30 minutos después del final. Un resultado que todavía espere aparece en cuanto lo confirmes. Si retiras la publicación, la ronda no vuelve a publicarlos sola."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:

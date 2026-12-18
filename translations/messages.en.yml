@@ -11474,6 +11474,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Live results"
+        hide: "Hide"
+        show: "Show live results"
+        off: "Live results are off. Your time counts all the same."
+        offline: "No connection - your time is saved."
+        loading: "Loading live results…"
+        finished: "1 finished|%count% finished"
+        puzzling: "1 still puzzling|%count% still puzzling"
+        pieces: "1 piece|%count% pieces"
+        you: "You"
+        just_now: "just now"
+        waiting: "waiting for the host"
     page:
         meta_description: "The personal page of a participant in an online round on MySpeedPuzzling."
         no_script: "This page needs JavaScript. Turn it on in your browser, or open the link in another browser."
@@ -11829,6 +11842,12 @@ online_rounds:
             enabled: "Live video"
             enabled_help: "The participants' phones show their puzzle camera live in the control room. The host can talk to everybody and invite finishers to the studio."
             see_each_other: "Participants see each other"
+        publishing:
+            title: "Publishing the results"
+            is_on: "By itself at the end"
+            is_off: "When you publish them"
+            enabled: "Publish the results by itself at the end"
+            help: "Only with automatic results. The round publishes its official results once its time is up and no result waits for you - at the latest 30 minutes after the end. A result still waiting then appears as soon as you confirm it. Once you unpublish them, the round never publishes them by itself again."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:

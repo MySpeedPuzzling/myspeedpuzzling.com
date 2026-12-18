@@ -244,7 +244,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, board: null|string, people: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -260,6 +260,9 @@ final class CompetePageController extends AbstractController
             'pairPage' => $this->generateUrl('online_pair_page'),
             // "Make my time-lapse" (venue.md §5)
             'timelapse' => $this->pathOrNull('compete_api_timelapse', ['token' => $token]) ?? '/api/compete/' . $token . '/timelapse',
+            // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
+            'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
+            'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
         ];
     }
 

@@ -11228,6 +11228,19 @@ modal:
 
 # Online competitions: the participant page (docs/features/online-competitions/)
 compete:
+    board:
+        title: "Live-Ergebnisse"
+        hide: "Ausblenden"
+        show: "Live-Ergebnisse zeigen"
+        off: "Die Live-Ergebnisse sind aus. Ihre Zeit zählt trotzdem."
+        offline: "Keine Verbindung - Ihre Zeit ist gespeichert."
+        loading: "Live-Ergebnisse werden geladen…"
+        finished: "{1}1 fertig|[0,Inf[%count% fertig"
+        puzzling: "{1}1 puzzelt noch|[0,Inf[%count% puzzeln noch"
+        pieces: "{1}1 Teil|[0,Inf[%count% Teile"
+        you: "Sie"
+        just_now: "gerade eben"
+        waiting: "wartet auf den Veranstalter"
     page:
         meta_description: "Die persönliche Seite eines Teilnehmers einer Online-Runde auf MySpeedPuzzling."
         no_script: "Diese Seite benötigt JavaScript. Schalten Sie es in Ihrem Browser ein oder öffnen Sie den Link in einem anderen Browser."
@@ -11583,6 +11596,12 @@ online_rounds:
             enabled: "Live-Video"
             enabled_help: "Die Handys der Teilnehmer zeigen ihre Puzzle-Kamera live im Kontrollraum. Der Moderator kann mit allen sprechen und Teilnehmer, die fertig sind, ins Studio einladen."
             see_each_other: "Teilnehmer sehen sich gegenseitig"
+        publishing:
+            title: "Ergebnisse veröffentlichen"
+            is_on: "Von selbst am Ende"
+            is_off: "Wenn Sie sie veröffentlichen"
+            enabled: "Ergebnisse am Ende von selbst veröffentlichen"
+            help: "Nur mit automatischen Ergebnissen. Die Runde veröffentlicht ihre offiziellen Ergebnisse, sobald die Zeit um ist und kein Ergebnis auf Sie wartet - spätestens 30 Minuten nach dem Ende. Ein Ergebnis, das dann noch wartet, erscheint, sobald Sie es bestätigen. Nehmen Sie die Veröffentlichung zurück, veröffentlicht die Runde sie nie wieder von selbst."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:

@@ -626,9 +626,10 @@ final readonly class OnlineReviewAssessment
             );
         }
 
-        $aheadMs = max([0, ...array_map(self::aheadMs(...), array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->undone === false))]);
+        $ahead = array_filter($taps, static fn (OnlineReviewTap $tap): bool => $tap->undone === false && self::isClockAhead($tap->momentMs, $tap->receivedAtMs));
 
-        if ($aheadMs >= self::CLOCK_AHEAD_MS) {
+        if ($ahead !== []) {
+            $aheadMs = max(array_map(self::aheadMs(...), $ahead));
             $flags[] = new OnlineReviewFlag(OnlineReviewFlag::CLOCK_AHEAD, seconds: intdiv($aheadMs, 1000));
         }
 
@@ -731,6 +732,16 @@ final readonly class OnlineReviewAssessment
     private static function aheadMs(OnlineReviewTap $tap): int
     {
         return $tap->momentMs - $tap->receivedAtMs;
+    }
+
+    /**
+     * A tap that says it happened CLOCK_AHEAD_MS or more after it reached the server: the phone's clock was wrong - the flag
+     * `clock_ahead`, never recorded by itself (OnlineAutoConfirmation), and the live board's "waiting for the host"
+     * (OnlineWaitsForHost) - one rule
+     */
+    public static function isClockAhead(int $momentMs, int $receivedAtMs): bool
+    {
+        return $momentMs - $receivedAtMs >= self::CLOCK_AHEAD_MS;
     }
 
     /**

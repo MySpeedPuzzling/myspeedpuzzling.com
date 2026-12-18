@@ -63,6 +63,7 @@ readonly final class UpdateOnlineRoundSettingsHandler
         }
 
         $switchedToAutomatic = $message->confirmation === OnlineConfirmation::Automatic && $onlineRound->confirmsAutomatically() === false;
+        $publishedItselfBefore = $onlineRound->publishesItselfNow();
         $whoMeetsWhom = [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
 
         $onlineRound->changeSettings(
@@ -77,8 +78,16 @@ readonly final class UpdateOnlineRoundSettingsHandler
             confirmation: $message->confirmation,
         );
 
+        if ($message->publishesItself !== null) {
+            $onlineRound->changePublishing($message->publishesItself);
+        }
+
         if ($switchedToAutomatic) {
+            // Its publishing by itself too, when that is on
             $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+        } elseif ($publishedItselfBefore === false && $onlineRound->publishesItselfNow()) {
+            // Turned on after the round's clock was set (after its end too): the first ask (venue-parts.md §2)
+            $this->onlineRoundEndSafetyNet->planPublishing($onlineRound, $now);
         }
 
         // Whom a participant may meet changed (venue.md §2.7): the open pages read the people again at once, not after

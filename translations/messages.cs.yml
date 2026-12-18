@@ -23579,3 +23579,9 @@ organization_collection:
         title: "Naše puzzle"
         lead: "Puzzle k půjčení – otevři kolekci a požádej o některé."
         lead_team: "Kolekce vaší organizace. Ostatním se ukážou jen ty veřejné."
+online_timelapse:
+    switch:
+        label: "Udělat můj časosběr"
+        help: "Zatímco skládáš, kamera každé 3 sekundy pořídí snímek pro časosběrné video tvého skládání. Snímky se po 7 dnech smažou. Změnit to můžeš kdykoli."
+        not_possible: "Odvolal(a) jsi souhlas s fotkami, takže se snímky pro časosběr nepořizují."
+        failed: "Nepodařilo se to uložit. Zkontroluj připojení a zkus to znovu."

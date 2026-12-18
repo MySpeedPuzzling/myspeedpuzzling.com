@@ -184,6 +184,14 @@ export function createCompeteApi({
         },
 
         /**
+         * "Make my time-lapse" (venue.md §5): `{consent: bool}` → `{timelapse: bool}` (off whatever was asked while the
+         * media consent is withdrawn). A page without the switch: never sent.
+         */
+        timelapse(body) {
+            return json('timelapse', urls.timelapse ?? null, body);
+        },
+
+        /**
          * Two devices (venue.md §4): a pairing code for a second device, shown on `{deviceId}` →
          * `{code, expiresAtMs, pairUrl, qrSvg}`
          */

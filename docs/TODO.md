@@ -928,7 +928,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
-- [ ] Ranking over time (`leagues/ranking.md`): the nightly `myspeedpuzzling:recalculate-rankings` needs its cron line on lily (`30 3 * * *`)
 - [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
 - [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
 - [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`

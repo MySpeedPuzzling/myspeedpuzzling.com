@@ -2892,9 +2892,11 @@ export default class extends Controller {
         this.setShown('finishSavedPictures', caption === 'saved' && pictures);
         this.setShown('finishWaiting', caption === 'waiting' && !forPictures);
         this.setShown('finishWaitingPictures', caption === 'waiting' && forPictures);
-        // "Finish recorded" over a time only - a person's pieces or "did not start" say what they are under it
-        this.setShown('finishTitleTap', caption !== 'recorded' && !(decided && seconds === null));
-        this.setShown('finishTitleRecorded', caption === 'recorded');
+        // "Your time is recorded" once the server recorded it - a person's decision of a time too, so publishing the
+        // results changes nothing at the top; over a person's pieces or "did not start" no title (they say it under it)
+        const titleRecorded = caption === 'recorded' || (caption === 'decided' && seconds !== null);
+        this.setShown('finishTitleTap', !titleRecorded && caption !== 'decided');
+        this.setShown('finishTitleRecorded', titleRecorded);
         const after = finishCaption(result);
         this.setShown('afterVerifying', after === 'verifying');
         this.setShown('afterRecorded', after === 'recorded');

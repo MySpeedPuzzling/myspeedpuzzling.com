@@ -620,7 +620,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     `UnpublishRoundResults` are `SerializedByLock`), so a publish never lands between the withdrawal's read and its write.
     A person who types at the desk the very result the automatic confirmation wrote makes it theirs: that write is
     applied (`resultEnteredBy` = them), not "unchanged" (`RecordRoundResultsHandler`: a result change by a person over a
-    result nobody entered), so a later "Keep puzzling" does not take it back.
+    result nobody entered), so a later "Keep puzzling" does not take it back. The results desk sends such a value
+    although it equals the server's (`PendingChanges.set(…, adopt)` for a row `enteredAutomatically`; a row a person
+    entered stays a no-op) - the participants sheet does not yet (docs/TODO.md). A desk row whose automatic result was
+    taken back shows no "Entered" time (nobody's write, no result).
   - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
     is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
     finish or pieces, the old tap is the suggestion again - a person decides.
@@ -628,14 +631,16 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - **The puzzler's page says nothing final before the server did** (`finishCaption()`): after the undo window "Your time is
   saved, checking the pictures" (on both devices of a camera round - the round's camera, not the device's; without a camera
   "Your time is saved", pieces "Your result is saved"), "recorded" only once
-  the state says confirmed - or `entry.decided`, a result typed past the review -, "waits for the organiser" as soon as that
+  the state says confirmed - or `entry.decidedByPerson`, below -, "waits for the organiser" as soon as that
   is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
   minutes every 30 s (`confirmationPollMs()`).
 - **A result a person decided is final on the puzzler's page** (decided 2026-12-17): the state carries
   `entry.decidedByPerson` = the official result (`{seconds}` / `{piecesPlaced}` / `{didNotStart}`) whenever
   `decidedByPerson()` says so - in a round the organiser reviews too. The page reads it, never a rule of its own
   (`personDecision()`): the finished screen (or the end screen) shows that time with "The organiser confirmed your time"
-  (pieces: "The organiser confirmed your result" + "Pieces placed: N") under the time - the title above it stays -, and under it, quietly, "Something wrong? Tell the
+  (pieces: "The organiser confirmed your result" + "Pieces placed: N") under the time - the title above it says "Your time is
+  recorded" as before, also once the results are published (no title over a person's pieces or "did not start") -, and
+  under it, quietly, "Something wrong? Tell the
   organiser." No undo, no "Keep puzzling", nothing "saved", "waiting" or "being verified", no pieces question at time
   up; a page still on the Finished button switches to that screen. The texts take the places of the captions they
   replace, so nothing above them moves when the decision comes in. A tap that still arrives (an offline phone) is

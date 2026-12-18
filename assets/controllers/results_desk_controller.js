@@ -728,6 +728,12 @@ export default class extends Controller {
 
         // A result online timing recorded by itself (the puzzler's own tap) - nobody at the desk entered it
         const who = entry.enteredAutomatically ? this.t('entered_automatically') : (entry.enteredBy?.name ?? '');
+
+        // No result and nobody's write: an automatic result taken back by its puzzler ("Keep puzzling", venue.md §4) -
+        // the moment it went says nothing on the desk
+        if ((entry.result ?? null) === null && who === '') {
+            return '';
+        }
         const when = this.formatTime(entry.enteredAt).replace(/ /g, '\u00a0');
 
         return escapeHtml(who !== '' ? this.t('entered_by', { name: who, time: when }) : when);
@@ -1740,6 +1746,8 @@ export default class extends Controller {
 
     commitEditor(value, missing = undefined) {
         const entry = this.entries.get(this.editor.ref);
+        // A result online timing recorded by itself: the organiser's save makes it theirs, the same value too (venue.md §4)
+        const adopt = this.editor.field === RESULT && entry?.enteredAutomatically === true;
         const missingChange = entry !== undefined && !this.editor.pick && this.editor.field === RESULT
             ? missingPiecesChange(value, missing, this.editor.missing?.seen ?? this.shown(entry, MISSING_PIECES))
             : null;
@@ -1755,7 +1763,7 @@ export default class extends Controller {
                 ? this.editor.missing.seen
                 : this.serverValue(entry, MISSING_PIECES);
             this.pending.discard(this.editor.ref, MISSING_PIECES);
-            this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, resultChanges ? group : null);
+            this.pending.set(this.editor.ref, RESULT, value, this.editor.seen, resultChanges ? group : null, adopt);
             this.pending.set(this.editor.ref, MISSING_PIECES, missingChange.to, missingFrom, resultChanges ? group : null);
             this.closeEditor(true);
             this.flush();
@@ -1768,10 +1776,10 @@ export default class extends Controller {
                 // One group: the server applies the result and the record together or not at all (A rule 7), and
                 // the desk never sends one without the other
                 const group = `puzzles:${this.editor.ref}`;
-                this.pending.set(this.editor.ref, RESULT, value.result, this.editor.seen, group);
+                this.pending.set(this.editor.ref, RESULT, value.result, this.editor.seen, group, adopt);
                 this.pending.set(this.editor.ref, PUZZLES, value.puzzles, this.editor.puzzles.seen, group);
             } else {
-                saveEditorValue(this.pending, this.editor, value);
+                saveEditorValue(this.pending, { ...this.editor, adopt }, value);
             }
         }
 

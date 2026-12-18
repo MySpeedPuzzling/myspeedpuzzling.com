@@ -13,6 +13,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it on real phones: two phones, notebook + phone, a pair's two phones, a dead camera phone mid-round, iOS
   and Android apps (portrait)
 - [ ] Detection `on` with two devices: the suggestion still takes the first tap, not the finish rule's
+- [ ] The participants sheet's result cell: typing the very result online timing recorded by itself sends nothing
+  (`round_common.js resultAction()` drops a value equal to what it saw) - the desk sends it (`PendingChanges.set(…, adopt)`),
+  so the result becomes the organiser's and "Keep puzzling" cannot take it back; do the same in the sheet
+- [ ] A let-go camera phone reloaded: for ~3 s, until its first heartbeat names the other device, it shows "Camera on" and
+  Finished and may upload one periodic photo before "Opened on another device" - film and upload nothing before the
+  server said this device holds the entry
+- [ ] A let-go Done phone reloaded no longer names its own saved tap ("Saved: 07:27"): `unpaired` is learned only from
+  the change between two states (`unpairedElsewhere()`), not from a fresh page - the state would need to say it
 
 ## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
 - [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online

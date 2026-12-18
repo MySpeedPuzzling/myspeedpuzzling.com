@@ -844,6 +844,9 @@ comparison:
   404:
     "title": "Stránka nenalezena"
     "message": "Bohužel jsme nenašli vámi požadovanou stránku. Zkontrolujte prosím URL adresu."
+  403:
+    "title": "Sem nemáš přístup"
+    "message": "Tenhle dílek sem nezapadne - na tuto stránku nebo akci nemáš oprávnění. Pokud si myslíš, že bys ho mít měl/a, zkontroluj, že jsi přihlášen/a správným účtem, nebo nám napiš."
   500:
     "title": "Neznámá chyba"
     "message": "Něco se nepovedlo - přišla nám notifikace a opravíme co nejrychleji"

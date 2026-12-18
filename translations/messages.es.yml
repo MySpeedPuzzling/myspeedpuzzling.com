@@ -802,6 +802,9 @@
   404:
     "title": "Página no encontrada"
     "message": "Desafortunadamente, no pudimos encontrar la página que solicitaste. Por favor verifica la URL."
+  403:
+    "title": "Acceso no permitido"
+    "message": "Esta pieza no encaja aquí: no tienes permiso para esta página o acción. Si crees que deberías tenerlo, comprueba que has iniciado sesión con la cuenta correcta o escríbenos."
   500:
     "title": "Error desconocido"
     "message": "Algo salió mal - hemos sido notificados y lo arreglaremos tan pronto como sea posible"

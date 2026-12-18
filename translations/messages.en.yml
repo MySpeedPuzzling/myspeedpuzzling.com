@@ -859,6 +859,9 @@ error:
     404:
         title: "Page not found"
         message: "Unfortunately, we could not find the page you requested. Please check the URL."
+    403:
+        title: "Not allowed"
+        message: "This piece does not fit here - you do not have permission for this page or action. If you think you should have it, check that you are signed in with the right account or write to us."
     500:
         title: "Unknown error"
         message: "Something went wrong - we've been notified and will fix it as soon as possible"

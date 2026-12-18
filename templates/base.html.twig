@@ -145,10 +145,8 @@
                     "description": {{ 'homepage.meta.description'|trans({}, 'messages', 'en')|json_ld }},
                     "sameAs": [
                         "https://www.instagram.com/myspeedpuzzling/",
-                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
-                        {%- if app_store_page() is not null %},
-                        {{ app_store_page()|json_ld }}{% endif %}
-                        {%- if google_play_page() is not null %},
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"{% if app_store_page() is not null %},
+                        {{ app_store_page()|json_ld }}{% endif %}{% if google_play_page() is not null %},
                         {{ google_play_page()|json_ld }}{% endif %}
                     ],
                     "contactPoint": {

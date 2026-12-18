@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Leagues;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
-use SpeedPuzzling\Web\Results\League\LeaguePublicJson;
 use SpeedPuzzling\Web\Services\Leagues\LeaguePublicRenderer;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -50,7 +49,7 @@ final class PublicLeagueStateController extends AbstractController
         try {
             $head = $this->leaguePublicRenderer->publicHeadById($leagueId);
             $data = $this->leagueSnapshots->guestJson($head, fn (): array => [
-                ...LeaguePublicJson::of($this->leaguePublicRenderer->guestTables($head)->view),
+                ...$this->leaguePublicRenderer->json($head),
                 'generatedAtMs' => (int) $this->clock->now()->format('Uv'),
             ]);
         } catch (LeagueNotFound) {

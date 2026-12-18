@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingPlace;
 use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -37,6 +39,7 @@ readonly final class LeagueSnapshots
         private CacheInterface $competitionStandingsCache,
         private PublicStandingSnapshots $publicStandingSnapshots,
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -44,10 +47,11 @@ readonly final class LeagueSnapshots
      * The guests' HTML of the league's table part in a locale (the page and the `league_table` fragment).
      *
      * @param \Closure(): string $render
+     * @param string $variant a ranking shown whole
      */
-    public function guestHtml(LeaguePublicHead $head, string $locale, \Closure $render): string
+    public function guestHtml(LeaguePublicHead $head, string $locale, \Closure $render, string $variant = ''): string
     {
-        return $this->string(sprintf('league_html_%s_%s_%s_%s', self::VERSION, $head->id, $locale, $this->key($head)), $render);
+        return $this->string(sprintf('league_html_%s_%s_%s_%s%s', self::VERSION, $head->id, $locale, $this->key($head), $variant), $render);
     }
 
     /**
@@ -88,6 +92,34 @@ readonly final class LeagueSnapshots
     }
 
     /**
+     * Everybody's place in a public ranking over time, for the one person whose row is opened - also a signed-in viewer's: it
+     * holds nothing of any viewer (RankingReader::places()).
+     *
+     * @param \Closure(): array<string, RankingPlace> $compute
+     *
+     * @return array<string, RankingPlace>
+     */
+    public function places(LeaguePublicHead $head, \Closure $compute): array
+    {
+        $places = $this->cached(
+            sprintf('league_places_%s_%s_%s', self::VERSION, $head->id, $this->key($head)),
+            static function (ItemInterface $item) use ($compute): array {
+                $item->expiresAfter(self::SNAPSHOT_LIFETIME);
+
+                return $compute();
+            },
+            $compute,
+        );
+
+        if (!is_array($places)) {
+            return $compute();
+        }
+
+        /** @var array<string, RankingPlace> $places */
+        return $places;
+    }
+
+    /**
      * Something the league shows changed (called after the commit of a league write): a new league generation.
      */
     public function changed(string $leagueId): void
@@ -115,6 +147,16 @@ readonly final class LeagueSnapshots
         }
 
         $parts[] = 'public:' . implode(',', $head->publicMemberCompetitionIds);
+
+        // A ranking has no member events: its rounds that count now, and the day its period is checked against
+        if ($head->ranking !== null) {
+            $parts[] = implode(':', [
+                $head->ranking->roundsKey,
+                $head->ranking->changedAt?->getTimestamp(),
+                $head->ranking->listsKey,
+                $this->clock->now()->setTimezone(new \DateTimeZone($head->ranking->timezone))->format('Y-m-d'),
+            ]);
+        }
 
         return sha1(implode('|', $parts));
     }

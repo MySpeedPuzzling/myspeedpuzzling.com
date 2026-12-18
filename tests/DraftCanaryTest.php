@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
@@ -64,6 +66,8 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
  */
 final class DraftCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use OverridesFeatureFlagEnv;
     use PopularPuzzlesSeeding;
 
@@ -1888,6 +1892,50 @@ final class DraftCanaryTest extends WebTestCase
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
             }
             self::assertStringNotContainsString($name, $modal());
+        }
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): an event that turns into a draft takes its points along - from the table, a
+     * person's opened lines, the JSON and the embed - before anything is counted again.
+     */
+    public function testADraftEventMakesNoPointsInARankingOverTime(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $data->event('Spring Open', '2026-03-07 10:00:00', ['Robin Vale' => 1800]);
+        $event = $data->event('Summer Secret', '2026-06-06 10:00:00', ['Robin Vale' => 1800, 'Dana Draft' => 1900])['event'];
+        $ranking = $data->ranking();
+        $page = $data->published($ranking);
+        $lines = (string) $browser->request('GET', $page)->filter('[data-ranking-rows] turbo-frame')->first()->attr('src');
+        $urls = [$page => 'Dana Draft', $lines => 'Summer Secret', '/api/leagues/' . $ranking => 'Dana Draft', '/embed/league/' . $ranking => 'Dana Draft'];
+
+        foreach ($urls as $url => $secret) {
+            $browser->request('GET', $url);
+            self::assertStringContainsString($secret, (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+        }
+
+        $this->setDraft(self::COMPETITION, $event, true);
+        self::getContainer()->get(LeagueSnapshots::class)->changed($ranking);
+
+        foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($urls as $url => $secret) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                self::assertStringNotContainsString($secret, (string) $browser->getResponse()->getContent(), $url);
+            }
+        }
+
+        $data->database->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+
+        foreach (array_keys($urls) as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'The ranking of a draft organization is shown: ' . $url);
         }
     }
 }

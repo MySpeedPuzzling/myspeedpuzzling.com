@@ -37,8 +37,10 @@ final class CompetitionDisplayLiveUpdatesTest extends WebTestCase
             $signals->puzzlesChanged(self::ROUND);
             $signals->roundChanged(self::ROUND);
         });
-        // ... plus one for the standings (v2 S1: does a published standing count this round?) - forwarded from here
-        self::assertCount(2, $statements);
+        // ... plus one for the standings (v2 S1: does a published standing count this round?) - forwarded from here, plus
+        // "is there any ranking over time at all" - one answer for the whole site, asked once in five minutes
+        self::assertCount(3, $statements);
+        self::assertCount(1, array_filter($statements, static fn (string $sql): bool => str_contains($sql, "kind = 'rolling'")));
         self::assertCount(1, array_filter($statements, static fn (string $sql): bool => str_contains($sql, 'competition_display')));
 
         // The next request (the object's own memory gone - worker mode resets it): the shared cache answers

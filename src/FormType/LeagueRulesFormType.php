@@ -157,9 +157,9 @@ final class LeagueRulesFormType extends AbstractType
      *
      * @return FormBuilderInterface<mixed>
      */
-    private static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null): FormBuilderInterface
+    public static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null, null|string $translationPrefix = null): FormBuilderInterface
     {
-        $prefix = $strategy->translationPrefix();
+        $prefix = $translationPrefix ?? $strategy->translationPrefix();
         $params = $root->create($name ?? $strategy->key(), FormType::class, ['label' => false]);
 
         foreach ($strategy->paramsSchema() as $param) {

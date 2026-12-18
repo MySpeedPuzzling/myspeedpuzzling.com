@@ -45,6 +45,8 @@ use SpeedPuzzling\Web\Message\ReadImportFile;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateDerivedMetricsForPuzzle;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
@@ -88,6 +90,8 @@ return App::config([
                         // doctrine_transaction for every message but a HandledOutsideTransaction one (its handler
                         // waits for a slow external call - its write is a message of its own)
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\TransactionMiddleware',
+                        // Innermost: a season's change never reaches a ranking over time and the other way round
+                        'SpeedPuzzling\Web\Services\MessengerMiddleware\LeagueKindMiddleware',
                     ],
                 ],
             ],
@@ -191,6 +195,10 @@ return App::config([
                 RecalculateXpForPlayer::class => 'async',
                 // Karma after a moderation decision - never in the way of the decision (docs/features/karma.md)
                 RecalculateKarma::class => 'async',
+                // A ranking over time follows the official results (docs/features/leagues/ranking.md) - never in the request
+                // that published or corrected them
+                RecalculateRanking::class => 'async',
+                RecalculateRankingRound::class => 'async',
                 AwardXpForSolvingTime::class => 'async',
                 RecalculateXpChainForSolve::class => 'async',
                 CompensateXpForDeletedSolve::class => 'async',

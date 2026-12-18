@@ -52,7 +52,7 @@ final class ManageLeagueListController extends AbstractController
 
         $isAdmin = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $response = $this->render('league_manage/list.html.twig', [
-            'leagues' => $this->getManagedLeagues->forPlayer($profile->playerId, $isAdmin, $seriesId, $organizationId),
+            'leagues' => $this->getManagedLeagues->forPlayer($profile->playerId, $isAdmin, $seriesId, $organizationId, withRankings: true),
             'is_admin' => $isAdmin,
             'series_id' => $seriesId,
             'organization_id' => $organizationId,

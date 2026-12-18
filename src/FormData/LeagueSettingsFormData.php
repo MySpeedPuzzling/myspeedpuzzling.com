@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormData;
 
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -17,6 +18,9 @@ final class LeagueSettingsFormData
     public null|string $slug = null;
 
     public null|string $description = null;
+
+    // What is being created - a season of weeks or a ranking over time (ManageLeagueNewController)
+    public LeagueKind $kind = LeagueKind::Season;
 
     public null|RoundCategory $category = null;
 

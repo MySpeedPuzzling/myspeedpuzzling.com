@@ -130,7 +130,7 @@ FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
 LEFT JOIN organization hso ON hso.id = hs.organization_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
-WHERE l.id = :leagueId
+WHERE l.id = :leagueId AND l.kind = 'season'
 SQL, [
             'leagueId' => $leagueId,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),

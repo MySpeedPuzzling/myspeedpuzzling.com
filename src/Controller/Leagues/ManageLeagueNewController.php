@@ -20,6 +20,9 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -114,36 +117,42 @@ final class ManageLeagueNewController extends AbstractController
             }
         }
 
+        $data->kind = $competition === null ? LeagueKind::tryFrom($request->query->getString('kind')) ?? LeagueKind::Season : LeagueKind::Season;
         $form = $this->createForm(LeagueSettingsFormType::class, $data, [
             'homes' => $homes,
+            // The nights of an event only fill a season
+            'kind' => $competition === null,
             'action' => $request->getRequestUri(),
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $home = LeagueHomeChoice::parse($data->home);
-            assert($home !== null && $data->category !== null);
+            $isRanking = $data->kind === LeagueKind::Rolling;
+            assert($home !== null && ($isRanking || $data->category !== null));
             $leagueId = Uuid::uuid7();
 
             try {
                 $this->messageBus->dispatch(new CreateLeague(
                     leagueId: $leagueId,
                     name: $data->name ?? '',
-                    category: $data->category,
+                    // A ranking is of people, one by one
+                    category: $isRanking ? RoundCategory::Solo : $data->category ?? RoundCategory::Solo,
                     seriesId: $home[0] === LeagueHomeChoice::SERIES ? $home[1] : null,
                     organizationId: $home[0] === LeagueHomeChoice::ORGANIZATION ? $home[1] : null,
                     actingPlayerId: $profile->playerId,
                     description: $data->description,
+                    rankingRules: $isRanking ? new RankingRules() : null,
                 ));
 
                 $this->leagueLiveUpdates->changed($leagueId->toString());
-                $this->addFlash('success', $this->translator->trans('league_manage.flash.created'));
+                $this->addFlash('success', $this->translator->trans($isRanking ? 'league_ranking.flash.created' : 'league_manage.flash.created'));
 
                 if ($competition !== null) {
                     return $this->redirectToRoute('league_add_rounds', ['leagueId' => $leagueId->toString(), 'competition' => $competition->id->toString()], Response::HTTP_SEE_OTHER);
                 }
 
-                return $this->redirectToRoute('league_manage', ['leagueId' => $leagueId->toString()], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute($isRanking ? 'ranking_settings' : 'league_manage', ['leagueId' => $leagueId->toString()], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused $refused) {
                 $field = $form->has($refused->field) ? $form->get($refused->field) : $form;
                 $field->addError(new FormError($this->translator->trans('league_manage.errors.' . $refused->reason)));

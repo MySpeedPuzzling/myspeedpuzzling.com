@@ -18,7 +18,12 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueSlugs;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingRuleBook;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 #[AsMessageHandler]
 readonly final class CreateLeagueHandler
@@ -30,6 +35,8 @@ readonly final class CreateLeagueHandler
         private LeagueSlugs $leagueSlugs,
         private LeagueRulesValidator $leagueRulesValidator,
         private ClockInterface $clock,
+        private RankingRuleBook $rankingRuleBook,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -49,6 +56,27 @@ readonly final class CreateLeagueHandler
         $slug = $message->slug !== null
             ? $this->leagueSlugs->checkedFree($message->slug, null)
             : $this->leagueSlugs->freeFromName($name);
+        $createdBy = $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null;
+
+        if ($message->rankingRules !== null) {
+            $this->leagueRepository->save(League::ranking(
+                id: $message->leagueId,
+                name: $name,
+                slug: $slug,
+                series: $series,
+                organization: $organization,
+                rules: $this->rankingRuleBook->validate($message->rankingRules),
+                createdAt: $this->clock->now(),
+                createdByPlayer: $createdBy,
+                description: League::cleanDescription($message->description),
+            ));
+
+            // The results published so far are its first lines - once it is committed
+            $this->messageBus->dispatch(new RecalculateRanking($message->leagueId->toString()), [new DispatchAfterCurrentBusStamp(), new TransportNamesStamp(['sync'])]);
+
+            return;
+        }
+
         $rules = $this->leagueRulesValidator->validate($message->rules ?? new LeagueRules());
 
         $this->leagueRepository->save(new League(
@@ -60,7 +88,7 @@ readonly final class CreateLeagueHandler
             category: $message->category,
             rules: $rules,
             createdAt: $this->clock->now(),
-            createdByPlayer: $message->actingPlayerId !== null ? $this->playerRepository->get($message->actingPlayerId) : null,
+            createdByPlayer: $createdBy,
             description: League::cleanDescription($message->description),
         ));
     }

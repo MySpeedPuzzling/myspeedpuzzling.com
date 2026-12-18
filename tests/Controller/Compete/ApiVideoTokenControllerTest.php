@@ -72,7 +72,8 @@ final class ApiVideoTokenControllerTest extends WebTestCase
             'room' => 'round-' . self::ROUND,
             'roomJoin' => true,
             'canPublish' => true,
-            'canPublishSources' => ['camera'],
+            // The camera, and the lounge's voice - published only while the server lists it (venue-parts.md §4)
+            'canPublishSources' => ['camera', 'microphone'],
             'canSubscribe' => true,
             'canPublishData' => false,
         ], $claims['video']);

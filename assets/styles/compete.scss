@@ -2005,13 +2005,16 @@ html:has(.compete) body {
         z-index: 1080;
         padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 1rem 0.5rem;
         background: var(--compete-info);
-        color: #fff;
+        // The page's surface on its info colour: 6.5:1 light (#fff on #1d5fa8), 8.8:1 dark (#1b2130 on #8cc4ff) - every
+        // text of the notice takes it (a heading would get Bootstrap's grey, 1.6:1)
+        color: var(--compete-surface);
         text-align: center;
         box-shadow: 0 6px 20px rgba(17, 21, 29, 0.35);
     }
 
     &__notice-title {
         margin: 0 0 0.125rem;
+        color: inherit;
         font-size: 0.75rem;
         font-weight: 600;
         text-transform: uppercase;
@@ -2024,10 +2027,17 @@ html:has(.compete) body {
         margin: 0 auto;
         overflow-y: auto;
         overscroll-behavior: contain;
+        // A shade at the bottom edge while more text is below (CSS only): the shade stays at the box's edge (`scroll`),
+        // a strip of the notice's own colour rides at the end of the text (`local`) and covers it once scrolled to the
+        // end. Light enough that the text over it keeps ≥ 5:1 in both schemes
+        background:
+            linear-gradient(var(--compete-info), var(--compete-info)) center bottom / 100% 1rem no-repeat local,
+            linear-gradient(to top, rgba(17, 21, 29, 0.25), transparent) center bottom / 100% 1rem no-repeat scroll;
     }
 
     &__notice-text {
         margin: 0 0 0.25rem;
+        color: inherit;
         font-size: 1.125rem;
         font-weight: 600;
         line-height: 1.35;
@@ -2047,14 +2057,28 @@ html:has(.compete) body {
         margin-top: 0.375rem;
     }
 
-    &__more {
+    // Bootstrap's link button would paint its own blue on the blue notice: the notice's colour, also when pressed
+    &__notice &__more {
+        --cz-btn-color: var(--compete-surface);
+        --cz-btn-hover-color: var(--compete-surface);
+        --cz-btn-active-color: var(--compete-surface);
         min-height: 2.75rem;
-        color: #fff;
         font-weight: 600;
         text-decoration: underline;
     }
 
-    &__ok {
+    // OK the other way round - the notice's colour on the page's surface: the same 6.5:1 / 8.8:1, and a button that
+    // stands out of the notice in both schemes (Bootstrap's light button almost vanishes on the dark scheme's blue)
+    &__notice &__ok {
+        --cz-btn-bg: var(--compete-surface);
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-border-color: var(--compete-surface);
+        --cz-btn-hover-bg: var(--compete-info-bg);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-hover-border-color: var(--compete-info-bg);
+        --cz-btn-active-bg: var(--compete-info-bg);
+        --cz-btn-active-color: var(--compete-info);
+        --cz-btn-active-border-color: var(--compete-info-bg);
         min-width: 8rem;
         min-height: 2.75rem;
     }

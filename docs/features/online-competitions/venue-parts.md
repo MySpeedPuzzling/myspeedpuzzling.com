@@ -477,7 +477,9 @@ message to the hosts.
   the top (`role="alertdialog"`, no dialog: Back leaves it) until OK: the newest in full, the earlier ones behind "+N
   more" (`compete.messages.more`; opened: newest first), the texts scrolling inside a box of two lines, so the notice
   stays about 8.5rem high and Finished below (~10rem down at the least) stays free at 390 px; drawn anew only when what
-  it shows changes; OK answers every message up to the newest one shown (five waiting, three on
+  it shows changes; every text in the page's surface colour on the info blue (6.5:1 light, 8.8:1 dark; OK the other way
+  round), a shade at the bottom of the texts while more is below (CSS only, `background-attachment: local`). It covers
+  the clock while shown, folded or not (left so: the opened box is no taller than the folded one, and OK closes it); OK answers every message up to the newest one shown (five waiting, three on
   top: all five) and is kept per device and
   participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). **Only news
   alerts**: the device keeps when it first read the link's messages (`msp:compete:messages-since:`, the server's

@@ -63,7 +63,7 @@ window.Storage.prototype.setItem = function setItem(key, value) {
 
 const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = await import('../assets/online/round_settings.js');
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
-const { createLobbyPanel, readyCount } = await import('../assets/online/lobby_panel.js');
+const { createLobbyPanel, readyCount, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
 const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
@@ -403,21 +403,27 @@ const scenarios = {
         element.remove();
     },
 
-    'lobby: "96 of 150 people are ready" from the board answer, read at once and every 20 s': async () => {
+    'lobby: "96 of 150 people are ready" - the own phone counted at once, the read that holds it at 4 s, then every 20 s': async () => {
         assert.deepEqual(readyCount({ counts: { total: 150, ready: 96 } }), { ready: 96, total: 150 });
         assert.equal(readyCount({ counts: { total: 0, ready: 0 } }), null);
         assert.equal(readyCount(null), null);
+        assert.deepEqual(shownCount({ ready: 95, total: 150 }, true), { ready: 96, total: 150 });
+        assert.deepEqual(shownCount({ ready: 5, total: 5 }, true), { ready: 5, total: 5 }, 'never over the total');
+        assert.deepEqual(shownCount({ ready: 95, total: 150 }, false), { ready: 95, total: 150 });
 
         const timers = fakeTimers();
+        // The server: this phone's ready arrives after the first read; somebody else gets ready later
+        const readyOnServer = [95, 96, 97];
         let reads = 0;
         const element = mountElement('lobby');
         const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
         const { context } = contextFor('en', 'lobby', {
             api: {
                 board: async () => {
+                    const ready = readyOnServer[Math.min(reads, readyOnServer.length - 1)];
                     reads++;
 
-                    return { kind: 'ok', data: { counts: { total: 150, ready: 96 + reads - 1 }, rows: [] } };
+                    return { kind: 'ok', data: { counts: { total: 150, ready }, rows: [] } };
                 },
             },
         });
@@ -425,18 +431,72 @@ const scenarios = {
         panel.update({ round: { id: 'r1' } }, { screen: 'waiting' });
         await timers.advance(0);
         assert.equal(reads, 1);
-        assert.equal(text(element), '96 of 150 people are ready');
+        assert.equal(text(element), '96 of 150 people are ready', 'right after "I\'m ready" the own phone counts');
+
+        await timers.advance(SELF_SETTLE_MS);
+        assert.equal(reads, 2, 'the read that holds the own phone, not 20 s later');
+        assert.equal(text(element), '96 of 150 people are ready', 'not counted twice');
 
         await timers.advance(19_000);
-        assert.equal(reads, 1, 'never sooner than 20 s without a signal');
+        assert.equal(reads, 2, 'then never sooner than 20 s without a signal');
         await timers.advance(1_500);
-        assert.equal(reads, 2);
+        assert.equal(reads, 3);
         assert.equal(text(element), '97 of 150 people are ready');
 
         panel.unmount();
         await timers.advance(60_000);
-        assert.equal(reads, 2, 'nothing read once the lobby is gone');
+        assert.equal(reads, 3, 'nothing read once the lobby is gone');
         element.remove();
+    },
+
+    'lobby: a first read that already holds the own phone (a reload) is corrected by the read at 4 s': async () => {
+        const timers = fakeTimers();
+        const element = mountElement('lobby');
+        const panel = createLobbyPanel({ readerOptions: { timers, random: () => 0, now: timers.now } });
+        const { context } = contextFor('en', 'lobby', { api: { board: async () => ({ kind: 'ok', data: { counts: { total: 150, ready: 96 }, rows: [] } }) } });
+        panel.mount(element, context);
+        await timers.advance(0);
+        assert.equal(text(element), '97 of 150 people are ready');
+        await timers.advance(SELF_SETTLE_MS);
+        assert.equal(text(element), '96 of 150 people are ready');
+        panel.unmount();
+        element.remove();
+    },
+
+    'undo guard: one value; until it passes the undo is visibly not usable (window, practice, compete_flow)': async () => {
+        assert.equal(OPEN_GUARD_MS, flow.UNDO_GUARD_MS, 'one guard, from one place');
+        const tap = { momentMs: 50_000 };
+        assert.equal(flow.undoGuardLeftMs(tap, 50_000), flow.UNDO_GUARD_MS);
+        assert.equal(flow.undoGuardLeftMs(tap, 50_000 + flow.UNDO_GUARD_MS), 0);
+        assert.equal(flow.undoGuardLeftMs(tap, 50_000 + flow.UNDO_WINDOW_MS + 1), 0, 'none outside the undo window');
+        assert.equal(flow.undoGuardLeftMs({ momentMs: null }, 50_000), 0);
+
+        const { dialog, panel, setResult, timers, calls, cleanup } = resultWindow();
+        setResult({ seconds: 61, limitMs: null, undoLeftMs: 9_600, undoGuardLeftMs: 1_100, caption: 'undo', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        const undo = dialog().querySelector('.compete-window__undo');
+        assert.equal(undo.hidden, false);
+        assert.equal(undo.disabled, true, 'shown, not usable yet');
+        assert.equal(text(undo), 'I tapped by mistake (10)', 'with its seconds');
+        undo.click();
+        assert.equal(calls.undo, 0);
+
+        setResult({ seconds: 61, limitMs: null, undoLeftMs: 8_400, undoGuardLeftMs: 0, caption: 'undo', forPictures: false, pictures: false, decided: false });
+        await timers.advance(OPEN_GUARD_MS);
+        assert.equal(undo.disabled, false);
+        undo.click();
+        assert.equal(calls.undo, 1);
+        cleanup();
+
+        // "My result" opened by a tap of its own: its buttons take a tap at once
+        const again = resultWindow();
+        again.setResult({ seconds: 61, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        again.panel.update({}, { screen: 'after' });
+        again.element.querySelector('.compete-result-entry__open').click();
+        assert.equal(again.dialog().open, true);
+        again.dialog().querySelector('.compete-window__close').click();
+        assert.equal(again.dialog().open, false);
+        again.cleanup();
     },
 
     'practice: the steps - 3-2-1, the robots, Done with "I tapped by mistake", the lounge': async () => {
@@ -526,11 +586,13 @@ const scenarios = {
         await timers.advance(250);
         assert.equal(dots(), 'vvxo');
         assert.equal(undo.hidden, false);
+        assert.equal(undo.disabled, true, 'the Finished tap\'s own click can not undo it - and it shows');
         assert.match(text(undo), /I tapped by mistake \(10\)/);
         assert.equal(rows().length, 3);
         assert.match(rows()[2], /You/);
 
         await timers.advance(2_000);
+        assert.equal(undo.disabled, false);
         undo.click();
         assert.equal(taps.undo, 1);
         assert.equal(practice.finishMs, null);
@@ -936,6 +998,58 @@ const scenarios = {
         assert.doesNotMatch(text(element), /We heard nothing/);
         panel.unmount();
         element.remove();
+    },
+
+    'a host\'s notice never covers the window\'s Close and time: it moves to the bottom while the window is open (compete.scss)': async () => {
+        const sass = require('sass');
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const block = (selector) => {
+            const at = css.indexOf(`${selector} {`);
+            assert.notEqual(at, -1, `no rule ${selector}`);
+
+            return css.slice(at, css.indexOf('}', at));
+        };
+        const zIndex = (selector) => Number(/z-index:\s*(\d+)/.exec(block(selector))?.[1]);
+
+        const moved = block('.compete:has(.compete-window[open]) .compete-messages__notice');
+        assert.match(moved, /inset:\s*auto 0 0/, 'at the bottom, not over the window\'s top');
+        assert.match(block('.compete:has(.compete-messages__notice:not([hidden])) .compete-window[open]'), /padding-bottom:/, 'the window\'s content scrolls clear of it');
+        assert.ok(zIndex('.compete-messages__notice') > zIndex('.compete-window'), 'the notice stays above the window - a host\'s word is never covered');
+    },
+
+    'dark mode: the panels\' headings take the text token, outline buttons lose the site\'s white background (compete.scss)': async () => {
+        const sass = require('sass');
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const rulesOf = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selectors]) => selectors.split(',').map((one) => one.trim()).includes(selector))
+            .map(([, , body]) => body)
+            .join(';');
+
+        // Bootstrap's headings carry a grey of their own (1.5:1 on the dark card)
+        for (const heading of ['.compete-board__title', '.compete-settings__title', '.compete-practice-lounge__title', '.compete-window__title', '.compete-messages__title', '.compete-timelapse-video__title']) {
+            assert.match(rulesOf(heading), /color:\s*var\(--compete-text\)/, heading);
+        }
+
+        // app.scss paints .btn-outline-primary white: in the dark it would be pink on white (2.3:1)
+        const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
+        for (const button of ['.compete .btn-outline-primary', '.compete .btn-outline-danger', '.compete .btn-outline-secondary']) {
+            const body = [...dark.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+                .filter(([, selectors]) => selectors.split(',').map((one) => one.trim()).includes(button))
+                .map(([, , found]) => found)
+                .join(';');
+            assert.match(body, /background-color:\s*transparent/, button);
+        }
+
+        // And the colours that remain pass AA: the dark outline text on the dark surface and page, white on the hover red
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+        for (const [text, background] of [['#ff8a8b', '#1b2130'], ['#ff8a8b', '#11151d'], ['#ff8c80', '#1b2130'], ['#ffffff', '#c0353b'], ['#c0353b', '#ffffff']]) {
+            assert.ok(contrast(text, background) >= 4.5, `${text} on ${background}`);
+        }
     },
 
     'the panels are registered by their modules': async () => {

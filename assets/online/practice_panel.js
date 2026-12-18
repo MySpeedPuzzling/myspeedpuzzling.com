@@ -18,7 +18,7 @@
  */
 
 import { register } from './panels.js';
-import { PRACTICE_ROBOTS, PRACTICE_SELF, PRACTICE_STEPS, practiceBoard, practiceStep, practiceUndoLeftMs } from './compete_flow.js';
+import { PRACTICE_ROBOTS, PRACTICE_SELF, PRACTICE_STEPS, practiceBoard, practiceStep, practiceUndoLeftMs, undoGuardLeftMs } from './compete_flow.js';
 import { boardView, drawBoardRow } from './board_panel.js';
 import { openMicLevel } from './mic_level.js';
 
@@ -214,6 +214,8 @@ export function createPracticePanel({
         const serverNow = now();
         const step = practiceStep(current, serverNow) ?? 1;
         const undoSeconds = current === null ? 0 : Math.ceil(practiceUndoLeftMs(current, serverNow) / 1000);
+        // The real undo's guard (UNDO_GUARD_MS): visibly not yet usable, never a tap that does nothing
+        const guarded = current !== null && undoGuardLeftMs({ momentMs: current.finishMs ?? null }, serverNow) > 0;
         const view = boardView(practiceBoard(current, serverNow), {
             person: (id) => {
                 const name = robotName(id);
@@ -223,7 +225,7 @@ export function createPracticePanel({
             self: PRACTICE_SELF,
             full: true,
         });
-        const key = JSON.stringify([step, undoSeconds, view.rows.map((row) => [row.key, row.place, row.seconds]), hand, micHandle !== null, micNote]);
+        const key = JSON.stringify([step, undoSeconds, guarded, view.rows.map((row) => [row.key, row.place, row.seconds]), hand, micHandle !== null, micNote]);
 
         if (key === drawn) {
             return;
@@ -240,6 +242,7 @@ export function createPracticePanel({
 
         // The undo keeps its place (a box of fixed height) - only the button in it comes and goes
         parts.undo.hidden = undoSeconds <= 0;
+        parts.undo.disabled = guarded;
         parts.undo.textContent = context.t('undo', { seconds: undoSeconds });
 
         parts.rows.replaceChildren(...view.rows.map((row) => drawBoardRow(element.ownerDocument, row, context)));

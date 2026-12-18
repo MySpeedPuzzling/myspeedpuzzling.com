@@ -82,6 +82,7 @@ import {
     TapHold,
     takeoverVerdict,
     undoAccepted,
+    undoGuardLeftMs,
     undoLeftMs,
     wakeTapNeeded,
     waitsForHost,
@@ -2969,6 +2970,9 @@ export default class extends Controller {
         // The undo window of the finish's last tap (another device's may be part of it) - on every device of a pairing
         const undoLeft = finish === null || decided ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
+        // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
+        const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
+        this.setDisabled('undo', undoGuard > 0);
         this.setShown('keepPuzzling', screen === 'finished' && !decided && undoLeft <= 0 && view.screen === 'running');
         this.setShown('finishElsewhere', screen === 'finished' && !decided && finish !== null && !finish.own);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
@@ -3013,6 +3017,7 @@ export default class extends Controller {
                 seconds,
                 limitMs: view.limitMs,
                 undoLeftMs: screen === 'finished' ? undoLeft : 0,
+                undoGuardLeftMs: screen === 'finished' ? undoGuard : 0,
                 caption: screen === 'finished' ? caption : after,
                 forPictures,
                 pictures,
@@ -3422,6 +3427,19 @@ export default class extends Controller {
 
         for (const element of this.shows.get(name) ?? []) {
             element.hidden = !visible;
+        }
+    }
+
+    // A button shown by `data-compete-show` made not yet usable (the undo's guard): disabled, so it says so
+    setDisabled(name, disabled) {
+        if (this.painted.get(`x:${name}`) === disabled) {
+            return;
+        }
+
+        this.painted.set(`x:${name}`, disabled);
+
+        for (const element of this.shows.get(name) ?? []) {
+            element.disabled = disabled;
         }
     }
 

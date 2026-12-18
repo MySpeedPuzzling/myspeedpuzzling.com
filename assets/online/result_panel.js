@@ -30,14 +30,15 @@
 
 import { register } from './panels.js';
 import { boardShare, ownPlace } from './board_panel.js';
-import { clockText } from './compete_flow.js';
+import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
 
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
 export const LENT = Object.freeze(['timelapse_video', 'board']);
 export const TICK_MS = 250;
-// A control that appeared under the finger that tapped Finished takes no tap for this long
-export const OPEN_GUARD_MS = 700;
+// A control that appeared under the finger that tapped Finished takes no tap for this long - the page's one guard
+// (compete_flow.js UNDO_GUARD_MS: the phone's click of the Finished tap itself)
+export const OPEN_GUARD_MS = UNDO_GUARD_MS;
 export const GUARD_ATTRIBUTE = 'data-compete-result-guard';
 
 /**
@@ -123,7 +124,8 @@ export function createResultPanel({
         openButton.textContent = context.t('result_open');
         openButton.addEventListener('click', () => {
             opener = openButton;
-            openWindow();
+            // Opened by a tap of its own: that click is done, nothing to guard against
+            openWindow({ byItself: false });
         });
         entry.append(openButton);
 
@@ -271,13 +273,13 @@ export function createResultPanel({
         parts?.guard?.setAttribute('data-native-leave-guard-held-value', held ? 'true' : 'false');
     };
 
-    const openWindow = () => {
+    const openWindow = ({ byItself = true } = {}) => {
         if (parts === null || isOpen() || !hasResult(context.result?.() ?? null)) {
             return;
         }
 
         wantsOpen = false;
-        openedAt = now();
+        openedAt = byItself ? now() : -Infinity;
         lend();
 
         if (typeof parts.dialog.show === 'function') {
@@ -355,9 +357,11 @@ export function createResultPanel({
         }
 
         const undoSeconds = Math.ceil(Math.max(0, result.undoLeftMs ?? 0) / 1000);
+        // The page's guard against the Finished tap's own click (compete_flow.js undoGuardLeftMs()): shown, not swallowed
+        const guarded = (result.undoGuardLeftMs ?? 0) > 0;
         const mine = ownPlace(share.latest(), context.participantId ?? null);
         const { status, detail } = resultStatus(result);
-        const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, status, detail, mine?.place ?? null, mine?.running ?? null]);
+        const key = JSON.stringify([result.seconds, result.limitMs ?? null, undoSeconds, guarded, status, detail, mine?.place ?? null, mine?.running ?? null]);
 
         if (key === drawn) {
             return;
@@ -373,6 +377,7 @@ export function createResultPanel({
         }
 
         parts.undo.hidden = undoSeconds <= 0;
+        parts.undo.disabled = guarded;
         parts.undo.textContent = context.t('undo', { seconds: undoSeconds });
         parts.status.hidden = undoSeconds > 0 || status === null;
         parts.headline.textContent = status === 'final' ? context.t('result_final') : (status === 'waiting' ? context.t('result_waiting') : '');

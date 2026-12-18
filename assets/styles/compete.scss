@@ -164,6 +164,15 @@ html:has(.compete) body {
             border-color: #6b7488;
         }
 
+        // The site's outline button paints its own white (app.scss) - on the dark page it takes the surface under it, so
+        // its light text keeps 7:1 (white under #ff8a8b was 2.3:1)
+        .btn-outline-primary,
+        .btn-outline-danger,
+        .btn-outline-secondary {
+            background-color: transparent;
+            box-shadow: none;
+        }
+
         .btn-outline-primary {
             color: #ff8a8b;
             border-color: #ff8a8b;
@@ -172,6 +181,13 @@ html:has(.compete) body {
         .btn-outline-danger {
             color: #ff8c80;
             border-color: #ff8c80;
+        }
+
+        .btn-outline-primary:hover,
+        .btn-outline-primary:focus-visible,
+        .btn-outline-danger:hover,
+        .btn-outline-danger:focus-visible {
+            color: #fff;
         }
 
         .alert-warning {
@@ -1808,8 +1824,10 @@ html:has(.compete) body {
         gap: 0.5rem;
     }
 
+    // The theme's headings carry their own dark grey - 1.5:1 on the dark card without this
     &__title {
         margin: 0;
+        color: var(--compete-text);
         font-size: 1rem;
         font-weight: 600;
     }
@@ -1953,6 +1971,7 @@ html:has(.compete) body {
     &__title,
     &__history-title {
         margin: 0 0 0.5rem;
+        color: var(--compete-text);
         font-size: 1rem;
         font-weight: 600;
     }
@@ -2103,6 +2122,7 @@ html:has(.compete) body {
 .compete-timelapse-video {
     &__title {
         margin: 0 0 0.25rem;
+        color: var(--compete-text);
         font-size: 1rem;
         font-weight: 600;
     }
@@ -2204,7 +2224,8 @@ html:has(.compete) body {
         margin: 0.5rem 0 0;
     }
 
-    &__help {
+    // Bootstrap's .form-text grey is no token: the muted one (7:1 light, 8:1 dark) - over its specificity
+    .compete &__help {
         color: var(--compete-muted);
     }
 
@@ -2604,6 +2625,19 @@ html:has(.compete) body {
     &__guard {
         display: none;
     }
+}
+
+// A host's message while the window is open: at the bottom of the screen, never over the window's Close and the time
+// at its top (the notice stays above the window - a host's word is never covered); the window keeps room under its
+// content, so all of it scrolls clear of the notice
+.compete:has(.compete-window[open]) .compete-messages__notice {
+    inset: auto 0 0;
+    padding: 0.5rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+    box-shadow: 0 -6px 20px rgba(17, 21, 29, 0.35);
+}
+
+.compete:has(.compete-messages__notice:not([hidden])) .compete-window[open] {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10rem);
 }
 
 @media (min-width: 62rem) {

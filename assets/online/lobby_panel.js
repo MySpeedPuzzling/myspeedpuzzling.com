@@ -17,6 +17,21 @@ import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 
 export const BOARD_MESSAGE = 'online.board';
+// This device just said it is ready (the lobby comes right after "I'm ready"): a read started this long after that holds
+// it (the ready event's way + the board answer's 2 s cache) - until then the lobby counts it itself, and asks again then
+export const SELF_SETTLE_MS = 4000;
+
+/**
+ * What the lobby says: the read's count, with this device counted while the read may not hold it yet (never over the
+ * total). The next read started after SELF_SETTLE_MS corrects it.
+ */
+export function shownCount(count, selfPending) {
+    if (count === null) {
+        return null;
+    }
+
+    return { ready: Math.min(count.total, count.ready + (selfPending ? 1 : 0)), total: count.total };
+}
 
 /**
  * The count the lobby says: `{ready, total}` from a board answer, null when it says nothing usable
@@ -40,13 +55,19 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
     let line = null;
     let count = null;
     let roundId = null;
+    let mountedAt = 0;
+    let selfPending = false;
+    let settleTimer = null;
+    const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
+    const now = readerOptions.now ?? (() => Date.now());
 
     const draw = () => {
         if (line === null) {
             return;
         }
 
-        line.textContent = count === null ? '' : context.tc('lobby_ready', count.total, { ready: count.ready });
+        const shown = shownCount(count, selfPending);
+        line.textContent = shown === null ? '' : context.tc('lobby_ready', shown.total, { ready: shown.ready });
     };
 
     return {
@@ -64,17 +85,24 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
             line.setAttribute('role', 'status');
             box.append(line);
             element.replaceChildren(box);
+            mountedAt = now();
+            selfPending = true;
 
             reader = new PacedReader({
                 load: async () => {
+                    const startedAt = now();
                     const read = await context.api.board();
 
-                    return read?.kind === 'ok' ? read.data : null;
+                    return read?.kind === 'ok' ? { data: read.data, startedAt } : null;
                 },
                 onAnswer: (answer) => {
-                    const next = readyCount(answer);
+                    const next = readyCount(answer?.data ?? null);
 
                     if (next !== null) {
+                        if (answer.startedAt - mountedAt >= SELF_SETTLE_MS) {
+                            selfPending = false;
+                        }
+
                         count = next;
                         draw();
                     }
@@ -84,6 +112,11 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
                 ...readerOptions,
             });
             reader.start();
+            // The read that holds this device: asked for once it surely does, not 20 s later
+            settleTimer = timers.set(() => {
+                settleTimer = null;
+                reader?.signal();
+            }, SELF_SETTLE_MS);
         },
 
         update(state) {
@@ -109,8 +142,11 @@ export function createLobbyPanel({ readerOptions = {} } = {}) {
         },
 
         unmount() {
+            timers.clear(settleTimer);
+            settleTimer = null;
             reader?.stop();
             reader = null;
+            selfPending = false;
             element?.replaceChildren();
             element = null;
             context = null;

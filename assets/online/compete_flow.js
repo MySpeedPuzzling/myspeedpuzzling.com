@@ -384,6 +384,18 @@ export function undoAccepted(finish, serverNowMs) {
     return undoLeftMs(finish, serverNowMs) > 0 && serverNowMs - finish.momentMs >= UNDO_GUARD_MS;
 }
 
+/**
+ * How long "I tapped by mistake" is still not taken (UNDO_GUARD_MS after the tap) - while it is not, the button shows
+ * it (disabled, with its seconds) rather than swallowing a tap. 0 once it is taken, and outside the undo window.
+ */
+export function undoGuardLeftMs(finish, serverNowMs) {
+    if (undoLeftMs(finish, serverNowMs) <= 0) {
+        return 0;
+    }
+
+    return Math.max(0, finish.momentMs + UNDO_GUARD_MS - serverNowMs);
+}
+
 function hasRound(state) {
     return state !== null && typeof state === 'object' && state.round !== null && typeof state.round === 'object';
 }

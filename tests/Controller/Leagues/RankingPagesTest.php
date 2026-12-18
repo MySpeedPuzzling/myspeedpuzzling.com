@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
+use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -390,6 +391,61 @@ final class RankingPagesTest extends WebTestCase
         self::assertStringContainsString('Points of some earlier events come from the organiser', $crawler->text());
         $lines = $this->get((string) $crawler->filter('[data-ranking-rows] turbo-frame')->attr('src'));
         self::assertSame(['brought_counts', 'counted'], self::sorted($lines->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line'))));
+    }
+
+    public function testTheAnswerAboutAnEventShowsOnThePageOfSomebodyOfOneSourceOnly(): void
+    {
+        $ranking = $this->data->ranking();
+        // Mason is only in the list, Zoe only in the published results
+        $this->data->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30), RankingData::imported('Mason Jackson', 'Spring Cup', '2026-03-07', 48)]);
+        $cup = $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900, 'Zoe Hart' => 2000]);
+        $this->data->league($ranking);
+        $this->data->bus->dispatch(new RecalculateRankingRound($ranking, $cup['round']), [new TransportNamesStamp(['sync'])]);
+        $this->organiser();
+
+        $lines = function (string $who) use ($ranking): Crawler {
+            $crawler = $this->get('/en/manage-ranking/' . $ranking . '/people?q=' . $who);
+
+            return $this->browser->click($crawler->filter('[data-ranking-people] a')->first()->link());
+        };
+        $answer = function (string $answer) use ($ranking): void {
+            $crawler = $this->get('/en/manage-ranking/' . $ranking . '/points');
+            $this->browser->submit($crawler->filter('[data-ranking-pair] button[value="' . $answer . '"]')->form());
+            self::assertResponseStatusCodeSame(303, $this->text());
+        };
+
+        $answer('same');
+        $mason = $lines('mason');
+        self::assertSame(['results_count'], $mason->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line')));
+        self::assertStringContainsString('the published results of this event do', $mason->filter('[data-ranking-line]')->text());
+
+        $answer('brought');
+        $zoe = $lines('zoe');
+        self::assertSame(['brought_counts'], $zoe->filter('[data-ranking-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-ranking-line')));
+        self::assertStringContainsString('the organiser\'s points for this event do', $zoe->filter('[data-ranking-line]')->text());
+    }
+
+    public function testSomebodyLeftOutByAnEarlierRemovalIsNamedBeforeTheListIsAddedAndCanBeLetIn(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->data->import($ranking, [RankingData::imported('Anna Kowal', 'Cup 1', '2026-01-10', 40), RankingData::imported('Kim Marsh', 'Cup 1', '2026-01-10', 30)]);
+        $anna = $this->data->database->fetchOne("SELECT id FROM league_ranking_person WHERE league_id = :league AND name = 'Anna Kowal'", ['league' => $ranking]);
+        self::assertIsString($anna);
+        $this->data->bus->dispatch(new RemoveRankingImportedPoints($ranking, $anna));
+        $this->organiser();
+
+        $crawler = $this->upload($ranking, "Name;Event;Date;Points\nAnna Kowal;Cup 2;10.2.2026;25\nKim Marsh;Cup 2;10.2.2026;20\n", 'cup2.csv');
+        self::assertStringContainsString('Anna Kowal', $crawler->filter('[data-ranking-let-in]')->text());
+        $preview = $this->browser->getRequest()->getUri();
+
+        $this->browser->submit($crawler->filter('[data-ranking-let-in] form')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertStringEndsWith((string) parse_url($preview, PHP_URL_PATH), (string) $this->browser->getResponse()->headers->get('Location'), 'back to the same preview');
+        $crawler = $this->browser->followRedirect();
+        self::assertCount(0, $crawler->filter('[data-ranking-let-in]'));
+        $this->browser->submit($crawler->filter('[data-ranking-import-apply]')->form());
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertCount(1, array_filter($this->data->lines($ranking), static fn (string $line): bool => str_starts_with($line, '2026-02-10 Anna Kowal -> P') && str_ends_with($line, ': 25')), implode(', ', $this->data->lines($ranking)));
     }
 
     public function testACommaWithThreeDigitsIsAskedAboutBeforeAnythingIsAdded(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Leagues\Ranking;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\LeagueRankingEventPair;
 use SpeedPuzzling\Web\Entity\LeagueRankingImport;
 use SpeedPuzzling\Web\Exceptions\RankingAccountTaken;
 use SpeedPuzzling\Web\Exceptions\RankingListsChanged;
@@ -172,6 +173,20 @@ final class RankingListsTest extends KernelTestCase
 
         $this->answer($ranking, RankingPairAnswer::Brought);
         self::assertSame(['Mason Jackson 48 (1)', 'Robin Vale 40 (1)', 'Kim Marsh 30 (1)'], $this->totals($ranking), 'the published rounds count for nobody');
+    }
+
+    public function testTheAnswerHoldsInEveryListThatHasTheEvent(): void
+    {
+        $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $ranking = $this->data->ranking();
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30)]);
+        // A second list has the event too - with Mason, who did not start in the published rounds
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Mason Jackson', 'Spring Cup', '2026-03-07', 48), RankingData::imported('Mason Jackson', 'Autumn Cup', '2026-09-05', 5)]);
+
+        $withResults = array_values(array_filter($this->data->repository->eventPairs($this->data->league($ranking)), static fn (LeagueRankingEventPair $pair): bool => $pair->isResults));
+        self::assertCount(1, $withResults, 'one event, whichever list');
+        $this->data->bus->dispatch(new AnswerRankingEventPair($ranking, $withResults[0]->id->toString(), RankingPairAnswer::Same));
+        self::assertContains('Mason Jackson 5 (1)', $this->totals($ranking), 'only his Autumn Cup counts');
     }
 
     public function testAnAnswerFollowsAnEventWhoseNameIsPutRightInTheList(): void

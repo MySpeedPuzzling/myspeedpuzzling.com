@@ -107,11 +107,21 @@ final class RankingDoubles
                 continue;
             }
 
-            [$out, $why] = match (true) {
-                $pair->isResults && $answer === RankingPairAnswer::Brought => [[$pair->otherKey, null], self::OUT_RESULTS_LOSE],
-                $pair->isResults => [[$pair->broughtKey, $pair->brought['list'] ?? null], self::OUT_LIST_LOSES],
-                default => self::olderList($lines, $pair),
-            };
+            // Against published results the whole side goes, in every list that has the event - also over a line that is
+            // counted once with another list (the calculator never picks an `out:` line, the rest of its group still does)
+            if ($pair->isResults) {
+                [$outKey, $why] = $answer === RankingPairAnswer::Brought ? [$pair->otherKey, self::OUT_RESULTS_LOSE] : [$pair->broughtKey, self::OUT_LIST_LOSES];
+
+                foreach ($lines as $key => $line) {
+                    if ($line->eventKey === $outKey && ($line->listId === null) === ($why === self::OUT_RESULTS_LOSE)) {
+                        $doubles[$key] = [$why, 1];
+                    }
+                }
+
+                continue;
+            }
+
+            [$out, $why] = self::olderList($lines, $pair);
 
             foreach ($lines as $key => $line) {
                 if (!isset($doubles[$key]) && [$line->eventKey, $line->listId] === $out) {

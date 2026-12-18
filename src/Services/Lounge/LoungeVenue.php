@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineRaisedHand;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
@@ -69,6 +70,53 @@ final readonly class LoungeVenue
         }
 
         return $cached['venue'];
+    }
+
+    /**
+     * The shared answer as one viewer may have it: **a voice or hand of somebody whose player the viewer blocked is left
+     * out** - neither listed nor in `heard`, so the blocker's page never subscribes to their microphone (venue-parts.md
+     * §4 "Chat": "a blocked person is neither seen nor heard"). They are never told. Read only when the viewer blocked
+     * somebody; the shared answer stays the same for everybody else.
+     *
+     * @param list<string> $blocked player ids the viewer blocked
+     * @return LoungeVenueAnswer
+     */
+    public function forViewer(LoungeDay $day, array $blocked): array
+    {
+        $venue = $this->of($day);
+        $blocked = array_map(strtolower(...), $blocked);
+
+        if ($blocked === []) {
+            return $venue;
+        }
+
+        $isBlocked = static fn (null|CompetitionParticipant $participant): bool => $participant?->player !== null
+            && in_array(strtolower($participant->player->id->toString()), $blocked, true);
+        $participants = [];
+        $identities = [];
+
+        foreach ($this->liveVideoVoices->open($day->scope) as $voice) {
+            if ($isBlocked($voice->participant)) {
+                $identities[] = $voice->customParticipantId;
+                $participants[] = strtolower((string) $voice->participant?->id->toString());
+            }
+        }
+
+        foreach ($this->onlineRaisedHandRepository->inLine($day->scope) as $hand) {
+            if ($isBlocked($hand->participant)) {
+                $participants[] = strtolower($hand->participant->id->toString());
+            }
+        }
+
+        if ($participants === []) {
+            return $venue;
+        }
+
+        $venue['voices'] = array_values(array_diff($venue['voices'], $participants));
+        $venue['hands'] = array_values(array_diff($venue['hands'], $participants));
+        $venue['heard'] = array_values(array_diff($venue['heard'], $identities));
+
+        return $venue;
     }
 
     /**

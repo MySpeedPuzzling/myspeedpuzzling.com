@@ -762,9 +762,11 @@ out.
   LiveKit: the hall camera key may publish the microphone now (`LiveKitTokens`), take out = `removeParticipant` of the
   person and their `:screen` identity in the round's room. **Degraded, said here on purpose:** with both providers the
   rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); LiveKit's hall
-  is a room per round, so voices do not cross rounds there; while a person speaks their device's LiveKit track
-  permission is "all" (their camera may then be subscribed by the hall too); a person without an entry in a round of the
-  day has no hall key, so is chat-only.
+  is a room per round, so voices do not cross rounds there; while a person speaks, everybody in their room may subscribe to
+  their microphone and only to it (`trackPermissions()` `{voice}` - per identity `allowedTrackSids`; the camera stays
+  with whom "Participants see each other" lets watch); a person without an entry in a round of the day has no hall key,
+  so is chat-only. **Blocked = not heard**: the `venue` answer leaves out of the blocker's `voices`, `hands` and `heard`
+  whom they blocked (`LoungeVenue::forViewer()`), so their page never subscribes to that microphone.
 - **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
   only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
   closes both on `letGo` / unmount.

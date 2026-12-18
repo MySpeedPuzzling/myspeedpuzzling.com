@@ -685,11 +685,11 @@ export class ParticipantVideo {
             return;
         }
 
-        // Speaking in the lounge: the whole hall may receive this device (LiveKit's permission is per device, so the camera
-        // too - the pages still show only what their own plan shows; RealtimeKit has no such permission)
-        const subscribers = this.plan.speak && hall.role === 'camera' ? 'all' : this.plan.subscribers;
+        // Speaking in the lounge: the whole hall may receive this device's microphone - its camera stays with whom the plan
+        // lets watch it (livekit_session.js trackPermissions() `{voice}`; RealtimeKit has no such permission)
+        const subscribers = this.plan.speak && hall.role === 'camera' ? { voice: this.plan.subscribers } : this.plan.subscribers;
 
-        if (hall.subscribers !== subscribers) {
+        if (JSON.stringify(hall.subscribers) !== JSON.stringify(subscribers)) {
             hall.subscribers = subscribers;
             session.setSubscribers(subscribers);
         }

@@ -374,7 +374,7 @@ final class BlocklistCanaryTest extends WebTestCase
      * The lounge's chat (venue-parts.md §4, `/api/compete/{token}/lounge`): the lines carry participant ids only, a line
      * of somebody whose player the link's player blocked is left out on the server, and `people` names nobody blocked -
      * so neither their words nor their name reach the blocker (tests/online-lounge-panel-harness.mjs draws no line without
-     * a name). The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
+     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
      */
     public function testTheLoungeChatLeavesTheBlockedPlayerOut(): void
     {
@@ -400,8 +400,18 @@ final class BlocklistCanaryTest extends WebTestCase
             return (string) $browser->getResponse()->getContent();
         };
 
+        // Arthur speaks in the lounge: a host let him (the server's voices list, LiveVideoVoices)
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AllowLiveVideoVoice(
+            OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            $scope,
+            'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+            PlayerFixture::PLAYER_ADMIN,
+            OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+        ));
+
         $forget();
         self::assertStringContainsString('Words of the blocked one', $read('lounge'), 'The line is not read before the block - no canary.');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('venue'), 'The voice is not heard before the block - no canary.');
 
         $this->block();
         $forget();
@@ -411,7 +421,9 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $chat);
         $people = $read('people');
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'The blocked writer is named for the chat.');
+        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone
         $venue = $read('venue');
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $venue, 'The blocked one is heard by the blocker.');
 
         foreach (['lounge' => $chat, 'people' => $people, 'venue' => $venue] as $surface => $content) {
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $surface);

@@ -667,6 +667,37 @@ const scenarios = {
         assert.equal(reopened.stops + camera.stops, 0);
     },
 
+    async 'a lounge speaker: the hall may receive the microphone only, the camera stays with whom the plan lets watch'() {
+        const room = ['p:' + OTHER_PARTICIPANT, 'm:' + PLAYER, 's:abc'];
+
+        assert.deepEqual(trackPermissions({ voice: 'moderators' }, room, 'TR_MIC'), {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [
+                { participantIdentity: 'm:' + PLAYER, allowAll: true },
+                { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: false, allowedTrackSids: ['TR_MIC'] },
+                { participantIdentity: 's:abc', allowAll: false, allowedTrackSids: ['TR_MIC'] },
+            ],
+        });
+        assert.deepEqual(trackPermissions({ voice: 'all' }, room, 'TR_MIC'), trackPermissions('all', room), 'seeing each other: everything as before');
+        assert.deepEqual(trackPermissions({ voice: 'moderators' }, room, null), trackPermissions('moderators', room), 'no microphone yet: the plan alone');
+
+        // The session names the microphone it published, and forgets it once unpublished
+        const { room: live, session } = await joined({ present: ['p:' + OTHER_PARTICIPANT, 'm:' + PLAYER] });
+        session.setSubscribers({ voice: 'moderators' });
+        const microphone = new FakeMediaStreamTrack('audio', {});
+        const publication = await session.publish(microphone);
+        const last = () => live.localParticipant.permissionCalls.at(-1).participantTrackPermissions;
+        assert.deepEqual(last(), [
+            { participantIdentity: 'm:' + PLAYER, allowAll: true },
+            { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: false, allowedTrackSids: [publication.trackSid] },
+        ]);
+        assert.notEqual(publication.trackSid, live.localParticipant.publications.find((entry) => entry.source === 'camera')?.trackSid, 'never the camera');
+
+        await session.unpublish(microphone);
+        assert.deepEqual(last(), [{ participantIdentity: 'm:' + PLAYER, allowAll: true }]);
+        await session.leave();
+    },
+
     async 'more tracks: the microphone published once, unpublished without stopping'() {
         const { room, session } = await joined({ publishTrack: null });
         const microphone = new FakeMediaStreamTrack('audio', {});

@@ -6,10 +6,11 @@
  *
  * joinRoom({url, token, publishTrack?, simulcastLayers?, allowSubscribers?}) connects to the room of a token minted by
  * the server (`compete_api_video_token`, `online_video_token`, `online_watch_token`) and resolves to a session:
- * - setSubscribers('all' | 'moderators' | [identities]): who may watch this device's tracks - LiveKit enforces it
- *   (setTrackSubscriptionPermissions). 'moderators' (the default) follows the room: every `m:…` there, recomputed as
- *   they come and go. A participant passes 'all' only while the round lets participants see each other; the host
- *   passes 'all' so the hall hears them.
+ * - setSubscribers('all' | 'moderators' | [identities] | {voice: <one of those>}): who may watch this device's tracks -
+ *   LiveKit enforces it (setTrackSubscriptionPermissions). 'moderators' (the default) follows the room: every `m:…`
+ *   there, recomputed as they come and go. A participant passes 'all' only while the round lets participants see each
+ *   other; the host passes 'all' so the hall hears them. `{voice: …}` = a lounge speaker (venue-parts.md §4): those may
+ *   receive every track, everybody else in the room the microphone only - never the camera.
  * - onData(topic, fn) → off: data messages of one topic, decoded (decodeData()); fn(data, {from, topic}) - `from` is
  *   null for the server's own messages (the studio invitation: topic `studio`, `{inviteId}` - trust only those).
  * - onParticipants(fn) → off: fn(list) whenever somebody comes, goes or (un)publishes - participantsOf().
@@ -97,12 +98,33 @@ export function isModerator(identity) {
  * The arguments of LiveKit's setTrackSubscriptionPermissions() for a subscriber setting:
  * - 'all' → everybody in the room;
  * - 'moderators' → the moderators among `identities` (the room's participants now);
- * - a list of identities → exactly those; anything else → nobody.
+ * - a list of identities → exactly those; anything else → nobody;
+ * - `{voice: <one of the above>}` → those every track, everybody else in the room only the microphone `voiceSid` (a
+ *   lounge speaker: the hall hears them and sees no more than before); without a published microphone the inner one.
  * Sorted and unique, so two settings compare as equal (samePermissions()).
  *
- * @returns {{allParticipantsAllowed: boolean, participantTrackPermissions: Array<{participantIdentity: string, allowAll: boolean}>}}
+ * @returns {{allParticipantsAllowed: boolean, participantTrackPermissions: Array<{participantIdentity: string, allowAll: boolean, allowedTrackSids?: string[]}>}}
  */
-export function trackPermissions(allow, identities = []) {
+export function trackPermissions(allow, identities = [], voiceSid = null) {
+    if (allow !== null && typeof allow === 'object' && !Array.isArray(allow)) {
+        const inner = trackPermissions(allow.voice, identities);
+
+        if (inner.allParticipantsAllowed || typeof voiceSid !== 'string' || voiceSid === '') {
+            return inner;
+        }
+
+        const full = new Set(inner.participantTrackPermissions.map((entry) => entry.participantIdentity));
+        const listeners = [...new Set(identities.filter((identity) => typeof identity === 'string' && identity !== '' && !full.has(identity)))].sort();
+
+        return {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [
+                ...inner.participantTrackPermissions,
+                ...listeners.map((identity) => ({ participantIdentity: identity, allowAll: false, allowedTrackSids: [voiceSid] })),
+            ],
+        };
+    }
+
     if (allow === 'all') {
         return { allParticipantsAllowed: true, participantTrackPermissions: [] };
     }
@@ -302,8 +324,13 @@ export async function joinRoom({
 
     const remoteIdentities = () => [...(room.remoteParticipants?.values?.() ?? [])].map((participant) => participant.identity);
 
+    // The page's published microphone (a lounge speaker's - trackPermissions() `{voice}`)
+    const voiceSid = () => [...published.values()]
+        .map((entry) => entry.publication)
+        .find((publication) => publication?.source === client.Track.Source.Microphone)?.trackSid ?? null;
+
     const applySubscribers = () => {
-        const permissions = trackPermissions(subscribers, remoteIdentities());
+        const permissions = trackPermissions(subscribers, remoteIdentities(), voiceSid());
 
         if (samePermissions(permissions, sentPermissions)) {
             return;
@@ -386,6 +413,9 @@ export async function joinRoom({
             throw e;
         }
 
+        // A new microphone: a `{voice}` setting names its track
+        applySubscribers();
+
         return entry.publication;
     };
 
@@ -398,6 +428,7 @@ export async function joinRoom({
 
         published.delete(mediaStreamTrack);
         await room.localParticipant.unpublishTrack(entry.localTrack, false);
+        applySubscribers();
     };
 
     try {

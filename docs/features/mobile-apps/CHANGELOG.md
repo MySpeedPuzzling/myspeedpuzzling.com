@@ -15,6 +15,8 @@ server's path configuration, which already reaches every installed version, so n
 - The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
   rules bring it to every installed version; the copy inside the app is in this one *(both)* -
   [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the address of an online round's messages between puzzlers and hosts. No page looks
+  different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §2
 - The bundled path configuration knows the address of an online round's live results. No page looks different *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §2
 - The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different

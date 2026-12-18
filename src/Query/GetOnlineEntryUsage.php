@@ -47,11 +47,14 @@ readonly final class GetOnlineEntryUsage
 
         $row = $this->database->fetchAssociative(
             sprintf(
-                'SELECT COUNT(*) AS media,
+                'SELECT COUNT(*)%s AS media,
                         COALESCE(SUM(declared_bytes), 0) AS bytes,
                         COUNT(*) FILTER (WHERE uploaded_at_ms IS NULL AND abandoned_at IS NULL AND created_at > :since) AS pending
                  FROM online_entry_media
                  WHERE online_entry_id = :id AND kind %s :timelapse',
+                // A chunk the phone gave up and sent again under a new id is one chunk, not two (its row is abandoned);
+                // its bytes still count, so the byte cap bounds the retries
+                $timelapse ? ' FILTER (WHERE abandoned_at IS NULL)' : '',
                 $timelapse ? '=' : '<>',
             ),
             ['id' => $onlineEntryId, 'since' => $pendingSince->format('Y-m-d H:i:s'), 'timelapse' => OnlineMediaKind::TimelapseChunk->value],

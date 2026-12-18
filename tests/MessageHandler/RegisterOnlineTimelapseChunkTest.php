@@ -19,8 +19,13 @@ use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRefused;
 use SpeedPuzzling\Web\Message\ChangeOnlineTimelapseConsent;
+use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
+use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
+use SpeedPuzzling\Web\MessageHandler\VerifyOnlineMediaHandler;
 use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
+use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
+use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -92,6 +97,53 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
     }
 
     /**
+     * The phone's report of an uploaded chunk on a confirmed entry after the round's end: its 20 frames' manifest (a
+     * minute of pictures, not a burst's seconds) is kept, and the object is verified like any medium - what rendering
+     * reads (venue.md §5 "Seam")
+     */
+    public function testAnUploadedChunkIsReportedWithItsFramesAndVerified(): void
+    {
+        $run = $this->startRound(minutesAgo: self::MINUTES_LIMIT + 5);
+        $this->switchOn();
+        $this->confirmResult();
+        $chunk = $this->chunk($run, $run + 3_540_000);
+        $manifest = [];
+
+        for ($frame = 0; $frame < 20; $frame++) {
+            $manifest[] = ['offset' => $frame * 120_000, 'length' => 120_000, 'captureMs' => $run + 3_540_000 + $frame * 3_000];
+        }
+
+        self::getContainer()->get(FakeOnlineMediaStorage::class)->upload($chunk, 2_400_000, 'application/octet-stream');
+        $envelope = $this->bus->dispatch(new RecordOnlineEntryEvents(
+            participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED,
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            deviceId: OnlineRoundsFixture::DEVICE_CONNECTED,
+            events: [[
+                'id' => Uuid::uuid7()->toString(),
+                'type' => 'media.uploaded',
+                'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+                'clientMs' => $run + 3_600_000 + 120_000,
+                'offsetMs' => -3.25,
+                'rttMs' => 22,
+                'data' => ['mediaId' => $chunk->id->toString(), 'bytes' => 2_400_000, 'kind' => 'timelapse_chunk', 'manifest' => $manifest],
+            ]],
+        ));
+        $recorded = $envelope->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(RecordedOnlineEntryEvents::class, $recorded);
+        self::assertSame([], $recorded->refused);
+
+        // The check is async (messenger.php): its handler as the worker calls it
+        self::getContainer()->get(VerifyOnlineMediaHandler::class)(new VerifyOnlineMedia($chunk->id->toString()));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $stored = $this->entityManager->find(OnlineEntryMedia::class, $chunk->id->toString());
+        self::assertNotNull($stored);
+        self::assertSame($run + 3_600_000 + 120_000, $stored->uploadedAtMs);
+        self::assertEquals($manifest, $stored->manifest, 'jsonb keeps the frames, not the order of their keys');
+        self::assertSame(2_400_000, $stored->verifiedBytes);
+    }
+
+    /**
      * A Reset starts another time-lapse: a chunk of the run before, or of a round that has not started, is refused
      */
     public function testOnlyTheRunOnTheClockTakesChunks(): void
@@ -157,6 +209,28 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         $this->expectRefusal(OnlineMediaQuotaExceeded::class, fn () => $this->chunk($run, $run + 120_000));
     }
 
+    /**
+     * A chunk the phone gave up and asks a fresh URL for (its `previousFailure`) is one chunk, not two: the old row is
+     * abandoned and counts no more against the chunks' number - its bytes still do, so the byte cap bounds the retries
+     */
+    public function testAChunkSentAgainIsCountedOnce(): void
+    {
+        $run = $this->startRound(minutesAgo: 10);
+        $this->switchOn();
+        $this->insertMedia('timelapse_chunk', OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY - 1, 1_000, $run);
+        $first = $this->chunk($run, $run + 60_000);
+
+        $again = $this->register(OnlineMediaKind::TimelapseChunk, 'application/octet-stream', $run + 60_000, $run, 2_400_000, supersededMediaId: $first->id->toString());
+
+        $this->entityManager->clear();
+        $old = $this->entityManager->find(OnlineEntryMedia::class, $first->id->toString());
+        self::assertNotNull($old?->abandonedAt);
+        self::assertFalse($again->id->equals($first->id));
+
+        // Now at the limit of chunks (the abandoned one not counted)
+        $this->expectRefusal(OnlineMediaQuotaExceeded::class, fn () => $this->chunk($run, $run + 120_000));
+    }
+
     public function testTooManyChunksWaitingForTheirUploadWaitAWhile(): void
     {
         $run = $this->startRound(minutesAgo: 10);
@@ -215,7 +289,7 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
         return $this->register(OnlineMediaKind::TimelapseChunk, 'application/octet-stream', $takenMs, $run, 2_400_000);
     }
 
-    private function register(OnlineMediaKind $kind, string $contentType, int $takenMs, null|int $run, int $bytes = 35_000): OnlineEntryMedia
+    private function register(OnlineMediaKind $kind, string $contentType, int $takenMs, null|int $run, int $bytes = 35_000, null|string $supersededMediaId = null): OnlineEntryMedia
     {
         $envelope = $this->bus->dispatch(new RegisterOnlineMedia(
             mediaId: Uuid::uuid7()->toString(),
@@ -227,6 +301,7 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
             bytes: $bytes,
             contentType: $contentType,
             relatedEventId: null,
+            supersededMediaId: $supersededMediaId,
             runStartedAtMs: $run,
         ));
 

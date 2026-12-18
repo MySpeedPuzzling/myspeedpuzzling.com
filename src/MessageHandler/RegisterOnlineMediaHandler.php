@@ -127,8 +127,11 @@ readonly final class RegisterOnlineMediaHandler
         $pendingSince = $now->modify(sprintf('-%d seconds', OnlineEntryQuota::PENDING_MEDIA_WINDOW_SECONDS));
         $usage = $this->getOnlineEntryUsage->media($onlineEntry->id->toString(), $pendingSince, $timelapse);
 
+        // A chunk sent again under a new id is one chunk (its old row goes abandoned below, and an abandoned chunk is not counted)
+        $counted = $usage['media'] - ($timelapse && self::replacesWaitingChunk($superseded, $onlineEntry->id->toString()) ? 1 : 0);
+
         if (
-            $usage['media'] >= ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
+            $counted >= ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
             || $usage['bytes'] + $message->bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY)
         ) {
             throw new OnlineMediaQuotaExceeded();
@@ -252,6 +255,14 @@ readonly final class RegisterOnlineMediaHandler
      * Counted by GetOnlineEntryUsage::media() as pending: of this entry and the same limits, not uploaded, not abandoned,
      * made in the window
      */
+    private static function replacesWaitingChunk(null|OnlineEntryMedia $media, string $onlineEntryId): bool
+    {
+        return $media !== null
+            && $media->onlineEntry->id->toString() === $onlineEntryId
+            && $media->kind->isTimelapse()
+            && $media->abandonedAt === null;
+    }
+
     private static function countsAsPending(null|OnlineEntryMedia $media, string $onlineEntryId, DateTimeImmutable $pendingSince, bool $timelapse): bool
     {
         return $media !== null

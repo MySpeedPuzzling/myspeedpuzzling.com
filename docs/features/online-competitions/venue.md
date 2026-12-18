@@ -838,11 +838,13 @@ pull request 2.
   `participant.timelapse`. Switched off after it was on = the pictures taken so far go after the commit
   (`DeleteOnlineMediaOfParticipant(timelapseOnly: true)`, only `….mjpeg` leftovers). The page: the panel
   `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) on the Get ready screen (`checklist`) and the lobby
-  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*`; after an answer it asks the
-  state again (`context.refresh()`, new in the panel context). Part D's Get ready layout can move it into its "While I
+  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*` ("You can change it until the round starts" -
+  it is not on the running screen); after an answer it asks the state again (`context.refresh()`, new in the panel
+  context) and holds the answer for 15 s against a state fetched before it. Part D's Get ready layout can move it into its "While I
   puzzle" column.
 - **Capture** `assets/online/timelapse.js` (`TimelapseCapture`, `timelapseCapturing()`): one picture every 3 s
-  (`FrameGrabber.timelapse()` = at most 1280 × 720, JPEG 0.7, never upscaled) while the screen is `running` on the
+  (`FrameGrabber.timelapse()` = at most 1280 × 720, a portrait camera 720 × 1280, JPEG 0.7, never upscaled - the size
+  follows the camera, so a run's frames may differ when the phone turns: rendering scales every frame to one size) while the screen is `running` on the
   device that films (`withCamera()` - a pairing's Done button films nothing), camera live, `mayRecord()`, not practice,
   `participant.timelapse` on. A beat whose picture before is not done is skipped. 20 pictures = one chunk (~2.4 MB, one a
   minute); Finished / time up / camera gone = the rest as a shorter chunk. The run = the round clock's `startedAtMs`: a
@@ -864,10 +866,13 @@ pull request 2.
   'timelapse_chunk' AND run_started_at_ms = :run AND verified_bytes IS NOT NULL ORDER BY taken_ms` - verified like any
   medium (`VerifyOnlineMedia`), each with its manifest.
 - **Phone outbox** (`media_outbox.js`): chunks are a third lane (`priority: timelapse`). Uploaded after all evidence,
-  the oldest first; evidence stored while a chunk uploads aborts that upload (the chunk goes again later on the same
-  URL, nothing counted). A chunk's own trouble (a busy server, a store error, no answer) pauses only the chunks
-  (`timelapseRetryAt`) and never reaches the circuit breaker (no `previousFailure`); a presign with no network at all
-  is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
+  the oldest first; a critical item (start, button, burst, end…) stored while a chunk uploads aborts that upload (the
+  chunk goes again later on the same URL, nothing counted) - a periodic photo waits for it, else a 2.4 MB chunk on a
+  32 KB/s uplink (75 s) would be aborted every 30 s and never get through. A chunk's own trouble (a busy server, a store
+  error, no answer) pauses only the chunks (`timelapseRetryAt`); its fresh URL names the upload it replaces
+  (`previousFailure`), whose row is marked abandoned - so retries never fill the 600 chunks (`GetOnlineEntryUsage`
+  counts no abandoned chunk; their bytes still count, so the 1 GiB bounds the retries) - and the server never tells the circuit breaker of a chunk's failure. A presign with no
+  network at all is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
   uploads row's refusals; `pendingCount()` / `hasUnsent()` count no chunk (no "still sending" for a time-lapse). Space:
   chunks have their own budget (60 MB) and are given up first, the oldest first, whenever anything needs room - before a
   single periodic photo is thinned; a chunk never thins evidence (no room = the chunk itself is dropped); a chunk the

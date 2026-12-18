@@ -135,7 +135,11 @@ final class ApiMediaController extends AbstractController
             return $this->api->error('round_not_online', JsonResponse::HTTP_CONFLICT);
         }
 
-        $this->recordPreviousFailure($body['previousFailure'] ?? null, $access->participant->id->toString());
+        // A time-lapse chunk's failure is no sign of a store being down (a 2.4 MB upload on a poor uplink): it only names
+        // the upload it replaces (venue.md §5) - the breaker hears of the evidence's
+        if ($timelapse === false) {
+            $this->recordPreviousFailure($body['previousFailure'] ?? null, $access->participant->id->toString());
+        }
 
         $mediaId = Uuid::uuid7()->toString();
 

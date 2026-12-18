@@ -1640,7 +1640,7 @@ const scenarios = {
         await assert.rejects(outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('x'), takenMs: START }), TypeError, 'a chunk without its run');
     },
 
-    async 'timelapse outbox: evidence taken while a chunk uploads aborts that upload - the evidence first, then the chunk again on the same URL'() {
+    async 'timelapse outbox: finish evidence taken while a chunk uploads aborts that upload - the evidence first, then the chunk again on the same URL; a periodic photo waits'() {
         const w = world();
         const media = mediaWorld(w);
         const uploads = [];
@@ -1675,21 +1675,28 @@ const scenarios = {
         await w.advance(10_000);
         assert.equal(uploads.length, 1, 'the chunk is on its way');
 
+        // A periodic photo waits for the chunk (aborting it every 30 s would starve the time-lapse on a slow uplink)
+        await outbox.enqueue({ kind: 'periodic', blob: photo('periodic', 300), takenMs: START + 9_000 });
+        await settle();
+        assert.equal(uploads[0].aborted, false);
+        assert.equal(uploads.length, 1);
+
         // Finished: the button photo must not wait 30 more seconds behind the chunk
         await outbox.enqueue({ kind: 'button', blob: photo('button', 200), takenMs: START + 10_000 });
         await settle();
-        await w.advance(200);
+        await w.advance(500);
         assert.equal(uploads[0].aborted, true);
         assert.equal(uploads[1].bytes, 200);
-        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button']);
+        assert.equal(uploads[2].bytes, 300, 'then the periodic photo');
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button', 'periodic']);
         assert.equal(outbox.status().offline, false, 'a preempted chunk is no failure');
 
         // Then the chunk again - on the URL it had, nothing counted against it
         await w.advance(41_000);
-        assert.equal(uploads.length, 3);
-        assert.equal(uploads[2].url, uploads[0].url);
-        assert.equal(media.api.presigns.length, 2, 'no new presign');
-        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button', 'timelapse_chunk']);
+        assert.equal(uploads.length, 4);
+        assert.equal(uploads[3].url, uploads[0].url);
+        assert.equal(media.api.presigns.length, 3, 'no new presign for the chunk');
+        assert.deepEqual(media.api.reports.map((report) => report.kind), ['button', 'periodic', 'timelapse_chunk']);
         assert.equal(outbox.status().refused, 0);
     },
 
@@ -1700,7 +1707,8 @@ const scenarios = {
         await outbox.flush();
 
         assert.equal(outbox.status().waitingUntil, null, 'no pause for the evidence');
-        assert.equal(outbox.items[0].lastFailure, null, 'nothing for the circuit breaker');
+        // Named for the server, which marks it abandoned on a fresh URL and never tells its circuit breaker of a chunk
+        assert.deepEqual(outbox.items[0].lastFailure, { status: 503, store: 'primary', mediaId: 'm1' });
         assert.ok(outbox.timelapseRetryAt > w.clock.now);
 
         await outbox.enqueue({ kind: 'candidate', blob: photo('c'), takenMs: START + 1 });
@@ -1708,7 +1716,7 @@ const scenarios = {
         assert.deepEqual(api.reports.map((report) => report.kind), ['candidate'], 'the evidence went at once');
         assert.equal(api.presigns.length, 2);
 
-        // The lane's pause over: the chunk again, and no previousFailure with it
+        // The lane's pause over: the chunk again on its URL
         w.clock.now = outbox.timelapseRetryAt + 1;
         await outbox.flush();
         assert.deepEqual(api.reports.map((report) => report.kind), ['candidate', 'timelapse_chunk']);

@@ -23585,6 +23585,6 @@ organization_collection:
 online_timelapse:
     switch:
         label: "Hacer mi timelapse"
-        help: "Mientras haces el puzzle, la cámara toma una foto cada 3 segundos para un timelapse de tu montaje. Las fotos se borran a los 7 días. Puedes cambiarlo cuando quieras."
+        help: "Mientras haces el puzzle, la cámara toma una foto cada 3 segundos para un timelapse de tu montaje. Las fotos se borran a los 7 días. Puedes cambiarlo hasta que empiece la ronda."
         not_possible: "Retiraste tu consentimiento para las fotos, así que no se toman fotos para el timelapse."
         failed: "No se ha guardado. Revisa tu conexión e inténtalo de nuevo."

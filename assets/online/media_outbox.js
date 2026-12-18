@@ -30,8 +30,8 @@
  *   the store refuses them.
  * - One tab uploads at a time (official_results_outbox.js createTabLock); it retries by itself (injected timers).
  * - Time-lapse chunks (`timelapse_chunk`, venue.md §5, timelapse.js) are the lowest priority and never in the way of the
- *   evidence: uploaded after everything else (oldest first), an evidence item stored while a chunk uploads aborts that
- *   upload (the chunk goes again later on the same URL, nothing counted as a failure); a chunk's own trouble - the store
+ *   evidence: uploaded after everything else (oldest first), a critical item stored while a chunk uploads aborts that
+ *   upload (the chunk goes again later on the same URL, nothing counted as a failure) - a periodic photo waits for it; a chunk's own trouble - the store
  *   failing it, a busy answer, a refusal - pauses that chunk only and never feeds the circuit breaker (a 2.4 MB upload on
  *   a poor connection looks like a store that hangs); a refused chunk is counted apart (status().timelapseRefused), never
  *   among the refusals the page shows. Space: chunks have their own budget (MAX_TIMELAPSE_BYTES) and are given up first
@@ -522,8 +522,9 @@ export class MediaOutbox {
         this.writingTimelapse.delete(item.id);
         this.changed();
 
-        if (!dropped && !timelapse) {
-            // Evidence never waits behind a time-lapse upload
+        if (!dropped && level === CRITICAL) {
+            // The finish evidence never waits behind a time-lapse upload. A periodic photo does (it would abort a 2.4 MB
+            // chunk every 30 s - on a 32 KB/s uplink a chunk needs 75 s and would never get through)
             this.preemptTimelapse();
         }
 
@@ -685,7 +686,7 @@ export class MediaOutbox {
     }
 
     /**
-     * An evidence item came: the time-lapse upload in flight (if any) is aborted; the chunk goes again later on the same
+     * A critical item came: the time-lapse upload in flight (if any) is aborted; the chunk goes again later on the same
      * URL, nothing counted against it.
      */
     preemptTimelapse() {
@@ -977,15 +978,18 @@ export class MediaOutbox {
 
     /**
      * A time-lapse chunk's own trouble (a busy server, a store error, no answer, a refused URL in a row): that chunk and
-     * the lane wait, the evidence goes on - and nothing reaches the circuit breaker.
+     * the lane wait, the evidence goes on - and nothing reaches the circuit breaker (the server ignores a chunk's
+     * previousFailure for it and only marks the upload it names abandoned).
      *
      * @returns {Promise<'next'>}
      */
-    async timelapseTrouble(item, { retryAfter = 0, freshUrl = false } = {}) {
+    async timelapseTrouble(item, { retryAfter = 0, freshUrl = false, status = 0 } = {}) {
         const now = this.now();
         this.timelapseFailures += 1;
         item.attempts += 1;
-        item.lastFailure = null;
+        // Names the upload a fresh URL replaces (its row is marked abandoned, so it never fills the chunks' limit); the
+        // server never feeds a chunk's failure to its circuit breaker
+        item.lastFailure = item.mediaId === null ? null : { status, store: item.store, mediaId: item.mediaId };
         item.nextAttemptAt = now + Math.max(backoff(SERVER_BACKOFF_MS, item.attempts), retryAfter);
         this.timelapseRetryAt = now + Math.max(backoff(SERVER_BACKOFF_MS, this.timelapseFailures), retryAfter);
 
@@ -1231,7 +1235,7 @@ export class MediaOutbox {
         }
 
         if (timelapse && (status === 408 || status === 429 || status >= 500)) {
-            return this.timelapseTrouble(item, { retryAfter: retryAfterOf(response) });
+            return this.timelapseTrouble(item, { retryAfter: retryAfterOf(response), status });
         }
 
         item.lastFailure = { status, store: item.store, mediaId: item.mediaId };

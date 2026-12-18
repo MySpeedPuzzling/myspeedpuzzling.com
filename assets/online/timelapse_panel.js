@@ -6,6 +6,9 @@
 import { register } from './panels.js';
 import { CAMERA_NONE, cameraModeOf } from './compete_flow.js';
 
+// How long an answer of the server wins over a state that says otherwise (one fetched before the answer)
+const ANSWER_HOLD_MS = 15_000;
+
 export default register({
     name: 'timelapse',
     screens: ['checklist', 'waiting'],
@@ -16,6 +19,9 @@ export default register({
     // The answer being waited for: what was asked (true / false), else null
     asking: null,
     shown: null,
+    // What the server answered, held until a state agrees (a state fetched before the answer would flip the box back)
+    answered: null,
+    answeredAt: 0,
 
     mount(element, context) {
         this.element = element;
@@ -35,9 +41,18 @@ export default register({
             this.build();
         }
 
-        if (this.asking === null) {
-            this.show(state.participant.timelapse === true);
+        if (this.asking !== null) {
+            return;
         }
+
+        const now = state.participant.timelapse === true;
+
+        if (this.answered !== null && now !== this.answered && Date.now() - this.answeredAt < ANSWER_HOLD_MS) {
+            return;
+        }
+
+        this.answered = null;
+        this.show(now);
     },
 
     unmount() {
@@ -101,6 +116,8 @@ export default register({
         this.input.disabled = false;
 
         if (answer?.kind === 'ok' && typeof answer.data?.timelapse === 'boolean') {
+            this.answered = answer.data.timelapse;
+            this.answeredAt = Date.now();
             this.show(answer.data.timelapse);
 
             if (on && answer.data.timelapse === false) {
@@ -132,5 +149,6 @@ export default register({
         this.note = null;
         this.asking = null;
         this.shown = null;
+        this.answered = null;
     },
 });

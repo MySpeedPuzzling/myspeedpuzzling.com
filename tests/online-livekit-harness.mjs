@@ -408,6 +408,41 @@ const scenarios = {
         assert.equal(camera.readyState, 'live');
     },
 
+    async 'live_session.js: a voice the server opens for somebody unnamed tells the directory it is a voice now (asked again at once)'() {
+        const client = fakeClient();
+        const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1' });
+        const people = new PeopleDirectory({ load: async () => ({ people: [], hosts: [] }), random: () => 0, now: () => 0, timers: { set: (task) => setImmediate(task), clear: clearImmediate } });
+        const missed = [];
+        const missedBefore = people.missed.bind(people);
+        people.missed = (identity, options) => {
+            missed.push([identity, options?.voice === true]);
+            missedBefore(identity, options);
+        };
+        const session = await joinLive({
+            ...key,
+            people,
+            publishTrack: new FakeMediaStreamTrack(),
+            loadClient: async () => client,
+            window: new FakeEventTarget(),
+            document: new FakeEventTarget({ visibilityState: 'visible' }),
+        });
+        const off = session.onParticipants(() => {});
+
+        // Left in any case: the directory keeps asking while somebody listens (a failure must not hang the process)
+        try {
+            client.rooms[0].join('p:' + OTHER_PARTICIPANT, ['microphone', 'camera']);
+            await settle();
+            assert.ok(missed.length > 0 && missed.every(([identity, voice]) => identity === 'p:' + OTHER_PARTICIPANT && voice === false), 'a camera only - their microphone is not listed');
+
+            session.setVoices(['h:*', 'p:' + OTHER_PARTICIPANT]);
+            await settle();
+            assert.deepEqual(missed.at(-1), ['p:' + OTHER_PARTICIPANT, true], 'their voice opened');
+        } finally {
+            off();
+            await session.leave();
+        }
+    },
+
     async 'identities: participant, second screen, moderator, spectator - anything else is unknown'() {
         assert.deepEqual(parseIdentity('p:' + PARTICIPANT), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity('p:' + PARTICIPANT.toUpperCase() + ':screen'), { kind: 'screen', id: PARTICIPANT });

@@ -135,7 +135,7 @@ function participantIdOf(identity) {
  * before (lookAgain())
  */
 function sessionWithPeople(session, people, showsCameras, showUnnamed) {
-    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras) });
+    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras), voice: entry.microphone !== null && entry.microphone !== undefined });
     const tell = new Set();
     // An answer that came while the room was being joined
     session.peopleChanged?.();

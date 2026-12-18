@@ -912,14 +912,18 @@ out.
   - **No video for the person = chat only**: `LiveVideoKeys::mayBeInTheHall()` (video available, the link's round films
     with video, an entry) - `venue` `me.video` false, the panel says so calmly and shows no Microphone or hand, `AskToSpeak`
     is refused `not_in_room`, and a host's Let speak too (`roundHasVideo()`) - the same for both providers.
-  - **Let back in = joined again**: LiveKit's hall link asks for a fresh key after a host removed it
-    (`RoomLink` `rejoinAfterRemoval`, the hall only - a ban is refused by the key endpoint, the studio's "Thank you" ends
-    it for good); the panel also asks the video to try again when the venue says the person may be in again after
-    `taken_out`. RealtimeKit: a removed participant's page asks again the same way.
+  - **Let back in = joined again**: the hall's link asks for a fresh key after the server removed it (`RoomLink`
+    `rejoinAfterRemoval`, the hall only, both providers - RealtimeKit's kick arrives as the same reason; a ban is refused
+    by the key endpoint, the studio's "Thank you" ends it for good). "Only take out" stores no ban, so the person is back
+    in the hall within seconds - without their voice or hand, which the take out deleted; their camera of the round
+    goes on. RealtimeKit's removed participant is forgotten (`ForgetLiveVideoMember`), so the next key is a new
+    participant, never a refresh of the revoked one (`OnlinePeopleTest`). After a lifted ban the panel asks the video
+    to try again when the venue says the person may be in again.
   - **A voice opened late on one phone** (heard ~60 s after the others): the phone had given up on that person's name
     while their camera was not shown (three reads), so their newly listed microphone waited for the minute's read of
     `people` - without a name nothing is subscribed. `people.js` `missed()` gives somebody given up on one fresh round of
-    tries when they start to matter (`soon`: a microphone, a shown camera).
+    tries each time they matter more (a shown camera, then a microphone the server lists - `live_session.js` passes
+    `voice`), so their name, and with it their sound, comes within a read of the venue's signal.
 - **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
   for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
   deletes a player's reports before the messages.

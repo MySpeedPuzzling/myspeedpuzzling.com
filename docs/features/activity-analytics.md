@@ -112,9 +112,11 @@ What only the stores know - who downloaded the app without signing in - read dai
 
 ## The page (`/admin/apps`)
 
-Admins only, aggregates only (`GetAppStatistics`), 30 / 90 / 365 UTC days: new app players by who they were, active players web / app / both and how many pay, sign-ups by device, memberships started / ended / moved by who bills them and whether the player had an app by then, opens of the membership page, retention, results by device, notifications, guest opens and link clicks.
+Admins only, aggregates only (`GetAppStatistics`), English only, 30 / 90 / 365 UTC days. Every card carries its source: **Our logs** (what the site records when a signed-in player opens a page) or **Store** (App Store Connect / Google Play reports, 2 to 7 days late).
 
-- Never from before the first app's launch day once it has come: the testers are no app users. While only the iPhone app is out, the Android numbers are still the testers'. The stores' review accounts (`app-review%@myspeedpuzzling.com`, `play-review@`) never count.
+- **On top, one line per app** (`AppPlatformSummary`): app users (distinct players signed in to the app in the period), active on the last whole day, new in the apps (first signed-in day in any app, with the new accounts among them) and store installs with the last day the store has reported. **Each app counts from its own launch day** (`AppLaunch::publicSince()`), so Android's testers of the days between the two launches stay out of the tiles and of "Who the new app players were".
+- Below: signed-in players per day (chart: web / iOS app / Android app) with web only / both / app only and how many paid, who the new app players were, store reports, clicks on `/get-app?from=` links (one row per source, a column per device), sign-ups by device, paid memberships + membership page opens, retention + before/after, results by device, notifications and guest opens.
+- Never from before the first app's launch day once it has come: the testers are no app users. In the daily chart, "Used in the period", retention and memberships the Android testers of the days before Android's own launch still count. The stores' review accounts (`app-review%@myspeedpuzzling.com`, `play-review@`) never count.
 - **Retention** = of the players whose first app day is at least N days ago, those seen in that app N or more days after it.
 - **Before and after the app** compares the same players (28 days each way). App players against web players would only show that keen players take the app.
 - Membership starts and ends are runs of paid `membership_day` rows; a gap up to 7 days is one run, so an end shows up a week later. The table begins on 2026-12-11.

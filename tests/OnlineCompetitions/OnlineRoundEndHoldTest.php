@@ -30,7 +30,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * A round that ended while the participant was still puzzling holds their page on its end - the time's up screen and
- * the pieces question of THAT round - until they answered it, although another round is next (OnlineAccess,
+ * the pieces question of THAT round - until they answered it, although another round of theirs is next (OnlineAccess,
  * organiser guide feedback 2026-12-12: "End now" on round 1 sent a puzzler still solving straight to round 2's "You are
  * not entered in this round", and the organiser had to confirm them as unfinished by hand).
  *
@@ -83,6 +83,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->endOnlineRound(5);
 
         $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
@@ -102,6 +103,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     {
         $startMs = $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 600_000);
         $this->endOnlineRound(5);
 
@@ -129,6 +131,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->endOnlineRound(5);
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
@@ -178,7 +181,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         self::assertSame(self::ROUND_1, $context->round?->id->toString());
         self::assertTrue($context->heldForEnd);
 
-        // Answered: the live round, as before
+        // Answered: still about their own round - its end, not "You are not entered" in the live one
         $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
         $onlineEntry->reportedPieces = 12;
         $onlineEntry->reportedMeasure = OnlineUnfinishedMeasure::PiecesLeft;
@@ -186,8 +189,8 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
 
         $context = $this->access();
 
-        self::assertSame($roundTwo->id->toString(), $context->round?->id->toString());
-        self::assertNull($context->entry);
+        self::assertSame(self::ROUND_1, $context->round?->id->toString());
+        self::assertNotNull($context->entry);
         self::assertFalse($context->heldForEnd);
     }
 
@@ -195,6 +198,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     {
         $this->startOnlineRound(3000);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->endOnlineRound(OnlineAccess::END_HOLD_SECONDS + 5);
 
         self::assertSame($roundTwo->id->toString(), $this->access()->round?->id->toString());
@@ -231,6 +235,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
+        $this->enter($roundTwo);
         $this->endOnlineRound(5);
         $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
         $onlineEntry->readyAt = null;
@@ -252,7 +257,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
     }
 
     /**
-     * The next round of the cup - a day after the fixture's round, not started; Olivia is not entered in it
+     * The next round of the cup - a day after the fixture's round, not started; Olivia is in it only once enter() says so
      */
     private function roundTwo(): CompetitionRound
     {

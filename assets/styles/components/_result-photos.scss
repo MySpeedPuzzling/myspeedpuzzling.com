@@ -300,3 +300,74 @@ $rp-tile-ground: #eef0f4;
         text-decoration: none;
     }
 }
+
+// "Hide from my profile" (docs/features/result-photos.md): the eye on a partner's photo of the owner's own row / grid -
+// always shown (touch has no hover), above the "+N" cover; a hidden result dimmed with its "Hidden" mark, for the
+// people in the result only (nobody else is shown it at all)
+.rp-tile-hide-form {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    margin: 0;
+}
+
+.rp-tile-hide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(20, 24, 32, .55);
+    color: #fff;
+    font-size: .875rem;
+    line-height: 1;
+
+    &:hover,
+    &:focus-visible {
+        background: rgba(20, 24, 32, .75);
+    }
+
+    // A bigger target on phones, the same look
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+    }
+}
+
+.rp-tile.is-hidden-from-profile .rp-tile-link img {
+    opacity: .45;
+    filter: grayscale(.6);
+}
+
+.rp-tile-hidden {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: calc(100% - 8px);
+    padding: 1px 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(20, 24, 32, .7);
+    color: #fff;
+    font-size: .6875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.rp-hide-note {
+    margin: .5rem 0 0;
+    color: $gray-600;
+    font-size: .8125rem;
+    line-height: 1.4;
+}

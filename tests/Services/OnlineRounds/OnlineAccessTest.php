@@ -127,6 +127,7 @@ final class OnlineAccessTest extends KernelTestCase
     public function testARunningRoundComesBeforeTheNextOneAndTheParticipantMayNotBeInIt(): void
     {
         $now = $this->fixtureRoundStartsAt()->modify('+3 days');
+        $this->leaveTheFixtureRound();
         // Scheduled after the fixture's round, running now (started 10 minutes ago)
         $running = $this->onlineRound('Running round', $now->modify('-10 minutes'), status: 'running', startedAt: $now->modify('-10 minutes'));
 
@@ -137,9 +138,68 @@ final class OnlineAccessTest extends KernelTestCase
         self::assertNull($context->entry, 'not entered in that round');
     }
 
+    public function testTheirOwnNextRoundComesBeforeTheRoundsOfOthers(): void
+    {
+        $startsAt = $this->fixtureRoundStartsAt();
+        $morning = $this->onlineRound('Morning round', $startsAt->modify('-5 hours'));
+
+        // The morning round is next, live and over - and they are only in the fixture's one, later that day
+        $next = $this->access($startsAt->modify('-6 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $next->round?->id->toString());
+        self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, $next->entry?->id->toString());
+        self::assertSame(RoundClock::WAITING, $next->clock?->status);
+
+        $morning->startStopwatch($startsAt->modify('-5 hours'));
+        $this->entityManager->flush();
+        $live = $this->access($startsAt->modify('-5 hours +10 minutes'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $live->round?->id->toString());
+        self::assertNotNull($live->entry);
+
+        // Entered in none that is still to come: the live one, as ever
+        $this->leaveTheFixtureRound();
+        $none = $this->access($startsAt->modify('-5 hours +10 minutes'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame($morning->id->toString(), $none->round?->id->toString());
+        self::assertNull($none->entry);
+    }
+
+    public function testTheirOwnLastRoundComesBeforeTheRoundsOfOthers(): void
+    {
+        $startsAt = $this->fixtureRoundStartsAt();
+        $evening = $this->onlineRound('Evening final', $startsAt->modify('+5 hours'));
+        $this->fixtureRound()->startStopwatch($startsAt);
+        $this->entityManager->flush();
+
+        // Only in the fixture's round: over, while the evening one is next, runs and is over too
+        $next = $this->access($startsAt->modify('+2 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $next->round?->id->toString());
+        self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, $next->entry?->id->toString());
+        self::assertSame(RoundClock::ENDED, $next->clock?->status);
+
+        $evening->startStopwatch($startsAt->modify('+5 hours'));
+        $this->entityManager->flush();
+
+        foreach (['runs' => $startsAt->modify('+5 hours +10 minutes'), 'is over' => $startsAt->modify('+8 hours')] as $evenings => $now) {
+            $context = $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $context->round?->id->toString(), 'the evening one ' . $evenings);
+            self::assertNotNull($context->entry, 'the evening one ' . $evenings);
+        }
+
+        // In both: the later one of theirs
+        $this->enter($evening);
+        self::assertSame($evening->id->toString(), $this->access($startsAt->modify('+8 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->round?->id->toString());
+
+        // In none: the rounds of others, as ever
+        $this->leaveTheFixtureRound();
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :round', ['round' => $evening->id->toString()]);
+        $none = $this->access($startsAt->modify('+8 hours'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame($evening->id->toString(), $none->round?->id->toString());
+        self::assertNull($none->entry);
+    }
+
     public function testACountdownComesBeforeTheNextRound(): void
     {
         $now = $this->fixtureRoundStartsAt()->modify('-2 days');
+        $this->leaveTheFixtureRound();
         $scheduled = $this->onlineRound('Countdown round', $now->modify('+5 days'), status: 'scheduled', startedAt: $now->modify('+10 seconds'));
 
         $context = $this->access($now)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
@@ -151,6 +211,7 @@ final class OnlineAccessTest extends KernelTestCase
     public function testARunningRoundComesBeforeACountdown(): void
     {
         $now = $this->fixtureRoundStartsAt()->modify('-2 days');
+        $this->leaveTheFixtureRound();
         $this->onlineRound('Countdown round', $now->modify('-1 hour'), status: 'scheduled', startedAt: $now->modify('+10 seconds'));
         $running = $this->onlineRound('Running round', $now->modify('-2 hours'), status: 'running', startedAt: $now->modify('-5 minutes'));
 
@@ -176,10 +237,7 @@ final class OnlineAccessTest extends KernelTestCase
 
         // Entered in neither: the one that started first, as ever
         $theirs = $this->onlineRound('Third division', $now->modify('-5 minutes'), status: 'running', startedAt: $now->modify('-5 minutes'));
-        $row = $this->entityManager->find(CompetitionParticipantRound::class, OnlineRoundsFixture::ENTRY_CONNECTED);
-        self::assertNotNull($row);
-        $this->entityManager->remove($row);
-        $this->entityManager->flush();
+        $this->leaveTheFixtureRound();
         $neither = $this->access($now->modify('+1 minute'))->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::assertSame($others->id->toString(), $neither->round?->id->toString());
         self::assertNull($neither->entry);
@@ -301,6 +359,14 @@ final class OnlineAccessTest extends KernelTestCase
         self::assertNotNull($round);
 
         return $round;
+    }
+
+    private function leaveTheFixtureRound(): void
+    {
+        $row = $this->entityManager->find(CompetitionParticipantRound::class, OnlineRoundsFixture::ENTRY_CONNECTED);
+        self::assertNotNull($row);
+        $this->entityManager->remove($row);
+        $this->entityManager->flush();
     }
 
     private function fixtureRoundStartsAt(): DateTimeImmutable

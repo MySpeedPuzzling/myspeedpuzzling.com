@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
@@ -575,6 +576,39 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->followRedirect();
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page "You\'re in"');
+    }
+
+    /**
+     * The online venue (venue.md §3): the event's name on the guest's form, the typed name and the matched names in the
+     * hosts' attendance view
+     */
+    public function testOnlineVenuePages(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Cup ' . self::PAYLOAD, 'id' => OnlineVenueScene::COMPETITION]);
+        OnlineVenueScene::addParticipant($connection, 'Twin ' . self::PAYLOAD);
+        OnlineVenueScene::addParticipant($connection, 'Twin ' . self::PAYLOAD);
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue page');
+
+        $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, [
+            '_token' => 'csrf-token',
+            'action' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Twin ' . self::PAYLOAD,
+            'instead_of' => '',
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(303);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
     }
 
     public function testOrganizationNameOnTheEventsPage(): void

@@ -27,6 +27,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -634,6 +636,45 @@ final class DraftCanaryTest extends WebTestCase
 
         $browser->request('GET', '/en/events');
         self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The online venue (docs/features/online-competitions/venue.md §3, §8) never names a draft: not its event before or
+     * after the passcode, not as the next date, not behind the lasting results link - and before the passcode it names a
+     * draft organisation by nothing but "Online competition". The venue scene makes the online draft public first, then
+     * turns it back into a draft.
+     */
+    public function testTheOnlineVenueNeverNamesADraft(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
+        $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        $name = 'Online Test Cup';
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, ['_token' => 'csrf-token', 'action' => 'check_in', 'event' => OnlineVenueScene::COMPETITION, 'name' => 'Arthur Anonymous', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        // Later: not as the next date either
+        $connection->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        $browser->request('GET', '/play/' . OnlineVenueScene::SLUG . '/results');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        // A draft organisation's name is not on the page before the passcode
+        $connection->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::ORGANIZATION]);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, (string) $browser->getResponse()->getContent());
     }
 
     /**

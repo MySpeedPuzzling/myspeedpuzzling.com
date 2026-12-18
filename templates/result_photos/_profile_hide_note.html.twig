@@ -1,0 +1,21 @@
+{#
+    Under the owner's own photo row / grid (docs/features/result-photos.md "Hide from my profile"): what the eye button
+    on a partner's photo does, and - once one is hidden - who still sees it. Nothing for anybody else, nothing without a
+    partner's photo.
+
+    Variables: photos (list<SharedResultPhoto>), profile_owner_id
+#}
+{%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
+{%- if viewer_id is not null and viewer_id == profile_owner_id -%}
+    {%- set partners = photos|filter(photo => photo.playerId != viewer_id) -%}
+    {%- if partners is not empty -%}
+        <p class="rp-hide-note" data-testid="result-photos-hide-note">
+            <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
+            {%- if partners|filter(photo => photo.hiddenFromProfile) is not empty -%}
+                {{ 'result_photos.profile_hide.note_hidden'|trans }}
+            {%- else -%}
+                {{ 'result_photos.profile_hide.note'|trans }}
+            {%- endif -%}
+        </p>
+    {%- endif -%}
+{%- endif -%}

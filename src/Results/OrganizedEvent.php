@@ -83,6 +83,8 @@ readonly final class OrganizedEvent
         public int $leagueCount = 0,
         // An event or an edition played on separate days: one of them is over already ($startDate is the next one's)
         public bool $hasBegun = false,
+        // An event or an edition: its organisation has an online venue ("Check-ins" in its menu)
+        public bool $hasOnlineVenue = false,
     ) {
     }
 

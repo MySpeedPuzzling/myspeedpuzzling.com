@@ -1,0 +1,8 @@
+{#
+    The venue pages' head (docs/features/online-competitions/venue.md §3): "Online venue" and the organisation's name -
+    only while the organisation is public (a draft organisation's name never shows before the passcode). Variables: venue.
+#}
+<header class="online-join-head">
+    <p class="online-join-eyebrow">{{ 'online_venue.eyebrow'|trans }}</p>
+    <h1 data-venue-title>{{ venue.organization.isPubliclyVisible ? venue.organization.name : 'online_venue.title_plain'|trans }}</h1>
+</header>

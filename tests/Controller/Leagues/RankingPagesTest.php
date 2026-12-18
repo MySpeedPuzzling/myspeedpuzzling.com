@@ -305,9 +305,11 @@ final class RankingPagesTest extends WebTestCase
         $this->data->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30)]);
         // A newer list with another spelling - the organisers' alone
         $this->data->import($ranking, [RankingData::imported('Róbin Válé', 'Autumn Cup', '2026-09-05', 30)], namesMayBeShown: false);
-        self::assertSame(2, (int) $this->data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_person WHERE league_id = :league', ['league' => $ranking]), 'one person of both spellings');
+        self::assertEquals(2, $this->data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_person WHERE league_id = :league', ['league' => $ranking]), 'one person of both spellings');
         $page = $this->data->published($ranking);
-        $list = (string) $this->data->database->fetchOne("SELECT i.id FROM league_ranking_import i JOIN league_ranking_point p ON p.import_id = i.id WHERE i.league_id = :league AND p.event_name = 'Autumn Cup'", ['league' => $ranking]);
+        $list = $this->data->database->fetchOne("SELECT i.id FROM league_ranking_import i JOIN league_ranking_point p ON p.import_id = i.id WHERE i.league_id = :league AND p.event_name = 'Autumn Cup'", ['league' => $ranking]);
+
+        self::assertIsString($list);
 
         // The page and every person's opened lines, as a guest gets them
         $source = function () use ($page): string {
@@ -431,9 +433,12 @@ final class RankingPagesTest extends WebTestCase
     {
         $ranking = $this->data->ranking();
         $this->organiser();
-        $form = $this->get('/en/manage-ranking/' . $ranking . '/settings')->filter('[data-ranking-settings]')->form();
+        $crawler = $this->get('/en/manage-ranking/' . $ranking . '/settings');
+        $form = $crawler->filter('[data-ranking-settings]')->form();
         $name = $form->getName();
         self::assertSame('once', $form->getValues()[$name . '[eventCounts]'] ?? null);
+        self::assertStringContainsString('How many events', $crawler->text());
+        self::assertStringContainsString('Average per event', $crawler->text());
 
         $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '0']);
         self::assertResponseStatusCodeSame(422);
@@ -442,6 +447,13 @@ final class RankingPagesTest extends WebTestCase
         $this->browser->submit($form, [$name . '[periodParams][last_months][months]' => '24', $name . '[eventCounts]' => 'every_round']);
         self::assertResponseStatusCodeSame(303, $this->text());
         self::assertSame(RankingEventCounts::EveryRound, $this->data->league($ranking)->rankingRules()->eventCounts);
+
+        // Every round counts: the settings speak of results
+        $text = $this->get('/en/manage-ranking/' . $ranking . '/settings')->filter('main')->text();
+        self::assertStringContainsString('How many results', $text);
+        self::assertStringContainsString('Average per result', $text);
+        self::assertStringNotContainsString('per event', $text);
+        self::assertStringNotContainsString('How many events', $text);
     }
 
     public function testTheOrganisersPreviewSpeaksOfARankingAndOfTheNamesItLeavesOut(): void

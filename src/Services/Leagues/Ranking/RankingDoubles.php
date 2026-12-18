@@ -29,6 +29,11 @@ final class RankingDoubles
     // Fewer have met by chance
     private const int SAME_PEOPLE_MIN = 2;
 
+    // The double keys of lines out by the organiser's answer - for everybody of that event, also those of one source only
+    public const string OUT_LIST_LOSES = 'out:results';
+    public const string OUT_RESULTS_LOSE = 'out:brought';
+    public const string OUT_OLDER_LIST = 'out:newer';
+
     // A word that makes a part of an event an event of its own (folded, in the six languages)
     private const array STAGES = ['final', 'finals', 'finale', 'semi', 'semifinal', 'semifinals', 'semifinale', 'halbfinale', 'round', 'heat', 'heats', 'kolo', 'runde', 'ronda', 'manche', 'qualification', 'quali', 'kvalifikace', '決勝', '準決勝', '予選'];
 
@@ -93,7 +98,60 @@ final class RankingDoubles
             $doubles += self::ranked($byPerson[$personId], array_values(array_filter($theirs, static fn (array $meeting): bool => isset($once[$meeting[2]]))), $once);
         }
 
+        // The organiser's answer is about the event, not about the people of both sources: the side that does not count
+        // counts for nobody - also for those only it has (Jan, 2026-12-18)
+        foreach ($found as $pairKey => $pair) {
+            $answer = $answers[$pairKey] ?? null;
+
+            if ($answer === null || $answer === RankingPairAnswer::Both) {
+                continue;
+            }
+
+            [$out, $why] = match (true) {
+                $pair->isResults && $answer === RankingPairAnswer::Brought => [[$pair->otherKey, null], self::OUT_RESULTS_LOSE],
+                $pair->isResults => [[$pair->broughtKey, $pair->brought['list'] ?? null], self::OUT_LIST_LOSES],
+                default => self::olderList($lines, $pair),
+            };
+
+            foreach ($lines as $key => $line) {
+                if (!isset($doubles[$key]) && [$line->eventKey, $line->listId] === $out) {
+                    $doubles[$key] = [$why, 1];
+                }
+            }
+        }
+
         return new RankingDoublesFound($doubles, $found);
+    }
+
+    /**
+     * A line of an event the organiser said counts from elsewhere: its double key says from where.
+     */
+    public static function isOut(null|string $doubleKey): bool
+    {
+        return $doubleKey !== null && str_starts_with($doubleKey, 'out:');
+    }
+
+    /**
+     * @param array<array-key, RankingSourceLine> $lines
+     *
+     * @return array{array{string, null|string}, string} the event and list that do not count, and why
+     */
+    private static function olderList(array $lines, RankingPairFound $pair): array
+    {
+        $orderOf = [];
+
+        foreach ($lines as $line) {
+            if ($line->listId !== null) {
+                $orderOf[$line->listId] = $line->listOrder;
+            }
+        }
+
+        $brought = $pair->brought['list'] ?? null;
+        $other = $pair->other['list'] ?? null;
+
+        return ($orderOf[(string) $brought] ?? '') < ($orderOf[(string) $other] ?? '')
+            ? [[$pair->broughtKey, $brought], self::OUT_OLDER_LIST]
+            : [[$pair->otherKey, $other], self::OUT_OLDER_LIST];
     }
 
     /**

@@ -86,6 +86,9 @@ final class RankingCalculator
             $verdicts[$line->id] = new RankingLineVerdict(match (true) {
                 $firstDay !== null && $line->day < $firstDay => RankingLineStatus::OlderThanPeriod,
                 !isset($single[$line->id]) => match (true) {
+                    $line->doubleKey === RankingDoubles::OUT_LIST_LOSES => RankingLineStatus::ResultsCount,
+                    $line->doubleKey === RankingDoubles::OUT_RESULTS_LOSE => RankingLineStatus::BroughtCounts,
+                    $line->doubleKey === RankingDoubles::OUT_OLDER_LIST => RankingLineStatus::NewerListCounts,
                     $strongest[$line->doubleKey ?? '']->imported === false => RankingLineStatus::ResultsCount,
                     $line->imported => RankingLineStatus::NewerListCounts,
                     default => RankingLineStatus::BroughtCounts,
@@ -140,7 +143,7 @@ final class RankingCalculator
         $strongest = [];
 
         foreach ($lines as $line) {
-            if ($line->doubleKey !== null && (!isset($strongest[$line->doubleKey]) || $line->doubleRank < $strongest[$line->doubleKey]->doubleRank)) {
+            if ($line->doubleKey !== null && !RankingDoubles::isOut($line->doubleKey) && (!isset($strongest[$line->doubleKey]) || $line->doubleRank < $strongest[$line->doubleKey]->doubleRank)) {
                 $strongest[$line->doubleKey] = $line;
             }
         }
@@ -156,7 +159,7 @@ final class RankingCalculator
      */
     private static function single(array $lines, array $strongest): array
     {
-        return $strongest === [] ? $lines : array_values(array_filter($lines, static fn (RankingLineInput $line): bool => $line->doubleKey === null || $line->doubleRank === $strongest[$line->doubleKey]->doubleRank));
+        return array_values(array_filter($lines, static fn (RankingLineInput $line): bool => $line->doubleKey === null || (!RankingDoubles::isOut($line->doubleKey) && $line->doubleRank === $strongest[$line->doubleKey]->doubleRank)));
     }
 
     /**

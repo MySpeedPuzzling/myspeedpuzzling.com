@@ -20215,6 +20215,10 @@ league_ranking:
         same_brought: "One event, my list counts"
         both: "Two events, both count"
     in_results:
+        form:
+            count: "How many results"
+            together_choice:
+                average: "Average per result"
         row:
             events: "1 result|%count% results"
             has: "1 result so far|%count% results so far"

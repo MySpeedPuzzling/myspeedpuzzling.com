@@ -300,7 +300,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **One event from two sources** (`RankingDoubles`, `league_ranking_event_pair`): only the same words + numbers on the same
   day count once before an answer (results > the list brought later, by its UUIDv7 id); a similar name, a day apart or the
   same people at another name = both count and asked; a number or "final"/"semi"/"round" only one has = another event.
-  Answers move with an event put right in a list. A person's public name is set only by a public source. **What counts as one event**
+  An answer is for the whole event: the side that does not count counts for nobody, also those only it has (`out:*`
+  double keys). Answers move with an event put right in a list. A person's public name is set only by a public source. **What counts as one event**
   (`RankingEventCounts`): preset once with the best round, or every round (words say "results").
 - Never one bound parameter per entry (65,535): select by league or pass one JSON parameter (`GetPlayerIdsOfCodes`).
 - Public: rows at every width, a person's lines in a lazy frame addressed by the ranking person's id (never a player id),

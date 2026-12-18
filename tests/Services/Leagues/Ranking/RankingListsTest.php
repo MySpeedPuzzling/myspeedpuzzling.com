@@ -35,7 +35,7 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingReading;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
 /**
@@ -155,6 +155,23 @@ final class RankingListsTest extends KernelTestCase
         $before = $stored();
         $this->data->bus->dispatch(new RecalculateRanking($ranking), [new TransportNamesStamp(['sync'])]);
         self::assertSame($before, $stored());
+    }
+
+    public function testTheAnswerAboutAnEventIsForEverybodyOfItAlsoThoseOfOneSourceOnly(): void
+    {
+        // Mason did not start in the published rounds, Zoe is not in the list
+        $this->data->event('Spring Cup', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900, 'Zoe Hart' => 2000]);
+        $ranking = $this->data->ranking();
+        $this->import($ranking, [RankingData::imported('Robin Vale', 'Spring Cup', '2026-03-07', 40), RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 30), RankingData::imported('Mason Jackson', 'Spring Cup', '2026-03-07', 48)]);
+        $before = $this->totals($ranking);
+
+        $this->answer($ranking, RankingPairAnswer::Same);
+        $results = $this->totals($ranking);
+        self::assertSame([], array_values(array_filter($results, static fn (string $row): bool => str_starts_with($row, 'Mason'))), 'the list of this event counts for nobody: ' . implode(', ', $before));
+        self::assertCount(3, $results);
+
+        $this->answer($ranking, RankingPairAnswer::Brought);
+        self::assertSame(['Mason Jackson 48 (1)', 'Robin Vale 40 (1)', 'Kim Marsh 30 (1)'], $this->totals($ranking), 'the published rounds count for nobody');
     }
 
     public function testAnAnswerFollowsAnEventWhoseNameIsPutRightInTheList(): void
@@ -383,9 +400,7 @@ final class RankingListsTest extends KernelTestCase
 
     private function later(): void
     {
-        $clock = self::getContainer()->get('clock');
-        self::assertInstanceOf(MockClock::class, $clock);
-        $clock->modify('+1 hour');
+        self::getContainer()->get(ClockInterface::class)->sleep(3600); // a MockClock moves on at once
     }
 
     private function countRound(string $ranking, string $roundId): void

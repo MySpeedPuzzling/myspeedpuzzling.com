@@ -20025,6 +20025,10 @@ league_ranking:
         same_brought: "同じイベント - 自分のリストを使う"
         both: "別のイベント - 両方を数える"
     in_results:
+        form:
+            count: "結果の数"
+            together_choice:
+                average: "1結果あたりの平均"
         row:
             events: "%count%件の結果"
             has: "これまで%count%件の結果"

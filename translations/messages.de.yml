@@ -20061,6 +20061,10 @@ league_ranking:
         same_brought: "Ein Event, meine Liste zählt"
         both: "Zwei Events, beide zählen"
     in_results:
+        form:
+            count: "Wie viele Ergebnisse"
+            together_choice:
+                average: "Durchschnitt pro Ergebnis"
         row:
             events: "1 Ergebnis|%count% Ergebnisse"
             has: "bisher 1 Ergebnis|bisher %count% Ergebnisse"

@@ -74,7 +74,9 @@
         </section>
 
         <section class="mng-section">
-            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.form.count'|trans}, with_context: false) }}
+            {# Under "Every round counts" a result is what counts, not an event - the words of the saved choice #}
+            {% set counted = form.vars.value.eventCounts is not null and form.vars.value.eventCounts.value == 'every_round' ? 'league_ranking.in_results.' : 'league_ranking.' %}
+            {{ include('organizer/_section_head.html.twig', {title: (counted ~ 'form.count')|trans}, with_context: false) }}
             <div class="mng-card">
                 <fieldset class="mb-3" data-ranking-event-counts>
                     <legend class="form-label">{{ 'league_ranking.form.event_counts'|trans }}</legend>
@@ -89,7 +91,7 @@
                 <fieldset>
                     <legend class="form-label">{{ 'league_ranking.form.together'|trans }}</legend>
                     <div class="mng-options mng-options--short">
-                        {% for choice in form.together %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans}, with_context: false) }}{% endfor %}
+                        {% for choice in form.together %}{{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: (choice.vars.value == 'average' ? counted ~ 'form.together_choice.average' : choice.vars.label)|trans}, with_context: false) }}{% endfor %}
                     </div>
                     {{ form_errors(form.together) }}
                     {% do form.together.setRendered %}

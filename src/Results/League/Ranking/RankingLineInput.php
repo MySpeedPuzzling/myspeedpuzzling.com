@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Results\League\Ranking;
 /**
  * One line of points as the calculator reads it: the day (`Y-m-d`, in the event's own zone), the points in hundredths,
  * how many events it stands for and the event it belongs to (`$eventKey` shared by the rounds of one event, '' = an event of
- * its own). `$doubleKey` is shared with the lines of another source about the same event - the lowest rank of them counts.
+ * its own). `$doubleKey` is shared with the lines of another source about the same event - the lowest rank of them counts;
+ * `out:…` (RankingDoubles::OUT_*) = the organiser said this event counts from another source: the line counts for nobody.
  */
 readonly final class RankingLineInput
 {

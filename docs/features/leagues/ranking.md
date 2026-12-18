@@ -128,7 +128,14 @@ lists - at most a day apart (review of #1013, 2026-12-18):
 
 The organiser is asked about every pair (overview notice, "Points you bring" `#twice`, the tab's count): "One event, the
 published results count", "One event, my list counts", "Two events, both count". The answer is per pair of events, holds
-for everybody in them and over every next list, and can be changed; when a corrected list moves an event to another name
+for everybody in them and over every next list, and can be changed. It is about the event, not about the people of both
+sources (Jan, 2026-12-18): "the published results count" leaves every line of that list at that event out, also of
+somebody who did not start in the published rounds, and "my list counts" leaves every published round of it out, also of
+somebody the list does not have; of two lists, "one event" leaves the older list's lines out for everybody. Such a line
+carries the double key `out:results` / `out:brought` / `out:newer` (`RankingDoubles::OUT_*`) and the person's page shows
+it as not counting, with the reason ("the published results of this event do" / "the organiser's points for this event
+do" / "a newer list has this event too"). Before an answer, only the lines of the people in both sources are counted
+once. When a corrected list moves an event to another name
 or day (`RankingListDiff::$moved` keeps the event it was of), the answer moves with it and the old row goes. Found in both
 orders: a list whose event is published later, and a list brought after the results. The import's preview names them
 before anything is added.

@@ -20059,6 +20059,10 @@ league_ranking:
         same_brought: "Jedna akce, platí můj seznam"
         both: "Dvě akce, počítá se obojí"
     in_results:
+        form:
+            count: "Kolik výsledků"
+            together_choice:
+                average: "Průměr na výsledek"
         row:
             events: "%count% výsledek|%count% výsledky|%count% výsledků"
             has: "zatím %count% výsledek|zatím %count% výsledky|zatím %count% výsledků"

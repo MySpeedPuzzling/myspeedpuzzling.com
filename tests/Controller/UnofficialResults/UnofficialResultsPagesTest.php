@@ -116,6 +116,19 @@ final class UnofficialResultsPagesTest extends WebTestCase
         self::assertSame(1, substr_count((string) $this->browser->getResponse()->getContent(), 'Zoe Zed'), 'only in its own section');
         self::assertCount(2, $section->filter('th'), 'who and the result - no place column');
 
+        // A private player (PLAYER_PRIVATE) for a guest: nothing of the profile. A host's row keeps the organiser's name, like
+        // the official results; a row the player sent shows no name at all (it was their profile's)
+        UnofficialResultsScene::seed($this->database, ['Name On The List'], playerId: PlayerFixture::PLAYER_PRIVATE, source: 'host', seconds: 200);
+        $crawler = $this->browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
+        $row = $crawler->filter('[data-unofficial-result]')->eq(1);
+        self::assertStringContainsString('Name On The List', $row->text());
+        self::assertCount(0, $row->filter('a'));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $this->browser->getResponse()->getContent());
+        $this->database->executeStatement("UPDATE round_unofficial_result SET source = 'sent' WHERE player_id = :player", ['player' => PlayerFixture::PLAYER_PRIVATE]);
+        $crawler = $this->browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
+        self::assertStringNotContainsString('Name On The List', $crawler->filter('[data-unofficial-results]')->text());
+        self::assertStringContainsString('Hidden Puzzler', $crawler->filter('[data-unofficial-result]')->eq(1)->text());
+
         // Unpublished round: nothing
         $this->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => UnofficialResultsScene::ROUND]);
         $this->browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
@@ -131,7 +144,10 @@ final class UnofficialResultsPagesTest extends WebTestCase
 
         UnofficialResultsScene::ended($this->database);
         UnofficialResultsScene::seed($this->database, ['Zoe Zed', 'Her Friend'], seconds: 4000, note: 'phone died');
-        UnofficialResultsScene::seed($this->database, ['Waiting Will'], status: 'waiting');
+        // Typed by a guest: never a formula in either format
+        UnofficialResultsScene::seed($this->database, ['=HYPERLINK("https://evil.example")'], seconds: 5000, note: '=1+1');
+        $waiting = UnofficialResultsScene::seed($this->database, ['Waiting Will'], status: 'waiting');
+        $this->database->executeStatement("UPDATE round_unofficial_result SET photo_path = 'private/unofficial-results/x/photo.jpg' WHERE id = :id", ['id' => $waiting]);
 
         $crawler = $this->browser->request('GET', self::DESK);
         self::assertResponseIsSuccessful();
@@ -139,6 +155,8 @@ final class UnofficialResultsPagesTest extends WebTestCase
         self::assertCount(1, $desk);
         self::assertStringContainsString('Waiting Will', $desk->text());
         self::assertStringContainsString('phone died', $desk->text(), 'the note is for the hosts');
+        self::assertStringContainsString('private/unofficial-results/x/photo.jpg', (string) $desk->filter('[data-unofficial-photo]')->attr('href'), 'the photo by a short-lived link');
+        self::assertStringContainsString('X-Amz-Expires=900', (string) $desk->filter('[data-unofficial-photo]')->attr('href'));
         self::assertGreaterThan(0, $desk->filter('input[name="answer"][value="accept"]')->count());
 
         $this->browser->request('GET', self::DESK . '/export/csv');
@@ -150,8 +168,13 @@ final class UnofficialResultsPagesTest extends WebTestCase
         for ($i = 1; $i < count($before); $i++) {
             self::assertSame($before[$i] . ',', $lines[$i]);
         }
-        self::assertCount(count($before) + 1, $lines);
-        $last = str_getcsv((string) end($lines), ',', '"', '');
+        self::assertCount(count($before) + 2, $lines);
+        foreach ($lines as $line) {
+            foreach (str_getcsv($line, ',', '"', '') as $cell) {
+                self::assertStringStartsNotWith('=', (string) $cell, 'a CSV cell a spreadsheet would run');
+            }
+        }
+        $last = str_getcsv($lines[count($lines) - 2], ',', '"', '');
         self::assertSame('', $last[0], 'no place');
         self::assertSame('Zoe Zed', $last[2]);
         self::assertSame('Zoe Zed, Her Friend', $last[3]);
@@ -170,6 +193,31 @@ final class UnofficialResultsPagesTest extends WebTestCase
         }
         self::assertSame(['Results', 'Unofficial results'], $spreadsheet->getSheetNames());
         self::assertStringContainsString('Zoe Zed', $spreadsheet->getSheet(1)->getCell('A2')->getFormattedValue());
+        foreach ($spreadsheet->getSheet(1)->getRowIterator() as $row) {
+            foreach ($row->getCellIterator() as $cell) {
+                self::assertNotSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA, $cell->getDataType(), 'an XLSX cell a spreadsheet would run');
+            }
+        }
+    }
+
+    public function testTheSendersBellRowLeadsToTheVenuesPage(): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO notification (id, type, notified_at, player_id, target_competition_round_id) VALUES (gen_uuid_v7(), 'UnofficialResultAccepted', " . \SpeedPuzzling\Web\Tests\TestClock::SQL_NOW . ', :player, :round)',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'round' => OnlineVenueScene::SOLO],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('[data-testid="unofficial-result-notification"]');
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Your time for Online Round (Online Test Cup) was accepted', $row->text());
+        $link = (string) $row->filter('a.ntf-sentence')->attr('href');
+        self::assertSame('/en/unofficial-result/round/' . OnlineVenueScene::SOLO, $link);
+
+        $this->browser->request('GET', $link);
+        self::assertResponseRedirects(self::SEND);
     }
 
     public function testAnAccountDeletionTakesWhatItSentAndKeepsWhatAHostAdded(): void

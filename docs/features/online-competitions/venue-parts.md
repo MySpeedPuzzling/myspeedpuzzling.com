@@ -900,7 +900,8 @@ seen on the same page; a signed-in player also gets a notification.
 - **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
   results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
   statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:
-  blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`, not even the name sent under),
+  blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`: nothing of the profile; a
+  host's row keeps the organiser's name like `OfficialEntrantsView`, a row the player sent shows "Hidden Puzzler"),
   drafts: the round page's own rule. Photo and note are hosts only.
 - **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
   every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
@@ -915,7 +916,8 @@ seen on the same page; a signed-in player also gets a notification.
 
 **Left for later / questions** (docs/TODO.md "Online venue - unofficial results"): "Send your time" on the personal link
 (the compete page, part B's), the board's full list once published (part D's `OnlineBoard`), how long a sent photo is
-kept, and whether hosts may add one for a round without online timing.
+kept, whether hosts may add one for a round without online timing, and whether a private signed-in sender should reach
+the hosts under the organiser's name (today their profile name, as they sent it).
 
 ## 6. Part I - giveaways
 

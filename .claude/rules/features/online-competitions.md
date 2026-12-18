@@ -300,7 +300,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   browser key `msp_unofficial` (hash stored); nobody with a result or a Finished tap; changed until accepted),
   `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
   Refuse / Correct, notifies a signed-in sender), `RemoveUnofficialResult`. Public: `round_results/_unofficial.html.twig`,
-  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked = not even the name
-  sent under), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
+  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
+  organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).

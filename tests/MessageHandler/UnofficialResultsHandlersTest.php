@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultRefused;
 use SpeedPuzzling\Web\Message\AddUnofficialResult;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\UnofficialResultAnswer;
 use SpeedPuzzling\Web\Value\UnofficialResultRefusal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -174,6 +176,35 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         self::assertSame($officialBefore, $this->officialResults(), 'An unofficial result never becomes an official one.');
     }
 
+    public function testAPhotoIsKeptForTheHostsAndGoesWithItsRow(): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+
+        self::assertNull($this->send(['Zoe Zed'], key: 'key-photo', photo: $this->picture()));
+        $first = $this->onlyRow()['photo_path'];
+        self::assertIsString($first);
+        self::assertStringStartsWith('private/unofficial-results/' . self::ROUND . '/', $first);
+        self::assertTrue($filesystem->fileExists($first));
+
+        // A change without a picture keeps it, a new picture replaces it
+        self::assertNull($this->send(['Zoe Zed'], seconds: 3500, key: 'key-photo'));
+        self::assertSame($first, $this->onlyRow()['photo_path']);
+        self::assertNull($this->send(['Zoe Zed'], seconds: 3400, key: 'key-photo', photo: $this->picture()));
+        $second = $this->onlyRow()['photo_path'];
+        self::assertIsString($second);
+        self::assertNotSame($first, $second);
+        self::assertFalse($filesystem->fileExists($first), 'the replaced picture is deleted');
+
+        // Something that is no picture: refused, nothing stored
+        $text = tempnam(sys_get_temp_dir(), 'unofficial_') . '.jpg';
+        file_put_contents($text, 'not a picture');
+        self::assertSame(UnofficialResultRefusal::PhotoUnreadable, $this->send(['Other Person'], key: 'key-other', photo: new UploadedFile($text, 'photo.jpg', 'image/jpeg', null, true)));
+        self::assertSame(1, $this->rowCount());
+
+        $this->bus->dispatch(new RemoveUnofficialResult($this->onlyRow()['id'], self::COMPETITION, self::ROUND));
+        self::assertFalse($filesystem->fileExists($second), 'removing the result deletes its picture');
+    }
+
     private function settings(int $unofficialDays): UpdateOnlineRoundSettings
     {
         return new UpdateOnlineRoundSettings(
@@ -192,7 +223,7 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
     /**
      * @param list<string> $names
      */
-    private function send(array $names, null|int $seconds = 3600, null|int $pieces = null, string $key = 'key-default', null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE): null|UnofficialResultRefusal
+    private function send(array $names, null|int $seconds = 3600, null|int $pieces = null, string $key = 'key-default', null|string $playerId = null, string $passcode = OnlineVenueScene::PASSCODE, null|UploadedFile $photo = null): null|UnofficialResultRefusal
     {
         return $this->refusalOf(new SendUnofficialResult(
             resultId: Uuid::uuid7()->toString(),
@@ -206,8 +237,18 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
             seconds: $seconds,
             piecesPlaced: $pieces,
             note: null,
-            photo: null,
+            photo: $photo,
         ));
+    }
+
+    private function picture(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'unofficial_') . '.jpg';
+        $image = imagecreatetruecolor(40, 30);
+        assert($image !== false);
+        imagejpeg($image, $path);
+
+        return new UploadedFile($path, 'finished.jpg', 'image/jpeg', null, true);
     }
 
     private function refusalOf(object $message): null|UnofficialResultRefusal
@@ -231,16 +272,16 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
     }
 
     /**
-     * @return array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int}
+     * @return array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int, photo_path: null|string}
      */
     private function onlyRow(): array
     {
         $rows = $this->database->fetchAllAssociative(
-            'SELECT id, status, source, names, seconds, on_the_list, player_id, participant_id, sender_key_hash, decided_by_id, missing_pieces FROM round_unofficial_result WHERE round_id = :round',
+            'SELECT id, status, source, names, seconds, on_the_list, player_id, participant_id, sender_key_hash, decided_by_id, missing_pieces, photo_path FROM round_unofficial_result WHERE round_id = :round',
             ['round' => self::ROUND],
         );
         self::assertCount(1, $rows);
-        /** @var array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int} $row */
+        /** @var array{id: string, status: string, source: string, names: string, seconds: null|int, on_the_list: bool, player_id: null|string, participant_id: null|string, sender_key_hash: null|string, decided_by_id: null|string, missing_pieces: null|int, photo_path: null|string} $row */
         $row = $rows[0];
 
         return $row;

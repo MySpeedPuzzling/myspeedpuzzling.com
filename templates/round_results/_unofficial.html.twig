@@ -1,8 +1,8 @@
 {#- Unofficial results (docs/features/online-competitions/venue-parts.md §5 "Who sees what"): times sent afterwards by
     people who were not at the live round, accepted by a host - apart from the official results, under them, never
     ranked with them (no place). Only what the page builder read (page.unofficialResults: a published round with any
-    accepted one); nothing at all - no byte - otherwise. A private player the viewer may not see: "Private puzzler", no
-    link, no id; the other names as the sender typed them. -#}
+    accepted one); nothing at all - no byte - otherwise. A private player the viewer may not see: no link, no id - the
+    organiser's name on a host's row (as the official results), "Hidden Puzzler" on a row the player sent. -#}
 {%- if page.unofficialResults is not empty -%}
 <section class="mt-4 mb-3" aria-labelledby="unofficial-results-heading" data-unofficial-results>
     <h2 class="h5 mb-1" id="unofficial-results-heading"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'unofficial_results.public.heading'|trans }}</h2>
@@ -20,8 +20,10 @@
             {%- for result in page.unofficialResults %}
             <tr class="{{ result.isViewers ? 'table-active-player' }}" data-unofficial-result>
                 <td class="lb-solver">
-                    {%- if result.masked -%}
+                    {%- if result.masked and (result.names|first) is empty -%}
                         <span class="player-name-item small text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted" aria-hidden="true"></i>
+                    {%- elseif result.masked -%}
+                        <span class="player-name-item">{{ result.names|first }}</span>
                     {%- elseif result.playerId is not null and result.playerCode is not null -%}
                         <a class="player-name-item" href="{{ path('player_profile', {playerId: result.playerId}) }}">{{ player_display_name(result.playerName, result.playerCode) }}</a>
                         {%- if result.playerCountry is not null %} <small class="shadow-custom fi fi-{{ result.playerCountry }}"></small>{% endif -%}

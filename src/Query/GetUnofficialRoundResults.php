@@ -24,7 +24,9 @@ use SpeedPuzzling\Web\Value\UnofficialResultWindow;
  * never ranked with them, never counted in them:
  * - publicOfRound(): the accepted ones for the round's results page, fastest first (pieces placed after the times,
  *   most first), no place. The player of a row hidden from the viewer (HiddenPlayers) drops the row; a private one the
- *   viewer may not see is masked (PrivateProfileAccess) - the first name is not shown, no link, no id. The page asks
+ *   viewer may not see is masked (PrivateProfileAccess): no link, no id, nothing of the profile - a host's row keeps the
+ *   organiser's name like the official results (OfficialEntrantsView), a row the player sent drops the name it was sent
+ *   under (their profile's). The page asks
  *   only when the round's official results are published and any accepted row exists (GetEditionRounds'
  *   `has_unofficial_results`) - an untouched round runs no statement more.
  * - forHosts(): every row for the results desk, behind COMPETITION_EDIT (the organiser's view: nobody hidden, nothing
@@ -50,10 +52,10 @@ readonly final class GetUnofficialRoundResults
         $accepted = UnofficialResultStatus::Accepted->value;
         $viewer = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
 
-        /** @var list<array{id: string, names: string, seconds: null|int, pieces_placed: null|int, missing_pieces: null|int, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, is_private: null|bool}> $rows */
+        /** @var list<array{id: string, names: string, seconds: null|int, pieces_placed: null|int, missing_pieces: null|int, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, is_private: null|bool, source: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT urr.id, urr.names, urr.seconds, urr.pieces_placed, urr.missing_pieces,
+SELECT urr.id, urr.source, urr.names, urr.seconds, urr.pieces_placed, urr.missing_pieces,
     urr.player_id, p.name AS player_name, p.code AS player_code, p.country AS player_country,
     {$isPrivate} AS is_private
 FROM round_unofficial_result urr
@@ -74,8 +76,8 @@ SQL,
 
             return new PublicUnofficialResult(
                 id: $row['id'],
-                // A masked row carries not even the name the account sent under (only the partners typed with it)
-                names: $masked ? ['', ...array_slice($names, 1)] : $names,
+                // A masked row the player sent carries not even the name they sent under (only the partners typed with it)
+                names: $masked && $row['source'] !== UnofficialResultSource::Host->value ? ['', ...array_slice($names, 1)] : $names,
                 seconds: $row['seconds'],
                 piecesPlaced: $row['pieces_placed'],
                 missingPieces: $row['missing_pieces'],

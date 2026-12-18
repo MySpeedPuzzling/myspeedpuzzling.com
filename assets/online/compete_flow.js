@@ -13,7 +13,7 @@
  * Pinned by tests/online-compete-harness.mjs.
  */
 
-import { formatClock, readClock } from './round_state.js';
+import { formatClock, readClock, resultSeconds } from './round_state.js';
 
 export const SCREENS = [
     'welcome', 'checklist', 'waiting', 'countdown', 'running', 'finished', 'timeup', 'after',
@@ -382,6 +382,18 @@ export function undoLeftMs(finish, serverNowMs) {
  */
 export function undoAccepted(finish, serverNowMs) {
     return undoLeftMs(finish, serverNowMs) > 0 && serverNowMs - finish.momentMs >= UNDO_GUARD_MS;
+}
+
+/**
+ * How long "I tapped by mistake" is still not taken (UNDO_GUARD_MS after the tap) - while it is not, the button shows
+ * it (disabled, with its seconds) rather than swallowing a tap. 0 once it is taken, and outside the undo window.
+ */
+export function undoGuardLeftMs(finish, serverNowMs) {
+    if (undoLeftMs(finish, serverNowMs) <= 0) {
+        return 0;
+    }
+
+    return Math.max(0, finish.momentMs + UNDO_GUARD_MS - serverNowMs);
 }
 
 function hasRound(state) {
@@ -1577,6 +1589,97 @@ export function practiceAllowed(view) {
 
     return Number.isFinite(view.countdownMs)
         && view.countdownMs > PRACTICE_COUNTDOWN_MS + PRACTICE_MINUTES * 60000 + PRACTICE_CLEARANCE_MS;
+}
+
+/**
+ * The real round comes first (venue-parts.md §2 "Practice"): a practice closes by itself the moment the real countdown
+ * starts or the round runs - whichever of its four steps it is on. After the round it may go on.
+ *
+ * @param {object|null} practice
+ * @param {object} view       the real round's view
+ */
+export function practiceEndsNow(practice, view) {
+    return practice !== null && practice !== undefined && !practiceAllowed(view) && view?.screen !== 'ended';
+}
+
+// The practice's two robots (venue-parts.md §2 "Practice", step 2): they "finish" this long after the practice's GO.
+// Only the practice panel ever draws them - they are no rows of any board, nothing of them leaves the page.
+export const PRACTICE_ROBOTS = Object.freeze([
+    Object.freeze({ id: 'practice-robot-1', afterMs: 7000 }),
+    Object.freeze({ id: 'practice-robot-2', afterMs: 12000 }),
+]);
+// The page's own row in the practice's live results
+export const PRACTICE_SELF = 'practice-you';
+export const PRACTICE_STEPS = 4;
+
+/**
+ * How long the practice's "I tapped by mistake" is still offered (the real undo's 10 seconds)
+ */
+export function practiceUndoLeftMs(practice, serverNowMs) {
+    return undoLeftMs({ momentMs: practice?.finishMs ?? null }, serverNowMs);
+}
+
+/**
+ * The practice after "I tapped by mistake": its Done taken back while the undo window is open - never the click the
+ * phone makes of the Finished tap itself (UNDO_GUARD_MS). The same object when nothing changes. Pure: the practice lives
+ * in the page only, nothing of it is sent or kept.
+ */
+export function practiceUndone(practice, serverNowMs) {
+    if (practice === null || practice === undefined || !Number.isFinite(practice.finishMs)) {
+        return practice ?? null;
+    }
+
+    return undoAccepted({ momentMs: practice.finishMs }, serverNowMs) ? { ...practice, finishMs: null, alarmed: false } : practice;
+}
+
+/**
+ * Which of the practice's four steps is on (1-4): (1) 3-2-1 and the clock runs, (2) the robots finished - now your
+ * Done, (3) Done tapped: "I tapped by mistake" for 10 seconds, (4) the lounge (raise a hand, the microphone) and "You
+ * are ready". Time's up without a Done goes to 4 too. Null without a practice.
+ */
+export function practiceStep(practice, serverNowMs) {
+    if (practice === null || practice === undefined || !Number.isFinite(practice.startedAtMs)) {
+        return null;
+    }
+
+    if (Number.isFinite(practice.finishMs)) {
+        return practiceUndoLeftMs(practice, serverNowMs) > 0 ? 3 : 4;
+    }
+
+    const elapsedMs = serverNowMs - practice.startedAtMs;
+
+    if (elapsedMs >= PRACTICE_MINUTES * 60000) {
+        return 4;
+    }
+
+    return elapsedMs >= PRACTICE_ROBOTS[PRACTICE_ROBOTS.length - 1].afterMs ? 2 : 1;
+}
+
+/**
+ * The practice's live results as a board answer of its own (board_panel.js boardView() draws it like the real one): the
+ * robots that finished by now and the page's own Done. Never read, never sent - built here from the practice's clock.
+ */
+export function practiceBoard(practice, serverNowMs) {
+    if (practice === null || practice === undefined || !Number.isFinite(practice.startedAtMs)) {
+        return null;
+    }
+
+    const elapsedMs = serverNowMs - practice.startedAtMs;
+    const rows = PRACTICE_ROBOTS
+        .filter((robot) => elapsedMs >= robot.afterMs)
+        .map((robot) => ({ ids: [robot.id], seconds: Math.floor(robot.afterMs / 1000) }));
+
+    if (Number.isFinite(practice.finishMs)) {
+        rows.push({ ids: [PRACTICE_SELF], seconds: resultSeconds(practice.finishMs, practice.startedAtMs) });
+    }
+
+    rows.sort((a, b) => a.seconds - b.seconds);
+
+    return {
+        status: 'running',
+        counts: { total: PRACTICE_ROBOTS.length + 1, finished: rows.length, puzzling: PRACTICE_ROBOTS.length + 1 - rows.length },
+        rows: rows.map((row, index) => ({ ...row, place: index + 1, state: 'just_now', pieces: null })),
+    };
 }
 
 /**

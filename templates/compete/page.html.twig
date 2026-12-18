@@ -120,17 +120,21 @@
                 {%~ endif %}
             </div>
 
-            <div class="compete-screens">
-                {{ include('compete/_screen_welcome.html.twig') }}
-                {{ include('compete/_screen_checklist.html.twig') }}
-                {{ include('compete/_screens_round.html.twig') }}
-                {{ include('compete/_screens_other.html.twig') }}
-                {{ include('compete/_screen_practice.html.twig') }}
-                {%~ if video is not null %}
-                {{ include('compete/_screen_second.html.twig') }}
-                {%~ endif %}
+            {# The screens and their panels in one column - on a wide screen it stands beside the camera, the panels
+               under the screen as on a phone (venue-parts.md §2 "As built: screens") #}
+            <div class="compete-main">
+                <div class="compete-screens">
+                    {{ include('compete/_screen_welcome.html.twig') }}
+                    {{ include('compete/_screen_checklist.html.twig') }}
+                    {{ include('compete/_screens_round.html.twig') }}
+                    {{ include('compete/_screens_other.html.twig') }}
+                    {{ include('compete/_screen_practice.html.twig') }}
+                    {%~ if video is not null %}
+                    {{ include('compete/_screen_second.html.twig') }}
+                    {%~ endif %}
+                </div>
+                {{ include('compete/_panels.html.twig') }}
             </div>
-            {{ include('compete/_panels.html.twig') }}
             {%~ if video is not null %}
             {{ include('compete/_video_studio.html.twig') }}
             {%~ endif %}

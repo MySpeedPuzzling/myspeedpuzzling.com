@@ -1,0 +1,27 @@
+{#- The practice's four steps (assets/online/practice_panel.js, venue-parts.md §2 "As built: screens") - one JSON object.
+    The robots' list is drawn like the live board, so the board's row texts come along. Checked by
+    tests/CompeteTextsTest.php. -#}
+{{- {
+    practice_steps_label: 'compete.practice.steps_label'|trans,
+    practice_step_1: 'compete.practice.step_1'|trans,
+    practice_step_2: 'compete.practice.step_2'|trans,
+    practice_step_3: 'compete.practice.step_3'|trans,
+    practice_step_4: 'compete.practice.step_4'|trans,
+    practice_robot_1: 'compete.practice.robot_1'|trans,
+    practice_robot_2: 'compete.practice.robot_2'|trans,
+    practice_lounge_title: 'compete.practice.lounge_title'|trans,
+    practice_raise_hand: 'compete.practice.raise_hand'|trans,
+    practice_lower_hand: 'compete.practice.lower_hand'|trans,
+    practice_hand_up: 'compete.practice.hand_up'|trans,
+    practice_mic_on: 'compete.practice.mic_on'|trans,
+    practice_mic_off: 'compete.practice.mic_off'|trans,
+    practice_mic_note: 'compete.practice.mic_note'|trans,
+    practice_mic_denied: 'compete.settings.mic_denied'|trans,
+    practice_mic_failed: 'compete.settings.mic_failed'|trans,
+    practice_ready: 'compete.practice.ready'|trans,
+    board_title: 'compete.board.title'|trans,
+    board_pieces: browser_translation('compete.board.pieces'),
+    board_you: 'compete.board.you'|trans,
+    board_just_now: 'compete.board.just_now'|trans,
+    board_waiting: 'compete.board.waiting'|trans,
+}|json_encode|raw -}}

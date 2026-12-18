@@ -115,10 +115,13 @@ final class CompetePageControllerTest extends WebTestCase
         // The JS texts are one JSON object (tests/CompeteTextsTest.php checks every key)
         self::assertSame('Waiting for the organiser', self::jsonValue($root, 'data-compete-texts-value')['waiting'] ?? null);
 
+        // The practice's yellow bar says it once - "Practice only - …", never "Practice · Practice only - …"
+        self::assertSame('Practice only - nothing is sent or saved.', trim($root->filter('.compete-practice-bar__text')->text()));
+
         // The panel seam (venue-parts.md §0, assets/online/panels.js): one mount element per panel, empty and hidden
         // until a registered panel mounts there - without a panel the page shows nothing new
         $panels = $root->filter('[data-compete-panel]');
-        self::assertSame(['stage', 'board', 'result', 'lounge', 'messages', 'winner', 'advance'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
+        self::assertSame(['stage', 'practice', 'lobby', 'board', 'result', 'lounge', 'messages', 'winner', 'advance', 'settings'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
 
         foreach ($panels as $panel) {
             self::assertInstanceOf(\DOMElement::class, $panel);

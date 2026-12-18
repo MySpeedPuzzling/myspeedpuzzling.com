@@ -1,9 +1,19 @@
 {#
-    The practice round (README §5.5 "Practice mode"): a 10-second countdown with the beeps, a minute on the stopwatch,
-    the Finished button, time's up - on the phone alone, nothing sent or saved.
+    The practice round (README §5.5 "Practice mode", venue-parts.md §2 "Practice"): a 10-second countdown with the
+    beeps, a minute on the stopwatch, the Finished button, time's up - on the phone alone, nothing sent or saved. Its four
+    steps (robots, "I tapped by mistake", the lounge, "You are ready") are the practice panel's, right under this screen.
 #}
 <section class="compete-screen compete-screen--practice" data-compete-screen="practice" aria-labelledby="compete-practice-title" hidden>
-    <p class="compete-practice-badge" id="compete-practice-title"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'compete.page.practice_title'|trans }} · {{ 'compete.page.practice_note'|trans }}</p>
+    {# The yellow bar (venue-parts.md §2 "Practice"): nothing is saved, when the real round starts (compete_controller.js
+       paintPractice()), and the way out. The four steps with their dots are the practice panel's (practice_panel.js) #}
+    <h2 class="visually-hidden" id="compete-practice-title">{{ 'compete.page.practice_title'|trans }}</h2>
+    <div class="compete-practice-bar">
+        <p class="compete-practice-bar__text">
+            <i class="bi bi-stopwatch me-1" aria-hidden="true"></i><strong>{{ 'compete.page.practice_note'|trans }}</strong>
+            <span class="compete-practice-bar__starts" data-compete-field="practiceStartsIn"></span>
+        </p>
+        <button type="button" class="btn btn-sm compete-practice-bar__end" data-action="compete#endPractice">{{ 'compete.page.practice_end'|trans }}</button>
+    </div>
 
     <div data-compete-show="practiceCountdown" hidden>
         <div class="compete-countdown" role="timer" data-compete-field="practiceCountdown">10</div>
@@ -28,6 +38,5 @@
 
     <div class="compete-practice-actions">
         <button type="button" class="btn btn-outline-primary" data-action="compete#startPractice">{{ 'compete.page.practice_again'|trans }}</button>
-        <button type="button" class="btn btn-link" data-action="compete#endPractice">{{ 'compete.page.practice_end'|trans }}</button>
     </div>
 </section>

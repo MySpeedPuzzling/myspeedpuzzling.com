@@ -385,5 +385,5 @@ player in the add form and in Multiscan; removing several puzzles at once for a 
 | 1b part B: form, icon, colour, player search | built 2026-12-17 (#993): the type, icon and colour in the form and API, the people in the same submit, the look on cards, header, pickers, badges, "Shared with you"; a list switched to To do checks old results; "Add to event…" off on Wishlist / Ordered / Sold lists |
 | 2 library page, order | built 2026-12-17 (#993): five tiles, one-line rows, the player's own order by drag, "Reorder" and "Move up" / "Move down", the same order for visitors, in every picker, the API and the export |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
-| 4 adding together | built 2026-12-17 (#993): three levels per chosen person, the adding page, the group in "Add to collection", "Added by …", API v1 and the export. |
+| 4 adding together | built 2026-12-17, live 2026-12-18 (#1030): three levels per chosen person, the adding page, the group in "Add to collection", "Added by …", API v1 and the export. |
 | 1c Wishlist type | built 2026-12-17 (#993): the rule "the player wishes for this puzzle", offers, lenders and "Ask to borrow" on the owner's page, marketplace and Home, the type in the form, the API and "Add to collection…" from the wishlist |

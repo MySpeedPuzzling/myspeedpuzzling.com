@@ -109,7 +109,7 @@ export function ownPlace(answer, self) {
  * @param {string|null} options.self   the link's participant id
  * @param {boolean} options.full   everybody (after Done) - else the last finishers and the own row
  * @param {number} [options.limit]
- * @returns {{rows: Array<{key: string, own: boolean, names: string[], state: string, place: number|null, seconds: number|null, pieces: number|null}>, counts: object|null, status: string|null, unknownIds: string[]}}
+ * @returns {{rows: Array<{key: string, own: boolean, names: string[], card: string|null, following: boolean, state: string, place: number|null, seconds: number|null, pieces: number|null}>, counts: object|null, status: string|null, unknownIds: string[]}}
  */
 export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }) {
     if (answer === null || typeof answer !== 'object' || !Array.isArray(answer.rows)) {
@@ -144,6 +144,9 @@ export function boardView(answer, { person, self, full, limit = LAST_FINISHERS }
             key: ids.join(','),
             own,
             names: people.filter((found) => typeof found?.name === 'string').map((found) => found.name),
+            // A solo row of somebody with a card opens it (player_card.js, venue-parts.md §1); a heart for whom the viewer follows
+            card: ids.length === 1 && !own && people[0]?.card === true ? ids[0] : null,
+            following: !own && people.some((found) => found?.following === true),
             state: typeof row.state === 'string' ? row.state : 'official',
             place: Number.isInteger(row.place) ? row.place : null,
             seconds: Number.isInteger(row.seconds) ? row.seconds : null,
@@ -193,6 +196,19 @@ export function drawBoardRow(doc, row, context) {
     name.className = 'compete-board__name';
     name.textContent = row.names.length > 0 ? row.names.join(', ') : context.t('board_you');
     who.append(name);
+
+    if (typeof row.card === 'string') {
+        name.setAttribute('data-person-card', row.card);
+        name.setAttribute('role', 'button');
+        name.setAttribute('tabindex', '0');
+    }
+
+    if (row.following === true) {
+        const heart = doc.createElement('i');
+        heart.className = 'bi bi-heart-fill compete-board__following';
+        heart.setAttribute('aria-hidden', 'true');
+        who.append(heart);
+    }
 
     // The own row says "You" (as its name until the names came), every row what its time still waits for
     const tags = [];

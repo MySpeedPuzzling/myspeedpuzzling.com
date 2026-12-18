@@ -24004,3 +24004,9 @@ online_profile:
         remove: "Remove"
         public: "Show to others"
     failed: "Couldn't save that - try again."
+online_card:
+    rating: "MSP Rating (%pieces% pieces)"
+    rating_value: "%rating% · #%rank%"
+    level: "Level"
+    profile: "Open the profile"
+    close: "Close"

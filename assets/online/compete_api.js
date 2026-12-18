@@ -84,7 +84,7 @@ export function isDeadLink(answer) {
 
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
 // they have and say it in their own line): their answers never move the page's connection line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'profile']);
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'profile', 'personCard']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -212,6 +212,23 @@ export function createCompeteApi({
             }
 
             return call('timelapseVideo', urls.timelapseVideo ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A person's card (venue-parts.md §1, player_card.js): `{id, name, country, avatar, profileUrl, level, rating}`;
+         * a person without a card for this viewer answers 404
+         */
+        personCard(participantId) {
+            const template = typeof urls.personCard === 'string' ? urls.personCard : '';
+            const valid = typeof participantId === 'string' && /^[0-9a-f-]{36}$/i.test(participantId);
+
+            return call('personCard', template === '' || !valid ? null : template.replace(STUDIO_INVITE_PLACEHOLDER, participantId.toLowerCase()), {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
                 credentials: 'omit',

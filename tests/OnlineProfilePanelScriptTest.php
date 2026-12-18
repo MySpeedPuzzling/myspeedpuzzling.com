@@ -19,17 +19,30 @@ final class OnlineProfilePanelScriptTest extends TestCase
 {
     public function testEveryScenarioOfTheHarnessPasses(): void
     {
+        self::assertEveryScenarioPasses('online-profile-panel-harness.mjs', 8);
+    }
+
+    /**
+     * The player card (assets/online/player_card.js) and the board's names that open it - its own harness
+     */
+    public function testEveryScenarioOfThePlayerCardHarnessPasses(): void
+    {
+        self::assertEveryScenarioPasses('online-player-card-harness.mjs', 5);
+    }
+
+    private static function assertEveryScenarioPasses(string $harness, int $atLeast): void
+    {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
-        $process = new Process([$node, __DIR__ . '/online-profile-panel-harness.mjs']);
+        $process = new Process([$node, __DIR__ . '/' . $harness]);
         $process->mustRun();
 
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(8, count($results));
+        self::assertGreaterThanOrEqual($atLeast, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

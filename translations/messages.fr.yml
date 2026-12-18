@@ -23739,3 +23739,9 @@ online_profile:
         remove: "Retirer"
         public: "Montrer aux autres"
     failed: "Impossible d'enregistrer - réessaie."
+online_card:
+    rating: "MSP Rating (%pieces% pièces)"
+    rating_value: "%rating% · #%rank%"
+    level: "Niveau"
+    profile: "Ouvrir le profil"
+    close: "Fermer"

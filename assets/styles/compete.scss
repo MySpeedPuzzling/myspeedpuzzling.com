@@ -2731,3 +2731,58 @@ html:has(.compete) body {
     border-radius: 0.5rem;
     background: var(--compete-border);
 }
+
+// A person's card (player_card.js, venue-parts.md §1) and the names that open it
+[data-person-card] {
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+}
+
+.compete-board__following {
+    margin-left: 0.25rem;
+    color: #e2544b;
+    font-size: 0.75em;
+}
+
+.compete-card {
+    width: min(22rem, calc(100% - 2rem));
+    padding: 1rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 12px 32px rgba(17, 24, 39, 0.18);
+    color: var(--compete-text);
+}
+
+.compete-card__head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.compete-card__avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.compete-card__facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.compete-card__facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.compete-card__actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+}

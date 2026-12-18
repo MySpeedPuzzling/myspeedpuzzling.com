@@ -241,7 +241,7 @@ readonly final class AddOnlineResultToProfileHandler
         }
 
         if ($result === null || $adderStillWants === false) {
-            $this->remove($link, $time !== null);
+            $this->takeOff($link, $time !== null);
             $this->record($link->round->id->toString(), $link->entryRef, $player, $timeId, OnlineProfileResultStatus::Removed, null, $link);
 
             return;
@@ -254,7 +254,7 @@ readonly final class AddOnlineResultToProfileHandler
         // A hidden one is replaced for any change - nobody saw it, nobody is told twice. Replaced = taken off, then
         // added again from what is read anew (its id follows from the one taken off)
         if ($sameResult === false || ($time === null && ($wantsFirstTry !== $link->firstTry || $removesPhoto))) {
-            $this->remove($link, $time !== null);
+            $this->takeOff($link, $time !== null);
             $this->record($link->round->id->toString(), $link->entryRef, $player, $timeId, OnlineProfileResultStatus::Removed, 'replaced', $link);
             $this->reconcile($message);
 
@@ -540,7 +540,7 @@ readonly final class AddOnlineResultToProfileHandler
         return true;
     }
 
-    private function remove(OnlineProfileResult $link, bool $shown): void
+    private function takeOff(OnlineProfileResult $link, bool $shown): void
     {
         $player = $link->player;
 

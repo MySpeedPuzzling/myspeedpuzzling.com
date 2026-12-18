@@ -23707,3 +23707,9 @@ online_profile:
         remove: "削除"
         public: "他の人に見せる"
     failed: "保存できませんでした。もう一度お試しください。"
+online_card:
+    rating: "MSP Rating（%pieces%ピース）"
+    rating_value: "%rating% · #%rank%"
+    level: "レベル"
+    profile: "プロフィールを開く"
+    close: "閉じる"

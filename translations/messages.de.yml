@@ -23743,3 +23743,9 @@ online_profile:
         remove: "Entfernen"
         public: "Anderen zeigen"
     failed: "Das konnte nicht gespeichert werden - versuch es noch einmal."
+online_card:
+    rating: "MSP Rating (%pieces% Teile)"
+    rating_value: "%rating% · #%rank%"
+    level: "Level"
+    profile: "Profil öffnen"
+    close: "Schließen"

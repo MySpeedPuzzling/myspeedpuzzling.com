@@ -38,6 +38,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
 
     /** Files reading puzzle_solving_time without a marker */
     private const array DECIDED = [
+        'Query/GetOnlineProfileFacts.php' => 'The online result to the profile (venue-parts.md §1): whether this player has a time in the round - by `player_id = :playerId` or their place in the `team` puzzlers; a result without a tracker matches neither and is never theirs.',
         'MessageHandler/BackfillFeedEventsHandler.php' => self::D4 . ' The feed backfill inner-joins the tracker (docs/features/home-feed/phase-2-feed.md).',
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,

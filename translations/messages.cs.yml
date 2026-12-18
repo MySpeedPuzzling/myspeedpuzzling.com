@@ -23743,3 +23743,9 @@ online_profile:
         remove: "Odebrat"
         public: "Ukázat ostatním"
     failed: "Nepodařilo se uložit - zkus to znovu."
+online_card:
+    rating: "MSP Rating (%pieces% dílků)"
+    rating_value: "%rating% · #%rank%"
+    level: "Level"
+    profile: "Otevřít profil"
+    close: "Zavřít"

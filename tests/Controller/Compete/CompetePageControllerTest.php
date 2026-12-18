@@ -111,6 +111,18 @@ final class CompetePageControllerTest extends WebTestCase
 
         // The JS texts are one JSON object (tests/CompeteTextsTest.php checks every key)
         self::assertSame('Waiting for the organiser', self::jsonValue($root, 'data-compete-texts-value')['waiting'] ?? null);
+
+        // The panel seam (venue-parts.md §0, assets/online/panels.js): one mount element per panel, empty and hidden
+        // until a registered panel mounts there - without a panel the page shows nothing new
+        $panels = $root->filter('[data-compete-panel]');
+        self::assertSame(['stage', 'board', 'result', 'lounge', 'messages'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
+
+        foreach ($panels as $panel) {
+            self::assertInstanceOf(\DOMElement::class, $panel);
+            self::assertTrue($panel->hasAttribute('hidden'), 'a mount element is hidden until its panel mounts');
+            self::assertSame(0, $panel->childNodes->length, 'a mount element is empty');
+            self::assertDoesNotMatchRegularExpression('/(?:^|\s)d-/', $panel->getAttribute('class'), 'no display utility beside `hidden`');
+        }
     }
 
     /**

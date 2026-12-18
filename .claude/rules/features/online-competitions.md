@@ -232,3 +232,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
   (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.
+- **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
+  window, lounge, messages…) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its mount element in
+  `templates/compete/_panels.html.twig` - never an edit of `compete_controller.js`; every panel call is caught
+  (`OnlinePanelsScriptTest`).

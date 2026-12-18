@@ -1,0 +1,11 @@
+{#
+    The compete page's panels (docs/features/online-competitions/venue-parts.md §0 "The panel seam"): one empty mount
+    element per panel, hidden until assets/online/panels.js mounts the panel of that name (its module
+    assets/online/<name>_panel.js calls register()) on a screen it allows. Never a display utility on these elements -
+    `hidden` would lose (HiddenAttributeDisplayUtilityTest). A part adds its panel with one line here.
+#}
+<div class="compete-panel" data-compete-panel="stage" hidden></div>
+<div class="compete-panel" data-compete-panel="board" hidden></div>
+<div class="compete-panel" data-compete-panel="result" hidden></div>
+<div class="compete-panel" data-compete-panel="lounge" hidden></div>
+<div class="compete-panel" data-compete-panel="messages" hidden></div>

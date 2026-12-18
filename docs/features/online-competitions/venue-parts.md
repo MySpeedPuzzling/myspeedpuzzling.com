@@ -27,6 +27,33 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
 - `templates/compete/_panels.html.twig`: one empty element per panel (stage, board, result window, lounge, messages).
 - `compete_controller.js` only mounts panels and passes the state on. After this, parts E, F, I and J never edit it.
 
+**As built: the seam** (2026-12-18, branch `venue-round-seam`, the first pull request of `venue-round`):
+
+- **A part adds a panel** with two things and no edit of the controller: a module `assets/online/<name>_panel.js`
+  that calls `register({name, screens, mount, update, unmount})` from `panels.js` when it is imported, and its mount
+  element in `_panels.html.twig` (`<div class="compete-panel" data-compete-panel="<name>" hidden></div>`, the five
+  above came with the seam; a part's own markup or texts go in as a partial included inside its element). The
+  controller imports every `*_panel.js` of `assets/online/` with its own chunk (`require.context`, synchronous - no
+  request of its own) and finds mount elements by `data-compete-panel`, never by a list of names.
+- **The API**: `screens` = the page's screens (`panels.js` `SCREENS`: those of `compete_flow.js` `screenFor()` plus
+  `practice`; the lobby is `waiting`); register() throws on an unknown screen, a missing function or a name taken twice.
+  `mount(element, context)` when the shown screen allows the panel, then at once `update(state, {screen})`; `update`
+  again on every new state or screen while mounted (allowed → allowed is no new mount, the same frame twice nothing);
+  `unmount()` when the screen no longer allows it and when the page goes. Leaving panels unmount before coming ones
+  mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
+  otherwise.
+- **The context**: `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` - the page's live video
+  (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null before its chunk is
+  there; a panel never joins a room of its own (a second join would be a second participant in the room) -, `t` / `tc`
+  (`_texts.html.twig`), `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **A panel never breaks the page**: every call is caught - a returned promise's rejection too - and reported
+  (`console.error`, like the page's other parts). The host runs after the frame (`panelsTick()`, beside the video and
+  the detection), so the clock and Finished never wait for it. A panel whose `mount` threw stays down until the screen
+  lets it go and allows it again - no retry and no report 20 times a second. A broken `update` keeps it mounted.
+- Without a registered panel nothing happens: the five elements stay empty and hidden, no request, the heartbeat as it
+  was. Tests: `OnlinePanelsScriptTest` (`tests/online-panels-harness.mjs`), the mount elements in
+  `CompetePageControllerTest`.
+
 **New reads for the participant**, beside `state` (which stays small) and the heartbeat (which stays exactly as it is; a
 characterisation test pins its keys). All are stateless, behind the personal link, with the limits of the existing API:
 

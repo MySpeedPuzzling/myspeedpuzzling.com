@@ -109,7 +109,7 @@ export function createProfilePanel({
 
             if (!this.readyStored && this.answer?.offered === true && this.answer.on === null && (tapped !== null || !GET_READY.includes(this.screen))) {
                 this.readyStored = true;
-                this.send({ on: true });
+                this.storeShown();
             }
 
             if (changed) {
@@ -161,7 +161,7 @@ export function createProfilePanel({
 
                 if (this.screen !== null && !this.readyStored && this.answer.offered === true && this.answer.on === null && !GET_READY.includes(this.screen)) {
                     this.readyStored = true;
-                    this.send({ on: true });
+                    this.storeShown();
 
                     return;
                 }
@@ -193,7 +193,14 @@ export function createProfilePanel({
             }
         },
 
-        async send(body) {
+        // The switch as shown (on), stored by itself: quiet - a failure is no tap of the person's, the next state asks again
+        async storeShown() {
+            if (!(await this.send({ on: true }, { quiet: true }))) {
+                this.readyStored = false;
+            }
+        },
+
+        async send(body, { quiet = false } = {}) {
             let answer = null;
 
             try {
@@ -214,7 +221,10 @@ export function createProfilePanel({
                 return true;
             }
 
-            this.context.notify?.(this.context.t('profile_failed'), 'warning');
+            if (!quiet) {
+                this.context.notify?.(this.context.t('profile_failed'), 'warning');
+            }
+
             this.draw();
 
             return false;

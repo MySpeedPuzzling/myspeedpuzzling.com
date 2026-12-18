@@ -270,6 +270,39 @@ const scenarios = {
         assert.deepEqual(calls.filter((body) => body !== null), [{ on: true }]);
     },
 
+    'storing the switch by itself fails quietly and is tried again at the next state': async () => {
+        let fail = true;
+        const element = fakeElement('div');
+        const calls = [];
+        const notes = [];
+        const timers = fakeTimers();
+        const panel = createProfilePanel({ schedule: timers.set, cancel: timers.clear, now: timers.now, sliceUrl: async () => '' });
+        const api = {
+            profile: async (body = null) => {
+                calls.push(body);
+
+                if (body !== null && fail) {
+                    return { kind: 'error', status: 503 };
+                }
+
+                return { kind: 'ok', data: body === null ? ON_ITS_WAY : { ...ON_ITS_WAY, on: true } };
+            },
+        };
+        panel.mount(element, { api, preview: false, t, notify: (message) => notes.push(message), readyTappedAt: () => 1 });
+        await flush();
+        panel.update({}, { screen: 'waiting' });
+        await flush();
+        assert.deepEqual(notes, [], 'nothing the person tapped failed');
+        fail = false;
+        panel.update({}, { screen: 'waiting' });
+        await flush();
+        assert.deepEqual(calls.filter((body) => body !== null), [{ on: true }, { on: true }]);
+        panel.update({}, { screen: 'waiting' });
+        await flush();
+        assert.equal(calls.filter((body) => body !== null).length, 2, 'stored: never again');
+        panel.unmount();
+    },
+
     'an organiser\'s preview shows nothing': async () => {
         const { panel, element } = setUp({ preview: true, answers: [ADDED] });
         await flush();

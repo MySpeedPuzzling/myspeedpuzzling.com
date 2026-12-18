@@ -223,7 +223,7 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(12000));
         $this->connection->executeStatement(
             "INSERT INTO puzzle_solving_time (id, seconds_to_solve, player_id, puzzle_id, tracked_at, verified, first_attempt, unboxed, competition_round_id, suspicious, time_limit_typed)
-             VALUES (:id, 12001, :player, :puzzle, NOW(), false, false, false, :round, false, false)",
+             VALUES (:id, 12001, :player, :puzzle, " . TestClock::SQL_NOW . ", false, false, false, :round, false, false)",
             ['id' => Uuid::uuid7()->toString(), 'player' => self::OLIVIA_PLAYER, 'puzzle' => PuzzleFixture::PUZZLE_3000, 'round' => self::ROUND],
         );
 

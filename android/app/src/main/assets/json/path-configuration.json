@@ -880,6 +880,8 @@
                 "^/api/compete/[^/?]+/board(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/messages(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/people/[^/?]+/card(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/profile(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/state(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/timelapse/video(?:\\?.*)?$",
                 "^/compete/[^/?]+(?:\\?.*)?$",

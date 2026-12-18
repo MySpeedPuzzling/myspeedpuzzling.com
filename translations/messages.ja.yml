@@ -21648,6 +21648,7 @@ notification_settings:
 start_time_hint:
     help: "24時間表記・%zone%"
     help_typed: "例：18:00、6 pm・%zone%"
+    morning: "午前%time%として読み取りました。夜の開始なら%evening%と入力してください。"
     night: "開始時刻が深夜・早朝の%time%になっています。時刻は24時間表記で、タイムゾーンは%zone%です。午後の開始なら%afternoon%と入力してください。"
     help_touch: "タイムゾーン：%zone%"
     night_touch: "開始時刻が深夜・早朝の%time%になっています。時刻は%zone%です。午後の開始なら%afternoon%（午後%hour12%）を選んでください。"

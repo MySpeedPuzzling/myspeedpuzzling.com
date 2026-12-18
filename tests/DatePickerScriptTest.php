@@ -326,6 +326,9 @@ final class DatePickerScriptTest extends TestCase
                 ['options' => $options, 'given' => '18:30', 'placeholder' => '18:30', 'typed' => [null]],
                 // What it cannot read is kept and marked (never wiped); read again, or emptied, the mark goes
                 ['options' => $options, 'given' => '18:00', 'marks' => true, 'unreadable' => 'Type it like 18:00', 'typed' => ['half past six', '6:30p', 'noon?', '', '7 pm']],
+                // A bare hour read as a morning is said next to the field, the value kept; "07:00", "7 am", "noon" and a
+                // 24-hour evening are meant as typed
+                ['options' => $options, 'marks' => true, 'morning' => '%time% in the morning? For the evening type %evening%.', 'typed' => ['7', '6.30', '07:00', '7 am', '19:00', '11:15', 'noon']],
             ],
         ]);
 
@@ -334,6 +337,7 @@ final class DatePickerScriptTest extends TestCase
             ['18:00', '18:30', '19:15'],
             ['18:30'],
             ['half past six ! (Type it like 18:00)', '18:30', 'noon? ! (Type it like 18:00)', '', '19:00'],
+            ['07:00 = 07:00 in the morning? For the evening type 19:00.', '06:30 = 06:30 in the morning? For the evening type 18:30.', '07:00', '07:00', '19:00', '11:15 = 11:15 in the morning? For the evening type 23:15.', '12:00'],
         ], $results['typedInPicker'] ?? null);
     }
 

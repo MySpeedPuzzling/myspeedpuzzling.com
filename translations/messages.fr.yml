@@ -21680,6 +21680,7 @@ notification_settings:
 start_time_hint:
     help: "Format 24 heures, %zone%"
     help_typed: "Par exemple 18:00 ou 6 pm, %zone%"
+    morning: "Lu comme %time% du matin. Pour un début le soir, saisissez %evening%."
     night: "Début à %time% en pleine nuit ? Les heures sont au format 24 heures, fuseau horaire : %zone%. Pour un début l’après-midi, saisissez %afternoon%."
     help_touch: "Fuseau horaire : %zone%"
     night_touch: "Début à %time% en pleine nuit ? L’heure est celle de ce fuseau : %zone%. Pour un début l’après-midi, choisissez %afternoon%."

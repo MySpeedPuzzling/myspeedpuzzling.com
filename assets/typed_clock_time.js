@@ -29,3 +29,21 @@ export function typedClockTime(typed) {
 
     return hour > 23 || minutes > 59 ? null : `${String(hour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
+
+/**
+ * A bare hour of 1-11 typed without am / pm and without a leading zero ("7", "6.30", "11:15"): read on the 24-hour
+ * clock as a morning, which for an evening start is almost surely not what was meant - said next to the field, never
+ * changed ("07:00" or "7 am" are meant as typed).
+ */
+export function readAsMorning(typed) {
+    const value = String(typed ?? '').replace(/[\s\p{Zs}]+/gu, '').toLowerCase();
+    const time = typedClockTime(value);
+
+    if (time === null || !/^[1-9]/.test(value) || /[ap]/.test(value)) {
+        return false;
+    }
+
+    const hour = Number(time.slice(0, 2));
+
+    return hour >= 1 && hour <= 11;
+}

@@ -84,7 +84,7 @@
                     <div {{ start_time_hint.controller({label: zone_label}) }}>
                         <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.night_time'|trans }}</span>
                             <input type="text" class="form-control date-picker{{ field_error == 'time' ? ' is-invalid' }}" name="{{ name }}[time]" value="{{ shown.time }}" placeholder="18:30" autocomplete="off" data-league-week-round-time data-start-time-hint-target="field"
-                                   data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}"
+                                   data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}" data-datepicker-morning="{{ 'start_time_hint.morning'|trans }}"
                                    {%- if field_error == 'time' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-time-error"{% endif %}
                                    data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
                         </label>

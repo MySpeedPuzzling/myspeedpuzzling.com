@@ -21684,6 +21684,7 @@ notification_settings:
 start_time_hint:
     help: "24-Stunden-Format, %zone%"
     help_typed: "Zum Beispiel 18:00 oder 6 pm, %zone%"
+    morning: "Gelesen als %time% Uhr morgens. Für einen Beginn am Abend gib %evening% ein."
     night: "Beginn um %time% Uhr mitten in der Nacht? Zeiten werden im 24-Stunden-Format angegeben, Zeitzone: %zone%. Für %hour12% Uhr nachmittags geben Sie %afternoon% ein."
     help_touch: "Zeitzone: %zone%"
     night_touch: "Beginn um %time% Uhr mitten in der Nacht? Die Zeit gilt in dieser Zeitzone: %zone%. Für einen Beginn am Nachmittag wählen Sie %afternoon% Uhr."

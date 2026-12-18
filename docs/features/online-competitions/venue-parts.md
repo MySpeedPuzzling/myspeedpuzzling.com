@@ -398,18 +398,23 @@ message to the hosts.
   with a generation, so an answer computed before a write's commit is not believed after it). `{roundId, asOfMs,
   status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}]}`
   - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
-  `waiting` (review mode, or `OnlineWaitsForHost` - the rule the state's `entry.waitsForHost` uses, extracted from
-  `OnlineRoundState`), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row
+  `waiting` (review mode, or `OnlineWaitsForHost`: late, no pictures around the finish, or a tap ahead of its own
+  arrival - `OnlineReviewAssessment::isClockAhead()`, the `clock_ahead` flag the automatic confirmation stops at; the
+  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row
   and is not counted as puzzling. A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
   over the rows with a place, across the whole round - **divisions are not ranked apart yet**.
 - **Names**: `OnlinePeople::forParticipant()` adds everybody entered in the link's round with `video: null,
   boardOnly: true` (blocked missing, private masked as everywhere); whom a page may *meet* is unchanged. The page always
-  has the `people` and `board` addresses; one `PeopleDirectory` per page (the controller's), shared with live video.
+  has the `people` and `board` addresses; one `PeopleDirectory` per page (the controller's), shared with live video. A
+  board row with an id the names do not know asks for them by id (`people.js` `missedId()`: one read within 10-15 s, at
+  most 3 tries per id - a newcomer appears, a blocked person stops asking).
 - **The signal** `online.board` (`OnlineBoardSignal`: forget, then a data-free public update on the stopwatch topic):
   `ApiEventsController` after a tap, undo, "Keep puzzling" or time-up pieces (`RecordedOnlineEntryEvents::$boardRounds`);
   `OfficialResultsLiveUpdates` (`entriesChanged`, `refresh`, `roundChanged` - desk, review, automatic confirmations and
   withdrawals, publish/unpublish) for a round with online timing; the participants sheet for every online round of
-  the event. `round_state.js` `pushAction()` ignores it.
+  the event; a join (join link, venue door), a host's yes at the venue door and an accepted team invite through
+  `SignalOnlineEventPeopleChanged(boardToo: true)` - `online.people` and `online.board` after the commit (a take-back
+  that unlinks an account: `online.people`). `round_state.js` `pushAction()` ignores it.
 - **The panel** `assets/online/board_panel.js` (screens `running`, `finished`, `after`): reads at once, on the signal
   after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
   once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
@@ -425,7 +430,9 @@ message to the hosts.
   a switch off / review mode / results ever published (an unpublish is final) / an end that moved; from 5 minutes after
   the end it publishes through `PublishRoundResults` when no row of the fresh board is anything but `official` (an
   entry with no Done and no pieces does not hold it) - else it asks again every 2 minutes (and at 30 minutes); at 30
-  minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit.
+  minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit. A
+  changed time limit of a started round (`EditCompetitionRound`, every path that edits a round) plans the safety net
+  and the first ask again for the new end - the old chain stops at its next ask.
 - **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
   ranking per division; the RealtimeKit tile before names (docs/TODO.md).
 

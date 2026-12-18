@@ -222,6 +222,13 @@ that would otherwise be forgotten. Newest section on top.
       "Unnamed camera" tiles after the list (no studio, spotlight or paging by id) and merge each into its participant's
       tile when `people` names it. Larger than this pull request (the grid, its order and paging are by participant id).
 - [ ] Live results per division (the board ranks the whole round today).
+- [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
+      "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
+      none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
+      not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
+- [ ] `CompetitionRound::fillMinutesLimitFromResult()` gives a limit to a round without one and plans nothing - harmless
+      while online timing needs a limit; plan the safety net there too if that ever changes.
 - [ ] The offline Finished on the board (§2 "Open question for the board panel") - Jan to decide.
 - [ ] Move the "Live results" switch to "Get ready" once that screen is built.
 - [ ] Browser walk of the board on a phone and a computer, both stream states, before merge.

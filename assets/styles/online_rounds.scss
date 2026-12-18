@@ -1567,8 +1567,9 @@ $online-danger: #b92740;
         }
     }
 
-    .online-review:not([data-main-confirmation="unfinished"]):not(.is-list-open):has(.online-review-moment-box:not([hidden])) {
-        padding-bottom: 6rem !important;
+    // The page - footer included - ends with room for the bar
+    body:has(.online-review:not([data-main-confirmation="unfinished"]):not(.is-list-open) .online-review-moment-box:not([hidden])) {
+        padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
 }
 

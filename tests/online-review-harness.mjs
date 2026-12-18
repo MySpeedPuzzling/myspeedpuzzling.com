@@ -287,7 +287,7 @@ const scenarios = {
         assert.equal(view.hidden, true);
     },
 
-    async 'control room: before GO, how many of the phones online have the start and who does not'() {
+    async 'control room: before GO, how many of the phones reporting back have the start and who does not'() {
         const row = (name, extra, lastSeenMs = START - 1_000) => {
             const entered = participant();
             entered.presence = { ...entered.presence, lastSeenMs, ...extra };
@@ -677,6 +677,8 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     assert.deepEqual(state({ readiness: 'waiting' }), { word: 'not_started', kind: 'bad', group: GROUP_PROBLEM, urgency: 1 });
     assert.equal(state({ online: false }).urgency, 0);
     assert.equal(state({ readiness: 'waiting' }, {}, 'waiting').urgency, 0, 'before the start not ready is as urgent as offline');
+    assert.equal(state({ readiness: 'waiting' }, {}, 'countdown').word, 'not_ready', 'no time runs yet during the countdown');
+    assert.equal(state({ readiness: 'waiting' }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
     assert.equal(state({ camera: 'off' }).word, 'camera_off');
     assert.equal(state({ camera: 'off' }, {}, 'running', false).word, 'solving', 'the simple timer has no camera');
     assert.equal(state({ hidden: true }).word, 'page_hidden');
@@ -773,7 +775,9 @@ scenarios['review: something to check first, then the rest as they were; which c
 
     // Something to check, then the others still open, then the rest - a "Needs a look" never below a "No finish"
     assert.deepEqual(checkFirst(rows).map((row) => row.id), [3, 4, 2, 6, 1, 5]);
-    assert.equal(initialFilter(rows), 'needs_look');
+    // The late one waiting (4, unfinished) comes first - a "Needs a look" filter would hide it
+    assert.equal(initialFilter(rows), 'all');
+    assert.equal(initialFilter(rows.filter((row) => row.id !== 4)), 'needs_look');
     assert.equal(initialFilter([{ status: 'unfinished' }, { status: 'confirmed' }]), 'all');
     assert.equal(initialFilter(undefined), 'all');
     assert.equal(hasSomethingToCheck(rows[0]), false, 'a confirmed one is done, whatever its flags');

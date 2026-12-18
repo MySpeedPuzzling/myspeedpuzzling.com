@@ -465,13 +465,20 @@ export function checkFirst(rows) {
 
 /**
  * The filter the review opens on: "Needs a look" while somebody's finish waits for a look ("1 of 3", Next stays among
- * them), else everybody - one tap away either way
+ * them), else everybody - one tap away either way. Everybody also when somebody outside "Needs a look" has something
+ * to check (a late result waiting, a flag on an unfinished one): the filter would hide the one the order puts first.
  *
  * @param {Array<{status: string}>} entries
  * @returns {'needs_look'|'all'}
  */
 export function initialFilter(entries) {
-    return (Array.isArray(entries) ? entries : []).some((entry) => entry?.status === 'needs_look') ? 'needs_look' : 'all';
+    const list = Array.isArray(entries) ? entries : [];
+
+    if (list.some((entry) => entry?.status !== 'needs_look' && hasSomethingToCheck(entry))) {
+        return 'all';
+    }
+
+    return list.some((entry) => entry?.status === 'needs_look') ? 'needs_look' : 'all';
 }
 
 /**

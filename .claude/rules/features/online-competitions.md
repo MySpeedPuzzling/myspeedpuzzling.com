@@ -45,8 +45,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
 - **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; only
   the studio keeps its own head): the event's name is the h1, the page's name a section title. Control room without video
-  = a row per person (`assets/online/control_rows.js`), with video the console's cards; review = flagged first
-  (`checkFirst()`), the fitting Confirm solid (`mainConfirmation()`) - drawing only, never other requests. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
+  = a row per person (`assets/online/control_rows.js`; problems by `urgencyOf()`, the organiser's own lost connection
+  freezes the picture - `freshness()`, never everybody Offline), with video the console's cards; review = flagged first
+  (`checkFirst()`), opens on "Needs a look" (`initialFilter()`), the fitting Confirm solid (`mainConfirmation()`, a fixed
+  bar on phones) - drawing only, never other requests. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
   which single row holds the solid button (start buttons are coral, not green - the control room's too), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
   "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants

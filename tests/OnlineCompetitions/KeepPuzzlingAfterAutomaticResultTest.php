@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\RedeemOnlinePairingCode;
+use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
@@ -197,6 +198,42 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         $this->keepPuzzling(self::PHONE, $first);
 
         self::assertSame([null], $this->queued());
+    }
+
+    /**
+     * The participants sheet sends a typed same value only for a result online timing recorded by itself: its state says
+     * which one (`enteredAutomatically`), and a person's write ends it
+     */
+    public function testTheSheetKnowsWhichResultOnlineTimingRecordedByItself(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->recordedByItself();
+
+        self::assertTrue($this->sheetPlace()['enteredAutomatically'] ?? false);
+
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(20));
+
+        self::assertArrayNotHasKey('enteredAutomatically', $this->sheetPlace());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sheetPlace(): array
+    {
+        $state = self::getContainer()->get(GetParticipantsSheetState::class)->forCompetition(self::COMPETITION, null);
+        $json = json_decode((string) json_encode($state, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($json);
+        self::assertIsArray($json['places'] ?? null);
+
+        foreach ($json['places'] as $place) {
+            if (is_array($place) && ($place['id'] ?? null) === strtolower(OnlineRoundsFixture::ENTRY_CONNECTED)) {
+                /** @var array<string, mixed> $place */
+                return $place;
+            }
+        }
+
+        self::fail('The entry is on the sheet');
     }
 
     #[DataProvider('provideWhatAPersonDid')]

@@ -27,6 +27,9 @@ import { tableLabels } from '../../assets/table_labels.js';
 import { SheetModel } from '../../assets/participants_sheet/sheet_model.js';
 import { SheetSaveQueue, DEBOUNCE_MS } from '../../assets/participants_sheet/sheet_save_queue.js';
 import { ROUND_TEAMS, clock, fakeServer, ids, smallState } from '../participants-sheet-core/fixture.mjs';
+import { RoundResultsCells } from '../../assets/participants_sheet/round/round_common.js';
+import { openEditor } from '../../assets/official_results_pending_changes.js';
+import { resultsAction } from '../../assets/participants_sheet/sheet_changes.js';
 
 const PREVIEW = {
     finished: 'Finished in %time%',
@@ -217,6 +220,61 @@ export default function (test) {
         await time.advance(DEBOUNCE_MS + 10);
         assert.equal(server.open().length, 0);
         assert.equal(queue.status().state, 'saved');
+    });
+
+    test('a result online timing recorded by itself, typed again: sent as the organiser\'s, its undo sends nothing (venue.md §4)', async () => {
+        const seven = { seconds: 7 };
+        const time = clock();
+        const server = fakeServer();
+        const state = smallState();
+        state.teams = state.teams.map((team) => (team.id === 't-edge' ? { ...team, result: seven, enteredAutomatically: true } : team));
+        const model = new SheetModel(state, { now: time.now });
+        const queue = new SheetSaveQueue({
+            model,
+            urls: { changes: '/c', state: '/s', record: '/r/__ROUND__', tables: '/t/__ROUND__' },
+            csrfToken: 'csrf',
+            request: server.request,
+            newId: ids('cs'),
+            schedule: time.schedule,
+            cancel: time.cancel,
+            now: time.now,
+        });
+        const act = (action) => {
+            for (const change of action.results) {
+                queue.results(change.roundId).set(change.ref, change.field, change.to, change.from, change.group ?? null, change.adopt === true);
+            }
+
+            queue.enqueueResults(ROUND_TEAMS);
+        };
+        const cells = new RoundResultsCells({ model, round: { id: ROUND_TEAMS }, texts: { round: { t: (key) => key } }, queue });
+        const team = model.team('t-edge');
+        assert.equal(team.enteredAutomatically, true, 'the state says it');
+        const editor = openEditor(queue.results(ROUND_TEAMS), 'team:t-edge', 'result', team.result);
+
+        // A person's result: the same value is nothing to send
+        assert.equal(cells.resultCommit(editor, seven, 'Eva', { text: '0:07' }), null);
+
+        const answer = cells.resultCommit(editor, seven, null, { text: '0:07' }, true);
+        assert.deepEqual(answer.action.results, [{ roundId: ROUND_TEAMS, ref: 'team:t-edge', field: 'result', from: seven, to: seven, adopt: true }]);
+        // Only online timing writes an automatic result: the undo is a person's edit, the same value - nothing to send
+        assert.deepEqual(answer.action.inverseResults, [{ roundId: ROUND_TEAMS, ref: 'team:t-edge', field: 'result', from: seven, to: seven }]);
+
+        act(answer.action);
+        await time.advance(DEBOUNCE_MS + 10);
+        const sent = server.open();
+        assert.equal(sent.length, 1);
+        assert.deepEqual(sent[0].body.changes.map(({ entry, field, from, to }) => ({ entry, field, from, to })), [{ entry: 'team:t-edge', field: 'result', from: seven, to: seven }]);
+
+        const undo = resultsAction(answer.action.inverseResults);
+        assert.deepEqual(undo.results, [], 'nothing to send back');
+        act({ results: answer.action.inverseResults });
+        assert.equal(queue.results(ROUND_TEAMS).list().filter((cell) => cell.inFlight === null).length, 0);
+
+        // A live update keeps the flag - and drops it once a person's write came
+        model.mergeEntries([{ ref: 'team:t-edge', tableNumber: null, result: seven, qualified: false, enteredAt: '2026-12-18T10:00:00+00:00', enteredBy: null, enteredAutomatically: true }]);
+        assert.equal(model.team('t-edge').enteredAutomatically, true);
+        model.mergeEntries([{ ref: 'team:t-edge', tableNumber: null, result: seven, qualified: false, enteredAt: '2026-12-18T10:01:00+00:00', enteredBy: { name: 'Eva' } }]);
+        assert.equal(model.team('t-edge').enteredAutomatically, false);
     });
 
     test('"entered by Eva · 10:42" in the round\'s time zone', () => {

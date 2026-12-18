@@ -38,11 +38,14 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
         public null|string $division = null,
         // Who played the result (official-results.md "Who played") - the JSON carries `lineUp` only when set
         public null|RoundEntryLineUp $lineUp = null,
+        // A result online timing recorded by itself (OnlineAutomaticResult): the JSON carries `enteredAutomatically: true`
+        // only then - a typed same value makes it the organiser's (venue.md §4)
+        public bool $enteredAutomatically = false,
     ) {
     }
 
     /**
-     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, division?: null|string, lineUp?: string}
+     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, division?: null|string, lineUp?: string, enteredAutomatically?: true}
      */
     public function jsonSerialize(): array
     {
@@ -59,6 +62,7 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
             ...($this->divisionUsed ? ['division' => $this->division] : []),
             ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
+            ...($this->enteredAutomatically ? ['enteredAutomatically' => true] : []),
         ];
     }
 }

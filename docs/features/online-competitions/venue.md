@@ -734,7 +734,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     applied (`resultEnteredBy` = them), not "unchanged" (`RecordRoundResultsHandler`: a result change by a person over a
     result nobody entered), so a later "Keep puzzling" does not take it back. The results desk sends such a value
     although it equals the server's (`PendingChanges.set(…, adopt)` for a row `enteredAutomatically`; a row a person
-    entered stays a no-op) - the participants sheet does not yet (docs/TODO.md). A desk row whose automatic result was
+    entered stays a no-op), and so does the participants sheet: its state carries `enteredAutomatically` per place and
+    team (`GetParticipantsSheetState`, live updates too), the result cell's `resultAction()` sends the same value as an
+    `adopt` change through the sheet's queue. Its undo sends nothing: only online timing writes an automatic result,
+    so the result stays the organiser's, with the same value. A desk row whose automatic result was
     taken back shows no "Entered" time (nobody's write, no result).
   - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
     is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another

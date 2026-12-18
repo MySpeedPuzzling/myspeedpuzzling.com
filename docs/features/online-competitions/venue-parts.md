@@ -271,8 +271,9 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   online result with that puzzle in that round (the row going and proven to be the player's) - checked on the server, the
   field is no proof itself. The hidden save's refusals for now - a first try of the puzzle waiting (`hidden_waiting`),
   twenty waiting (`hidden_too_many`) - are not final: the add form refuses the same and adds nothing, so the entry is
-  recorded `refused` with that reason and one `AddOnlineResultToProfile` is queued for the reveal (`DelayStamp`), when the
-  plain add takes it; any change before tries again too.
+  recorded `refused` with that reason and one `AddOnlineResultToProfile` is queued for the reveal (`DelayStamp`, only
+  for a reveal still ahead), when the plain add takes it; any change before tries again too. The window says "on its
+  way" for them (`status: waiting`).
 - **First try:** only `online_entry.result_first_try === true` (the window's Yes) sets it; nothing preselected. A Yes after
   the add goes through `EditPuzzleSolvingTime` (finished results only).
 - **Follow:** "untouched" = exactly as our last write left it: `online_profile_result.fingerprint`
@@ -291,7 +292,8 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   ?? the player's `showNewResultPhotos`. The add writes no switch (no row = private, `ResultPhotosVisibility`), so the photo
   is private until `SetResultPhotosPublic` right after it - a private one never shows for a moment. Later the switch is set
   only when the window's answer changed since it was applied (`online_profile_result.photos_public`): a choice on the
-  result page stays. Withdrawn media consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
+  result page stays - also through a correction (the replacement takes the replaced result's switch). Withdrawn media
+  consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
   `ArrangeResultPhotos([])` when the cover is still ours.
 - Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
   `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,

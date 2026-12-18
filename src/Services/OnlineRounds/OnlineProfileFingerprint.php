@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\TeamComposition;
  * (OnlineProfileResult::$fingerprint) and follows the official result only while the result still has it. Read from the
  * stored row, never from what was sent - the add handlers normalise the team and the day.
  *
- * A shown result: its tracker, time, pieces, comment, day, unboxed, team (TeamComposition), event link (event, series),
+ * A shown result: its tracker, puzzle, time, pieces, comment, day, unboxed, team (TeamComposition), event link (event, series),
  * cover and photos 2-5, and whether anybody keeps own fields on it (any row - a teammate's too: the handler sets none).
  * Not part of it: first try (the window's answer, edited by the handler - and by the first-try rules of other results),
  * "Show to others" (OnlineProfileResult::$photosPublic) and what the site keeps on the row by itself (round link,
@@ -43,6 +43,7 @@ readonly final class OnlineProfileFingerprint
         return self::hash([
             'shown',
             $time->player?->id->toString(),
+            $time->puzzle->id->toString(),
             $time->secondsToSolve,
             $time->piecesPlaced,
             $time->comment,

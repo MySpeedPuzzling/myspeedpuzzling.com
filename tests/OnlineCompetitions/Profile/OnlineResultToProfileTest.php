@@ -382,6 +382,11 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertSame($link->timeId->toString(), $hidden[0]['id']);
         self::assertSame($revealsAt->format('Y-m-d H:i'), substr(self::text($hidden[0]['release_at']), 0, 16));
 
+        // The record lost after the save (a crash): the waiting row with our id is adopted, never refused
+        $this->connection->executeStatement('DELETE FROM online_profile_result');
+        $this->profile(self::OLIVIA);
+        self::assertSame([OnlineProfileResultStatus::Hidden, $link->timeId->toString()], [$this->link()?->status, $this->link()?->timeId->toString()]);
+
         // The reveal: the release shows it - a row new to us, ours while it holds what was saved hidden, so it follows a
         // correction
         $this->connection->executeStatement('UPDATE puzzle SET hide_until = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_3000]);
@@ -612,6 +617,15 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $this->handle($this->queuedProfileMessages()[0]);
         self::assertTrue($this->timesOf(self::OLIVIA_PLAYER)[0]['first_attempt'], 'the answer went through');
         self::assertFalse($this->shownToEveryone($time['id']), 'the result page\'s choice stays');
+
+        // ... and through a correction, which replaces the result
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10805));
+        $this->profile(self::OLIVIA);
+        $replaced = $this->timesOf(self::OLIVIA_PLAYER);
+        self::assertCount(1, $replaced);
+        self::assertNotSame($time['id'], $replaced[0]['id'], 'replaced');
+        self::assertNotNull($replaced[0]['finished_puzzle_photo']);
+        self::assertFalse($this->shownToEveryone($replaced[0]['id']), 'the replacement keeps the hide');
     }
 
     /**

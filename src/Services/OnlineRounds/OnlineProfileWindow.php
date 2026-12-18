@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
+use SpeedPuzzling\Web\MessageHandler\AddOnlineResultToProfileHandler;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -23,7 +24,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * - `on`: the switch - never answered counts as on (Jan, 2026-12-18: "on at first, it goes to my profile by itself"),
  *   null only when not offered.
  * - `result`: what the profile has (OnlineProfileResult): `added` (+ its page), `hidden` (+ when it shows), `refused`
- *   (+ the reason), `removed`; null = nothing yet.
+ *   (+ the reason), `waiting` (refused only for now - tried again at the reveal; the page says "on its way"), `removed`;
+ *   null = nothing yet.
  * - `photo`: the still that goes (or went) with the result, a 15-minute address of its object and the frame's bytes in
  *   it (a burst is one object) - only while the switch is on and the photo is not removed.
  */
@@ -62,13 +64,15 @@ readonly final class OnlineProfileWindow
         // A pair's/team's result added by another member is theirs: this person sees that it went, not its page
         if ($link !== null) {
             $own = $link->player->id->equals($player->id);
+            // Refused only for now (the hidden save's limits): on its way - tried again at the reveal
+            $waiting = $link->status === OnlineProfileResultStatus::Refused && in_array($link->reason, AddOnlineResultToProfileHandler::WAITING_REFUSALS, true);
             $answer['result'] = [
-                'status' => $link->status->value,
+                'status' => $waiting ? 'waiting' : $link->status->value,
                 'url' => $own && $link->status === OnlineProfileResultStatus::Added
                     ? $this->urlGenerator->generate('puzzle_result_detail', ['timeId' => $link->timeId->toString()])
                     : null,
                 'showsAtMs' => $link->status === OnlineProfileResultStatus::Hidden && $link->revealsAt !== null ? $link->revealsAt->getTimestamp() * 1000 : null,
-                'reason' => $link->status === OnlineProfileResultStatus::Refused ? $link->reason : null,
+                'reason' => $link->status === OnlineProfileResultStatus::Refused && $waiting === false ? $link->reason : null,
             ];
         }
 

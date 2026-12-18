@@ -55,6 +55,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileFingerprint;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
@@ -120,9 +121,9 @@ readonly final class AddOnlineResultToProfileHandler
     private const string ID_NAMESPACE = 'b4a1f3a2-7d0e-5a8c-9a51-6f2f0e6d1c33';
 
     /**
-     * What the hidden save refuses for now, not for good - the reason recorded meanwhile
+     * What the hidden save refuses for now, not for good - the reason recorded meanwhile (the window says "on its way")
      */
-    private const array WAITING_REFUSALS = [
+    public const array WAITING_REFUSALS = [
         HiddenResultRefused::FIRST_TRY_WAITING => 'hidden_waiting',
         HiddenResultRefused::TOO_MANY => 'hidden_too_many',
     ];
@@ -158,6 +159,7 @@ readonly final class AddOnlineResultToProfileHandler
         private PuzzleSolvingTimeRepository $solvingTimeRepository,
         private HiddenResultRepository $hiddenResultRepository,
         private ResultPhotoRepository $resultPhotoRepository,
+        private ResultMediaRepository $resultMediaRepository,
         private GetOnlineProfileFacts $facts,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private OnlineResultPhotos $photos,
@@ -177,7 +179,10 @@ readonly final class AddOnlineResultToProfileHandler
         }
     }
 
-    private function reconcile(AddOnlineResultToProfile $message): void
+    /**
+     * @param null|bool $keptPhotosPublic "Show to others" of a result being replaced - the new one keeps it
+     */
+    private function reconcile(AddOnlineResultToProfile $message, null|bool $keptPhotosPublic = null): void
     {
         try {
             $round = $this->roundRepository->get($message->roundId);
@@ -217,7 +222,7 @@ readonly final class AddOnlineResultToProfileHandler
             return;
         }
 
-        $this->add($round, $entryRef, $adder, $members, $onlineEntry, $holder, $result, $entry, $link);
+        $this->add($round, $entryRef, $adder, $members, $onlineEntry, $holder, $result, $entry, $link, $keptPhotosPublic);
     }
 
     /**
@@ -280,9 +285,16 @@ readonly final class AddOnlineResultToProfileHandler
         // A hidden one is replaced for any change - nobody saw it, nobody is told twice. Replaced = taken off, then
         // added again from what is read anew (its id follows from the one taken off)
         if ($sameResult === false || ($time === null && ($wantsFirstTry !== $link->firstTry || $removesPhoto))) {
+            // "Show to others" as the result has it now (hidden on the result page = stays hidden), unless the window's
+            // answer changed since it was applied
+            $answer = $onlineEntry?->resultPhotoPublic;
+            $keptPhotosPublic = $answer !== null && $answer !== $link->photosPublic
+                ? $answer
+                : ($time !== null && $time->finishedPuzzlePhoto !== null ? $this->resultMediaRepository->photosPublicOf($time) ?? false : null);
+
             $this->takeOff($link, $time !== null);
             $this->record($link->round->id->toString(), $link->entryRef, $player, $timeId, OnlineProfileResultStatus::Removed, 'replaced', $link);
-            $this->reconcile($message);
+            $this->reconcile($message, $keptPhotosPublic);
 
             return;
         }
@@ -355,6 +367,7 @@ readonly final class AddOnlineResultToProfileHandler
         RoundEntryResult $result,
         CompetitionParticipantRound|CompetitionTeam $entry,
         null|OnlineProfileResult $link,
+        null|bool $keptPhotosPublic,
     ): void {
         $player = $adder->participant->player;
         $userId = $player?->userId;
@@ -407,7 +420,7 @@ readonly final class AddOnlineResultToProfileHandler
         $firstTry = $onlineEntry?->resultFirstTry === true;
         $still = $onlineEntry !== null && $holder !== null ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
         $photo = $still !== null ? $this->photos->fileOf($still) : null;
-        $photosPublic = $onlineEntry->resultPhotoPublic ?? $player->showNewResultPhotos;
+        $photosPublic = $keptPhotosPublic ?? $onlineEntry->resultPhotoPublic ?? $player->showNewResultPhotos;
         $pending = $this->secretPuzzleAccess->pendingReveal($puzzleId);
         $now = $this->clock->now();
         $reason = null;
@@ -495,8 +508,9 @@ readonly final class AddOnlineResultToProfileHandler
                 $this->freshEntityManager();
                 $this->record($roundId, $entryRef, $player, $timeId->toString(), OnlineProfileResultStatus::Refused, $waitingReason, null, $result);
 
-                if ($pending?->revealsAt !== null) {
-                    $delayMs = max(1_000, ($pending->revealsAt->getTimestamp() - $now->getTimestamp() + 1) * 1_000);
+                // Only for a reveal still ahead - one that passed is the next reconcile's (never a loop)
+                if ($pending?->revealsAt !== null && $pending->revealsAt > $now) {
+                    $delayMs = ($pending->revealsAt->getTimestamp() - $now->getTimestamp() + 1) * 1_000;
                     $this->messageBus->dispatch(new AddOnlineResultToProfile($roundId, $adder->participant->id->toString()), [new DelayStamp($delayMs)]);
                 }
 

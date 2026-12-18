@@ -933,7 +933,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
 - [ ] Clearer words (2026-12-18, cr4-d): "To make up a missed night, enter its result in that week's night" was left out of the rules sentences - the make-up words belong to the make-up nights work; say it there next to "A missed week is the first one dropped"
 - [ ] An event per place (`EventLeaguePlacesNotes`): a league built from events without a place on their nights (place NULL = the event is the place) says nothing on its events - name the other events there too
-- [ ] The public league table's key still says "Without a place: …" (`league_public.key.no_place`) while the rules now say "not ranked" - one word for both
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the

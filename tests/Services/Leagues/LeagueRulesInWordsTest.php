@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -55,18 +56,22 @@ final class LeagueRulesInWordsTest extends KernelTestCase
 
     public function testTheSentencesOfTheUsualLeagues(): void
     {
-        $lines = static fn (LeagueResolvedRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), LeagueRulesInWords::missedWeek($rules, self::WEEKS));
+        $lines = static fn (LeagueResolvedRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), LeagueRulesInWords::missedWeek($rules, self::WEEKS, RoundCategory::Duo));
 
-        self::assertSame(['league.rules.together.no_place'], $lines(self::rules(new TotalTimeScoring())));
+        self::assertSame(['league.rules.together.no_place.duo'], $lines(self::rules(new TotalTimeScoring())));
         self::assertSame(['league.rules.together.zero'], $lines(self::rules(new PointsFieldSizeScoring())));
-        self::assertSame(['league.rules.together.set_aside', 'league.rules.together.weeks_needed_until_end'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 3])));
+        self::assertSame(['league.rules.together.set_aside', 'league.rules.together.weeks_needed_until_end.duo'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 3])));
         self::assertSame(['league.rules.together.set_aside', 'league.rules.together.weeks_needed'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 3, 'dropTiming' => 'every_week'])));
         self::assertSame(['league.rules.together.set_aside', 'league.rules.together.zero_missing'], $lines(self::rules(new PointsFieldSizeScoring(), countParams: ['n' => 3])));
         self::assertSame(['league.rules.missed_week.fixed_penalty.explain'], $lines(self::rules(new TotalTimeScoring(), missedWeek: new FixedPenaltyMissedWeek())));
         // Points give nothing for a week not played, whatever the rule
         self::assertSame(['league.rules.together.zero'], $lines(self::rules(new PointsFieldSizeScoring(), missedWeek: new FixedPenaltyMissedWeek())));
         // "Best 9" of five weeks is every week
-        self::assertSame(['league.rules.together.no_place'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 9])));
+        self::assertSame(['league.rules.together.no_place.duo'], $lines(self::rules(new TotalTimeScoring(), countParams: ['n' => 9])));
+        // Who missed the week is the league's category: anyone of the players, a pair, a team
+        foreach (RoundCategory::cases() as $category) {
+            self::assertSame(['league.rules.together.no_place.' . $category->value], array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), LeagueRulesInWords::missedWeek(self::rules(new TotalTimeScoring()), self::WEEKS, $category)));
+        }
     }
 
     /**
@@ -132,19 +137,23 @@ final class LeagueRulesInWordsTest extends KernelTestCase
     {
         $inWords = self::getContainer()->get(LeagueRulesInWords::class);
         $count = static fn (null|int $n): array => ['key' => BestNCountPolicy::KEY, 'params' => ['n' => $n]];
-        $keys = static fn (LeagueRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), $inWords->together($rules, 0));
+        $keys = static fn (LeagueRules $rules): array => array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), $inWords->together($rules, 0, RoundCategory::Team));
 
         self::assertSame(
-            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_all', 'league.rules.together.no_place'],
+            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_all', 'league.rules.together.no_place.team'],
             $keys(new LeagueRules()),
         );
 
         $bestFive = LeagueRules::fromArray(['count' => $count(5)]);
         self::assertSame(
-            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_at_end', 'league.rules.together.set_aside', 'league.rules.together.weeks_needed_until_end'],
+            ['league.rules.scoring.total_time.explain', 'league.rules.count.best_n.explain_at_end', 'league.rules.together.set_aside', 'league.rules.together.weeks_needed_until_end.team'],
             $keys($bestFive),
         );
-        self::assertSame(['%count%' => 5], $inWords->together($bestFive, 0)[3]->getParameters());
+        self::assertSame(['%count%' => 5], $inWords->together($bestFive, 0, RoundCategory::Team)[3]->getParameters());
+        // With weeks the review says the total: "The best 5 of 7 weeks count - …"
+        $ofSeven = $inWords->together($bestFive, 7, RoundCategory::Team)[1];
+        self::assertSame('league.rules.count.best_n.explain_at_end_of', $ofSeven->getMessage());
+        self::assertSame(['%n%' => 5, '%count%' => 5, '%total%' => 7], $ofSeven->getParameters());
 
         foreach ([null, 5] as $n) {
             self::assertStringNotContainsString('.summary', $inWords->choices(LeagueRules::fromArray(['count' => $count($n)]), 0)[LeagueRules::COUNT][0]->getMessage());
@@ -155,8 +164,9 @@ final class LeagueRulesInWordsTest extends KernelTestCase
     {
         $said = [];
 
-        foreach (LeagueRulesInWords::missedWeek($rules, self::WEEKS) as $line) {
-            $said[str_starts_with($line->getMessage(), 'league.rules.together.') ? substr($line->getMessage(), 22) : 'own'] = $line->getParameters()['%count%'] ?? null;
+        foreach (LeagueRulesInWords::missedWeek($rules, self::WEEKS, RoundCategory::Solo) as $line) {
+            // "no_place.solo" says what "no_place" does for every category
+            $said[str_starts_with($line->getMessage(), 'league.rules.together.') ? (string) preg_replace('/\.(solo|duo|team)$/', '', substr($line->getMessage(), 22)) : 'own'] = $line->getParameters()['%count%'] ?? null;
         }
 
         // Once the season is over and before its last week: a team that played `$played` of the weeks counted so far

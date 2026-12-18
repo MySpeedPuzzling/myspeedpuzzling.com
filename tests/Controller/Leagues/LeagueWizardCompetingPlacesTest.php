@@ -113,6 +113,11 @@ final class LeagueWizardCompetingPlacesTest extends WebTestCase
         // Six nights count, not the awards night: all but one are proposed
         $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
         self::assertSame('5', $crawler->filter('input[name$="[bestOf]"]')->attr('value'));
+        // …and which they are: the break named, so nobody counts the gap as a night
+        self::assertSame(
+            "Your 6 nights are in the weeks of 18\u{a0}Jan, 25\u{a0}Jan, 1\u{a0}Feb, 15\u{a0}Feb, 22\u{a0}Feb, 1\u{a0}Mar (no puzzling in the week of 8\u{a0}Feb)",
+            $crawler->filter('[data-league-wizard-counting-nights]')->text(),
+        );
 
         // Continued later: the same season, read from what is stored
         foreach (['places', 'review'] as $step) {

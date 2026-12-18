@@ -18947,6 +18947,8 @@ league:
                     substituteNights:
                         counts: "Counts"
                         not_counted: "Does not count - as if the team missed that week"
+                explain_at_end_of: "{1}The best 1 of %total% weeks counts - the others are dropped at the end of the season|[0,Inf[The best %n% of %total% weeks count - the others are dropped at the end of the season"
+                explain_every_week_of: "{1}The best 1 of %total% weeks counts - the others are dropped as the season goes on|[0,Inf[The best %n% of %total% weeks count - the others are dropped as the season goes on"
         missed_week:
             not_counted:
                 name: "Not counted"
@@ -18970,11 +18972,17 @@ league:
                     seconds: "Time for a missed week (seconds)"
         together:
             set_aside: "A missed week is the first one dropped"
-            no_place: "Anyone who misses a week is not ranked"
+            no_place:
+                solo: "Anyone who misses a week is not ranked"
+                duo: "A pair that misses a week is not ranked"
+                team: "A team that misses a week is not ranked"
             zero: "A missed week gets 0"
             zero_missing: "With fewer than %count% weeks played, each missing one gets 0"
             weeks_needed: "{1}One week played is enough to be ranked|[0,Inf[At the end of the season, %count% weeks played are needed to be ranked"
-            weeks_needed_until_end: "{1}During the season, anyone who missed a week is not ranked yet. At the end, one week played is enough to be ranked|[0,Inf[During the season, anyone who missed a week is not ranked yet. At the end, %count% weeks played are enough to be ranked"
+            weeks_needed_until_end:
+                solo: "{1}During the season, anyone who missed a week is not ranked yet. At the end, one week played is enough to be ranked|[0,Inf[During the season, anyone who missed a week is not ranked yet. At the end, %count% weeks played are enough to be ranked"
+                duo: "{1}During the season, a pair that missed a week is not ranked yet. At the end, one week played is enough to be ranked|[0,Inf[During the season, a pair that missed a week is not ranked yet. At the end, %count% weeks played are enough to be ranked"
+                team: "{1}During the season, a team that missed a week is not ranked yet. At the end, one week played is enough to be ranked|[0,Inf[During the season, a team that missed a week is not ranked yet. At the end, %count% weeks played are enough to be ranked"
             min_weeks: "It takes %count% weeks played to be ranked"
             unfinished_limit: "{1}Not finished in time: the time limit plus 1 second for each missing piece|[0,Inf[Not finished in time: the time limit plus %count% seconds for each missing piece"
             unfinished_zero: "Not finished in time: 0 for that week"
@@ -19230,7 +19238,6 @@ league_manage:
             tieBreaks: "Teams with equal totals share the place"
             awards: "None"
         round_score_now: "No extra time for missing pieces"
-        counting_weeks: "{1}Your week: %dates%|[0,Inf[Your %count% weeks: %dates%"
     warnings:
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -19659,7 +19666,7 @@ league_public:
         make_up: "↺ = a make-up night"
         unfinished: "n/f = not finished on a night without a time limit"
         shared: "The same place twice = the same total, the place is shared"
-        no_place: "{1}Without a place: no week played yet|[0,Inf[Without a place: fewer than %count% weeks played so far"
+        no_place: "{1}Not ranked yet: no week played yet|[0,Inf[Not ranked yet: fewer than %count% weeks played so far"
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
@@ -20564,6 +20571,7 @@ league_wizard:
         count_elsewhere: "The nights are counted another way, chosen on the league's settings page."
         your_nights: "{1}Your night: %dates%|[0,Inf[Your %count% nights: %dates%"
         your_nights_weeks: "{1}Your night is in the week of %dates%|[0,Inf[Your %count% nights are in the weeks of %dates%"
+        no_puzzling: "{1}(no puzzling in the week of %dates%)|[0,Inf[(no puzzling in the weeks of %dates%)"
     puzzles:
         title: "Which puzzle each night?"
         intro: "Pick the puzzles now or later. Players see them once the league is published. To keep one a surprise, leave it out here and add it as secret on the Puzzles page of its night."
@@ -23138,6 +23146,7 @@ event_manage:
         only_here: "The location, registration link and logo here are for %places% only."
         open_league: "Open the league"
         others_not_yours: "{1}The league's other place is an event you don't manage.|[0,Inf[The league's other %count% places are events you don't manage."
+        field_only: "For %places% only"
 series_manage:
     tabs:
         dates: "Dates"

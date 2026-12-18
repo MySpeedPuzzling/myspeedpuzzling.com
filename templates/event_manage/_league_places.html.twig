@@ -2,9 +2,9 @@
     "These are the Old Mill nights of …" at the top of an event's Overview and its edit form (EventLeaguePlacesNotes): the
     league's other places are events of their own, so what is typed here is for this place only. Other events are linked
     only when the viewer may edit them (else counted), the league only with LEAGUE_EDIT. Nothing for an event holding every
-    place of its league. Variables: competition_id.
+    place of its league. Variables: competition_id, notes (optional: event_league_places() already read by the page).
 #}
-{% for note in event_league_places(competition_id) %}
+{% for note in notes ?? event_league_places(competition_id) %}
     {% set places = note.places|join(', ') %}
     {% embed 'organizer/_notice.html.twig' with {
         tone: 'info',

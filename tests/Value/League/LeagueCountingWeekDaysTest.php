@@ -31,6 +31,22 @@ final class LeagueCountingWeekDaysTest extends TestCase
 
         self::assertSame(['2027-01-18 00:00', '2027-01-26 00:00'], array_map(static fn (DateTimeImmutable $day): string => $day->format('Y-m-d H:i'), $days->days));
         self::assertFalse($days->oneWeekday);
+        self::assertSame([], $days->skipped, 'a night a day later in the next week leaves no week out');
+    }
+
+    public function testTheWeeksWithoutPuzzlingBetweenThem(): void
+    {
+        $days = LeagueCountingWeekDays::of(
+            [self::week('w1', '2027-01-18'), self::week('w2', '2027-01-25'), self::week('w3', '2027-02-15'), self::week('w4', '2027-02-22')],
+            [
+                ['weekId' => 'w1', 'day' => new DateTimeImmutable('2027-01-19 19:00')],
+                ['weekId' => 'w2', 'day' => new DateTimeImmutable('2027-01-26 19:00')],
+                ['weekId' => 'w3', 'day' => new DateTimeImmutable('2027-02-16 19:00')],
+                ['weekId' => 'w4', 'day' => new DateTimeImmutable('2027-02-23 19:00')],
+            ],
+        );
+
+        self::assertSame(['2027-02-02', '2027-02-09'], array_map(static fn (DateTimeImmutable $day): string => $day->format('Y-m-d'), $days->skipped));
     }
 
     public function testOneWeekdayAndAWeekWithoutNightsIsItsFirstDay(): void

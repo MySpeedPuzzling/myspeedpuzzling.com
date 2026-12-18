@@ -76,6 +76,20 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
         );
     }
 
+    public function explainSeason(array $params, int $counting): TranslatableMessage
+    {
+        $n = self::n($params);
+
+        if ($n === null || $n >= $counting) {
+            return $this->explain($params);
+        }
+
+        return new TranslatableMessage(
+            self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.explain_every_week_of' : 'league.rules.count.best_n.explain_at_end_of',
+            ['%n%' => $n, '%count%' => $n, '%total%' => $counting],
+        );
+    }
+
     public function summary(array $params, int $counting): TranslatableMessage
     {
         $n = self::n($params);

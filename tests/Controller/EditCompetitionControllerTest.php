@@ -419,7 +419,8 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('JPG, PNG, GIF or WebP, up to 5 MB.', $crawler->filter('#event-basics')->text());
+        // Read before a file is chosen: inside the drop area, under "Drag and drop"
+        self::assertSame('JPG, PNG, GIF or WebP, up to 5 MB.', $crawler->filter('#event-basics .file-drop-area #competition_form_logo_help')->text());
         self::assertSame('image/jpeg,image/png,image/gif,image/webp', $crawler->filter('input[name="competition_form[logo]"]')->attr('accept'));
 
         $text = sys_get_temp_dir() . '/' . uniqid('logo-', true) . '.png';
@@ -436,6 +437,7 @@ final class EditCompetitionControllerTest extends WebTestCase
 
             $this->assertResponseStatusCodeSame(422);
             self::assertSame($message, trim($refused->filter('#event-basics .invalid-feedback')->text()));
+            self::assertCount(0, $refused->filter('#competition_form_logo_help'), 'the error says it - not twice');
             unlink($file);
         }
 

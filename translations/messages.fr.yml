@@ -18689,6 +18689,8 @@ league:
                     substituteNights:
                         counts: "Compte"
                         not_counted: "Ne compte pas, comme si l'équipe avait manqué la semaine"
+                explain_at_end_of: "{1}La meilleure des %total% semaines compte : les autres sont retirées en fin de saison|[0,Inf[Les %n% meilleures des %total% semaines comptent : les autres sont retirées en fin de saison"
+                explain_every_week_of: "{1}La meilleure des %total% semaines compte : les autres sont retirées au fil de la saison|[0,Inf[Les %n% meilleures des %total% semaines comptent : les autres sont retirées au fil de la saison"
         missed_week:
             not_counted:
                 name: "Non comptée"
@@ -18712,11 +18714,17 @@ league:
                     seconds: "Temps pour une semaine manquée (secondes)"
         together:
             set_aside: "Une semaine manquée est la première retirée"
-            no_place: "Qui manque une semaine n'est pas classé"
+            no_place:
+                solo: "Qui manque une semaine n'est pas classé"
+                duo: "Une paire qui manque une semaine n'est pas classée"
+                team: "Une équipe qui manque une semaine n'est pas classée"
             zero: "Une semaine manquée vaut 0"
             zero_missing: "Avec moins de %count% semaines jouées, chaque semaine qui manque vaut 0"
             weeks_needed: "{1}Une semaine jouée suffit pour être classé|[0,Inf[En fin de saison, il faut %count% semaines jouées pour être classé"
-            weeks_needed_until_end: "{1}Pendant la saison, qui a manqué une semaine n'est pas encore classé. À la fin, une semaine jouée suffit pour être classé|[0,Inf[Pendant la saison, qui a manqué une semaine n'est pas encore classé. À la fin, %count% semaines jouées suffisent pour être classé"
+            weeks_needed_until_end:
+                solo: "{1}Pendant la saison, qui a manqué une semaine n'est pas encore classé. À la fin, une semaine jouée suffit pour être classé|[0,Inf[Pendant la saison, qui a manqué une semaine n'est pas encore classé. À la fin, %count% semaines jouées suffisent pour être classé"
+                duo: "{1}Pendant la saison, une paire qui a manqué une semaine n'est pas encore classée. À la fin, une semaine jouée suffit pour être classée|[0,Inf[Pendant la saison, une paire qui a manqué une semaine n'est pas encore classée. À la fin, %count% semaines jouées suffisent pour être classée"
+                team: "{1}Pendant la saison, une équipe qui a manqué une semaine n'est pas encore classée. À la fin, une semaine jouée suffit pour être classée|[0,Inf[Pendant la saison, une équipe qui a manqué une semaine n'est pas encore classée. À la fin, %count% semaines jouées suffisent pour être classée"
             min_weeks: "Il faut avoir joué %count% semaines pour être classé"
             unfinished_limit: "{1}Pas fini à temps : la limite de temps plus 1 seconde par pièce manquante|[0,Inf[Pas fini à temps : la limite de temps plus %count% secondes par pièce manquante"
             unfinished_zero: "Pas fini à temps : 0 pour cette semaine"
@@ -18972,7 +18980,6 @@ league_manage:
             tieBreaks: "Les équipes à égalité partagent la place"
             awards: "Aucune"
         round_score_now: "Pas de temps ajouté pour les pièces manquantes"
-        counting_weeks: "{1}Votre semaine : %dates%|[0,Inf[Vos %count% semaines : %dates%"
     warnings:
         unlinked: "Un résultat de %week% n'est pas encore dans la ligue."
         conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
@@ -19401,7 +19408,7 @@ league_public:
         make_up: "↺ = soirée de rattrapage"
         unfinished: "n. t. = non terminé lors d'une soirée sans limite de temps"
         shared: "La même place deux fois = même total, la place est partagée"
-        no_place: "{1}Sans place : aucune semaine jouée pour l'instant|[0,Inf[Sans place : moins de %count% semaines jouées pour l'instant"
+        no_place: "{1}Pas encore classé : aucune semaine jouée pour l'instant|[0,Inf[Pas encore classé : moins de %count% semaines jouées pour l'instant"
         substitute_not_counted: "* sur une semaine manquée = joué avec un remplaçant, ne compte pas"
         one_missing_pair: "il manquait un membre de la paire"
         one_missing_team: "il manquait quelqu'un de l'équipe"
@@ -20306,6 +20313,7 @@ league_wizard:
         count_elsewhere: "Les soirées sont comptées autrement, selon le choix fait sur la page des réglages de la ligue."
         your_nights: "{1}Votre soirée : %dates%|[0,Inf[Vos %count% soirées : %dates%"
         your_nights_weeks: "{1}Votre soirée tombe dans la semaine du %dates%|[0,Inf[Vos %count% soirées tombent dans les semaines du %dates%"
+        no_puzzling: "{1}(pas de puzzle la semaine du %dates%)|[0,Inf[(pas de puzzle les semaines du %dates%)"
     puzzles:
         title: "Quel puzzle chaque soir ?"
         intro: "Choisissez les puzzles maintenant ou plus tard. Les joueurs les voient dès que la ligue est publiée. Pour garder la surprise, n'ajoutez pas le puzzle ici : ajoutez-le comme secret sur la page Puzzles de sa soirée."
@@ -22873,6 +22881,7 @@ event_manage:
         only_here: "Le lieu, le lien d'inscription et le logo ici concernent uniquement %places%."
         open_league: "Ouvrir la ligue"
         others_not_yours: "{1}L'autre lieu de la ligue est un événement que vous ne gérez pas.|[0,Inf[Les %count% autres lieux de la ligue sont des événements que vous ne gérez pas."
+        field_only: "Uniquement pour %places%"
 series_manage:
     tabs:
         dates: "Dates"

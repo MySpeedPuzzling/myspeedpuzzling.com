@@ -154,7 +154,8 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window: on the side with more room,
   scrolling on their own where they are longer than that.
 - **A logo** (event, edition, series, organization - `_competition_logo_field.html.twig`) says under the field which files
-  work ("JPG, PNG, GIF or WebP, up to 5 MB.") and refuses others in the same words; the rule, the help and the file
+  work ("JPG, PNG, GIF or WebP, up to 5 MB.", in the drop area under "Drag and drop" - read before choosing; left out
+  while the field shows an error, which says the same) and refuses others in the same words; the rule, the help and the file
   picker's `accept` are one class, `Value\LogoUpload` (texts `logo_upload.*` in messages and validators).
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.

@@ -18692,6 +18692,8 @@ league:
                     substituteNights:
                         counts: "Počítá se"
                         not_counted: "Nepočítá se - jako by tým ten týden vynechal"
+                explain_at_end_of: "{1}Počítá se nejlepší 1 z %total% týdnů - ostatní se na konci sezóny škrtnou|[2,4]Počítají se nejlepší %n% z %total% týdnů - ostatní se na konci sezóny škrtnou|[0,Inf[Počítá se nejlepších %n% z %total% týdnů - ostatní se na konci sezóny škrtnou"
+                explain_every_week_of: "{1}Počítá se nejlepší 1 z %total% týdnů - ostatní se škrtají průběžně|[2,4]Počítají se nejlepší %n% z %total% týdnů - ostatní se škrtají průběžně|[0,Inf[Počítá se nejlepších %n% z %total% týdnů - ostatní se škrtají průběžně"
         missed_week:
             not_counted:
                 name: "Nepočítá se"
@@ -18715,11 +18717,17 @@ league:
                     seconds: "Čas za vynechaný týden (sekundy)"
         together:
             set_aside: "Vynechaný týden se škrtá jako první"
-            no_place: "Kdo vynechá týden, není v pořadí"
+            no_place:
+                solo: "Kdo vynechá týden, není v pořadí"
+                duo: "Dvojice, která vynechá týden, není v pořadí"
+                team: "Tým, který vynechá týden, není v pořadí"
             zero: "Vynechaný týden má 0"
             zero_missing: "Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdny, má za každý chybějící 0|Kdo odehraje méně než %count% týdnů, má za každý chybějící 0"
             weeks_needed: "{1}Do pořadí stačí jeden odehraný týden|[2,4]Na konci sezóny jsou do pořadí potřeba %count% odehrané týdny|[0,Inf[Na konci sezóny je do pořadí potřeba %count% odehraných týdnů"
-            weeks_needed_until_end: "{1}Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí jeden odehraný týden|[2,4]Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehrané týdny|[0,Inf[Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných týdnů"
+            weeks_needed_until_end:
+                solo: "{1}Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí jeden odehraný týden|[2,4]Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehrané týdny|[0,Inf[Kdo během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných týdnů"
+                duo: "{1}Dvojice, která během sezóny některý týden vynechala, zatím není v pořadí. Na konci stačí do pořadí jeden odehraný týden|[2,4]Dvojice, která během sezóny některý týden vynechala, zatím není v pořadí. Na konci stačí do pořadí %count% odehrané týdny|[0,Inf[Dvojice, která během sezóny některý týden vynechala, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných týdnů"
+                team: "{1}Tým, který během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí jeden odehraný týden|[2,4]Tým, který během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehrané týdny|[0,Inf[Tým, který během sezóny některý týden vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných týdnů"
             min_weeks: "V pořadí je až po %count% odehraných týdnech"
             unfinished_limit: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
             unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
@@ -18975,7 +18983,6 @@ league_manage:
             tieBreaks: "Týmy se stejným součtem sdílejí místo"
             awards: "Žádné"
         round_score_now: "Bez přirážky za chybějící dílky"
-        counting_weeks: "{1}Tvůj týden: %dates%|[2,4]Tvoje %count% týdny: %dates%|[0,Inf[Tvých %count% týdnů: %dates%"
     warnings:
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -19404,7 +19411,7 @@ league_public:
         make_up: "↺ = náhradní večer"
         unfinished: "nedok. = nedokončeno ve večer bez časového limitu"
         shared: "Stejné pořadí dvakrát = stejný výsledek, o místo se dělí"
-        no_place: "{1}Bez pořadí: zatím žádný odehraný týden|[2,4]Bez pořadí: zatím méně než %count% odehrané týdny|[0,Inf[Bez pořadí: zatím méně než %count% odehraných týdnů"
+        no_place: "{1}Zatím bez pořadí: žádný odehraný týden|[2,4]Zatím bez pořadí: méně než %count% odehrané týdny|[0,Inf[Zatím bez pořadí: méně než %count% odehraných týdnů"
         substitute_not_counted: "* u vynechaného týdne = odehráno s náhradníkem, nepočítá se"
         one_missing_pair: "jeden z dvojice chyběl"
         one_missing_team: "někdo z týmu chyběl"
@@ -20309,6 +20316,7 @@ league_wizard:
         count_elsewhere: "Večery se počítají jinak, podle volby na stránce nastavení ligy."
         your_nights: "{1}Tvůj večer: %dates%|[2,4]Tvoje %count% večery: %dates%|[0,Inf[Tvých %count% večerů: %dates%"
         your_nights_weeks: "{1}Tvůj večer je v týdnu od %dates%|[2,4]Tvoje %count% večery jsou v týdnech od %dates%|[0,Inf[Tvých %count% večerů je v týdnech od %dates%"
+        no_puzzling: "{1}(v týdnu od %dates% se neskládá)|[0,Inf[(v týdnech od %dates% se neskládá)"
     puzzles:
         title: "Které puzzle který večer?"
         intro: "Vyber puzzle hned, nebo později. Hráči je uvidí, jakmile ligu zveřejníš. Má některé zůstat překvapením? Tady ho vynech a přidej ho jako tajné na stránce Puzzle daného večera."
@@ -22877,6 +22885,7 @@ event_manage:
         only_here: "Místo konání, odkaz na registraci a logo tady platí jen pro %places%."
         open_league: "Otevřít ligu"
         others_not_yours: "{1}Druhé místo ligy je událost, kterou nespravuješ.|[2,4]Další %count% místa ligy jsou události, které nespravuješ.|[0,Inf[Dalších %count% míst ligy jsou události, které nespravuješ."
+        field_only: "Jen pro %places%"
 series_manage:
     tabs:
         dates: "Termíny"

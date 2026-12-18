@@ -18657,6 +18657,8 @@ league:
                     substituteNights:
                         counts: "カウントする"
                         not_counted: "カウントしない(その週を欠場した扱い)"
+                explain_at_end_of: "%total%週中ベスト%n%週を数えます。それ以外はシーズンの最後に外されます"
+                explain_every_week_of: "%total%週中ベスト%n%週を数えます。それ以外はシーズン中に外されます"
         missed_week:
             not_counted:
                 name: "数えない"
@@ -18680,11 +18682,17 @@ league:
                     seconds: "欠場した週のタイム（秒）"
         together:
             set_aside: "欠席した週が最初に外されます"
-            no_place: "1週でも欠席すると順位がつきません"
+            no_place:
+                solo: "1週でも欠席すると順位がつきません"
+                duo: "1週でも欠席したペアには順位がつきません"
+                team: "1週でも欠席したチームには順位がつきません"
             zero: "欠席した週は0になります"
             zero_missing: "プレイした週が%count%週より少ないと、足りない週はそれぞれ0になります"
             weeks_needed: "{1}1週プレイすれば順位がつきます|[0,Inf[シーズン終了時に順位がつくには%count%週のプレイが必要です"
-            weeks_needed_until_end: "シーズン中は、欠席した週があるとまだ順位がつきません。最後は%count%週プレイしていれば順位がつきます"
+            weeks_needed_until_end:
+                solo: "シーズン中は、欠席した週があるとまだ順位がつきません。最後は%count%週プレイしていれば順位がつきます"
+                duo: "シーズン中は、欠席した週があるペアにはまだ順位がつきません。最後は%count%週プレイしていれば順位がつきます"
+                team: "シーズン中は、欠席した週があるチームにはまだ順位がつきません。最後は%count%週プレイしていれば順位がつきます"
             min_weeks: "%count%週プレイすると順位がつきます"
             unfinished_limit: "時間内に完成しなかった場合：制限時間に、足りないピース1つごとに%count%秒を加えます"
             unfinished_zero: "時間内に完成しなかった場合：その週は0になります"
@@ -18940,7 +18948,6 @@ league_manage:
             tieBreaks: "合計が同じチームは同順位"
             awards: "なし"
         round_score_now: "足りないピースの加算なし"
-        counting_weeks: "%count%週：%dates%"
     warnings:
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -19369,7 +19376,7 @@ league_public:
         make_up: "↺ = 振替の夜"
         unfinished: "未完 = 制限時間のない夜に未完成"
         shared: "同じ順位が2つ = 合計が同じで順位を共有"
-        no_place: "{1}順位なし: まだ1週もプレイしていません|[0,Inf[順位なし: これまでのプレイが%count%週未満"
+        no_place: "{1}まだ順位なし: まだ1週もプレイしていません|[0,Inf[まだ順位なし: これまでのプレイが%count%週未満"
         substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
@@ -20274,6 +20281,7 @@ league_wizard:
         count_elsewhere: "夜はリーグの設定ページで選んだ別の方法で数えられます。"
         your_nights: "%count%回の夜：%dates%"
         your_nights_weeks: "%count%回の夜がある週：%dates%"
+        no_puzzling: "（%dates%の週はお休み）"
     puzzles:
         title: "毎晩どのパズルを使いますか？"
         intro: "パズルは今でも後からでも選べます。リーグを公開すると参加者に表示されます。当日まで秘密にしたいパズルはここでは選ばず、その夜の「パズル」ページで秘密のパズルとして追加してください。"
@@ -22841,6 +22849,7 @@ event_manage:
         only_here: "ここの会場・登録リンク・ロゴは%places%だけのものです。"
         open_league: "リーグを開く"
         others_not_yours: "リーグのほかの%count%か所は、あなたが管理していない別のイベントです。"
+        field_only: "%places%のみ"
 series_manage:
     tabs:
         dates: "開催日"

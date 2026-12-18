@@ -32,7 +32,7 @@
                     <div class="mb-3">
                         {{ form_label(form.bestOf) }}
                         {% if counting_days is not empty %}
-                            <p class="form-text mt-0 mb-2" data-league-wizard-counting-nights>{{ (counting.oneWeekday ? 'league_wizard.scoring.your_nights' : 'league_wizard.scoring.your_nights_weeks')|trans({'%count%': counting_days|length, '%dates%': counting_days|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}) }}</p>
+                            <p class="form-text mt-0 mb-2" data-league-wizard-counting-nights>{{ include('league_wizard/_counting_nights.html.twig', {counting: counting}, with_context: false) }}</p>
                         {% endif %}
                         <div class="mng-field-narrow">
                             {{ form_widget(form.bestOf) }}

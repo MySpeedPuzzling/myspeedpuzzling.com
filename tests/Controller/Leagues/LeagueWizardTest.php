@@ -355,9 +355,10 @@ final class LeagueWizardTest extends WebTestCase
         // 5 of 6 nights count, 10 seconds per missing piece, two sides: every rule chosen is said
         self::assertSame([
             'Lowest total time wins',
-            'The best 5 weeks count - the others are dropped at the end of the season',
+            // With the season's total, and who missed a week named by the league's category
+            'The best 5 of 6 weeks count - the others are dropped at the end of the season',
             'A missed week is the first one dropped',
-            'During the season, anyone who missed a week is not ranked yet. At the end, 5 weeks played are enough to be ranked',
+            'During the season, a team that missed a week is not ranked yet. At the end, 5 weeks played are enough to be ranked',
             'Each side counts as many best teams as the smaller side has',
             'Not finished in time: the time limit plus 10 seconds for each missing piece',
         ], $crawler->filter('[data-league-wizard-rules] li')->each(static fn (Crawler $line): string => trim($line->text())));
@@ -415,7 +416,8 @@ final class LeagueWizardTest extends WebTestCase
         // (each date kept on one line: a no-break space in it)
         self::assertSame("Your 2 nights are in the weeks of 2\u{a0}Nov, 9\u{a0}Nov", $crawler->filter('[data-league-wizard-counting-nights]')->text());
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/settings');
-        self::assertStringContainsString("Your 2 weeks: 2\u{a0}Nov, 9\u{a0}Nov", $crawler->filter('#rule-count')->text());
+        // The settings say it in the wizard's sentence
+        self::assertStringContainsString("Your 2 nights are in the weeks of 2\u{a0}Nov, 9\u{a0}Nov", $crawler->filter('#rule-count')->text());
 
         // Each place's event says it is one place of the league; a third place at another organiser's event is counted,
         // never named (EventLeaguePlacesNotes)
@@ -449,6 +451,14 @@ final class LeagueWizardTest extends WebTestCase
             self::assertSame('/en/manage-league/' . $leagueId, $note->filter('[data-event-league-places-league]')->attr('href'));
             self::assertStringNotContainsString('Hidden Cove', (string) $this->browser->getResponse()->getContent());
         }
+
+        // The Details form says it again under the fields that are this place's alone
+        self::assertSame(
+            ['For Elm Park Hall only', 'For Elm Park Hall only', 'For Elm Park Hall only'],
+            $crawler->filter('[data-event-league-place-only]')->each(static fn (Crawler $line): string => $line->text()),
+        );
+        self::assertCount(1, $crawler->filter('#event-basics [data-event-league-place-only]'), 'the logo');
+        self::assertCount(1, $crawler->filter('#event-links [data-event-league-place-only]'), 'the registration link');
 
         // Only places the viewer does not manage left: said in one sentence, nobody named
         $this->database->executeStatement(

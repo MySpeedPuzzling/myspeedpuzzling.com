@@ -38,6 +38,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueCountingWeekDays;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -133,7 +134,7 @@ final class ManageLeagueSettingsController extends AbstractController
 
         // What the rules chosen now would mean (league_rules_controller.js) - nothing is saved
         if ($form->isSubmitted() && $request->headers->has(self::RULES_IN_WORDS_HEADER)) {
-            return $this->inWords($form->get('rules'), $storedRules, $countingWeeks, $withSides);
+            return $this->inWords($form->get('rules'), $storedRules, $countingWeeks, $league->category, $withSides);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -195,7 +196,7 @@ final class ManageLeagueSettingsController extends AbstractController
             'resolved' => $this->leagueRulesResolver->resolve($storedRules),
             'families' => $this->leagueRuleFamilies,
             'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),
-            'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $withSides),
+            'together' => $this->leagueRulesInWords->together($storedRules, $countingWeeks, $league->category, $withSides),
             'unfinished' => $this->leagueRulesInWords->unfinishedPuzzle($storedRules),
             'with_sides' => $withSides,
             // Which weeks "Weeks that count" counts (LeagueCountingWeekDays)
@@ -205,7 +206,7 @@ final class ManageLeagueSettingsController extends AbstractController
                     static fn (LeagueWeekRound $night): array => ['weekId' => $night->week->id->toString(), 'day' => RoundTimezone::toLocal($night->round->startsAt, $night->round->displayTimezone())],
                     array_values(array_filter($nights, static fn (LeagueWeekRound $night): bool => $night->makeUp === false)),
                 ),
-            )->days,
+            ),
             // What deleting the league takes with it
             'weeks_count' => count($weeks),
             'teams_count' => count(array_filter($this->leagueEntrantRepository->ofLeague($league), static fn (LeagueEntrant $entrant): bool => $entrant->isRemoved() === false)),
@@ -246,7 +247,7 @@ final class ManageLeagueSettingsController extends AbstractController
     /**
      * @param FormInterface<mixed> $rulesForm
      */
-    private function inWords(FormInterface $rulesForm, LeagueRules $stored, int $countingWeeks, bool $withSides): JsonResponse
+    private function inWords(FormInterface $rulesForm, LeagueRules $stored, int $countingWeeks, RoundCategory $category, bool $withSides): JsonResponse
     {
         $response = new JsonResponse(['lines' => []], Response::HTTP_UNPROCESSABLE_ENTITY);
         $response->setPrivate();
@@ -265,7 +266,7 @@ final class ManageLeagueSettingsController extends AbstractController
             return $response;
         }
 
-        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $countingWeeks, $withSides));
+        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $countingWeeks, $category, $withSides));
 
         return $response->setData(['lines' => $lines])->setStatusCode(Response::HTTP_OK);
     }

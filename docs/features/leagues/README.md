@@ -95,7 +95,7 @@ params as they are, and gives a missing family its default - a new setting needs
 | Family | Interface (`src/Services/Leagues/Rules/`) | Registry | Default | Built in |
 |---|---|---|---|---|
 | `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`, `percent_of_median` |
-| `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60) |
+| `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
 | `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week` |
 | `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
@@ -203,6 +203,18 @@ One read covers every participant of every event holding a league round. In this
   organiser-only "Not in the league yet" (+ "Add as a new team", `AddLeagueEntrantsFromEntries`).
 - **A partner without a link** counts with the pair through the linked one; linking them makes a night count for the team
   also when they come without the other. Offered on the teams page (`LinkLeaguePartners`), one line on the overview.
+- **Who played** (2026-12-18, official-results.md "Who played"): the result's own mark on the event side
+  (`competition_team.result_line_up`) - "With a substitute" means the same as the Teams page's override ("Played with
+  a substitute"): the reader ORs them into the cell's `withSubstitute`. "One was missing" is `oneMissing`: it always
+  counts, with a mark (a muted person with a minus, `bi-person-dash`, a thin space after the time and as big as the ↺ make-up mark, its words for screen readers - never a character: ½ read as part of the time, † as "died") on the public table and the organiser overview, where the marks hang right of the digits; the key lines under both tables; a league that does not count a substitute night says so in a rule chip above its public table ("Substitute nights don't count"). The desk asks with a three-part switch like the judge card's (the judge card in short words, `line_up.short.*`); the sheet column is as wide as its longest choice.
+  The league rule is a param of the count family, `best_n.substituteNights` (`LeagueCountPolicy::substituteNightCounts()`;
+  a param, not a family of its own - a new family touches every place that lists the families): `counts` (the default)
+  or `not_counted` - the calculator then takes the cell out before anything else, the week is a missed week for the
+  missed-week rule, and the week cell keeps `withSubstitute` so the page says why ("*" on a missed week, its own legend
+  line). Said as a sentence only when it does not count (`LeagueRulesInWords::substitute()` - settings page, "How
+  scoring works", the rules list of the public JSON); the settings form shows the choice from the param schema; the
+  wizard asks nothing (its steps are frozen). JSON: `oneMissing` next to `withSubstitute` (public JSON, internal API,
+  API v1 `LeagueCellResponse`).
 - **Names are suggestions only** (folded like `ParticipantNameKey`); the organiser confirms.
 - **Division**: an entry counts for its team's division only when its round is mapped to that division in that week;
   otherwise it is left out with a warning.

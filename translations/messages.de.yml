@@ -6864,6 +6864,8 @@ official_results:
     proposals_off: "Diese Veranstaltung nimmt (nicht mehr) Zeitvorschläge von Teilnehmern an."
     proposal_not_found: "Dieser Zeitvorschlag gehört (nicht mehr) zu diesem Teilnehmer."
     no_label: "Die Tischnamen dieser Runde enthalten diesen Tisch nicht."
+    line_up_not_team: "Wer gespielt hat, gibt es nur bei einem Paar oder Team."
+    line_up_no_result: "Wer gespielt hat, gehört zu einem gespielten Ergebnis - gib zuerst die Zeit oder die gelegten Teile ein."
   notification:
     published: "Die offiziellen Ergebnisse von %round% bei %competition% sind da – sehen Sie sich Ihr Ergebnis an."
   guard:
@@ -18678,10 +18680,14 @@ league:
                     n: "Zählende Wochen (leer = alle)"
                     dropTiming: "Wann die anderen Wochen gestrichen werden"
                     minWeeks: "Wochen nötig für eine Platzierung"
+                    substituteNights: "Ein Abend mit Ersatz"
                 choices:
                     dropTiming:
                         at_end: "Am Saisonende"
                         every_week: "Jede Woche"
+                    substituteNights:
+                        counts: "Zählt"
+                        not_counted: "Zählt nicht - als hätte das Team die Woche verpasst"
         missed_week:
             not_counted:
                 name: "Zählt nicht"
@@ -18714,6 +18720,7 @@ league:
             unfinished_limit: "{1}Nicht rechtzeitig fertig: das Zeitlimit plus 1 Sekunde für jedes fehlende Teil|[0,Inf[Nicht rechtzeitig fertig: das Zeitlimit plus %count% Sekunden für jedes fehlende Teil"
             unfinished_zero: "Nicht rechtzeitig fertig: 0 für diese Woche"
             unfinished_by_pieces: "Nicht rechtzeitig fertig: hinter allen, die fertig wurden, in der Reihenfolge der gelegten Teile"
+            substitute_not_counted: "Ein Abend mit Ersatz zählt nicht - als hätte das Team die Woche verpasst"
         sides:
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
@@ -18894,6 +18901,9 @@ league_manage:
         table: "Tabelle"
         show_all_teams: "Alle %count% Teams zeigen"
         open_week: "In „Wochen“ öffnen: %week%"
+        substitute_not_counted: "Mit Ersatz - zählt nach deinen Regeln nicht"
+        one_missing_pair: "Einer des Paares hat gefehlt"
+        one_missing_team: "Jemand aus dem Team hat gefehlt"
     publish:
         title: "Öffentliche Seite"
         publish: "Liga veröffentlichen"
@@ -19350,6 +19360,9 @@ league_public:
         played_on: "%week% wurde am %date% gespielt."
         played: "%week% wurde gespielt."
         appears: "Die Zeiten erscheinen hier, sobald die Ergebnisse des Abends veröffentlicht sind."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Abende mit Ersatz zählen nicht"
     key:
         dropped: "Durchgestrichen = nach den Regeln der Liga beiseitegelegt"
         missed: "– = in dieser Woche kein Ergebnis"
@@ -19359,6 +19372,9 @@ league_public:
         unfinished: "n. f. = nicht fertig an einem Abend ohne Zeitlimit"
         shared: "Gleicher Platz zweimal = gleiches Ergebnis, der Platz wird geteilt"
         no_place: "{1}Ohne Platz: noch keine Woche gespielt|[0,Inf[Ohne Platz: bisher weniger als %count% Wochen gespielt"
+        substitute_not_counted: "* bei einer verpassten Woche = mit Ersatz gespielt, zählt nicht"
+        one_missing_pair: "einer des Paares hat gefehlt"
+        one_missing_team: "jemand aus dem Team hat gefehlt"
     how:
         title: "So wird gewertet"
         published: "Eine Woche zählt, sobald die Ergebnisse aller ihrer Abende veröffentlicht sind."
@@ -19389,6 +19405,9 @@ league_public:
         dropped: "Zählt nach den Regeln dieser Liga nicht"
         with_substitute: "Mit Ersatz"
         make_up: "Von einem Nachholabend"
+        substitute_not_counted: "Mit Ersatz gespielt - zählt nicht, als hätte das Team diese Woche verpasst"
+        one_missing_pair: "Einer des Paares hat gefehlt - das Ergebnis zählt"
+        one_missing_team: "Jemand aus dem Team hat gefehlt - das Ergebnis zählt"
     meta:
         title: "%name% - %home%"
         description: "%name%: die Ligatabelle von %home% - die Wochen und das Gesamtergebnis jedes Teams."
@@ -22864,3 +22883,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "An: Die Seiten der Teilnehmer zeigen auch die Puzzle-Kameras der anderen, wie in einem Videoanruf. Aus: Nur die Seiten der Moderatoren zeigen sie. Das entscheidet nur, was unsere Seiten zeigen - andere Personen im Videoraum der Runde könnten eine Puzzle-Kamera trotzdem sehen."
+
+line_up:
+    label: "Wer gespielt hat"
+    sheet_choose: "Wähle eine der Möglichkeiten aus der Liste."
+    export_column: "Wer gespielt hat"
+    pair:
+        everyone: "Beide haben gespielt"
+        one_missing: "Einer hat gefehlt"
+        substitute: "Mit Ersatz"
+    team:
+        everyone: "Alle haben gespielt"
+        one_missing: "Jemand hat gefehlt"
+        substitute: "Mit Ersatz"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "zählt nicht in %league% (wie eine verpasste Woche)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Beide gespielt"
+            one_missing: "Einer fehlte"
+            substitute: "Ersatz"
+        team:
+            everyone: "Alle gespielt"
+            one_missing: "Jemand fehlte"
+            substitute: "Ersatz"

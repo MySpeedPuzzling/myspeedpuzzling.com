@@ -208,7 +208,10 @@ at, own time, pieces placed - a hidden puzzle by its label only); every other ro
 (`PickRoundDeskAndExportTest`). Competition toolkit T6: a last column "Pieces missing (finished)" only when an entry of the round has
 such a count (official-results.md "Finished with pieces missing"); the time editor of a one-result round has an optional
 "pieces missing" input next to the time (sent as `missing_pieces`, grouped with a changed time), the row shows
-"1:23:45 · 1 piece missing". A round that uses divisions adds "Division" (full name) and "Division rank" right after
+"1:23:45 · 1 piece missing". A pair/team round's time editor (pick rounds too) has a quiet "Who played" row of three
+radios - "Both played" chosen unless saved otherwise (official-results.md "Who played"; sent as `line_up` after the
+result, grouped with a changed result); the row's note says "One was missing" / "With a substitute"; the export adds
+"Who played" last only when an entry has a mark. A round that uses divisions adds "Division" (full name) and "Division rank" right after
 "Rank" (`CompetitionDivisionsPagesTest`); every other round's columns stay as they were.
 
 ## Advance the qualified (`advance_qualified_controller.js`)

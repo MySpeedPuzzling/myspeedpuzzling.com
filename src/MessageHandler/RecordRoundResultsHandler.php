@@ -31,7 +31,9 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\TimeProposalResolver;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundResultChange;
@@ -70,7 +72,12 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * corrected keeps it - so a device that never heard of the field cannot wipe it. A `result` + `missing_pieces` (or
  * `puzzles` + `missing_pieces`) change of one entry in one set are a group like `result` + `puzzles`.
  *
- * @phpstan-type EntryState array{result: RoundEntryResult, table_number: null|int, qualified: bool, puzzles: null|RoundEntryPuzzles, missing_pieces: null|int, enteredAt: null|DateTimeImmutable, enteredById: null|string, enteredByName: null|string}
+ * Who played (official-results.md "Who played"): a `line_up` change says a pair's/team's result was played with
+ * somebody missing or with a substitute (RoundEntryLineUp, null = everyone) - only on a pair/team entry
+ * (`line_up_not_team`) with a result somebody played at that point of the set (`line_up_no_result`). A `result` change
+ * to none or did not start drops it (CompetitionTeam::lineUpKept()); it groups with `result` like `missing_pieces`.
+ *
+ * @phpstan-type EntryState array{result: RoundEntryResult, table_number: null|int, qualified: bool, puzzles: null|RoundEntryPuzzles, missing_pieces: null|int, line_up: null|RoundEntryLineUp, enteredAt: null|DateTimeImmutable, enteredById: null|string, enteredByName: null|string}
  * @phpstan-type Plan array{outcomes: list<RoundResultChangeOutcome>, applied: list<int>, tableChanges: array<string, list<int>>, newEntries: array<string, NewRoundEntry>, state: array<string, EntryState>}
  * @phpstan-type Format null|array{toSolve: int, pieces: array<string, int>}
  * @phpstan-type Context array{round: CompetitionRound, receipts: array<string, RoundResultChangeReceipt>, rowsByParticipant: array<string, CompetitionParticipantRound>, format: Format, proposals: null|array<string, CompetitionTimeProposal>}
@@ -172,6 +179,7 @@ readonly final class RecordRoundResultsHandler
                 RoundResultField::Qualified => $change->to === true ? $entry->markQualified($now) : $entry->unmarkQualified(),
                 RoundResultField::Puzzles => $entry->recordPuzzles(self::puzzles($change->to)),
                 RoundResultField::MissingPieces => $entry->recordMissingPieces(self::missingPieces($change->to)),
+                RoundResultField::LineUp => self::recordLineUp($entry, self::lineUp($change->to)),
                 // A proposal change writes no entry field - TimeProposalResolver decides the proposal below
                 RoundResultField::Proposal, null => throw new \LogicException('An applied change has a field of the entry.'),
             };
@@ -278,6 +286,7 @@ readonly final class RecordRoundResultsHandler
                 'qualified' => $entry->isQualified(),
                 'puzzles' => $entry->officialPuzzles(),
                 'missing_pieces' => $entry->resultMissingPieces,
+                'line_up' => $entry instanceof CompetitionTeam ? $entry->resultLineUp : null,
                 'enteredAt' => $entry->resultEnteredAt,
                 'enteredById' => $entry->resultEnteredBy?->id->toString(),
                 'enteredByName' => $entry->resultEnteredBy !== null ? PlayerDisplayName::of($entry->resultEnteredBy->name, $entry->resultEnteredBy->code) : null,
@@ -338,6 +347,7 @@ readonly final class RecordRoundResultsHandler
                     'qualified' => false,
                     'puzzles' => null,
                     'missing_pieces' => null,
+                    'line_up' => null,
                     'enteredAt' => null,
                     'enteredById' => null,
                     'enteredByName' => null,
@@ -360,13 +370,13 @@ readonly final class RecordRoundResultsHandler
             $refusal = $excluded[$index] ?? (
                 // The puzzle choice is part of the result - a referee records both (A-round-formats.md §2.4), and decides
                 // a competitor's time proposal (competition toolkit P1)
-                $message->resultsOnly && !in_array($change->field, [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::Proposal, RoundResultField::MissingPieces], true) ? 'results_only' : null
+                $message->resultsOnly && !in_array($change->field, [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::Proposal, RoundResultField::MissingPieces, RoundResultField::LineUp], true) ? 'results_only' : null
             ) ?? self::valueRefusal($change, $round, $context['format']) ?? (
                 // Pieces missing of a finished puzzle - the entry must be finished at this point of the set (T6)
                 $change->field === RoundResultField::MissingPieces && $change->to !== null && self::same($change->field, $current, $change->to) === false && $state[$refString]['result']->isFinished() === false
                     ? 'missing_pieces_not_finished'
                     : null
-            );
+            ) ?? self::lineUpRefusal($change, $ref, $current, $state[$refString]['result']);
 
             if ($refusal !== null) {
                 $outcomes[] = self::outcome($change, RoundResultChangeStatus::Rejected, $refusal, $current, $state[$refString]);
@@ -505,7 +515,7 @@ readonly final class RecordRoundResultsHandler
     }
 
     /**
-     * Rule 7: the `result`, `puzzles` and `missing_pieces` (T6) changes of one entry in one set apply together or not at
+     * Rule 7: the `result`, `puzzles`, `missing_pieces` (T6) and `line_up` changes of one entry in one set apply together or not at
      * all - when one of them is refused or a conflict, the applied ones are refused as `group_refused`. An entry with
      * only one of these kinds in the set has no group (a set of `result` changes only behaves as it always did).
      *
@@ -519,7 +529,7 @@ readonly final class RecordRoundResultsHandler
         $groups = [];
         foreach ($message->changes as $index => $change) {
             $ref = $change->entryRef()?->toString();
-            $grouped = [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::MissingPieces];
+            $grouped = [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::MissingPieces, RoundResultField::LineUp];
 
             if ($ref === null || $change->field === null || !in_array($change->field, $grouped, true)) {
                 continue;
@@ -776,7 +786,7 @@ readonly final class RecordRoundResultsHandler
     /**
      * @param EntryState $entryState
      */
-    private static function value(array $entryState, RoundResultField $field): null|RoundEntryResult|RoundEntryPuzzles|int|bool
+    private static function value(array $entryState, RoundResultField $field): null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool
     {
         return match ($field) {
             RoundResultField::Result => $entryState['result'],
@@ -784,6 +794,7 @@ readonly final class RecordRoundResultsHandler
             RoundResultField::Qualified => $entryState['qualified'],
             RoundResultField::Puzzles => $entryState['puzzles'],
             RoundResultField::MissingPieces => $entryState['missing_pieces'],
+            RoundResultField::LineUp => $entryState['line_up'],
             RoundResultField::Proposal => null,
         };
     }
@@ -792,12 +803,13 @@ readonly final class RecordRoundResultsHandler
      * @param EntryState $entryState
      * @return EntryState
      */
-    private static function withValue(array $entryState, RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|int|bool $value, null|Player $actor, DateTimeImmutable $now): array
+    private static function withValue(array $entryState, RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value, null|Player $actor, DateTimeImmutable $now): array
     {
         if ($field === RoundResultField::Result) {
             $entryState['result'] = self::result($value);
             // HasOfficialResult::recordResult()'s rule: pieces missing stay only next to a finished time
             $entryState['missing_pieces'] = $entryState['result']->isFinished() ? $entryState['missing_pieces'] : null;
+            $entryState['line_up'] = CompetitionTeam::lineUpKept($entryState['result'], $entryState['line_up']);
             $entryState['enteredAt'] = $now;
             // null = recorded by online timing itself (RecordRoundResults::$enteredAutomatically)
             $entryState['enteredById'] = $actor?->id->toString();
@@ -808,6 +820,8 @@ readonly final class RecordRoundResultsHandler
             $entryState['puzzles'] = self::puzzles($value);
         } elseif ($field === RoundResultField::MissingPieces) {
             $entryState['missing_pieces'] = self::missingPieces($value);
+        } elseif ($field === RoundResultField::LineUp) {
+            $entryState['line_up'] = self::lineUp($value);
         } else {
             $entryState['qualified'] = $value === true;
         }
@@ -815,35 +829,70 @@ readonly final class RecordRoundResultsHandler
         return $entryState;
     }
 
-    private static function same(RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|int|bool $a, null|RoundEntryResult|RoundEntryPuzzles|int|bool $b): bool
+    private static function same(RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $a, null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $b): bool
     {
         return match ($field) {
             RoundResultField::Result => self::result($a)->equals(self::result($b)),
             RoundResultField::TableNumber, RoundResultField::MissingPieces => self::tableNumber($a) === self::tableNumber($b),
             RoundResultField::Qualified => ($a === true) === ($b === true),
             RoundResultField::Puzzles => RoundEntryPuzzles::same(self::puzzles($a), self::puzzles($b)),
+            RoundResultField::LineUp => self::lineUp($a) === self::lineUp($b),
             RoundResultField::Proposal => false,
         };
     }
 
-    private static function result(null|RoundEntryResult|RoundEntryPuzzles|int|bool $value): RoundEntryResult
+    private static function result(null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value): RoundEntryResult
     {
         return $value instanceof RoundEntryResult ? $value : RoundEntryResult::none();
     }
 
-    private static function tableNumber(null|RoundEntryResult|RoundEntryPuzzles|int|bool $value): null|int
+    private static function tableNumber(null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value): null|int
     {
         return is_int($value) ? $value : null;
     }
 
-    private static function missingPieces(null|RoundEntryResult|RoundEntryPuzzles|int|bool $value): null|int
+    private static function missingPieces(null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value): null|int
     {
         return is_int($value) ? $value : null;
     }
 
-    private static function puzzles(null|RoundEntryResult|RoundEntryPuzzles|int|bool $value): null|RoundEntryPuzzles
+    private static function puzzles(null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value): null|RoundEntryPuzzles
     {
         return $value instanceof RoundEntryPuzzles ? $value : null;
+    }
+
+    private static function lineUp(null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value): null|RoundEntryLineUp
+    {
+        return $value instanceof RoundEntryLineUp ? $value : null;
+    }
+
+    /**
+     * Who played (official-results.md "Who played"): a pair/team only, and only next to a result somebody played at this
+     * point of the set - send the `result` first. Back to "everyone" (null) is always taken.
+     */
+    private static function lineUpRefusal(RoundResultChange $change, null|RoundEntryRef $ref, null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $current, RoundEntryResult $result): null|string
+    {
+        if ($change->field !== RoundResultField::LineUp || $change->to === null || self::same($change->field, $current, $change->to)) {
+            return null;
+        }
+
+        if ($ref === null || $ref->isTeam() === false) {
+            return 'line_up_not_team';
+        }
+
+        return CompetitionTeam::lineUpKept($result, self::lineUp($change->to)) === null ? 'line_up_no_result' : null;
+    }
+
+    /**
+     * Only a pair/team holds who played - lineUpRefusal() refused it for anything else
+     */
+    private static function recordLineUp(CompetitionParticipantRound|CompetitionTeam $entry, null|RoundEntryLineUp $lineUp): void
+    {
+        if ($entry instanceof CompetitionParticipantRound) {
+            throw new \LogicException('Who played is a pair\'s/team\'s.');
+        }
+
+        $entry->recordLineUp($lineUp);
     }
 
     /**
@@ -853,7 +902,7 @@ readonly final class RecordRoundResultsHandler
         RoundResultChange $change,
         RoundResultChangeStatus $status,
         null|string $reason,
-        null|RoundEntryResult|RoundEntryPuzzles|int|bool $current,
+        null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $current,
         null|array $entryState = null,
     ): RoundResultChangeOutcome {
         $withEntered = $entryState !== null && $change->field === RoundResultField::Result;

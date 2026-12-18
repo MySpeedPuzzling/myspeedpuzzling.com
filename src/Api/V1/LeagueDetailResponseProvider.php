@@ -153,6 +153,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 dropped: $cell->dropped,
                 playedTwice: $cell->playedTwice,
                 withSubstitute: $cell->withSubstitute,
+                oneMissing: $cell->oneMissing,
                 makeUp: $cell->makeUpForWeekId !== null,
             );
         }

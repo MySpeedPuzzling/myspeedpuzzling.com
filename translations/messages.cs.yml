@@ -6930,6 +6930,8 @@ official_results:
     proposals_off: "Tato událost (už) nepřijímá návrhy časů od soutěžících."
     proposal_not_found: "Tento návrh času (už) nepatří tomuto soutěžícímu."
     no_label: "Názvy stolů tohoto kola tento stůl neobsahují."
+    line_up_not_team: "Kdo hrál se uvádí jen u dvojice nebo týmu."
+    line_up_no_result: "Kdo hrál patří k výsledku, který někdo odehrál - nejdřív zadej čas nebo počet dílků."
   notification:
     published: "Oficiální výsledky kola %round% na události %competition% jsou venku - podívejte se na svůj výsledek."
   guard:
@@ -18677,10 +18679,14 @@ league:
                     n: "Počítané týdny (prázdné = všechny)"
                     dropTiming: "Kdy se ostatní týdny škrtají"
                     minWeeks: "Týdny potřebné pro umístění"
+                    substituteNights: "Večer odehraný s náhradníkem"
                 choices:
                     dropTiming:
                         at_end: "Na konci sezóny"
                         every_week: "Každý týden"
+                    substituteNights:
+                        counts: "Počítá se"
+                        not_counted: "Nepočítá se - jako by tým ten týden vynechal"
         missed_week:
             not_counted:
                 name: "Nepočítá se"
@@ -18713,6 +18719,7 @@ league:
             unfinished_limit: "{1}Nedokončeno v limitu: časový limit plus 1 sekunda za každý chybějící dílek|[2,4]Nedokončeno v limitu: časový limit plus %count% sekundy za každý chybějící dílek|[0,Inf[Nedokončeno v limitu: časový limit plus %count% sekund za každý chybějící dílek"
             unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
             unfinished_by_pieces: "Nedokončeno v limitu: až za všemi, kdo dokončili, v pořadí podle položených dílků"
+            substitute_not_counted: "Večer odehraný s náhradníkem se nepočítá - jako by tým ten týden vynechal"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -18893,6 +18900,9 @@ league_manage:
         table: "Tabulka"
         show_all_teams: "Zobrazit všech %count% týmů"
         open_week: "Otevřít na stránce Týdny: %week%"
+        substitute_not_counted: "S náhradníkem - podle tvých pravidel se nepočítá"
+        one_missing_pair: "Jeden z dvojice chyběl"
+        one_missing_team: "Někdo z týmu chyběl"
     publish:
         title: "Veřejná stránka"
         publish: "Zveřejnit ligu"
@@ -19349,6 +19359,9 @@ league_public:
         played_on: "%week% se hrál %date%."
         played: "%week% už se odehrál."
         appears: "Jeho časy se tu objeví, jakmile budou zveřejněné výsledky večera."
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "Večery s náhradníkem se nepočítají"
     key:
         dropped: "Přeškrtnuté = podle pravidel ligy se nepočítá"
         missed: "– = ten týden bez výsledku"
@@ -19358,6 +19371,9 @@ league_public:
         unfinished: "nedok. = nedokončeno ve večer bez časového limitu"
         shared: "Stejné pořadí dvakrát = stejný výsledek, o místo se dělí"
         no_place: "{1}Bez pořadí: zatím žádný odehraný týden|[2,4]Bez pořadí: zatím méně než %count% odehrané týdny|[0,Inf[Bez pořadí: zatím méně než %count% odehraných týdnů"
+        substitute_not_counted: "* u vynechaného týdne = odehráno s náhradníkem, nepočítá se"
+        one_missing_pair: "jeden z dvojice chyběl"
+        one_missing_team: "někdo z týmu chyběl"
     how:
         title: "Jak se počítají výsledky"
         published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
@@ -19388,6 +19404,9 @@ league_public:
         dropped: "Nepočítá se podle pravidel této ligy"
         with_substitute: "S náhradníkem"
         make_up: "Z náhradního večera"
+        substitute_not_counted: "Odehráno s náhradníkem - nepočítá se, jako by tým tento týden vynechal"
+        one_missing_pair: "Jeden z dvojice chyběl - výsledek se počítá"
+        one_missing_team: "Někdo z týmu chyběl - výsledek se počítá"
     meta:
         title: "%name% - %home%"
         description: "%name%: tabulka ligy %home% - týdny a celkový výsledek každého týmu."
@@ -22864,3 +22883,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "Zapnuto: stránky účastníků ukazují i kamery ostatních, jako při videohovoru. Vypnuto: ukazují je jen stránky moderátorů. Rozhoduje to jen o tom, co ukazují naše stránky - ostatní lidé ve video místnosti kola mohou kameru nad puzzle vidět i tak."
+
+line_up:
+    label: "Kdo hrál"
+    sheet_choose: "Vyber jednu z možností v seznamu."
+    export_column: "Kdo hrál"
+    pair:
+        everyone: "Hráli oba"
+        one_missing: "Jeden chyběl"
+        substitute: "S náhradníkem"
+    team:
+        everyone: "Hráli všichni"
+        one_missing: "Někdo chyběl"
+        substitute: "S náhradníkem"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "v lize %league% se nepočítá (jako vynechaný týden)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "Hráli oba"
+            one_missing: "Jeden chyběl"
+            substitute: "Náhradník"
+        team:
+            everyone: "Hráli všichni"
+            one_missing: "Někdo chyběl"
+            substitute: "Náhradník"

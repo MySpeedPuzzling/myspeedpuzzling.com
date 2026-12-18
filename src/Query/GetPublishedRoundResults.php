@@ -448,10 +448,18 @@ SQL,
      * nobody is linked to with a person of the viewer's name may be - and a pair/team the organiser typed by its name
      * only (no member names to tell whose it is) - never everybody's unlinked row for every visitor.
      *
+     * A pair/team result played with somebody missing or with a substitute (official-results.md "Who played") is
+     * nobody's to add: it does not say which of the people listed played, and the missing one must never get it offered
+     * as their own. Whoever played adds their time themselves.
+     *
      * @param array{has_entry: bool, name: null|string, country: null|string} $viewer
      */
     private static function mayBeViewers(PublishedRoundEntry $entry, array $viewer): bool
     {
+        if ($entry->lineUp !== null) {
+            return false;
+        }
+
         return $entry->isViewers || (
             $viewer['has_entry'] === false
             && $entry->hasLinkedPlayer() === false

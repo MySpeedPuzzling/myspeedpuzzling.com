@@ -85,7 +85,9 @@ QR tag kinds: [judge-offline.md](judge-offline.md) (toolkit C1-C8).
    saw. Same value as saved = "Nothing changed", no write. With a finished time the step offers "+ Pieces missing" (competition
    toolkit T6, official-results.md "Finished with pieces missing"): one tap opens a small count field (open and prefilled
    when the entry has a count), the value reads "1:23:45 · 1 piece missing", Enter in the field saves; Save sends
-   `result` then `missing_pieces` as one outbox group. Closed = the stored count stays. Taps with the stopwatch running: table (unique) → Finished
+   `result` then `missing_pieces` as one outbox group. Closed = the stored count stays. A pair/team with a played result
+   also gets "Who played" - a three-way segmented choice, "Both played" pressed unless saved otherwise, so the usual Save
+   needs no tap (official-results.md "Who played"; `line_up` after the result in the same group). Taps with the stopwatch running: table (unique) → Finished
    now → Save = 4 (`1`,`2` + 2 taps); table → typed time → Save = 10.
 4. **Saved** - the change goes into the outbox, a toast "Saved: Puzzle Sharks · 1:23:45" with **Undo** (a waiting
    change is just dropped; a sent one gets the opposite change; then the entry opens again), back to Find with the

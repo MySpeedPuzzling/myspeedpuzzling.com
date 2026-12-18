@@ -2452,6 +2452,25 @@ html:has(.has-bar) {
     font-weight: 400;
 }
 
+// A league table's who-played marks (* and the person with a minus) hang in a slot right of the digits from 992 px,
+// so every time ends in the same column; under 992 px they follow the time
+.mng-table--marks {
+    @include media-breakpoint-up(lg) {
+        td.is-week {
+            position: relative;
+            padding-right: 1.75rem;
+        }
+
+        .mng-cell-marks {
+            position: absolute;
+            top: 50%;
+            left: calc(100% - 1.75rem + .125rem);
+            transform: translateY(-50%);
+            white-space: nowrap;
+        }
+    }
+}
+
 .mng-table-note {
     margin: 0;
     padding: .75rem 1rem;

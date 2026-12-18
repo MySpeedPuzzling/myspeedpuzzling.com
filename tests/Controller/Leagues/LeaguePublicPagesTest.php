@@ -475,6 +475,48 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
+     * Who played (README "Who played"): the event side's mark reaches the table - a night with a substitute the league
+     * does not count is a missed week marked so, one of the pair missing counts with its own mark; the key and "How
+     * scoring works" say both.
+     */
+    public function testWhoPlayedMarksReachTheTableAndItsKey(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $teams = $database->fetchFirstColumn('SELECT id FROM competition_team WHERE round_id = :round AND result_seconds IS NOT NULL ORDER BY id LIMIT 2', ['round' => LeagueFixture::round('b', 'competitive', 1)]);
+        self::assertCount(2, $teams);
+        // While the league counts a substitute night like any other, no chip says anything about it
+        self::assertStringNotContainsString("Substitute nights don't count", $browser->request('GET', self::PAGE)->filter('[data-league-rules]')->first()->text());
+        $database->executeStatement("UPDATE competition_team SET result_line_up = 'substitute' WHERE id = :id", ['id' => $teams[0]]);
+        $database->executeStatement("UPDATE competition_team SET result_line_up = 'one_missing' WHERE id = :id", ['id' => $teams[1]]);
+        self::setCountParams(['n' => 4, 'substituteNights' => 'not_counted']);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $grid = $crawler->filter('[data-league-table]')->first();
+        self::assertGreaterThan(0, $grid->filter('[data-league-cell] [data-league-substitute-missed]')->count());
+        // A person with a minus, never a character that reads as part of the time (½) or as something else (†)
+        self::assertCount(1, $grid->filter('[data-league-cell] [data-league-one-missing]')->first()->filter('i.bi-person-dash[aria-hidden="true"]'));
+        self::assertSame('One of the pair was missing - the result counts', $grid->filter('[data-league-cell] [data-league-one-missing] .visually-hidden')->first()->text());
+        self::assertCount(1, $grid->filter('[data-league-legend-line="one_missing"] i.bi-person-dash'));
+        $lines = $grid->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
+        self::assertContains('substitute_not_counted', $lines);
+        self::assertContains('one_missing', $lines);
+        self::assertStringContainsString('one of the pair was missing', $grid->filter('[data-league-legend-line="one_missing"]')->text());
+        self::assertStringContainsString('A night played with a substitute does not count', $grid->filter('[data-league-how]')->text());
+        // The "–*" cells come from a rule the chips above the table name (UX review of #1027)
+        self::assertStringContainsString("Substitute nights don't count", $crawler->filter('[data-league-rules]')->first()->text());
+
+        // Where the organiser and the judges mark it (desk, judge card): the round's state names the league
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', self::getContainer()->get('router')->generate('official_results_round_state', ['roundId' => LeagueFixture::round('b', 'competitive', 1)]));
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+        self::assertSame([LeagueFixture::LEAGUE_PAIRS_NAME], $state['substituteNotCountedIn'] ?? null);
+    }
+
+    /**
      * Every LeagueCellStatus renders something of its own - a new case must not fall through to a bare value.
      */
     public function testEveryCellStatusRenders(): void

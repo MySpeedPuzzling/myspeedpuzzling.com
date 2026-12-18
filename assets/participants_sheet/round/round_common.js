@@ -11,6 +11,7 @@
  */
 
 import { withMissing } from '../../official_results_finished_missing.js';
+import { FIELD as LINE_UP, LINE_UPS, lineUpKey, lineUpOf, playedResult } from '../../official_results_line_up.js';
 import { replacedEntries } from '../../official_results_replace.js';
 import { replaceSummary } from '../../replace_results_dialog.js';
 import { escapeHtml } from '../sheet_grid.js';
@@ -1176,6 +1177,73 @@ export class RoundResultsCells {
         }
 
         return { checked, label, marker: this.marker(ref, 'qualified') };
+    }
+
+    // ---- Who played (official-results.md "Who played") - a pair's/team's result
+
+    lineUpText(value) {
+        return this.t(`line_up.${lineUpKey(value, this.round()?.category ?? null)}`);
+    }
+
+    /**
+     * The "Who played" cell: the shown choice next to a result somebody played ("Both played" muted - the default),
+     * nothing to choose without one (read only, the reason as its title).
+     */
+    lineUpCell(ref, server, result) {
+        const played = playedResult(this.shown(ref, 'result', result));
+        const value = lineUpOf(this.shown(ref, LINE_UP, server));
+
+        if (!played) {
+            return { text: '', html: '', copy: '', readonly: true, marker: this.marker(ref, LINE_UP), className: 'sheet-col-line-up' };
+        }
+
+        const text = this.lineUpText(value);
+
+        return {
+            text,
+            html: value === null ? `<span class="sheet-muted">${escapeHtml(text)}</span>` : escapeHtml(text),
+            copy: text,
+            marker: this.marker(ref, LINE_UP),
+            className: 'sheet-col-line-up',
+        };
+    }
+
+    /** The "Who played" list: the three choices, the typed text narrowing them */
+    /** The Who played column's width: its longest choice in words plus the list's mark - never under 150 px */
+    lineUpWidth() {
+        const longest = Math.max(...LINE_UPS.map((value) => this.lineUpText(value).length));
+
+        return Math.max(150, Math.round(longest * 7.5 + 48));
+    }
+
+    lineUpSuggest(query) {
+        const typed = query.trim().toLocaleLowerCase();
+        const options = LINE_UPS
+            .map((value) => ({ value: value ?? 'everyone', label: this.lineUpText(value) }))
+            .filter((option) => typed === '' || option.label.toLocaleLowerCase().includes(typed));
+
+        return { options, hint: '' };
+    }
+
+    /** A choice made: the action (after the result the cell needs - the server checks it), `{error}` or null */
+    lineUpCommit(editor, result, input) {
+        if (editor === null || !playedResult(this.shown(editor.ref, 'result', result))) {
+            return { error: this.t('line_up_no_result') };
+        }
+
+        const typed = (input.text ?? '').trim().toLocaleLowerCase();
+        // Typed text: the choice it starts, else the one choice holding it ("subs" = With a substitute)
+        const choices = LINE_UPS.map((value) => ({ value: value ?? 'everyone', label: this.lineUpText(value).toLocaleLowerCase() }));
+        const holding = typed === '' ? [] : choices.filter((option) => option.label.includes(typed));
+        const picked = input.option?.value ?? (holding.find((option) => option.label.startsWith(typed)) ?? (holding.length === 1 ? holding[0] : undefined))?.value;
+
+        if (picked === undefined) {
+            return typed === '' ? null : { error: this.t('line_up_choose') };
+        }
+
+        const value = lineUpOf(picked === 'everyone' ? null : picked);
+
+        return lineUpOf(editor.seen) === value ? null : { action: officialEdit(this.roundId, editor.ref, LINE_UP, lineUpOf(editor.seen), value) };
     }
 
     holderOf(ref, number) {

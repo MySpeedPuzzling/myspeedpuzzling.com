@@ -141,11 +141,14 @@ readonly final class LeaguePublicTablesBuilder
                 $scoringRule,
                 $count->rule->summary($count->params, $table->weeksCounting),
                 $missedWeek[0],
+                // The "–*" cells come from it (README "Who played") - only when the league does not count such a night
+                ...(LeagueRulesInWords::substitute($resolved) !== [] ? [new TranslatableMessage('league_public.chip.substitute_not_counted')] : []),
             ],
             describe: $count->rule->describe($count->params, $table->weeksCounting),
             rules: [
                 $scoringRule,
                 ...$missedWeek,
+                ...LeagueRulesInWords::substitute($resolved),
                 ...array_map(static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params), $resolved->tieBreaks),
             ],
             noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),

@@ -6854,6 +6854,8 @@ official_results:
     proposals_off: "このイベントでは出場者からのタイム申告を受け付けていません（もう受け付けていません）。"
     proposal_not_found: "このタイム申告は、この出場者のものではありません（もうありません）。"
     no_label: "このラウンドのテーブル名にそのテーブルは含まれていません。"
+    line_up_not_team: "出場メンバーはペアまたはチームにのみ指定できます。"
+    line_up_no_result: "出場メンバーはプレイした結果にのみ付けられます。先にタイムまたはピース数を入力してください。"
   notification:
     published: "%competition%の%round%の公式結果が公開されました。あなたの結果を見てみましょう。"
   guard:
@@ -18642,10 +18644,14 @@ league:
                     n: "数える週（空欄 = すべて）"
                     dropTiming: "ほかの週を外すタイミング"
                     minWeeks: "順位に必要な週の数"
+                    substituteNights: "代理が出場した夜"
                 choices:
                     dropTiming:
                         at_end: "シーズンの最後に"
                         every_week: "毎週"
+                    substituteNights:
+                        counts: "カウントする"
+                        not_counted: "カウントしない(その週を欠場した扱い)"
         missed_week:
             not_counted:
                 name: "数えない"
@@ -18678,6 +18684,7 @@ league:
             unfinished_limit: "時間内に完成しなかった場合：制限時間に、足りないピース1つごとに%count%秒を加えます"
             unfinished_zero: "時間内に完成しなかった場合：その週は0になります"
             unfinished_by_pieces: "時間内に完成しなかった場合：完成した人の後に、はめたピースの数の順に並びます"
+            substitute_not_counted: "代理が出場した夜はカウントされません(その週を欠場した扱い)"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"
@@ -18858,6 +18865,9 @@ league_manage:
         table: "順位表"
         show_all_teams: "全%count%チームを表示"
         open_week: "「週」で開く：%week%"
+        substitute_not_counted: "代理あり - あなたのルールではカウントされません"
+        one_missing_pair: "ペアの1人が欠席"
+        one_missing_team: "チームの誰かが欠席"
     publish:
         title: "公開ページ"
         publish: "リーグを公開"
@@ -19314,6 +19324,9 @@ league_public:
         played_on: "%week%は%date%に行われました。"
         played: "%week%は終了しました。"
         appears: "その夜の結果が公開されると、ここにタイムが表示されます。"
+    # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
+    chip:
+        substitute_not_counted: "代理ありの夜は数えません"
     key:
         dropped: "取り消し線 = リーグのルールにより除外"
         missed: "– = その週は結果なし"
@@ -19323,6 +19336,9 @@ league_public:
         unfinished: "未完 = 制限時間のない夜に未完成"
         shared: "同じ順位が2つ = 合計が同じで順位を共有"
         no_place: "{1}順位なし: まだ1週もプレイしていません|[0,Inf[順位なし: これまでのプレイが%count%週未満"
+        substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
+        one_missing_pair: "ペアの1人が欠席"
+        one_missing_team: "チームの誰かが欠席"
     how:
         title: "採点の仕組み"
         published: "週は、そのすべての夜の結果が公開されると集計されます。"
@@ -19353,6 +19369,9 @@ league_public:
         dropped: "このリーグのルールにより集計外"
         with_substitute: "交代メンバーあり"
         make_up: "振替の夜から"
+        substitute_not_counted: "代理で出場 - カウントされません(この週は欠場扱い)"
+        one_missing_pair: "ペアの1人が欠席 - 結果はカウントされます"
+        one_missing_team: "チームの誰かが欠席 - 結果はカウントされます"
     meta:
         title: "%name% - %home%"
         description: "%name%: %home%のリーグ順位表 - 各チームの週ごとの結果と合計。"
@@ -22828,3 +22847,28 @@ online_venue:
 
 live_video:
     see_each_other_help: "オン：参加者のページにも、ビデオ通話のようにお互いのパズル用カメラが表示されます。オフ：モデレーターのページだけに表示されます。これは私たちのページに何を表示するかだけを決めるもので、ラウンドのビデオルームにいるほかの人がパズル用カメラを見られる可能性はあります。"
+
+line_up:
+    label: "出場メンバー"
+    sheet_choose: "リストから1つ選んでください。"
+    export_column: "出場メンバー"
+    pair:
+        everyone: "2人とも参加"
+        one_missing: "1人欠席"
+        substitute: "代理あり"
+    team:
+        everyone: "全員参加"
+        one_missing: "欠席者あり"
+        substitute: "代理あり"
+    # A league that does not count a night played with a substitute (README "Who played"): after "With a substitute"
+    not_counted_in: "%league% では数えません(欠場の週として扱います)"
+    # The judge card's switch: one line in a third of a phone
+    short:
+        pair:
+            everyone: "2人とも参加"
+            one_missing: "1人欠席"
+            substitute: "代理あり"
+        team:
+            everyone: "全員参加"
+            one_missing: "欠席者あり"
+            substitute: "代理あり"

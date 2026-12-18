@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -21,7 +22,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * are masked by the reader (OfficialEntrantsView::entrant()).
  *
  * @phpstan-type LeagueRoundEntryMember array{participantId: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerIsPrivate: bool}
- * @phpstan-type LeagueRoundEntry array{ref: RoundEntryRef, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, missingPieces: null|int, members: list<LeagueRoundEntryMember>}
+ * @phpstan-type LeagueRoundEntry array{ref: RoundEntryRef, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, missingPieces: null|int, lineUp: null|RoundEntryLineUp, members: list<LeagueRoundEntryMember>}
  */
 readonly final class GetLeagueRoundEntries
 {
@@ -45,9 +46,9 @@ readonly final class GetLeagueRoundEntries
         $going = CompetitionParticipantGoing::sql('cp');
         $member = "json_build_object('participantId', cp.id, 'name', cp.name, 'country', cp.country, 'playerId', p.id, 'playerCode', p.code, 'playerIsPrivate', COALESCE(p.is_private, false))";
 
-        /** @var list<array{kind: string, round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_puzzles: null|string, members: null|string}> $rows */
+        /** @var list<array{kind: string, round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, result_puzzles: null|string, members: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT 'participant_round' AS kind, cpr.round_id, cpr.id, cpr.result_seconds, cpr.result_pieces_placed, cpr.result_did_not_start, cpr.result_missing_pieces, cpr.result_puzzles::text AS result_puzzles,
+SELECT 'participant_round' AS kind, cpr.round_id, cpr.id, cpr.result_seconds, cpr.result_pieces_placed, cpr.result_did_not_start, cpr.result_missing_pieces, NULL AS result_line_up, cpr.result_puzzles::text AS result_puzzles,
     json_build_array({$member})::text AS members
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND {$going}
@@ -56,7 +57,7 @@ WHERE cpr.round_id IN (:roundIds)
     AND cpr.team_id IS NULL
     AND cpr.result_entered_at IS NOT NULL
 UNION ALL
-SELECT 'team', ct.round_id, ct.id, ct.result_seconds, ct.result_pieces_placed, ct.result_did_not_start, ct.result_missing_pieces, ct.result_puzzles::text,
+SELECT 'team', ct.round_id, ct.id, ct.result_seconds, ct.result_pieces_placed, ct.result_did_not_start, ct.result_missing_pieces, ct.result_line_up, ct.result_puzzles::text,
     (
         SELECT json_agg({$member} ORDER BY cp.name, cp.id)::text
         FROM competition_participant_round m
@@ -82,6 +83,7 @@ SQL, [
                 'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 'missingPieces' => $row['result_missing_pieces'],
+                'lineUp' => $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
                 'members' => self::members($row['members']),
             ];
         }

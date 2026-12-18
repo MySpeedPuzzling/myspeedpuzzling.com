@@ -416,6 +416,18 @@ $lg-tabs-max: 12;
     font-size: .6875rem;
 }
 
+// Who played: one of the pair / somebody of the team was missing (README "Who played") - muted, a thin space after the
+// time, as big as the ↺ make-up mark beside it
+.lg-mark-missing {
+    margin-left: .1667em;
+    color: $gray-600;
+    font-size: 1em;
+}
+
+.lg-key .lg-mark-missing {
+    margin-left: 0;
+}
+
 .lg-key {
     display: flex;
     flex-wrap: wrap;

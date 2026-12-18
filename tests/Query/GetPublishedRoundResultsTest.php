@@ -290,6 +290,26 @@ final class GetPublishedRoundResultsTest extends KernelTestCase
         self::assertSame(OfficialEntryProfileState::Offer, $states[OfficialResultsFixture::TEAM_EDGES]);
     }
 
+    public function testAPairResultPlayedWithSomebodyMissingOrASubstituteIsOfferedToNobody(): void
+    {
+        $this->publish(OfficialResultsFixture::ROUND_PAIRS);
+        // Who played (official-results.md "Who played"): the result does not say which of the two played
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'one_missing' WHERE id = :id", ['id' => OfficialResultsFixture::TEAM_EDGES]);
+
+        // Hugo's player is in Edge Hunters - but he may be the one who was missing
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+        $results = $this->results(OfficialResultsFixture::ROUND_PAIRS);
+        self::assertNull(self::states($results)[OfficialResultsFixture::TEAM_EDGES]);
+        self::assertSame('one_missing', $results->entry('team:' . OfficialResultsFixture::TEAM_EDGES)?->lineUp?->value);
+
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'substitute' WHERE id = :id", ['id' => OfficialResultsFixture::TEAM_EDGES]);
+        self::assertNull(self::states($this->results(OfficialResultsFixture::ROUND_PAIRS))[OfficialResultsFixture::TEAM_EDGES]);
+
+        // Both played again: his again
+        $this->database->executeStatement('UPDATE competition_team SET result_line_up = NULL WHERE id = :id', ['id' => OfficialResultsFixture::TEAM_EDGES]);
+        self::assertSame(OfficialEntryProfileState::Offer, self::states($this->results(OfficialResultsFixture::ROUND_PAIRS))[OfficialResultsFixture::TEAM_EDGES]);
+    }
+
     public function testAPairOfANameOnlyIsOfferedToEveryViewerLinkedToNoEntry(): void
     {
         $this->publish(OfficialResultsFixture::ROUND_PAIRS);

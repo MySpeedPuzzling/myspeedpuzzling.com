@@ -41,6 +41,7 @@ import {
     usesTables,
 } from '../round/round_common.js';
 import { resultText, roundRankCells } from '../sheet_results.js';
+import { lineUpOf, withLineUp } from '../../official_results_line_up.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import { divisionMarkerKey, divisionOf, divisionTarget, usesDivisions } from '../sheet_divisions.js';
@@ -298,7 +299,7 @@ export class RoundCardsView {
         }
     }
 
-    resultLine(ref, server, rank) {
+    resultLine(ref, server, rank, lineUp = null) {
         const round = this.model.round(this.roundId);
         const value = this.results.shown(ref, 'result', server);
 
@@ -306,7 +307,9 @@ export class RoundCardsView {
             return '';
         }
 
-        const text = resultText(value, round?.piecesCount ?? null, this.results.resultTexts()) || this.t('result_preview_none');
+        // Who played (official-results.md "Who played"): said only when somebody was missing or a substitute played
+        const shownLineUp = lineUpOf(this.results.shown(ref, 'line_up', lineUp));
+        const text = withLineUp(resultText(value, round?.piecesCount ?? null, this.results.resultTexts()) || this.t('result_preview_none'), value, shownLineUp, (mark) => this.results.lineUpText(mark));
         const rankText = rank ? ` · ${rank.division === undefined ? this.t('rank_short', { rank: rank.rank }) : this.results.rankText(rank)}` : '';
 
         return `<p class="sheet-card-result small mb-0"><span class="sheet-muted">${escapeHtml(this.t('col_result'))}:</span> ${escapeHtml(text)}${escapeHtml(rankText)}</p>`;
@@ -364,7 +367,7 @@ export class RoundCardsView {
             ${this.divisionLine(teamId)}
             ${members.length > 0 ? `<ul class="sheet-member-chips list-unstyled">${chips}</ul>` : ''}
             <button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="add:${escapeHtml(teamId)}" data-action="add-member" data-team="${escapeHtml(teamId)}"><i class="bi bi-plus-lg" aria-hidden="true"></i> ${escapeHtml(this.tk('add_member'))}</button>
-            ${this.resultLine(`team:${teamId}`, team.result, ranks.get(teamId))}`;
+            ${this.resultLine(`team:${teamId}`, team.result, ranks.get(teamId), team.lineUp ?? null)}`;
     }
 
     personHtml(personId, ranks) {

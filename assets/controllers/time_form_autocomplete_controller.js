@@ -21,6 +21,12 @@ const LIST_TOTAL_TIMEOUT_MS = 60000;
 // 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
 const ICECAT_TIMEOUT_MS = 3000;
 const ICECAT_SPINNER_DELAY_MS = 250;
+// A scanned code's lookup (puzzle_by_ean_search, docs/features/barcode-scanner/README.md "The add form after a read"):
+// the scanner sheet closes with the read, "Looking up …" shows when the answer is slow, and a lookup without an answer
+// after this long is given up and offered again - it stayed open and empty before, for good when the phone had no
+// connection (2026-12-18)
+const EAN_LOOKUP_TIMEOUT_MS = 15000;
+const EAN_LOOKUP_SPINNER_DELAY_MS = 250;
 
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
@@ -132,6 +138,11 @@ export default class extends Controller {
 
         document.removeEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
         document.removeEventListener('submit', this._onFormSubmit, true);
+
+        // A scanned code's lookup still on its way belongs to this page only
+        this._eanLookup = (this._eanLookup ?? 0) + 1;
+        this._eanLookupAbort?.abort();
+        this._eanLookupAbort = null;
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
         this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
         this._missGeneration++;
@@ -1243,13 +1254,25 @@ export default class extends Controller {
             return;
         }
 
-        // Hide any previous messages
-        if (this.hasScannerMessageTarget) {
-            this.scannerMessageTarget.classList.add('d-none');
-        }
+        // Hide any previous messages; a lookup still on its way belongs to the last scan and is not shown any more
+        this._eanLookup = (this._eanLookup ?? 0) + 1;
+        this._hideScanStatus();
 
-        // Open the modal
-        const modal = new bootstrap.Modal(this.scannerModalTarget);
+        // Open the modal - one instance for every opening (a new one each time left the old one's handlers behind).
+        // While it fades in, Bootstrap ignores hide(): a read in that window closes it once it is shown (_closeScanner())
+        const modal = bootstrap.Modal.getOrCreateInstance(this.scannerModalTarget);
+        if (this.scannerModalTarget.classList.contains('show')) {
+            return;
+        }
+        this._scannerOpening = true;
+        this._closeScannerWhenShown = false;
+        this.scannerModalTarget.addEventListener('shown.bs.modal', () => {
+            this._scannerOpening = false;
+            if (this._closeScannerWhenShown) {
+                this._closeScannerWhenShown = false;
+                bootstrap.Modal.getInstance(this.scannerModalTarget)?.hide();
+            }
+        }, { once: true });
         modal.show();
 
         // Stop camera when modal is closed (by any means: X button, Escape, clicking outside)
@@ -1287,19 +1310,41 @@ export default class extends Controller {
 
         const url = this.eanSearchUrlValue.replace('__EAN__', encodeURIComponent(ean));
 
-        try {
-            const response = await fetch(url);
-            const data = await response.json();
+        // The camera stopped with the read: the sheet closes now, not once the lookup has answered - it stayed open and
+        // empty meanwhile, and for good when the lookup failed (no connection), whatever scan button was tapped again
+        this._closeScanner();
 
-            // Close the scanner modal
-            const modalInstance = bootstrap.Modal.getInstance(this.scannerModalTarget);
-            if (modalInstance) {
-                modalInstance.hide();
+        // A new scan forgets what the last one suggested
+        this._clearMissSuggestions();
+
+        const lookup = this._eanLookup = (this._eanLookup ?? 0) + 1;
+        const current = () => lookup === this._eanLookup;
+        const spinner = setTimeout(() => {
+            if (current()) {
+                this._showScanStatus(this._text('eanLookingUp').replace('%ean%', ean), true);
             }
+        }, EAN_LOOKUP_SPINNER_DELAY_MS);
 
-            // A new scan forgets what the last one suggested
-            this._clearMissSuggestions();
+        let data;
+        try {
+            data = await this._lookUpEan(url);
+        } catch (error) {
+            clearTimeout(spinner);
+            if (current()) {
+                console.error('Error searching puzzle by EAN:', error);
+                this._showEanLookupFailed(ean);
+            }
+            return;
+        }
 
+        clearTimeout(spinner);
+        // Another scan (or the scanner opened again) since: this answer is old
+        if (!current()) {
+            return;
+        }
+        this._hideScanStatus();
+
+        try {
             // Handle response based on number of puzzles and brands found
             if (data.puzzles.length === 1) {
                 // Single puzzle found - auto-select
@@ -1794,15 +1839,99 @@ export default class extends Controller {
         return panel;
     }
 
-    _spinnerLine() {
+    _spinnerLine(text = null) {
         const line = document.createElement('div');
         line.className = 'd-flex align-items-center gap-2 text-muted';
-        line.dataset.testid = 'scan-icecat-looking-up';
+        line.dataset.testid = text === null ? 'scan-icecat-looking-up' : 'scan-lookup-looking-up';
         line.setAttribute('role', 'status');
         line.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
-        line.append(this._text('lookingUp'));
+        line.append(text ?? this._text('lookingUp'));
 
         return line;
+    }
+
+    _closeScanner() {
+        if (!this.hasScannerModalTarget) {
+            return;
+        }
+
+        if (this._scannerOpening) {
+            this._closeScannerWhenShown = true;
+            return;
+        }
+
+        bootstrap.Modal.getInstance(this.scannerModalTarget)?.hide();
+    }
+
+    /**
+     * The scanned code's lookup: the answer's JSON, or an error for no answer within EAN_LOOKUP_TIMEOUT_MS (headers and
+     * body), an error status, or a body that is no lookup answer (a sign-in page, a proxy's error page)
+     */
+    async _lookUpEan(url) {
+        const abort = this._eanLookupAbort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), EAN_LOOKUP_TIMEOUT_MS);
+
+        try {
+            const response = await fetch(url, { signal: abort.signal, headers: { Accept: 'application/json' } });
+            if (!response.ok) {
+                throw new Error(`EAN lookup answered ${response.status}`);
+            }
+
+            const data = await response.json();
+            if (!data || !Array.isArray(data.puzzles) || !Array.isArray(data.brands)) {
+                throw new Error('EAN lookup answered no lookup');
+            }
+
+            return data;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    // The scanner's line above the form: "Looking up …" in grey with a spinner; every other message keeps the warning look
+    _showScanStatus(text, busy = false) {
+        if (!this.hasScannerMessageTarget) {
+            return;
+        }
+
+        const box = this.scannerMessageTarget;
+        box.textContent = '';
+        if (busy) {
+            box.append(this._spinnerLine(text));
+        } else {
+            box.textContent = text;
+        }
+        box.classList.toggle('alert-warning', !busy);
+        box.classList.toggle('alert-secondary', busy);
+        box.classList.remove('d-none');
+    }
+
+    _hideScanStatus() {
+        if (!this.hasScannerMessageTarget) {
+            return;
+        }
+
+        const box = this.scannerMessageTarget;
+        box.textContent = '';
+        box.classList.add('d-none', 'alert-warning');
+        box.classList.remove('alert-secondary');
+    }
+
+    // No answer: the code stays in the message and one tap asks again - the camera is not needed for that
+    _showEanLookupFailed(ean) {
+        if (!this.hasScannerMessageTarget) {
+            return;
+        }
+
+        this._showScanStatus(this._text('eanLookupFailed').replace('%ean%', ean));
+
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'btn btn-sm btn-outline-secondary d-block mt-2';
+        again.dataset.testid = 'scan-lookup-try-again';
+        again.textContent = this._text('tryAgain');
+        again.addEventListener('click', () => this._searchPuzzleByEan(ean), { once: true });
+        this.scannerMessageTarget.append(again);
     }
 
     _text(key) {

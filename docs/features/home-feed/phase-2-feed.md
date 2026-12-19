@@ -1053,7 +1053,8 @@ are review items.
   favorites to remember it any time I come back". A chip tap saves `feed_settings.last_chip` (`ChangeFeedSetting`
   `chip`, 600 ms after the last tap, the stateless `home_feed` CSRF; not a Customize change - `settings_version`
   stays, so the apps' held list is not reloaded for it). Opening Home renders that chip on the server (no All first,
-  no switch after load); an explicit `?chip=` wins for the visit; the chip links carry `?chip=` (All too). Guests:
+  no switch after load); an explicit `?chip=` wins for the visit (a tapped widget's only until the next pick: mobile-apps/widget.md "The
+  tap's chip"); the chip links carry `?chip=` (All too). Guests:
   always All. In the apps the held block keeps the visit's chip through the morph; no overlay is registered for a
   chip, so Android Back on the tab root leaves as before. "↑ N new" and the markers work per chip as on a switch ("Since"
   and "Nothing new" are the All chip's). Before: not remembered, every launch on All (Jan's earlier "opens on All").

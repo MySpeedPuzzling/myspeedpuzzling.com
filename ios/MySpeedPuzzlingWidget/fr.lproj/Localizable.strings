@@ -34,3 +34,11 @@
 "stats.fresh_text" = "Quel puzzle sera le premier ?";
 "stats.signed_out" = "Ouvre l'app et connecte-toi pour voir tes puzzles ici.";
 "stats.waiting" = "Tes chiffres arrivent.";
+
+/* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
+"following.name" = "Puzzlers que tu suis";
+"following.description" = "Les derniers temps des puzzlers que tu suis.";
+"following.short" = "Suivis";
+"following.empty" = "Pas encore de nouveaux résultats des puzzlers que tu suis.";
+"following.signed_out" = "Ouvre l'app et connecte-toi pour voir ici les puzzlers que tu suis.";
+"following.waiting" = "Les derniers temps arrivent.";

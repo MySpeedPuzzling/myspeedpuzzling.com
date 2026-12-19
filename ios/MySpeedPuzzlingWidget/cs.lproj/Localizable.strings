@@ -34,3 +34,11 @@
 "stats.fresh_text" = "Které puzzle bude první?";
 "stats.signed_out" = "Otevři aplikaci a přihlas se – uvidíš tu své skládání.";
 "stats.waiting" = "Tvoje čísla už jsou na cestě.";
+
+/* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
+"following.name" = "Puzzleři, které sleduješ";
+"following.description" = "Nejnovější časy puzzlerů, které sleduješ.";
+"following.short" = "Sleduješ";
+"following.empty" = "Puzzleři, které sleduješ, zatím nic nového nepřidali.";
+"following.signed_out" = "Otevři aplikaci a přihlas se – uvidíš tu puzzlery, které sleduješ.";
+"following.waiting" = "Nejnovější časy už jsou na cestě.";

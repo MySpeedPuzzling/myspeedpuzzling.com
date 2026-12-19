@@ -30,6 +30,7 @@ readonly final class HomeFeedView
         private GetHomeFeedRows $getHomeFeedRows,
         private ClockInterface $clock,
         private FeedStatsRecorder $statsRecorder,
+        private WidgetTapChip $widgetTapChip,
     ) {
     }
 
@@ -39,8 +40,9 @@ readonly final class HomeFeedView
     public function firstPage(Request $request, null|PlayerProfile $viewer): array
     {
         $preferences = $this->settingsProvider->forViewer($viewer);
-        // An explicit ?chip= wins for the visit; else the chip the player last picked (Jan 2026-12-09), else All
-        $chip = $request->query->has('chip')
+        // An explicit ?chip= wins for the visit (a tapped widget's only until the player picks a chip); else the chip the
+        // player last picked (Jan 2026-12-09), else All
+        $chip = $request->query->has('chip') && !$this->widgetTapChip->isOver($request)
             ? FeedChip::fromQuery($request->query->get('chip'))
             : ($preferences->lastChip ?? FeedChip::All);
         $seenUntil = $preferences->seenUntilAt;

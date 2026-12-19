@@ -48,7 +48,7 @@ final class RevenueDashboardController extends AbstractController
         $now = $this->clock->now();
         $today = $now->setTimezone(new DateTimeZone('Europe/Prague'));
         $today = new DateTimeImmutable($today->format('Y-m-d'));
-        $period = RevenuePeriod::tryFrom($request->query->getString('period')) ?? RevenuePeriod::ThisMonth;
+        $period = RevenuePeriod::tryFrom($request->query->getString('period')) ?? RevenuePeriod::Today;
         $month = self::month($request->query->getString('month'), $today);
         [$from, $to] = $period->days($today);
 

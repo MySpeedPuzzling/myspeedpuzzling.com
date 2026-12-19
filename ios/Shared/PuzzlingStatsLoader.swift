@@ -44,6 +44,13 @@ struct PuzzlingStatsCache {
         return .stats(stats, fetchedAt: saved.fetchedAt)
     }
 
+    /// The last whole answer of this account (also "Puzzlers I follow"), with when it came
+    func payload(account: String) -> (payload: PersonalPayload, fetchedAt: Date)? {
+        guard let data = defaults.data(forKey: savedKey), let saved = try? JSONDecoder().decode(Saved.self, from: data),
+              saved.account == account else { return nil }
+        return (saved.payload, saved.fetchedAt)
+    }
+
     func save(_ payload: PersonalPayload, account: String, fetchedAt: Date) {
         guard let data = try? JSONEncoder().encode(Saved(account: account, fetchedAt: fetchedAt, payload: payload)) else { return }
         defaults.set(data, forKey: savedKey)
@@ -78,6 +85,21 @@ struct PuzzlingStatsCache {
     }
 }
 
+/// One request for widgets reloaded together (a new token, the app going to the background): who asks while the same token's
+/// request still runs waits for that answer. A finished answer is never handed out again, so a follow, an unfollow or a
+/// block shows with the next reload.
+actor PuzzlingStatsRequests {
+    private var running: [String: Task<PuzzlingStatsLoader.Answer, Error>] = [:]
+
+    func answer(for token: String, fetch: @escaping (String) async throws -> PuzzlingStatsLoader.Answer) async throws -> PuzzlingStatsLoader.Answer {
+        if let task = running[token] { return try await task.value }
+        let task = Task { try await fetch(token) }
+        running[token] = task
+        defer { running[token] = nil }
+        return try await task.value
+    }
+}
+
 /// Fetches the player's numbers with the token of the Keychain. The Keychain is read again after the answer: a page may
 /// have signed out or switched the account meanwhile, and then the answer (or its 401) belongs to nobody here.
 struct PuzzlingStatsLoader {
@@ -93,6 +115,9 @@ struct PuzzlingStatsLoader {
     struct Result {
         var state: PuzzlingState
         var nextRefresh: Date
+        /// The whole answer the state was read from - the server's, or the last one of the same account - for the
+        /// widgets that show another part of it ("Puzzlers I follow"); nil when signed out or nothing came yet
+        var payload: PersonalPayload? = nil
     }
 
     var credentials: WidgetCredentialReading
@@ -100,6 +125,8 @@ struct PuzzlingStatsLoader {
     /// Asks the server with this token
     var fetch: (_ token: String) async throws -> Answer
     var now: () -> Date = Date.init
+    /// Shared by the widgets of one process (PuzzlingStatsRequests)
+    var requests = PuzzlingStatsRequests()
 
     func load() async -> Result {
         // Twice is enough for a token replaced during the request; a third change waits for the app's own reload
@@ -116,13 +143,19 @@ struct PuzzlingStatsLoader {
                     cache.forgetStats()
                     return signedOut(until: until)
                 }
-                let answer = try? await fetch(credential.token)
+                let answer = try? await requests.answer(for: credential.token, fetch: fetch)
                 // Another account, a newer token or a sign-out since: this answer is not for who is signed in now
                 guard credentials.read() == .found(credential) else { continue }
                 return settle(answer, for: credential)
             }
         }
         return Result(state: .waiting, nextRefresh: now().addingTimeInterval(Self.retryAfterFailure))
+    }
+
+    /// The last whole answer of whoever is signed in now, without asking the server (the gallery's preview)
+    func rememberedPayload() -> PersonalPayload? {
+        guard case .found(let credential) = credentials.read() else { return nil }
+        return cache.payload(account: credential.account)?.payload
     }
 
     /// The last numbers without asking the server (the widget gallery's preview)
@@ -141,15 +174,21 @@ struct PuzzlingStatsLoader {
             return signedOut(until: now().addingTimeInterval(PuzzlingStatsCache.refusalHolds))
         }
         guard let answer, answer.status == 200, let payload = try? PersonalPayload.decode(answer.body) else {
-            return Result(state: cache.stats(account: credential.account) ?? .waiting, nextRefresh: now().addingTimeInterval(Self.retryAfterFailure))
+            return Result(
+                state: cache.stats(account: credential.account) ?? .waiting,
+                nextRefresh: now().addingTimeInterval(Self.retryAfterFailure),
+                payload: cache.payload(account: credential.account)?.payload
+            )
         }
         let wait = min(max(TimeInterval(payload.refreshAfterSeconds ?? 1800), Self.minimumRefresh), Self.maximumRefresh)
         let next = now().addingTimeInterval(wait)
         guard let stats = payload.stats else {
-            return Result(state: cache.stats(account: credential.account) ?? .waiting, nextRefresh: next)
+            // A server without `stats` (older than 1.1.0's): My puzzling keeps its last numbers, nothing is saved; the
+            // answer itself still goes to the widgets that read another part of it
+            return Result(state: cache.stats(account: credential.account) ?? .waiting, nextRefresh: next, payload: payload)
         }
         cache.save(payload, account: credential.account, fetchedAt: now())
-        return Result(state: .stats(stats, fetchedAt: now()), nextRefresh: next)
+        return Result(state: .stats(stats, fetchedAt: now()), nextRefresh: next, payload: payload)
     }
 
     private func signedOut(until: Date) -> Result {

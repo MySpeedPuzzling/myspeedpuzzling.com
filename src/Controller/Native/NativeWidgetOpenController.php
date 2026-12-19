@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Controller\Native;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\HomeFeed\WidgetTapChip;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetPersonal;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
+use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +28,7 @@ final class NativeWidgetOpenController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
+        readonly private WidgetTapChip $widgetTapChip,
     ) {
     }
 
@@ -42,14 +45,18 @@ final class NativeWidgetOpenController extends AbstractController
 
         // `?show=`: what the tapped widget showed (Android's personal widget, widget.md "Personal widget") - the player's
         // statistics for "My stats" (opened in the Me tab), Home's feed of the followed for "Puzzlers I follow"; a guest
-        // and the community widget get the live feed
+        // of "My stats" and the community widget get the live feed
         $url = match (true) {
             $profile !== null && $request->query->get('show') === 'me' => $this->generateUrl('player_statistics', [
                 '_locale' => $locale,
                 'playerId' => $profile->playerId,
                 ...$this->period($request, $profile),
             ]),
-            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale]),
+            // On the Following chip, whatever chip the player left Home on (Puzzlers I follow, both apps - 2026-12-19),
+            // until they pick another one
+            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale, ...$this->widgetTapChip->addressParameters(FeedChip::Following)]),
+            // Signed out it starts Home over too (NativePathConfiguration): a guest's Home, where they sign in
+            $request->query->get('show') === 'following' => $this->generateUrl('native_welcome', ['_locale' => $locale]),
             default => $this->generateUrl('recent_activity', ['_locale' => $locale]),
         };
 

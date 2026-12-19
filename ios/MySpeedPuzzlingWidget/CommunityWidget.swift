@@ -9,6 +9,7 @@ struct MySpeedPuzzlingWidgets: WidgetBundle {
         CommunityWidget()
         QuickAddWidget()
         MyPuzzlingWidget()
+        FollowingWidget()
     }
 }
 

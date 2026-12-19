@@ -134,4 +134,8 @@ struct WidgetAuth {
 /// The widget's kind: permanent, placed widgets are found by it. Here because the app reloads it by name
 enum WidgetKinds {
     static let myPuzzling = "MyPuzzlingWidget"
+    static let following = "FollowingWidget"
+
+    /// The widgets drawn from the player's token - redrawn when it arrives, changes or goes
+    static let personal = [myPuzzling, following]
 }

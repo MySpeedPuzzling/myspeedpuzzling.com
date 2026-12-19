@@ -129,6 +129,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('-147 Kč', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
 
         $crawler = $this->browser->request('GET', '/admin/revenue?month=2099-01');
+        self::assertSame('Today', $crawler->filter('[data-testid="revenue-periods"] [aria-current]')->text(), 'the page opens on today');
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text(), 'never past this month');
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');

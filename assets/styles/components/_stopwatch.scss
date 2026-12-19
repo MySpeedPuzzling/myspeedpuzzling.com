@@ -7,28 +7,119 @@
     gap: 0.5rem;
 }
 
-.stopwatch-name-area {
-    flex: 1;
-    min-width: 0;
-}
+// The block above the clock: always there, always 4rem - Start, Stop, Continue and renaming change only what is inside
+// it, so the clock and its button never move under the thumb (a puzzle's 48px picture fits the same height)
+.stopwatch-header {
+    height: 4rem;
 
-.stopwatch-name-display {
-    cursor: pointer;
-    font-weight: 500;
+    .min-width-0 {
+        min-width: 0;
+    }
 
-    &:empty::after {
-        content: '\00a0';
+    // Before Start: the title it will have, without the pencil (nothing to rename yet)
+    &.is-fresh .stopwatch-title {
+        pointer-events: none;
+    }
+
+    &.is-fresh .stopwatch-title-icon {
+        visibility: hidden;
     }
 }
 
-.stopwatch-name-input {
-    max-width: 200px;
-    display: inline-block;
-    text-align: center;
+.stopwatch-title-heading {
+    margin: 0;
+    font: inherit;
+    line-height: 1;
 }
 
-.stopwatch-puzzle-banner {
-    border-top: 1px solid var(--#{$prefix}border-color);
+.stopwatch-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--#{$prefix}heading-color, var(--#{$prefix}body-color));
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-align: start;
+}
+
+.stopwatch-title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stopwatch-title-icon {
+    flex-shrink: 0;
+    font-size: .875rem;
+    color: $text-muted;
+}
+
+// Exactly as tall as the title line, in the title's size: opening it moves nothing
+.stopwatch-name-input {
+    display: block;
+    height: 1.75rem;
+    min-height: 0;
+    padding: 0 .5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.75rem;
+}
+
+// The block's second line: which puzzle - one height whatever it holds (or nothing, before Start)
+.stopwatch-subline {
+    display: flex;
+    align-items: center;
+    height: 1.25rem;
+    min-width: 0;
+    margin-top: .25rem;
+    font-size: .875rem;
+    color: $gray-700;
+    white-space: nowrap;
+}
+
+// A 44px tap area around a small text button, without changing the layout
+.stopwatch-hit {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -.75rem -.5rem;
+    }
+}
+
+// While the clock runs: one small link, the time comes first
+.stopwatch-pick-compact {
+    font-size: .8125rem;
+    line-height: 1.25rem;
+    text-decoration: none;
+}
+
+// After Stop, no puzzle yet: an accent line under the title
+.stopwatch-puzzle-ask {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $accent;
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+
+    &.d-none {
+        display: none !important;
+    }
+
+    .ci-arrow-right {
+        font-size: .75rem;
+    }
 }
 
 .stopwatch-puzzle-thumb {
@@ -180,17 +271,183 @@
     align-items: center;
 }
 
-// Other stopwatches striped rows
-.stopwatch-other-row-odd {
-    background-color: var(--#{$prefix}gray-100);
+// The shelf: the other stopwatches not saved yet
+.stopwatch-shelf .min-width-0 {
+    min-width: 0;
+}
+
+.stopwatch-puzzle-thumb-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--#{$prefix}gray-100);
+    color: $text-muted;
+    font-size: 1.25rem;
+}
+
+.stopwatch-shelf-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
 .stopwatch-other-time {
+    display: block;
+    margin-top: .125rem;
     font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    font-size: 1.1rem;
+    font-size: .9375rem;
+    line-height: 1.3;
     white-space: nowrap;
+    color: var(--#{$prefix}heading-color, var(--#{$prefix}body-color));
+}
+
+.stopwatch-shelf-status {
+    display: block;
+    font-size: .8125rem;
+    line-height: 1.35;
+    color: $gray-700;
+
+    // Running: the dot carries the green, the word stays readable
+    &.is-running {
+        display: inline-flex;
+        align-items: center;
+        gap: .375rem;
+        color: shade-color($success, 55%);
+        font-weight: 600;
+
+        &::before {
+            content: "";
+            width: .5rem;
+            height: .5rem;
+            border-radius: 50%;
+            background: $success;
+        }
+    }
+}
+
+// Thumb-sized row buttons: Continue / Stop and a quiet delete (red only in its question)
+.stopwatch-round-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.125rem;
+    box-shadow: none !important;
+}
+
+.stopwatch-shelf-delete {
+    margin-left: .25rem;
+    border: 0;
+    color: $gray-600;
+    font-size: 1rem;
+
+    &:hover {
+        color: var(--#{$prefix}danger);
+        background: var(--#{$prefix}gray-100);
+    }
+}
+
+.stopwatch-shelf-new {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 3.5rem;
+    padding: .5rem 1rem;
+    color: $accent;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.stopwatch-shelf-new-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 2rem;
+    font-size: 1.25rem;
+}
+
+.stopwatch-shelf-older summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 .25rem;
+    cursor: pointer;
+    font-size: .9375rem;
+    color: $gray-700;
+}
+
+// "Which puzzle is this?": the results flow in the dialog under the field, never hanging out of it
+.stopwatch-puzzle-picker .ts-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.stopwatch-puzzle-picker .ts-dropdown {
+    position: static;
+    margin-top: .5rem;
+    border: 0;
+    box-shadow: none;
+
+    .option {
+        min-height: 3.5rem;
+    }
+}
+
+// A phone's web and the iOS app: a tall sheet, a strip of the dimmed page above it (the site's data-modal-sheet look,
+// _dynamic-modal.scss) - the field at the top, so the first results fit above the keyboard
+@media (max-width: 575.98px) {
+    .stopwatch-puzzle-picker .modal-dialog.stopwatch-sheet-sm-down {
+        width: 100%;
+        max-width: none;
+        height: calc(100% - 12px);
+        height: calc(100dvh - 12px);
+        min-height: 0;
+        margin: 12px 0 0;
+        align-items: stretch;
+
+        .modal-content {
+            height: 100%;
+            max-height: 100%;
+            border: 0;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+    }
+}
+
+// The Android app: Material 3's full-screen dialog bar - × first, then the title
+.stopwatch-m3-bar {
+    gap: .5rem;
+    justify-content: flex-start;
+    min-height: 4rem;
+    padding: 0 .5rem;
+    border-bottom: 0;
+}
+
+.stopwatch-m3-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--#{$prefix}body-color);
+    font-size: 1.25rem;
 }
 
 // Landscape: fit digits + milestones on screen without scrolling
@@ -204,10 +461,14 @@
         padding-bottom: 0.125rem !important;
     }
 
-    .stopwatch-puzzle-banner {
-        padding-top: 0.25rem !important;
-        padding-bottom: 0.25rem !important;
-        gap: 0.5rem !important;
+    .stopwatch-header {
+        height: 3rem;
+        padding-top: 0.125rem !important;
+        padding-bottom: 0.125rem !important;
+    }
+
+    .stopwatch-subline {
+        margin-top: 0;
     }
 
     .stopwatch-puzzle-thumb {
@@ -284,5 +545,67 @@
         .mb-2 {
             margin-bottom: 0.25rem !important;
         }
+    }
+}
+
+// Whether the taps reached the server (stopwatch_sync.js): under the buttons, quiet; never there for a tap sent at once
+.stopwatch-sync {
+    // Plain centred text: a long note wraps under its dot, never leaving the dot alone on a line
+    display: block;
+    max-width: 22rem;
+    margin: .5rem auto 0;
+    color: $gray-700;
+    text-align: center;
+
+    > * + * {
+        margin-left: .375rem;
+    }
+
+    &.d-none {
+        display: none !important;
+    }
+
+    // The dot carries the green, the word stays readable
+    &[data-kind="saved"] {
+        color: shade-color($success, 55%);
+        font-weight: 600;
+    }
+}
+
+// "Try now": a small pill with a 44px tap area; the line keeps its height
+.stopwatch-sync-retry {
+    position: relative;
+    height: 1.75rem;
+    padding: 0 .75rem;
+    border-radius: 1rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1.625rem;
+    vertical-align: middle;
+    box-shadow: none !important;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -.5rem -.25rem;
+    }
+}
+
+.stopwatch-sync-dot {
+    display: inline-block;
+    vertical-align: middle;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: var(--#{$prefix}gray-500);
+    transform: translateY(-.05rem);
+
+    [data-kind="offline"] > &,
+    [data-kind="waiting"] > & {
+        background: var(--#{$prefix}warning);
+    }
+
+    [data-kind="saved"] > & {
+        background: var(--#{$prefix}success);
     }
 }

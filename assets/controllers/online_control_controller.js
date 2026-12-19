@@ -5,6 +5,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
+import { GROUP_DONE, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -23,6 +24,8 @@ const GRID_RENDER_MS = 1000;
 const STALE_AFTER_MS = 10000;
 // Polls that failed in a row before the next one waits longer (5 s, 10 s, 20 s, at most 30 s)
 const BACKOFF_MS = [5000, 10000, 20000, 30000];
+// The rows stay where they are while one is open and this long after a touch - nothing moves under a finger
+const HOLD_ORDER_MS = 3000;
 
 /**
  * The control room of an online round (templates/online_rounds/control.html.twig, docs/features/online-competitions/
@@ -41,14 +44,19 @@ const BACKOFF_MS = [5000, 10000, 20000, 30000];
  *   becomes the moderators' console - the puzzle cameras, a spotlight, paging, push-to-talk, the studio's invitations
  *   (../online/console_video.js, its own chunk, loaded only then): it orders and pages the tiles (arrange()), decorates
  *   and updates each tile (updateTile()) and follows every drawing (afterGrid()). Without it nothing here changes.
+ * - Without live video the people are rows (../online/control_rows.js): a name, one word of state and a time, the rest
+ *   on a tap; whoever needs help first, the finished folded at the end, the order held while a row is open or touched.
+ *   Drawing only - what is read and sent is the same with rows and with cards.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox'];
+    static targets = ['initialState', 'statusBadge', 'clock', 'clockLine', 'startReach', 'startAt', 'notice', 'presence', 'counts', 'updated', 'grid', 'empty', 'endDialog', 'actionButton', 'revealCheckbox', 'bar', 'summary', 'reviewCount'];
 
     static values = {
         urls: Object,
         csrfToken: String,
         timezone: String,
+        // The zone's name as the page's head says it ("Central European Time") - the countdown line uses the same
+        zoneName: String,
         locale: String,
         texts: Object,
         video: Object,
@@ -70,10 +78,28 @@ export default class extends Controller {
         this.polling = null;
         this.failures = 0;
         this.lastAnswerAt = Date.now();
+        // The server's time of the last answer: who is online is decided at it while the page has no fresh answer
+        this.answeredServerNowMs = null;
         this.connection = 'ok';
         this.closed = false;
         this.lastGridRender = 0;
         this.shownScreen = null;
+        // Rows (without live video): which are open, whether the finished are unfolded, when the list was last touched
+        this.rows = !this.hasVideoValue;
+        this.openRows = new Set();
+        this.doneUnfolded = false;
+        this.touchedAt = 0;
+        this.shownOrder = null;
+
+        if (this.rows) {
+            this.gridTarget.classList.add('online-control-rows');
+            this.onGridTouch = () => {
+                this.touchedAt = Date.now();
+            };
+            this.gridTarget.addEventListener('pointerdown', this.onGridTouch);
+        }
+
+        this.watchBar();
 
         this.clock = createClock({
             fetchTime: () => fetchServerTime(this.urlsValue.time),
@@ -133,6 +159,30 @@ export default class extends Controller {
         this.events.close();
         this.clock.close();
         this.modal()?.hide();
+        this.barObserver?.disconnect();
+
+        if (this.onGridTouch) {
+            this.gridTarget.removeEventListener('pointerdown', this.onGridTouch);
+        }
+    }
+
+    /**
+     * The clock's bar stays at the top while the list scrolls - thinner then (`is-stuck`), the same elements
+     */
+    watchBar() {
+        if (!this.hasBarTarget || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const sentinel = document.createElement('div');
+        sentinel.className = 'online-control-bar-sentinel';
+        sentinel.setAttribute('aria-hidden', 'true');
+        this.barTarget.before(sentinel);
+        const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 0;
+        this.barObserver = new IntersectionObserver(([entry]) => {
+            this.barTarget.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < top + 1);
+        }, { rootMargin: `-${Math.round(top) + 1}px 0px 0px 0px` });
+        this.barObserver.observe(sentinel);
     }
 
     // ---------------------------------------------------------------- texts
@@ -213,6 +263,7 @@ export default class extends Controller {
                 this.adopt(answer.data);
                 this.failures = 0;
                 this.lastAnswerAt = Date.now();
+                this.answeredServerNowMs = this.clock.serverNow();
                 this.connection = 'ok';
             } else if (answer.kind === 'auth') {
                 this.connection = 'sign_in';
@@ -415,6 +466,8 @@ export default class extends Controller {
 
     changeFilter(event) {
         this.filter = event.target.value;
+        // Another filter is another list - its own order at once
+        this.shownOrder = null;
         this.renderGrid();
     }
 
@@ -451,13 +504,8 @@ export default class extends Controller {
         if (screen !== this.shownScreen) {
             this.shownScreen = screen;
             this.statusBadgeTarget.textContent = this.t(`status_${screen}`);
-            this.statusBadgeTarget.className = `badge ${{
-                waiting: 'text-bg-secondary',
-                scheduled: 'text-bg-primary',
-                countdown: 'text-bg-primary',
-                running: 'text-bg-success',
-                ended: 'text-bg-dark',
-            }[screen] ?? 'text-bg-secondary'}`;
+            this.statusBadgeTarget.className = `mng-pill online-control-state online-control-state--${screen}`;
+            this.element.dataset.screen = screen;
 
             for (const element of this.element.querySelectorAll('[data-online-control-when]')) {
                 element.hidden = !element.dataset.onlineControlWhen.split(' ').includes(screen);
@@ -472,7 +520,7 @@ export default class extends Controller {
             clock = formatClock(view.countdownMs, { ceil: true });
             line = `${this.t('starts_in', { time: formatClock(view.countdownMs, { ceil: true }) })} · ${this.t('starts_at', {
                 time: this.zoned(view.startedAtMs),
-                zone: this.timezoneValue,
+                zone: this.zoneNameValue || this.timezoneValue,
             })}`;
         } else if (screen === 'running') {
             line = view.remainingMs === null ? '' : this.t('left', { time: formatClock(view.remainingMs, { ceil: true }) });
@@ -490,16 +538,40 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * "12:11:44" in the round's zone, as the page's head writes times (24 hours); with the day only when it is not today
+     */
     zoned(ms) {
         try {
-            return new Intl.DateTimeFormat(this.localeValue || undefined, {
-                timeZone: this.timezoneValue || undefined,
-                dateStyle: 'medium',
-                timeStyle: 'medium',
+            const zone = this.timezoneValue || undefined;
+            const time = new Intl.DateTimeFormat(this.localeValue || undefined, {
+                timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
             }).format(new Date(ms));
+            const day = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+
+            if (day(new Date(ms)) === day(new Date(this.clock.serverNow()))) {
+                return time;
+            }
+
+            return `${new Intl.DateTimeFormat(this.localeValue || undefined, { timeZone: zone, day: 'numeric', month: 'short' }).format(new Date(ms))}, ${time}`;
         } catch (e) {
             return new Date(ms).toISOString();
         }
+    }
+
+    freshness() {
+        if (this.answeredServerNowMs === null && this.clock) {
+            this.answeredServerNowMs = this.clock.serverNow();
+        }
+
+        return freshness({
+            nowMs: Date.now(),
+            lastAnswerAt: this.lastAnswerAt,
+            staleAfterMs: STALE_AFTER_MS,
+            connection: this.connection,
+            serverNowMs: this.clock.serverNow(),
+            answeredServerNowMs: this.answeredServerNowMs,
+        });
     }
 
     renderBusy() {
@@ -522,6 +594,9 @@ export default class extends Controller {
             text = since > STALE_AFTER_MS ? this.t('stale', { time: this.ago(since) }) : this.t('updated', { time: this.ago(since) });
         }
 
+        // Stale: the line turns into a warning beside the state and the clock greys (the rows keep their last picture)
+        this.element.classList.toggle('is-stale', this.freshness().stale);
+
         if (this.updatedTarget.textContent !== text) {
             this.updatedTarget.textContent = text;
         }
@@ -535,7 +610,9 @@ export default class extends Controller {
         }
 
         this.lastGridRender = Date.now();
-        const serverNowMs = this.clock.serverNow();
+        const fresh = this.freshness();
+        // Stale: everybody as the last answer saw them - never "Offline" because the organiser's own page lost its line
+        const serverNowMs = fresh.viewNowMs;
         const round = this.view();
         const participants = Array.isArray(this.state.participants) ? this.state.participants : [];
         const views = participants.map((participant) => ({
@@ -543,35 +620,53 @@ export default class extends Controller {
             view: participantView(participant, { serverNowMs, startedAtMs: round.startedAtMs, endedAtMs: round.endedAtMs, detection: this.state.detection ?? 'off' }),
         }));
 
-        this.renderCounts(countsOf(views.map((item) => item.view)));
+        const counts = countsOf(views.map((item) => item.view));
+        this.renderCounts(counts);
+        this.renderSummary(counts, round.screen, views, fresh.stale);
         this.renderStartReach(round, views);
 
-        const shown = views.filter((item) => matchesFilter(item.view, this.filter));
-        // With live video: the console's order, one page of it
-        const drawn = this.video ? this.video.arrange(shown) : shown;
+        // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
+        const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, round.screen) : matchesFilter(item.view, this.filter)));
+        // With live video: the console's order, one page of it; without it the rows' order
+        const drawn = this.video ? this.video.arrange(shown) : (this.rows ? this.ordered(shown, round.screen) : shown);
         const seen = new Set();
-        let previous = null;
+        const elements = [];
 
-        for (const { participant, view } of drawn) {
+        for (const { participant, view, state } of drawn) {
             const id = participant.participantId;
             seen.add(id);
             let tile = this.tiles.get(id);
 
             if (!tile) {
-                tile = this.createTile(participant);
+                tile = this.rows ? this.createRow(participant) : this.createTile(participant);
                 this.tiles.set(id, tile);
             }
 
-            this.updateTile(tile, participant, view);
-
-            // In the answer's order (by name; the console's with live video) - moved only when out of place
-            const expected = previous === null ? this.gridTarget.firstElementChild : previous.element.nextElementSibling;
-
-            if (expected !== tile.element) {
-                this.gridTarget.insertBefore(tile.element, expected);
+            if (this.rows) {
+                this.updateRow(tile, participant, view, state);
+            } else {
+                this.updateTile(tile, participant, view);
             }
 
-            previous = tile;
+            elements.push(tile.element);
+        }
+
+        if (this.rows) {
+            this.foldDone(drawn, elements);
+        }
+
+        // In the answer's order (by name; the console's with live video; the rows' without it) - moved only when out of
+        // place
+        let previous = null;
+
+        for (const element of elements) {
+            const expected = previous === null ? this.gridTarget.firstElementChild : previous.nextElementSibling;
+
+            if (expected !== element) {
+                this.gridTarget.insertBefore(element, expected);
+            }
+
+            previous = element;
         }
 
         for (const [id, tile] of this.tiles) {
@@ -579,7 +674,12 @@ export default class extends Controller {
                 this.video?.dropTile(tile);
                 tile.element.remove();
                 this.tiles.delete(id);
+                this.openRows.delete(id);
             }
+        }
+
+        if (this.rows && !elements.includes(this.foldToggle?.element)) {
+            this.foldToggle?.element.remove();
         }
 
         this.video?.afterGrid();
@@ -651,6 +751,185 @@ export default class extends Controller {
         }));
     }
 
+    /**
+     * Beside the clock: before the start who is ready, from the start who has finished, of everybody entered; who is
+     * offline. "Review · N" = the finishes nobody has confirmed yet
+     */
+    renderSummary(counts, screen, views, stale = false) {
+        if (this.hasSummaryTarget) {
+            const summary = summaryOf(counts, screen, views.map((item) => item.view), { stale });
+            const items = [[summary.key, this.t(`summary_${summary.key}`, { count: summary.count, of: summary.of })]];
+
+            if (summary.offline === null) {
+                // Not known while this page has no fresh answer: grey, never red
+                if (screen !== 'ended') {
+                    items.push(['unknown', this.t('summary_offline', { count: '?' })]);
+                }
+            } else if (summary.offline > 0) {
+                items.push(['offline', this.t('summary_offline', { count: summary.offline })]);
+            }
+
+            const key = JSON.stringify(items);
+
+            if (this.summaryKey !== key) {
+                this.summaryKey = key;
+                this.summaryTarget.replaceChildren(...items.map(([kind, text]) => {
+                    const item = document.createElement('li');
+                    item.className = `online-control-summary-item online-control-summary-item--${kind}`;
+                    item.textContent = text;
+
+                    return item;
+                }));
+            }
+        }
+
+        const waiting = waitingForReview(views.map((item) => item.view));
+
+        for (const target of this.reviewCountTargets) {
+            const text = waiting > 0 ? `· ${waiting}` : '';
+
+            if (target.textContent !== text) {
+                target.textContent = text;
+            }
+
+            target.hidden = waiting === 0;
+        }
+    }
+
+    /**
+     * The rows' order: whoever needs help first, the finished last - held while a row is open or was just touched
+     */
+    ordered(shown, screen) {
+        const items = shown.map((item) => ({ ...item, state: rowState(item.view, item.participant, { screen, camera: this.cameraValue }) }));
+        const byId = new Map(items.map((item) => [item.participant.participantId, item]));
+        const hold = this.openRows.size > 0 || Date.now() - this.touchedAt < HOLD_ORDER_MS;
+        this.orderHeld = hold && this.shownOrder !== null;
+        const order = rowOrder(items.map((item) => ({ id: item.participant.participantId, group: item.state.group, urgency: item.state.urgency })), hold ? this.shownOrder : null);
+        this.shownOrder = order;
+
+        return order.map((id) => byId.get(id));
+    }
+
+    /**
+     * The finished and reported rows folded behind one line at the end: "Done: 9" - a tap shows them
+     */
+    foldDone(drawn, elements) {
+        const done = drawn.filter((item) => item.state.group === GROUP_DONE).length;
+        // Folded only in the whole list - "Finished" shows them all at once
+        const foldable = this.filter === 'all' && done > 0;
+
+        // While the order is held nothing folds away or moves: a row that finished meanwhile stays where it is, and an
+        // open row is never folded
+        if (!this.orderHeld) {
+            for (const item of drawn) {
+                const id = item.participant.participantId;
+                this.tiles.get(id).element.hidden = foldable && item.state.group === GROUP_DONE && !this.doneUnfolded && !this.openRows.has(id);
+            }
+
+            this.foldAt = drawn.findIndex((item) => item.state.group === GROUP_DONE);
+        }
+
+        if (!foldable || this.foldAt === undefined || this.foldAt < 0) {
+            return;
+        }
+
+        if (!this.foldToggle) {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = 'online-row-fold';
+            const label = document.createElement('span');
+            const icon = document.createElement('i');
+            icon.setAttribute('aria-hidden', 'true');
+            element.append(label, icon);
+            element.addEventListener('click', () => {
+                this.doneUnfolded = !this.doneUnfolded;
+                this.renderGrid();
+            });
+            this.foldToggle = { element, label, icon };
+        }
+
+        this.foldToggle.label.textContent = this.t('row_done', { count: done });
+        this.foldToggle.icon.className = `bi ${this.doneUnfolded ? 'bi-chevron-up' : 'bi-chevron-down'}`;
+        this.foldToggle.element.setAttribute('aria-expanded', this.doneUnfolded ? 'true' : 'false');
+        elements.splice(Math.min(this.foldAt, elements.length), 0, this.foldToggle.element);
+    }
+
+    createRow(participant) {
+        const id = participant.participantId;
+        const element = document.createElement('article');
+        element.className = 'online-row';
+        element.dataset.participantId = id;
+
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'online-row-head';
+        head.setAttribute('aria-expanded', 'false');
+        const name = document.createElement('span');
+        name.className = 'online-row-name';
+        const state = document.createElement('span');
+        const time = document.createElement('span');
+        time.className = 'online-row-time';
+        const chevron = document.createElement('i');
+        chevron.className = 'bi bi-chevron-down online-row-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        head.append(name, state, time, chevron);
+
+        const more = document.createElement('div');
+        more.className = 'online-row-more';
+        more.id = `online-row-more-${id}`;
+        more.hidden = true;
+        head.setAttribute('aria-controls', more.id);
+        const chips = document.createElement('ul');
+        chips.className = 'online-tile-chips list-unstyled';
+        const finish = document.createElement('p');
+        finish.className = 'online-tile-finish';
+        more.append(chips, finish);
+        element.append(head, more);
+
+        head.addEventListener('click', () => {
+            const open = more.hidden;
+            more.hidden = !open;
+            head.setAttribute('aria-expanded', open ? 'true' : 'false');
+            element.classList.toggle('is-open', open);
+
+            if (open) {
+                this.openRows.add(id);
+            } else {
+                this.openRows.delete(id);
+            }
+        });
+
+        return { element, head, name, state, time, chips, finish, key: null };
+    }
+
+    updateRow(row, participant, view, state) {
+        const { chips, finish, finishKind } = this.facts(participant, view);
+        let time = '';
+
+        if (view.finished && !view.finishAfterEnd && view.finishElapsedMs !== null) {
+            time = formatClock(view.finishElapsedMs);
+        } else if (view.online === false && view.lastSeenAgoMs !== null && view.lastSeenAgoMs !== undefined) {
+            time = this.t('tile_last_seen', { time: this.ago(view.lastSeenAgoMs) });
+        }
+
+        const key = JSON.stringify([participant.name, participant.country, state, time, chips, finish, finishKind]);
+
+        if (row.key === key) {
+            return;
+        }
+
+        row.key = key;
+        row.element.dataset.readiness = view.readiness;
+        row.element.dataset.finished = view.finished ? 'true' : 'false';
+        row.element.dataset.state = state.word;
+        row.name.replaceChildren(...this.nameNodes(participant));
+        row.state.className = `online-chip online-chip--${state.kind} online-row-state`;
+        row.state.textContent = this.t(`row_${state.word}`);
+        row.time.textContent = time;
+        this.drawChips(row.chips, chips);
+        this.drawFinish(row.finish, finish, finishKind);
+    }
+
     createTile(participant) {
         const element = document.createElement('article');
         element.className = 'online-tile';
@@ -703,6 +982,25 @@ export default class extends Controller {
             tile.image.src = participant.photo.url;
         }
 
+        const { chips, finish, finishKind } = this.facts(participant, view);
+        const key = JSON.stringify([participant.name, participant.country, chips, finish, finishKind]);
+
+        if (tile.key === key) {
+            return;
+        }
+
+        tile.key = key;
+        tile.element.dataset.readiness = view.readiness;
+        tile.element.dataset.finished = view.finished ? 'true' : 'false';
+        tile.name.replaceChildren(...this.nameNodes(participant));
+        this.drawChips(tile.chips, chips);
+        this.drawFinish(tile.finish, finish, finishKind);
+    }
+
+    /**
+     * What a card or a row says of one person: the chips ([kind, text]) and the finish line
+     */
+    facts(participant, view) {
         const chips = [];
         chips.push([{ ready: 'ok', waiting: 'warn', not_seen: 'bad' }[view.readiness], this.t(`tile_${view.readiness}`)]);
 
@@ -787,16 +1085,10 @@ export default class extends Controller {
             finishKind = 'info';
         }
 
-        const key = JSON.stringify([participant.name, participant.country, chips, finish, finishKind]);
+        return { chips, finish, finishKind };
+    }
 
-        if (tile.key === key) {
-            return;
-        }
-
-        tile.key = key;
-        tile.element.dataset.readiness = view.readiness;
-        tile.element.dataset.finished = view.finished ? 'true' : 'false';
-
+    nameNodes(participant) {
         const name = document.createElement('span');
         name.textContent = participant.name;
         const nodes = [];
@@ -809,16 +1101,23 @@ export default class extends Controller {
         }
 
         nodes.push(name);
-        tile.name.replaceChildren(...nodes);
-        tile.chips.replaceChildren(...chips.map(([kind, text]) => {
+
+        return nodes;
+    }
+
+    drawChips(list, chips) {
+        list.replaceChildren(...chips.map(([kind, text]) => {
             const chip = document.createElement('li');
             chip.className = `online-chip online-chip--${kind}`;
             chip.textContent = text;
 
             return chip;
         }));
-        tile.finish.textContent = finish;
-        tile.finish.className = `online-tile-finish${finishKind ? ` online-tile-finish--${finishKind}` : ''}`;
-        tile.finish.hidden = finish === '';
+    }
+
+    drawFinish(element, finish, finishKind) {
+        element.textContent = finish;
+        element.className = `online-tile-finish${finishKind ? ` online-tile-finish--${finishKind}` : ''}`;
+        element.hidden = finish === '';
     }
 }

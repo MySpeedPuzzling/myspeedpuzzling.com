@@ -1,16 +1,43 @@
 import { Controller } from '@hotwired/stimulus';
+import { Modal } from 'bootstrap';
+import { visit } from '@hotwired/turbo';
 import { haptic } from '../haptics.js';
+import { disposeBootstrapInstance } from '../left_page_release.js';
+import {
+    browserRandomBytes,
+    elapsedAt,
+    readAnchor,
+    saveAnchor,
+    startingState,
+    stopwatchOutbox,
+    uuidv7,
+} from '../stopwatch_sync.js';
 
 // Milestone labels are player names: whatever a player typed is escaped before it goes into innerHTML
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
+// "Sending…" only for a tap not through after this long - a tap sent at once shows nothing (no blip)
+const SYNC_SHOW_AFTER_MS = 1500;
+const SYNC_SAVED_SHOWN_MS = 2500;
+// Reset waits this long for the server before it opens a fresh stopwatch (the outbox keeps the reset anyway)
+const RESET_WAIT_MS = 4000;
+
+/**
+ * The player's stopwatch (docs/features/stopwatch.md). Precision first: every tap reads the clock as its first statement,
+ * the screen changes at once and nothing waits for the network - the tap goes into the outbox (stopwatch_sync.js), which
+ * keeps it on the phone and sends it, in order, whenever it can. Asked "X is still running" (another stopwatch runs),
+ * the answer's tap is the moment for both: the other one stops and this one starts at the same instant.
+ */
 export default class extends Controller {
     static targets = [
         'hours', 'minutes', 'seconds',
         'startBtn', 'pauseBtn', 'resumeBtn', 'finishBtn', 'finishLink',
-        'nameDisplay', 'nameInput',
+        'nameDisplay', 'nameInput', 'titleText', 'header',
+        'pickCompact', 'puzzleAsk', 'puzzleChange', 'puzzlePicker', 'puzzleError',
+        'switchDialog', 'switchTitle', 'switchText', 'switchPauseBtn', 'switchKeepBtn',
+        'syncStatus', 'syncText', 'syncRetry', 'syncAnnounce',
         'milestoneBar', 'milestoneLabel', 'milestoneProgress', 'milestoneAvatar',
         'wakeLockToggle', 'wakeLockCheckbox',
         'otherStopwatches',
@@ -22,28 +49,65 @@ export default class extends Controller {
         stopwatchId: String,
         totalMilliseconds: Number,
         lastStart: String,
+        lapCount: Number,
         serverNow: String,
         startUrl: String,
         puzzleId: String,
         finishUrlTemplate: String,
         resetUrl: String,
+        pageUrlTemplate: String,
         milestones: Array,
         soloTimes: Array,
+        fallbackTitle: String,
         labelSolvedTimes: String,
         labelCurrentRanking: String,
         labelDeleteConfirm: String,
+        labelRunning: String,
+        labelPaused: String,
+        labelSwitchOne: String,
+        labelSwitchMany: String,
+        labelSwitchTextContinue: String,
+        labelSwitchTextContinueMany: String,
+        labelSwitchTextStart: String,
+        labelSwitchTextStartMany: String,
+        labelSwitchPauseContinue: String,
+        labelSwitchPauseStart: String,
+        labelSwitchKeep: String,
+        labelSwitchKeepMany: String,
+        labelSyncNotSent: String,
+        labelSyncOffline: String,
+        labelSyncOfflineIdle: String,
+        labelSyncWaiting: String,
+        labelSyncSending: String,
+        labelSyncSaved: String,
+        labelSyncDropped: String,
+        labelSyncFinishWaits: String,
+        labelNeedsConnection: String,
     };
 
     connect() {
+        this._outbox = stopwatchOutbox();
         this._serverOffset = this._calculateServerOffset();
-        this._totalPreviousMs = this.totalMillisecondsValue;
-        // The server's moment on this phone's clock, so a reloaded running stopwatch goes on from where it was
-        this._lastStartTimestamp = this.lastStartValue ? new Date(this.lastStartValue).getTime() + this._serverOffset : null;
         this._rafId = null;
         this._wakeLock = null;
         this._currentMilestoneIndex = 0;
-        this._actionQueue = JSON.parse(localStorage.getItem('stopwatch-queue') || '[]');
         this._lastRank = null;
+        this._asking = false;
+        this._switchDecide = null;
+        this._syncTimers = [];
+        this._syncTick = null;
+        this._syncProblemShown = false;
+        this._droppedSeen = this._outbox.state().dropped;
+        this._note = null;
+        this._noteTimer = null;
+        this._rowsTick = null;
+        this._savedUntil = 0;
+        this._announced = '';
+
+        this._restoreState();
+        this._rows = this._readShelf();
+        this._rows.forEach((entry) => this._renderRow(entry));
+        this._tickRunningRows();
 
         this._updateButtons();
         this._hideWakeLockIfUnsupported();
@@ -58,10 +122,22 @@ export default class extends Controller {
         }
 
         this._initMilestones();
-        this._replayQueue();
 
-        this._onlineHandler = () => this._replayQueue();
-        window.addEventListener('online', this._onlineHandler);
+        this._onSwitchHidden = () => {
+            // Closed without an answer (Cancel, Escape, the Android Back): nothing happens
+            this._asking = false;
+            this._switchDecide = null;
+        };
+        if (this.hasSwitchDialogTarget) {
+            this.switchDialogTarget.addEventListener('hidden.bs.modal', this._onSwitchHidden);
+        }
+
+        this._unsubscribeSync = this._outbox.subscribe((state) => this._renderSync(state));
+        this._onOnlineChange = () => this._renderSync(this._outbox.state());
+        window.addEventListener('online', this._onOnlineChange);
+        window.addEventListener('offline', this._onOnlineChange);
+        this._renderSync(this._outbox.state());
+        this._outbox.drain();
 
         this._visibilityHandler = () => {
             if (document.visibilityState === 'visible' && this.statusValue === 'running' && this._wakeLock === null) {
@@ -72,7 +148,6 @@ export default class extends Controller {
         };
         document.addEventListener('visibilitychange', this._visibilityHandler);
 
-        this._starting = false;
         this._swallowSpaceKeyUp = false;
         this._keyDownHandler = (event) => this._onKeyDown(event);
         this._keyUpHandler = (event) => this._onKeyUp(event);
@@ -83,98 +158,186 @@ export default class extends Controller {
     disconnect() {
         this._stopRaf();
         this._releaseWakeLock();
-        window.removeEventListener('online', this._onlineHandler);
+        this._unsubscribeSync?.();
+        this._clearSyncTimers();
+        window.clearTimeout(this._noteTimer);
+        window.clearInterval(this._rowsTick);
+        window.removeEventListener('online', this._onOnlineChange);
+        window.removeEventListener('offline', this._onOnlineChange);
         document.removeEventListener('visibilitychange', this._visibilityHandler);
         document.removeEventListener('keydown', this._keyDownHandler);
         document.removeEventListener('keyup', this._keyUpHandler);
+
+        if (this.hasPuzzlePickerTarget) {
+            disposeBootstrapInstance(Modal.getInstance(this.puzzlePickerTarget));
+        }
+
+        if (this.hasSwitchDialogTarget) {
+            this.switchDialogTarget.removeEventListener('hidden.bs.modal', this._onSwitchHidden);
+            disposeBootstrapInstance(Modal.getInstance(this.switchDialogTarget));
+        }
     }
 
-    // --- Actions ---
+    // --- State: the server's, what this phone showed, the taps not sent yet ---
 
-    async start() {
-        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
-        haptic('light');
+    _restoreState() {
+        let id = this.stopwatchIdValue;
+        const server = {
+            status: this.statusValue || '',
+            laps: this.lapCountValue,
+            totalMs: this.totalMillisecondsValue,
+            // The server's moment on this phone's clock (moved by the page's own delay - the anchor is exact)
+            lastStartAt: this.statusValue === 'running' && this.lastStartValue
+                ? new Date(this.lastStartValue).getTime() + this._serverOffset
+                : null,
+        };
 
-        if (!navigator.onLine || this._starting) return;
-        this._starting = true;
+        // A fresh page while a Start of this kind is still on its way (the page was reloaded before it got through)
+        if (!id) {
+            const pendingStart = this._outbox.items()
+                .filter((item) => item.action === 'start' && (item.body?.puzzleId ?? '') === (this.puzzleIdValue || ''))
+                .pop();
 
-        // Counting starts at the tap, not when the server answers
-        const tappedAt = Date.now();
-        this._setButtonsLoading();
-
-        try {
-            const body = {};
-            if (this.puzzleIdValue) {
-                body.puzzleId = this.puzzleIdValue;
+            if (pendingStart) {
+                id = pendingStart.stopwatchId;
+                this.stopwatchIdValue = id;
+                this._updateFinishLink();
             }
+        }
 
-            const response = await this._apiPost(this.startUrlValue, body);
-            const data = await response.json();
+        let state = server;
+        if (id) {
+            state = startingState(server, readAnchor(localStorage, id), this._outbox.pendingFor(id));
+        }
 
-            this.stopwatchIdValue = data.stopwatchId;
-            this.statusValue = 'running';
-            this._totalPreviousMs = 0;
-            this._lastStartTimestamp = tappedAt;
+        if (state.status === 'gone') {
+            // Reset on this phone, not through yet: a fresh stopwatch
+            this.stopwatchIdValue = '';
+            state = { status: '', laps: 0, totalMs: 0, lastStartAt: null };
+        }
 
-            this._updateFinishLink();
-            this._updateButtons();
-            this._startRaf();
-            this._requestWakeLock();
+        this._applyState(state);
 
-            history.replaceState(null, '', window.location.href);
-        } catch {
-            this._updateButtons();
-        } finally {
-            this._starting = false;
+        // What this page shows becomes the anchor: a reload (picking the puzzle) goes on from exactly this
+        if (this.stopwatchIdValue && this.statusValue) {
+            this._saveAnchor(Date.now());
         }
     }
 
-    async pause() {
-        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
-        haptic('light');
-
-        if (!this.stopwatchIdValue) return;
-
-        const elapsedMs = this._getElapsedMs();
-        this._stopRaf();
-        this.statusValue = 'paused';
-        this._totalPreviousMs = elapsedMs;
-        this._lastStartTimestamp = null;
-        this._updateButtons();
-        this._renderTime(elapsedMs);
-        this._releaseWakeLock();
-
-        // The time saved is what the stopwatch shows, not when this request happens to reach the server
-        const shownTotalMs = Math.floor(elapsedMs);
-
-        try {
-            await this._apiPost(`/api/stopwatch/${this.stopwatchIdValue}/pause`, { shownTotalMs });
-        } catch {
-            this._enqueueAction('pause', this.stopwatchIdValue, { shownTotalMs });
-        }
+    _applyState(state) {
+        this.statusValue = state.status;
+        this._lapCount = state.laps;
+        this._totalPreviousMs = state.totalMs;
+        this._lastStartTimestamp = state.status === 'running' ? state.lastStartAt : null;
     }
 
-    async resume() {
-        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
-        haptic('light');
+    _currentState() {
+        return {
+            status: this.statusValue,
+            laps: this._lapCount,
+            totalMs: this._totalPreviousMs,
+            lastStartAt: this._lastStartTimestamp,
+        };
+    }
 
+    _saveAnchor(nowMs) {
         if (!this.stopwatchIdValue) return;
+        saveAnchor(localStorage, this.stopwatchIdValue, this._currentState(), nowMs);
+    }
 
+    // --- Taps: the clock first, the screen at once, the outbox after ---
+
+    start() {
         const tappedAt = Date.now();
-        this.statusValue = 'running';
-        this._lastStartTimestamp = tappedAt;
+        // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
+        haptic('light');
+
+        if ((this.statusValue && this.statusValue !== 'not_started') || this._asking) return;
+
+        this._decide(null, tappedAt, { title: null }, (at) => this._startAt(at));
+    }
+
+    pause() {
+        const tappedAt = Date.now();
+        haptic('light');
+
+        if (!this.stopwatchIdValue || this.statusValue !== 'running') return;
+
+        this._pauseAt(tappedAt);
+    }
+
+    resume() {
+        const tappedAt = Date.now();
+        haptic('light');
+
+        if (!this.stopwatchIdValue || this.statusValue !== 'paused' || this._asking) return;
+
+        this._decide(this.stopwatchIdValue, tappedAt, { title: this._currentTitle() }, (at) => this._resumeAt(at));
+    }
+
+    _startAt(at) {
+        const stopwatchId = uuidv7(at, browserRandomBytes);
+
+        this.stopwatchIdValue = stopwatchId;
+        this._applyState({ status: 'running', laps: 1, totalMs: 0, lastStartAt: at });
+        this._updateFinishLink();
         this._updateButtons();
         this._startRaf();
         this._requestWakeLock();
+        this._saveAnchor(at);
 
-        try {
-            await this._apiPost(`/api/stopwatch/${this.stopwatchIdValue}/resume`, { tappedMsAgo: Date.now() - tappedAt });
-        } catch {
-            this._enqueueAction('resume', this.stopwatchIdValue, {}, tappedAt);
-        }
+        this._outbox.add({ action: 'start', stopwatchId, at, body: { puzzleId: this.puzzleIdValue || null } });
+
+        // The address of this stopwatch: a reload comes back to it (not to a fresh one, nor "New stopwatch")
+        history.replaceState(history.state, '', this._pageUrl(stopwatchId));
     }
 
-    async reset(event) {
+    _pauseAt(at) {
+        const elapsedMs = elapsedAt(this._currentState(), at);
+        // The time saved is what the stopwatch shows - whenever the server hears of it
+        const shownTotalMs = Math.floor(elapsedMs);
+        const lap = this._lapCount;
+
+        this._stopRaf();
+        this._applyState({ status: 'paused', laps: lap, totalMs: shownTotalMs, lastStartAt: null });
+        this._updateButtons();
+        this._renderTime(shownTotalMs);
+        this._releaseWakeLock();
+        this._saveAnchor(at);
+
+        this._outbox.add({ action: 'pause', stopwatchId: this.stopwatchIdValue, at, body: { shownTotalMs, lap } });
+    }
+
+    _resumeAt(at) {
+        const lap = this._lapCount;
+
+        this._applyState({ status: 'running', laps: lap + 1, totalMs: this._totalPreviousMs, lastStartAt: at });
+        this._updateButtons();
+        this._startRaf();
+        this._requestWakeLock();
+        this._saveAnchor(at);
+
+        this._outbox.add({ action: 'resume', stopwatchId: this.stopwatchIdValue, at, body: { lap } });
+    }
+
+    // Completed! Add time: the add form reads the time from the server, so the taps go first
+    finish(event) {
+        if (!this.stopwatchIdValue || this._outbox.pendingFor(this.stopwatchIdValue).length === 0) return;
+
+        event.preventDefault();
+        const href = this.finishLinkTarget.getAttribute('href');
+        const stopwatchId = this.stopwatchIdValue;
+
+        this._outbox.tryNow().then(() => {
+            if (this._outbox.pendingFor(stopwatchId).length === 0) {
+                visit(href);
+            } else {
+                this._showNote(this.labelSyncFinishWaitsValue);
+            }
+        });
+    }
+
+    reset(event) {
         if (!this.stopwatchIdValue) return;
 
         // The apps' Reset asks first (stopwatch.html.twig, R4-7); the web's button carries no question
@@ -185,14 +348,154 @@ export default class extends Controller {
         this._releaseWakeLock();
 
         const stopwatchId = this.stopwatchIdValue;
+        saveAnchor(localStorage, stopwatchId, null, Date.now());
+        this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
 
-        try {
-            await this._apiPost(`/api/stopwatch/${stopwatchId}/reset`);
-        } catch {
-            this._enqueueAction('reset', stopwatchId);
+        if (navigator.onLine === false) {
+            // Offline: a fresh stopwatch right here, the reset is sent later
+            this._showFresh();
+
+            return;
         }
 
-        window.location.replace(this.resetUrlValue);
+        const waited = new Promise((resolve) => window.setTimeout(resolve, RESET_WAIT_MS));
+        Promise.race([this._outbox.drain(), waited]).then(() => window.location.replace(this.resetUrlValue));
+    }
+
+    _showFresh() {
+        this.stopwatchIdValue = '';
+        // The block above the clock stays: a fresh stopwatch has no name of its own yet
+        if (this.hasNameInputTarget) {
+            this.nameInputTarget.value = '';
+            this.nameInputTarget.defaultValue = '';
+        }
+        if (this.hasTitleTextTarget) {
+            this.titleTextTarget.textContent = this.fallbackTitleValue;
+        }
+        this._applyState({ status: '', laps: 0, totalMs: 0, lastStartAt: null });
+        this._renderTime(0);
+        this._updateButtons();
+    }
+
+    // --- The shelf: the other stopwatches ---
+
+    _readShelf() {
+        const rows = new Map();
+
+        this.element.querySelectorAll('[data-stopwatch-shelf-id]').forEach((row) => {
+            const id = row.dataset.stopwatchShelfId;
+            const running = row.dataset.stopwatchShelfRunning === '1';
+            const server = {
+                status: running ? 'running' : 'paused',
+                laps: Number(row.dataset.stopwatchShelfLapCount) || 0,
+                totalMs: Number(row.dataset.stopwatchShelfTotalMs) || 0,
+                lastStartAt: running && row.dataset.stopwatchShelfLastStart
+                    ? new Date(row.dataset.stopwatchShelfLastStart).getTime() + this._serverOffset
+                    : null,
+            };
+            const state = startingState(server, readAnchor(localStorage, id), this._outbox.pendingFor(id));
+
+            rows.set(id, { id, row, title: row.dataset.stopwatchShelfTitle || '', state, serverRunning: running });
+        });
+
+        return rows;
+    }
+
+    _renderRow(entry) {
+        const { row, state } = entry;
+
+        if (state.status === 'gone') {
+            row.remove();
+            this._rows.delete(entry.id);
+
+            return;
+        }
+
+        const running = state.status === 'running';
+        row.dataset.stopwatchShelfRunning = running ? '1' : '0';
+        row.querySelector('[data-stopwatch-shelf-continue]')?.classList.toggle('d-none', running);
+        row.querySelector('[data-stopwatch-shelf-stop]')?.classList.toggle('d-none', !running);
+
+        // Changed on this phone (maybe not through yet) - the row says what the phone knows
+        const status = row.querySelector('[data-stopwatch-shelf-status]');
+        if (status && running !== entry.serverRunning) {
+            status.textContent = running ? this.labelRunningValue : this.labelPausedValue;
+            status.classList.toggle('is-running', running);
+        }
+
+        const time = row.querySelector('.stopwatch-other-time');
+        if (time) {
+            time.textContent = this._formatClock(Math.floor(elapsedAt(state, Date.now()) / 1000));
+        }
+
+        this._tickRunningRows();
+    }
+
+    // Another stopwatch that runs counts on in its row: once a second, apart from the main clock's frames
+    _tickRunningRows() {
+        const anyRunning = [...this._rows.values()].some((entry) => entry.state.status === 'running');
+
+        if (anyRunning && this._rowsTick === null) {
+            this._rowsTick = window.setInterval(() => {
+                this._rows.forEach((entry) => {
+                    if (entry.state.status !== 'running') return;
+                    const time = entry.row.querySelector('.stopwatch-other-time');
+                    if (time) time.textContent = this._formatClock(Math.floor(elapsedAt(entry.state, Date.now()) / 1000));
+                });
+            }, 1000);
+        } else if (!anyRunning && this._rowsTick !== null) {
+            window.clearInterval(this._rowsTick);
+            this._rowsTick = null;
+        }
+    }
+
+    // A row's Continue: that stopwatch runs from the tap, then it opens
+    continueOther(event) {
+        const tappedAt = Date.now();
+        haptic('light');
+
+        const stopwatchId = event.params.stopwatchId;
+        const url = event.params.url;
+        const entry = this._rows.get(stopwatchId);
+
+        if (!stopwatchId || !url || !entry || entry.state.status !== 'paused' || this._asking) return;
+
+        // Opening another stopwatch needs the server's page
+        if (navigator.onLine === false) {
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        }
+
+        this._decide(stopwatchId, tappedAt, { title: entry.title }, (at) => {
+            const lap = entry.state.laps;
+            entry.state = { ...entry.state, status: 'running', laps: lap + 1, lastStartAt: at };
+            saveAnchor(localStorage, stopwatchId, entry.state, at);
+            this._outbox.add({ action: 'resume', stopwatchId, at, body: { lap } });
+
+            visit(url);
+        });
+    }
+
+    // A running row's Stop: it stops at the tap, right here - also offline (no page to open)
+    stopOther(event) {
+        const tappedAt = Date.now();
+        haptic('light');
+
+        const entry = this._rows.get(event.params.stopwatchId);
+        if (!entry || entry.state.status !== 'running') return;
+
+        this._pauseRowAt(entry, tappedAt);
+    }
+
+    _pauseRowAt(entry, at) {
+        // What that stopwatch showed at this instant - never the moment the server hears of it
+        const shownTotalMs = Math.floor(elapsedAt(entry.state, at));
+        const lap = entry.state.laps;
+        entry.state = { ...entry.state, status: 'paused', totalMs: shownTotalMs, lastStartAt: null };
+        saveAnchor(localStorage, entry.id, entry.state, at);
+        this._outbox.add({ action: 'pause', stopwatchId: entry.id, at, body: { shownTotalMs, lap } });
+        this._renderRow(entry);
     }
 
     async deleteOther(event) {
@@ -201,13 +504,206 @@ export default class extends Controller {
 
         if (!confirm(this.labelDeleteConfirmValue)) return;
 
-        const row = event.currentTarget.closest('.list-group-item');
+        saveAnchor(localStorage, stopwatchId, null, Date.now());
+        this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
+        this._rows.get(stopwatchId)?.row.remove();
+        this._rows.delete(stopwatchId);
+    }
+
+    // --- Another stopwatch running: ask, then act at the answer's tap ---
+
+    /**
+     * Nothing else running: act at the tap, synchronously (the usual case - unchanged timing). Else ask; the answer's tap
+     * is the moment - "Pause it" stops the others at that instant, this one starts at the same instant.
+     */
+    _decide(exceptId, tappedAt, next, act) {
+        const others = this._othersRunning(exceptId);
+
+        if (others.length === 0 || !this.hasSwitchDialogTarget) {
+            act(tappedAt);
+
+            return;
+        }
+
+        this._asking = true;
+        this._switchDecide = (decidedAt, pauseOthers) => {
+            if (pauseOthers) {
+                this._pauseOthersAt(others, decidedAt);
+            }
+
+            act(decidedAt);
+        };
+
+        // Names both: the one still running (title) and the one that goes on (text, button)
+        const one = others.length === 1;
+        this.switchTitleTarget.textContent = one
+            ? this.labelSwitchOneValue.replace('%title%', () => others[0].title)
+            : this.labelSwitchManyValue.replace('%count%', String(others.length));
+        if (this.hasSwitchTextTarget) {
+            const text = next.title === null
+                ? (one ? this.labelSwitchTextStartValue : this.labelSwitchTextStartManyValue)
+                : (one ? this.labelSwitchTextContinueValue : this.labelSwitchTextContinueManyValue);
+            this.switchTextTarget.textContent = text.replace('%title%', () => next.title ?? '');
+        }
+        if (this.hasSwitchPauseBtnTarget) {
+            this.switchPauseBtnTarget.textContent = next.title === null ? this.labelSwitchPauseStartValue : this.labelSwitchPauseContinueValue;
+        }
+        if (this.hasSwitchKeepBtnTarget) {
+            this.switchKeepBtnTarget.textContent = one ? this.labelSwitchKeepValue : this.labelSwitchKeepManyValue;
+        }
+
+        Modal.getOrCreateInstance(this.switchDialogTarget).show();
+    }
+
+    switchPause() {
+        this._answerSwitch(Date.now(), true);
+    }
+
+    switchKeep() {
+        this._answerSwitch(Date.now(), false);
+    }
+
+    _answerSwitch(decidedAt, pauseOthers) {
+        const decide = this._switchDecide;
+        this._switchDecide = null;
+        this._asking = false;
+        Modal.getInstance(this.switchDialogTarget)?.hide();
+
+        // Acted on at once - the dialog fades out over a stopwatch already going
+        decide?.(decidedAt, pauseOthers);
+    }
+
+    _othersRunning(exceptId) {
+        const running = [];
+
+        if (this.statusValue === 'running' && this.stopwatchIdValue && this.stopwatchIdValue !== exceptId) {
+            running.push({ id: this.stopwatchIdValue, title: this._currentTitle(), entry: null });
+        }
+
+        this._rows.forEach((entry) => {
+            if (entry.state.status === 'running' && entry.id !== exceptId && entry.id !== this.stopwatchIdValue) {
+                running.push({ id: entry.id, title: entry.title, entry });
+            }
+        });
+
+        return running;
+    }
+
+    _pauseOthersAt(others, at) {
+        for (const other of others) {
+            if (other.entry === null) {
+                this._pauseAt(at);
+                continue;
+            }
+
+            this._pauseRowAt(other.entry, at);
+        }
+    }
+
+    _currentTitle() {
+        return this.hasTitleTextTarget ? this.titleTextTarget.textContent.trim() : '';
+    }
+
+    // --- Which puzzle is this? ---
+
+    openPuzzlePicker() {
+        if (!this.stopwatchIdValue || !this.hasPuzzlePickerTarget) return;
+
+        if (navigator.onLine === false) {
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        }
+
+        this._togglePuzzleError(false);
+        Modal.getOrCreateInstance(this.puzzlePickerTarget).show();
+    }
+
+    assignPuzzle(event) {
+        const puzzleId = event.detail?.puzzleId;
+        if (puzzleId) this._savePuzzle(puzzleId);
+    }
+
+    removePuzzle() {
+        this._savePuzzle(null);
+    }
+
+    async _savePuzzle(puzzleId) {
+        const stopwatchId = this.stopwatchIdValue;
+        if (!stopwatchId) return;
+
+        this._togglePuzzleError(false);
 
         try {
-            await this._apiPost(`/api/stopwatch/${stopwatchId}/reset`);
-            if (row) row.remove();
+            // A Start still on its way goes first - the server must know the stopwatch
+            await this._outbox.tryNow();
+
+            const response = await fetch(`/api/stopwatch/${encodeURIComponent(stopwatchId)}/puzzle`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ puzzleId }),
+                credentials: 'same-origin',
+                redirect: 'manual',
+            });
+            const data = response.ok ? await response.json() : null;
+
+            if (!data || data.ok !== true) throw new Error('Not saved');
         } catch {
-            // Silent fail
+            this._togglePuzzleError(true);
+
+            return;
+        }
+
+        // The page again with the puzzle: its picture, and for members the rank and milestones. It goes on from exactly
+        // what this phone shows (the anchor), so the digits do not move
+        this._saveAnchor(Date.now());
+        Modal.getInstance(this.puzzlePickerTarget)?.hide();
+        visit(this._pageUrl(stopwatchId), { action: 'replace' });
+    }
+
+    _togglePuzzleError(show) {
+        if (this.hasPuzzleErrorTarget) {
+            this.puzzleErrorTarget.classList.toggle('d-none', !show);
+        }
+    }
+
+    // --- Title ---
+
+    editName() {
+        if (!this.hasNameInputTarget || !this.stopwatchIdValue) return;
+        this.nameDisplayTarget.classList.add('d-none');
+        this.nameInputTarget.classList.remove('d-none');
+        this.nameInputTarget.focus();
+        this.nameInputTarget.select();
+    }
+
+    saveName() {
+        if (!this.hasNameInputTarget || this.nameInputTarget.classList.contains('d-none')) return;
+        const name = this.nameInputTarget.value.trim() || null;
+        const changed = name !== (this.nameInputTarget.defaultValue.trim() || null);
+
+        // No name of its own: called by its puzzle, else by the day it started
+        if (this.hasTitleTextTarget) {
+            this.titleTextTarget.textContent = name || this.fallbackTitleValue;
+        }
+        this.nameInputTarget.defaultValue = name ?? '';
+        this.nameDisplayTarget.classList.remove('d-none');
+        this.nameInputTarget.classList.add('d-none');
+
+        if (changed && this.stopwatchIdValue) {
+            this._outbox.add({ action: 'rename', stopwatchId: this.stopwatchIdValue, at: Date.now(), body: { name } });
+        }
+    }
+
+    saveNameOnEnter(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            this.saveName();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.nameInputTarget.value = this.nameInputTarget.defaultValue;
+            this.nameDisplayTarget.classList.remove('d-none');
+            this.nameInputTarget.classList.add('d-none');
         }
     }
 
@@ -221,34 +717,128 @@ export default class extends Controller {
         }
     }
 
-    editName() {
-        if (!this.hasNameInputTarget) return;
-        this.nameDisplayTarget.classList.add('d-none');
-        this.nameInputTarget.classList.remove('d-none');
-        this.nameInputTarget.focus();
+    // --- Whether the taps reached the server ---
+
+    syncNow() {
+        this._outbox.tryNow();
     }
 
-    async saveName() {
-        if (!this.hasNameInputTarget) return;
-        const name = this.nameInputTarget.value.trim() || null;
+    _renderSync(state) {
+        if (!this.hasSyncStatusTarget) return;
 
-        this.nameDisplayTarget.textContent = name || '';
-        this.nameDisplayTarget.classList.remove('d-none');
-        this.nameInputTarget.classList.add('d-none');
+        this._clearSyncTimers();
 
-        if (!this.stopwatchIdValue) return;
+        if (state.dropped > this._droppedSeen) {
+            this._droppedSeen = state.dropped;
+            this._showNote(this.labelSyncDroppedValue);
 
-        try {
-            await this._apiPost(`/api/stopwatch/${this.stopwatchIdValue}/rename`, { name });
-        } catch {
-            // Silent fail for rename
+            return;
+        }
+
+        if (this._note !== null) return;
+
+        if (state.pending === 0) {
+            if (this._syncProblemShown) {
+                // A tap that waited went through: say so, for a moment (the outbox may tell again meanwhile)
+                this._syncProblemShown = false;
+                this._savedUntil = Date.now() + SYNC_SAVED_SHOWN_MS;
+            }
+
+            if (this._savedUntil > Date.now()) {
+                this._setSync(this.labelSyncSavedValue, 'saved', false);
+                this._syncTimers.push(window.setTimeout(() => this._renderSync(this._outbox.state()), this._savedUntil - Date.now()));
+
+                return;
+            }
+
+            if (state.offline) {
+                this._setSync(this.labelSyncOfflineIdleValue, 'offline', false);
+            } else {
+                this._hideSync();
+            }
+
+            return;
+        }
+
+        this._savedUntil = 0;
+
+        if (state.offline) {
+            this._syncProblemShown = true;
+            this._setSync(this.labelSyncOfflineValue, 'offline', false);
+
+            return;
+        }
+
+        if (state.nextTryAt !== null) {
+            this._syncProblemShown = true;
+            const update = () => {
+                const seconds = Math.max(1, Math.ceil((state.nextTryAt - Date.now()) / 1000));
+                this._setSync(this.labelSyncWaitingValue.replace('%seconds%', String(seconds)), 'waiting', true, this.labelSyncNotSentValue);
+            };
+            update();
+            this._syncTick = window.setInterval(update, 1000);
+
+            return;
+        }
+
+        // Sending: shown only when it takes a while. A retry during a failure is not announced again (each retry
+        // would read "Sending…" and "Not sent yet" anew): a screen reader hears "Not sent yet" once, then "Saved"
+        if (this._syncProblemShown) {
+            this._setSync(this.labelSyncSendingValue, 'sending', false, this._announced || this.labelSyncSendingValue);
+        } else {
+            this._syncTimers.push(window.setTimeout(() => {
+                if (this._outbox.state().pending > 0) {
+                    this._syncProblemShown = true;
+                    this._setSync(this.labelSyncSendingValue, 'sending', false);
+                }
+            }, SYNC_SHOW_AFTER_MS));
         }
     }
 
-    saveNameOnEnter(event) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            this.saveName();
+    // `announce`: what a screen reader hears - once per change, never the countdown's every second
+    _setSync(text, kind, retry, announce = text) {
+        this.syncTextTarget.textContent = text;
+        this.syncStatusTarget.dataset.kind = kind;
+        this.syncStatusTarget.classList.remove('d-none');
+        if (this.hasSyncRetryTarget) {
+            this.syncRetryTarget.classList.toggle('d-none', !retry);
+        }
+        this._announce(announce);
+    }
+
+    _hideSync() {
+        this.syncStatusTarget.classList.add('d-none');
+        this._announce('');
+    }
+
+    _announce(text) {
+        if (!this.hasSyncAnnounceTarget || text === this._announced) return;
+        this._announced = text;
+        this.syncAnnounceTarget.textContent = text;
+    }
+
+    // A message that stays until the next tap on the page changes something (offline Continue, a refused change)
+    _showNote(text) {
+        if (!this.hasSyncStatusTarget) return;
+
+        this._clearSyncTimers();
+        window.clearTimeout(this._noteTimer);
+        this._note = text;
+        this._setSync(text, 'note', false);
+        this._noteTimer = window.setTimeout(() => {
+            this._note = null;
+            this._noteTimer = null;
+            this._renderSync(this._outbox.state());
+        }, 6000);
+    }
+
+    _clearSyncTimers() {
+        this._syncTimers.forEach((timer) => window.clearTimeout(timer));
+        this._syncTimers = [];
+
+        if (this._syncTick !== null) {
+            window.clearInterval(this._syncTick);
+            this._syncTick = null;
         }
     }
 
@@ -330,10 +920,7 @@ export default class extends Controller {
     }
 
     _getElapsedMs() {
-        if (this.statusValue !== 'running' || this._lastStartTimestamp === null) {
-            return this._totalPreviousMs;
-        }
-        return Date.now() - this._lastStartTimestamp + this._totalPreviousMs;
+        return elapsedAt(this._currentState(), Date.now());
     }
 
     _renderTime(ms) {
@@ -377,10 +964,21 @@ export default class extends Controller {
         return n < 10 ? '0' + n : String(n);
     }
 
+    _formatClock(totalSeconds) {
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+        return `${this._pad(h)}:${this._pad(m)}:${this._pad(s)}`;
+    }
+
     _calculateServerOffset() {
         if (!this.serverNowValue) return 0;
         const serverTime = new Date(this.serverNowValue).getTime();
         return Date.now() - serverTime;
+    }
+
+    _pageUrl(stopwatchId) {
+        return this.pageUrlTemplateValue.replace('__STOPWATCH_ID__', stopwatchId);
     }
 
     // --- UI State ---
@@ -392,12 +990,23 @@ export default class extends Controller {
         this._toggleTarget('pauseBtn', status === 'running');
         this._toggleTarget('resumeBtn', status === 'paused');
         this._toggleTarget('finishBtn', status === 'paused');
-    }
 
-    _setButtonsLoading() {
-        this._toggleTarget('startBtn', false);
-        this._toggleTarget('pauseBtn', false);
-        this._toggleTarget('resumeBtn', false);
+        // The block above the clock keeps its height in every state (nothing under the thumb moves): only what is in it
+        // changes - the pencil once the stopwatch exists; which puzzle: a small link while it runs, an accent line after
+        // Stop, "Change" once there is a stopwatch to change
+        const started = Boolean(status) && status !== 'not_started';
+        if (this.hasHeaderTarget) {
+            this.headerTarget.classList.toggle('is-fresh', !started);
+            const titleButton = this.nameDisplayTarget.querySelector('button');
+            if (started) {
+                titleButton?.removeAttribute('tabindex');
+            } else {
+                titleButton?.setAttribute('tabindex', '-1');
+            }
+        }
+        this._toggleTarget('pickCompact', status === 'running');
+        this._toggleTarget('puzzleAsk', status === 'paused');
+        this._toggleTarget('puzzleChange', started);
     }
 
     _toggleTarget(name, show) {
@@ -560,54 +1169,5 @@ export default class extends Controller {
     _syncWakeLockCheckbox() {
         if (!this.hasWakeLockCheckboxTarget) return;
         this.wakeLockCheckboxTarget.checked = this._wakeLock !== null;
-    }
-
-    // --- Offline Queue ---
-
-    _enqueueAction(action, stopwatchId, body = {}, timestamp = Date.now()) {
-        this._actionQueue.push({ action, stopwatchId, body, timestamp });
-        localStorage.setItem('stopwatch-queue', JSON.stringify(this._actionQueue));
-    }
-
-    async _replayQueue() {
-        if (this._actionQueue.length === 0) return;
-        const queue = [...this._actionQueue];
-        this._actionQueue = [];
-        localStorage.removeItem('stopwatch-queue');
-
-        for (const item of queue) {
-            try {
-                await this._apiPost(`/api/stopwatch/${item.stopwatchId}/${item.action}`, this._queuedBody(item));
-            } catch {
-                this._enqueueAction(item.action, item.stopwatchId, item.body ?? {}, item.timestamp);
-                break;
-            }
-        }
-    }
-
-    // A queued Continue tells the server when it was tapped; a queued Stop carries what the stopwatch showed
-    _queuedBody(item) {
-        if (item.action === 'resume') {
-            return { tappedMsAgo: Math.max(0, Date.now() - item.timestamp) };
-        }
-
-        return item.body ?? {};
-    }
-
-    async _apiPost(url, body = null) {
-        const options = {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-        };
-
-        if (body !== null) {
-            options.body = JSON.stringify(body);
-        }
-
-        const response = await fetch(url, options);
-        if (!response.ok) {
-            throw new Error(`API error: ${response.status}`);
-        }
-        return response;
     }
 }

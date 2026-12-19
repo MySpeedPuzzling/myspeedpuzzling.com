@@ -4,6 +4,22 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Stopwatch: names, the puzzle, several at once (`docs/features/stopwatch.md`, 2026-12-18)
+
+- [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
+      full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
+      desktop Chrome.
+- [ ] The picker's "Not in the database yet?" could offer "Name the stopwatch" (closes the picker, opens the rename
+      field) - in the review mockup, not built.
+
+## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
+
+- [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
+  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+- [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
+  `online_live`, not drawing only
+- [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
+
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1" / "As built: F2", 2026-12-18/19)
 - [x] F2: cameras in the lounge - Everyone, Puzzle wall, Speaker, pages of 16 / 4 tiles, only the shown page received (`venue-lounge-cameras`)
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists

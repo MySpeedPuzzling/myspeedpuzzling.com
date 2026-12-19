@@ -25,6 +25,13 @@ readonly final class StopwatchDetail
         DateTimeInterface $now,
         // Finished laps to the millisecond, so the stopwatch page goes on from exactly what it showed
         public int $totalMilliseconds = 0,
+        public null|string $puzzleImage = null,
+        public null|int $puzzlePiecesCount = null,
+        public null|string $manufacturerName = null,
+        // When the first lap started - a stopwatch without a name or puzzle is called by that day
+        public null|DateTimeInterface $firstStart = null,
+        // Laps so far - the page's Stop and Continue name the lap they were tapped on (stopwatch_sync.js)
+        public int $lapCount = 0,
     ) {
         $interval = $totalSeconds;
 
@@ -33,6 +40,14 @@ readonly final class StopwatchDetail
         }
 
         $this->interval = $interval;
+    }
+
+    /**
+     * When the player last worked on it: the last Stop, or the last Start while it runs
+     */
+    public function lastActivity(): DateTimeInterface
+    {
+        return $this->lastEnd ?? $this->lastStart;
     }
 
     /**
@@ -45,6 +60,11 @@ readonly final class StopwatchDetail
      *     puzzle_id: null|string,
      *     puzzle_name: null|string,
      *     stopwatch_name: null|string,
+     *     puzzle_image?: null|string,
+     *     puzzle_pieces_count?: null|int,
+     *     manufacturer_name?: null|string,
+     *     first_start_time?: null|string,
+     *     lap_count?: int,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -77,6 +97,11 @@ readonly final class StopwatchDetail
             name: $row['stopwatch_name'],
             now: $now,
             totalMilliseconds: $totalMilliseconds,
+            puzzleImage: $row['puzzle_image'] ?? null,
+            puzzlePiecesCount: $row['puzzle_pieces_count'] ?? null,
+            manufacturerName: $row['manufacturer_name'] ?? null,
+            firstStart: isset($row['first_start_time']) ? new DateTimeImmutable($row['first_start_time']) : null,
+            lapCount: $row['lap_count'] ?? 0,
         );
     }
 }

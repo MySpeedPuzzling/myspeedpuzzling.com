@@ -117,8 +117,8 @@ final class OnlineHeartbeatTest extends TestCase
     public function testTheConnectionToTheVideoHall(): void
     {
         $of = static fn (mixed $value): null|\SpeedPuzzling\Web\Value\OnlineVideoConnection => OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => $value])?->connection;
-        $connection = $of(['id' => 'aaf1-4C_x', 'joinedAtMs' => 1_792_000_000_000]);
-        self::assertSame('aaf1-4C_x', $connection?->id);
+        $connection = $of(['id' => '018f3c5a-9b1e-4d2c-8a77-0c1d2e3f4a5b', 'joinedAtMs' => 1_792_000_000_000]);
+        self::assertSame('018f3c5a-9b1e-4d2c-8a77-0c1d2e3f4a5b', $connection?->id, 'a UUID, as RealtimeKit gives them (measured)');
         self::assertSame(1_792_000_000_000, $connection->joinedAtMs);
         self::assertArrayNotHasKey('connection', OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => ['id' => 'a', 'joinedAtMs' => 1]])->telemetry ?? []);
 

@@ -17,7 +17,8 @@ use Symfony\Component\DomCrawler\Crawler;
  * page and an older shell's More page - one list, _account_menu_items.html.twig), the card on the Hub (the signed-in
  * Home of the web and the apps) and the banner on the player's OWN profile - no announcement modal (removed
  * 2026-12-11, the Hub card announces it). All of them ask puzzled_visible(): every signed-in player
- * with a solve of the year, a guest never. Whoever the gate keeps out gets no trace in the HTML - not a hidden element,
+ * (a year without a solve yet gets the community tier), a guest never - a guest gets the community's card on the guest
+ * Home (puzzled_community_card_shown()). Whoever the gate keeps out gets no trace in the HTML - not a hidden element,
  * not the story's URL, not the name.
  */
 final class PuzzledEntryPointsTest extends WebTestCase
@@ -42,7 +43,8 @@ final class PuzzledEntryPointsTest extends WebTestCase
     public static function viewers(): iterable
     {
         foreach (array_keys(self::VIEWERS) as $viewer) {
-            // Every signed-in player - a guest never
+            // Every signed-in player (a year without a solve yet too: the community tier) - a guest never: a guest has the
+        // community's card on the guest Home instead
             yield $viewer => [$viewer, $viewer !== self::ANONYMOUS];
         }
     }
@@ -88,15 +90,28 @@ final class PuzzledEntryPointsTest extends WebTestCase
             self::assertNoTraceOfTheFeature($crawler, $browser, "{$surface}: {$url}");
         }
 
-        // The marketing homepage has no entry point of its own (its signed-in variant links to the Hub, where the card
-        // is) - a guest at the domain root and a signed-in player on a locale path see nothing of it while kept out
-        if ($expected === false) {
-            // (the domain root sends a signed-in player to the Hub)
-            foreach ($player === null ? ['/', '/cs'] : ['/cs'] as $url) {
-                $crawler = $browser->request('GET', $url);
-                self::assertSame(200, $browser->getResponse()->getStatusCode(), $url);
-                self::assertNoTraceOfTheFeature($crawler, $browser, "homepage {$url}");
+        // The guest Home - the marketing homepage and the apps' welcome page - carries the community's card for a guest
+        // (the community's year at the story's own URL, Jan 2026-12-19); a signed-in player on a locale path of the
+        // homepage has their own card on the Hub, not this one (the domain root sends them to the Hub)
+        $guestPages = $player === null
+            ? ['/' => '/en/puzzled/2026', '/cs' => '/cs/puzzled/2026', '/native/en/welcome' => '/en/puzzled/2026']
+            : ['/cs' => null];
+
+        foreach ($guestPages as $url => $storyUrl) {
+            $server = str_starts_with($url, '/native/') ? ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')] : [];
+            $crawler = $browser->request('GET', $url, server: $server);
+            self::assertSame(200, $browser->getResponse()->getStatusCode(), $url);
+            $card = $crawler->filter('[data-testid="puzzled-entry-guest"] a.puzzled-entry__title');
+
+            if ($storyUrl === null) {
+                self::assertCount(0, $card, "homepage {$url}: the guest's card for a signed-in player");
+
+                continue;
             }
+
+            self::assertCount(1, $card, "{$url}: the guest's card is missing");
+            self::assertSame($storyUrl, $card->attr('href'), $url);
+            self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-guest"] button'), "{$url}: no × without a player");
         }
     }
 

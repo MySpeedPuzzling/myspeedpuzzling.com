@@ -404,9 +404,10 @@ final class PuzzledPublicPageTest extends WebTestCase
         $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $this->database->executeStatement("DELETE FROM puzzle_solving_time WHERE team::text LIKE :id", ['id' => '%' . PlayerFixture::PLAYER_WITH_STRIPE . '%']);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        // A year without a solve yet has its story too (the community tier, Jan 2026-12-19) - and so has a guest
         $crawler = $this->browser->request('GET', '/en/puzzled/2026/pubown');
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-public-own"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="puzzled-public-discover"]'));
+        self::assertSame('/en/puzzled/2026', $crawler->filter('[data-testid="puzzled-public-own"]')->attr('href'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-public-discover"]'));
     }
 
     private function cardName(string $ownerId): string

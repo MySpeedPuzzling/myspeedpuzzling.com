@@ -131,3 +131,8 @@
         animation: none;
     }
 }
+
+// A guest's card (templates/puzzled/_community_card.html.twig): no × to make room for
+.puzzled-entry--guest .puzzled-entry__body {
+    padding-right: 1rem;
+}

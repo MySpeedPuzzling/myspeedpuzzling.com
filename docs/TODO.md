@@ -735,10 +735,11 @@ every modal and sheet on the site and in the apps and unify:
   then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier
-  (`PuzzledTier::Community`, the `invite` slide, the community share card and its renderer branches,
-  `puzzled.card.community*` texts) is reached by nobody - remove it with a `RecapFacts::VERSION` /
-  `PuzzledCardRenderer::VERSION` bump
+- [ ] The community tier is used again since 2026-12-19 (a year without a solve yet, a guest), but without a share card:
+  the community share card and its renderer branches (`puzzled.card.community*`) are still reached by nobody - offer it
+  on the share step, or remove it with a `PuzzledCardRenderer::VERSION` bump
+- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
+  homepage and the apps' welcome page) and the menu row go away
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",

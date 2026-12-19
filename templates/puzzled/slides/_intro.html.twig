@@ -9,6 +9,8 @@
 <p class="pz-k pz-pop">
     {%- if recap is not null and recap.solves > 0 -%}
         {{ (isPublicPage ? 'puzzled.visitor.intro.kicker' : 'puzzled.story.intro.kicker')|trans({'%name%': ownerName, '%player%': ownerName}) }}
+    {%- elseif isGuest -%}
+        {{ 'puzzled.story.intro.kicker_guest'|trans }}
     {%- else -%}
         {{ 'puzzled.story.intro.kicker_community'|trans({'%name%': name}) }}
     {%- endif -%}

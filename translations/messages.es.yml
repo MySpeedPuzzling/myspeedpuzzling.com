@@ -18931,6 +18931,13 @@ league:
                 params:
                     table: "Puntos para el 1.º, 2.º, 3.º … puesto"
                     participationPoints: "Puntos por cada semana jugada"
+                    afterTable: "Los puestos después de la tabla reciben"
+                explain_last: "Puntos por puesto: %table%; cada puesto siguiente %last%; gana la suma más alta"
+                explain_participation_last: "Puntos por puesto: %table%; cada puesto siguiente %last%, más %points% por cada semana jugada; gana la suma más alta"
+                choices:
+                    afterTable:
+                        zero: "0 puntos"
+                        last: "otra vez el último número"
             percent_of_best:
                 name: "% del mejor tiempo"
                 help: "Cada semana se compara el tiempo de un equipo con el equipo más rápido de la semana en el mismo puzle: el más rápido obtiene 100 %, un equipo el doble de lento 50 %. Un puzle sin terminar o una semana perdida vale 0 %. La tabla muestra la media; gana la más alta."

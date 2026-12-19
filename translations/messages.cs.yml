@@ -18921,12 +18921,19 @@ league:
                     participationPoints: "Body za každý odehraný týden"
             points_table:
                 name: "Bodová tabulka"
-                help: "Každý týden získá umístění body podle tvojí tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0. Týmy se stejným výsledkem sdílejí místo. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
+                help: "Každý týden získá umístění body podle tvojí tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0, nebo podle tvé volby znovu její poslední číslo. Týmy se stejným výsledkem sdílejí místo. Vynechaný týden je za 0 bodů. Vyhrává nejvyšší součet."
                 explain: "Body za umístění: %table%; vyhrává nejvyšší součet"
                 explain_participation: "Body za umístění: %table% plus %points% za každý odehraný týden; vyhrává nejvyšší součet"
                 params:
                     table: "Body za 1., 2., 3. … místo"
                     participationPoints: "Body za každý odehraný týden"
+                    afterTable: "Místa za koncem tabulky dostanou"
+                explain_last: "Body za umístění: %table%; každé další místo %last%; vyhrává nejvyšší součet"
+                explain_participation_last: "Body za umístění: %table%; každé další místo %last%, plus %points% za každý odehraný týden; vyhrává nejvyšší součet"
+                choices:
+                    afterTable:
+                        zero: "0 bodů"
+                        last: "znovu poslední číslo"
             percent_of_best:
                 name: "% nejlepšího času"
                 help: "Každý týden se čas týmu porovná s nejrychlejším týmem toho týdne na stejném puzzle: nejrychlejší má 100 %, tým dvakrát pomalejší 50 %. Nedokončené puzzle nebo vynechaný týden je 0 %. Tabulka ukazuje průměr - vyhrává nejvyšší."

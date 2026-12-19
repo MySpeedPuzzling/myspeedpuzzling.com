@@ -254,6 +254,12 @@ final readonly class LeagueRulesFormData
         foreach ($families->registry($family)->get($key)->paramsSchema() as $param) {
             if (array_key_exists($param->name, $params)) {
                 $value = $params[$param->name];
+
+                // A choice nobody picked (a field added after the page was opened) is not sent: its default
+                if ($value === null && $param->type === LeagueRuleParam::CHOICE) {
+                    continue;
+                }
+
                 // An unticked checkbox is false, never "no value"
                 $clean[$param->name] = $param->type === LeagueRuleParam::BOOL ? $value === true : $value;
             }

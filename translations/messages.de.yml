@@ -18928,6 +18928,13 @@ league:
                 params:
                     table: "Punkte für Platz 1, 2, 3 …"
                     participationPoints: "Punkte für jede gespielte Woche"
+                    afterTable: "Plätze nach dem Ende der Tabelle bekommen"
+                explain_last: "Punkte nach Platz: %table%; jeder weitere Platz %last%; die höchste Summe gewinnt"
+                explain_participation_last: "Punkte nach Platz: %table%; jeder weitere Platz %last%, plus %points% für jede gespielte Woche; die höchste Summe gewinnt"
+                choices:
+                    afterTable:
+                        zero: "0 Punkte"
+                        last: "noch einmal die letzte Zahl"
             percent_of_best:
                 name: "% der Bestzeit"
                 help: "Jede Woche wird die Zeit eines Teams mit dem schnellsten Team der Woche auf demselben Puzzle verglichen: Das schnellste bekommt 100 %, ein doppelt so langsames 50 %. Ein nicht fertiges Puzzle oder eine verpasste Woche zählt 0 %. Die Tabelle zeigt den Durchschnitt - der höchste gewinnt."

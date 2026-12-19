@@ -19176,12 +19176,19 @@ league:
                     participationPoints: "Points for every week played"
             points_table:
                 name: "Points table"
-                help: "Each week a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0. Teams with the same result share a place. A missed week gets 0 points. The highest total wins."
+                help: "Each week a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0 or, if you choose, its last number again. Teams with the same result share a place. A missed week gets 0 points. The highest total wins."
                 explain: "Points by place: %table%; highest total wins"
                 explain_participation: "Points by place: %table%, plus %points% for every week played; highest total wins"
                 params:
                     table: "Points for 1st, 2nd, 3rd … place"
                     participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                explain_last: "Points by place: %table%; every later place %last%; highest total wins"
+                explain_participation_last: "Points by place: %table%; every later place %last%, plus %points% for every week played; highest total wins"
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
             percent_of_best:
                 name: "% of the best time"
                 help: "Each week a team scores its time compared with the week's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."

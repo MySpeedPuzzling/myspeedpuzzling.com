@@ -98,6 +98,30 @@ final class LeagueStrategiesTest extends TestCase
         self::assertSame(['aster' => [1, 4], 'birch' => [2, 3], 'cedar' => [2, 3]], self::ranks(self::table($custom)));
     }
 
+    public function testPointsTablePlacesAfterTheTableGetTheLastNumberAgain(): void
+    {
+        $input = self::input(self::weeks(1), [self::team('aster'), self::team('birch'), self::team('cedar'), self::team('dahlia')], [
+            self::done('w1', 'aster', 3000), self::done('w1', 'birch', 3100), self::done('w1', 'cedar', 3200), self::done('w1', 'dahlia', 3300),
+        ]);
+        $mode = new PointsTableScoring();
+        $last = $mode->validate(['table' => [5, 3], 'afterTable' => PointsTableScoring::AFTER_TABLE_LAST]);
+        $result = self::compute(self::rules(scoring: $mode, scoringParams: $last), $input);
+
+        // 5, 3, then every later place 3 again
+        self::assertSame(['aster' => [1, 5], 'birch' => [2, 3], 'cedar' => [2, 3], 'dahlia' => [2, 3]], self::ranks(self::table($result)));
+        self::assertSame(['points' => [5, 3], 'later' => 3], $mode->pointsByPlace($last));
+        self::assertSame('league.rules.scoring.points_table.explain_last', $mode->explain($last)->getMessage());
+        self::assertSame(['%table%' => '5, 3', '%last%' => 3], $mode->explain($last)->getParameters());
+
+        // The default stays as it always was: 0 past the table, and the sentence without "every later place"
+        $zero = $mode->validate(['table' => [5, 3]]);
+        self::assertSame(PointsTableScoring::AFTER_TABLE_ZERO, $zero['afterTable']);
+        self::assertSame(0, self::row(self::table(self::compute(self::rules(scoring: $mode, scoringParams: $zero), $input)), 'dahlia')->cells['w1']->value);
+        self::assertSame(['points' => [5, 3], 'later' => 0], $mode->pointsByPlace($zero));
+        self::assertSame('league.rules.scoring.points_table.explain', $mode->explain($zero)->getMessage());
+        self::assertSame('league.rules.scoring.points_table.explain_participation_last', $mode->explain(['participationPoints' => 2] + $last)->getMessage());
+    }
+
     public function testPercentOfTheBestAndOfTheMedian(): void
     {
         $input = self::input(self::weeks(2), [self::team('aster'), self::team('birch'), self::team('cedar')], [

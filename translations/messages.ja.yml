@@ -18892,6 +18892,13 @@ league:
                 params:
                     table: "1位、2位、3位…のポイント"
                     participationPoints: "参加した週ごとのポイント"
+                    afterTable: "表の範囲外の順位"
+                explain_last: "順位ごとのポイント: %table%。それ以降の順位はすべて%last%。合計が最も高いチームが勝ち"
+                explain_participation_last: "順位ごとのポイント: %table%。それ以降の順位はすべて%last%、参加した週ごとに%points%ポイント。合計が最も高いチームが勝ち"
+                choices:
+                    afterTable:
+                        zero: "0ポイント"
+                        last: "最後の数をもう一度"
             percent_of_best:
                 name: "ベストタイム比（%）"
                 help: "毎週、同じパズルでその週の最速チームと比べます。最速は100 %、2倍遅いチームは50 %です。未完成のパズルや欠場した週は0 %。表には平均が表示され、最も高いチームが勝ちます。"

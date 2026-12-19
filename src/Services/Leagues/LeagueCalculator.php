@@ -77,7 +77,7 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * @phpstan-type LeagueWeekValue array{status: LeagueCellStatus, value: null|int, finished: bool, cell: LeagueRoundCell, playedTwice: bool}
  * @phpstan-type LeagueScoredDivision array{countedWeeks: array<string, LeagueWeekInput>, seasonWeekIds: list<string>, values: array<string, array<string, LeagueWeekValue>>, substituteOnly: array<string, array<string, true>>, weekFields: array<string, list<StandingRoundScore>>}
  * @phpstan-type LeagueShownWeek array{status: LeagueCellStatus, value: null|int, finished: bool, cell: null|LeagueRoundCell, playedTwice: bool, division: null|string}
- * @phpstan-type LeagueBuiltRow array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int}
+ * @phpstan-type LeagueBuiltRow array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int, times: list<int>}
  */
 final readonly class LeagueCalculator
 {
@@ -580,6 +580,8 @@ final readonly class LeagueCalculator
         $total = $valued === 0 ? null : $mode->rule->total(new LeagueTotalContext($keptValues, $played, $weeksCounted, $weeksCounting, $required), $mode->params);
         $complete = $valued >= $required;
         $cells = [];
+        // The solving times of the finished results the row shows (dropped weeks too) - for a tie-break, never shown
+        $times = [];
 
         foreach ($input->weeks as $week) {
             $weekValue = $weekValues[$week->id] ?? null;
@@ -592,6 +594,11 @@ final readonly class LeagueCalculator
 
             $dropped = $weekValue['value'] !== null && !isset($keptWeeks[$week->id]);
             $cell = $weekValue['cell'];
+
+            if ($cell !== null && $cell->score->status === StandingScoreStatus::Finished && $cell->score->timeSeconds !== null) {
+                $times[] = $cell->score->timeSeconds;
+            }
+
             $cells[$week->id] = new LeagueWeekCell(
                 // "Played in another division" stays what it is, kept or not
                 status: $dropped && $weekValue['status'] !== LeagueCellStatus::PlayedElsewhere ? LeagueCellStatus::Dropped : $weekValue['status'],
@@ -616,6 +623,7 @@ final readonly class LeagueCalculator
             'complete' => $complete,
             'ranked' => $total !== null && $played > 0 && $played >= $minWeeks && ($ranksOnlyComplete === false || $complete),
             'valued' => $valued,
+            'times' => $times,
         ];
     }
 
@@ -835,6 +843,10 @@ final readonly class LeagueCalculator
             rows: $unrankedRows,
             lowerIsBetter: $lowerIsBetter,
             divisionId: $divisionId,
+            finishedTimes: array_combine(
+                array_map(static fn (array $item): string => $item['entrant']->id, $built),
+                array_map(static fn (array $item): array => $item['times'], $built),
+            ),
         );
         $byDirection = static fn (null|int $a, null|int $b): int => match (true) {
             $a === $b => 0,

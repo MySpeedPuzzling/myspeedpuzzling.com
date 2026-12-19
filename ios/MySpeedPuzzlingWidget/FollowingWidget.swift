@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /// "Puzzlers you follow" (docs/features/mobile-apps/widget.md "Puzzlers I follow on iOS"): the newest results of the
-/// puzzlers the signed-in player follows - small 1, medium 2, large 4, the lock screen 1 - as Android's FollowingWidget.
+/// puzzlers the signed-in player follows - small 1, medium 2, large 5, the lock screen 1 - as Android's FollowingWidget.
 /// The rows are `following[]` of the same answer as My puzzling (`me_v1.json`, the token of the shared Keychain); the server
 /// leaves out what the player may not see (private players, blocks, secret puzzles, hidden results). A tap opens the
 /// catch-up feed of the followed puzzlers in the Home tab (ios/MySpeedPuzzling/WidgetLink.swift).
@@ -42,14 +42,12 @@ struct FollowingEntry: TimelineEntry {
             FollowedResult(players: ["Ben", "Clara"], groupSize: 2, country: nil, puzzle: "Alpine Lake", brand: "Pintoo", pieces: 1000, seconds: 6125, at: stamp(48)),
             FollowedResult(players: ["Daniel"], groupSize: 1, country: "de", puzzle: "Spring Meadow", brand: "Schmidt", pieces: 500, seconds: 3310, at: stamp(95)),
             FollowedResult(players: ["Eva"], groupSize: 1, country: "fr", puzzle: "Old Town", brand: "Clementoni", pieces: 1000, seconds: nil, piecesPlaced: 640, at: stamp(140)),
+            FollowedResult(players: ["Finn"], groupSize: 1, country: "dk", puzzle: "Night Train", brand: "Trefl", pieces: 500, seconds: 4021, at: stamp(180)),
         ]))
     }
 }
 
 struct FollowingProvider: TimelineProvider {
-    /// My puzzling and this widget are reloaded together: the second one takes the first one's answer
-    private static let reuse: TimeInterval = 60
-
     func placeholder(in context: Context) -> FollowingEntry {
         .example()
     }
@@ -65,13 +63,13 @@ struct FollowingProvider: TimelineProvider {
             return
         }
         Task {
-            completion(.from(await PuzzlingStatsLoader.live.load(reusingFresh: Self.reuse), at: Date()))
+            completion(.from(await PuzzlingStatsLoader.live.load(), at: Date()))
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FollowingEntry>) -> Void) {
         Task {
-            let result = await PuzzlingStatsLoader.live.load(reusingFresh: Self.reuse)
+            let result = await PuzzlingStatsLoader.live.load()
             // Now and the next midnight: a time of yesterday then shows its day instead of its clock time
             let now = Date()
             let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400 + 60)
@@ -133,7 +131,7 @@ struct FollowingView: View {
             if case .results(let results) = entry.content, !results.isEmpty {
                 switch family {
                 case .systemMedium: FollowingList(results: Array(results.prefix(2)), now: entry.date).padding(14)
-                case .systemLarge: FollowingList(results: Array(results.prefix(4)), now: entry.date).padding(16)
+                case .systemLarge: FollowingList(results: Array(results.prefix(5)), now: entry.date).padding(16)
                 default: FollowingSmall(result: results[0], now: entry.date).padding(14)
                 }
             } else {
@@ -263,14 +261,14 @@ private struct FollowingSmall: View {
     }
 }
 
-/// Two or four results, one card each
+/// Two or five results, one card each
 private struct FollowingList: View {
     let results: [FollowedResult]
     let now: Date
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        VStack(alignment: .leading, spacing: family == .systemLarge ? 8 : 6) {
+        VStack(alignment: .leading, spacing: 6) {
             FollowingHeader()
             ForEach(Array(results.enumerated()), id: \.offset) { _, result in
                 FollowingRow(result: result, now: now, roomy: family == .systemLarge)
@@ -318,7 +316,9 @@ private struct FollowingRow: View {
             .fixedSize()
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, roomy ? 9 : 6)
+        .padding(.vertical, 6)
+        // The large one shares its height between the cards: five fill it on every iPhone, a few stay cards
+        .frame(maxHeight: roomy ? 64 : nil)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WidgetBrand.card(scheme)))
         .privacySensitive()
         .accessibilityElement(children: .combine)
@@ -349,8 +349,8 @@ private struct FollowingRectangular: View {
                 Text(entry.content == .signedOut ? "following.signed_out" : entry.content == .waiting ? "following.waiting" : "following.empty")
                     .font(.system(size: 12, design: .rounded))
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.75)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -43,7 +43,7 @@ final class NativeWidgetOpenController extends AbstractController
 
         // `?show=`: what the tapped widget showed (Android's personal widget, widget.md "Personal widget") - the player's
         // statistics for "My stats" (opened in the Me tab), Home's feed of the followed for "Puzzlers I follow"; a guest
-        // and the community widget get the live feed
+        // of "My stats" and the community widget get the live feed
         $url = match (true) {
             $profile !== null && $request->query->get('show') === 'me' => $this->generateUrl('player_statistics', [
                 '_locale' => $locale,
@@ -52,6 +52,8 @@ final class NativeWidgetOpenController extends AbstractController
             ]),
             // On the Following chip, whatever chip the player left Home on (Puzzlers I follow, both apps - 2026-12-19)
             $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale, 'chip' => FeedChip::Following->value]),
+            // Signed out it starts Home over too (NativePathConfiguration): a guest's Home, where they sign in
+            $request->query->get('show') === 'following' => $this->generateUrl('native_welcome', ['_locale' => $locale]),
             default => $this->generateUrl('recent_activity', ['_locale' => $locale]),
         };
 

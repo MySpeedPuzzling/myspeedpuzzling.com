@@ -85,6 +85,21 @@ struct PuzzlingStatsCache {
     }
 }
 
+/// One request for widgets reloaded together (a new token, the app going to the background): who asks while the same token's
+/// request still runs waits for that answer. A finished answer is never handed out again, so a follow, an unfollow or a
+/// block shows with the next reload.
+actor PuzzlingStatsRequests {
+    private var running: [String: Task<PuzzlingStatsLoader.Answer, Error>] = [:]
+
+    func answer(for token: String, fetch: @escaping (String) async throws -> PuzzlingStatsLoader.Answer) async throws -> PuzzlingStatsLoader.Answer {
+        if let task = running[token] { return try await task.value }
+        let task = Task { try await fetch(token) }
+        running[token] = task
+        defer { running[token] = nil }
+        return try await task.value
+    }
+}
+
 /// Fetches the player's numbers with the token of the Keychain. The Keychain is read again after the answer: a page may
 /// have signed out or switched the account meanwhile, and then the answer (or its 401) belongs to nobody here.
 struct PuzzlingStatsLoader {
@@ -110,10 +125,10 @@ struct PuzzlingStatsLoader {
     /// Asks the server with this token
     var fetch: (_ token: String) async throws -> Answer
     var now: () -> Date = Date.init
+    /// Shared by the widgets of one process (PuzzlingStatsRequests)
+    var requests = PuzzlingStatsRequests()
 
-    /// - Parameter reusingFresh: an answer of the same account younger than this is used without asking again - two
-    ///   widgets reloaded together (a new token, the app going to the background) then ask the server once
-    func load(reusingFresh: TimeInterval = 0) async -> Result {
+    func load() async -> Result {
         // Twice is enough for a token replaced during the request; a third change waits for the app's own reload
         for _ in 0..<3 {
             switch credentials.read() {
@@ -128,16 +143,7 @@ struct PuzzlingStatsLoader {
                     cache.forgetStats()
                     return signedOut(until: until)
                 }
-                if reusingFresh > 0, let saved = cache.payload(account: credential.account),
-                   now().timeIntervalSince(saved.fetchedAt) < reusingFresh, now() >= saved.fetchedAt {
-                    let wait = min(max(TimeInterval(saved.payload.refreshAfterSeconds ?? 1800), Self.minimumRefresh), Self.maximumRefresh)
-                    return Result(
-                        state: saved.payload.stats.map { .stats($0, fetchedAt: saved.fetchedAt) } ?? .waiting,
-                        nextRefresh: saved.fetchedAt.addingTimeInterval(wait),
-                        payload: saved.payload
-                    )
-                }
-                let answer = try? await fetch(credential.token)
+                let answer = try? await requests.answer(for: credential.token, fetch: fetch)
                 // Another account, a newer token or a sign-out since: this answer is not for who is signed in now
                 guard credentials.read() == .found(credential) else { continue }
                 return settle(answer, for: credential)

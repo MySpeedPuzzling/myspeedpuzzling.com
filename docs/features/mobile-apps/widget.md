@@ -278,8 +278,8 @@ Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift
 |---|---|
 | small | the newest result: its time large, who (flag + names), the puzzle, pieces and when |
 | medium | 2 rows: who, puzzle · pieces; the time and when on the right |
-| large | 4 rows |
-| lock screen, rectangular | "Following", the newest time + who, the puzzle |
+| large | 5 rows (all the server sends), sharing the height; they fit the smallest large widget (iPhone SE) |
+| lock screen, rectangular | "Following", the newest time + who, the puzzle; a message in up to 3 lines |
 
 - **Names as Android**: "Anna & Ben", a pair or team with members the player may not see "Anna & Ben +2"
   (`FollowedResult.names`). An unfinished result shows "640/1 000", a relax solve no time. **When**: the clock time today,
@@ -288,17 +288,22 @@ Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift
   with its account; this widget reads `following` from it (`FollowingContent.of`). Every rule of My puzzling holds: no
   token = "sign in", a 401 = signed out, another account's rows are never shown, a late answer after a sign-out or a switch
   is dropped, offline = the last rows of the same account. My puzzling and this one are reloaded together (`WidgetKinds.personal`:
-  a new token, the app going to the background); this one takes an answer younger than 60 s instead of asking again
-  (`load(reusingFresh:)`). A row the widget cannot read is left out, never the whole answer (`Lossy`), so My puzzling's
+  a new token, the app going to the background): while one request with the same token runs in the extension's process,
+  the other widget waits for its answer (`PuzzlingStatsRequests`); asked one after the other they ask twice. A finished
+  answer is never used again instead of asking - a 60 s window did that at first and kept somebody just unfollowed or
+  blocked on the phone for half an hour. A row the widget cannot read is left out, never the whole answer (`Lossy`), so My puzzling's
   numbers never depend on it.
 - **States**: signed out ("Open the app and sign in…"), waiting (nothing came yet), nobody followed has a new result
   ("No new results from the puzzlers you follow yet.") - the texts of Android's widget where it has them.
 - **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab, which
   the server sends to Home's Following chip (`/hub?chip=following`, both apps); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
+  **Home starts over with it** (`replace_root` for exactly this address, `NativePathConfiguration::FOLLOWING_WIDGET_TAP_PATTERN`,
+  both shells): pushed, it was a second Home with a Back button - already before the chip, since the address itself is not
+  Home's. A guest (a widget of before the sign-out, Android) gets a guest's Home for the same reason, not the live feed.
 - **Look**: the brand ground of the other widgets, white cards per row, the time in the coral → indigo gradient on the small
   one; `widgetAccentable` + the desaturated logo on a tinted home screen; names and puzzles are `privacySensitive`.
 - XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two
-  widgets asking once, a server without `stats`, the tap).
+  widgets asking at the same time, a load right after another, the server's time offset, a server without `stats`, the tap).
 
 Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server, a dev account signed in with the e-mailed
 code in the app): the gallery's example; small, medium and large placed with the server's real rows, next to My puzzling;

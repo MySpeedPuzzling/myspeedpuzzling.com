@@ -549,6 +549,8 @@ final class NativeWidgetPersonalTest extends WebTestCase
 
         $browser->request('GET', '/native/widget/open?show=me');
         self::assertResponseRedirects('/en/recent-activity', message: 'A guest gets the community feed');
+        $browser->request('GET', '/native/widget/open?show=following');
+        self::assertResponseRedirects('/native/en/welcome', message: 'It starts Home over: a guest gets a guest\'s Home');
 
         TestingLogin::asPlayer($browser, self::VIEWER);
         $browser->request('GET', '/native/widget/open?show=me');

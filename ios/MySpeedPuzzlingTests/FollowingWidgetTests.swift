@@ -114,24 +114,54 @@ final class FollowingWidgetTests: XCTestCase {
         XCTAssertEqual(FollowingContent.of(refused), .signedOut)
     }
 
-    /// My puzzling and this widget are reloaded together: the second asks nobody within the minute, then asks again
-    func testTwoWidgetsReloadedTogetherAskOnce() async {
+    /// Two widgets reloaded together: who asks while the request runs gets its answer - one question to the server
+    func testTwoWidgetsAskingAtTheSameTimeAskOnce() async {
         let store = Store()
         store.stored = .found(anna)
-        let now = Date()
-        _ = await loader(store, now: now) { _ in .init(status: 200, body: self.body(following: self.rows)) }.load()
+        let requests = PuzzlingStatsRequests()
+        let started = expectation(description: "the first request runs")
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        var first = loader(store) { _ in
+            started.fulfill()
+            for await _ in gate { break }
+            return .init(status: 200, body: self.body(following: self.rows))
+        }
+        first.requests = requests
+        var second = loader(store) { _ in XCTFail("asked twice"); throw URLError(.unknown) }
+        second.requests = requests
 
-        let reused = await loader(store, now: now.addingTimeInterval(20)) { _ in XCTFail("asked twice"); throw URLError(.unknown) }.load(reusingFresh: 60)
-        XCTAssertEqual(reused.payload?.following?.count, 3)
-        XCTAssertEqual(reused.nextRefresh, now.addingTimeInterval(1800))
+        let one = Task { [first] in await first.load() }
+        await fulfillment(of: [started], timeout: 5)
+        let two = Task { [second] in await second.load() }
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        open.yield()
 
-        var asked = false
-        _ = await loader(store, now: now.addingTimeInterval(61)) { _ in asked = true; return .init(status: 200, body: self.body(following: "[]")) }.load(reusingFresh: 60)
-        XCTAssertTrue(asked)
-        // My puzzling never reuses: it always asks
-        var statsAsked = false
-        _ = await loader(store, now: now.addingTimeInterval(62)) { _ in statsAsked = true; return .init(status: 200, body: self.body(following: "[]")) }.load()
-        XCTAssertTrue(statsAsked)
+        let answers = await [one.value, two.value]
+        XCTAssertEqual(answers.map { $0.payload?.following?.count }, [3, 3])
+    }
+
+    /// A finished answer is never used again: somebody unfollowed or blocked a moment later is gone with the next load
+    func testALoadRightAfterAnotherAsksAgain() async {
+        let store = Store()
+        store.stored = .found(anna)
+        let requests = PuzzlingStatsRequests()
+        var first = loader(store) { _ in .init(status: 200, body: self.body(following: self.rows)) }
+        first.requests = requests
+        _ = await first.load()
+
+        var second = loader(store) { _ in .init(status: 200, body: self.body(following: "[]")) }
+        second.requests = requests
+        let after = await second.load()
+        XCTAssertEqual(FollowingContent.of(after), .results([]))
+    }
+
+    /// The server's "+00:00" (DateTimeInterface::ATOM), another offset and "Z" are the same moment
+    func testTheServersOffsetIsRead() throws {
+        for at in ["2026-12-19T09:12:00+00:00", "2026-12-19T10:12:00+01:00", "2026-12-19T09:12:00Z"] {
+            let row = #"[{"players":["Wiktor K"],"groupSize":1,"puzzle":"Evening Walk","pieces":500,"at":"\#(at)"}]"#
+            let following = try XCTUnwrap(PersonalPayload.decode(body(following: row)).following)
+            XCTAssertEqual(following.first?.addedAt, Date(timeIntervalSince1970: 1_797_671_520), at)
+        }
     }
 
     func testAnAnswerWithoutNumbersStillBringsTheRows() async {

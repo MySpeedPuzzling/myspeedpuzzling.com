@@ -119,8 +119,7 @@ final class LeagueOrganiserJson
                         'roundId' => $cell->roundId,
                         'puzzleId' => $cell->puzzleId,
                         'makeUpForWeekId' => $cell->makeUpForWeekId,
-                        'divisionId' => $cell->divisionId,
-                    ], array_map(strval(...), array_keys($row->cells)), array_values($row->cells)),
+                    ] + ($cell->divisionId !== null ? ['divisionId' => $cell->divisionId] : []), array_map(strval(...), array_keys($row->cells)), array_values($row->cells)),
                 ], $table->rows),
             ], $view->result->tables),
             'sideTables' => array_map(static fn (LeagueGroupTable $table): array => [

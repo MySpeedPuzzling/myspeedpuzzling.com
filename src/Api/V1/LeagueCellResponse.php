@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use Symfony\Component\Serializer\Attribute\Context;
+
 /**
  * One week of a team's row: `value` raw in the table's `format`, `value_text` formatted.
  */
@@ -24,7 +26,8 @@ final class LeagueCellResponse
         public bool $oneMissing,
         public bool $makeUp,
         // Divisions from the event: the division the week was played in, when not this table's (played_elsewhere, or a
-        // value brought from another division); else null
+        // value brought from another division); else left out (a league without it answers as before)
+        #[Context(normalizationContext: ['skip_null_values' => true])]
         public null|string $division = null,
     ) {
     }

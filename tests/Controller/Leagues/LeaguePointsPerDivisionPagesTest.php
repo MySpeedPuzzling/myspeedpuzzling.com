@@ -166,6 +166,58 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
     }
 
     /**
+     * A league with divisions from the team answers its cells as before P1: no `divisionId` (internal API) and no
+     * `division` (API v1) key at all - only a cell played in another division carries one.
+     */
+    public function testCellsOfALeagueWithoutDivisionsFromTheEventCarryNoDivisionKey(): void
+    {
+        $standings = self::callInternalApi($this->browser, 'GET', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/standings');
+        self::assertResponseIsSuccessful();
+        $cells = 0;
+
+        foreach (self::listOf(self::at($standings, 'tables')) as $table) {
+            foreach (self::listOf(self::at($table, 'rows')) as $row) {
+                foreach (self::listOf(self::at($row, 'cells')) as $cell) {
+                    self::assertIsArray($cell);
+                    self::assertArrayNotHasKey('divisionId', $cell);
+                    $cells++;
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $cells);
+
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $v1 = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $cells = 0;
+
+        foreach (self::listOf(self::at($v1, 'tables')) as $table) {
+            foreach (self::listOf(self::at($table, 'rows')) as $row) {
+                foreach (self::listOf(self::at($row, 'cells')) as $cell) {
+                    self::assertIsArray($cell);
+                    self::assertArrayNotHasKey('division', $cell);
+                    self::assertArrayHasKey('value', $cell, 'other nulls stay');
+                    $cells++;
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $cells);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function listOf(mixed $value): array
+    {
+        self::assertIsArray($value);
+
+        return array_values($value);
+    }
+
+    /**
      * @param null|array<string, array<string, mixed>> $divisionScoring
      */
     private function setRules(null|array $divisionScoring): void

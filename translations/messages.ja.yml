@@ -24699,4 +24699,5 @@ online_stage:
         screen_taken: "別の主催者が画面を共有しています。"
         too_many_slides: "1つのイベントのスライドは60枚までです。"
         slide_unreadable: "画像を読み込めませんでした。10 MBまでのJPEG、PNG、WebP、HEICを使ってください。"
+        slide_not_added: "その画像は追加されませんでした。もう一度アップロードしてください。"
         unknown_day: "この日にはもうオンラインラウンドがありません。"

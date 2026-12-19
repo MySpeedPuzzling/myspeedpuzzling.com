@@ -11,12 +11,14 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\AddOnlineSlides;
 use SpeedPuzzling\Web\Message\ArrangeOnlineSlides;
+use SpeedPuzzling\Web\Message\HoldOnlineSlide;
 use SpeedPuzzling\Web\Message\PruneOnlineSlides;
 use SpeedPuzzling\Web\Message\RecordOnlineSlides;
 use SpeedPuzzling\Web\Message\RemoveOnlineSlide;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\MessageHandler\RecordOnlineSlidesHandler;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -27,6 +29,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * The stage's writes (docs/features/online-competitions/venue-parts.md §3): two hosts' clicks never fight (a click on an
@@ -106,6 +109,24 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertSame($open, $this->shownSlide());
     }
 
+    public function testAStaleOrderNeverUnholdsASlideAnotherHostHeld(): void
+    {
+        [$first, $secret] = [$this->slide(0, false), $this->slide(1, false)];
+
+        // Host A holds the secret slide; host B, on a view from before that, moves it up
+        $this->bus->dispatch(new HoldOnlineSlide(self::COMPETITION, self::HOST, $secret, true));
+        $this->bus->dispatch(new ArrangeOnlineSlides(self::COMPETITION, self::HOST, [$secret, $first]));
+
+        self::assertSame([$secret, 1], [$this->string('SELECT id FROM online_slide ORDER BY position LIMIT 1'), $this->int('SELECT COUNT(*) FROM online_slide WHERE id = :id AND not_before_start', ['id' => $secret])]);
+        self::assertSame(StageRefusal::NotBeforeStart, $this->refusal(StageAct::Slide, 0, slideId: $secret), 'Show still waits for the start');
+
+        // Taking the mark off is the same one-slide act; another event's or an unknown id changes nothing
+        $this->bus->dispatch(new HoldOnlineSlide(self::COMPETITION, self::HOST, $secret, false));
+        $this->bus->dispatch(new HoldOnlineSlide('018d0000-0000-0000-0000-000000000999', self::HOST, $first, true));
+        $this->bus->dispatch(new HoldOnlineSlide(self::COMPETITION, self::HOST, 'not-an-id', true));
+        self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_slide WHERE not_before_start'));
+    }
+
     public function testOneScreenAtATimeUnlessTheHostTakesItOver(): void
     {
         self::assertNull($this->refusal(StageAct::Share, 0));
@@ -135,7 +156,8 @@ final class OnlineStageHandlersTest extends KernelTestCase
 
         // The last one first, held back
         $last = $slides[array_key_last($slides)]['id'];
-        $this->bus->dispatch(new ArrangeOnlineSlides(self::COMPETITION, self::HOST, [$last], [$last]));
+        $this->bus->dispatch(new ArrangeOnlineSlides(self::COMPETITION, self::HOST, [$last]));
+        $this->bus->dispatch(new HoldOnlineSlide(self::COMPETITION, self::HOST, $last, true));
         self::assertSame([$last, 1], [$this->connection->fetchOne('SELECT id FROM online_slide ORDER BY position LIMIT 1'), $this->int('SELECT COUNT(*) FROM online_slide WHERE not_before_start')]);
 
         // On air, then removed: off the stage at once, a new number
@@ -172,6 +194,51 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertSame(StageRefusal::TooManySlides, $this->refusalOf(new AddOnlineSlides(self::COMPETITION, self::HOST, [new UploadedFile($picture, 'slide.jpg', 'image/jpeg', null, true)], [Uuid::uuid7()->toString()])));
         $after = iterator_to_array($filesystem->listContents('private/online-slides', true)->filter(static fn ($item): bool => $item->isFile())->map(static fn ($item): string => $item->path()));
         self::assertSame([$path], array_values(array_diff($after, $before)), 'only the recorded picture stays');
+    }
+
+    public function testARepeatedOrForeignSlideIdAddsNothingAndKeepsNoFile(): void
+    {
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $files = static fn (): array => iterator_to_array($filesystem->listContents('private/online-slides', true)->filter(static fn ($item): bool => $item->isFile())->map(static fn ($item): string => $item->path()), false);
+        $before = $files();
+        $id = Uuid::uuid7()->toString();
+
+        // The same id twice in one upload: one slide, one file
+        $this->bus->dispatch(new AddOnlineSlides(self::COMPETITION, self::HOST, [$this->picture(), $this->picture()], [$id, $id]));
+        self::assertSame(1, $this->slideCount());
+        $kept = array_values(array_diff($files(), $before));
+        self::assertCount(1, $kept);
+
+        // A resend: nothing stored, nothing added
+        $this->bus->dispatch(new AddOnlineSlides(self::COMPETITION, self::HOST, [$this->picture()], [strtoupper($id)]));
+        self::assertSame([1, $kept], [$this->slideCount(), array_values(array_diff($files(), $before))]);
+
+        // Another event's slide id: refused cleanly (never a key clash), nothing stored - also when it reaches the record
+        $foreign = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            "INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (:id, :c, 0, false, 'private/online-slides/other/x.jpg', 1, 1, 1, '2026-10-14 12:00:00')",
+            ['id' => $foreign, 'c' => CompetitionFixture::COMPETITION_WJPC_2024],
+        );
+        self::assertSame(StageRefusal::SlideNotAdded, $this->refusalOf(new AddOnlineSlides(self::COMPETITION, self::HOST, [$this->picture()], [$foreign])));
+        $row = static fn (string $slideId): array => ['id' => $slideId, 'path' => 'private/online-slides/test/' . $slideId . '.jpg', 'bytes' => 1, 'width' => 1, 'height' => 1];
+        self::assertSame(StageRefusal::SlideNotAdded, $this->refusalOf(new RecordOnlineSlides(self::COMPETITION, self::HOST, [$row($foreign)])));
+        self::assertSame([1, $kept], [$this->int('SELECT COUNT(*) FROM online_slide WHERE competition_id = :c', ['c' => self::COMPETITION]), array_values(array_diff($files(), $before))]);
+
+        // The record answers the files of the rows it added: any other file (an id another request recorded meanwhile)
+        // is the caller's to delete
+        $new = Uuid::uuid7()->toString();
+        $kept = $this->bus->dispatch(new RecordOnlineSlides(self::COMPETITION, self::HOST, [$row($id), $row($new), ['path' => 'twice.jpg'] + $row($new)]))->last(HandledStamp::class)?->getResult();
+        self::assertSame([$row($new)['path']], $kept);
+    }
+
+    private function picture(): UploadedFile
+    {
+        $picture = tempnam(sys_get_temp_dir(), 'slide_') . '.jpg';
+        $image = imagecreatetruecolor(64, 36);
+        assert($image !== false);
+        imagejpeg($image, $picture);
+
+        return new UploadedFile($picture, 'slide.jpg', 'image/jpeg', null, true);
     }
 
     public function testSlidesAndStagesGoThirtyDaysAfterTheEvent(): void

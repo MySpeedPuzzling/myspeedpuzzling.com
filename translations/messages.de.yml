@@ -24735,4 +24735,5 @@ online_stage:
         screen_taken: "Ein anderer Gastgeber teilt gerade einen Bildschirm."
         too_many_slides: "Eine Veranstaltung kann bis zu 60 Folien haben."
         slide_unreadable: "Das Bild konnte nicht gelesen werden. Nutze JPEG, PNG, WebP oder HEIC bis 10 MB."
+        slide_not_added: "Dieses Bild wurde nicht hinzugefügt. Lade es noch einmal hoch."
         unknown_day: "Dieser Tag hat keine Online-Runde mehr."

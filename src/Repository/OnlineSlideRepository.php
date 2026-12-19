@@ -45,6 +45,14 @@ readonly final class OnlineSlideRepository
         return $slide !== null && strtolower($slide->competition->id->toString()) === strtolower($competitionId) ? $slide : null;
     }
 
+    /**
+     * A slide of any event - who owns an id (a client-chosen id another event has is refused, never a key clash)
+     */
+    public function byId(string $slideId): null|OnlineSlide
+    {
+        return Uuid::isValid($slideId) ? $this->entityManager->find(OnlineSlide::class, $slideId) : null;
+    }
+
     public function save(OnlineSlide $slide): void
     {
         $this->entityManager->persist($slide);

@@ -11,7 +11,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * The deck in the host's order (venue-parts.md §3): the listed ids first, in their order, then every slide not listed
- * in its old order; "Not before the start" exactly on the slides of `heldBack`. Ids of another event are ignored.
+ * in its old order. Ids of another event are ignored. Never touches "Not before the start" (HoldOnlineSlide): an order
+ * sent from a view a few seconds old must not un-hold a slide another host has just held (review of #1069).
  */
 #[AsMessageHandler]
 readonly final class ArrangeOnlineSlidesHandler
@@ -25,7 +26,6 @@ readonly final class ArrangeOnlineSlidesHandler
     {
         $deck = $this->onlineSlideRepository->ofCompetition($message->competitionId);
         $order = array_flip(array_map(strtolower(...), $message->order));
-        $heldBack = array_map(strtolower(...), $message->heldBack);
 
         $sorted = $deck;
         usort($sorted, static function (OnlineSlide $a, OnlineSlide $b) use ($order): int {
@@ -36,8 +36,8 @@ readonly final class ArrangeOnlineSlidesHandler
         });
 
         foreach ($sorted as $position => $slide) {
+            // Never notBeforeStart: that is HoldOnlineSlide's alone
             $slide->position = $position;
-            $slide->notBeforeStart = in_array(strtolower($slide->id->toString()), $heldBack, true);
         }
     }
 }

@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\ArrangeOnlineSlides;
+use SpeedPuzzling\Web\Message\HoldOnlineSlide;
 use SpeedPuzzling\Web\Message\RemoveOnlineSlide;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
@@ -34,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * `action`):
  * - a StageAct (`scene` + `scene`, `go_live`, `off_air`, `join`, `leave`, `slide` + `slideId`, `next`, `back`, `share`
  *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
- * - `arrange` + `order`, `heldBack` → ArrangeOnlineSlides; `remove` + `slideId` → RemoveOnlineSlide;
+ * - `arrange` + `order` → ArrangeOnlineSlides (order only); `hold` + `slideId`, `held` → HoldOnlineSlide (one slide's
+ *   "Not before the start"); `remove` + `slideId` → RemoveOnlineSlide;
  * - `beat` + `camera`, `screen` (every StagePresence::BEAT_MS while the page is open) and `left` (the page goes) - the
  *   host's presence in the cache only, never Postgres; a signal only when the stage shows something else now.
  * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
@@ -95,7 +97,7 @@ final class OnlineStageActController extends AbstractController
             if ($act === 'beat') {
                 $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()));
             } else {
-                $this->stagePresence->left($competitionId, $date, $playerId);
+                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()));
             }
 
             $this->signal->beat($day);
@@ -105,7 +107,8 @@ final class OnlineStageActController extends AbstractController
 
         try {
             $message = match ($act) {
-                'arrange' => new ArrangeOnlineSlides($competitionId, $playerId, self::ids($body['order'] ?? null), self::ids($body['heldBack'] ?? null)),
+                'arrange' => new ArrangeOnlineSlides($competitionId, $playerId, self::ids($body['order'] ?? null)),
+                'hold' => is_bool($body['held'] ?? null) ? new HoldOnlineSlide($competitionId, $playerId, is_string($body['slideId'] ?? null) ? $body['slideId'] : '', $body['held']) : null,
                 'remove' => new RemoveOnlineSlide($competitionId, $playerId, is_string($body['slideId'] ?? null) ? $body['slideId'] : ''),
                 default => self::stageMessage($competitionId, $day->scope, $playerId, $act, $body),
             };

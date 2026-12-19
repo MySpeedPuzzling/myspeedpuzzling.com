@@ -24738,4 +24738,5 @@ online_stage:
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         too_many_slides: "Un evento puede tener hasta 60 diapositivas."
         slide_unreadable: "No se pudo leer la imagen. Usa JPEG, PNG, WebP o HEIC de hasta 10 MB."
+        slide_not_added: "Esa imagen no se añadió. Súbela de nuevo."
         unknown_day: "Este día ya no tiene ninguna ronda en línea."

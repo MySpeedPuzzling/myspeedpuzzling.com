@@ -24731,4 +24731,5 @@ online_stage:
         screen_taken: "Un autre animateur partage déjà un écran."
         too_many_slides: "Un événement peut avoir jusqu'à 60 diapositives."
         slide_unreadable: "L'image n'a pas pu être lue. Utilise un JPEG, PNG, WebP ou HEIC jusqu'à 10 Mo."
+        slide_not_added: "Cette image n'a pas été ajoutée. Téléverse-la de nouveau."
         unknown_day: "Ce jour n'a plus de manche en ligne."

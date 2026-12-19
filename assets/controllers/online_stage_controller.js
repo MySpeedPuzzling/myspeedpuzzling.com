@@ -4,6 +4,7 @@ import { RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { stageLayout } from '../online/stage_layout.js';
+import { patchChildren, patchMain, patchSlideList, shareScreen } from '../online/stage_host_draw.js';
 import { VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
 
@@ -17,8 +18,8 @@ import { uuidv7 } from '../uuid_v7.js';
  *   cameras and screens of the hall, the host's own camera from its track.
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
  *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
- *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
- *   (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
+ *   `live` false) mutes this page's microphone at once while this host is on air (Jan 2026-12-19: only the hosts on
+ *   air); every compete page stops playing those hosts too (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
@@ -144,7 +145,7 @@ export default class extends Controller {
     }
 
     took(state) {
-        const wasLive = this.state?.live === true;
+        const wasQuiet = this.offAirQuiet();
         this.state = state;
 
         // The tokens are per day's first round: the hall is joined once the page knows it
@@ -152,8 +153,9 @@ export default class extends Controller {
             this.joinHall(state.tokenUrl);
         }
 
-        // Off air: this host's microphone closes at once; on air again: open unless they muted themselves
-        if (wasLive !== (state.live === true)) {
+        // Off air: the microphone of a host on air closes at once (Jan 2026-12-19: only the hosts on air); live again or
+        // off the stage: open unless they muted themselves
+        if (wasQuiet !== this.offAirQuiet()) {
             this.syncMicrophone();
         }
 
@@ -318,8 +320,12 @@ export default class extends Controller {
     }
 
     syncMicrophone() {
-        const muted = this.selfMuted === true || this.state?.live !== true;
-        this.publisher.setMuted(muted);
+        this.publisher.setMuted(this.selfMuted === true || this.offAirQuiet());
+    }
+
+    /** Off air silences the hosts on air - the same hosts every compete page stops hearing (`quiet`) */
+    offAirQuiet() {
+        return this.state !== null && this.state.live !== true && this.state.me?.onAir === true;
     }
 
     toggleMute() {
@@ -355,11 +361,15 @@ export default class extends Controller {
     }
 
     async shareNow(replace) {
-        const shared = await this.publisher.share();
+        // The picker first (it needs this click), then the stage's share; refused = the screen goes down at once
+        const outcome = await shareScreen(this.publisher, () => this.act('share', { replace }));
 
-        if (shared) {
+        if (outcome !== 'not_shared') {
             this.beat();
-            await this.act('share', { replace });
+        }
+
+        if (outcome === 'refused' && this.state?.screenTaken === true) {
+            this.screenTakenTarget.hidden = false;
         }
 
         this.render();
@@ -447,7 +457,6 @@ export default class extends Controller {
         const what = button.dataset.slideAct;
         const slides = this.state?.slides ?? [];
         const order = slides.map((slide) => slide.id);
-        const heldBack = slides.filter((slide) => slide.notBeforeStart).map((slide) => slide.id);
         const at = order.indexOf(id);
 
         if (what === 'show') {
@@ -457,12 +466,16 @@ export default class extends Controller {
                 this.post({ act: 'remove', slideId: id });
             }
         } else if (what === 'hold') {
-            const held = heldBack.includes(id) ? heldBack.filter((one) => one !== id) : [...heldBack, id];
-            this.post({ act: 'arrange', order, heldBack: held });
+            // One slide and the state the host sees it should get - never a list from a snapshot that may be old
+            // (another host's hold just now must stay)
+            const slide = slides.find((one) => one.id === id);
+            if (slide !== undefined) {
+                this.post({ act: 'hold', slideId: id, held: !slide.notBeforeStart });
+            }
         } else if ((what === 'up' && at > 0) || (what === 'down' && at >= 0 && at < order.length - 1)) {
             const to = what === 'up' ? at - 1 : at + 1;
             [order[at], order[to]] = [order[to], order[at]];
-            this.post({ act: 'arrange', order, heldBack });
+            this.post({ act: 'arrange', order });
         }
     }
 
@@ -531,14 +544,10 @@ export default class extends Controller {
         const slides = this.state?.slides ?? [];
         const shownId = this.state?.stage?.slide?.id ?? null;
         this.slidesEmptyTarget.hidden = slides.length > 0;
-        const items = slides.map((slide, index) => {
-            const item = document.createElement('li');
+        // Keyed by the slide's id: a fresh presigned URL of the same slide never re-downloads its picture
+        patchSlideList(this.slidesTarget, slides, (body, slide, index, item) => {
             item.className = 'online-stage-slide';
             item.classList.toggle('is-shown', slide.id === shownId);
-            const img = document.createElement('img');
-            img.src = slide.url;
-            img.alt = '';
-            img.loading = 'lazy';
             const actions = document.createElement('div');
             actions.className = 'online-stage-slide-actions';
             const button = (what, text, pressed = null) => {
@@ -564,21 +573,20 @@ export default class extends Controller {
                 ...(index < slides.length - 1 ? [button('down', this.t('slide_down'))] : []),
                 button('remove', this.t('slide_remove')),
             );
-            item.append(img, actions);
+            const parts = [actions];
 
             if (slide.notBeforeStart && this.state?.started !== true) {
                 const held = document.createElement('p');
                 held.className = 'small mb-0';
                 held.textContent = this.t('held');
-                item.append(held);
+                parts.push(held);
             }
 
-            return item;
+            body.replaceChildren(...parts);
         });
-        this.slidesTarget.replaceChildren(...items);
     }
 
-    /** The preview: the same layout the compete pages draw, with this page's own room */
+    /** The preview: the same layout the compete pages draw, with this page's own room - only what changed is redrawn */
     renderPreview() {
         const state = this.state;
 
@@ -591,33 +599,49 @@ export default class extends Controller {
             ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line === null ? '' : this.t('video_down')));
 
-        const box = document.createElement('div');
-        box.className = 'online-stage-preview-main';
-
         if (!layout.show) {
             this.previewTarget.replaceChildren();
 
             return;
         }
 
-        if (layout.main.kind === 'slide') {
-            const img = document.createElement('img');
-            img.src = layout.main.slide.url;
-            img.alt = this.t('slide');
-            box.append(img);
-        } else if (layout.main.kind === 'video') {
-            box.append(this.videoOf(layout.main.video, layout.main.screen ? 'screen' : 'camera'));
-        } else {
-            const words = document.createElement('p');
-            words.className = 'online-stage-preview-words';
-            words.textContent = this.t(layout.main.kind === 'results' ? 'results' : (layout.main.kind === 'break' ? 'break' : 'on_air'));
-            box.append(words);
+        if (this.previewBox === undefined) {
+            this.previewBox = document.createElement('div');
+            this.previewBox.className = 'online-stage-preview-main';
+            this.previewTilesBox = document.createElement('div');
+            this.previewTilesBox.className = 'online-stage-preview-tiles';
         }
 
-        const tiles = document.createElement('div');
-        tiles.className = 'online-stage-preview-tiles';
-        layout.tiles.forEach((tile) => tiles.append(this.videoOf(tile.video, 'camera')));
-        this.previewTarget.replaceChildren(box, tiles);
+        const main = layout.main;
+        const kind = main.kind === 'video' ? (main.screen ? 'screen' : 'camera') : null;
+        const key = main.kind === 'slide' ? `slide|${main.slide.id}` : (main.kind === 'video' ? `video|${main.video}|${kind}` : `words|${main.kind}`);
+        patchMain(this.previewBox, key, () => {
+            if (main.kind === 'slide') {
+                const img = document.createElement('img');
+                img.src = main.slide.url;
+                img.alt = this.t('slide');
+
+                return [img];
+            }
+
+            if (main.kind === 'video') {
+                return [this.videoOf(main.video, kind)];
+            }
+
+            const words = document.createElement('p');
+            words.className = 'online-stage-preview-words';
+            words.textContent = this.t(main.kind === 'results' ? 'results' : (main.kind === 'break' ? 'break' : 'on_air'));
+
+            return [words];
+        });
+
+        if (main.kind === 'video') {
+            // Its track may have changed (a host joined again): videoOf attaches it to the same element
+            this.videoOf(main.video, kind);
+        }
+
+        patchChildren(this.previewTilesBox, layout.tiles.map((tile) => this.videoOf(tile.video, 'camera')));
+        patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox]);
     }
 
     /** A camera or screen of the hall - the host's own camera from its track */

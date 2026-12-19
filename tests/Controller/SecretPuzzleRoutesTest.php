@@ -761,9 +761,9 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertStringNotContainsString($slides['held'], $content);
         self::assertStringNotContainsString('secret-held', $content);
 
-        // Every round of the day started: it shows
+        // Every round of the day started (and ended - while it runs Olivia, entered and solving, gets no stage at all): it shows
         $connection->executeStatement(
-            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = '2026-10-14 11:58:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         self::assertStringContainsString($slides['held'], $read());

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Compete;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -112,6 +114,55 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($stage['scene'], 'the Host scene off air is an empty stage');
         self::assertSame([], $stage['cameras'] ?? null);
         self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
+    }
+
+    public function testEveryReadDecidesStillSolvingTakenOutAndAClosedLoungeSeeNoStage(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        self::assertSame('host', $this->stage()['scene'] ?? null, 'before the first start the stage is in the lobby');
+
+        // "During the round: no picture" (§3) - Olivia is entered and solving
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::assertSame('still_solving', $this->refused());
+
+        // The round ended: the stage again
+        $this->round("stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:58:00'");
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+
+        // Taken out for the rest of the event
+        $ban = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            'INSERT INTO live_video_ban (id, competition_id, participant_id, banned_at) VALUES (:id, :competition, :participant, ' . TestClock::SQL_NOW . ')',
+            ['id' => $ban, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+        self::assertSame('taken_out', $this->refused());
+        $this->connection->executeStatement('DELETE FROM live_video_ban WHERE id = :id', ['id' => $ban]);
+
+        // A host closed the lounge
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineLounge(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope, OnlineModerationActionType::CloseLounge, self::HOST));
+        self::assertSame('closed', $this->refused());
+    }
+
+    /**
+     * Why the read gave no stage - its `stage` present and null
+     */
+    private function refused(): null|string
+    {
+        $answer = $this->read();
+        self::assertArrayHasKey('stage', $answer);
+        self::assertNull($answer['stage']);
+        $refused = $answer['refused'] ?? null;
+        self::assertTrue($refused === null || is_string($refused));
+
+        return $refused;
+    }
+
+    private function round(string $set): void
+    {
+        $this->connection->executeStatement('UPDATE competition_round SET ' . $set . ' WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
     }
 
     private function hostOnAir(): void

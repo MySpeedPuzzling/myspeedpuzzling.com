@@ -13,6 +13,7 @@ import { createStagePanel, POLL_MS, RESULTS_ROWS, SCREENS, STAGE_MESSAGE, URL_AT
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
+import { patchChildren, patchMain, patchSlideList, shareScreen } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 
 // ---- fakes
@@ -546,6 +547,85 @@ const scenarios = {
         assert.equal(publisher.has('screen'), false);
     },
 
+    'the hosts\' slide strip keeps each picture while its slide stays: a fresh URL never re-downloads, only order moves nodes': () => {
+        const doc = fakeDocument();
+        const list = doc.createElement('ol');
+        let replaced = 0;
+        const replace = list.replaceChildren.bind(list);
+        list.replaceChildren = (...nodes) => { replaced++; replace(...nodes); };
+        const drawn = [];
+        const draw = (body, slide, index) => {
+            drawn.push(`${slide.id}@${index}`);
+            const words = doc.createElement('p');
+            words.textContent = `${slide.id} ${index}`;
+            body.replaceChildren(words);
+        };
+        const pictureOf = (id) => list.children.find((item) => item.dataset.slideId === id).children[0];
+
+        patchSlideList(list, [{ id: 'a', url: 'a?sig=1' }, { id: 'b', url: 'b?sig=1' }], draw);
+        const [itemA, itemB] = list.children;
+        const [pictureA, pictureB] = [pictureOf('a'), pictureOf('b')];
+        assert.deepEqual([pictureA.tagName, pictureA.src, pictureB.src, replaced], ['img', 'a?sig=1', 'b?sig=1', 1]);
+
+        // The next poll: every URL signed again - the same nodes, the same src, nothing replaced; the rest drawn anew
+        patchSlideList(list, [{ id: 'a', url: 'a?sig=2' }, { id: 'b', url: 'b?sig=2' }], draw);
+        assert.deepEqual([list.children[0] === itemA, list.children[1] === itemB, pictureOf('a') === pictureA, pictureA.src, pictureB.src, replaced], [true, true, true, 'a?sig=1', 'b?sig=1', 1]);
+        assert.equal(itemA.children[1].textContent, 'a 0');
+
+        // Moved: the same nodes in the new order; a removed slide's item goes, a new one gets its own picture
+        patchSlideList(list, [{ id: 'b', url: 'b?sig=3' }, { id: 'a', url: 'a?sig=3' }], draw);
+        assert.deepEqual([list.children[0] === itemB, list.children[1] === itemA, pictureB.src, itemA.children[1].textContent, replaced], [true, true, 'b?sig=1', 'a 1', 2]);
+        patchSlideList(list, [{ id: 'b', url: 'b?sig=4' }, { id: 'c', url: 'c?sig=4' }], draw);
+        assert.deepEqual([list.children.length, list.children[0] === itemB, pictureOf('c').src, pictureA.parentNode === itemA && itemA.parentNode], [2, true, 'c?sig=4', null]);
+    },
+    'the hosts\' preview redraws only what changed: the same slide keeps its picture, the same tiles are not moved': () => {
+        const doc = fakeDocument();
+        const box = doc.createElement('div');
+        let built = 0;
+        const slide = (url) => () => {
+            built++;
+            const img = doc.createElement('img');
+            img.src = url;
+
+            return [img];
+        };
+
+        assert.equal(patchMain(box, 'slide|a', slide('a?sig=1')), true);
+        const picture = box.children[0];
+        assert.equal(patchMain(box, 'slide|a', slide('a?sig=2')), false);
+        assert.deepEqual([built, box.children[0] === picture, picture.src], [1, true, 'a?sig=1']);
+        assert.equal(patchMain(box, 'slide|b', slide('b?sig=2')), true);
+        assert.deepEqual([built, box.children[0].src], [2, 'b?sig=2']);
+
+        const tiles = doc.createElement('div');
+        const [one, two] = [doc.createElement('video'), doc.createElement('video')];
+        assert.equal(patchChildren(tiles, [one, two]), true);
+        assert.equal(patchChildren(tiles, [one, two]), false);
+        assert.equal(patchChildren(tiles, [two, one]), true);
+        assert.deepEqual([tiles.children[0] === two, tiles.children.length], [true, 2]);
+    },
+    'share screen: the picker, then the stage\'s share - a refused share takes the screen down at once': async () => {
+        const publisher = (shares) => ({
+            stopped: [],
+            async share() { return shares; },
+            async stop(kind) { this.stopped.push(kind); },
+        });
+        const asked = [];
+        const claim = (answer) => async () => { asked.push(answer); return answer; };
+
+        const refused = publisher(true);
+        assert.equal(await shareScreen(refused, claim(false)), 'refused');
+        assert.deepEqual(refused.stopped, ['screen']);
+
+        const accepted = publisher(true);
+        assert.equal(await shareScreen(accepted, claim(true)), 'shared');
+        assert.deepEqual(accepted.stopped, []);
+
+        // The picker cancelled: the stage is never asked
+        const cancelled = publisher(false);
+        assert.equal(await shareScreen(cancelled, claim(true)), 'not_shared');
+        assert.deepEqual([asked, cancelled.stopped], [[false, true], []]);
+    },
     'the stage\'s look (compete.scss): page tokens only, AA in light and dark, text wraps, no wider than its column': () => {
         const require = createRequire(import.meta.url);
         const css = require('sass').compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;

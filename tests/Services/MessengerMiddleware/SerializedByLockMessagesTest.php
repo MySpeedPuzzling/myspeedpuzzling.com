@@ -469,7 +469,8 @@ final class SerializedByLockMessagesTest extends TestCase
 
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\SetOnlineStage($competitionId, 'hall:x:2026-01-01', 'player', \SpeedPuzzling\Web\Value\StageAct::GoLive, 0))->lockKey());
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\RecordOnlineSlides($competitionId, 'player', []))->lockKey());
-        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ArrangeOnlineSlides($competitionId, 'player', [], []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ArrangeOnlineSlides($competitionId, 'player', []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\HoldOnlineSlide($competitionId, 'player', 'slide', true))->lockKey());
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\RemoveOnlineSlide($competitionId, 'player', 'slide'))->lockKey());
         self::assertNotSame(CompetitionParticipantsLock::key($competitionId), $key);
         // The pictures are converted outside any lock and transaction (#1045's shape)

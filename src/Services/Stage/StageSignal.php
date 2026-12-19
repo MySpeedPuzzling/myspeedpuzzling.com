@@ -31,6 +31,8 @@ final readonly class StageSignal
     public const string TYPE = 'online.stage';
     public const string HOSTS_TYPE = 'stage.signal';
     private const string FINGERPRINT_PREFIX = 'online_stage_shown.';
+    // Forgotten = the next beat signals once more - harmless
+    private const int FINGERPRINT_TTL_SECONDS = 600;
 
     public function __construct(
         private HubInterface $hub,
@@ -92,7 +94,7 @@ final readonly class StageSignal
         $key = self::FINGERPRINT_PREFIX . str_replace(':', '.', strtolower($day->scope));
         $this->cache->delete($key);
         $this->cache->get($key, static function (ItemInterface $item) use ($fingerprint): string {
-            $item->expiresAfter(StagePresence::TTL_SECONDS);
+            $item->expiresAfter(self::FINGERPRINT_TTL_SECONDS);
 
             return $fingerprint;
         });

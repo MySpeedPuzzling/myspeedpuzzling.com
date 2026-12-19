@@ -20,6 +20,8 @@ enum StageRefusal: string
     case ScreenTaken = 'screen_taken';
     case TooManySlides = 'too_many_slides';
     case SlideUnreadable = 'slide_unreadable';
+    // The upload's id belongs to another event's slide (a forged or broken page) - nothing is added
+    case SlideNotAdded = 'slide_not_added';
     case UnknownDay = 'unknown_day';
 
     public function translationKey(): string

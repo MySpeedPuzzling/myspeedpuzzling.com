@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The stage of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §3) -
  * `GET /api/compete/{token}/stage` → `{stage: null}` (no online round, no stage that day, a draft event - its stage is
- * for its hosts only) or `{stage: OnlineStageView's answer}`: the same for everybody of the day (ids only - names come
+ * for its hosts only), `{stage: null, refused}` (StageAccess, decided on every read: `taken_out`, `closed`,
+ * `still_solving`) or `{stage: OnlineStageView's answer}`: the same for everybody of the day (ids only - names come
  * from `people`), only the slide on air by a link of minutes, a host the link's player blocked without a picture.
  *
  * A read of its own, beside `venue` (§0 lists the stage in `venue`): it keeps the lounge's answer as it is, and the
@@ -28,6 +30,7 @@ final class ApiStageController extends AbstractController
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly LoungeAccess $loungeAccess,
+        private readonly StageAccess $stageAccess,
         private readonly OnlineStageView $onlineStageView,
         private readonly GetOnlinePeople $getOnlinePeople,
     ) {
@@ -52,6 +55,13 @@ final class ApiStageController extends AbstractController
 
         if ($day === null) {
             return $this->api->json(['stage' => null]);
+        }
+
+        // Decided on every read: taken out, a closed lounge, still solving = no stage (StageAccess)
+        $refused = $this->stageAccess->refusal($access, $day);
+
+        if ($refused !== null) {
+            return $this->api->json(['stage' => null, 'refused' => $refused]);
         }
 
         $player = $access->participant->player?->id->toString();

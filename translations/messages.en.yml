@@ -24996,4 +24996,5 @@ online_stage:
         screen_taken: "Another host is sharing a screen."
         too_many_slides: "An event can have up to 60 slides."
         slide_unreadable: "That picture could not be read. Use a JPEG, PNG, WebP or HEIC picture up to 10 MB."
+        slide_not_added: "That picture was not added. Upload it again."
         unknown_day: "This day has no online round any more."

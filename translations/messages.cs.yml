@@ -24735,4 +24735,5 @@ online_stage:
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         too_many_slides: "Akce může mít nejvýš 60 snímků."
         slide_unreadable: "Obrázek se nepodařilo přečíst. Použij JPEG, PNG, WebP nebo HEIC do 10 MB."
+        slide_not_added: "Ten obrázek se nepřidal. Nahraj ho znovu."
         unknown_day: "Tenhle den už nemá žádné online kolo."

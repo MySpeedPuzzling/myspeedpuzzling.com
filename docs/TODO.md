@@ -10,7 +10,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
 - [ ] "Duplicate" copies the slide deck
-- [ ] Slides in the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) instead of the site's bucket - Jan to decide
+- [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
 - [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
 
 ## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)

@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Stage;
 
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 
 /**
  * Which hosts have their stage page open, and with what (docs/features/online-competitions/venue-parts.md §3 "Rules and
  * edge cases": "The host on air closes the page: after 30 s without them the scene falls to the next host with a
- * camera"). Every stage page beats every BEAT_MS (`online_stage_beat`): its camera on or not, its screen shared or not.
- * Kept in the shared cache (Redis in production), never in Postgres - it is telemetry: a lost beat is the next one.
+ * camera"). Every stage page beats every BEAT_MS (`online_stage_act` `beat`): its camera on or not, its screen shared or
+ * not. Telemetry, never Postgres: a lost beat is the next one.
  *
- * Per event day: one item per host and an index of the hosts who beat (TTL_SECONDS - a host gone longer is forgotten).
+ * Kept in the online rounds' presence (OnlinePresence - redis-state in production): one hash per event day, one field
+ * per host, written by one atomic call that also renews the hash's expiry - so two hosts beating at once never
+ * overwrite each other and a day's presence never runs out while anybody beats. "Leave" writes a beat that says so.
  *
  * @phpstan-type HostPresence array{seenMs: int, camera: bool, screen: bool}
  */
@@ -23,58 +24,29 @@ final readonly class StagePresence
     public const int BEAT_MS = 10_000;
     // After this long without a beat the host counts as gone (§3: 30 s)
     public const int GONE_AFTER_MS = 30_000;
-    public const int TTL_SECONDS = 600;
-    private const string PREFIX = 'online_stage_presence.v1.';
+    private const string KEY_PREFIX = 'stage:';
 
     public function __construct(
-        private CacheInterface $cache,
+        private OnlinePresence $presence,
         private LoggerInterface $logger,
     ) {
     }
 
     public function beat(string $competitionId, string $day, string $playerId, bool $camera, bool $screen, int $nowMs): void
     {
-        $playerId = strtolower($playerId);
-
-        try {
-            $hostKey = self::key($competitionId, $day) . '.' . $playerId;
-            $this->cache->delete($hostKey);
-            $this->cache->get($hostKey, static function (ItemInterface $item) use ($nowMs, $camera, $screen): array {
-                $item->expiresAfter(self::TTL_SECONDS);
-
-                return ['seenMs' => $nowMs, 'camera' => $camera, 'screen' => $screen];
-            });
-
-            $hosts = $this->hostsOf($competitionId, $day);
-
-            if (!in_array($playerId, $hosts, true)) {
-                $indexKey = self::key($competitionId, $day);
-                $this->cache->delete($indexKey);
-                $this->cache->get($indexKey, static function (ItemInterface $item) use ($hosts, $playerId): array {
-                    $item->expiresAfter(self::TTL_SECONDS);
-
-                    return [...$hosts, $playerId];
-                });
-            }
-        } catch (\Throwable $exception) {
-            $this->logger->info('A stage page\'s beat could not be kept', ['exception' => $exception]);
-        }
+        $this->write($competitionId, $day, $playerId, ['camera' => $camera, 'screen' => $screen, 'left' => false], $nowMs);
     }
 
     /**
      * The host closed the page ("Leave", the page going) - gone at once, not after GONE_AFTER_MS
      */
-    public function left(string $competitionId, string $day, string $playerId): void
+    public function left(string $competitionId, string $day, string $playerId, int $nowMs): void
     {
-        try {
-            $this->cache->delete(self::key($competitionId, $day) . '.' . strtolower($playerId));
-        } catch (\Throwable $exception) {
-            $this->logger->info('A stage page\'s leave could not be kept', ['exception' => $exception]);
-        }
+        $this->write($competitionId, $day, $playerId, ['camera' => false, 'screen' => false, 'left' => true], $nowMs);
     }
 
     /**
-     * Every host who beat within GONE_AFTER_MS, the earliest in the index first
+     * Every host who beat within GONE_AFTER_MS and did not leave, by player id
      *
      * @return array<string, HostPresence> player id => presence
      */
@@ -83,47 +55,47 @@ final readonly class StagePresence
         $present = [];
 
         try {
-            foreach ($this->hostsOf($competitionId, $day) as $playerId) {
-                /** @var mixed $presence */
-                $presence = $this->cache->get(self::key($competitionId, $day) . '.' . $playerId, static function (ItemInterface $item, bool &$save): null {
-                    $save = false;
-
-                    return null;
-                });
-
-                if (is_array($presence) && is_int($presence['seenMs'] ?? null) && $nowMs - $presence['seenMs'] <= self::GONE_AFTER_MS) {
-                    $present[$playerId] = [
-                        'seenMs' => $presence['seenMs'],
-                        'camera' => ($presence['camera'] ?? false) === true,
-                        'screen' => ($presence['screen'] ?? false) === true,
-                    ];
-                }
-            }
+            $beats = $this->presence->forRound(self::key($competitionId, $day));
         } catch (\Throwable $exception) {
             // Telemetry: unknown = nobody known to be there (the scene falls back, slides stay)
             $this->logger->info('The stage\'s hosts could not be read', ['exception' => $exception]);
+
+            return [];
+        }
+
+        ksort($beats);
+
+        foreach ($beats as $playerId => $beat) {
+            $seenMs = $beat['lastSeenMs'] ?? null;
+
+            if (!is_int($seenMs) || $nowMs - $seenMs > self::GONE_AFTER_MS || ($beat['left'] ?? false) === true) {
+                continue;
+            }
+
+            $present[(string) $playerId] = [
+                'seenMs' => $seenMs,
+                'camera' => ($beat['camera'] ?? false) === true,
+                'screen' => ($beat['screen'] ?? false) === true,
+            ];
         }
 
         return $present;
     }
 
     /**
-     * @return list<string>
+     * @param array{camera: bool, screen: bool, left: bool} $data
      */
-    private function hostsOf(string $competitionId, string $day): array
+    private function write(string $competitionId, string $day, string $playerId, array $data, int $nowMs): void
     {
-        /** @var mixed $hosts */
-        $hosts = $this->cache->get(self::key($competitionId, $day), static function (ItemInterface $item, bool &$save): array {
-            $save = false;
-
-            return [];
-        });
-
-        return is_array($hosts) ? array_values(array_filter($hosts, 'is_string')) : [];
+        try {
+            $this->presence->beat(self::key($competitionId, $day), strtolower($playerId), $data, $nowMs);
+        } catch (\Throwable $exception) {
+            $this->logger->info('A stage page\'s beat could not be kept', ['exception' => $exception]);
+        }
     }
 
     private static function key(string $competitionId, string $day): string
     {
-        return self::PREFIX . strtolower($competitionId) . '.' . $day;
+        return self::KEY_PREFIX . strtolower($competitionId) . ':' . $day;
     }
 }

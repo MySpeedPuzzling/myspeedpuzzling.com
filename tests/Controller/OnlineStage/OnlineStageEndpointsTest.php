@@ -131,6 +131,19 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertIsArray($slides[0]);
         self::assertSame($slideId, $slides[0]['id'] ?? null);
         self::assertSame([64, 36], [$slides[0]['width'] ?? null, $slides[0]['height'] ?? null]);
+
+        // "Not before the start" is one slide and the wanted state - never a list (a stale order cannot un-hold it)
+        $this->post($browser, ['act' => 'hold', 'day' => self::DAY, 'slideId' => $slideId, 'held' => true]);
+        self::assertResponseIsSuccessful();
+        $slides = $this->json($browser)['slides'] ?? null;
+        self::assertIsArray($slides);
+        self::assertIsArray($slides[0]);
+        self::assertTrue($slides[0]['notBeforeStart'] ?? null);
+        $this->post($browser, ['act' => 'arrange', 'day' => self::DAY, 'order' => [$slideId], 'heldBack' => []]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide WHERE not_before_start'));
+        $this->post($browser, ['act' => 'hold', 'day' => self::DAY, 'slideId' => $slideId]);
+        self::assertResponseStatusCodeSame(422, 'a hold says which state it wants');
     }
 
     private function roundInAnHour(KernelBrowser $browser): void

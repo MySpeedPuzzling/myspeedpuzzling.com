@@ -17,8 +17,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * The rows of new slides at the end of the event's deck (venue-parts.md §3: up to MAX_SLIDES) - a slide id that is there
- * already is not added again (a repeated send). Over the limit nothing is added (StageRefusal::TooManySlides) and the
- * caller deletes the stored files.
+ * already (a repeated send) or twice in the message is not added again. An id of another event's slide refuses the
+ * whole message (StageRefusal::SlideNotAdded) - never a primary key clash. Over the limit nothing is added
+ * (StageRefusal::TooManySlides). Returns the files of the rows it added: the caller deletes every other file it stored.
  */
 #[AsMessageHandler]
 readonly final class RecordOnlineSlidesHandler
@@ -34,16 +35,29 @@ readonly final class RecordOnlineSlidesHandler
     }
 
     /**
+     * @return list<string> the stored paths of the slides added
+     *
      * @throws OnlineStageRefused
      */
-    public function __invoke(RecordOnlineSlides $message): void
+    public function __invoke(RecordOnlineSlides $message): array
     {
         $deck = $this->onlineSlideRepository->ofCompetition($message->competitionId);
         $known = array_map(static fn (OnlineSlide $slide): string => strtolower($slide->id->toString()), $deck);
-        $new = array_values(array_filter(
-            $message->slides,
-            static fn (array $slide): bool => Uuid::isValid($slide['id']) && !in_array(strtolower($slide['id']), $known, true),
-        ));
+        $new = [];
+
+        foreach ($message->slides as $slide) {
+            $id = strtolower($slide['id']);
+
+            if (Uuid::isValid($id) === false || in_array($id, $known, true) || isset($new[$id])) {
+                continue;
+            }
+
+            if ($this->onlineSlideRepository->byId($id) !== null) {
+                throw new OnlineStageRefused(StageRefusal::SlideNotAdded);
+            }
+
+            $new[$id] = $slide;
+        }
 
         if (count($deck) + count($new) > self::MAX_SLIDES) {
             throw new OnlineStageRefused(StageRefusal::TooManySlides);
@@ -54,9 +68,9 @@ readonly final class RecordOnlineSlidesHandler
         $position = $deck === [] ? 0 : max(array_map(static fn (OnlineSlide $slide): int => $slide->position, $deck)) + 1;
         $now = $this->clock->now();
 
-        foreach ($new as $slide) {
+        foreach ($new as $id => $slide) {
             $this->onlineSlideRepository->save(new OnlineSlide(
-                Uuid::fromString($slide['id']),
+                Uuid::fromString($id),
                 $competition,
                 $position++,
                 $slide['path'],
@@ -67,5 +81,7 @@ readonly final class RecordOnlineSlidesHandler
                 $player,
             ));
         }
+
+        return array_values(array_map(static fn (array $slide): string => $slide['path'], $new));
     }
 }

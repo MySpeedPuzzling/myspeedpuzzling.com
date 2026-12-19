@@ -1,1 +1,1 @@
-La cloche affiche maintenant un petit point quand une personne que tu suis ajoute un nouveau temps, pour ne rien manquer. Merci de puzzler avec nous !
+La cloche affiche maintenant un petit point quand une personne que tu suis ajoute un temps, pour ne rien manquer. Merci de puzzler avec nous !

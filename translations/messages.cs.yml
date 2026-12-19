@@ -2495,6 +2495,9 @@ badges:
     "not_found": "Puzzle s EAN %ean% nebylo nalezeno. Zkuste hledat podle názvu nebo přidejte nové puzzle."
     "multiple_brands": "Pro EAN %ean% bylo nalezeno více značek. Vyberte jednu z nabídky."
     "multiple_puzzles": "Pro EAN %ean% bylo nalezeno více puzzlí. Vyberte jedno z nabídky."
+    "looking_up": "Hledáme %ean% …"
+    "lookup_failed": "Čárový kód %ean% se nepodařilo vyhledat (bez připojení?). Zkuste to znovu, nebo hledejte podle názvu."
+    "try_again": "Zkusit znovu"
   "suggestions":
     "title": "Není to tohle?"
     "brand_code_matches": "Kód značky sedí"

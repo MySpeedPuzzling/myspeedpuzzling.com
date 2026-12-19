@@ -664,6 +664,36 @@ overlay and the zoom pill stay transparent (opacity: the readers decode meanwhil
 the zoom is set and three frames in a row came at one size (`_revealWhenSteady()`, class `barcode-scanner-live`),
 never longer than 2 s.
 
+### 5.11 The add form after a read (2026-12-19)
+
+Asma's Android app (1.2.0, Samsung S24, 2026-12-18, MSP #711): the "Barcode reader" sheet stayed open and empty, no
+camera, and only restarting the app helped. The phone was online (her screenshot's status bar: Wi-Fi with traffic,
+music streaming), yet from the evening before until the app's cold start at 05:20 UTC no request of her app's WebView
+reached us - only the shell's own path-configuration fetch (OkHttp, 21:24 UTC). No lookup of hers arrived either, and
+every app lookup of those days answered 200 quickly (824 of them). So her lookup most likely never got an answer (a
+request stuck in the WebView, or her network to us); a restart starts the WebView's network afresh, which would fit
+"only a restart helps". That part is inferred, not proven. Reproduced on the emulator: a read stops the
+camera and hides the viewfinder (as always), but the add form closed the sheet only **after** the code's lookup
+(`puzzle_by_ean_search`) had answered. A failed lookup only logged to the console, so the sheet stayed open and empty
+and the read code was lost. A slow lookup showed the same empty sheet until it answered. Closing it with ✕ and scanning
+again did start the camera on the emulator; "won't reopen until a restart" was not reproduced.
+
+Now (`time_form_autocomplete_controller.js`, `_searchPuzzleByEan()` / `_lookUpEan()`):
+- the sheet closes **with the read**, before the lookup;
+- after 250 ms without an answer the line above the form says "Looking up <code> …" (grey, spinner);
+- no answer within 15 s (headers and body), an error status or a body that is no lookup answer → "We could not look up
+  the barcode <code> (no connection?). Try again, or search by name." with **Try again** (asks again, no camera);
+- an answer to an older scan (the scanner opened again meanwhile) is not shown;
+- one Bootstrap Modal instance for every opening (`getOrCreateInstance`; a new one each time left the old one's handlers).
+
+Guard: `AddFormScanLookupScriptTest` (jsdom, virtual clock). Only the add-time form has this sheet; the improvement
+list's scanner already closed its sheet at the read.
+
+**Seen on the way, not fixed here:** the Android app keeps one WebView per tab and every one of them reports
+`visible`, so a scanner left open in a tab the player switched away from keeps the camera running (§5.10 releases it
+only on `visibilitychange`). Her multiscan sessions after the restart ran 4 to 26 minutes with nothing seen while she
+was on other tabs. It needs the shell's tab-switch signal (`msp:shown-again` exists, nothing yet for "hidden").
+
 ## 6. Open questions for Jan
 
 1. OK to restore Google's detector on Android right away (§5.0), until our own decoder replaces it (§5.4)?

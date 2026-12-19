@@ -2964,6 +2964,9 @@ scan:
         not_found: "Puzzle with EAN %ean% not found. Try searching by name, or add it as a new puzzle."
         multiple_brands: "Multiple brands found for EAN %ean%. Please select one from the dropdown."
         multiple_puzzles: "Multiple puzzles found for EAN %ean%. Please select one from the dropdown."
+        looking_up: "Looking up %ean% …"
+        lookup_failed: "We could not look up the barcode %ean% (no connection?). Try again, or search by name."
+        try_again: "Try again"
     suggestions:
         title: "Is it this one?"
         brand_code_matches: "Brand code matches"

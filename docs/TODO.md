@@ -2394,8 +2394,13 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 - [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu, and a "Hide all my
       partners' photos" for whoever has many - decide after hearing from the player who asked (MSP #694)
-- [ ] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) and won't reopen
-      until the app is restarted - reproduce and fix. Promised to Asma (MSP #711, follow-up F356).
+- [x] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) - the add form
+      kept the sheet open until the code's lookup answered, and hers never did; docs/features/barcode-scanner/README.md
+      §5.11. Reply to Asma about it is a separate mail (Jan).
+- [ ] Asma's scanner: why did "only a restart" help? (§5.11 - none of her WebView requests reached us until the cold
+      start; inferred a stuck request/network, not proven). Watch for another such report after the fix ships.
+- [ ] Android app: a scanner left open in another tab keeps the camera running (every tab's WebView reports `visible`) -
+      needs the shell's tab-switch signal (docs/features/barcode-scanner/README.md §5.11).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -49,7 +49,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" before the tabs
         self::assertSame(['Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, 'Division: ' . LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
         self::assertSame('Divisions', $crawler->filter('[data-league-divisions-label]')->text());
-        self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME, $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
+        self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME . ', 3 pairs', $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
         self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $crawler->filter('[data-league-grid]')->first()->attr('aria-label'));
         self::assertSame('5 pairs', $crawler->filter('[data-league-tab-count]')->first()->attr('title'));
         // Weeks 1-4 are published, week 5 recorded only: 4 of 5 weeks counted, a notice for week 5 - nothing provisional

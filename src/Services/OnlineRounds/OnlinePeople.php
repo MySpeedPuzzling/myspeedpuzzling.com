@@ -66,7 +66,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true}
  * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
@@ -183,7 +183,10 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string}
+     * `stripChangesAtMs`: the next moment the strip's people may change by the clock alone (another round's start comes near) -
+     * the page reads again then (people.js); null while nobody but the own team may be on it
+     *
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, stripChangesAtMs: null|int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
@@ -191,14 +194,18 @@ final class OnlinePeople implements ResetInterface
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
-        $strip = $this->stripPeopleOf($self, $access);
+        ['people' => $strip, 'changesAtMs' => $stripChangesAtMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access);
         $people = [];
 
         foreach ($answer['people'] as $person) {
             if (isset($met[$person['id']])) {
-                $people[] = isset($strip[$person['id']]) ? [...$person, 'strip' => true] : $person;
+                $people[] = match ($strip[$person['id']] ?? null) {
+                    null => $person,
+                    false => [...$person, 'strip' => true],
+                    true => [...$person, 'strip' => true, 'stripStays' => true],
+                };
             } elseif (isset($onTheBoard[$person['id']])) {
                 // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
                 $people[] = [...$person, 'video' => null, 'boardOnly' => true];
@@ -212,6 +219,7 @@ final class OnlinePeople implements ResetInterface
             'people' => $people,
             'hosts' => $answer['hosts'],
             'self' => $self,
+            'stripChangesAtMs' => $stripChangesAtMs,
         ];
     }
 
@@ -340,14 +348,17 @@ final class OnlinePeople implements ResetInterface
      * somebody of the link's round who is solving ANOTHER round of the day now (LoungeAccess::solvingRoundsAmong(): its
      * clock runs or starts within a minute) is left out until they are done there - never the own pair or team.
      *
-     * @return array<string, true> by participant id
+     * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
+     * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.
+     *
+     * @return array{people: array<string, bool>, changesAtMs: null|int} participant id => stays on an old answer
      */
     private function stripPeopleOf(string $self, OnlineAccessContext $access): array
     {
         $round = $access->round;
 
         if ($round === null) {
-            return [];
+            return ['people' => [], 'changesAtMs' => null];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -380,12 +391,14 @@ final class OnlinePeople implements ResetInterface
         $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);
 
         foreach ($others as $id) {
-            if (!isset($solving[$id]) || in_array($roundId, $solving[$id], true)) {
-                $strip[$id] = true;
+            $solvesThisRound = in_array($roundId, $solving[$id] ?? [], true);
+
+            if ($solvesThisRound || !isset($solving[$id])) {
+                $strip[$id] = $solvesThisRound;
             }
         }
 
-        return $strip;
+        return ['people' => $strip, 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day)];
     }
 
     /**

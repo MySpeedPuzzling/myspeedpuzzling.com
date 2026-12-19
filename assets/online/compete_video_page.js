@@ -77,7 +77,7 @@ export class CompeteVideoPage {
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
-        this.people = people ?? new PeopleDirectory({ load: () => this.api.people() });
+        this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
             requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),

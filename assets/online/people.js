@@ -22,10 +22,17 @@
  * state(): `loading` (no answer yet), `failing` (the last read failed - the answer before is kept), `ready`; the listeners
  * hear a change of it too, so a page can say "Names are loading" instead of "0 other participants".
  *
+ * **The strip of "other participants" fails closed** (onStrip(), as the lounge does): when the answer must be read again -
+ * changed(): the signal, another round's clock, the page back; the moment the answer names (`stripChangesAtMs`: a start
+ * comes near); a read under way or failing - and no good one came for STALE_ANSWER_MS, only whom the answer marks
+ * `stripStays` (the own team, whoever solves the link's own round) stays on it: anybody else may be solving another round
+ * by now. The next good answer brings them back; a quiet page keeps its strip. Names and voices keep the last answer.
+ *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
 
 import { retryAfterMs } from '../official_results_api.js';
+import { readDelayFor, STALE_ANSWER_MS } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
 
@@ -79,11 +86,14 @@ export class PeopleDirectory {
     constructor({
         load,
         now = () => Date.now(),
+        // The server's time (clock_sync.js), for `stripChangesAtMs`
+        serverNow = now,
         random = Math.random,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
     }) {
         this.load = load;
         this.now = now;
+        this.serverNow = serverNow;
         this.random = random;
         this.timers = timers;
 
@@ -106,6 +116,80 @@ export class PeopleDirectory {
         this.wasFailing = false;
         // The participant the answer is for (a personal link's), null for a host or the watch page
         this.self = null;
+        // Since when a newer answer is wanted (null: the one held is current), when one was asked for during the read under
+        // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
+        this.wantedSinceMs = null;
+        this.wantedAgainAtMs = null;
+        this.ageTimer = null;
+        this.toldOld = false;
+        // The read at the answer's `stripChangesAtMs`
+        this.changeTimer = null;
+    }
+
+    /**
+     * May the strip of "other participants" show this person now (above)?
+     */
+    onStrip(person) {
+        return person.strip === true && (person.stripStays === true || !this.isOld());
+    }
+
+    isOld() {
+        return this.wantedSinceMs !== null && this.now() - this.wantedSinceMs >= STALE_ANSWER_MS;
+    }
+
+    want() {
+        const at = this.now();
+        this.wantedSinceMs ??= at;
+
+        if (this.reading) {
+            this.wantedAgainAtMs = at;
+        }
+
+        this.watchAge();
+    }
+
+    watchAge() {
+        if (this.listeners.size === 0 || this.ageTimer !== null || this.wantedSinceMs === null || this.toldOld) {
+            return;
+        }
+
+        this.ageTimer = this.timers.set(() => {
+            this.ageTimer = null;
+
+            if (!this.isOld()) {
+                this.watchAge();
+
+                return;
+            }
+
+            this.toldOld = true;
+
+            if ([...this.byId.values()].some((person) => person.strip === true && person.stripStays !== true)) {
+                [...this.listeners].forEach((listener) => listener());
+            }
+        }, Math.max(0, this.wantedSinceMs + STALE_ANSWER_MS - this.now()));
+    }
+
+    forgetAge() {
+        this.timers.clear(this.ageTimer);
+        this.ageTimer = null;
+        this.toldOld = false;
+    }
+
+    /**
+     * Who may be on the strip changes by the clock alone then (OnlinePeople: a start comes near) - nothing signals it
+     */
+    armChangeRead(atMs) {
+        this.timers.clear(this.changeTimer);
+        this.changeTimer = null;
+        const delay = this.listeners.size === 0 ? null : readDelayFor(atMs, this.serverNow());
+
+        if (delay !== null) {
+            this.changeTimer = this.timers.set(() => {
+                this.changeTimer = null;
+                this.changed();
+            }, delay);
+        }
     }
 
     /**
@@ -147,6 +231,8 @@ export class PeopleDirectory {
 
         // A second listener of a directory that already reads on its own asks nothing more
         if (this.answer === null || (this.timer === null && !this.reading)) {
+            // Nobody listened meanwhile: the answer held is from before
+            this.want();
             this.ask(0);
         }
 
@@ -157,6 +243,8 @@ export class PeopleDirectory {
                 this.timers.clear(this.timer);
                 this.timer = null;
                 this.dueAt = null;
+                this.forgetAge();
+                this.armChangeRead(null);
             }
         };
     }
@@ -226,6 +314,7 @@ export class PeopleDirectory {
             this.askedWhileReading = true;
         }
 
+        this.want();
         this.ask(this.random() * SPREAD_MS);
     }
 
@@ -260,6 +349,10 @@ export class PeopleDirectory {
         this.reading = true;
         this.askedWhileReading = false;
         this.startedAt = this.now();
+        // A read that hangs counts like one that fails
+        this.wantedAgainAtMs = null;
+        this.wantedSinceMs ??= this.startedAt;
+        this.watchAge();
         let answer = null;
 
         try {
@@ -276,7 +369,13 @@ export class PeopleDirectory {
             this.failures = 0;
             this.notBefore = 0;
             this.failing = false;
-            this.take(answer);
+            // Asked for again after this read began: a newer one is still wanted
+            this.wantedSinceMs = this.wantedAgainAtMs;
+            const wasOld = this.toldOld;
+            this.forgetAge();
+            this.take(answer, wasOld);
+            this.watchAge();
+            this.armChangeRead(answer.stripChangesAtMs);
         } else {
             this.failing = true;
             this.wasFailing = true;
@@ -309,10 +408,10 @@ export class PeopleDirectory {
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts, self = null }) {
+    take({ people, hosts, self = null }, wasOld = false) {
         const answer = JSON.stringify([people, hosts, self]);
-        // Back after failing reads: the page may say the names again
-        const changed = answer !== this.answer || this.wasFailing === true;
+        // Back after failing reads: the page may say the names again, the strip is whole again
+        const changed = answer !== this.answer || this.wasFailing === true || wasOld;
         this.wasFailing = false;
         this.answer = answer;
         this.self = typeof self === 'string' ? self.toLowerCase() : null;

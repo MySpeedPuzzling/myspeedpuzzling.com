@@ -950,6 +950,14 @@ export class ParticipantVideo {
             }
         }
 
+        // Off the strip while their camera still goes out (they solve another round now, people.js onStrip()): let go, not
+        // only hidden
+        for (const person of hall.people.allCameras ?? []) {
+            if (!hall.people.cameras.includes(person) && !loungeWanted.has(person.identity)) {
+                unsubscribe(person.camera);
+            }
+        }
+
         this.syncLoungeTiles(hall, session, loungeWanted);
 
         // The lounge's voices (venue-parts.md §4): only while "Hear the talk" is on and the server lists them - the

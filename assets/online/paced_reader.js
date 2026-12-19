@@ -11,6 +11,30 @@ export const WITHOUT_STREAM_MS = 20_000;
 export const FAILED_READ_RETRY_MS = 3000;
 export const FAILED_READ_RETRY_MAX_MS = 20_000;
 
+// An answer that must be read again (a signal, a moment the clock alone changes it, a failing read) is not trusted any more
+// about who may be seen once no newer one came for this long: the lounge's tiles (lounge_panel.js) and the strip of "other
+// participants" (people.js onStrip()) let the cameras go. Below the 10 s of "Start in 10 s": a solver's camera is gone
+// before GO although the read at the click failed
+export const STALE_ANSWER_MS = 8000;
+// An answer that changes by the clock alone is read again this long after the moment
+export const CHANGE_READ_AFTER_MS = 250;
+// A moment further ahead is armed again by a later answer
+const CHANGE_READ_MAX_MS = 6 * 3600_000;
+
+/**
+ * ms until the read for a moment (server's epoch ms) at which an answer changes by the clock alone - null: none, or too
+ * far ahead to wait for in one go
+ */
+export function readDelayFor(atMs, serverNowMs) {
+    if (!Number.isFinite(atMs) || !Number.isFinite(serverNowMs)) {
+        return null;
+    }
+
+    const delay = Math.max(0, atMs - serverNowMs) + CHANGE_READ_AFTER_MS;
+
+    return delay > CHANGE_READ_MAX_MS ? null : delay;
+}
+
 /**
  * When a panel reads its answer (the board, the messages): at once, on a signal (spread), never closer than
  * MIN_BETWEEN_READS_MS, and every WITHOUT_STREAM_MS while the page has no live stream. Reads only between start() and

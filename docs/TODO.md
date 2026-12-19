@@ -51,7 +51,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
 - [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today) - walk 2 of #1053 saw 1280-wide frames on strip tiles too; the page cannot pick the layer on RealtimeKit
 - [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
-- [ ] F2: the strip keeps the last `people` answer while its reads fail (the lounge fails closed after 8 s, the strip does not) - somebody whose other round starts in that moment stays on it until a read succeeds
 - [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last

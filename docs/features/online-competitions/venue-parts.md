@@ -1144,8 +1144,14 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   there (walk 2: shot 27). **Who is solving another round of the day now is left out too**, entered in the viewer's round
   or not (`LoungeAccess::solvingRoundsAmong()`, the lounge's 60 s window), until they are done there - never somebody
   solving the link's own round, nor the own team. The page reads `people` again when another round's clock changes
-  (`compete_controller.js`, `fetch_newer`), else within its minute. Left: while `people` reads fail the strip keeps the
-  last answer (docs/TODO.md).
+  (`compete_controller.js`, `fetch_newer`), when it is shown / online / its stream open again, and at the answer's
+  `stripChangesAtMs` (a start comes within 60 s), else within its minute.
+- **The strip fails closed like the lounge** (`people.js` `onStrip()`): when `people` must be read again and no good answer
+  came for 8 s (`STALE_ANSWER_MS`, shared with the lounge), only whom the answer marks `stripStays` stays - the own team and
+  whoever solves the link's own round; the others' cameras are unsubscribed, not only hidden. The next good answer brings
+  them back; names and voices keep the last answer. Left, as in the lounge: a page without a live stream hears of "Start in
+  10 s" in another round only with its next poll (`people` 60 s, the venue 20 s). Pinned by
+  `tests/online-compete-page-harness.mjs`, which runs the whole page (real controller in jsdom).
 - **The panel fails closed**: when the venue must be read again (a signal, `changesAtMs`, a page shown again, the poll
   without a stream) and no good answer came for `STALE_CAMERAS_MS` (8 s - a failing or a hanging read; with the 1 s tick
   still before GO of "Start in 10 s"), or a poll without the stream failed, the old list is not trusted: `tiles: []` and

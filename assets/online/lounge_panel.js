@@ -39,7 +39,7 @@
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
 import { register } from './panels.js';
-import { PacedReader } from './paced_reader.js';
+import { PacedReader, readDelayFor, STALE_ANSWER_MS } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
@@ -55,15 +55,9 @@ export const PAGE_TILES_WIDE = 16;
 export const PAGE_TILES_NARROW = 4;
 export const WIDE_QUERY = '(min-width: 768px)';
 export const TILES_REFRESH_MS = 1000;
-// A read at the answer's `changesAtMs` (the lounge opens, a scheduled start comes near, a round's time runs out - nothing
-// signals those): this long after it, so the server's clock has surely passed it; the reader's signal() spreads it
-export const CHANGE_READ_AFTER_MS = 250;
 // The venue must be read again (a signal, `changesAtMs`, a failed read) and no good answer came for this long: the old
-// list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale()). Below the 10 s of
-// "Start in 10 s": a solver's camera is gone before GO although the read at the click failed
-export const STALE_CAMERAS_MS = 8000;
-// A moment further ahead is armed again by a later answer (setTimeout's own limit is 24.8 days)
-const CHANGE_READ_MAX_MS = 6 * 60 * 60 * 1000;
+// list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale())
+export const STALE_CAMERAS_MS = STALE_ANSWER_MS;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
@@ -292,18 +286,11 @@ export function sessionCameras(answer, videoOf) {
 
 /**
  * When to read the venue again because its answer changes by the clock alone (`lounge.changesAtMs`, the server's
- * LoungeAccess::nextChangeAt()): ms from now, or null - nothing ahead, or too far ahead to wait for in one go
+ * LoungeAccess::nextChangeAt(): the lounge opens, a scheduled start comes near, a round's time runs out - nothing signals
+ * those): ms from now, or null - nothing ahead, or too far ahead to wait for in one go
  */
 export function changeReadDelayMs(answer, serverNowMs) {
-    const at = answer?.lounge?.changesAtMs;
-
-    if (!Number.isFinite(at) || !Number.isFinite(serverNowMs)) {
-        return null;
-    }
-
-    const delay = Math.max(0, at - serverNowMs) + CHANGE_READ_AFTER_MS;
-
-    return delay > CHANGE_READ_MAX_MS ? null : delay;
+    return readDelayFor(answer?.lounge?.changesAtMs, serverNowMs);
 }
 
 /** A flag of a two-letter country code (regional indicators) - nothing for anything else */

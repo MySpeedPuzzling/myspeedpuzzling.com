@@ -124,8 +124,9 @@ export function withPeople(list, people, missed = () => {}, { showUnnamed = fals
                     country: person.country ?? null,
                     avatar: person.avatar ?? null,
                     ...(own ? { own: true } : {}),
-                    // The strip of "other participants" shows only these (people.js `strip`, OnlinePeople::stripPeopleOf())
-                    ...(person.strip === true ? { strip: true } : {}),
+                    // The strip of "other participants" shows only these (OnlinePeople::stripPeopleOf()) - fewer while the
+                    // answer is too old to trust (people.js onStrip())
+                    ...((people.onStrip?.(person) ?? person.strip === true) ? { strip: true } : {}),
                 });
             }
         } else if (entry.kind === 'moderator') {

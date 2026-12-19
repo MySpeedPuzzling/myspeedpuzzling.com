@@ -84,7 +84,7 @@ final class OnlinePeopleTest extends WebTestCase
 
         $answer = $this->asOlivia();
 
-        self::assertSame(['serverNowMs', 'people', 'hosts', 'self'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs'], array_keys($answer));
         self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
@@ -378,6 +378,8 @@ final class OnlinePeopleTest extends WebTestCase
 
         $this->clock($other, 'scheduled', '2026-10-14 12:10:00');
         self::assertTrue($onStrip(), 'a start ten minutes ahead');
+        self::assertFalse($this->staysOnOliviasStrip(self::ARTHUR), 'he may start there any moment: off the strip when no newer answer comes');
+        self::assertSame(new \DateTimeImmutable('2026-10-14 12:09:00 UTC')->getTimestamp() * 1000, $this->asOlivia()['stripChangesAtMs'], 'the page reads again a minute before it');
         $this->clock($other, 'scheduled', '2026-10-14 12:00:10');
         self::assertFalse($onStrip(), '"Start in 10 s": his puzzle is on his camera at GO');
         $this->clock($other, 'running', '2026-10-14 11:50:00');
@@ -393,6 +395,7 @@ final class OnlinePeopleTest extends WebTestCase
         $this->clock($other, null, null);
         $this->clock(self::ROUND, 'running', '2026-10-14 11:50:00');
         self::assertTrue($onStrip());
+        self::assertTrue($this->staysOnOliviasStrip(self::ARTHUR), 'also on an old answer');
     }
 
     public function testTheOwnPairStaysOnTheStripWhileSolvingAnotherRound(): void
@@ -405,6 +408,12 @@ final class OnlinePeopleTest extends WebTestCase
 
         self::assertFalse($this->isOnOliviasStrip(self::NORA), 'solving another round - no test otherwise');
         self::assertTrue($this->isOnOliviasStrip(self::ARTHUR));
+        self::assertTrue($this->staysOnOliviasStrip(self::ARTHUR), 'also on an old answer');
+    }
+
+    private function staysOnOliviasStrip(string $participantId): bool
+    {
+        return isset(self::people($this->asOlivia())[$participantId]['stripStays']);
     }
 
     private function isOnOliviasStrip(string $participantId): bool

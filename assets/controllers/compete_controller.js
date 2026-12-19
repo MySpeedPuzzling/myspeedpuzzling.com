@@ -1511,6 +1511,7 @@ export default class extends Controller {
             // Also the stream open again after a drop: the panels' signals sent meanwhile never come - they read again
             refresh: () => {
                 this.panels?.resumed();
+                this.people?.changed();
 
                 return this.refreshState();
             },
@@ -2479,8 +2480,10 @@ export default class extends Controller {
         this.beat();
         this.eventsOutbox?.flush();
         this.mediaOutbox?.flush();
-        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed())
+        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed()), the
+        // people too (another round may have started: who solves it leaves the strip)
         this.panels?.resumed();
+        this.people?.changed();
 
         if (this.progress.ready) {
             this.record('page.visible', { hiddenMs });
@@ -2515,6 +2518,7 @@ export default class extends Controller {
         this.refreshState();
         this.beat();
         this.panels?.resumed();
+        this.people?.changed();
         this.requestRender();
     }
 
@@ -3939,7 +3943,7 @@ export default class extends Controller {
      * names both
      */
     peopleDirectory() {
-        this.people ??= new PeopleDirectory({ load: () => this.api.people() });
+        this.people ??= new PeopleDirectory({ load: () => this.api.people(), serverNow: () => this.clock.serverNow() });
 
         return this.people;
     }

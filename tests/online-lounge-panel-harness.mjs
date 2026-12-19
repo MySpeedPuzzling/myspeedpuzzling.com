@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
     CAMERA_TOLD_KEY,
-    CHANGE_READ_AFTER_MS,
     changeReadDelayMs,
     cameraView,
     chatView,
@@ -31,7 +30,7 @@ import { SETTINGS } from '../assets/online/round_settings.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 import { fill } from '../assets/online/compete_flow.js';
 import { chooseTranslation } from '../assets/translation_choice.js';
-import { MIN_BETWEEN_READS_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+import { CHANGE_READ_AFTER_MS, MIN_BETWEEN_READS_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 // ---- fakes
 

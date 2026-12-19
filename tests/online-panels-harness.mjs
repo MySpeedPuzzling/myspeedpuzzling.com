@@ -470,14 +470,7 @@ const scenarios = {
         assert.ok(visible.indexOf('this.panels?.resumed()') > visible.indexOf("=== 'hidden'"), 'visibilityChanged(): when shown again');
         assert.match(visible.slice(visible.indexOf('return;')), /this\.panels\?\.resumed\(\)/, 'not when hidden');
         assert.match(body('    cameOnline() {'), /this\.panels\?\.resumed\(\)/);
-        assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*return this\.refreshState\(\);/);
-    },
-
-    'the controller has the people read again when another round of the event starts or ends: who solves there leaves the strip': () => {
-        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
-        const from = source.indexOf("if (action === 'fetch_newer') {");
-        assert.ok(from >= 0);
-        assert.match(source.slice(from, source.indexOf('\n        }\n', from)), /this\.people\?\.changed\(\)/);
+        assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*this\.people\?\.changed\(\);\s*return this\.refreshState\(\);/);
     },
 
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {

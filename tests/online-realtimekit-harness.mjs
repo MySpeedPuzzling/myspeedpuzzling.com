@@ -23,6 +23,7 @@ import {
 } from '../assets/online/realtimekit_session.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
+import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
 
@@ -1040,7 +1041,8 @@ const scenarios = {
             load: async () => answer,
             random: () => 0,
             now: () => 0,
-            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+            // `wake` = the next read, never the timer that says the answer is too old for the strip
+            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (ms === STALE_ANSWER_MS ? null : (wake = task))), clear: () => {} },
         });
         const session = await joinAnyRoom({
             provider: 'realtimekit',
@@ -1099,7 +1101,8 @@ const scenarios = {
                     load: async () => answer,
                     random: () => 0,
                     now: () => 0,
-                    timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+                    // `wake` = the next read, never the timer that says the answer is too old for the strip
+            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (ms === STALE_ANSWER_MS ? null : (wake = task))), clear: () => {} },
                 });
                 const session = await joinAnyRoom({
                     provider: 'realtimekit',

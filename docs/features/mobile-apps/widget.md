@@ -146,7 +146,7 @@ the community.
 |---|---|---|
 | Community today (`community`) | the snapshot above, unchanged | Community tab → live feed (`/native/widget/open`) |
 | My stats (`me`) | this month's solves, level + progress to the next, MSP Rating (500 pieces) + rank | Me tab → own statistics page (`?show=me`) |
-| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed (`?show=following`) |
+| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following&tap=<ms>`, since 2026-12-19, until the player picks another chip; before: the chip Home was left on) |
 
 **Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
 signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
@@ -211,8 +211,8 @@ from a signed-in page (the dev server ran main), the My stats tap into the Me ta
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
 (unit-tested: `WidgetTokenChangeTest`), dark mode.
 
-**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section). "Puzzlers I follow" is not on
-iOS yet (`docs/TODO.md`); the token and the Keychain group it needs are there.
+**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section), and so are the followed
+puzzlers' results, "Puzzlers I follow" (1.3.0, "Puzzlers I follow on iOS" below).
 
 ### My puzzling on iOS (1.1.0, 2026-12-15)
 
@@ -267,6 +267,60 @@ year in Edit Widget; member, non-member, sign-out, another account, an answer 25
 (not shown), an error and no answer (numbers stay), a server without `stats`, the server's real `stats`; taps cold and warm,
 signed out too. All 6 languages, the smallest sizes, very large numbers and the hidden numbers were checked as drawn views,
 not placed. Not walked: a real iPhone, StandBy, VoiceOver read aloud, a real midnight (unit-tested).
+
+### Puzzlers I follow on iOS (1.3.0, 2026-12-19)
+
+The same rows as Android's `FollowingWidget`: `following[]` of `me_v1.json` (≤ 5, newest first; the server already leaves
+out private players the viewer may not see, blocks, imported results, relay legs, secret puzzles and hidden results).
+Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift`, gallery name "Puzzlers you follow".
+
+| Size | Shows |
+|---|---|
+| small | the newest result: its time large, who (flag + names), the puzzle, pieces and when |
+| medium | 2 rows: who, puzzle · pieces; the time and when on the right |
+| large | 5 rows (all the server sends), sharing the height; they fit the smallest large widget (iPhone SE) |
+| lock screen, rectangular | "Following", the newest time + who, the puzzle; a message in up to 3 lines |
+
+- **Names as Android**: "Anna & Ben", a pair or team with members the player may not see "Anna & Ben +2"
+  (`FollowedResult.names`). An unfinished result shows "640/1 000", a relax solve no time. **When**: the clock time today,
+  else the day ("7. 12."); the timeline has an entry at the next midnight for that.
+- **One answer for both personal widgets**: `PuzzlingStatsLoader` (Shared) fetches `me_v1.json` and saves the whole answer
+  with its account; this widget reads `following` from it (`FollowingContent.of`). Every rule of My puzzling holds: no
+  token = "sign in", a 401 = signed out, another account's rows are never shown, a late answer after a sign-out or a switch
+  is dropped, offline = the last rows of the same account. My puzzling and this one are reloaded together (`WidgetKinds.personal`:
+  a new token, the app going to the background): while one request with the same token runs in the extension's process,
+  the other widget waits for its answer (`PuzzlingStatsRequests`); asked one after the other they ask twice. A finished
+  answer is never used again instead of asking - a 60 s window did that at first and kept somebody just unfollowed or
+  blocked on the phone for half an hour. A row the widget cannot read is left out, never the whole answer (`Lossy`), so My puzzling's
+  numbers never depend on it.
+- **States**: signed out ("Open the app and sign in…"), waiting (nothing came yet), nobody followed has a new result
+  ("No new results from the puzzlers you follow yet.") - the texts of Android's widget where it has them.
+- **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab, which
+  the server sends to Home's Following chip (`/hub?chip=following&tap=<ms>`, both apps); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
+  **Home starts over with it** (`replace_root` for exactly this address, `NativePathConfiguration::FOLLOWING_WIDGET_TAP_PATTERN`,
+  both shells): pushed, it was a second Home with a Back button - already before the chip, since the address itself is not
+  Home's. A guest (a widget of before the sign-out, Android) gets a guest's Home for the same reason, not the live feed.
+- **The tap's chip** (`WidgetTapChip`, both apps, server only): the address a tap opened stays Home's own, and the shells load
+  it again on every pull to refresh - with a plain `?chip=following` a player who had then picked All was thrown back to
+  Following. So the address says when the tap was (`tap`, ms), saving a chip notes its time in the session, and the later
+  one wins: no pick since the tap = Following, else the remembered chip. No load uses anything up (the apps may load the
+  page twice). The tap never changes the remembered chip (`last_chip`): Home started anew opens on that one. A `?chip=`
+  without `tap` (the site's links) works as before. `NativeWidgetPersonalTest::testTheChipPickedAfterAWidgetTapWinsOnRefresh`.
+- **Look**: the brand ground of the other widgets, white cards per row, the time in the coral → indigo gradient on the small
+  one; `widgetAccentable` + the desaturated logo on a tinted home screen; names and puzzles are `privacySensitive`.
+- XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two
+  widgets asking at the same time, a load right after another, the server's time offset, a server without `stats`, the tap).
+
+Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, a local server with this change, dev accounts signed in
+with the e-mailed code in the app): small, medium, large and the lock screen with real rows, following nobody (home-screen
+sizes) and signed out; light, dark and tinted; signing in as somebody else swapped the rows. The tap with Home on All, from a
+pushed page, from the Community tab, with the app closed and from the lock screen: each time Home on Following, no Back.
+iPhone SE (iOS 26.1): the gallery's large one holds five rows. Android (emulator, an older debug app with the server's path
+configuration, the widget's intent sent by adb): warm, from a pushed page, from another tab and cold - the same, Back leaves
+the app. Both phones, for "The tap's chip": tap with Home already open → Following, pull to refresh → Following, All, pull to
+refresh → All, tap again (Home on All) → Following. Not walked: a real phone, iOS 17 (no runtime here; the server's "+00:00" is covered by a unit test on iOS 27.2), the
+waiting text, and the lock screen's German and Japanese texts (measured: three lines on the narrowest iPhone). The text
+sizes are fixed as in the other widgets, so a larger Dynamic Type does not change them.
 
 ## Quick-add widget (both apps, 2026-12-15)
 

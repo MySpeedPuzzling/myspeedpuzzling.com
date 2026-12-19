@@ -751,6 +751,24 @@ final class NativeEndpointsTest extends WebTestCase
     }
 
     /**
+     * The tap on "Puzzlers I follow" starts Home over - pushed, it was a second Home with a Back button. Only that
+     * widget: the community's and "My puzzling" open a page over their tab.
+     */
+    public function testTheFollowingWidgetsTapStartsHomeOver(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['ios', 'android'] as $platform) {
+            $configuration = $this->pathConfiguration($browser, $platform);
+            self::assertSame('replace_root', $this->propertiesFor($configuration, '/native/widget/open?show=following')['presentation'] ?? null, $platform);
+
+            foreach (['', '?show=me', '?show=me&period=month', '?show=followingx'] as $query) {
+                self::assertArrayNotHasKey('presentation', $this->propertiesFor($configuration, '/native/widget/open' . $query), $platform . ' ' . $query);
+            }
+        }
+    }
+
+    /**
      * Where the e-mailed sign-in link lands in the Android app (Known issue #8, LoginLinkSuccessHandler): the Me tab's
      * start under its own name, a fresh root in Android's path configuration only - iOS moves any other `replace_root`
      * to Home (the sign-out landing), so it must never see one here.

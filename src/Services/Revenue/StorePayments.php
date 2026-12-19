@@ -25,6 +25,9 @@ final readonly class StorePayments
 {
     public const int STORE_FEE_PERCENT = 15;
 
+    /** Store amounts in these are kept in whole units, all others in hundredths */
+    public const array WHOLE_CURRENCIES = ['JPY', 'KRW', 'HUF', 'CLP', 'ISK', 'VND', 'TWD', 'IDR'];
+
     /**
      * @param array{id: string, store: string, plan: null|string, offer_phase: null|string, player_id: null|string, revoked_at: null|string, last_snapshot: string} $row
      * @return null|array{externalId: string, source: RevenueSource, paidAt: DateTimeImmutable, amount: int, currency: string, minorUnits: int, interval: null|string, revokedAt: null|DateTimeImmutable}
@@ -111,6 +114,6 @@ final readonly class StorePayments
      */
     private static function minorUnits(string $currency): int
     {
-        return in_array($currency, ['JPY', 'KRW', 'HUF', 'CLP', 'ISK', 'VND', 'TWD', 'IDR'], true) ? 1 : 100;
+        return in_array($currency, self::WHOLE_CURRENCIES, true) ? 1 : 100;
     }
 }

@@ -12,9 +12,9 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.3.0 - today's release (Jan, 2026-12-19):** everything merged since 1.2.1 (the lines below) plus the iPhone widget
-  "Puzzlers I follow" (Android has it). Then both stores together. (The iPhone keyboard staying up after posting a comment
-  turned out web only - it reaches every installed version with the deploy, no app release needed.)
+- **1.3.0 - today's release (Jan, 2026-12-19):** everything merged since 1.2.1 (the lines below). Then both stores together.
+  (The iPhone keyboard staying up after posting a comment turned out web only - it reaches every installed version with the
+  deploy, no app release needed.)
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
@@ -27,6 +27,11 @@ Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38
 iPhone gets a new widget (a new native feature = the middle number). Most lines are copies of the server's path
 configuration, which already reaches every installed version.
 
+- The iPhone gets the widget "Puzzlers you follow" (Android has it since 1.1.0): the newest times of the puzzlers the player
+  follows - small 1, medium 2, large 5, the lock screen 1 - from the same answer as My puzzling; a tap opens Home's feed of
+  the followed puzzlers *(iOS)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
+- A tap on "Puzzlers I follow" opens Home itself on its Following chip, without a second Home and a Back over it: a rule of
+  the path configuration, so installed versions get it from the server *(both)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
 - The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
   No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
 - The Notifications bell in the top bar shows a small coral dot without a number when the only new things are times of

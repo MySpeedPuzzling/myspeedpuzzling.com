@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
+
+use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionDivision;
+use SpeedPuzzling\Web\Entity\LeagueEntrantLink;
+use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
+use SpeedPuzzling\Web\Message\EditLeague;
+use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
+use SpeedPuzzling\Web\Message\SetLeagueEventDivisions;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
+use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
+
+/**
+ * Divisions from the event (docs/features/leagues/moving-divisions.md Part 1): switching the setting on (refused while a
+ * person plays for teams of two divisions), the events' divisions mapped by name, the mapping set by hand, short marks.
+ * The Brookfield pairs league has Competitive and Relaxed; Sam is linked to Sky Pieces (Competitive) and Tea & Tiles
+ * (Relaxed).
+ */
+final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
+{
+    public function testSwitchingOnIsRefusedWhileSomebodyPlaysForTeamsOfTwoDivisions(): void
+    {
+        try {
+            $this->messageBus->dispatch(new SetLeagueDivisionSettings(LeagueFixture::LEAGUE_PAIRS, LeagueDivisionsFrom::Event));
+            self::fail('A person with teams in two divisions must be refused');
+        } catch (LeagueLinkRefused $refused) {
+            self::assertSame(LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS, $refused->reason);
+            self::assertSame([LeagueFixture::PARTICIPANT_A_SUB_SAM], $refused->participantIds);
+            self::assertSame(409, $refused->getStatusCode());
+        }
+
+        $this->clear();
+        self::assertFalse(self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS)->divisionsFromEvent());
+
+        // The settings form saves the rules too: the same check
+        try {
+            $league = self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS);
+            $this->messageBus->dispatch(new EditLeague(
+                leagueId: LeagueFixture::LEAGUE_PAIRS,
+                name: $league->name,
+                description: $league->description,
+                category: $league->category,
+                rules: $league->rules()->withDivisionSettings(LeagueDivisionsFrom::Event, LeagueDivisionTables::PlayedHere),
+            ));
+            self::fail('EditLeague must refuse it as well');
+        } catch (LeagueLinkRefused $refused) {
+            self::assertSame(LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS, $refused->reason);
+        }
+    }
+
+    public function testSwitchingOnMapsTheEventsDivisionsByNameOrShortLabel(): void
+    {
+        $this->forgetSamsTeaLink();
+        [$competitive, $relaxed, $juniors] = $this->eventDivisions(['COMPETITIVE  ' => 'Comp', 'Open' => 'relaxed', 'Juniors' => null]);
+
+        $this->messageBus->dispatch(new SetLeagueDivisionSettings(LeagueFixture::LEAGUE_PAIRS, LeagueDivisionsFrom::Event, LeagueDivisionTables::NowAll));
+        $this->clear();
+
+        $league = self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS);
+        self::assertTrue($league->divisionsFromEvent());
+        self::assertSame(['divisionsFrom' => 'event', 'divisionTables' => 'now_all'], array_intersect_key($league->rules, array_flip(['divisionsFrom', 'divisionTables'])));
+        // The name ignoring case and spaces, the short label against the name; nothing for Juniors
+        self::assertSame([
+            $competitive => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE,
+            $relaxed => LeagueFixture::LEAGUE_DIVISION_RELAXED,
+        ], $this->mapping());
+        self::assertNotContains($juniors, array_keys($this->mapping()));
+        // A league division without a short mark takes the event division's
+        self::assertSame('Comp', $this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
+
+        // By hand: Juniors plays in Relaxed, Open in none
+        $this->messageBus->dispatch(new SetLeagueEventDivisions(LeagueFixture::LEAGUE_PAIRS, [$juniors => LeagueFixture::LEAGUE_DIVISION_RELAXED, $relaxed => null]));
+        self::assertSame([
+            $competitive => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE,
+            $juniors => LeagueFixture::LEAGUE_DIVISION_RELAXED,
+        ], $this->mapping());
+
+        // A person is one team for the whole league now: linking to a team of another division moves the link
+        $this->messageBus->dispatch(new LinkLeagueParticipant(LeagueFixture::LEAGUE_PAIRS, LeagueFixture::PARTICIPANT_A_SUB_SAM, LeagueFixture::ENTRANT_TEA_AND_TILES));
+        self::assertSame(
+            [LeagueFixture::ENTRANT_TEA_AND_TILES],
+            $this->connection->fetchFirstColumn("SELECT entrant_id FROM league_entrant_link WHERE league_id = :league AND participant_id = :sam AND kind = 'linked'", ['league' => LeagueFixture::LEAGUE_PAIRS, 'sam' => LeagueFixture::PARTICIPANT_A_SUB_SAM]),
+        );
+
+        // Switching back is always allowed and keeps the mapping for later
+        $this->messageBus->dispatch(new SetLeagueDivisionSettings(LeagueFixture::LEAGUE_PAIRS, LeagueDivisionsFrom::Team));
+        $this->clear();
+        self::assertFalse(self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS)->divisionsFromEvent());
+        self::assertCount(2, $this->mapping());
+    }
+
+    public function testAnEventDivisionOfAnEventWithoutNightsOfTheLeagueIsRefused(): void
+    {
+        $this->expectException(LeagueInputRefused::class);
+        $this->messageBus->dispatch(new SetLeagueEventDivisions(LeagueFixture::LEAGUE_PAIRS, [Uuid::uuid7()->toString() => LeagueFixture::LEAGUE_DIVISION_RELAXED]));
+    }
+
+    public function testShortMarksAreSavedWithTheDivisionsAndAMatchingNewDivisionTakesItsEventDivisions(): void
+    {
+        [, , $juniors] = $this->eventDivisions(['Competitive' => null, 'Relaxed' => null, 'Juniors' => 'JR']);
+
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive', '  Comp  '),
+            // Left out = kept
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
+            new LeagueNamedItem(null, 'Juniors'),
+        ]));
+        $this->clear();
+
+        self::assertSame('Comp', $this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
+        self::assertNull($this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_RELAXED]));
+        $juniorsDivision = $this->connection->fetchAssociative("SELECT id, short_name FROM league_division WHERE league_id = :league AND name = 'Juniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsArray($juniorsDivision);
+        self::assertSame('JR', $juniorsDivision['short_name']);
+        self::assertSame($juniorsDivision['id'], $this->mapping()[$juniors] ?? null);
+        self::assertCount(3, $this->mapping());
+    }
+
+    public function testMatchingIsByOneDivisionOnly(): void
+    {
+        $divisions = [
+            ['id' => 'a', 'name' => 'Gold', 'shortName' => 'G'],
+            ['id' => 'b', 'name' => 'Silver', 'shortName' => 'S'],
+            ['id' => 'c', 'name' => 'G', 'shortName' => null],
+        ];
+
+        self::assertSame('b', LeagueEventDivisionMapping::match($divisions, ' silver ', null));
+        self::assertSame('b', LeagueEventDivisionMapping::match($divisions, 'Second tier', 'S'));
+        self::assertNull(LeagueEventDivisionMapping::match($divisions, 'G', null), 'Gold by its mark and the division called G: not sure');
+        self::assertNull(LeagueEventDivisionMapping::match($divisions, 'Bronze', 'B'));
+    }
+
+    /**
+     * Event divisions of the Maplewood event (Venue A, which holds the league's nights), in order.
+     *
+     * @param array<string, null|string> $names name => short label
+     *
+     * @return list<string> their ids
+     */
+    private function eventDivisions(array $names): array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $competition = self::getContainer()->get(CompetitionRepository::class)->get(LeagueFixture::VENUE_A);
+        $ids = [];
+        $position = 0;
+
+        foreach ($names as $name => $shortName) {
+            $division = new CompetitionDivision(Uuid::uuid7(), $competition, $name, new DateTimeImmutable('2026-01-01'), $shortName, ++$position);
+            $entityManager->persist($division);
+            $ids[] = $division->id->toString();
+        }
+
+        $entityManager->flush();
+
+        return $ids;
+    }
+
+    /**
+     * @return array<string, string> event division id => league division id
+     */
+    private function mapping(): array
+    {
+        /** @var array<string, string> $mapping */
+        $mapping = $this->connection->fetchAllKeyValue('SELECT competition_division_id, league_division_id FROM league_division_event_division WHERE league_id = :league ORDER BY competition_division_id', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        return $mapping;
+    }
+
+    private function forgetSamsTeaLink(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $link = $entityManager->find(LeagueEntrantLink::class, LeagueFixture::LINK_SAM_TEA);
+        self::assertNotNull($link);
+        $entityManager->remove($link);
+        $entityManager->flush();
+    }
+}

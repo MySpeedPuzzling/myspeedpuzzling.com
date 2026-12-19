@@ -41,7 +41,9 @@ use SpeedPuzzling\Web\Message\RemoveRankingImport;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueEventDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
 use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
@@ -85,6 +87,8 @@ readonly final class LeagueKindGuard
         RestoreLeagueEntrant::class,
         SetLeagueDivisionPuzzles::class,
         SetLeagueDivisions::class,
+        SetLeagueDivisionSettings::class,
+        SetLeagueEventDivisions::class,
         SetLeagueGroups::class,
         SetLeaguePlannedPuzzles::class,
         SetLeaguePlanVisibility::class,
@@ -191,6 +195,8 @@ readonly final class LeagueKindGuard
         'speedpuzzling_web_internalapi_makeleaguepuzzleplan__invoke' => null,
         'speedpuzzling_web_internalapi_mergeleagueentrants__invoke' => null,
         'speedpuzzling_web_internalapi_putleaguedivisions__invoke' => null,
+        'speedpuzzling_web_internalapi_putleagueeventdivisions__invoke' => null,
+        'speedpuzzling_web_internalapi_getleagueeventdivisions__invoke' => null,
         'speedpuzzling_web_internalapi_putleagueentrants__invoke' => null,
         'speedpuzzling_web_internalapi_putleagueentrylink__invoke' => null,
         'speedpuzzling_web_internalapi_putleaguegroups__invoke' => null,

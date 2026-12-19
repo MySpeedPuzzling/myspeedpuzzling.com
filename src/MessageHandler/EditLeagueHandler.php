@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
+use SpeedPuzzling\Web\Services\Leagues\LeagueDivisionsFromSwitch;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
 use SpeedPuzzling\Web\Services\Leagues\LeagueSlugs;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
@@ -25,6 +27,7 @@ readonly final class EditLeagueHandler
         private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private LeagueSlugs $leagueSlugs,
         private LeagueRulesValidator $leagueRulesValidator,
+        private LeagueDivisionsFromSwitch $leagueDivisionsFromSwitch,
     ) {
     }
 
@@ -34,6 +37,7 @@ readonly final class EditLeagueHandler
      * @throws LeagueSlugTaken
      * @throws LeagueCategoryLocked
      * @throws InvalidLeagueRules
+     * @throws LeagueLinkRefused TEAMS_IN_SEVERAL_DIVISIONS - switching to divisions from the event
      */
     public function __invoke(EditLeague $message): void
     {
@@ -46,6 +50,8 @@ readonly final class EditLeagueHandler
         if ($message->category !== $league->category && $this->leagueWeekRoundRepository->ofLeague($league) !== []) {
             throw new LeagueCategoryLocked();
         }
+
+        $this->leagueDivisionsFromSwitch->beforeChange($league, $rules);
 
         $slug = $message->slug !== null ? $this->leagueSlugs->checkedFree($message->slug, $league->id->toString()) : null;
 

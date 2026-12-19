@@ -125,6 +125,9 @@ final readonly class LeagueRulesFormData
             penaliseFinishedMissing: ($data['penaliseFinishedMissing'] ?? false) === true,
             order: $order instanceof StandingOrder ? $order : $current->order,
             version: $current->version,
+            // Set on the divisions page, never by this form
+            divisionsFrom: $current->divisionsFrom,
+            divisionTables: $current->divisionTables,
         );
     }
 

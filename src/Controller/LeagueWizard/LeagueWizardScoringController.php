@@ -154,6 +154,8 @@ final class LeagueWizardScoringController extends AbstractController
             penaliseFinishedMissing: $rules->penaliseFinishedMissing,
             order: $rules->order,
             version: $rules->version,
+            divisionsFrom: $rules->divisionsFrom,
+            divisionTables: $rules->divisionTables,
         );
     }
 

@@ -324,15 +324,18 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                     if (read !== null) {
                         stage = read.stage ?? null;
                         refused = typeof read.refused === 'string' ? read.refused : null;
+                    }
 
+                    // Before drawing: whatever happens there, the page asks again
+                    arm();
+
+                    if (read !== null) {
                         if (stage?.scene !== 'results') {
                             boardAsked = false;
                         }
 
                         draw();
                     }
-
-                    arm();
                 },
                 streamLive: () => context?.streamLive?.() === true,
                 ...readerOptions,

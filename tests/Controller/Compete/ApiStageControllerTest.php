@@ -126,11 +126,35 @@ final class ApiStageControllerTest extends WebTestCase
         self::turnRoundVideoOn($this->connection);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertSame([self::HALL_ID], $this->quietInTheControlRoom());
+        // The console compares it with its own name in the hall (console_video.js isQuiet())
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/video-token', ['room' => 'hall']);
+        self::assertResponseIsSuccessful();
+        $key = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($key);
+        self::assertSame(self::HALL_ID, $key['identity'] ?? null);
         $this->act(StageAct::GoLive, 3);
         self::assertSame([], $this->quietInTheControlRoom(), 'on air: heard');
         $this->act(StageAct::OffAir, 4);
         $this->act(StageAct::Leave, 5);
         self::assertSame([], $this->quietInTheControlRoom(), 'left the stage: talks from the console as ever');
+    }
+
+    /**
+     * The page reads the stage at once after the server took its Done, and after the undo (stage_panel.js saved()):
+     * that one read must already say so - nothing cached from before, no other signal brings it sooner than 30 s
+     */
+    public function testTheReadRightAfterADoneGivesTheStageAndAfterItsUndoTakesItAway(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::assertSame('still_solving', $this->refused());
+
+        $tapId = Uuid::uuid7()->toString();
+        $this->send('finish.button', $tapId, []);
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+        $this->send('finish.button.undone', Uuid::uuid7()->toString(), ['eventId' => $tapId]);
+        self::assertSame('still_solving', $this->refused());
     }
 
     /**
@@ -172,13 +196,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         // Banned from the control room: the pages are told at once (online.stage), the banned link gets no stage
         TestingLogin::asPlayer($this->browser, self::HOST);
-        $this->browser->request('POST', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', server: [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_ACCEPT' => 'application/json',
-            'HTTP_ORIGIN' => 'http://localhost',
-            'HTTP_REFERER' => 'http://localhost/',
-            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
-        ], content: json_encode(['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED], JSON_THROW_ON_ERROR));
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', ['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         self::assertResponseIsSuccessful();
         self::assertTrue($this->signalledTheStage());
         self::assertSame('taken_out', $this->refused());
@@ -235,6 +253,43 @@ final class ApiStageControllerTest extends WebTestCase
         $this->act(StageAct::GoLive, 1);
         $this->beat(TestClock::timestamp() * 1000, camera: true);
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function postAsThePage(string $url, array $body): void
+    {
+        $this->browser->request('POST', $url, server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_REFERER' => 'http://localhost/',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * An event of the participant's page, as it posts it
+     *
+     * @param array<string, mixed> $data
+     */
+    private function send(string $type, string $id, array $data): void
+    {
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/events', [
+            'deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED,
+            'events' => [[
+                'id' => $id,
+                'type' => $type,
+                'clientMs' => TestClock::timestamp() * 1000 - 1000,
+                'perfMs' => 2_832_345.5,
+                'offsetMs' => -25.5,
+                'rttMs' => 41,
+                'data' => $data,
+                'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            ]],
+        ]);
+        self::assertResponseIsSuccessful();
     }
 
     private function beat(int $nowMs, bool $camera): void

@@ -1215,7 +1215,8 @@ const scenarios = {
 
     async 'both hosts lose the connection: each joins anew at once and is seen and heard again, a muted one stays muted'() {
         const before = { window: globalThis.window, fetch: globalThis.fetch };
-        globalThis.window = { setTimeout: () => assert.fail('joined at once, not after a wait'), clearTimeout() {} };
+        const waits = [];
+        globalThis.window = { setTimeout: (callback, ms) => waits.push(ms), clearTimeout() {} };
         globalThis.fetch = async () => new Response(JSON.stringify({ provider: 'realtimekit', token: 'key', url: null, identity: ME, voices: ['*'] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
         try {
@@ -1263,6 +1264,7 @@ const scenarios = {
                 await settle();
             }
 
+            assert.deepEqual(waits, [], 'joined at once, not after a wait');
             assert.deepEqual(hosts.map((host) => host.client.meetings.length), [2, 2]);
             assert.deepEqual(hosts.map((host) => host.client.meetings[1].told), [['video on', 'audio on'], ['video on']]);
             assert.deepEqual(meetings.map((meeting) => meeting.leaves), [1, 1], 'the old session left');

@@ -96,6 +96,8 @@ jobs:
                 run: |
                     ruby -c tools/store-metadata/discounts.rb
                     ruby tools/store-metadata/tests/test_discount_prices.rb
+                    ruby -c tools/store-metadata/membership_prices.rb
+                    ruby tools/store-metadata/tests/test_price_targets.rb
             # A warning, never a failure: the floors only grow, so old numbers stay true - just smaller than they could be
             -   name: Numbers checked within 35 days
                 run: |

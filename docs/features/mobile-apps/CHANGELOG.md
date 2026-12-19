@@ -12,16 +12,13 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.3.0 - today's release (Jan, 2026-12-19):** everything merged since 1.2.1 (the lines below). Then both stores together.
-  (The iPhone keyboard staying up after posting a comment turned out web only - it reaches every installed version with the
-  deploy, no app release needed.)
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 
-## 1.3.0 - not released yet
+## 1.3.0 - sent 2026-12-19: App Store build 1587, Google Play build 1693 (released automatically when approved)
 
 Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). Opened as 1.2.2; 1.3.0 since the
 iPhone gets a new widget (a new native feature = the middle number). Most lines are copies of the server's path

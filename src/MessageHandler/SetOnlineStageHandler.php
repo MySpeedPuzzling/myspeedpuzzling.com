@@ -67,11 +67,12 @@ readonly final class SetOnlineStageHandler
 
         switch ($message->act) {
             case StageAct::Scene:
-                $scene = $message->scene ?? throw new OnlineStageRefused(StageRefusal::Outdated);
+                $scene = $message->scene ??
+                throw new OnlineStageRefused(StageRefusal::Outdated);
 
-                if ($scene === StageScene::Presentation && $stage->slide === null) {
-                    $stage->slide = $this->firstAllowed($message->competitionId, $day);
-                }
+            if ($scene === StageScene::Presentation && $stage->slide === null) {
+                $stage->slide = $this->firstAllowed($message->competitionId, $day);
+            }
 
                 $stage->scene = $scene;
                 break;
@@ -94,7 +95,8 @@ readonly final class SetOnlineStageHandler
 
             case StageAct::Slide:
                 $slide = $this->onlineSlideRepository->ofCompetitionById($message->competitionId, (string) $message->slideId)
-                    ?? throw new OnlineStageRefused(StageRefusal::UnknownSlide);
+                    ??
+                throw new OnlineStageRefused(StageRefusal::UnknownSlide);
                 $this->putSlide($stage, $slide, $day);
                 break;
 

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\RecordOnlineSlides;
 use SpeedPuzzling\Web\Services\Stage\OnlineSlideFiles;
 use SpeedPuzzling\Web\Value\StageRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -50,6 +51,11 @@ readonly final class AddOnlineSlidesHandler
             $this->messageBus->dispatch(new RecordOnlineSlides($message->competitionId, $message->playerId, $stored));
         } catch (\Throwable $notRecorded) {
             $this->files->delete(array_map(static fn (array $slide): string => $slide['path'], $stored));
+
+            // The record's own refusal (the limit) is this message's refusal - not wrapped twice
+            if ($notRecorded instanceof HandlerFailedException && $notRecorded->getPrevious() instanceof OnlineStageRefused) {
+                throw $notRecorded->getPrevious();
+            }
 
             throw $notRecorded;
         }

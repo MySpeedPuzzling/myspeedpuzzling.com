@@ -57,7 +57,18 @@ final class OnlineStageController extends AbstractController
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
+        // From a round (the control room's "Studio"): that round's day
         $scope = $request->query->getString('day');
+        $roundId = $request->query->getString('round');
+
+        if ($scope === '' && $roundId !== '') {
+            foreach ($this->stageDays->allOf($competitionId) as $one) {
+                if (in_array(strtolower($roundId), $one->roundIds(), true)) {
+                    $scope = $one->scope;
+                }
+            }
+        }
+
         $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
         $video = $day !== null && $this->liveVideoSettings->isAvailable() && $this->liveVideoSettings->isRealtimeKit();
 

@@ -1,0 +1,173 @@
+// The stage on the compete page (docs/features/online-competitions/venue-parts.md §3, assets/online/stage_panel.js):
+// a card like the lounge's - the main part (a host's camera, the shared screen, a slide, the results, the break) with
+// the smaller cameras under it. Only --compete-* tokens (AA in light and dark: tests/online-stage-harness.mjs), text
+// wraps, nothing wider than its column (390 px phones).
+
+.compete-stage {
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.compete-stage[hidden] {
+    display: none;
+}
+
+.compete-stage__main {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.625rem;
+    overflow: hidden;
+    background: var(--compete-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+// The results are a list: they take the height they need
+.compete-stage[data-scene="results"] .compete-stage__main {
+    aspect-ratio: auto;
+    display: block;
+    padding: 0.5rem 0.75rem;
+}
+
+.compete-stage__slide {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.compete-stage__video {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    gap: 0.25rem;
+}
+
+.compete-stage__video .compete-video-tile {
+    position: relative;
+    min-width: 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: var(--compete-bg);
+}
+
+// A shared screen takes the whole first row
+.compete-stage__video [data-tile$=":stage-screen"] {
+    grid-column: 1 / -1;
+    order: -1;
+}
+
+.compete-stage__video video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.compete-stage__video .compete-video-tile-name {
+    position: absolute;
+    inset-inline-start: 0.25rem;
+    bottom: 0.25rem;
+    max-width: calc(100% - 0.5rem);
+    padding: 0 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--compete-surface);
+    color: var(--compete-text);
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.compete-stage__tiles:not(:empty) {
+    margin-top: 0.5rem;
+}
+
+.compete-stage__tiles .compete-stage__video {
+    height: auto;
+    aspect-ratio: auto;
+}
+
+.compete-stage__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.compete-stage__logo {
+    max-width: 6rem;
+    max-height: 6rem;
+    object-fit: contain;
+}
+
+.compete-stage__words,
+.compete-stage__empty {
+    margin: 0;
+    color: var(--compete-text);
+}
+
+.compete-stage__title {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--compete-text);
+}
+
+.compete-stage__results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.compete-stage__result {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--compete-border);
+}
+
+.compete-stage__place {
+    min-width: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.compete-stage__who {
+    min-width: 0;
+}
+
+.compete-stage__caption {
+    margin: 0.5rem 0 0;
+    color: var(--compete-muted);
+    font-size: 0.875rem;
+}
+
+.compete-stage__caption[hidden],
+.compete-stage__line[hidden] {
+    display: none;
+}
+
+// "Video can't be reached. Slides and messages still work."
+.compete-stage__line {
+    margin: 0.5rem 0 0;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--compete-warn-bg);
+    color: var(--compete-warn);
+    font-size: 0.875rem;
+}

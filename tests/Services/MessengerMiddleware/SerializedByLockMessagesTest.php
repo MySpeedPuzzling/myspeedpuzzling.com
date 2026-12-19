@@ -460,6 +460,23 @@ final class SerializedByLockMessagesTest extends TestCase
      * under the event's participants lock - entries are participant data, and a round deleted or moved meanwhile never
      * gets a subset.
      */
+    public function testEveryStageWriteLocksTheEventsStage(): void
+    {
+        // The stage and its slides (venue-parts.md §3): one key per event, never the participants' - a click never waits
+        // behind a results write, and two hosts' clicks take turns (the state number refuses the older one)
+        $competitionId = '018D0004-0000-0000-0000-000000000002';
+        $key = \SpeedPuzzling\Web\Value\StageLock::key($competitionId);
+
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\SetOnlineStage($competitionId, 'hall:x:2026-01-01', 'player', \SpeedPuzzling\Web\Value\StageAct::GoLive, 0))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\RecordOnlineSlides($competitionId, 'player', []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ArrangeOnlineSlides($competitionId, 'player', [], []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\RemoveOnlineSlide($competitionId, 'player', 'slide'))->lockKey());
+        self::assertNotSame(CompetitionParticipantsLock::key($competitionId), $key);
+        // The pictures are converted outside any lock and transaction (#1045's shape)
+        self::assertFalse(is_a(\SpeedPuzzling\Web\Message\AddOnlineSlides::class, SerializedByLock::class, true));
+        self::assertTrue(is_a(\SpeedPuzzling\Web\Message\AddOnlineSlides::class, \SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction::class, true));
+    }
+
     public function testDivisionWritesLockTheEvent(): void
     {
         $competitionId = '018D0004-0000-0000-0000-000000000002';
@@ -713,6 +730,9 @@ final class SerializedByLockMessagesTest extends TestCase
         DeleteLiveVideoPeopleOfDeletedEvent::class => 'live video (venue.md 2.8): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
         SendOnlineHostMessage::class => 'a host\'s message to everybody in a round (venue-parts.md 2): reads the round only to check it has online timing, writes one online_message row under the round\'s own message lock (its seq) - never a participant, entry, team or result',
+        \SpeedPuzzling\Web\Message\SetOnlineStage::class => 'a host\'s click on the stage (venue-parts.md §3): reads the event\'s rounds only to find the day and whether they started, writes online_stage under the event\'s StageLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\AddOnlineSlides::class => 'new slides (venue-parts.md §3): converts and stores the pictures outside any lock and transaction, then RecordOnlineSlides writes online_slide under StageLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\PruneOnlineSlides::class => 'the daily retention of the stage (venue-parts.md §3): reads the rounds\' ends to find events over for good, deletes online_stage / online_slide rows and their files - never a participant, entry, team or official result',
         AllowLiveVideoVoice::class => 'a voice in a live video room (venue-parts.md §4 "Lounge"): reads the participant only to keep their presence, writes live_video_voice / online_raised_hand / the log under the lounge\'s own LoungeLock - never a participant, entry, team or official result',
         StopLiveVideoVoice::class => 'a voice taken off (venue-parts.md §4): reads the participant only to find their voice, deletes live_video_voice under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         AskToSpeak::class => 'the lounge\'s "Microphone" / "Raise hand" (venue-parts.md §4): reads the participant and the round only to check they may be in, writes live_video_voice / online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',

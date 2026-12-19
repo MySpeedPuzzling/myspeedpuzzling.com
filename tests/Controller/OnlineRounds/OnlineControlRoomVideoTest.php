@@ -76,10 +76,10 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertNotSame('', $video['csrfToken']);
         self::assertSame(25, $video['pageSize'] ?? null);
 
-        // The host's studio opens beside the control room
+        // The host's studio opens beside the control room - on its first tab, the day's Stage (venue-parts.md §3)
         $studio = $crawler->filter('[data-online-tool="studio"]');
         self::assertCount(1, $studio);
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/studio', $studio->attr('href'));
+        self::assertSame('/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . self::ROUND, $studio->attr('href'));
         self::assertSame('_blank', $studio->attr('target'));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineMediaPendingLimitReached;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaQuotaExceeded;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
+use SpeedPuzzling\Web\Exceptions\OnlineTimelapseRefused;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
@@ -52,6 +53,10 @@ use Symfony\Component\Routing\Attribute\Route;
  *   all (0) counts for the circuit breaker (OnlineStoreBreaker::countsAsStoreFailure()) before the store of this upload
  *   is picked; its `mediaId` (any status) is the upload this one replaces - the phone dropped that URL, the row is
  *   marked abandoned (RegisterOnlineMedia::$supersededMediaId).
+ * - A time-lapse chunk (`kind: timelapse_chunk`, venue.md §5): `application/octet-stream` (the chunk's JPEGs one after
+ *   another), at most OnlineEntryQuota::MAX_TIMELAPSE_CHUNK_BYTES (`media_too_large`), with `runStartedAtMs` (the round
+ *   clock's start it was taken in - `invalid_fields` without); refused `timelapse_off` 409 (the person's switch is off, a
+ *   round without a camera) or `timelapse_closed` 409 (another run, after the cutoff) - taken after a confirmed result.
  * The media id is made here, before the dispatch, so the row and the URL share it.
  */
 final class ApiMediaController extends AbstractController
@@ -92,13 +97,16 @@ final class ApiMediaController extends AbstractController
 
         $kind = is_string($body['kind'] ?? null) ? OnlineMediaKind::tryFrom($body['kind']) : null;
 
-        if ($kind === null) {
+        // A time-lapse video is the server's own (venue.md §5) - a phone never uploads one
+        if ($kind === null || $kind->isRendered()) {
             return $this->api->error('media_kind_unknown', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $bytes = self::integer($body['bytes'] ?? null);
 
-        if ($bytes !== null && $bytes > OnlineEntryQuota::MAX_MEDIA_BYTES) {
+        $timelapse = $kind === OnlineMediaKind::TimelapseChunk;
+
+        if ($bytes !== null && $bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNK_BYTES : OnlineEntryQuota::MAX_MEDIA_BYTES)) {
             return $this->api->error('media_too_large', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -106,7 +114,8 @@ final class ApiMediaController extends AbstractController
         $takenMs = self::integer($body['takenMs'] ?? null);
         $roundId = $body['roundId'] ?? $access->round?->id->toString();
         $relatedEventId = $body['eventId'] ?? $body['relatedEventId'] ?? null;
-        $contentType = $kind === OnlineMediaKind::Burst ? self::BURST_CONTENT_TYPE : self::PHOTO_CONTENT_TYPE;
+        $contentType = $kind === OnlineMediaKind::Burst || $timelapse ? self::BURST_CONTENT_TYPE : self::PHOTO_CONTENT_TYPE;
+        $runStartedAtMs = $timelapse ? self::integer($body['runStartedAtMs'] ?? null) : null;
 
         if (
             $deviceId === null
@@ -118,6 +127,7 @@ final class ApiMediaController extends AbstractController
             || $takenMs > OnlineEventInput::MAX_CLIENT_MS
             || ($roundId !== null && CanonicalUuid::isValid($roundId) === false)
             || ($relatedEventId !== null && CanonicalUuid::isValid($relatedEventId) === false)
+            || ($timelapse && ($runStartedAtMs === null || $runStartedAtMs < OnlineEventInput::MIN_CLIENT_MS || $runStartedAtMs > OnlineEventInput::MAX_CLIENT_MS))
         ) {
             return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -126,7 +136,11 @@ final class ApiMediaController extends AbstractController
             return $this->api->error('round_not_online', JsonResponse::HTTP_CONFLICT);
         }
 
-        $this->recordPreviousFailure($body['previousFailure'] ?? null, $access->participant->id->toString());
+        // A time-lapse chunk's failure is no sign of a store being down (a 2.4 MB upload on a poor uplink): it only names
+        // the upload it replaces (venue.md §5) - the breaker hears of the evidence's
+        if ($timelapse === false) {
+            $this->recordPreviousFailure($body['previousFailure'] ?? null, $access->participant->id->toString());
+        }
 
         $mediaId = Uuid::uuid7()->toString();
 
@@ -146,6 +160,7 @@ final class ApiMediaController extends AbstractController
                 contentType: $contentType,
                 relatedEventId: is_string($relatedEventId) ? strtolower($relatedEventId) : null,
                 supersededMediaId: self::supersededMediaId($body['previousFailure'] ?? null),
+                runStartedAtMs: $runStartedAtMs,
             ));
         } catch (OnlineRoundNotOnline) {
             return $this->api->error('round_not_online', JsonResponse::HTTP_CONFLICT);
@@ -155,6 +170,8 @@ final class ApiMediaController extends AbstractController
             return $this->api->error('entry_confirmed', JsonResponse::HTTP_CONFLICT);
         } catch (OnlineMediaConsentWithdrawn) {
             return $this->api->error('media_consent_withdrawn', JsonResponse::HTTP_CONFLICT);
+        } catch (OnlineTimelapseRefused $refused) {
+            return $this->api->error($refused->reason, JsonResponse::HTTP_CONFLICT);
         } catch (OnlineMediaQuotaExceeded) {
             return $this->api->error('media_quota_exceeded', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         } catch (OnlineMediaPendingLimitReached) {

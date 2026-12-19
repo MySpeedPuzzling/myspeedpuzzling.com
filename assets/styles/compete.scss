@@ -37,6 +37,12 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+// Every heading takes the page's text colour: the site's own ($headings-color, #373f50) is a fixed dark grey - 1.7:1 on
+// the dark page. :where() keeps it at one class, so a heading with a colour of its own further down (time's up) keeps it
+.compete :where(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+    color: var(--compete-text);
+}
+
 // The brand's #fe696a carries white text below 3:1 - the page's buttons take the darker red (4.6:1)
 .compete .btn-primary {
     --cz-btn-bg: #d63c42;
@@ -144,6 +150,20 @@ html:has(.compete) body {
             color: var(--compete-muted) !important;
         }
 
+        // The site's label (#373f50, 1.7:1 - the pieces question), help text (#7d879c, 4.45:1 on a dark card) and its red
+        // (#f34770, 4.55:1) take the page's tokens
+        .form-label {
+            color: var(--compete-text);
+        }
+
+        .form-text {
+            color: var(--compete-muted);
+        }
+
+        .text-danger {
+            color: var(--compete-bad) !important;
+        }
+
         .form-control {
             background: #0d1118;
             border-color: var(--compete-border);
@@ -164,6 +184,15 @@ html:has(.compete) body {
             border-color: #6b7488;
         }
 
+        // The site's outline button paints its own white (app.scss) - on the dark page it takes the surface under it, so
+        // its light text keeps 7:1 (white under #ff8a8b was 2.3:1)
+        .btn-outline-primary,
+        .btn-outline-danger,
+        .btn-outline-secondary {
+            background-color: transparent;
+            box-shadow: none;
+        }
+
         .btn-outline-primary {
             color: #ff8a8b;
             border-color: #ff8a8b;
@@ -172,6 +201,13 @@ html:has(.compete) body {
         .btn-outline-danger {
             color: #ff8c80;
             border-color: #ff8c80;
+        }
+
+        .btn-outline-primary:hover,
+        .btn-outline-primary:focus-visible,
+        .btn-outline-danger:hover,
+        .btn-outline-danger:focus-visible {
+            color: #fff;
         }
 
         .alert-warning {
@@ -450,6 +486,7 @@ html:has(.compete) body {
 
 .compete-title {
     margin: 0;
+    color: var(--compete-text);
     font-size: 1.5rem;
     font-weight: 700;
 }
@@ -962,17 +999,7 @@ html:has(.compete) body {
 
 // ---- practice
 
-.compete-practice-badge {
-    margin: 0;
-    padding: 0.35rem 0.75rem;
-    border-radius: 2rem;
-    background: var(--compete-info-bg);
-    color: var(--compete-info);
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.compete-screen--practice > div:not(.compete-practice-actions) {
+.compete-screen--practice > div:not(.compete-practice-actions, .compete-practice-bar) {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1373,6 +1400,11 @@ html:has(.compete) body {
     display: none;
 }
 
+// …and the column holding them takes no room of the studio's (only its panels' own)
+.compete:is([data-studio='joining'], [data-studio='on_air'], [data-studio='leaving']) .compete-main {
+    flex: 0 1 auto;
+}
+
 .compete-studio {
     display: flex;
     flex: 1;
@@ -1718,10 +1750,13 @@ html:has(.compete) body {
     text-align: center;
 }
 
-// As wide as the screens above them (.compete-screen)
+// As wide as the screens above them (.compete-screen) - the time-lapse's cards too, so on a 390 px phone they keep the
+// screens' 1rem from the edges like "Use a second device" below them
 .compete-device-alert,
 .compete-film-consent,
-.compete-devices {
+.compete-devices,
+.compete-timelapse,
+.compete-timelapse-video {
     width: calc(100% - 2rem);
     max-width: 38rem;
     margin: 0 auto 1rem;
@@ -1786,5 +1821,988 @@ html:has(.compete) body {
 
     .btn {
         min-height: 2.75rem;
+    }
+}
+
+// The live board (assets/online/board_panel.js, venue-parts.md §2): a white card with the soft card shadow, under the
+// screen and its Finished button. While the round runs its rows sit in a box of fixed height - a new finisher never
+// moves anything under the puzzler's finger.
+.compete-board {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    // The theme's headings carry their own dark grey - 1.5:1 on the dark card without this
+    &__title {
+        margin: 0;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__switch {
+        min-height: 2.75rem;
+        padding: 0 0.5rem;
+        border: 0;
+        background: none;
+        color: var(--compete-info);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    &__line {
+        margin: 0.25rem 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        // The running screen: room for the last finishers and the own row, whatever comes in
+        height: 13.5rem;
+        overflow: hidden;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &.is-full &__rows {
+        height: auto;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    &.is-off &__line {
+        margin-bottom: 0;
+    }
+
+    &__row {
+        display: flex;
+        align-items: baseline;
+        gap: 0.625rem;
+        padding: 0.375rem 0.25rem;
+        border-top: 1px solid var(--compete-border);
+
+        &:first-child {
+            border-top: 0;
+        }
+
+        &.is-own {
+            border-radius: 0.5rem;
+            background: var(--compete-info-bg);
+            font-weight: 600;
+        }
+
+        &.is-waiting {
+            color: var(--compete-muted);
+        }
+    }
+
+    &__place {
+        flex: 0 0 2rem;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__who {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__tag {
+        margin-inline-start: 0.375rem;
+        color: var(--compete-muted);
+        font-size: 0.75rem;
+        font-weight: 400;
+    }
+
+    &__time {
+        flex: 0 0 auto;
+        font-variant-numeric: tabular-nums;
+
+        &.is-pieces {
+            color: var(--compete-muted);
+        }
+    }
+}
+
+// Messages between the puzzler and the hosts (assets/online/messages_panel.js, venue-parts.md §2): a quiet link under
+// the board, the sheet in the page's flow, and a host's message over the top of the screen until OK - above everything
+// of the page, never under the Finished button's finger for longer than one tap.
+// The lounge (lounge_panel.js, venue-parts.md §4): a card like the messages box, the chat a non-modal <dialog> in the
+// card's flow (Android's system Back closes it). Every colour a page token, so dark mode follows; typed text wraps
+// anywhere - one 500-character word never widens the page
+.compete-lounge {
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    // The quiet buttons (Report, Hide this person, Delete, Close, Cancel, Mute the talk): the messages link's colour,
+    // AA in both schemes - the site's coral link is 2.8:1 on white (re-walk of #1043)
+    .btn-link {
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-active-color: var(--compete-info);
+        color: var(--compete-info);
+    }
+
+    &__title,
+    &__box-title {
+        margin: 0 0 0.375rem;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__line {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__voice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &__mic,
+    &__hand,
+    &__open {
+        min-height: 2.75rem;
+    }
+
+    &__video {
+        flex-basis: 100%;
+        color: var(--compete-muted);
+    }
+
+    &__box {
+        position: static;
+        width: 100%;
+        max-width: 100%;
+        margin: 0.75rem 0 0;
+        padding: 0.75rem 0 0;
+        border: 0;
+        border-top: 1px solid var(--compete-border);
+        background: transparent;
+        color: var(--compete-text);
+    }
+
+    &__lines {
+        max-height: 18rem;
+        margin: 0 0 0.5rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    &__line-item {
+        padding: 0.25rem 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__who,
+    &__words {
+        color: var(--compete-text);
+    }
+
+    &__line-item.is-host &__who {
+        color: var(--compete-info);
+    }
+
+    &__count,
+    &__empty {
+        color: var(--compete-muted);
+    }
+
+    &__form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+
+        textarea {
+            flex-basis: 100%;
+        }
+    }
+
+    &__said {
+        flex-basis: 100%;
+        color: var(--compete-text);
+    }
+
+    &__block-ask {
+        padding: 0.375rem 0.5rem;
+        border-radius: 0.5rem;
+        background: var(--compete-warn-bg);
+        color: var(--compete-text);
+    }
+}
+
+.compete-messages {
+    &__bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem 1rem;
+        margin-top: 0.5rem;
+    }
+
+    &__link {
+        min-height: 2.75rem;
+        color: var(--compete-info);
+    }
+
+    &__status {
+        max-width: 34rem;
+        margin: 0 auto;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+        text-align: center;
+    }
+
+    // A non-modal <dialog> in the page's flow (Android's system Back closes it - native_overlay_controller.js)
+    &__box {
+        position: static;
+        border: 0;
+    }
+
+    &__box,
+    &__history {
+        width: 100%;
+        max-width: 34rem;
+        margin: 0.5rem auto 0;
+        padding: 0.75rem 0.875rem;
+        border-radius: 0.875rem;
+        background: var(--compete-surface);
+        box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+        color: var(--compete-text);
+        text-align: start;
+    }
+
+    &__title,
+    &__history-title {
+        margin: 0 0 0.5rem;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__choice {
+        display: block;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &__label {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    &__text {
+        margin-top: 0.25rem;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    &__left {
+        margin-inline-start: auto;
+        color: var(--compete-muted);
+        font-size: 0.8125rem;
+    }
+
+    &__history-list {
+        margin: 0;
+        padding-inline-start: 1.1rem;
+        overflow-wrap: anywhere;
+    }
+
+    // Bounded in rem: title ~1.25rem + at most two lines of text (more scroll inside) + the buttons' row 2.75rem +
+    // padding = about 8.5rem. At 390 px Finished starts ~10rem down at the least (the bar ~3rem, the screen's padding,
+    // the clock at 16vw, the gaps - no puzzle row, no caption), lower with a puzzle row or a camera
+    &__notice {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 1080;
+        padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 1rem 0.5rem;
+        background: var(--compete-info);
+        // The page's surface on its info colour: 6.5:1 light (#fff on #1d5fa8), 8.8:1 dark (#1b2130 on #8cc4ff) - every
+        // text of the notice takes it (a heading would get Bootstrap's grey, 1.6:1)
+        color: var(--compete-surface);
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(17, 21, 29, 0.35);
+    }
+
+    &__notice-title {
+        margin: 0 0 0.125rem;
+        color: inherit;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    &__notice-texts {
+        max-width: 34rem;
+        max-height: 3.1rem;
+        margin: 0 auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        // A shade at the bottom edge while more text is below (CSS only): the shade stays at the box's edge (`scroll`),
+        // a strip of the notice's own colour rides at the end of the text (`local`) and covers it once scrolled to the
+        // end. Light enough that the text over it keeps ≥ 5:1 in both schemes
+        background:
+            linear-gradient(var(--compete-info), var(--compete-info)) center bottom / 100% 1rem no-repeat local,
+            linear-gradient(to top, rgba(17, 21, 29, 0.25), transparent) center bottom / 100% 1rem no-repeat scroll;
+    }
+
+    &__notice-text {
+        margin: 0 0 0.25rem;
+        color: inherit;
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    &__notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem 1rem;
+        margin-top: 0.375rem;
+    }
+
+    // Bootstrap's link button would paint its own blue on the blue notice: the notice's colour, also when pressed
+    &__notice &__more {
+        --cz-btn-color: var(--compete-surface);
+        --cz-btn-hover-color: var(--compete-surface);
+        --cz-btn-active-color: var(--compete-surface);
+        min-height: 2.75rem;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+
+    // OK the other way round - the notice's colour on the page's surface: the same 6.5:1 / 8.8:1, and a button that
+    // stands out of the notice in both schemes (Bootstrap's light button almost vanishes on the dark scheme's blue)
+    &__notice &__ok {
+        --cz-btn-bg: var(--compete-surface);
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-border-color: var(--compete-surface);
+        --cz-btn-hover-bg: var(--compete-info-bg);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-hover-border-color: var(--compete-info-bg);
+        --cz-btn-active-bg: var(--compete-info-bg);
+        --cz-btn-active-color: var(--compete-info);
+        --cz-btn-active-border-color: var(--compete-info-bg);
+        min-width: 8rem;
+        min-height: 2.75rem;
+    }
+}
+
+// The time-lapse's cards (venue.md §5): "Make my time-lapse" (assets/online/timelapse_panel.js) and "Your time-lapse is
+// ready" (assets/online/timelapse_video_panel.js) - white cards with the soft card shadow like the board, the switch
+// keeping its inner margin (PR 1's walk); width and outer margin are the screens' (the rule with .compete-devices above).
+// The switch's own indent (Bootstrap's form-switch: 2.5em for the toggle) comes on top of the card's padding.
+.compete-timelapse,
+.compete-timelapse-video {
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+    text-align: start;
+}
+
+.compete-timelapse.form-switch {
+    padding-inline-start: calc(0.875rem + 2.5em);
+}
+
+.compete-timelapse-video {
+    &__title {
+        margin: 0 0 0.25rem;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__line {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__player {
+        display: block;
+        width: 100%;
+        max-height: 60vh;
+        margin: 0.5rem 0;
+        border-radius: 0.5rem;
+        background: #000;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+
+        .btn {
+            min-height: 2.75rem;
+        }
+    }
+
+    .form-switch {
+        margin-top: 0.75rem;
+    }
+}
+
+// ---- the round's screens (venue-parts.md §2 "As built: screens"): "While I puzzle", the lobby, the practice's steps
+// and the window after Done. White cards with the soft card shadow like the board; nothing in them changes height
+// under a finger (the level bars, the undo box and the practice's results keep their place).
+
+// The screens and their panels in one column (templates/compete/page.html.twig) - beside the camera on a wide screen
+.compete-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.compete-settings,
+.compete-lobby,
+.compete-practice-steps {
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 0 auto 1rem;
+    color: var(--compete-text);
+    text-align: start;
+}
+
+.compete-settings {
+    &__toggle {
+        display: block;
+        min-height: 2.75rem;
+        margin: 0 auto;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__body {
+        padding: 0.75rem 0.875rem;
+        border-radius: 0.875rem;
+        background: var(--compete-surface);
+        box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__toggle + &__body {
+        margin-top: 0.5rem;
+    }
+
+    &__title {
+        margin: 0;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__intro {
+        margin: 0 0 0.5rem;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+    }
+
+    &__row {
+        min-height: 2.75rem;
+        margin: 0.5rem 0 0;
+    }
+
+    // Bootstrap's .form-text grey is no token: the muted one (7:1 light, 8:1 dark) - over its specificity
+    .compete &__help {
+        color: var(--compete-muted);
+    }
+
+    &__mic {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--compete-border);
+    }
+
+    &__mic-button {
+        min-height: 2.75rem;
+    }
+
+    &__mic-note {
+        margin: 0.25rem 0 0;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}
+
+// The microphone's level: a bar of fixed height that only changes its width
+.compete-level {
+    position: relative;
+    height: 0.5rem;
+    margin: 0.5rem 0 0;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background: var(--compete-border);
+
+    &[hidden] {
+        display: none;
+    }
+
+    &__bar {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--compete-ok);
+        transition: width 0.1s linear;
+    }
+}
+
+.compete-lobby {
+    &__ready {
+        margin: 0;
+        color: var(--compete-muted);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        text-align: center;
+        // The line keeps its height when the count comes in
+        min-height: 1.5rem;
+    }
+}
+
+// The hosts' last message on the lobby (messages_panel.js) - over the messages' links, which stand in the page's flow
+.compete-messages__last {
+    width: calc(100% - 2rem);
+    max-width: 34rem;
+    margin: 0 auto 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-info-bg);
+    color: var(--compete-text);
+    text-align: start;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+[data-compete-panel='messages']:not([hidden]):has(> .compete-messages__last:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+
+    .compete-messages__last {
+        order: -1;
+    }
+}
+
+.compete-messages__last-title {
+    display: block;
+    color: var(--compete-info);
+    font-size: 0.8125rem;
+}
+
+.compete-messages__last-text {
+    overflow-wrap: anywhere;
+}
+
+// ---- practice: the yellow bar, the four steps
+
+.compete-practice-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--compete-warn);
+    border-radius: 0.75rem;
+    background: var(--compete-warn-bg);
+    color: var(--compete-text);
+    text-align: start;
+
+    &__text {
+        flex: 1 1 14rem;
+        margin: 0;
+        font-size: 0.875rem;
+    }
+
+    // "Round 1 starts in 12 minutes" on a line of its own, its room kept: the clock under the bar never moves
+    &__starts {
+        display: block;
+        min-height: 1.3125rem;
+        font-weight: 600;
+    }
+
+    &__end {
+        min-height: 2.75rem;
+        border: 1px solid var(--compete-warn);
+        background: var(--compete-surface);
+        color: var(--compete-text);
+        font-weight: 600;
+    }
+}
+
+.compete-practice-steps {
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+}
+
+.compete-practice-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+
+    &__dot {
+        width: 0.625rem;
+        height: 0.625rem;
+        border: 2px solid var(--compete-muted);
+        border-radius: 50%;
+
+        &.is-done {
+            border-color: var(--compete-ok);
+            background: var(--compete-ok);
+        }
+
+        &.is-current {
+            border-color: var(--compete-info);
+            background: var(--compete-info);
+        }
+    }
+}
+
+.compete-practice-step {
+    // Two lines kept: the step's words change, the parts under them do not move
+    min-height: 3rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    text-align: center;
+}
+
+.compete-practice-undo {
+    display: flex;
+    justify-content: center;
+    min-height: 3rem;
+
+    &__button {
+        min-height: 2.75rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}
+
+.compete-practice-board {
+    margin-top: 0.5rem;
+    padding: 0;
+    box-shadow: none;
+
+    .compete-practice-board__rows {
+        height: calc(var(--compete-practice-rows, 3) * 2.375rem);
+    }
+}
+
+.compete-practice-lounge {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--compete-border);
+
+    &[hidden] {
+        display: none;
+    }
+
+    &__title {
+        margin: 0 0 0.5rem;
+        color: var(--compete-text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__hand,
+    &__mic,
+    &__ready {
+        display: block;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-top: 0.5rem;
+    }
+
+    &__note {
+        margin: 0.25rem 0 0;
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__ready {
+        margin-top: 1rem;
+    }
+}
+
+// ---- the window after Done (result_panel.js): full screen on a phone, a wide panel over a dimmed page on a computer.
+// Below the hosts' notice (1080), so a host's word is never covered.
+
+.compete-result-entry {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto 1rem;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &__open {
+        min-height: 2.75rem;
+    }
+}
+
+.compete-window-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1069;
+    background: rgba(17, 21, 29, 0.55);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.compete-window {
+    position: fixed;
+    inset: 0;
+    z-index: 1070;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: var(--compete-bg);
+    color: var(--compete-text);
+
+    &:not([open]) {
+        display: none;
+    }
+
+    &__head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+        border-bottom: 1px solid var(--compete-border);
+        background: var(--compete-surface);
+    }
+
+    &__title {
+        margin: 0;
+        color: var(--compete-text);
+        font-size: 1.125rem;
+        font-weight: 600;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    &__close {
+        min-height: 2.75rem;
+        color: var(--compete-info);
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    &__result {
+        padding: 1rem 1rem 0.5rem;
+        text-align: center;
+    }
+
+    &__time {
+        font-size: clamp(2.75rem, 14vw, 4.5rem);
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__place {
+        min-height: 1.5rem;
+        margin: 0.25rem 0 0;
+        color: var(--compete-muted);
+        font-weight: 600;
+    }
+
+    // The undo and the status take turns in one box of fixed height
+    &__action {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 4.5rem;
+        margin-top: 0.5rem;
+    }
+
+    &__undo {
+        min-height: 2.75rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__status {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+        margin: 0;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__headline {
+        font-size: 1.125rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__detail {
+        color: var(--compete-muted);
+        font-size: 0.875rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__slot {
+        padding: 0 1rem;
+
+        &:empty {
+            display: none;
+        }
+
+        .compete-timelapse-video {
+            width: 100%;
+        }
+    }
+
+    &__slot + &__slot {
+        margin-top: 0.5rem;
+    }
+
+    &__guard {
+        display: none;
+    }
+}
+
+// A host's message while the window is open: at the bottom of the screen, never over the window's Close and the time
+// at its top (the notice stays above the window - a host's word is never covered); the window keeps room under its
+// content, so all of it scrolls clear of the notice
+.compete:has(.compete-window[open]) .compete-messages__notice {
+    inset: auto 0 0;
+    padding: 0.5rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+    box-shadow: 0 -6px 20px rgba(17, 21, 29, 0.35);
+}
+
+.compete:has(.compete-messages__notice:not([hidden])) .compete-window[open] {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10rem);
+}
+
+@media (min-width: 62rem) {
+    .compete-window {
+        inset: 5vh auto auto 50%;
+        width: min(56rem, calc(100% - 4rem));
+        height: auto;
+        max-height: 90vh;
+        border-radius: 1rem;
+        transform: translateX(-50%);
+        box-shadow: 0 12px 40px rgba(17, 24, 39, 0.3);
+
+        &__head {
+            padding-top: 0.5rem;
+        }
+
+        &__result {
+            padding-top: 1.5rem;
+        }
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    .compete-window-backdrop {
+        background: rgba(0, 0, 0, 0.7);
     }
 }

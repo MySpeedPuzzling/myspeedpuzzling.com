@@ -18,6 +18,9 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use Symfony\Component\Mercure\Update;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -195,6 +198,51 @@ final class ApiEventsControllerTest extends WebTestCase
             "SELECT COUNT(*) FROM online_entry_event WHERE online_entry_id = :id AND type = 'timeup.pieces'",
             ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
         ));
+    }
+
+    /**
+     * The live board's signal (venue-parts.md §2): `online.board`, data-free on the round's public stopwatch topic, after
+     * the commit of every event that moves the board - a tap, its undo, "Keep puzzling", the pieces at time-up - and
+     * never for one that does not; the lounge's `online.venue` with it (LoungeSolvingAgain), so the lounge opens after Done
+     */
+    public function testEveryEventThatMovesTheBoardSignalsIt(): void
+    {
+        $entityManager = $this->browser->getContainer()->get(EntityManagerInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNotNull($round);
+        $round->startStopwatch(TestClock::now()->modify('-10 minutes'));
+        $entityManager->flush();
+        $now = self::nowMs();
+        $tapId = Uuid::uuid7()->toString();
+
+        $sent = [
+            'nothing on the board' => [self::event('page.visible', $now - 9_000, ['goneMs' => 100, 'screen' => 'running']), 0],
+            'a tap' => [self::event('finish.button', $now - 8_000, [], id: $tapId), 1],
+            'its undo' => [self::event('finish.button.undone', $now - 6_000, ['eventId' => $tapId]), 1],
+            'keep puzzling' => [self::event('finish.button.continued', $now - 5_000, ['eventId' => $tapId]), 1],
+            'the pieces at time-up' => [self::event('timeup.pieces', $now - 4_000, ['pieces' => 12]), 1],
+        ];
+
+        foreach ($sent as $what => [$event, $signals]) {
+            $this->sendConnected([$event]);
+            self::assertResponseIsSuccessful();
+            $hub = $this->browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(NullMercureHub::class, $hub);
+            $boards = array_values(array_filter(
+                $hub->getPublishedUpdates(),
+                static fn (Update $update): bool => str_contains($update->getData(), 'online.board'),
+            ));
+            self::assertCount($signals, $boards, $what);
+            // The lounge's pages too (venue-parts.md §4): a Done standing or undone changes who may be in the lounge
+            $venues = array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"online.venue"'));
+            self::assertCount($signals, $venues, $what . ' (lounge)');
+
+            foreach ($boards as $update) {
+                self::assertSame([OfficialResultsSubscription::stopwatchTopic(OnlineRoundsFixture::ROUND_ONLINE_SOLO)], $update->getTopics());
+                self::assertFalse($update->isPrivate());
+                self::assertSame(['type' => 'online.board', 'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO], json_decode($update->getData(), true));
+            }
+        }
     }
 
     public function testAnUploadReportMarksTheMediaAndQueuesItsCheck(): void

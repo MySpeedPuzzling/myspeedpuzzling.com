@@ -38,6 +38,7 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -128,6 +129,20 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertIsArray($state['entry']);
         self::assertSame(1, $state['entry']['taps']);
 
+        // The live board (venue-parts.md §2): one row for the team, all four members' ids, through any member's link
+        $memberIds = array_map(static fn (array $member): string => $member['participantId'], $team['members']);
+        $this->browser->request('GET', self::api($dana['token'], 'board'));
+        self::assertResponseIsSuccessful();
+        $board = self::json($this->browser);
+        self::assertIsArray($board['rows']);
+        self::assertCount(1, $board['rows']);
+        self::assertIsArray($board['rows'][0]);
+        self::assertEqualsCanonicalizing($memberIds, $board['rows'][0]['ids']);
+        self::assertSame(1234, $board['rows'][0]['seconds']);
+        self::assertIsArray($board['counts']);
+        self::assertSame(1, $board['counts']['total']);
+        self::assertSame(1, $board['counts']['finished']);
+
         // The review: one row per team, labelled by the team
         $review = $this->review($team['roundId']);
         self::assertCount(1, $review);
@@ -151,6 +166,12 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame(RoundEntryRef::team($team['teamId'])->toString(), $entries[0]->ref->toString());
         self::assertSame(1234, $entries[0]->result->seconds);
         self::assertSame('The Four Corners', $entries[0]->displayName());
+
+        $official = self::getContainer()->get(OnlineBoard::class)->fresh($team['roundId']);
+        self::assertIsArray($official);
+        self::assertCount(1, $official['rows']);
+        self::assertEqualsCanonicalizing($memberIds, $official['rows'][0]['ids']);
+        self::assertSame(['state' => 'official', 'place' => 1, 'seconds' => 1234], array_intersect_key($official['rows'][0], ['state' => 0, 'place' => 0, 'seconds' => 0]));
     }
 
     /**

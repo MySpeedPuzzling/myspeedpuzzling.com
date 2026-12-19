@@ -1,0 +1,25 @@
+{#
+    The organization's collections (docs/features/collections/organization-collections.md): its shelf of puzzles to
+    borrow. A row per collection the viewer may see - never who holds it (O13). Nothing without any.
+    Variables: collections (list<OrganizationCollectionLink>), is_team
+#}
+{% if collections is not empty %}
+    <section class="ev-detail-section ev-org-collections" id="collections" aria-labelledby="org-collections-title" data-org-collections>
+        <h2 class="ev-detail-section-title" id="org-collections-title">{{ 'organization_collection.page.title'|trans }}</h2>
+        <p class="small text-muted mb-3">{{ (is_team ? 'organization_collection.page.lead_team' : 'organization_collection.page.lead')|trans }}</p>
+        <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+            {% for collection in collections %}
+                <li>
+                    <a href="{{ path('collection_detail', {collectionId: collection.id}) }}" class="card card-body shadow-sm p-2 d-flex flex-row align-items-center gap-2 text-decoration-none" data-org-collection="{{ collection.id }}">
+                        {{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}
+                        <span class="flex-grow-1 min-width-0 fw-medium text-body text-truncate">{{ collection.name }}</span>
+                        {% if is_team and collection.visibility.value != 'public' %}
+                            <span class="badge rounded-pill text-bg-light border fw-normal">{{ (collection.visibility.value == 'shared' ? 'collection_sharing.visibility_shared' : 'collections.private')|trans }}</span>
+                        {% endif %}
+                        <span class="text-muted small text-nowrap">{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ collection.puzzleCount }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

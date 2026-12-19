@@ -64,7 +64,9 @@ final readonly class PuzzleLibraryVisibility
             return false;
         }
 
-        return $this->collectionAccess->canView($owner->playerId, $collectionId, $visibility);
+        // An organization's collection never gets here for anybody but its holder: it is listed to nobody else
+        // (GetPlayerCollections, docs/features/collections/organization-collections.md O19)
+        return $this->collectionAccess->canView($owner->playerId, $collectionId, $visibility, organizationId: null, organizationIsPublic: true);
     }
 
     /**

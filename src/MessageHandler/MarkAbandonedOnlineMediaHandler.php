@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Message\MarkAbandonedOnlineMedia;
 use SpeedPuzzling\Web\Results\MarkedAbandonedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
-use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -27,7 +26,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * Like PruneOnlineMediaHandler: one page per message, oldest first by (created_at, id), at most PAGE_SIZE storage
  * requests inside its transaction; a store failing MAX_FAILURES_IN_A_ROW times in a row is down - the page stops
- * (`storeFailing`); a row of the second store while none is configured is skipped.
+ * (`storeFailing`); a row of a store that is not configured (the second store, the own bucket) is skipped, logged as an
+ * error with the count.
  */
 #[AsMessageHandler]
 readonly final class MarkAbandonedOnlineMediaHandler
@@ -78,7 +78,7 @@ readonly final class MarkAbandonedOnlineMediaHandler
         $storeFailing = false;
 
         foreach ($page as $media) {
-            if ($media->store === OnlineMediaStore::Secondary && $this->onlineMediaStores->hasSecondary() === false) {
+            if ($this->onlineMediaStores->isConfigured($media->store) === false) {
                 $skipped++;
 
                 continue;
@@ -115,6 +115,13 @@ readonly final class MarkAbandonedOnlineMediaHandler
             if ($media->markAbandoned($now)) {
                 $abandoned++;
             }
+        }
+
+        if ($skipped > 0) {
+            // An error (Sentry): uploads of a store that is not configured are never checked - venue.md §6
+            $this->logger->error('Online uploads in a store that is not configured (second store, own bucket) - not checked', [
+                'count' => $skipped,
+            ]);
         }
 
         $last = $page === [] ? null : $page[count($page) - 1];

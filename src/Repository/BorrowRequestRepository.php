@@ -100,6 +100,56 @@ readonly final class BorrowRequestRepository
     }
 
     /**
+     * The asker's waiting asks of these organizations (organization-collections.md O14) - the club twin of waitingItemsOf().
+     *
+     * @param list<string> $organizationIds
+     * @return list<BorrowRequestItem>
+     */
+    public function waitingItemsOfOrganizations(string $askerId, array $organizationIds): array
+    {
+        if ($organizationIds === []) {
+            return [];
+        }
+
+        /** @var list<BorrowRequestItem> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('item')
+            ->from(BorrowRequestItem::class, 'item')
+            ->where('item.asker = :askerId')
+            ->andWhere('item.organization IN (:organizationIds)')
+            ->andWhere('item.status = :waiting')
+            ->setParameter('askerId', $askerId)
+            ->setParameter('organizationIds', $organizationIds)
+            ->setParameter('waiting', BorrowRequestItemStatus::Waiting)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The open asks (waiting or yes) of this asker for this puzzle at this organization - closed as lent when the club
+     * lends the box to them.
+     *
+     * @return list<BorrowRequestItem>
+     */
+    public function openItemsForOrganization(string $askerId, string $organizationId, string $puzzleId): array
+    {
+        /** @var list<BorrowRequestItem> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('item')
+            ->from(BorrowRequestItem::class, 'item')
+            ->where('item.asker = :askerId')
+            ->andWhere('item.organization = :organizationId')
+            ->andWhere('item.puzzle = :puzzleId')
+            ->andWhere('item.status IN (:open)')
+            ->setParameter('askerId', $askerId)
+            ->setParameter('organizationId', $organizationId)
+            ->setParameter('puzzleId', $puzzleId)
+            ->setParameter('open', [BorrowRequestItemStatus::Waiting, BorrowRequestItemStatus::Yes])
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * The open asks (waiting or yes) of this asker for this puzzle at this owner - closed as lent when the box changes
      * hands.
      *

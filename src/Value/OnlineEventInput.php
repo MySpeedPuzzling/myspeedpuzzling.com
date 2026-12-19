@@ -192,6 +192,24 @@ final readonly class OnlineEventInput
     }
 
     /**
+     * Every frame of the manifest inside an object of `bytes` (the media's declared size - the presigned PUT signs it, so
+     * the stored object has exactly that many; OnlineEntryMedia::$declaredBytes). No manifest = fits.
+     */
+    public function manifestFitsIn(int $bytes): bool
+    {
+        $manifest = $this->manifest();
+
+        if ($manifest === null || $manifest === []) {
+            return true;
+        }
+
+        $last = $manifest[array_key_last($manifest)];
+
+        // The slices follow one another (frames()), so the last one ends last
+        return $last['offset'] + $last['length'] <= $bytes;
+    }
+
+    /**
      * @return array<string, mixed>|null the data, null when it is not what the type needs
      */
     private static function data(OnlineEventType $type, mixed $data): null|array
@@ -346,6 +364,9 @@ final readonly class OnlineEventInput
         }
 
         $frames = [];
+        // The phone's frames follow one another in the object (frame_buffer.js, timelapse.js): a slice that starts
+        // before the previous one ends is no manifest of ours - 300 slices of one picture would be read 300 times
+        $nextOffset = 0;
 
         foreach ($manifest as $frame) {
             if (!is_array($frame)) {
@@ -356,9 +377,18 @@ final readonly class OnlineEventInput
             $length = self::integer($frame['length'] ?? null);
             $captureMs = $frame['captureMs'] ?? null;
 
-            if ($offset === null || $offset < 0 || $length === null || $length < 1 || !self::isNumber($captureMs)) {
+            if (
+                $offset === null
+                || $offset < $nextOffset
+                || $length === null
+                || $length < 1
+                || $length > OnlineEntryQuota::MAX_MEDIA_BYTES
+                || !self::isNumber($captureMs)
+            ) {
                 return null;
             }
+
+            $nextOffset = $offset + $length;
 
             /** @var int|float $captureMs */
             $frames[] = ['offset' => $offset, 'length' => $length, 'captureMs' => $captureMs];

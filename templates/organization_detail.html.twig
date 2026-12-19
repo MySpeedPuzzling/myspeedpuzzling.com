@@ -55,6 +55,8 @@
             {{ include('organization/_past.html.twig') }}
         </div>
 
+        {{ include('organization/_collections.html.twig', {collections: collections|default([]), is_team: is_collection_team|default(false)}, with_context = false) }}
+
         {{ include('event_parts/_manage_menu_host.html.twig', {show_menu: show_menu}) }}
     </div>
 {% endblock %}

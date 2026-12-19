@@ -42,6 +42,16 @@ class Collection
     #[Column(type: Types::INTEGER, nullable: true)]
     public null|int $position = null;
 
+    /**
+     * The organization the collection belongs to (docs/features/collections/organization-collections.md): its puzzles
+     * are the club's, not the holder's ($player only holds the row), and its team manages it (CollectionAccess).
+     * Set through attachTo() / detach(); deleting an organization with collections is refused (OrganizationNotEmpty).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true)]
+    public null|Organization $organization = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -71,6 +81,44 @@ class Collection
         #[Column(type: Types::STRING, enumType: CollectionType::class, options: ['default' => 'owned'])]
         public CollectionType $type = CollectionType::Owned,
     ) {
+    }
+
+    public function belongsToOrganization(): bool
+    {
+        return $this->organization !== null;
+    }
+
+    /**
+     * Only a collection of the holder's own puzzles becomes the organization's (O1): its puzzles are at hand to lend.
+     * It stops being the holder's default collection - the puzzles are not the holder's any more.
+     */
+    public function attachTo(Organization $organization): void
+    {
+        if ($this->type !== CollectionType::Owned) {
+            throw new \LogicException('Only a collection of "My puzzles" belongs to an organization.');
+        }
+
+        $this->organization = $organization;
+        $this->player->forgetDefaultCollection($this);
+    }
+
+    public function detach(): void
+    {
+        $this->organization = null;
+    }
+
+    /**
+     * Another team member holds the row now (HandOverOrganizationCollectionHandler moves the items, the chosen people
+     * and what the former holder kept on the items). The place in the former holder's library goes with them.
+     */
+    public function handOverTo(Player $holder): void
+    {
+        if ($this->organization === null) {
+            throw new \LogicException('Only an organization\'s collection is handed over.');
+        }
+
+        $this->player = $holder;
+        $this->position = null;
     }
 
     public function isPublic(): bool
@@ -107,6 +155,10 @@ class Collection
      */
     public function changeType(CollectionType $type): void
     {
+        if ($this->organization !== null && $type !== $this->type) {
+            throw new \LogicException('The type of an organization\'s collection stays "My puzzles".');
+        }
+
         $this->type = $type;
 
         if ($type->countsAsOwned() === false) {

@@ -44,6 +44,8 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -206,6 +208,9 @@ final class DraftCanaryTest extends WebTestCase
         yield 'event page (team) - "Is this you?" card of a draft' => [...$draftNight, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '?participant=018d0042-0000-0000-0000-0000000c1a1e', PlayerFixture::PLAYER_WITH_STRIPE, 'data-participant-claim-card', null, [
             "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES ('018d0042-0000-0000-0000-0000000c1a1e', 'Nora Nightowl', 'cz', '" . OrganizationFixture::COMPETITION_DRAFT_NIGHT . "', 'imported')",
         ]];
+
+        // An organization's collection of a draft organization (organization-collections.md O12): its page answers like a
+        // missing collection (a redirect, no surface for this provider) - OrganizationCollectionCanaryTest covers it
 
         yield 'sitemap - draft one-time event' => [...$draftNight, self::SITEMAP, null, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '<'];
         yield 'sitemap - draft edition' => [...$lanternDraft, self::SITEMAP, null, '/' . OrganizationFixture::EDITION_LANTERN_DRAFT_SLUG . '<'];
@@ -675,6 +680,92 @@ final class DraftCanaryTest extends WebTestCase
         $connection->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::ORGANIZATION]);
         $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
         self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * "Send your time" on the venue (venue-parts.md §5): a draft's ended round is not offered and not named - neither
+     * on the send page nor by the link on the venue's page
+     */
+    public function testSendingATimeAfterwardsNeverNamesADraft(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        UnofficialResultsScene::ended($connection);
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertStringContainsString('Online Round', (string) $browser->getResponse()->getContent(), 'The published event is not offered - no canary.');
+
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Online Test Cup', $content);
+        self::assertStringNotContainsString('Online Round', $content);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringNotContainsString('data-unofficial-send-link', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): behind a personal link (the
+     * link is the right, as on the compete page - a draft's test run included), and its shared answer never names the
+     * event, its round or its puzzle - so a draft has nothing to leak there
+     */
+    public function testTheLiveBoardOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board');
+        $content = (string) $browser->getResponse()->getContent();
+
+        if ($browser->getResponse()->isSuccessful()) {
+            self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content, 'No row - no canary.');
+        }
+
+        foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+            self::assertStringNotContainsStringIgnoringCase($never, $content);
+        }
+    }
+
+    /**
+     * The lounge of an online event day (venue-parts.md §4, `/api/compete/{token}/venue` and `/lounge`): behind a personal
+     * link like the board, and neither answer names the event, its round or carries the event's id (the lounge's key
+     * holds it - it stays on the server) - a draft's test run included
+     */
+    public function testTheLoungeOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, NULL, 'Hello lounge', " . TestClock::SQL_NOW . ', NULL, :scope, 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => $scope],
+        );
+        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+
+        foreach (['venue', 'lounge'] as $endpoint) {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+            $content = (string) $browser->getResponse()->getContent();
+
+            if ($endpoint === 'lounge') {
+                self::assertStringContainsString('Hello lounge', $content, 'No line - no canary.');
+            }
+
+            foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+                self::assertStringNotContainsStringIgnoringCase($never, $content, $endpoint);
+            }
+        }
     }
 
     /**
@@ -1936,6 +2027,46 @@ final class DraftCanaryTest extends WebTestCase
         foreach (array_keys($urls) as $url) {
             $browser->request('GET', $url);
             self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'The ranking of a draft organization is shown: ' . $url);
+        }
+    }
+
+    /**
+     * A shared time-lapse video of a draft event (venue.md §5 "Watching"): published, a guest and a signed-in stranger
+     * watch it; as a draft nobody but its owner does
+     */
+    public function testATimelapseVideoOfADraftEventIsNotThere(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        try {
+            $browser = self::createClient();
+            $published = OnlineTimelapseScene::seed(self::getContainer());
+            $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+            self::assertResponseIsSuccessful('Published, a guest watches it - else the canary proves nothing');
+
+            $draft = OnlineTimelapseScene::seed(self::getContainer(), draft: true);
+
+            foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+                $browser->getCookieJar()->clear();
+
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+                self::assertResponseStatusCodeSame(404);
+                $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+                self::assertResponseStatusCodeSame(404, 'The other video of the same event is gone with it');
+            }
+
+            // Its owner still watches her own
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+            self::assertResponseIsSuccessful();
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

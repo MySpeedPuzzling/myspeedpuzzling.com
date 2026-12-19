@@ -135,15 +135,17 @@ final class MarkAbandonedOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
-     * No second store is configured here: its rows are skipped - never marked without asking the store
+     * Neither a second store nor the own bucket is configured here: their rows are skipped - never marked without asking
+     * the store (logged as an error with the count)
      */
-    public function testARowOfASecondStoreThatIsNotConfiguredIsSkipped(): void
+    public function testARowOfAStoreThatIsNotConfiguredIsSkipped(): void
     {
         $this->media('-2 hours', OnlineMediaStore::Secondary);
+        $this->media('-2 hours', OnlineMediaStore::Dedicated);
 
         $marked = $this->dispatch(new MarkAbandonedOnlineMedia());
 
-        self::assertSame(1, $marked->skipped);
+        self::assertSame(2, $marked->skipped);
         self::assertSame(0, $marked->abandoned);
         self::assertSame([], $this->abandonedIds());
     }
@@ -177,7 +179,17 @@ final class MarkAbandonedOnlineMediaHandlerTest extends KernelTestCase
                 throw new RuntimeException('Not used');
             }
 
-            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string
+            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function downloadTo(OnlineMediaStore $store, string $key, string $path): int
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int
             {
                 throw new RuntimeException('Not used');
             }

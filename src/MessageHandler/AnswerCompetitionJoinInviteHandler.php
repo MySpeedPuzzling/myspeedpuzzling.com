@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotFound;
@@ -34,6 +37,7 @@ readonly final class AnswerCompetitionJoinInviteHandler
         private GetUserBlocks $getUserBlocks,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -90,5 +94,8 @@ readonly final class AnswerCompetitionJoinInviteHandler
         // A row entered in a round or holding a personal link is only unlinked, never removed
         $this->competitionSelfJoin->releaseOtherParticipants($competition->id->toString(), $player, keep: $member, keepRowsInUse: true);
         $this->participantLinks->link($member, $player, ParticipantLinkMethod::JoinInvite, $player, $now);
+        // The partner's name may be another now, and rows they let go of may leave a round: the event's open online pages
+        // read again (after the commit - nothing for an event without online timing)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
     }
 }

@@ -4,7 +4,7 @@
 // desk's `?entry=<ref>` deep link from the participants sheet's Puzzles popover (v2 C5).
 
 import assert from 'node:assert/strict';
-import { consistentRecord, deskEntryFromQuery, deskRecordChips, deskEntryRef, deskEntryUrl, editorOutcome, editorRows, ownTimesLine, puzzleOptions, recordChips, recordText, rowOwnTimes } from '../../assets/official_results_desk_puzzles.js';
+import { consistentRecord, deskEntryFromQuery, deskTimeFromQuery, deskRecordChips, deskEntryRef, deskEntryUrl, editorOutcome, editorRows, ownTimesLine, puzzleOptions, recordChips, recordText, rowOwnTimes } from '../../assets/official_results_desk_puzzles.js';
 import { PendingChanges } from '../../assets/official_results_pending_changes.js';
 
 // Round puzzle ids are UUIDs, as on the server (official_results_puzzles.js refuses any other shape like the server)
@@ -225,6 +225,15 @@ export default function (test) {
 
         assert.equal(deskEntryFromQuery(null), null);
         assert.equal(deskEntryRef(42), null);
+    });
+
+    test('"Use this time" of a message: ?time=H:MM:SS fills the editor, anything else nothing', () => {
+        assert.equal(deskTimeFromQuery('?entry=team:x&time=0:08:32'), 512);
+        assert.equal(deskTimeFromQuery('?time=1%3A02%3A03'), 3723);
+
+        for (const search of [null, '', '?time=', '?time=8:32', '?time=0:60:00', '?time=0:08:32x', '?time=<b>']) {
+            assert.equal(deskTimeFromQuery(search), null, String(search));
+        }
     });
 
     test('the sheet\'s link to the desk: ?entry= appended once, nothing for an unknown desk or a bad ref', () => {

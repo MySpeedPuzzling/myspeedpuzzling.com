@@ -422,6 +422,7 @@
             <p class="mng-table-note" hidden data-results-desk-target="emptyState"></p>
         </div>
         <noscript>{{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'results_desk.noscript'|trans}, with_context: false) }}</noscript>
+        {{ include('unofficial_results/_desk_section.html.twig') }}
 
         {% if rounds|length > 1 %}
             {{ include('official_results/_advance_dialog.html.twig', {competition: competition, rounds: rounds, source_round_id: round.id, with_steps: advancement_steps|default([]) is not empty, trigger: false}) }}

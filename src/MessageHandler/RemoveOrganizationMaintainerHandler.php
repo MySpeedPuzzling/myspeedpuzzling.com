@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Message\RemoveOrganizationMaintainer;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
+use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -16,6 +17,7 @@ readonly final class RemoveOrganizationMaintainerHandler
 {
     public function __construct(
         private OrganizationRepository $organizationRepository,
+        private OrganizationCollectionHolders $organizationCollectionHolders,
     ) {
     }
 
@@ -29,5 +31,8 @@ readonly final class RemoveOrganizationMaintainerHandler
                 $organization->maintainers->removeElement($maintainer);
             }
         }
+
+        // A holder who left the team hands the organization's collections on (organization-collections.md O15)
+        $this->organizationCollectionHolders->afterTeamChange($organization);
     }
 }

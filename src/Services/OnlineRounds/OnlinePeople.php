@@ -8,7 +8,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
@@ -26,7 +28,11 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
- *   second screen does not count its own camera among the others.
+ *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
+ *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
+ *   And, marked `loungeOnly` with `video` null, the people of the lounge of the link's day (venue-parts.md §4): everybody
+ *   entered in one of the day's online rounds and whoever wrote in its chat - the chat, the hands and the voices carry ids
+ *   only. Blocked missing, private masked, as everywhere here.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
@@ -47,7 +53,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, boardOnly?: true, loungeOnly?: true}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
@@ -62,6 +68,8 @@ final readonly class OnlinePeople
         private LiveVideoSettings $liveVideoSettings,
         private ImageThumbnailTwigExtension $imageThumbnail,
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
+        private LoungeDays $loungeDays,
+        private GetLoungeMessages $getLoungeMessages,
     ) {
     }
 
@@ -74,12 +82,85 @@ final readonly class OnlinePeople
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
+        $onTheBoard = $this->onTheBoardOf($access);
+        $inTheLounge = $this->inTheLoungeOf($access);
+        $people = [];
+
+        foreach ($answer['people'] as $person) {
+            if (isset($met[$person['id']])) {
+                $people[] = $person;
+            } elseif (isset($onTheBoard[$person['id']])) {
+                // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
+                $people[] = [...$person, 'video' => null, 'boardOnly' => true];
+            } elseif (isset($inTheLounge[$person['id']])) {
+                // Named in the lounge's chat and lists only - no video id either
+                $people[] = [...$person, 'video' => null, 'loungeOnly' => true];
+            }
+        }
 
         return [
-            'people' => array_values(array_filter($answer['people'], static fn (array $person): bool => isset($met[$person['id']]))),
+            'people' => $people,
             'hosts' => $answer['hosts'],
             'self' => $self,
         ];
+    }
+
+    /**
+     * Whom the live board of the link's round names (venue-parts.md §2, OnlineBoard): everybody entered in that round -
+     * the board is the same answer for everybody in it and carries ids only, the names come from here, decided for this
+     * viewer like every other (blocked missing, private masked). Not whom the page may meet: their `video` is null.
+     *
+     * @return array<string, true> by participant id
+     */
+    private function onTheBoardOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $roundId = strtolower($access->round->id->toString());
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (in_array($roundId, $row['rounds'], true)) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * The people of the lounge of the link's day: entered in one of the day's online rounds, or a writer in its chat
+     *
+     * @return array<string, true> by participant id
+     */
+    private function inTheLoungeOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $day = $this->loungeDays->ofRound($access->round);
+
+        if ($day === null) {
+            return [];
+        }
+
+        $roundIds = $day->roundIds();
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (array_intersect($roundIds, $row['rounds']) !== []) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        foreach ($this->getLoungeMessages->writersOf($day->scope) as $writer) {
+            $named[$writer] = true;
+        }
+
+        return $named;
     }
 
     /**

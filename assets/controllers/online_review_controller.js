@@ -90,6 +90,8 @@ export default class extends Controller {
         urls: Object,
         placeholder: String,
         selected: String,
+        // "Use this time" (venue-parts.md §2): a puzzler's claimed moment, put once on the selected participant's tap
+        moment: { type: Number, default: 0 },
         csrfToken: String,
         texts: Object,
         // false for a simple-timer round (`camera_mode` none): no photo, no frames - the tap's time is all there is
@@ -649,7 +651,15 @@ export default class extends Controller {
         this.detailErrorTarget.hidden = true;
         this.renderDetailHeader();
 
-        const { id, momentMs } = openingMoment({ entry: this.detail.entry, moments: this.moments(), keep });
+        const opening = openingMoment({ entry: this.detail.entry, moments: this.moments(), keep });
+        const { id } = opening;
+        let { momentMs } = opening;
+
+        // "Use this time": the claimed moment on the tap the review opens with, once - the host confirms or moves it
+        if (!keep && id !== null && this.momentValue > 0 && participantId === this.selectedValue && this.claimedMomentUsed !== true) {
+            this.claimedMomentUsed = true;
+            momentMs = this.momentValue;
+        }
 
         this.renderUnfinished();
         this.renderTimeline();

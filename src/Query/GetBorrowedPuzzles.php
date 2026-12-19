@@ -29,7 +29,8 @@ SELECT
     lp.id as lent_puzzle_id,
     lp.notes,
     lp.lent_at,
-    lp.owner_name as owner_text_name,
+    -- A club's loan is "from <organization>" (organization-collections.md O7)
+    COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id)) as owner_text_name,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
@@ -143,7 +144,8 @@ SELECT
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
     m.name as manufacturer_name,
     lp.lent_at as added_at,
-    lp.owner_name as owner_text_name,
+    -- A club's loan is "from <organization>" (organization-collections.md O7)
+    COALESCE(lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id)) as owner_text_name,
     owner.id as owner_id,
     owner.name as owner_name
 FROM lent_puzzle lp

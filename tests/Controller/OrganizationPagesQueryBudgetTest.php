@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -58,6 +59,45 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
         }
 
         self::assertSame($statements, $this->measure($browser, $url), ($playerId ?? 'guest') . ' ' . $url);
+    }
+
+    /**
+     * "Our puzzles" (docs/features/collections/organization-collections.md) rides on the organization's statement and is
+     * filtered in PHP: collections add no statement for a guest, a player outside the team or the team
+     */
+    public function testCollectionsAddNoStatement(): void
+    {
+        $browser = self::createClient();
+        $viewers = [null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
+        $before = [];
+
+        foreach ($viewers as $viewer) {
+            $before[] = $this->measureAs($browser, $viewer);
+        }
+
+        /** @var Connection $connection */
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE collection SET organization_id = :organization WHERE id IN (:public, :other)',
+            ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'public' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'other' => CollectionFixture::COLLECTION_PUBLIC],
+        );
+        $connection->executeStatement("UPDATE collection SET visibility = 'private' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+
+        foreach ($viewers as $i => $viewer) {
+            self::assertSame($before[$i], $this->measureAs($browser, $viewer), ($viewer ?? 'guest') . ': collections must not add statements to the page');
+            self::assertCount($viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]'));
+        }
+    }
+
+    private function measureAs(KernelBrowser $browser, null|string $playerId): int
+    {
+        $browser->restart();
+
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($browser, $playerId);
+        }
+
+        return $this->measure($browser, self::RIVERBEND);
     }
 
     public function testTenMoreSeriesWithEditionsAndOneTimeEventsAddNoStatement(): void

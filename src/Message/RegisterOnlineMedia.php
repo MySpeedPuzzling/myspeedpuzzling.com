@@ -30,6 +30,8 @@ readonly final class RegisterOnlineMedia
         // The media whose upload this one replaces - the phone gave its URL up after a failure (`previousFailure.mediaId`
         // of the presign request): it never arrives
         public null|string $supersededMediaId = null,
+        // A time-lapse chunk's run: the round clock's start the phone took it in (venue.md §5)
+        public null|int $runStartedAtMs = null,
     ) {
     }
 }

@@ -23,12 +23,13 @@ import { puzzleCard } from '../online/round_puzzle.js';
 import { StateCatchUp } from '../online/state_catch_up.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
+import { TimelapseCapture, timelapseCapturing } from '../online/timelapse.js';
 import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js';
 import { Camera } from '../online/camera.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { Beeps } from '../online/beeps.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
-import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
     autoConfirmOf,
@@ -58,8 +59,10 @@ import {
     photosAgreed,
     PRACTICE_MINUTES,
     practiceAllowed,
+    practiceEndsNow,
     practiceStartAt,
     practiceState,
+    practiceUndone,
     readiness,
     readPieces,
     recordingAllowed,
@@ -79,6 +82,7 @@ import {
     TapHold,
     takeoverVerdict,
     undoAccepted,
+    undoGuardLeftMs,
     undoLeftMs,
     wakeTapNeeded,
     waitsForHost,
@@ -130,6 +134,9 @@ import {
 } from '../online/compete_detection_basics.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
+import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
+import { startBeepsHere } from '../online/round_settings.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -180,6 +187,10 @@ import { chooseTranslation } from '../translation_choice.js';
  *   (deviceLook(): smaller on the one that films while the other answers); a device not heard of for 45 s is said to be
  *   gone, with the way to film here; "Use only this device" ends the pairing (`device.unpaired`) - the other one says so.
  *
+ * - panels (venue-parts.md §0): every assets/online/*_panel.js registers itself (panels.js register()) and is in this
+ *   chunk; the page only mounts them into templates/compete/_panels.html.twig on the screens they allow and passes the
+ *   state on (panelsTick()) - a panel's error never reaches the clock or Finished. Nothing here knows a panel by name.
+ *
  * One document for the whole session: no Turbo visit, no history change (iOS mutes the camera on them, README §5.5).
  */
 
@@ -216,6 +227,24 @@ const COMPETING_SCREENS = ['countdown', 'running', 'finished'];
 const SAME_TAP_MS = 1500;
 
 /**
+ * The panels of the page (venue-parts.md §0): every assets/online/<name>_panel.js, imported once with this chunk - each
+ * calls panels.js register(). A module that throws while it loads is left out, the page goes on without it.
+ */
+function loadPanelModules() {
+    const modules = require.context('../online', false, /_panel\.js$/);
+
+    for (const key of modules.keys()) {
+        try {
+            modules(key);
+        } catch (e) {
+            console.error(`Compete panel module ${key} failed to load`, e);
+        }
+    }
+}
+
+loadPanelModules();
+
+/**
  * A tap's moment on performance.now()'s clock: the event's own timestamp (taken when the finger touched, before any
  * handler ran) - unless an old engine gives an epoch value or a stale one.
  */
@@ -249,6 +278,8 @@ export default class extends Controller {
         const deviceStorage = browserStorage();
         // An organiser's preview keeps nothing - it is not the participant
         this.storage = this.preview || deviceStorage === null ? memoryStorage() : deviceStorage;
+        // The device's own switches (round_settings.js: "Beeps before the start"…) - the ones its panels keep
+        this.deviceStorage = deviceStorage;
         this.deviceId = deviceIdFrom(this.preview ? memoryStorage() : this.storage, () => uuidv7());
         this.participantId = this.participantIdValue;
         // What this device is for (venue.md §4) - a device opened from /pair is the Done button of the pair
@@ -343,7 +374,8 @@ export default class extends Controller {
                 ...this.urlsValue,
                 connect: this.connectValue?.url ?? null,
                 videoToken: this.videoConfig?.urls?.token ?? null,
-                people: this.videoConfig?.urls?.people ?? null,
+                // Names for live video and the live board (people.js) - the page has the address with or without video
+                people: this.videoConfig?.urls?.people ?? this.urlsValue?.people ?? null,
                 studioAnswer: this.videoConfig?.urls?.studioAnswer ?? null,
             },
             // The light requests only (Redis, a few reads): events and photos write to the database and come in bursts -
@@ -358,6 +390,11 @@ export default class extends Controller {
         this.clock.sync();
 
         this.frameBuffer = createFrameBuffer({ now: () => this.clock.toServerMs(performance.now()) });
+        // The panels' mount elements (templates/compete/_panels.html.twig) - mounted from the first render on
+        this.panels = createPanelHost({
+            element: (name) => this.element.querySelector(`[${PANEL_ATTRIBUTE}="${name}"]`),
+            context: (name, element) => this.panelContext(element),
+        });
         this.camera = new Camera({
             storage: deviceStorage,
             onChange: () => this.cameraChanged(),
@@ -365,6 +402,8 @@ export default class extends Controller {
         });
         this.element.dataset.facing = this.camera.facing;
         this.grabber = new FrameGrabber({ video: this.videoTarget, toServerMs: (perf) => this.clock.toServerMs(perf) });
+        // The time-lapse (venue.md §5) - its own consent, behind all evidence in the outbox
+        this.timelapse = new TimelapseCapture({ grab: () => this.grabber.timelapse(), enqueue: (item) => this.enqueueMedia(item) });
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.requestRender() }).attach();
         this.beeps = new Beeps();
 
@@ -396,6 +435,7 @@ export default class extends Controller {
 
     disconnect() {
         this.closed = true;
+        this.panels?.close();
         window.cancelAnimationFrame(this.frame);
         window.clearInterval(this.heartbeatTimer);
         window.clearTimeout(this.firstBeatTimer);
@@ -428,6 +468,7 @@ export default class extends Controller {
             // Closed already
         }
 
+        this.timelapse.close();
         this.grabber.stop();
         this.camera.stop();
         this.frameBuffer.cancelAll();
@@ -516,6 +557,8 @@ export default class extends Controller {
         }
 
         this.progress.ready = true;
+        // The lobby counts this device itself until a read surely holds it - only after this tap, never after a reload
+        this.readyTappedAt = Date.now();
         this.saveProgress();
         this.finishClaim(this.startClaim(), this.recordDeviceReady(false));
         this.beat();
@@ -1285,6 +1328,19 @@ export default class extends Controller {
         this.render();
     }
 
+    /**
+     * The practice's "I tapped by mistake" (practice_panel.js, venue-parts.md §2 "Practice" step 3): the page's practice
+     * object only - nothing is sent or kept (compete_flow.js practiceUndone())
+     */
+    undoPractice() {
+        if (this.practice === null) {
+            return;
+        }
+
+        this.practice = practiceUndone(this.practice, this.clock.serverNow());
+        this.render();
+    }
+
     confirmConnect() {
         this.connectProfile(true);
     }
@@ -1388,9 +1444,13 @@ export default class extends Controller {
                 contentType: request.contentType,
                 relatedEventId: request.eventId,
                 previousFailure: request.previousFailure,
+                ...(request.runStartedAtMs === null || request.runStartedAtMs === undefined ? {} : { runStartedAtMs: request.runStartedAtMs }),
             }),
             reportUploaded: (report) => this.reportUploaded(report),
             onChange: () => this.requestRender(),
+            // A chunk refused because the time-lapse is over for this person: the state now (venue.md §5) - its
+            // participant.timelapse false stops the capture and drops the waiting chunks
+            onTimelapseRefused: () => this.refreshState(),
         }).then((outbox) => {
             this.mediaOutbox = outbox;
 
@@ -1448,7 +1508,12 @@ export default class extends Controller {
         this.streamSubscription = this.state.mercure;
         this.stream = new OfficialResultsEvents({
             subscription: this.state.mercure,
-            refresh: () => this.refreshState(),
+            // Also the stream open again after a drop: the panels' signals sent meanwhile never come - they read again
+            refresh: () => {
+                this.panels?.resumed();
+
+                return this.refreshState();
+            },
             onMessage: (data) => this.received(data),
             // A start pushed between the page's render and this stream. Once only: during a deploy the two releases may
             // list other topics, and a fetch with every new stream would go round in circles
@@ -1483,7 +1548,14 @@ export default class extends Controller {
             return;
         }
 
+        // Somebody's name changed, a block, a private profile: the page's one directory reads again (people.js)
+        if (data?.type === PEOPLE_MESSAGE) {
+            this.people?.changed();
+        }
+
         this.videoPage?.received(data);
+        // The panels' signals (`online.board`, `online.venue`…) - they read again themselves (panels.js received())
+        this.panels.received(data);
         const action = pushAction(this.state, data);
 
         // The organiser saved the online timing settings, or the round's puzzle came out - the push carries no puzzle
@@ -1938,8 +2010,9 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
-        // Nothing to do with the round: its state is fine while the names of the cameras are not (asked again by people.js)
-        if (name === 'connect' || (name === 'people' && !isDeadLink(answer))) {
+        // Nothing to do with the round: its state is fine while the names of the cameras, the live board or the messages
+        // are not (compete_api.js countsForConnection())
+        if (!countsForConnection(name, answer)) {
             return;
         }
 
@@ -2404,6 +2477,8 @@ export default class extends Controller {
         this.beat();
         this.eventsOutbox?.flush();
         this.mediaOutbox?.flush();
+        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed())
+        this.panels?.resumed();
 
         if (this.progress.ready) {
             this.record('page.visible', { hiddenMs });
@@ -2437,6 +2512,7 @@ export default class extends Controller {
         this.clock.sync();
         this.refreshState();
         this.beat();
+        this.panels?.resumed();
         this.requestRender();
     }
 
@@ -2534,8 +2610,8 @@ export default class extends Controller {
                 finish: Array.isArray(this.state?.entry?.runTaps) ? this.shownFinish() : undefined,
             });
 
-            // The real round comes first: a countdown or a running round ends a practice
-            if (this.practice !== null && !practiceAllowed(view) && view.screen !== 'ended') {
+            // The real round comes first: a countdown or a running round ends a practice, whatever step it is on
+            if (practiceEndsNow(this.practice, view)) {
                 this.practice = null;
                 this.beeps.cancelCountdown();
             }
@@ -2558,9 +2634,10 @@ export default class extends Controller {
             console.error(e);
         }
 
-        // Live video and the detection on their own: nothing they do may stop the frame above
+        // Live video, the detection and the panels on their own: nothing they do may stop the frame above
         this.videoTick();
         this.detectionTick();
+        this.panelsTick();
     }
 
     showScreen(shown) {
@@ -2626,8 +2703,8 @@ export default class extends Controller {
         if (this.practice !== null) {
             this.practiceEffects(serverNow);
         } else if (view.screen === 'countdown' && screen === 'countdown') {
-            // One device of a pairing has the sound (venue.md §4)
-            if (this.soundsHere()) {
+            // One device of a pairing has the sound (venue.md §4) - and its "Beeps before the start" is on (round_settings.js)
+            if (startBeepsHere(this.deviceStorage, this.soundsHere())) {
                 this.beeps.scheduleCountdown(view.startedAtMs, serverNow);
             } else {
                 this.beeps.cancelCountdown();
@@ -2692,6 +2769,25 @@ export default class extends Controller {
                 this.takePeriodic(serverNow);
             }
         }
+
+        this.timelapse.update({
+            capturing: timelapseCapturing({
+                wanted: this.state?.participant?.timelapse === true,
+                withCamera: this.withCamera(),
+                cameraLive: this.camera.status === 'live',
+                mayRecord: this.mayRecord(),
+                practice: this.practice !== null,
+                screen,
+            }),
+            consent: this.state?.participant?.timelapse === true,
+            roundId: this.state?.round?.id ?? null,
+            runStartedAtMs: view.startedAtMs,
+        });
+
+        // The time-lapse off for this person (switched off, consent withdrawn, not offered): its chunks leave the device
+        if (this.state?.participant?.timelapse === false) {
+            this.mediaOutbox?.dropTimelapse().catch(() => {});
+        }
     }
 
     /**
@@ -2738,7 +2834,12 @@ export default class extends Controller {
         const view = deriveView(practiceState(practice), serverNow);
 
         if (view.screen === 'countdown') {
-            this.beeps.scheduleCountdown(practice.startedAtMs, serverNow);
+            // The practice sounds as the real start will: "Beeps before the start" (round_settings.js)
+            if (startBeepsHere(this.deviceStorage, true)) {
+                this.beeps.scheduleCountdown(practice.startedAtMs, serverNow);
+            } else {
+                this.beeps.cancelCountdown();
+            }
         } else if (view.screen === 'ended' && practice.finishMs === null && !practice.alarmed) {
             practice.alarmed = true;
             this.beeps.alarm();
@@ -2871,6 +2972,9 @@ export default class extends Controller {
         // The undo window of the finish's last tap (another device's may be part of it) - on every device of a pairing
         const undoLeft = finish === null || decided ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
+        // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
+        const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
+        this.setDisabled('undo', undoGuard > 0);
         this.setShown('keepPuzzling', screen === 'finished' && !decided && undoLeft <= 0 && view.screen === 'running');
         this.setShown('finishElsewhere', screen === 'finished' && !decided && finish !== null && !finish.own);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
@@ -2908,6 +3012,20 @@ export default class extends Controller {
         this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
         this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
         this.setShown('afterSavedPieces', after === 'saved' && finish === null);
+
+        // The window after Done (result_panel.js) says exactly this - never a rule of its own (venue-parts.md §2)
+        this.resultFacts = ['finished', 'after'].includes(screen) && seconds !== null
+            ? Object.freeze({
+                seconds,
+                limitMs: view.limitMs,
+                undoLeftMs: screen === 'finished' ? undoLeft : 0,
+                undoGuardLeftMs: screen === 'finished' ? undoGuard : 0,
+                caption: screen === 'finished' ? caption : after,
+                forPictures,
+                pictures,
+                decided,
+            })
+            : null;
     }
 
     paintBanners(screen, view) {
@@ -3176,6 +3294,12 @@ export default class extends Controller {
 
         const seconds = finished ? resultSeconds(practice.finishMs, practice.startedAtMs) : null;
         this.setField('practiceResult', seconds === null ? '' : clockText(seconds * 1000, { limitMs }));
+
+        // The yellow bar: when the real round starts - "Round 1 starts in 12 minutes" (venue-parts.md §2 "Practice")
+        const real = this.view;
+        const { round } = pageNames(this.state);
+        const startsInMs = real?.screen === 'scheduled' && Number.isFinite(real.countdownMs) && round !== '' ? real.countdownMs : null;
+        this.setField('practiceStartsIn', startsInMs === null ? '' : this.tc('practice_starts_in', Math.max(1, Math.ceil(startsInMs / 60000)), { round }));
     }
 
     paintConnect() {
@@ -3305,6 +3429,19 @@ export default class extends Controller {
 
         for (const element of this.shows.get(name) ?? []) {
             element.hidden = !visible;
+        }
+    }
+
+    // A button shown by `data-compete-show` made not yet usable (the undo's guard): disabled, so it says so
+    setDisabled(name, disabled) {
+        if (this.painted.get(`x:${name}`) === disabled) {
+            return;
+        }
+
+        this.painted.set(`x:${name}`, disabled);
+
+        for (const element of this.shows.get(name) ?? []) {
+            element.disabled = disabled;
         }
     }
 
@@ -3457,6 +3594,7 @@ export default class extends Controller {
 
             this.videoPage = new CompeteVideoPage({
                 api: this.api,
+                people: this.peopleDirectory(),
                 deviceId: this.deviceId,
                 storage: this.storage,
                 parts: this.videoParts,
@@ -3749,6 +3887,70 @@ export default class extends Controller {
         }
 
         this.enqueueMedia({ kind: 'candidate', blob: still.blob, takenMs: still.captureMs, eventId, roundId: this.state.round.id });
+    }
+
+    // ---- panels (assets/online/panels.js, venue-parts.md §0)
+
+    /**
+     * What a panel's mount() gets. `video()` = the page's live video (compete_video_page.js, which holds the hall room of
+     * live_session.js) once its chunk is there, else null - a panel never joins a room of its own. `t` / `tc` read the
+     * panel's own texts (its mount element's, templates/compete/panels/_<name>_texts.html.twig) before the page's.
+     */
+    panelContext(element) {
+        const texts = panelTexts(readPanelTexts(element), () => this.textsValue, { fill, choose: chooseTranslation });
+
+        return Object.freeze({
+            api: this.api,
+            clock: this.clock,
+            video: () => this.videoPage,
+            t: texts.t,
+            tc: texts.tc,
+            notify: (text, level) => this.notify(text, level),
+            participantId: this.participantId,
+            preview: this.preview,
+            // Ask for the state now (a panel changed something the state carries - the time-lapse switch)
+            refresh: () => this.refreshState(),
+            // Who is who (people.js): the page's one directory, live video's too - read only while somebody listens
+            people: () => this.peopleDirectory(),
+            // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)
+            streamLive: () => this.stream?.isLive() === true,
+            // The window after Done (result_panel.js): the page's own result as the finished screen says it (paintFinish()
+            // - the finish of whichever device, offline too; finishCaption(), waitsForHost(), personDecision()) or null,
+            // and its undo (undoFinish(), with the guard against the Finished tap's own click)
+            result: () => this.resultFacts ?? null,
+            undo: () => this.undoFinish(),
+            // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
+            device: () => ({ look: this.look().look, sound: this.soundsHere() }),
+            // The practice (practice_panel.js): the page's own practice and its two taps - nothing of it is sent
+            practice: () => (this.practice === null ? null : { startedAtMs: this.practice.startedAtMs, finishMs: this.practice.finishMs }),
+            undoPractice: () => this.undoPractice(),
+            endPractice: () => this.endPractice(),
+            // When "I'm ready" was tapped on this page (Date.now()), null when it was ready before (a reload) - the
+            // lobby's own +1 (lobby_panel.js)
+            readyTappedAt: () => this.readyTappedAt ?? null,
+        });
+    }
+
+    /**
+     * The page's one PeopleDirectory (people.js), made on first use - live video and the panels share it, so one read
+     * names both
+     */
+    peopleDirectory() {
+        this.people ??= new PeopleDirectory({ load: () => this.api.people() });
+
+        return this.people;
+    }
+
+    /**
+     * After the frame: the panels the shown screen allows are mounted, the others unmounted, the mounted ones get the
+     * state when it or the screen changed (panels.js createPanelHost() - it acts on a change only). Never throws.
+     */
+    panelsTick() {
+        try {
+            this.panels.sync(this.shownScreen, this.state);
+        } catch (e) {
+            console.error(e);
+        }
     }
 
     // ---- texts (templates/compete/_texts.html.twig)

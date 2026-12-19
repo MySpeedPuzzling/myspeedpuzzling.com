@@ -670,6 +670,44 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
 - **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
+## The online venue's time-lapse (`ONLINE_TIMELAPSE`)
+
+- **Owner:** Jan (online venue, `docs/features/online-competitions/venue.md` §5, part G).
+- **Feature:** "Make my time-lapse" on the compete page of a camera round: a picture every 3 s on the filming phone,
+  sent in chunks, rendered into a video by the `timelapse` worker (part G's pull request 2), "Your time-lapse is ready"
+  (page, bell, push) and watching it (`/en/time-lapse/{videoId}`, the round's results page).
+- **Purpose of the switch:** keep the time-lapse invisible and inert until its videos exist. Without it production
+  would show the switch in every camera round, and with `ONLINE_MEDIA_PRIMARY_*` empty the chunks would land in the
+  site's `S3_*` bucket.
+- **Flag:** env var `ONLINE_TIMELAPSE` (`.env` `0`), read in one place: `OnlineTimelapseSettings::isOn()`
+  (`#[Autowire(env: 'bool:ONLINE_TIMELAPSE')]`) = the switch **and** the own bucket configured in full
+  (`OnlineMediaStores::hasDedicated()`) - switched on without `ONLINE_MEDIA_PRIMARY_*` it still counts as off, so no chunk
+  ever lands in `S3_BUCKET` (`OnlineTimelapseSettingsTest`). Not a Twig global - the compete page gets it as
+  `timelapse_offered`.
+- **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
+- **Off means:**
+  - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,
+    even with a consent left on the row (`OnlineRoundState`);
+  - the phone drops every chunk still on it (`MediaOutbox::dropTimelapse()` on a state with `participant.timelapse`
+    false - also after switching off or a withdrawn consent);
+  - `templates/compete/_panels.html.twig` renders no `timelapse` mount element and no texts, and
+    `assets/online/timelapse_panel.js` mounts only with `timelapseOffered`;
+  - `POST /api/compete/{token}/timelapse` answers `404 timelapse_off` (`ApiTimelapseController`);
+  - every `timelapse_chunk` presign is refused, `409 timelapse_off` (`RegisterOnlineMediaHandler::admitTimelapseChunk()`);
+  - no video is planned or rendered (`PlanOnlineTimelapseRenderHandler`, the Done / last-chunk / round-end triggers ask
+    nothing), the compete page gets no `timelapse_video` panel nor its API URL (`GET|POST
+    /api/compete/{token}/timelapse/video` = `404 timelapse_off`), the watch / download / share pages 404 and the round's
+    results page lists no video (`online_timelapse_videos()` returns `[]` without a statement).
+  The prune, the deletions and account deletion handle chunk and video rows whatever the switch.
+- **Tests:** `ApiTimelapseControllerTest::testNothingOfItWhileItIsNotOffered()` and
+  `OnlineTimelapseWatchTest::testNothingOfItWhileTheTimelapseIsOff()` (off), `::testThePageAndTheStateOfferItWhileItIsOn()`
+  (on); the rest of the time-lapse tests turn it on (`OverridesFeatureFlagEnv`, `OnlineTimelapseScene::env()`).
+- **Turn on:** when all three are true - (1) the venue's own bucket (`ONLINE_MEDIA_PRIMARY_*`, R2) is configured,
+  (2) the `timelapse` consumer runs on lily (`messenger:consume timelapse`, venue.md §5 "As built: G, pull request 2":
+  2 CPUs, ~1 GB, the image with ffmpeg), (3) the privacy texts of venue.md §7 are live in 6 locales - then
+  `ONLINE_TIMELAPSE=1` on lily. Without the consumer the videos wait in the queue and the panel says "being made".
+- **Remove when:** the time-lapse has run at a real event without trouble - then drop the switch, keep the code.
+
 ## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 
 **Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).

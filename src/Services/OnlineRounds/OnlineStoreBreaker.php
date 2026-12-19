@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
  * Which store a new evidence upload goes to (docs/features/online-competitions/README.md §5.11, the circuit breaker):
- * the primary, unless it failed for FAILURES_TO_OPEN different sources within WINDOW_SECONDS while a second store
+ * the first store (OnlineMediaStores::uploadStore() - the online media's own bucket while configured, else the site's),
+ * unless it failed for FAILURES_TO_OPEN different sources within WINDOW_SECONDS while a second store
  * exists - then the second store, until the failures age out of the window AND the store answers a probe again.
  *
  * A failure is a store's own error: a phone's PUT answered 408, 429 or 5xx - or not answered at all (status 0: in a
@@ -179,11 +180,14 @@ LUA;
      */
     public function storeForNewUpload(): OnlineMediaStore
     {
-        if ($this->isOpen(OnlineMediaStore::Primary) && $this->isOpen(OnlineMediaStore::Secondary) === false) {
+        // The online media's own bucket while it is configured, else the site's (OnlineMediaStores::uploadStore())
+        $first = $this->stores->uploadStore();
+
+        if ($this->isOpen($first) && $this->isOpen(OnlineMediaStore::Secondary) === false) {
             return OnlineMediaStore::Secondary;
         }
 
-        return OnlineMediaStore::Primary;
+        return $first;
     }
 
     /**

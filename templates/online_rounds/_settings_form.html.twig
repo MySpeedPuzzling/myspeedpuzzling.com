@@ -58,6 +58,18 @@
                 {% block panel %}{{ missing_options }}{% endblock %}
             {% endembed %}
 
+            {# Publishing by itself at the end (venue-parts.md §2 "Publishing") - only with automatic results #}
+            {% set publishing_options %}
+                <fieldset>
+                    <legend class="visually-hidden">{{ (key ~ 'publishing.title')|trans }}</legend>
+                    {{ form_row(form.publishesItself) }}
+                </fieldset>
+            {% endset %}
+            {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-publishing', locked: false, title: (key ~ 'publishing.title')|trans, value: (key ~ 'publishing.' ~ (form.publishesItself.vars.checked ? 'is_on' : 'is_off'))|trans, open: refused and not form.publishesItself.vars.valid} %}
+                {% block panel %}{{ publishing_options }}{% endblock %}
+            {% endembed %}
+            {{ include('online_rounds/_setting_unofficial_days.html.twig') }}
+
             {# Live video (contract phase-1b.md §2): only while a media server is configured - and only with the camera #}
             {% if form.videoEnabled is defined %}
                 {% set video_options %}

@@ -127,6 +127,19 @@
 
 // ---- organization page: body ---------------------------------------------------------------------------------------------
 
+// Its collections (docs/features/collections/organization-collections.md): a section under the body, rows two to a line
+// from 768 px
+.ev-org-collections {
+    margin-top: 1.75rem;
+
+    ul {
+        @include media-breakpoint-up(md) {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+}
+
 .ev-org-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

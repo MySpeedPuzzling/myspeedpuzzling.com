@@ -27,7 +27,15 @@ Jan (or Claude on his request) runs it through the internal API.
    row) gets them later.
 
 Kept: the online entry, its timing events (device, readiness, finish taps - no images), the review's decision and the
-official result. Only the photos and the finish bursts go. Live video was never stored (LiveKit relays it).
+official result. Only the photos, the finish bursts, the time-lapse pictures and the time-lapse videos go (venue.md §5: a
+withdrawn consent also keeps "Make my time-lapse" off - `wantsOnlineTimelapse()` - and refuses every chunk). The videos'
+rows go first (`ForgetOnlineTimelapseVideos`), then their MP4s with the other media; a video being made at that moment
+is never kept - the worker's record finds its row gone and deletes the uploaded file.
+
+**Time-lapse only** (`DeleteOnlineMediaOfParticipant(participantId, timelapseOnly: true)`): the same steps for the
+`timelapse_chunk` and `timelapse_video` rows alone (every round of the participant), leftovers only `….mjpeg` / `….mp4` -
+dispatched when the person switches "Make my time-lapse" off
+after it was on, and by account deletion for every entry that stays. Nothing found = no store asked. Live video was never stored (LiveKit relays it).
 
 ## Scope and finding the entry
 
@@ -43,7 +51,7 @@ official result. Only the photos and the finish bursts go. Live video was never 
   go right after the deletion commits (`DeletePlayerHandler` dispatches `DeleteOnlineMediaOfParticipant` per emptied
   entry with `DispatchAfterCurrentBusStamp`; a store failure never stops the deletion - what fails goes with the
   retention prune). Entries the organiser made or holding official results keep their photos until the retention ends
-  or until this tool deletes them; whether the deletion should take those too is an open decision
+  or until this tool deletes them - all but the time-lapse pictures and videos, which go after the commit (time-lapse only, above); whether the deletion should take those too is an open decision
   (`docs/features/account-deletion.md`).
 
 ## Internal API

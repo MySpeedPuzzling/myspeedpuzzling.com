@@ -3,15 +3,17 @@
 {# "Could I borrow these?" to the owner (SendBorrowRequestEmailHandler, docs/features/wishlist-availability.md). Names who
    asks and which puzzles, never anybody's e-mail address: the owner answers inside MySpeedPuzzling.
    The card layout (docs/features/transactional-emails.md "Card layout"): the ask with its puzzles, then the answer. #}
+{# A club's ask (organizationName set) goes to every member of the organization's team (organization-collections.md O14) #}
+{% set club = organizationName|default(null) %}
 {% set preheader = 'borrow_request.preheader'|trans %}
 {% set header_link = answerUrl %}
 {% set header_link_label = 'borrow_request.answer'|trans %}
 
 {% block cards %}
     {{ card_open }}
-        <h1 style="-webkit-hyphens: none; hyphens: none; font-size: 24px; line-height: 1.25; font-weight: bold; color: #373f50; margin: 0 0 12px 0; Margin: 0 0 12px 0;">{{ 'borrow_request.title'|trans({'%asker%': askerName, '%count%': puzzles|length}) }}</h1>
+        <h1 style="-webkit-hyphens: none; hyphens: none; font-size: 24px; line-height: 1.25; font-weight: bold; color: #373f50; margin: 0 0 12px 0; Margin: 0 0 12px 0;">{{ (club is not null ? 'borrow_request.club_title' : 'borrow_request.title')|trans({'%asker%': askerName, '%count%': puzzles|length, '%organization%': club}) }}</h1>
         <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 12px 0; Margin: 0 0 12px 0; line-height: 1.5;">{{ 'borrow_request.greeting'|trans({'%name%': ownerName}) }}</p>
-        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 6px 0; Margin: 0 0 6px 0; line-height: 1.5;">{{ 'borrow_request.intro'|trans({'%asker%': askerName, '%count%': puzzles|length}) }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 6px 0; Margin: 0 0 6px 0; line-height: 1.5;">{{ (club is not null ? 'borrow_request.club_intro' : 'borrow_request.intro')|trans({'%asker%': askerName, '%count%': puzzles|length, '%organization%': club}) }}</p>
 
         <table role="presentation" width="100%" style="width: 100%;">
             {% for puzzle in puzzles %}
@@ -30,7 +32,7 @@
     {{ card_close }}
 
     {{ card_open }}
-        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 18px 0; Margin: 0 0 18px 0; line-height: 1.5;">{{ 'borrow_request.how_to_answer'|trans }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 18px 0; Margin: 0 0 18px 0; line-height: 1.5;">{{ (club is not null ? 'borrow_request.club_how_to_answer' : 'borrow_request.how_to_answer')|trans }}</p>
         <center style="min-width: 0;">
             <button href="{{ answerUrl }}">{{ 'borrow_request.answer'|trans }}</button>
         </center>

@@ -1582,3 +1582,23 @@ $online-danger: #b92740;
 .online-control-review-count {
     margin-left: .3em;
 }
+
+// A round's messages for its hosts (templates/online_rounds/_messages.html.twig, venue-parts.md §2)
+.online-messages-row {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--#{$prefix}border-color, #dee2e6);
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    &.is-handled {
+        opacity: 0.6;
+    }
+}
+
+.online-messages-text,
+.online-messages-sent li {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}

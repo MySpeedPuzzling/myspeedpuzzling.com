@@ -2,8 +2,9 @@
  * Live video of the online competitions, whoever carries it (docs/features/online-competitions/venue.md §2.4): every
  * video key answer names its `provider` and joinRoom() loads that adapter - livekit_session.js (our LiveKit, the
  * default; an answer without `provider` is LiveKit's) or realtimekit_session.js (Cloudflare RealtimeKit). Both resolve
- * to the same session (joinRoom, onParticipants, onConnectionState, attach, publish, unpublish, replaceTrack, leave,
- * setSubscribers, onData); RealtimeKit's also has setVoices(). Each SDK stays a chunk of its own, loaded on join.
+ * to the same session (SESSION_METHODS - both adapters' harnesses check every one of them). setVoices() is the lounge's
+ * (venue-parts.md §4): who may be heard as the server decided it - RealtimeKit and LiveKit alike report a microphone not
+ * on the list as none, so it is neither subscribed nor played. Each SDK stays a chunk of its own, loaded on join.
  *
  * The pages import from here, never from an adapter. keyOptions() reads a key answer: what joinRoom() needs, or null for
  * an answer a page cannot join with.
@@ -29,6 +30,22 @@ export {
     SOURCE_SCREEN_SHARE,
     DEFAULT_SIMULCAST_LAYERS,
 } from './livekit_session.js';
+
+/**
+ * What a session of either adapter offers - a page may call each of these whichever provider carries its video
+ */
+export const SESSION_METHODS = Object.freeze([
+    'onParticipants',
+    'onConnectionState',
+    'onData',
+    'attach',
+    'publish',
+    'unpublish',
+    'replaceTrack',
+    'leave',
+    'setSubscribers',
+    'setVoices',
+]);
 
 export const PROVIDER_LIVEKIT = 'livekit';
 export const PROVIDER_REALTIMEKIT = 'realtimekit';
@@ -118,7 +135,7 @@ function participantIdOf(identity) {
  * before (lookAgain())
  */
 function sessionWithPeople(session, people, showsCameras, showUnnamed) {
-    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras) });
+    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras), voice: entry.microphone !== null && entry.microphone !== undefined });
     const tell = new Set();
     // An answer that came while the room was being joined
     session.peopleChanged?.();
@@ -183,7 +200,8 @@ export async function joinRoom({
             }), people, showsCameras, showUnnamed);
         }
 
-        const { identity, voices, ...liveKitOptions } = options;
+        // Who may be heard starts as the key says (hosts only without it) - as with RealtimeKit
+        const { identity, ...liveKitOptions } = options;
 
         return sessionWithPeople(await joinLiveKit(liveKitOptions), people, showsCameras, showUnnamed);
     } finally {

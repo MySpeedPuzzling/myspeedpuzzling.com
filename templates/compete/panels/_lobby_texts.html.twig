@@ -1,0 +1,5 @@
+{#- The lobby's own texts (assets/online/lobby_panel.js, venue-parts.md §2 "As built: screens") - one JSON object, the
+    plural one with browser_translation(). Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    lobby_ready: browser_translation('compete.lobby.ready'),
+}|json_encode|raw -}}

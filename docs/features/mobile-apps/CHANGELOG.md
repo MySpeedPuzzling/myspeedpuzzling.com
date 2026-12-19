@@ -12,9 +12,20 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). All its lines are copies of the
 server's path configuration, which already reaches every installed version, so none needs this release on its own.
 
+- The online venue's "Send your time" page ("/play/…/send-your-time") does not reload when pulled down, so a typed time and
+  note stay. The server's rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §5
 - The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
   rules bring it to every installed version; the copy inside the app is in this one *(both)* -
   [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the addresses of an online event day's lounge (its voices and its chat). No page
+  looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §4
+- The bundled path configuration knows the address of an online round's messages between puzzlers and hosts. No page looks
+  different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §2
+- The bundled path configuration knows the address of an online round's time-lapse video ("Your time-lapse is ready" on the
+  compete page). No page looks different *(both)* - [venue.md](../online-competitions/venue.md) §5
+- The bundled path configuration knows the address of an online round's live results. No page looks different *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §2
 - The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
   *(both)* - [venue.md](../online-competitions/venue.md) §2.7
 - Adding puzzles to a collection somebody shared with the player does not reload when pulled down. The server's rules bring it
@@ -22,6 +33,9 @@ server's path configuration, which already reaches every installed version, so n
   [types-and-look.md](../collections/types-and-look.md)
 - The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [ranking.md](../leagues/ranking.md)
+- The page where a team says which organization a collection belongs to does not reload when pulled down. The server's rules
+  bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [organization-collections.md](../collections/organization-collections.md)
 
 ## 1.2.1 - sent 2026-12-18: App Store build 1493, Google Play build 1595 (both in review, released automatically when approved)
 

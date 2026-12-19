@@ -12,6 +12,47 @@ that would otherwise be forgotten. Newest section on top.
   `online_live`, not drawing only
 - [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
 
+## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
+- [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
+- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
+- [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
+      `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
+- [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
+- [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
+
+## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
+- [x] lily cron: `myspeedpuzzling:prune-unofficial-results` daily 03:58, production and sandbox (since 2026-12-19)
+- [ ] Unofficial results desk at 390 px: the table scrolls sideways, Accept/Refuse sit off-screen; stack the row on phones
+- [ ] Unofficial results pages (send page, desk section, public section): no dark-mode styles yet
+- [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
+- [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
+- [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
+
+## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
+- [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
+- [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
+- [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
+- [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
+- [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
+  Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode
+- [ ] The board itself still shows the server's rows only - an offline Finished is in the window (context `result()`), not on the board
+
+## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
+- [x] lily cron for `myspeedpuzzling:prune-online-messages` (daily 03:52, production and sandbox, since 2026-12-18)
+- [x] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F1, `venue-lounge-voices`)
+- [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
+- [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
+
+## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
+- [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
+      today one puzzle at a time from its card
+- [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
+- [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
+- [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
+
 ## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
 
 - [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not
@@ -204,8 +245,8 @@ that would otherwise be forgotten. Newest section on top.
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
-- [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -
-      today API only; on LiveKit a removed person stays connected until their page reloads (end the LiveKit connection too).
+- [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
+      has them since F1 (`venue-lounge-voices`: take out ends the person's LiveKit connections in the round's room too).
 - [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
       `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
       deploy read it; every page since asks `people`.
@@ -213,6 +254,24 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
+
+## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
+- [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`
+      keeps entries with a participant id, and a RealtimeKit number carries none until the answer came (LiveKit's
+      `p:{id}` does). To place it at once: keep unnamed entries by video identity, let `console_grid.js` draw them as
+      "Unnamed camera" tiles after the list (no studio, spotlight or paging by id) and merge each into its participant's
+      tile when `people` names it. Larger than this pull request (the grid, its order and paging are by participant id).
+- [ ] Live results per division (the board ranks the whole round today).
+- [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
+      "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
+      none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
+      not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
+- [ ] `CompetitionRound::fillMinutesLimitFromResult()` gives a limit to a round without one and plans nothing - harmless
+      while online timing needs a limit; plan the safety net there too if that ever changes.
+- [ ] The offline Finished on the board (§2 "Open question for the board panel") - Jan to decide.
+- [ ] Move the "Live results" switch to "Get ready" once that screen is built.
+- [ ] Browser walk of the board on a phone and a computer, both stream states, before merge.
 
 ## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
 

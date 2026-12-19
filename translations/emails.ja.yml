@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "違う場合は、募集をそのままにしておいてください。あなたが変更しない限り、何も変わりません。"
 
 borrow_request:
+    club_subject: "%asker% さんが %organization% からパズル %count% 個を借りたいそうです"
+    club_title: "%asker% さんが %organization% からパズル %count% 個を借りたいそうです"
+    club_intro: "%asker% さんが %organization% のコレクションで見つけ、借りられるか尋ねています："
+    club_how_to_answer: "チームのメンバーなのでこのメールが届いています。パズルごとに返事をしてください。チームで最初に返事をした人が全員の代わりに答えます。「はい」で受け渡しを相談するチャットが開きます。"
     subject: "%asker%さんがあなたのパズル%count%個を借りたいそうです"
     preheader: "MySpeedPuzzlingでパズルごとにワンタップで返事できます。"
     title: "%asker%さんがあなたのパズル%count%個を借りたいそうです"

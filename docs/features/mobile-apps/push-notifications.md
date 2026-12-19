@@ -16,7 +16,7 @@ and its body is the message text, like any messenger (no "says:").
 | `messages` | chat messages of accepted conversations, `NewConversationRequest` | on |
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
-| `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found | on |
+| `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `catalogue` | change/merge request decided, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications) | **off** |
 

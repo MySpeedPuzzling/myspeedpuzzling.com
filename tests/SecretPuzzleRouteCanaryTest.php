@@ -31,6 +31,8 @@ final class SecretPuzzleRouteCanaryTest extends KernelTestCase
         'admin_time_verification_slow_threshold' => 'admins and moderators only, POST; a secret puzzle has no card (GetSuspiciousTimeQueue leaves its times out) and is refused (PuzzleIsStillSecret)',
         'first_try_conflict_resolve' => 'POST on the player\'s own results only - nothing can be recorded before the reveal',
         'legacy_add_time' => '301 to puzzle_add, which is guarded',
+        'organization_collection_ask' => 'an organization\'s collection (organization-collections.md O14): behind CollectionAccess, then SecretPuzzleAccess::assertVisible() before the puzzle is read, like lend_puzzle; the ask itself only takes puzzles the club may lend (GetBorrowCandidates::fromOrganizations(), never secret)',
+        'organization_collection_lend' => 'an organization\'s collection, its team only (O7): SecretPuzzleAccess::assertVisible() before the puzzle is read, like lend_puzzle; LendOrganizationPuzzlesHandler refuses a puzzle not revealed yet',
         'link_suggested_puzzle_ean' => 'POST JSON, links only a puzzle the scan suggests and those queries never return a hidden or secret-picture puzzle (FindPuzzlesByBrandCodeInEanTest) - anything else answers 422 not_suggested',
         'puzzle_detail_qr' => '301 to puzzle_detail, which is guarded',
         'puzzle_qr_redirect' => 'redirect to puzzle_detail, which is guarded',

@@ -68,7 +68,7 @@ final readonly class LiveVideoKeys
         }
 
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role))
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->participant($context, $deviceId, $room, $role), $this->liveVideoVoices->of(LiveVideoScope::of($room, $round)))
                 ->hiding($this->onlinePeople->blockedIdentitiesOf($context));
         }
 
@@ -85,6 +85,35 @@ final readonly class LiveVideoKeys
         }
 
         return $key;
+    }
+
+    /**
+     * Whether the link's person can be in the hall's video at all - the conditions of the hall key
+     * (ApiVideoTokenController: live video on, the link's round online with video, an entry in it). Without it the lounge
+     * is chat only for them (venue-parts.md §4): no microphone, no hand - a simple-timer round has no video, so nobody
+     * would hear them. The same for both providers.
+     */
+    public function mayBeInTheHall(OnlineAccessContext $context): bool
+    {
+        return $this->settings->isAvailable()
+            && $context->onlineRound !== null
+            && $context->onlineRound->videoEnabled
+            && $context->entry !== null;
+    }
+
+    /**
+     * The one rule of a lounge voice (venue-parts.md §4), for the person's own Microphone (AskToSpeak) and a host's Let
+     * speak alike: decided by the round of the person's personal link (OnlineAccess - the round they are entered in that
+     * day), its video and their entry there (mayBeInTheHall()) - their id in the hall's video, or null = nobody could hear
+     * them (`not_in_room`, both providers)
+     */
+    public function hallIdentityOf(OnlineAccessContext $context): null|string
+    {
+        if ($context->round === null || !$this->mayBeInTheHall($context)) {
+            return null;
+        }
+
+        return $this->identityOf($context->round, $context->participant->id->toString());
     }
 
     /**
@@ -121,7 +150,7 @@ final readonly class LiveVideoKeys
     public function moderator(string $playerId, CompetitionRound $round, LiveKitRoomKind $room, null|string $name): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name), $this->liveVideoVoices->of(LiveVideoScope::of($room, $round)));
         }
 
         $scope = LiveVideoScope::of($room, $round);
@@ -141,7 +170,7 @@ final readonly class LiveVideoKeys
     public function spectator(CompetitionRound $round): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
-            return LiveVideoKey::fromLiveKit($this->liveKitTokens->spectator($round->id->toString()));
+            return LiveVideoKey::fromLiveKit($this->liveKitTokens->spectator($round->id->toString()), [LiveVideoVoices::EVERYBODY]);
         }
 
         return $this->realtimeKitKeys->viewer($round);

@@ -26,7 +26,15 @@ readonly final class CollectionOverview
         public null|CollectionColor $color = null,
         // Stands above the main collection (CollectionOrder)
         public bool $beforeMain = false,
+        // The organization it belongs to (organization-collections.md) - read only for its holder and its team
+        public null|string $organizationId = null,
+        public null|string $organizationName = null,
     ) {
+    }
+
+    public function belongsToOrganization(): bool
+    {
+        return $this->organizationId !== null;
     }
 
     /**
@@ -40,6 +48,6 @@ readonly final class CollectionOverview
 
     public function countsAsOwned(): bool
     {
-        return OwnedCollectionItem::in($this->type);
+        return OwnedCollectionItem::in($this->type, $this->organizationId !== null);
     }
 }

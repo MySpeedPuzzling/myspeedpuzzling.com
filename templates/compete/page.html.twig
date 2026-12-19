@@ -8,6 +8,8 @@
     this page in full when a link elsewhere leads here.
     The screens are all rendered; the controller shows one (welcome → checklist → waiting → countdown → running →
     finished → timeup → after, plus no_round / not_entered / taken_over / dead_link and the practice).
+    Panels (venue-parts.md §0): the empty, hidden mount elements of _panels.html.twig - assets/online/panels.js mounts
+    a registered panel into its element on the screens it allows; without a panel the page is as before.
     Live video (contract phase-1b.md stream VP): only with a media server configured (`video` not null) does the page
     carry its video parts - without one it is the Phase 1 page, byte for byte (each part sits in an `if` whose tags
     leave no trace).
@@ -118,15 +120,20 @@
                 {%~ endif %}
             </div>
 
-            <div class="compete-screens">
-                {{ include('compete/_screen_welcome.html.twig') }}
-                {{ include('compete/_screen_checklist.html.twig') }}
-                {{ include('compete/_screens_round.html.twig') }}
-                {{ include('compete/_screens_other.html.twig') }}
-                {{ include('compete/_screen_practice.html.twig') }}
-                {%~ if video is not null %}
-                {{ include('compete/_screen_second.html.twig') }}
-                {%~ endif %}
+            {# The screens and their panels in one column - on a wide screen it stands beside the camera, the panels
+               under the screen as on a phone (venue-parts.md §2 "As built: screens") #}
+            <div class="compete-main">
+                <div class="compete-screens">
+                    {{ include('compete/_screen_welcome.html.twig') }}
+                    {{ include('compete/_screen_checklist.html.twig') }}
+                    {{ include('compete/_screens_round.html.twig') }}
+                    {{ include('compete/_screens_other.html.twig') }}
+                    {{ include('compete/_screen_practice.html.twig') }}
+                    {%~ if video is not null %}
+                    {{ include('compete/_screen_second.html.twig') }}
+                    {%~ endif %}
+                </div>
+                {{ include('compete/_panels.html.twig') }}
             </div>
             {%~ if video is not null %}
             {{ include('compete/_video_studio.html.twig') }}

@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Exceptions;
+
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+
+/**
+ * Attaching, detaching or handing over an organization's collection is not possible as asked
+ * (docs/features/collections/organization-collections.md) - the page never offers it; the reason is a translation key
+ * of the page (`organization_collection.refused.*`).
+ */
+final class OrganizationCollectionNotPossible extends UnprocessableEntityHttpException
+{
+    public function __construct(
+        public readonly string $reason,
+    ) {
+        parent::__construct(sprintf('Not possible: %s.', $reason));
+    }
+
+    public static function notMyPuzzles(): self
+    {
+        return new self('not_my_puzzles');
+    }
+
+    public static function notOnTeam(): self
+    {
+        return new self('not_on_team');
+    }
+
+    public static function alreadyAttached(): self
+    {
+        return new self('already_attached');
+    }
+
+    public static function notAttached(): self
+    {
+        return new self('not_attached');
+    }
+
+    public static function notOnShelf(): self
+    {
+        return new self('not_on_shelf');
+    }
+
+    public static function loansCanNotGoBack(): self
+    {
+        return new self('loans_can_not_go_back');
+    }
+
+    /**
+     * The organization's shelf is not deleted by whoever keeps it - it is taken out of the organization first
+     */
+    public static function stillAttached(): self
+    {
+        return new self('still_attached');
+    }
+}

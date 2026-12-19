@@ -45,11 +45,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
 - **The organiser's online pages stand in the event's frame** (`docs/features/organizer-pages.md` "The online pages"; only
   the studio keeps its own head): the event's name is the h1, the page's name a section title. Control room without video
-  = a row per person (`assets/online/control_rows.js`; problems by `urgencyOf()`, the organiser's own lost connection
-  freezes the picture - `freshness()`, never everybody Offline), with video the console's cards; review = flagged first
-  (`checkFirst()`), opens on "Needs a look" (`initialFilter()`), the fitting Confirm solid (`mainConfirmation()`, a fixed
-  bar on phones) - drawing only, never other requests. Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
-  which single row holds the solid button (start buttons are coral, not green - the control room's too), `GetOnlineRoundsWaiting` counts what waits
+  = a row per person (`assets/online/control_rows.js`: `urgencyOf()`, `freshness()`), with video the console's cards;
+  review = `checkFirst()`, `initialFilter()`, `mainConfirmation()` (drawing only). Online timing: one row per round with the one thing to do now - `OnlineRoundPhase` decides it, `OnlineTimingRounds`
+  which single row holds the solid button (start buttons coral, the control room's too), `GetOnlineRoundsWaiting` counts what waits
   for a review and who is not entered (the tap / undo / run-start rule of `GetOnlineLiveParticipants` - change both). Where
   "Start timer" leads is one line: `OnlineRoundStartPage` / `online_start_url()`; with nobody going the participants
   sheet is the solid button. A round of today with nobody in it says so (`OnlineTimingRound::$isEmpty`), as does the
@@ -99,7 +97,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a running round's page
   beats every 15 s, without a live stream every 5 s (`heartbeatEveryMs()`). **The review marks
   earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
-  every phone at once…". "Back to …" on online timing pages only with `?return` (the crumbs lead up).
+  every phone at once…". "Back to …" on online timing pages only with `?return`.
 - **Everybody starts at the same instant** (`docs/features/online-competitions/start-precision.md`; measured there):
   - While a start may come (`waitsForStart()`) the page beats every 3 s **whatever the stream looks like**, and the answer
     carries the round's `clock`. After a clock's commit `OnlineAccessLight::roundClockChanged()` empties the caches.
@@ -234,3 +232,88 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
   (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
   `HiddenAttributeDisplayUtilityTest`.
+- **Time-lapse + the venue's own bucket** (venue.md §5 / §6 "As built", part G PR 1, 2026-12-18; **behind
+  `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
+  full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
+  (`dropTimelapse()`), switch API 404, chunks refused; the own bucket set only in part = critical log once, evidence to
+  `primary`; rows of an unconfigured store are kept and logged as errors - its config stays while rows exist): "Make my time-lapse"
+  = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
+  consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
+  `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
+  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
+  `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
+  end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account
+  deletion takes the chunks of kept entries. Outbox: chunks are their own lane behind all evidence (evidence aborts a
+  chunk upload; a chunk's trouble never pauses evidence nor feeds the breaker; given up first for room, never thinning
+  evidence; not in `pendingCount()`). Storage: `OnlineMediaStore::Dedicated` = `ONLINE_MEDIA_PRIMARY_*` (R2), where new
+  uploads go while configured (`OnlineMediaStores::uploadStore()`); `primary` stays the site's `S3_*` bucket, so rows
+  never move. **Videos** (PR 2, venue.md §5 "As built: G, pull request 2"): `RenderOnlineTimelapse` on its own
+  transport **`timelapse`** (never `async`; consumer on lily, ffmpeg in the image), one `online_timelapse_video` per
+  entry + run (claim under a row lock, made once, a failure recorded and tried once more - `MAX_ATTEMPTS`, `too_large`
+  never; a claim older than 60 min retaken, a stuck one by the daily prune or failed `stuck`). **Every claim has its own
+  `claim_token`** (work directory, object key; only the current token records - a stale attempt's upload is deleted).
+  **A chunk is hostile until read**: manifest slices follow one another inside the signed size (refused on report,
+  skipped in the composer), pictures ≤ 1920 px / 2.1 Mpx and the run's most common size, `frames.mjpeg` ≤ 600 MB,
+  ffmpeg `-max_alloc` 256 MB, dead attempts' work directories swept by age; event logo ≤ 2 MB / 4096 px (venue.md §5 "Limits of a hostile chunk"). MP4 = media kind `timelapse_video` in the own bucket, 30 days. Triggers: Done/time-up + 3 min,
+  the last short chunk after the undo window, round end + 3 min; a chunk after its video is ignored. The handler is
+  `HandledOutsideTransaction`, clears the EntityManager after the claim, and the record re-reads under a lock (a
+  withdrawal mid-render deletes the MP4). Ready = panel `timelapse_video_panel.js` + bell/push (`OnlineTimelapseReady`,
+  proven links only). Watching only through `OnlineTimelapseViewer` / `GetOnlineTimelapseVideos` (15-min presigned links,
+  `no-store`; others: shared by the owner - off by default -, results published, public event, not private, no block
+  either way; download = owner only); results page partial `round_results/_timelapse_videos.html.twig`. In the Blocklist,
+  PrivateProfile and Draft canaries (`OnlineTimelapseScene`).
+- **Panels on the compete page** (venue-parts.md §0 "As built: the seam"): a new screen part (stage, board, result
+  window, lounge, messages, winner, advance) is `assets/online/<name>_panel.js` calling `panels.js` `register()` + its
+  mount element in `templates/compete/_panels.html.twig` (its texts: `compete/panels/_<name>_texts.html.twig` on that
+  element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
+  caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
+  `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
+  `resumed()` (page shown / online again).
+- **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
+  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s with a
+  generation; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
+  Names = `people`, which also lists the link's round with `video: null, boardOnly: true` - never meet anybody by that.
+  Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
+  `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
+  `online_round.publishes_itself` (on for a venue's new rounds, a settings switch, automatic results only) →
+  `PublishOnlineRoundWhenDone` from 5 min after the end: publishes once nothing waits for a host, at 30 min regardless; never after an unpublish or in review mode.
+- **Messages** (venue-parts.md §2 "As built: messages"): `online_message` (`to_hosts` / `to_all`, ≤ 300 characters, the
+  tap's `claimed_ms` + the server's `received_at`; never a result). Phone: panel `messages_panel.js` → `POST/GET
+  /api/compete/{token}/messages` (refusals answer 200; reads personal, paced like the board, cursor = `seq` taken under
+  the round's lock; the sheet a `<dialog>` Back closes, brought into view on opening; the notice = newest + "+N more",
+  bounded; OK answers all up to the newest shown, kept per device; only news
+  since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
+  `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one lounge per event day
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `LiveVideoVoices::of()` → `…/venue` `heard` →
+  `setVoices()` on both adapters; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
+  only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
+  non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
+  `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
+- **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
+  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
+  countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
+  `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
+  `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
+  context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
+  `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+- **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
+  `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
+  round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
+  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
+  pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
+  per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
+  nobody with a result or a Finished tap; changed until accepted),
+  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
+  row holds. Public: `round_results/_unofficial.html.twig`,
+  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
+  organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
+  (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
+  deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).

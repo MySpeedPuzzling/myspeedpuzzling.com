@@ -9,6 +9,10 @@ use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaObjectMissing;
 use SpeedPuzzling\Web\Message\CheckOnlineFinishPhoto;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
@@ -19,6 +23,7 @@ use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
@@ -38,6 +43,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 #[AsMessageHandler]
 readonly final class VerifyOnlineMediaHandler
 {
+    // assets/online/timelapse.js FRAMES_PER_CHUNK - a chunk with fewer is the last of a capture
+    public const int TIMELAPSE_FRAMES_PER_CHUNK = 20;
+
     public function __construct(
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
         private OnlineMediaStorage $onlineMediaStorage,
@@ -46,6 +54,7 @@ readonly final class VerifyOnlineMediaHandler
         private MessageBusInterface $messageBus,
         private OnlineCvSettings $onlineCvSettings,
         private OnlineFinishPictureArrived $onlineFinishPictureArrived,
+        private OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -86,6 +95,22 @@ readonly final class VerifyOnlineMediaHandler
 
             if ($newlyVerified) {
                 $this->onlineFinishPictureArrived->lookAgain($media);
+            }
+
+            // A shorter chunk = the phone stopped taking pictures (Done, the time is up, the camera went): perhaps the
+            // run's last, and the time-lapse video is due before the 3 minutes after Done (venue.md §5) - asked once
+            // Done's undo window is over (a mis-tap taken back must not end the video there)
+            if (
+                $newlyVerified
+                && $media->kind === OnlineMediaKind::TimelapseChunk
+                && $media->runStartedAtMs !== null
+                && count($media->manifest ?? []) < self::TIMELAPSE_FRAMES_PER_CHUNK
+                && $this->onlineTimelapseSettings->isOn()
+            ) {
+                $this->messageBus->dispatch(
+                    new PlanOnlineTimelapseRender($media->onlineEntry->id->toString(), $media->runStartedAtMs, lastChunk: true),
+                    [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
+                );
             }
 
             return;

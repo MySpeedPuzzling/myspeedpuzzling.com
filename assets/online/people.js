@@ -8,7 +8,8 @@
  * Read when somebody needs it (the first onChange()), then again
  * - when somebody appears whom it does not know (missed()): soon when this page would show or play them now, else within
  *   10-15 s, one read for everybody who came meanwhile - 150 people arriving must not make 150 pages read 150 times. Who it
- *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event;
+ *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event. A participant
+ *   known by id only - a row of the live board, who has no video (missedId()) - is asked for the same way, within 10-15 s;
  * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile, a round's
  *   "Participants see each other" - whoever it gave up on is asked for again;
  * - every NET_MS, for a signal that got lost.
@@ -163,15 +164,42 @@ export class PeopleDirectory {
     /**
      * Somebody appeared whom the directory does not know
      *
-     * @param {{soon?: boolean}} [options]  soon: the page would show or play them now
+     * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
+     * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
+     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late)
+     *
+     * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
+     *                                                        microphone is listed (the server's voices)
      */
-    missed(identity, { soon = true } = {}) {
+    missed(identity, { soon = true, voice = false } = {}) {
         const key = withoutDevice(identity);
-        const reads = this.unknown.get(key)?.reads ?? 0;
-        this.unknown.set(key, { reads, soon });
+        const known = this.unknown.get(key);
+        const level = voice ? 2 : (soon ? 1 : 0);
+        const steppedUp = known !== undefined && level > (known.level ?? 0);
+        const reads = steppedUp ? 0 : (known?.reads ?? 0);
+        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0) });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);
+        }
+    }
+
+    /**
+     * Somebody known by their participant id only (the live board's rows, board_panel.js) whom the directory does not know:
+     * asked for within UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS, at most UNKNOWN_TRIES reads - a person the viewer blocked stops
+     * asking then (until changed())
+     */
+    missedId(id) {
+        if (typeof id !== 'string' || id === '' || this.personById(id) !== null) {
+            return;
+        }
+
+        const key = `id:${id.toLowerCase()}`;
+        const reads = this.unknown.get(key)?.reads ?? 0;
+        this.unknown.set(key, { reads, soon: false });
+
+        if (reads < UNKNOWN_TRIES) {
+            this.askForUnknown(false);
         }
     }
 
@@ -298,11 +326,11 @@ export class PeopleDirectory {
                 .map((host) => [host.video.toLowerCase(), host]));
         }
 
-        for (const [key, { reads, soon }] of this.unknown) {
-            if (this.people.has(key) || this.hosts.has(key)) {
+        for (const [key, entry] of this.unknown) {
+            if (this.people.has(key) || this.hosts.has(key) || (key.startsWith('id:') && this.byId.has(key.slice(3)))) {
                 this.unknown.delete(key);
             } else {
-                this.unknown.set(key, { reads: reads + 1, soon });
+                this.unknown.set(key, { ...entry, reads: entry.reads + 1 });
             }
         }
 

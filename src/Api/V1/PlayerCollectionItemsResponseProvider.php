@@ -76,7 +76,8 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
 
         $items = $this->getCollectionItems->byCollectionAndPlayer($dbCollectionId, $playerId);
 
-        $whoAdded = $this->whoAddedPuzzles->on($items, $profile->playerId, $dbCollectionId, $visibility);
+        // An organization's collection reaches nobody here but its holder (visibilityToTokenOwner(), O19)
+        $whoAdded = $this->whoAddedPuzzles->on($items, $profile->playerId, $dbCollectionId, $visibility, organizationId: null);
 
         // One batch per list, whatever its size: the collection owner's solves
         // (results:read data, so only for a token that may read results) and the

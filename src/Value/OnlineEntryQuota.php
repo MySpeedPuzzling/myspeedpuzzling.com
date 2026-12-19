@@ -30,4 +30,18 @@ final readonly class OnlineEntryQuota
     public const int MAX_PENDING_MEDIA_PER_ENTRY = 100;
     public const int PENDING_MEDIA_WINDOW_SECONDS = 1_800;
     public const int PENDING_MEDIA_RETRY_AFTER_SECONDS = 60;
+
+    // Time-lapse pictures (venue.md §5) have limits of their own - they never take room from the evidence, nor the
+    // evidence from them. One chunk = 20 pictures of 1280 × 720 (~120 KB each, ~2.4 MB); a round of 3.5 hours sends
+    // ~210 chunks and ~500 MB. The caps leave room for a busier picture (~200 KB), a Reset and the chunks a page sends
+    // shorter (a round's end, a reload): 600 chunks, 1 GiB.
+    public const int MAX_TIMELAPSE_CHUNK_BYTES = 8 * 1024 * 1024;
+    public const int MAX_TIMELAPSE_CHUNKS_PER_ENTRY = 600;
+    public const int MAX_TIMELAPSE_BYTES_PER_ENTRY = 1024 * 1024 * 1024;
+    // Presigned chunks not reported done within PENDING_MEDIA_WINDOW_SECONDS - the outbox presigns one at a time
+    public const int MAX_PENDING_TIMELAPSE_CHUNKS_PER_ENTRY = 30;
+    // Chunks given up and sent again (abandoned rows): they count toward neither the chunks nor the bytes above, so a bad
+    // uplink never ends a time-lapse by its cap - but their objects may still have arrived, so they have a cap of their
+    // own: about one retry for every chunk of a 3.5-hour round. Worst case per entry: 1 GiB + 200 × 8 MiB.
+    public const int MAX_TIMELAPSE_RETRIES_PER_ENTRY = 200;
 }

@@ -11,6 +11,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
  * - `hall:{competitionId}:{Y-m-d}` - one per event day: everybody of the rounds starting that day (in the round's zone);
  * - `studio:{roundId}` - the round's studio, where the public watch page looks.
  * A token's `room: "hall" | "studio"` (LiveKitRoomKind) picks one for the round it is asked for.
+ *
+ * The hall of a day is also its lounge (docs/features/online-competitions/venue-parts.md §4): the lounge's voices, hands,
+ * chat and switches are keyed by the hall's value. Tables (F3) add `table:{id}`.
  */
 final readonly class LiveVideoScope
 {
@@ -43,6 +46,16 @@ final readonly class LiveVideoScope
     public static function day(CompetitionRound $round): string
     {
         return $round->startsAt->setTimezone(new \DateTimeZone($round->displayTimezone()))->format('Y-m-d');
+    }
+
+    /**
+     * A stored value (LiveVideoVoice::$scope, OnlineLounge::$scope) - its kind is its prefix
+     */
+    public static function fromValue(string $value): self
+    {
+        $value = strtolower($value);
+
+        return new self($value, str_starts_with($value, self::STUDIO . ':') ? self::STUDIO : self::HALL);
     }
 
     public static function studio(string $roundId): self

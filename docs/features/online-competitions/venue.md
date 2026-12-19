@@ -354,6 +354,11 @@ besides the picture and the sound; repeat the check with every version of the SD
   default is. No title, no slug, no id of ours in any request; the ids in them are RealtimeKit's own and one random per call.
 - The SDK can ask for the location, but nothing in it calls that function - and our `navigator` has none.
 
+
+**Reserved (not built, Jan 2026-12-19):** the identity prefix `c:` and a role `camera` for a venue camera with no person
+(no compete link; a token like `/display/{token}`), and `sources: [{video, label}]` on a `people` row. Broadcast out or
+ingest in is its own seam, never a `LIVE_VIDEO_PROVIDER` value (venue-parts §3 "Keep the door open").
+
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
 RealtimeKit has no names of ours (§2.7), but a number is still a record of somebody's calls.
@@ -825,6 +830,188 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - Watching: short-lived signed links. Downloading: only the owner. Others watch while the owner allows it, until the
   video is deleted (30 days).
 
+### As built: G, pull request 1 (branch `venue-timelapse-capture`, 2026-12-18)
+
+Capture, upload, consent and retention. Rendering, the worker, "ready" notifications, watching and downloading are
+pull request 2.
+
+**Behind the switch `ONLINE_TIMELAPSE`** (`.env` `0`, `OnlineTimelapseSettings`, docs/features/feature_flags.md): while
+off nothing of the time-lapse shows or runs - no panel or texts on the page, `participant.timelapseOffered` /
+`participant.timelapse` false in the state (no pictures), the switch's API a 404 and every chunk refused
+(`timelapse_off`). On once the `timelapse` worker runs on lily and the own bucket is configured (pull request 2).
+
+- **Switch** "Make my time-lapse": `competition_participant.online_timelapse_consent_at` (null = off, **off by
+  default** - it is a consent; open question for Jan), `CompetitionParticipant::changeOnlineTimelapseConsent()` /
+  `wantsOnlineTimelapse()` (on and the media consent not withdrawn). `ChangeOnlineTimelapseConsent` (participants lock)
+  over `POST /api/compete/{token}/timelapse` `{consent: bool}` → `{timelapse: bool}` (`ApiTimelapseController`, the
+  events' limits; the `compete_` route is redacted by `OnlineTokenRedactor` like every participant API). State:
+  `participant.timelapse`. Switched off after it was on = the pictures taken so far go after the commit
+  (`DeleteOnlineMediaOfParticipant(timelapseOnly: true)`, only `….mjpeg` leftovers). The page: the panel
+  `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) on the Get ready screen (`checklist`) and the lobby
+  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*` ("You can change it until the round starts" -
+  it is not on the running screen); after an answer it asks the state again (`context.refresh()`, new in the panel
+  context) and holds the answer for 15 s against a state fetched before it. Part D's Get ready layout can move it into its "While I
+  puzzle" column.
+- **Capture** `assets/online/timelapse.js` (`TimelapseCapture`, `timelapseCapturing()`): one picture every 3 s
+  (`FrameGrabber.timelapse()` = at most 1280 × 720, a portrait camera 720 × 1280, JPEG 0.7, never upscaled - the size
+  follows the camera, so a run's frames may differ when the phone turns: rendering scales every frame to one size) while the screen is `running` on the
+  device that films (`withCamera()` - a pairing's Done button films nothing), camera live, `mayRecord()`, not practice,
+  `participant.timelapse` on. A beat whose picture before is not done is skipped. 20 pictures = one chunk (~2.4 MB, one a
+  minute); Finished / time up / camera gone = the rest as a shorter chunk. The run = the round clock's `startedAtMs`: a
+  Reset (or another round) drops the frames not sent yet; switching off drops them too. The compete controller only
+  builds it, calls `update()` in `effects()` and `close()` on disconnect, and passes `runStartedAtMs` to the presign.
+- **Chunk format** (simple for ffmpeg): the JPEGs one after another in one object `online/<event>/<round>/<participant>/<mediaId>.mjpeg`,
+  `application/octet-stream` - ffmpeg reads it as it is (`-f mjpeg -i chunk.mjpeg`, or all chunks of a run concatenated
+  in `taken_ms` order). The frames' moments come as the burst's manifest `[{offset, length, captureMs}]` in the
+  `media.uploaded` event (≤ 20 frames). `takenMs` = the first frame's moment.
+- **Server**: media kind `timelapse_chunk` (`OnlineMediaKind::isTimelapse()`), `online_entry_media.run_started_at_ms`
+  (chunks only). `RegisterOnlineMediaHandler` takes a chunk only with the switch on (else `timelapse_off` 409), in a
+  camera round (`required`), for the run on the round clock (`runStartedAtMs` = the clock's start, its `takenMs` within
+  the run), until **30 minutes after the round's end** (`TIMELAPSE_AFTER_END_SECONDS`; else `timelapse_closed` 409) -
+  also after the result is confirmed (evidence is refused then). A withdrawn media consent refuses it like any photo.
+  Own limits (`OnlineEntryQuota`): ≤ 8 MiB a chunk, 600 chunks and 1 GiB per entry (a 3.5-hour round = 210 chunks,
+  ~500 MB - twice with a Reset), 30 waiting uploads; the evidence's limits count no chunk and the chunks' count no
+  evidence. The review's media list leaves chunks out (`GetOnlineReviewData`).
+- **Seam for pull request 2**: `SELECT … FROM online_entry_media WHERE online_entry_id = :entry AND kind =
+  'timelapse_chunk' AND run_started_at_ms = :run AND verified_bytes IS NOT NULL ORDER BY taken_ms` - verified like any
+  medium (`VerifyOnlineMedia`), each with its manifest.
+- **Phone outbox** (`media_outbox.js`): chunks are a third lane (`priority: timelapse`). Uploaded after all evidence,
+  the oldest first; a critical item (start, button, burst, end…) stored while a chunk uploads aborts that upload (the
+  chunk goes again later on the same URL, nothing counted) - a periodic photo waits for it, else a 2.4 MB chunk on a
+  32 KB/s uplink (75 s) would be aborted every 30 s and never get through. A chunk's own trouble (a busy server, a store
+  error, no answer) pauses only the chunks (`timelapseRetryAt`); its fresh URL names the upload it replaces
+  (`previousFailure`), whose row is marked abandoned - an abandoned chunk counts toward neither the 600 chunks nor the
+  1 GiB (`GetOnlineEntryUsage`), so a bad uplink never ends a time-lapse by its cap; retries have a cap of their own,
+  200 per entry (`MAX_TIMELAPSE_RETRIES_PER_ENTRY`, their objects may have arrived) - and the server never tells the circuit breaker of a chunk's failure. A presign with no
+  network at all is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
+  uploads row's refusals; `pendingCount()` / `hasUnsent()` count no chunk (no "still sending" for a time-lapse). Space:
+  chunks have their own budget (60 MB) and are given up first, the oldest first, whenever anything needs room - before a
+  single periodic photo is thinned; a chunk never thins evidence (no room = the chunk itself is dropped); a chunk the
+  device will not store is dropped, never held in memory; waiting chunks leave the device after 12 hours. **Switched off
+  or consent withdrawn** (any state with `participant.timelapse` false): `MediaOutbox::dropTimelapse()`, called from the
+  compete controller with that state, drops every chunk at once - waiting, presigned, uploading (aborted), and those an
+  earlier page stored - and a late presign answer is never stored or uploaded.
+- **Retention**: `PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS` = 7 (the daily prune, `PrunedOnlineMedia::$timelapse`).
+  Withdrawal deletes them with the rest (no kind filter). Account deletion: an emptied self-added entry loses all its
+  media as before; an entry that stays loses its time-lapse chunks (`DeletePlayerHandler`, time-lapse only) and its
+  switch (`ParticipantLinksOfDeletedAccount`).
+- Tests: `RegisterOnlineTimelapseChunkTest`, `ApiTimelapseControllerTest`, `PruneOnlineMediaHandlerTest`,
+  `DeleteOnlineMediaOfParticipantHandlerTest`, `DeletePlayerHandlerTest`, the `timelapse:` scenarios of
+  `tests/online-outbox-harness.mjs` (cadence, chunking, Reset boundary, preemption, lane pause, give-up order).
+
+### As built: G, pull request 2 (branch `venue-timelapse-render`, 2026-12-18)
+
+Rendering, the worker, "Your time-lapse is ready" and watching. Still behind `ONLINE_TIMELAPSE` (off): while off no video
+is planned, rendered, listed or served (`OnlineTimelapseSettings`; the watch pages 404, the compete API `timelapse_off`).
+
+**Measured first** (`myspeedpuzzling:online-timelapse:benchmark --minutes=N`, synthetic pictures only - 1280 × 720, a few
+hundred dots on a dark mat, ~133 KB each like a phone's JPEG 0.7 - through the same `OnlineTimelapseRenderer::composeAndRun()`
+as a real video: clock, final time, caption, two logos). 2026-12-18, Mac (Apple silicon) Docker VM, container capped at
+2 CPUs / 2 GB, `nice 19`, the machine otherwise busy (load ~4.5); Debian's ffmpeg 5.1.9, libx264 `veryfast` CRF 26, 2 threads:
+
+| Round | Pictures | Video | Render (wall) | ffmpeg CPU | Peak memory | MP4 |
+|---|---|---|---|---|---|---|
+| 30 min | 600 | 23 s | 5.0 s | 9.6 s | 182 MB | 10.0 MB |
+| 60 min | 1,200 | 43 s | 9.6 s | 19.0 s | 188 MB | 20.1 MB |
+| 120 min | 2,400 | 83 s | 20.2 s | 37.6 s | 227 MB | 39.9 MB |
+
+Not in it: fetching the chunks from R2 and storing the MP4 (2 hours = ~320 MB down, ~40 MB up) and the scratch disk
+(chunks + frames + MP4 ≈ 700 MB for 2 hours, freed after every video). So one worker with 2 CPUs makes about 175 two-hour
+videos an hour of pure rendering, perhaps 120-130 with the transfers (not measured - first real R2 run). **150 people
+finishing a two-hour round within minutes: the last video is ready ~50-75 minutes later on one worker**, half that on two
+(each worker takes one video at a time; the panel keeps asking for 90 minutes). Lily's CPUs are another make - measure the
+first real round (`online_timelapse_video.claimed_at` → `finished_at`).
+
+- **Worker**: `RenderOnlineTimelapse` is routed to the transport **`timelapse`** (`queue_name=timelapse`, `max_retries` 0,
+  `redeliver_timeout=3900` - after the claim went stale, so a redelivered message takes it again), never `async`. Its consumer:
+  `php bin/console messenger:consume timelapse --time-limit=3600 --memory-limit=512M` in a container of its own
+  (lily.srv, not this repository): 2 CPUs, **memory limit 1 GB** (`mem_limit: 1g`; ffmpeg ~230 MB measured + PHP, no
+  single ffmpeg allocation above 256 MB - `-max_alloc`), ~3 GB free in `/tmp` (chunks ≤ 1 GB + frames ≤ 600 MB + MP4),
+  `ONLINE_TIMELAPSE_THREADS=2`, a stop grace period above the render's 15-minute timeout. ffmpeg comes with the app image
+  (`Dockerfile`: Debian's `ffmpeg`, `--no-install-recommends`, the build checks libx264 + the `ass` filter; **+~300 MB
+  uncompressed**, 1.76 → 2.18 GB). `ONLINE_TIMELAPSE_FFMPEG` = the binary (`ffmpeg`).
+- **One video per entry and run**: `online_timelapse_video` (unique `online_entry_id` + `run_started_at_ms`; status
+  `rendering` / `ready` / `failed`, attempts, failure, `media_id` → the MP4's `online_entry_media` row of the new kind
+  **`timelapse_video`** in the own bucket, `online/<event>/<round>/<participant>/<videoId>-<claimToken>.mp4`, `shared_at`). The handler
+  is `HandledOutsideTransaction`: `ClaimOnlineTimelapseRender` (row lock: new, or a failed one with attempts left, or a
+  claim older than 60 min = a dead worker) → download the run's verified chunks (`GetOnlineTimelapseRun::chunks()`, the
+  seam of PR 1) → `OnlineTimelapseComposer` (frames in capture order; broken, earlier or out-of-order pictures left out;
+  portrait when most pictures are; scaled + padded to 1280 × 720 / 720 × 1280; the round clock bottom left on every
+  picture, then 3 s with the final time big in the middle and `event · round` below; our logo top left, the event's - or
+  its series' - top right, our logo alone when it is missing, an SVG, above 2 MB or above 4096 px a side) → ffmpeg (`OnlineTimelapseFfmpeg`, 15-min
+  timeout, reads only files of its work directory) → upload → `RecordOnlineTimelapseRendered` (row lock again). **Made
+  once**: a second ask finds the row ready or being made. **A failure is recorded** (`RecordOnlineTimelapseRenderFailed`,
+  a warning log), tried once more by a later trigger, then never (`MAX_ATTEMPTS` 2) - no retry loop; `too_large` is never
+  tried again (the same chunks fail the same way).
+- **Two attempts at once** (review of #1042): every claim writes a random `claim_token` on the row. The attempt's work
+  directory (`/tmp/msp-timelapse-<videoId>-<token>`) and its object key carry it, and `RecordOnlineTimelapseRendered` /
+  `…Failed` accept only the token the row holds now. So an attempt that went stale while still alive (its claim taken
+  again by a redelivery) neither has its directory wiped nor overwrites the new attempt's video: its record answers
+  false and its upload is deleted. Stale = `STALE_AFTER_SECONDS` 3600 = twice an attempt's worst case
+  (`OnlineTimelapseRenderer::WORST_CASE_SECONDS`: downloads within a 600 s budget, checked after every chunk, else
+  `timeout` + ffmpeg's 900 s timeout + 300 s for the upload - not enforced, the store client's timeouts). A killed
+  attempt's directory is never visited again, so every render first removes `msp-timelapse-*` directories untouched for
+  longer than `STALE_AFTER_SECONDS` (by age, never by a video's id). **A stuck row** (it may wait up to a day) (`rendering` past it, the message gone with
+  its worker): the daily prune (`myspeedpuzzling:prune-online-media`) asks for it once more while attempts are left (the
+  claim counts it), else marks it `failed` / `stuck` - no video says "being made" for ever.
+- **Limits of a hostile chunk** (review of #1042; the bytes and the manifest come from a phone): the manifest's slices
+  must follow one another - an overlapping or backwards slice, a frame above 15 MB or a manifest past the upload's signed
+  size (`declaredBytes` - the presigned PUT signs it) refuses the `media.uploaded` report (`invalid_fields`), and the
+  composer skips any slice outside the downloaded file, so a chunk's bytes are read once at most (300 entries on one
+  8 MB picture would have written 2.4 GB). A picture is at most 1920 px a side and 2.1 Mpx, and all pictures of a run
+  share one size - the one most of them have, found in a first pass (either way round - a phone turned mid-run keeps
+  its pictures; the phone takes at most 1280 × 720 but never more than its stream, so another device may give another
+  size, and an odd first picture never decides). A picture that breaks a rule is left out (one info log per video with
+  the counts), never failing the video. `frames.mjpeg` holds at most 600 MB (a 2-hour run is ~290 MB): beyond it the
+  video fails as `too_large` - **below the entry's 1 GB chunk quota, so a run of about 3.5 hours or more ends
+  `too_large` for good (question for Jan)**. ffmpeg gets `-max_alloc` 256 MB, so a JPEG header claiming 65,535 px a
+  side is refused instead of taking the worker's memory; 128 MB refused the largest allowed event logo (4096 × 4096,
+  16-bit RGBA = 128 MB decoded, measured on Debian's ffmpeg 5.1 - `OnlineTimelapseFfmpegSmokeTest` pins it).
+- **When**: whichever comes first - **3 minutes after Done** (a `finish.button` or `timeup.pieces` of the run on the clock:
+  `PlanOnlineTimelapseRender` delayed `AFTER_DONE_MS`), **the last chunk** (a verified chunk shorter than 20 pictures =
+  the phone's last; asked after Done's undo window, `OnlineAutoConfirmTiming::DELAY_MS`), or **3 minutes after the
+  round's end** for everybody without a video (`OnlineRoundEndSafetyNet` → `PlanOnlineTimelapsesOfRound`). The planner
+  asks for a render only when the entry consents, the run is still the clock's (a Reset = another run), there is a
+  verified picture, the person is done (the last tap is a Done, not "Keep puzzling") or the round is over, and - for the
+  last-chunk trigger - no chunk is still on its way. **A chunk that arrives after its run's video was made is not in it**:
+  the video is not made again (the chunk stays 7 days and goes with the prune). "Keep puzzling" after a video was made
+  keeps that video (question for Jan).
+- **"Your time-lapse is ready"**: on the compete page by the panel `assets/online/timelapse_video_panel.js` (seam of
+  venue-parts.md §0; screens finished / time-up / after; asks `GET /api/compete/{token}/timelapse/video` at once, every
+  20 s while it is made, for 90 minutes at most; the video plays there, Download, the share switch) - the personal link
+  is the owner, so a guest watches and downloads there too. **Signed-in players** whose link is proven
+  (`isProvenToBeThePlayers()`) also get the bell (`NotificationType::OnlineTimelapseReady`, targets the round, opens
+  `online_timelapse_of_round` = their newest video of the round) and its push (category Events, the usual
+  `NotificationCreated` path). Guests get the page only. A pair's / team's video is the captain row's (whose phone filmed).
+- **Watching** (`OnlineTimelapseViewer`, `GetOnlineTimelapseVideos`): links presigned for 15 minutes per answer, every page
+  and answer carrying one `private, no-store`, `noindex`, `Referrer-Policy: same-origin`. The owner (the proven link's
+  player on the site, the link holder on the compete page) watches at `/en/time-lapse/{videoId}` (cs
+  `/casosberne-video/{videoId}`), downloads (a link answered as an attachment named after event + round) and switches
+  **"Others can watch it" - off by default** (`ShareOnlineTimelapseVideo`, `shared_at`; the doc did not say - question for
+  Jan). Anybody else watches only while: it is shared, the video exists (30 days), the round's results are published, the
+  event is public (`IsCompetitionPubliclyVisible` - drafts never), the owner is not private to them
+  (`PrivateProfileAccess`), neither blocked the other (`HiddenPlayers` + the owner's blocks of the viewer). Never a
+  download for them. Note: a watch link is a link to the file - whoever holds it in its 15 minutes can save the file; the
+  Download button is the owner's convenience, not a lock. **The round's results page** lists the shared videos under
+  the results (`round_results/_timelapse_videos.html.twig`, one `include` at the end of the results block for part H to
+  move; no byte and no statement while off or empty).
+- **Retention and deletion**: videos 30 days (`PruneOnlineMediaHandler::TIMELAPSE_VIDEO_RETENTION_DAYS`, the object and
+  its row; video rows without a file are removed with it). A withdrawal, "Make my time-lapse" off and an account deletion
+  that keeps the entry delete the time-lapse **pictures and videos** of the participant (`ForgetOnlineTimelapseVideos`
+  first, then the media; switch off deletes the videos of earlier rounds too - question for Jan). A withdrawal during a
+  render keeps nothing: the record re-reads the video under a lock and deletes the uploaded MP4 when its row is gone.
+  Videos are out of the review, the evidence's limits and the evidence API (`media_kind_unknown`).
+- Two fixes of PR 1: `.compete-timelapse` keeps its margin at 390 px; a refused chunk presign (`timelapse_off`,
+  `timelapse_closed`, `media_consent_withdrawn`) makes the phone ask for the state at once (`media_outbox.js`).
+- Tests: `OnlineTimelapseRenderTest` (made once, failure, stale claim, a stale attempt finishing after a re-claim, a stuck
+  row through the prune, `too_large` final, withdrawal mid-render, triggers, retention), `OnlineTimelapseComposerTest`
+  (overlapping / out-of-range / huge slices, picture size, an odd first picture, the 600 MB cap, `-max_alloc`),
+  `OnlineTimelapseRendererTest` (the event logo's caps, abandoned work directories swept), the smoke test's largest
+  allowed logo, `OnlineEventInputTest` + `RegisterOnlineTimelapseChunkTest` (a manifest refused where it arrives), `OnlineTimelapseFfmpegSmokeTest` (the real encode where ffmpeg exists - skipped on CI's
+  image), `OnlineTimelapseWatchTest`, `ApiTimelapseControllerTest`, `S3QueryPresignerTest` (the download parameter signed
+  as async-aws signs it), the time-lapse cases of `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
+  `tests/online-timelapse-video-harness.mjs`, the `timelapse:` scenarios of `tests/online-outbox-harness.mjs`.
+
 ## 6. Files on R2
 
 `OnlineMediaStores` takes its primary store from `ONLINE_MEDIA_PRIMARY_*` (endpoint, region, bucket, keys, path style),
@@ -834,6 +1021,35 @@ from our two hosts; presigned addresses work only on the account's R2 host. A bu
 **`eu` jurisdiction** (Jan, 2026-12-17): Cloudflare guarantees the files are stored and processed in the EU, and it can
 not be changed after the bucket is created. Its endpoint is `https://<account>.eu.r2.cloudflarestorage.com` (also in the
 CSP). Upload times from Canada are not measured yet - part of the test in §2.5. **To test with a real key:** a `PUT` signed for type and length.
+
+### As built: §6 (branch `venue-timelapse-capture`, 2026-12-18)
+
+- **Env vars** (all empty in `.env` = everything as before): `ONLINE_MEDIA_PRIMARY_ENDPOINT`
+  (`https://<account>.eu.r2.cloudflarestorage.com`), `ONLINE_MEDIA_PRIMARY_REGION` (empty = `auto`, what R2 signs
+  for), `ONLINE_MEDIA_PRIMARY_BUCKET`, `ONLINE_MEDIA_PRIMARY_ACCESS_KEY`, `ONLINE_MEDIA_PRIMARY_SECRET_KEY`,
+  `ONLINE_MEDIA_PRIMARY_PATH_STYLE` (default `1`). **Set only in part** (an endpoint without its bucket or keys, or a
+  bucket / key without the endpoint) = no own bucket: logged as `critical` once when `OnlineMediaStores` is built (once
+  per worker process, the app's channel - Sentry), the evidence goes on to the site's bucket as before (evidence never
+  fails for this store) and the time-lapse counts as off (`OnlineTimelapseSettings` needs `hasDedicated()`).
+- **Rows know their store - not as "primary"**: the own bucket is a store of its own, `OnlineMediaStore::Dedicated`
+  (`dedicated`), next to `primary` (the site's `S3_*` bucket, which every older row and the site's own files - copy
+  photos, imports, reference images - use) and `secondary`. New uploads go to `uploadStore()` = `dedicated` while
+  configured, else `primary`; the circuit breaker watches that store and fails over to `secondary` as before. A
+  time-lapse chunk goes only to `dedicated` - never the site's bucket nor the second store. Switching the bucket on
+  orphans nothing: every row resolves to the store it was written to. This differs from the plan above on purpose:
+  re-pointing `primary` would have moved the site's own files and every older row to R2.
+- **The own bucket's configuration must stay while rows of it exist.** Emptied or broken, its rows are skipped - kept,
+  never deleted blindly - by the prune, the abandoned check and the withdrawal / account deletion, and each run logs an
+  **error** with the count per store (Sentry): 7-day retention, withdrawals and account deletions cannot finish, and a
+  withdrawal's answer says `complete: false` (`DeletedParticipantOnlineMedia::isComplete()`, internal API). Turning
+  the bucket off = `ONLINE_TIMELAPSE=0` and new evidence to the site's bucket at once, but the variables stay until the
+  last `dedicated` row is pruned (7 days for chunks, up to 12 months for evidence).
+- Presigned PUTs sign `content-type;content-length;host` (unchanged `S3QueryPresigner`), the own bucket's for its R2
+  host with its key and region (`S3OnlineMediaStorageTest`). The server reaches R2 by the same endpoint (it is public);
+  `serverHosts()` adds it for the CV worker's allowlist (`ONLINE_CV_ALLOWED_HOSTS` needs the R2 host when CV runs).
+- **CSP**: the app sends no CSP with `connect-src` (only `frame-ancestors` on the embeds and native auth), so there is
+  nothing to add here. An edge CSP, if one comes, needs `connect-src https://<account>.eu.r2.cloudflarestorage.com`.
+- The bucket's CORS: `myspeedpuzzling:online-media:cors --store=dedicated --apply` (PUT from our hosts), as for the others.
 
 ## 7. Privacy
 
@@ -899,7 +1115,7 @@ not change the key controllers. New texts go under a top-level key of the branch
 - [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key
-- [ ] Seconds of rendering per time-lapse
+- [x] Seconds of rendering per time-lapse - 20 s for 2 hours on 2 CPUs (§5 "As built: G, pull request 2"); lily's CPUs at the first real round
 
 ## 11. Before it is called done
 

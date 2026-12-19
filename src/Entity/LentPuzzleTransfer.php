@@ -59,6 +59,12 @@ class LentPuzzleTransfer
         #[Immutable]
         #[Column(type: Types::STRING, nullable: true, length: 200)]
         public null|string $ownerName = null,
+        // A loan of an organization's puzzle (organization-collections.md O7): the club is the owner, and the side of
+        // the club (from on a lend, to on a return) names no player
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|Organization $organization = null,
     ) {
     }
 

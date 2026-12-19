@@ -44,8 +44,12 @@ import {
     pageNames,
     periodicGapMs,
     practiceAllowed,
+    practiceBoard,
+    practiceEndsNow,
     practiceStartAt,
     practiceState,
+    practiceStep,
+    practiceUndone,
     readiness,
     readPieces,
     RELOAD_DECIDE_WITHIN_MS,
@@ -70,7 +74,7 @@ import {
     wakeTapNeeded,
     wakeTapText,
 } from '../assets/online/compete_flow.js';
-import { createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
 import { puzzleCard } from '../assets/online/round_puzzle.js';
 
@@ -485,6 +489,25 @@ const scenarios = {
         assert.equal(practiceAllowed(deriveView(state({ startedAtMs: START }), START - 5_000)), false, 'the countdown');
         assert.equal(practiceAllowed(deriveView(state({ startedAtMs: START }), START + MINUTE)), false, 'running');
         assert.equal(practiceAllowed(deriveView(state({ startedAtMs: START }), START + 2 * 3_600_000)), true, 'after the round');
+    },
+
+    async 'practice: closes by itself on the real countdown at any step; its steps, undo and robots live in the page only (venue-parts.md §2)'() {
+        const practice = { startedAtMs: START - 30_000, finishMs: START - 25_000, alarmed: false };
+        assert.equal(practiceEndsNow(practice, deriveView(state(), START)), false, 'waiting for the organiser');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START - 2 * MINUTE)), false, 'the start is far');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START - 5_000)), true, 'the real countdown');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START + MINUTE)), true, 'the round runs');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START + 2 * 3_600_000)), false, 'after the round it may go on');
+        assert.equal(practiceEndsNow(null, deriveView(state({ startedAtMs: START }), START - 5_000)), false);
+
+        // Pure: a new object or the same one - nothing kept, nothing sent
+        const done = { startedAtMs: START, finishMs: START + 20_000, alarmed: true };
+        const frozen = Object.freeze({ ...done });
+        assert.equal(practiceUndone(frozen, START + 20_100), frozen, 'the Finished tap\'s own click is no undo');
+        assert.deepEqual(practiceUndone(frozen, START + 22_000), { ...done, finishMs: null, alarmed: false });
+        assert.equal(practiceStep(frozen, START + 22_000), 3);
+        assert.equal(practiceStep(frozen, START + 31_000), 4);
+        assert.deepEqual(practiceBoard(frozen, START + 22_000).rows.map((row) => row.ids[0]), ['practice-robot-1', 'practice-robot-2', 'practice-you']);
     },
 
     async 'the clock: MM:SS for a round of up to an hour (60:00 at its end), HH:MM:SS for a longer one'() {
@@ -1046,6 +1069,24 @@ const scenarios = {
         const laptopAfter = devices.laptop.gaveWayAt.filter((at) => at > 4_200 + 300);
         assert.equal(laptopAfter.length, 1);
         assert.ok(laptopAfter[0] - 4_500 <= 20_000);
+    },
+
+    async 'the panels\' reads never move the connection line - a dead link still does'() {
+        const offline = { kind: 'offline' };
+        const failed = { kind: 'server', status: 503, data: null };
+        const dead = { kind: 'forbidden', status: 403, data: { error: 'unknown_link' } };
+
+        for (const name of ['people', 'board', 'messages', 'sendMessage']) {
+            assert.equal(countsForConnection(name, offline), false, name);
+            assert.equal(countsForConnection(name, failed), false, name);
+            assert.equal(countsForConnection(name, dead), true, `${name}: a dead link`);
+        }
+
+        assert.equal(countsForConnection('connect', dead), false);
+
+        for (const name of ['state', 'heartbeat', 'events', 'media']) {
+            assert.equal(countsForConnection(name, offline), true, name);
+        }
     },
 
     async 'the status line: "Offline" only when the network is down - a refusal or a server error is a connection problem, retried'() {

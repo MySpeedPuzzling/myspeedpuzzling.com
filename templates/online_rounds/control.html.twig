@@ -14,7 +14,8 @@
     addition is an inline condition that leaves no line behind.
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
     start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
-    for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any)
+    for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any), messages
+    (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2)
 #}
 
 {% set competition_id = competition.id.toString %}
@@ -145,6 +146,8 @@
                 {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
             </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
+
+        {{ include('online_rounds/_messages.html.twig') }}
 
         <section class="online-control-people" aria-labelledby="online-control-people-title">
             <div class="online-control-people-head">

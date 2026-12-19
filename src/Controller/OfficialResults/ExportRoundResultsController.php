@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OfficialResults;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
+use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\Export\RoundResultsExporter;
@@ -31,6 +32,7 @@ final class ExportRoundResultsController extends AbstractController
         private readonly GetRoundResultEntries $getRoundResultEntries,
         private readonly OfficialResultsRounds $officialResultsRounds,
         private readonly RoundResultsExporter $exporter,
+        private readonly GetUnofficialRoundResults $getUnofficialRoundResults,
     ) {
     }
 
@@ -82,6 +84,8 @@ final class ExportRoundResultsController extends AbstractController
             $withDivisions,
             $tableLabels,
             $round->category === RoundCategory::Duo,
+            // Accepted unofficial results apart (venue-parts.md §5) - none for a round without online timing
+            $this->getUnofficialRoundResults->forHosts($roundId, static fn (): null => null),
         );
 
         $slugger = new AsciiSlugger();

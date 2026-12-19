@@ -33,7 +33,7 @@ SELECT
     lp.id AS lent_puzzle_id,
     lp.lent_at,
     lp.notes,
-    COALESCE(owner.name, '#' || UPPER(owner.code), lp.owner_name) AS counterparty_name,
+    COALESCE(owner.name, '#' || UPPER(owner.code), lp.owner_name, (SELECT lending_club.name FROM organization lending_club WHERE lending_club.id = lp.organization_id)) AS counterparty_name,
     UPPER(owner.code) AS counterparty_code,
     owner.id IS NOT NULL AS counterparty_registered,
     {$puzzleColumns}

@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { FreshControls, HeldList, restoreState, stateOf, VenueLive } from '../online_venue_live.js';
+import { FreshControls, HeldList, restoreState, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
 
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
@@ -137,13 +137,7 @@ export default class extends Controller {
 
     /** Before any other listener: the question dialog (organizer_confirm_controller.js) must not open either */
     ignoreFresh(event) {
-        const control = event.target instanceof Element ? event.target.closest('button, summary, a[href]') : null;
-
-        // `detail` 0 = the keyboard or a script: nothing moved under a finger
-        if (control !== null && event.detail !== 0 && this.controls.isFresh(control)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
+        swallowFreshTap(event, this.controls);
     }
 
     async answer(event) {

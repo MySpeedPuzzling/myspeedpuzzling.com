@@ -154,6 +154,15 @@ final readonly class PushComposer
                 $this->trans('official_results.notification.published', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
                 $this->officialResultsPath($n) ?? $notifications,
             ],
+            NotificationType::OnlineTimelapseReady => [
+                $this->trans('online_timelapse.notification.ready', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('online_timelapse_of_round', ['roundId' => $n->roundId]) : $notifications,
+            ],
+            NotificationType::UnofficialResultAccepted,
+            NotificationType::UnofficialResultRefused => [
+                $this->trans('unofficial_results.notification.' . ($type === NotificationType::UnofficialResultAccepted ? 'accepted' : 'refused'), ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('unofficial_result_of_round', ['roundId' => $n->roundId]) : $notifications,
+            ],
             NotificationType::PartnerRequest => [
                 $this->trans('partner_finder.notification.text_' . ($n->partnerRequestKind->value ?? 'pair'), ['%player%' => $actor, '%event%' => $n->partnerCompetitionName ?? '']),
                 $this->partnerFinderUrls->forSlugs($n->partnerCompetitionSlug, $n->partnerSeriesSlug) ?? $notifications,
@@ -167,7 +176,10 @@ final readonly class PushComposer
             NotificationType::BorrowRequestAnswered,
             NotificationType::BorrowRequestExpired => [
                 match ($type) {
-                    NotificationType::BorrowRequested => $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
+                    // An organization's ask (organization-collections.md O13): its team reads which organization was asked
+                    NotificationType::BorrowRequested => $n->borrowOrganizationName !== null
+                        ? $this->trans('borrow_request.notification.requested_club', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal, '%organization%' => $n->borrowOrganizationName])
+                        : $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                     NotificationType::BorrowRequestAnswered => $this->trans('borrow_request.notification.answered', ['%player%' => $actor, '%count%' => $n->borrowItemsYes, '%total%' => $n->borrowItemsTotal]),
                     default => $this->trans('borrow_request.notification.expired', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                 },

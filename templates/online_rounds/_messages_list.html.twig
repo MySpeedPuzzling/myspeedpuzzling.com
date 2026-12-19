@@ -1,0 +1,64 @@
+{#
+    The list part of a round's messages for its hosts (docs/features/online-competitions/venue-parts.md §2): what the
+    puzzlers sent, newest first, and the hosts' own last messages to everybody. Rendered inside the control room's box
+    (_messages.html.twig) and alone by online_round_messages (the box's script swaps it on the hosts' signal / 20 s).
+    Names are the organiser's (GetOnlineHostMessages - never a profile); every typed text is escaped (HtmlEscapingCanaryTest).
+    Variables: round (CompetitionRound), messages (GetOnlineHostMessages::ofRound()), timezone.
+#}
+{% set round_id = round.id.toString %}
+<div class="online-messages-list">
+    {% if messages.open > 0 %}<p class="mb-2"><span class="badge text-bg-warning">{{ 'online_rounds.messages.open'|trans({'%count%': messages.open}) }}</span></p>{% endif %}
+    {% if messages.messages is empty %}
+        <p class="text-body-secondary small mb-0">{{ 'online_rounds.messages.empty'|trans }}</p>
+    {% else %}
+        <ul class="list-unstyled mb-0 online-messages-rows">
+            {% for message in messages.messages %}
+                <li class="online-messages-row{{ message.handled ? ' is-handled' }}" data-online-message="{{ message.id }}">
+                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                        <span class="badge {{ message.kind.value == 'problem' ? 'text-bg-danger' : (message.kind.value == 'done' ? 'text-bg-success' : 'text-bg-secondary') }}">{{ ('online_rounds.messages.kind.' ~ message.kind.value)|trans }}</span>
+                        <strong class="online-messages-name">{{ message.name }}</strong>
+                        {% if message.seconds is not null %}<span class="font-monospace">{{ 'online_rounds.messages.claimed'|trans({'%time%': message.seconds|puzzlingTime}) }}</span>{% endif %}
+                        {% if message.handled %}<span class="badge text-bg-light">{{ 'online_rounds.messages.is_handled'|trans }}</span>{% elseif message.read %}<span class="badge text-bg-light">{{ 'online_rounds.messages.is_read'|trans }}</span>{% endif %}
+                    </div>
+                    {% if message.text is not null %}<p class="mb-1 online-messages-text">{{ message.text }}</p>{% endif %}
+                    <div class="small text-body-secondary">
+                        {% if message.claimedAt %}{{ 'online_rounds.messages.tapped'|trans({'%time%': message.claimedAt|date('H:i:s', timezone)}) }} · {% endif %}{{ 'online_rounds.messages.arrived'|trans({'%time%': message.receivedAt|date('H:i:s', timezone)}) }}{% if message.late %} · <span class="text-warning-emphasis">{{ 'online_rounds.messages.late'|trans }}</span>{% endif %}
+                    </div>
+                    {% if not message.handled %}
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            {% if message.kind.value == 'done' and message.canUseTime %}
+                                {# A tab of its own: the control room and its video stay; nothing is saved there until the host does #}
+                                <form method="post" action="{{ path('online_round_message_use_time', {roundId: round_id, messageId: message.id}) }}" target="_blank" data-turbo="false">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                    <button type="submit" class="btn btn-sm btn-primary">{{ 'online_rounds.messages.use_time'|trans }}</button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{{ path('online_round_message_handled', {roundId: round_id, messageId: message.id}) }}" data-online-messages-answer>
+                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'online_rounds.messages.handled'|trans }}</button>
+                            </form>
+                        </div>
+                        {# To this person only (venue-parts.md §4 "Moderation") - their phone shows it as "From the host" #}
+                        <details class="mt-1 online-messages-reply">
+                            <summary class="small">{{ 'online_rounds.messages.reply'|trans }}</summary>
+                            <form method="post" action="{{ path('online_round_message_reply', {roundId: round_id, messageId: message.id}) }}" class="mt-1" data-online-messages-answer>
+                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                <label class="visually-hidden" for="online-reply-{{ message.id }}">{{ 'online_rounds.messages.reply_label'|trans({'%name%': message.name}) }}</label>
+                                <textarea class="form-control form-control-sm" id="online-reply-{{ message.id }}" name="text" rows="2" maxlength="300" required></textarea>
+                                <button type="submit" class="btn btn-sm btn-primary mt-1">{{ 'online_rounds.messages.reply_send'|trans }}</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if messages.sent is not empty %}
+        <h3 class="h6 mt-3 mb-1">{{ 'online_rounds.messages.sent_title'|trans }}</h3>
+        <ul class="list-unstyled small mb-0 online-messages-sent">
+            {% for sent in messages.sent|reverse %}
+                <li><span class="text-body-secondary">{{ sent.at|date('H:i', timezone) }}</span> {{ sent.text }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

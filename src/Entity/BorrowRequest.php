@@ -27,6 +27,7 @@ use Ramsey\Uuid\UuidInterface;
  */
 #[Entity]
 #[UniqueConstraint(name: 'borrow_request_send_owner_unique', columns: ['send_id', 'owner_id'])]
+#[UniqueConstraint(name: 'borrow_request_send_organization_unique', columns: ['send_id', 'organization_id'])]
 #[Index(name: 'borrow_request_asker_created', columns: ['asker_id', 'created_at'])]
 #[Index(name: 'borrow_request_owner_created', columns: ['owner_id', 'created_at'])]
 class BorrowRequest
@@ -41,6 +42,15 @@ class BorrowRequest
     #[Immutable]
     #[Column(type: Types::DATETIME_IMMUTABLE)]
     public DateTimeImmutable $expiresAt;
+
+    /**
+     * Asked of an organization (organization-collections.md O14): `owner` is null, any member of its team answers.
+     * Goes with the organization, never with an account.
+     */
+    #[Immutable]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public null|Organization $organization = null;
 
     // The owner opened a chat from the request (a "yes", or "Reply in chat")
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
@@ -58,8 +68,8 @@ class BorrowRequest
         public Player $asker,
         #[Immutable]
         #[ManyToOne]
-        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        public Player $owner,
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|Player $owner,
         #[Immutable]
         #[Column(type: UuidType::NAME)]
         public UuidInterface $sendId,
@@ -76,6 +86,25 @@ class BorrowRequest
 
         $this->note = $note === '' ? null : $note;
         $this->expiresAt = $createdAt->modify(sprintf('+%d days', self::EXPIRES_AFTER_DAYS));
+    }
+
+    public static function ofOrganization(
+        UuidInterface $id,
+        Player $asker,
+        Organization $organization,
+        UuidInterface $sendId,
+        null|string $note,
+        DateTimeImmutable $createdAt,
+    ): self {
+        $request = new self($id, $asker, null, $sendId, $note, $createdAt);
+        $request->organization = $organization;
+
+        return $request;
+    }
+
+    public function isOrganizations(): bool
+    {
+        return $this->organization !== null;
     }
 
     public function isReplied(): bool

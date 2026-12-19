@@ -11,6 +11,7 @@ import {
     isModerator,
     joinRoom,
     keepTrackRunning,
+    mayBeHeard,
     parseIdentity,
     participantsOf,
     samePermissions,
@@ -20,7 +21,7 @@ import {
     TOP_LAYER_ENCODING,
     trackPermissions,
 } from '../assets/online/livekit_session.js';
-import { joinRoom as joinLive, keyOptions } from '../assets/online/live_session.js';
+import { joinRoom as joinLive, keyOptions, SESSION_METHODS } from '../assets/online/live_session.js';
 import { PeopleDirectory } from '../assets/online/people.js';
 
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000201';
@@ -288,6 +289,88 @@ async function joined({ client = fakeClient(), camera = new FakeMediaStreamTrack
 }
 
 const scenarios = {
+    async 'the adapters start alike: a key without voices lets the hosts be heard, nobody else (realtimekit-harness the same)'() {
+        const { session, room } = await joined();
+        const reports = [];
+        session.onParticipants((list) => reports.push(list));
+        room.join('p:' + OTHER_PARTICIPANT, ['microphone', 'camera']);
+        room.join('m:' + PLAYER, ['microphone']);
+        const microphoneOf = (identity) => reports.at(-1).find((entry) => entry.identity === identity)?.microphone ?? null;
+
+        assert.notEqual(microphoneOf('m:' + PLAYER), null, 'a host is heard');
+        assert.equal(microphoneOf('p:' + OTHER_PARTICIPANT), null, 'a participant is not, until the server lists them');
+        await session.leave();
+
+        // The key's voices (the studio's `*`) from the start, through live_session.js like RealtimeKit's
+        const client = fakeClient();
+        const studio = await joinLive({
+            ...keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'studio-1', voices: ['*'] }),
+            people: new PeopleDirectory({
+                load: async () => ({ people: [{ id: OTHER_PARTICIPANT, name: 'Bea', country: null, avatar: null, video: 'p:' + OTHER_PARTICIPANT }], hosts: [] }),
+                random: () => 0,
+                now: () => 0,
+                timers: { set: (task) => setImmediate(task), clear: clearImmediate },
+            }),
+            showUnnamed: true,
+            loadClient: async () => client,
+            window: new FakeEventTarget(),
+            document: new FakeEventTarget({ visibilityState: 'visible' }),
+        });
+        const seen = [];
+        studio.onParticipants((list) => seen.push(list));
+
+        try {
+            client.rooms[0].join('p:' + OTHER_PARTICIPANT, ['microphone']);
+            await settle();
+            assert.notEqual(seen.at(-1)?.find((entry) => entry.identity === 'p:' + OTHER_PARTICIPANT)?.microphone ?? null, null, 'everybody heard in the studio');
+        } finally {
+            await studio.leave();
+        }
+    },
+
+    async 'the session offers every method of the adapters\' contract (live_session.js SESSION_METHODS)'() {
+        const { session } = await joined();
+        const missing = SESSION_METHODS.filter((name) => typeof session[name] !== 'function');
+        assert.deepEqual(missing, []);
+        await session.leave();
+    },
+
+    'mayBeHeard: nothing filtered before setVoices(), then everybody, every moderator or the identity itself'() {
+        assert.equal(mayBeHeard('p:' + OTHER_PARTICIPANT, null), true);
+        assert.equal(mayBeHeard('p:' + OTHER_PARTICIPANT, ['*']), true);
+        assert.equal(mayBeHeard('m:' + PLAYER, ['h:*']), true);
+        assert.equal(mayBeHeard('p:' + OTHER_PARTICIPANT, ['h:*']), false);
+        assert.equal(mayBeHeard('p:' + OTHER_PARTICIPANT, ['h:*', 'p:' + OTHER_PARTICIPANT]), true);
+        assert.equal(mayBeHeard('p:' + OTHER_PARTICIPANT + ':screen', ['p:' + OTHER_PARTICIPANT]), false);
+        assert.equal(mayBeHeard(null, ['*']), false);
+    },
+
+    async 'setVoices(): a microphone the server does not list is reported as none - the lounge\'s rule, as with RealtimeKit'() {
+        const { session, room } = await joined();
+        const reports = [];
+        const off = session.onParticipants((list) => reports.push(list));
+        room.join('p:' + OTHER_PARTICIPANT, ['microphone', 'camera']);
+        room.join('m:' + PLAYER, ['microphone']);
+        const microphoneOf = (identity) => reports.at(-1).find((entry) => entry.identity === identity)?.microphone ?? null;
+        assert.equal(microphoneOf('p:' + OTHER_PARTICIPANT), null, 'hosts only before setVoices() (a key without voices)');
+
+        session.setVoices(['*']);
+        assert.notEqual(microphoneOf('p:' + OTHER_PARTICIPANT), null, 'everybody');
+
+        session.setVoices(['h:*']);
+        assert.equal(microphoneOf('p:' + OTHER_PARTICIPANT), null, 'reported again at once, without the voice');
+        assert.notEqual(microphoneOf('m:' + PLAYER), null, 'a host is heard');
+        assert.notEqual(reports.at(-1).find((entry) => entry.identity === 'p:' + OTHER_PARTICIPANT).camera, null, 'the camera stays');
+
+        session.setVoices(['h:*', 'p:' + OTHER_PARTICIPANT]);
+        assert.notEqual(microphoneOf('p:' + OTHER_PARTICIPANT), null, 'let speak: heard again');
+        off();
+        const count = reports.length;
+        session.setVoices([]);
+        assert.equal(reports.length, count, 'an ended listener is not reported to');
+        await session.leave();
+    },
+
     async 'live_session.js: our server says who is who in a LiveKit room too - who is missing there is nowhere, a host keeps the token\'s name'() {
         const client = fakeClient();
         const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1' });
@@ -323,6 +406,41 @@ const scenarios = {
         await session.leave();
         assert.equal(client.rooms[0].state, 'disconnected');
         assert.equal(camera.readyState, 'live');
+    },
+
+    async 'live_session.js: a voice the server opens for somebody unnamed tells the directory it is a voice now (asked again at once)'() {
+        const client = fakeClient();
+        const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1' });
+        const people = new PeopleDirectory({ load: async () => ({ people: [], hosts: [] }), random: () => 0, now: () => 0, timers: { set: (task) => setImmediate(task), clear: clearImmediate } });
+        const missed = [];
+        const missedBefore = people.missed.bind(people);
+        people.missed = (identity, options) => {
+            missed.push([identity, options?.voice === true]);
+            missedBefore(identity, options);
+        };
+        const session = await joinLive({
+            ...key,
+            people,
+            publishTrack: new FakeMediaStreamTrack(),
+            loadClient: async () => client,
+            window: new FakeEventTarget(),
+            document: new FakeEventTarget({ visibilityState: 'visible' }),
+        });
+        const off = session.onParticipants(() => {});
+
+        // Left in any case: the directory keeps asking while somebody listens (a failure must not hang the process)
+        try {
+            client.rooms[0].join('p:' + OTHER_PARTICIPANT, ['microphone', 'camera']);
+            await settle();
+            assert.ok(missed.length > 0 && missed.every(([identity, voice]) => identity === 'p:' + OTHER_PARTICIPANT && voice === false), 'a camera only - their microphone is not listed');
+
+            session.setVoices(['h:*', 'p:' + OTHER_PARTICIPANT]);
+            await settle();
+            assert.deepEqual(missed.at(-1), ['p:' + OTHER_PARTICIPANT, true], 'their voice opened');
+        } finally {
+            off();
+            await session.leave();
+        }
     },
 
     async 'identities: participant, second screen, moderator, spectator - anything else is unknown'() {
@@ -624,6 +742,37 @@ const scenarios = {
 
         await session.leave();
         assert.equal(reopened.stops + camera.stops, 0);
+    },
+
+    async 'a lounge speaker: the hall may receive the microphone only, the camera stays with whom the plan lets watch'() {
+        const room = ['p:' + OTHER_PARTICIPANT, 'm:' + PLAYER, 's:abc'];
+
+        assert.deepEqual(trackPermissions({ voice: 'moderators' }, room, 'TR_MIC'), {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [
+                { participantIdentity: 'm:' + PLAYER, allowAll: true },
+                { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: false, allowedTrackSids: ['TR_MIC'] },
+                { participantIdentity: 's:abc', allowAll: false, allowedTrackSids: ['TR_MIC'] },
+            ],
+        });
+        assert.deepEqual(trackPermissions({ voice: 'all' }, room, 'TR_MIC'), trackPermissions('all', room), 'seeing each other: everything as before');
+        assert.deepEqual(trackPermissions({ voice: 'moderators' }, room, null), trackPermissions('moderators', room), 'no microphone yet: the plan alone');
+
+        // The session names the microphone it published, and forgets it once unpublished
+        const { room: live, session } = await joined({ present: ['p:' + OTHER_PARTICIPANT, 'm:' + PLAYER] });
+        session.setSubscribers({ voice: 'moderators' });
+        const microphone = new FakeMediaStreamTrack('audio', {});
+        const publication = await session.publish(microphone);
+        const last = () => live.localParticipant.permissionCalls.at(-1).participantTrackPermissions;
+        assert.deepEqual(last(), [
+            { participantIdentity: 'm:' + PLAYER, allowAll: true },
+            { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: false, allowedTrackSids: [publication.trackSid] },
+        ]);
+        assert.notEqual(publication.trackSid, live.localParticipant.publications.find((entry) => entry.source === 'camera')?.trackSid, 'never the camera');
+
+        await session.unpublish(microphone);
+        assert.deepEqual(last(), [{ participantIdentity: 'm:' + PLAYER, allowAll: true }]);
+        await session.leave();
     },
 
     async 'more tracks: the microphone published once, unpublished without stopping'() {

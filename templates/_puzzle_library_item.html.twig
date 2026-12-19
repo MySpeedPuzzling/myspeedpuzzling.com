@@ -30,6 +30,8 @@
     - puzzle_insights: map puzzle id => PuzzleListInsight (difficulty tier + solve count, see
       ResolvePuzzleListInsights). Absent on turbo-stream re-renders: the item then shows neither.
     - insights_with_difficulty: whether the viewer may see tiers (active membership)
+    - team_lends / asks_club: the Organization of an organization's collection, for its team (lend, return) / for anybody else
+      signed in (ask the club) - organization_collection/_card_actions.html.twig
     - estimates: null|PersonalEstimates - the viewer's personal time estimates, one line per item (collections, wishlist,
       unsolved; docs/features/insights/estimates.md)
 #}
@@ -482,6 +484,9 @@
                             }) }}
                             {% if removes_here %}
                                 {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
+                            {% endif %}
+                            {% if team_lends|default(null) is not null or asks_club|default(null) is not null %}
+                                {{ include('organization_collection/_card_actions.html.twig', {item: item, puzzle_statuses: puzzle_statuses, collection_id: currentCollectionId, team_lends: team_lends|default(null), asks_club: asks_club|default(null), club_lent: club_lent|default([])}, with_context = false) }}
                             {% endif %}
                         </div>
                     {% endif %}

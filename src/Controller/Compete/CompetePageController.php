@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -80,6 +81,7 @@ final class CompetePageController extends AbstractController
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
+        private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -108,6 +110,9 @@ final class CompetePageController extends AbstractController
         $pagePath = $this->generateUrl('compete_page', ['token' => $token]);
         $pageUrl = $this->generateUrl('compete_page', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
         $connect = $this->connectState($context);
+        // "Block" in the lounge's chat (venue-parts.md §4): only for the signed-in player whose link this is
+        $loungeBlock = $context->participant->player !== null
+            && strtolower($context->participant->player->id->toString()) === strtolower($this->retrieveLoggedUserProfile->getProfile()->playerId ?? '');
 
         return self::private($this->render('compete/page.html.twig', [
             'state' => $state,
@@ -120,7 +125,8 @@ final class CompetePageController extends AbstractController
                 $state['entry'] === null => 'not_entered',
                 default => 'welcome',
             },
-            'urls' => $this->apiUrls($token),
+            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null],
+            'lounge_block' => $loungeBlock,
             // The template adds the CSRF token - for a signed-in visitor only: an anonymous view touches no token storage
             'connect' => [
                 'status' => $connect,
@@ -136,6 +142,8 @@ final class CompetePageController extends AbstractController
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
+            // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
+            'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
         ]));
     }
 
@@ -240,7 +248,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -254,6 +262,18 @@ final class CompetePageController extends AbstractController
             'pairingCode' => $this->pathOrNull('compete_api_pairing_code', ['token' => $token]) ?? '/api/compete/' . $token . '/pairing-code',
             // Where a device without a code types one (venue.md §4)
             'pairPage' => $this->generateUrl('online_pair_page'),
+            // "Make my time-lapse" (venue.md §5)
+            'timelapse' => $this->pathOrNull('compete_api_timelapse', ['token' => $token]) ?? '/api/compete/' . $token . '/timelapse',
+            // "Your time-lapse is ready" (venue.md §5) - only while the time-lapse is offered
+            'timelapseVideo' => $this->onlineTimelapseSettings->isOn() ? $this->pathOrNull('compete_api_timelapse_video', ['token' => $token]) : null,
+            // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
+            'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
+            'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
+            // Messages between the puzzler and the hosts (venue-parts.md §2, messages_panel.js): GET reads, POST sends
+            'messages' => $this->pathOrNull('compete_api_messages', ['token' => $token]),
+            // The lounge (venue-parts.md §4, lounge_panel.js): the shared venue answer, the chat (GET reads, POST sends)
+            'venue' => $this->pathOrNull('compete_api_venue', ['token' => $token]),
+            'lounge' => $this->pathOrNull('compete_api_lounge', ['token' => $token]),
         ];
     }
 

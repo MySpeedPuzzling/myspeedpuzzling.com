@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlesHeldElsewhere;
 use SpeedPuzzling\Web\Query\GetRoundResults;
+use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
@@ -42,6 +43,7 @@ readonly final class RoundResultsPageBuilder
         private SecretPuzzleRefusalMessage $secretPuzzleRefusalMessage,
         private GetRoundPuzzlesHeldElsewhere $getRoundPuzzlesHeldElsewhere,
         private GetPublishedRoundResults $getPublishedRoundResults,
+        private GetUnofficialRoundResults $getUnofficialRoundResults,
     ) {
     }
 
@@ -161,6 +163,9 @@ readonly final class RoundResultsPageBuilder
             // Queried only for a published round - any other round page runs exactly what it ran before
             officialResults: $round->resultsPublished ? $this->getPublishedRoundResults->forRound($round, $viewer?->playerId, $challenge, $division) : null,
             relayResults: $relayResults,
+            unofficialResults: $round->resultsPublished && $round->hasUnofficialResults
+                ? $this->getUnofficialRoundResults->publicOfRound($round->id, $viewer?->playerId)
+                : [],
         );
     }
 

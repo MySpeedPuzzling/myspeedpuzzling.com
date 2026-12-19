@@ -193,6 +193,13 @@ final class OnlinePeopleTest extends WebTestCase
         $removal = self::bus()->dispatch(new RemoveFromLiveVideo(self::EVENT, [self::ARTHUR]))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(LiveVideoRemoval::class, $removal);
         self::assertSame(1, $removal->removed, 'a ban finds them');
+
+        // "Only take out" stores no ban: their page asks again at once (RoomLink rejoinAfterRemoval) and gets a key of a
+        // new RealtimeKit participant - the deleted one's tokens are revoked, never refreshed
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertIsString(self::json($this->browser)['token'] ?? null, 'joined again');
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
     }
 
     /**
@@ -324,6 +331,35 @@ final class OnlinePeopleTest extends WebTestCase
             'allowed_at' => '2026-12-18 10:00:00',
         ]);
         self::assertSame([self::OLIVIA, self::ARTHUR], array_keys(self::people($this->asOlivia())));
+    }
+
+    /**
+     * The live board (venue-parts.md §2) names everybody entered in the link's round, decided for this viewer like every
+     * other name: marked `boardOnly`, without a video id (no page shows or plays them by it), whoever the viewer blocked
+     * missing, a private player masked
+     */
+    public function testTheRoundsOthersAreNamedForTheLiveBoardOnlyAndBlocksCount(): void
+    {
+        $this->start();
+        self::turnRoundVideoOn($this->database, seeEachOther: false);
+        $this->forget();
+
+        $everybody = self::everybody($this->asOlivia());
+        self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())), 'whom she may meet is unchanged');
+        self::assertArrayHasKey(self::ARTHUR, $everybody);
+        self::assertNull($everybody[self::ARTHUR]['video']);
+        self::assertTrue($everybody[self::ARTHUR]['boardOnly']);
+        self::assertArrayNotHasKey('boardOnly', $everybody[self::OLIVIA]);
+
+        // A private Arthur: masked as everywhere on these pages
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        $masked = self::everybody($this->asOlivia())[self::ARTHUR] ?? null;
+        self::assertIsArray($masked);
+        self::assertNull($masked['avatar']);
+
+        // Blocked: missing - the page draws no row for him
+        $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
+        self::assertArrayNotHasKey(self::ARTHUR, self::everybody($this->asOlivia()));
     }
 
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void
@@ -638,6 +674,25 @@ final class OnlinePeopleTest extends WebTestCase
      * @return array<string, array<string, mixed>> by participant id
      */
     private static function people(array $answer): array
+    {
+        self::assertIsArray($answer['people']);
+
+        // Whom the page may meet - the round's others named for the live board only are looked at in their own test
+        $met = array_filter($answer['people'], static fn (mixed $person): bool => is_array($person) && !isset($person['boardOnly']));
+
+        /** @var array<string, array<string, mixed>> $people */
+        $people = array_column($met, null, 'id');
+
+        return $people;
+    }
+
+    /**
+     * Everybody of the answer, board-only names included
+     *
+     * @param array<string, mixed> $answer
+     * @return array<string, array<string, mixed>>
+     */
+    private static function everybody(array $answer): array
     {
         self::assertIsArray($answer['people']);
 

@@ -56,6 +56,9 @@ readonly final class EditionRoundDetail
         // false = played on one of the 7 days from $startsAt, which one is not known yet - pages show its week, never
         // that day (RoundDay, CompetitionRound::$dayKnown)
         public bool $dayKnown = true,
+        // A published round with accepted unofficial results (docs/features/online-competitions/venue-parts.md §5) - its
+        // results page shows them apart, under the official ones
+        public bool $hasUnofficialResults = false,
     ) {
     }
 

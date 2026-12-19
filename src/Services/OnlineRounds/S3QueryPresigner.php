@@ -31,6 +31,7 @@ final readonly class S3QueryPresigner
 
     /**
      * @param array<string, string> $signedHeaders headers the request must send with exactly these values (besides Host)
+     * @param array<string, string> $parameters more query parameters, signed with the rest (`response-content-disposition`)
      */
     public function presign(
         OnlineMediaStoreLocation $location,
@@ -39,6 +40,7 @@ final readonly class S3QueryPresigner
         array $signedHeaders,
         DateTimeImmutable $now,
         int $lifetimeSeconds,
+        array $parameters = [],
     ): string {
         if ($lifetimeSeconds < 1 || $lifetimeSeconds > self::MAX_LIFETIME_SECONDS) {
             throw new InvalidArgumentException('A presigned URL lives between one second and seven days.');
@@ -82,6 +84,7 @@ final readonly class S3QueryPresigner
             'X-Amz-Date' => $amzDate,
             'X-Amz-Expires' => (string) $lifetimeSeconds,
             'X-Amz-SignedHeaders' => $signedHeaderNames,
+            ...$parameters,
         ];
         ksort($query, SORT_STRING);
 

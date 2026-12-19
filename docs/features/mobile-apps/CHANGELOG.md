@@ -13,6 +13,10 @@ Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38
 server's path configuration, which already reaches every installed version, so none needs this release on its own.
 Except the first line below, which only the new builds draw.
 
+- The hosts' Stage page of an online event ("/online-competitions/…/stage") does not reload when pulled down (on air, a
+  camera, a slide deck), and the bundled path configuration knows the address of the stage on the personal link. The
+  server's rules bring both to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3
 - The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
   No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
 - The Notifications bell in the top bar shows a small coral dot without a number when the only new things are times of

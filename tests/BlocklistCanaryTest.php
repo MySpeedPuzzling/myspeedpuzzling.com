@@ -46,6 +46,7 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -3441,5 +3442,35 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringNotContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the blocker is shown a giveaway winner they blocked.");
         }
+    }
+
+    /**
+     * The online venue's stage (venue-parts.md §3) names nobody - a host is their random hall id - but a host the link's
+     * player blocked keeps no picture: `hidden`, no camera. The personal link is PLAYER_REGULAR's, so they block here.
+     */
+    public function testTheStageShowsNoPictureOfABlockedHost(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), self::BLOCKED);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, "{$read}: no host on the stage - it is no canary.");
+            self::assertStringNotContainsString('"hidden"', $content, $read);
+        }
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
+        );
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"speaker":{"kind":"host","video":null,"hidden":true}', $content, 'the blocker is shown a host they blocked');
+        self::assertStringContainsString('"cameras":[{"kind":"host","video":null,"hidden":true}]', $content);
+        self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
     }
 }

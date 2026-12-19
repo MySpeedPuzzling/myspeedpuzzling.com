@@ -233,6 +233,15 @@ export class CompeteVideoPage {
         this.requestRender();
     }
 
+    /**
+     * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, who is not
+     * heard (compete_video_runtime.js stage())
+     */
+    stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
+        this.video.stage?.({ cameras, screen, quiet, container });
+        this.requestRender();
+    }
+
     retryVideo() {
         this.video.retryNow();
         this.requestRender();

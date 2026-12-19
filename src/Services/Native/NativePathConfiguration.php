@@ -185,6 +185,8 @@ final readonly class NativePathConfiguration
         'live_results',
         'live_results_shell',
         'online_studio',
+        // The Studio's Stage tab: on air, a camera and a slide deck (venue-parts.md §3)
+        'online_stage',
         'multiscan',
         'finish_stopwatch',
         // A chat and a draft message

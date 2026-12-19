@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\Compete;
+
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageAccess;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * The stage of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §3) -
+ * `GET /api/compete/{token}/stage` → `{stage: null}` (no online round, no stage that day, a draft event - its stage is
+ * for its hosts only), `{stage: null, refused}` (StageAccess, decided on every read: `taken_out`, `closed`,
+ * `still_solving`) or `{stage: OnlineStageView's answer}`: the same for everybody of the day (ids only - names come
+ * from `people`), only the slide on air by a link of minutes, a host the link's player blocked without a picture.
+ *
+ * A read of its own, beside `venue` (§0 lists the stage in `venue`): it keeps the lounge's answer as it is, and the
+ * stage is cached and signalled on its own (`online.stage`). Read on that signal (spread over 2 s, at most once per 3 s),
+ * every 20 s without a live stream and every 30 s anyway (assets/online/stage_panel.js).
+ */
+final class ApiStageController extends AbstractController
+{
+    public function __construct(
+        private readonly OnlineParticipantApi $api,
+        private readonly LoungeAccess $loungeAccess,
+        private readonly StageAccess $stageAccess,
+        private readonly OnlineStageView $onlineStageView,
+        private readonly GetOnlinePeople $getOnlinePeople,
+    ) {
+    }
+
+    #[Route(path: '/api/compete/{token}/stage', name: 'compete_api_stage', methods: ['GET'])]
+    public function __invoke(Request $request, string $token): JsonResponse
+    {
+        $refusal = $this->api->admit($request, $token);
+
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $access = $this->api->access($token);
+
+        if ($access instanceof JsonResponse) {
+            return $access;
+        }
+
+        $day = $this->loungeAccess->dayOf($access);
+
+        if ($day === null) {
+            return $this->api->json(['stage' => null]);
+        }
+
+        // Decided on every read: taken out, a closed lounge, still solving = no stage (StageAccess)
+        $refused = $this->stageAccess->refusal($access, $day);
+
+        if ($refused !== null) {
+            return $this->api->json(['stage' => null, 'refused' => $refused]);
+        }
+
+        $player = $access->participant->player?->id->toString();
+        $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
+
+        return $this->api->json(['stage' => $this->onlineStageView->forViewer($day, $access->competition, $blocked)]);
+    }
+}

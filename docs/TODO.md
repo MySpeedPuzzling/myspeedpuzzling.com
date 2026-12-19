@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
+- [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
+- [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
+- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
+- [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
+- [ ] "Duplicate" copies the slide deck
+- [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
+- [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
+
 ## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
 - [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
 - [ ] `DraftCanaryTest` covers the page headers, JSON-LD and the add form's picker for a draft organization's logo; the other lists (partner finder, popular strips, displays, API) share `EventLogo::sql()` but have no canary of their own

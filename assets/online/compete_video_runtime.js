@@ -427,6 +427,8 @@ export class ParticipantVideo {
             hostVideo: false,
             studio: false,
             voiceVolume: 1,
+            // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, quiet}` of hall identities - null = no stage
+            stage: null,
             // The lounge (venue-parts.md §4, lounge()): the server's voices of the hall (null = not asked), whether this
             // page plays them ("Hear the talk") and whether the server opened this person's microphone
             voices: null,
@@ -436,6 +438,8 @@ export class ParticipantVideo {
             // read that started after the hall was joined (speaksNow())
             speakAsOfMs: null,
         };
+        // Where the stage's tiles stand (stage_panel.js) - its own element, never one of the page's containers
+        this.stageContainer = null;
         // The lounge panel's "the hall was joined" (lounge() onHallJoined): it reads the venue again
         this.loungeJoined = null;
         this.hall = this.emptyRoom(null);
@@ -514,6 +518,7 @@ export class ParticipantVideo {
             && previous.hostVideo === next.hostVideo
             && previous.studio === next.studio
             && previous.voiceVolume === next.voiceVolume
+            && sameStage(previous.stage, next.stage)
             && sameList(previous.voices, next.voices)
             && previous.hear === next.hear
             && previous.speak === next.speak
@@ -826,15 +831,26 @@ export class ParticipantVideo {
 
         const wanted = new Set();
 
+        const stage = this.plan.stage;
+
         for (const moderator of hall.people.moderators) {
-            if (moderator.microphone) {
+            // Off air (venue-parts.md §3): the stage's hosts are not heard here, at once - their own page closes the microphone too
+            if (moderator.microphone && stage?.quiet.includes(moderator.identity)) {
+                unsubscribe(moderator.microphone);
+            } else if (moderator.microphone) {
                 subscribe(moderator.microphone);
                 const key = `${moderator.identity}:microphone`;
                 wanted.add(key);
                 this.ensureAudio(hall, key, moderator.microphone, session);
             }
 
-            if (moderator.camera) {
+            // On the stage: the host's camera and shared screen in the stage's own element
+            if (moderator.camera && this.stageContainer !== null && stage?.cameras.includes(moderator.identity)) {
+                subscribe(moderator.camera);
+                const key = `${moderator.identity}:stage-camera`;
+                wanted.add(key);
+                this.ensureTile(hall, key, moderator, moderator.camera, session, this.stageContainer);
+            } else if (moderator.camera) {
                 if (this.plan.hostVideo) {
                     subscribe(moderator.camera);
                     const key = `${moderator.identity}:camera`;
@@ -843,6 +859,15 @@ export class ParticipantVideo {
                 } else {
                     unsubscribe(moderator.camera);
                 }
+            }
+
+            if (moderator.screen && this.stageContainer !== null && stage?.screen === moderator.identity) {
+                subscribe(moderator.screen);
+                const key = `${moderator.identity}:stage-screen`;
+                wanted.add(key);
+                this.ensureTile(hall, key, moderator, moderator.screen, session, this.stageContainer);
+            } else if (moderator.screen) {
+                unsubscribe(moderator.screen);
             }
         }
 
@@ -1038,6 +1063,39 @@ export class ParticipantVideo {
     }
 
     // ---- the studio
+
+    /**
+     * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
+     * as tiles in `container` (the tile's `data-tile` says whose), and `quiet` = hosts not heard (Off air). Tiles of
+     * a container left are dropped. Called with nothing: the stage is gone from this page.
+     */
+    stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
+        const next = container === null ? null : {
+            cameras: cameras.filter((identity) => typeof identity === 'string'),
+            screen: typeof screen === 'string' ? screen : null,
+            quiet: quiet.filter((identity) => typeof identity === 'string'),
+        };
+
+        const moved = container !== this.stageContainer;
+
+        if (moved) {
+            for (const [key, tile] of this.hall.tiles) {
+                if (key.endsWith(':stage-camera') || key.endsWith(':stage-screen')) {
+                    this.removeTile(tile);
+                    this.hall.tiles.delete(key);
+                }
+            }
+
+            this.stageContainer = container;
+        }
+
+        this.apply({ stage: next });
+
+        // A box left or taken: what is received follows at once, even when the plan reads the same (the stage gone)
+        if (moved) {
+            this.syncHall();
+        }
+    }
 
     startStudio() {
         const studio = {
@@ -1251,6 +1309,8 @@ export class ParticipantVideo {
 
         const element = this.createElement('div');
         element.className = 'compete-video-tile';
+        // Whose tile it is (`{identity}:{what}`) - the stage's CSS tells a shared screen from a camera by it
+        element.setAttribute?.('data-tile', key);
         const video = this.createElement('video');
         video.autoplay = true;
         video.muted = true;
@@ -1424,6 +1484,14 @@ function sameList(a, b) {
     }
 
     return a.every((item, index) => item === b[index]);
+}
+
+function sameStage(a, b) {
+    if (a === null || b === null) {
+        return a === b;
+    }
+
+    return sameList(a.cameras, b.cameras) && a.screen === b.screen && sameList(a.quiet, b.quiet);
 }
 
 /**

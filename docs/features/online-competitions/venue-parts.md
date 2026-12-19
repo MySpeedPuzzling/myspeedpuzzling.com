@@ -792,6 +792,89 @@ next slide or a held-back one. Draft events: hosts only. Browser walk with two h
 **Built last:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
 how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
 
+### As built: E (2026-12-19, branch `venue-studio`, RealtimeKit only)
+
+Live video is RealtimeKit only (Jan, 2026-12-19): the stage's video works with `LIVE_VIDEO_PROVIDER=realtimekit`; with
+LiveKit the answer carries no host video (`OnlineStageView::hostVideo()`, marked "LiveKit: removed with the provider")
+and pages show the slide or the logo with the video-down line.
+
+- **Data.** `online_stage` (`src/Entity/OnlineStage.php`): one per event + day (`day` date, nullable `label`, no round
+  column), `scene` (host / presentation / results / break), `live`, `slide_id`, `on_air` + `spotlight` jsonb lists and
+  `screen` jsonb of typed references (`StageSource`: `{kind: participant|host|camera, id}`; an unknown kind is skipped,
+  never an error), `version`, `changed_at/by`. `online_slide`: event, position, `not_before_start`, file, bytes, size.
+  Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
+- **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
+  `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
+  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
+  `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
+  a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
+  `RecordOnlineSlides` (≤ 60; an id the event has or twice in a message is skipped, **an id of another event's slide =
+  `slide_not_added`**, never a key clash; answers the files of the rows it added). `AddOnlineSlides` is
+  `HandledOutsideTransaction`: checks (`OnlineSlideFiles::isAcceptable()`: site types, 10 MB, ≤ 60 Mpx by header) and
+  stores (≤ 1920 px, private, `private/online-slides/{event}/…`) outside any lock - a resend stores nothing, a foreign
+  id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
+  request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
+  event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
+  (`GetStoredFileReferences` knows `online_slide`).
+- **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
+  day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
+  overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
+  camera/screen, gone after 30 s or at once on `left`. `StageOnAir` (pure) decides the scene shown: Off air = no host's camera, screen or voice (Host
+  scene = empty); the fall-back = the first host on air whose page is there with a camera, else any host's page with a
+  camera, else "We'll be right back" with the logo; slides stay.
+- **The shared answer** `OnlineStageView::of()` (cache 1 s + generation, `forget()` after every write): ids only - a
+  host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
+  5-minute presigned link, re-checked for "not before start" at every read; `quiet` = the on-air hosts' hall ids while
+  off air. `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
+  null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
+  beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
+- **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
+  lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
+  day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
+  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
+  there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
+  sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
+  refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
+  next read (≤ 30 s). Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
+  `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
+  from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
+  (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
+  the page's video `stage({cameras, screen, quiet, container})` (`compete_video_runtime.js`): stage tiles in the panel's
+  own box, `quiet` hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+- **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
+  `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
+  round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
+  `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
+  POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
+  Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where
+  `getDisplayMedia` exists; else the "needs a computer" line - the picker first, as it needs the click, then the
+  stage's `share`; refused = the screen stopped at once), slides (upload, order, hold back, remove, show, Next / Back).
+  The strip and the preview are keyed by slide id (`assets/online/stage_host_draw.js`): a picture keeps its first
+  `src` while its slide stays - every answer's fresh presigned URL never re-downloads or flashes it; the newest link is
+  kept aside and taken only when the picture's own fails (expired before a lazy one loaded; ≤ 3 in a row). Share:
+  picker, beat (presence says "screen" first, so the act's one signal shows it), then `share`. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
+- **Door open** (rules above): 1 typed references in jsonb, only `participant` / `host` written; 2 keyed on event + day
+  with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
+  `LIVE_VIDEO_PROVIDER`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
+  event).
+- **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest` (also a stale order leaves a held slide held, repeated and
+  foreign ids), `StagePresenceTest` (two hours of beats, two hosts, the Redis expiry renewed), `ApiStageControllerTest`
+  (also every refusal, a closed lounge keeps the stage, a ban's signal), `OnlineModerationControllerTest` (a ban's
+  signal), `OnlineStageEndpointsTest` (also the pixel cap, the `hold` act),
+  `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
+  canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, keyed strip and
+  preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
+- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
+  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing
+  the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
+  ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
+  (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
+- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
+  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
+  the R2 store for slides (today the site's bucket, private).
+
 ## 4. Part F - lounge, chat, tables, moderation
 
 ### Who gets in

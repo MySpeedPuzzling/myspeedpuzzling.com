@@ -3000,3 +3000,6 @@ html:has(.compete) body {
         color: var(--compete-info);
     }
 }
+
+// The stage (part E, venue-parts.md §3)
+@import 'compete-stage';

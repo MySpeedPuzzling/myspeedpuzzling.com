@@ -1032,6 +1032,48 @@ const scenarios = {
         assert.deepEqual(session.published(), []);
     },
 
+    async 'the stage: the hosts\' camera and screen in the stage\'s own box, Off air silences them at once, a box left takes its tiles along'() {
+        const { video, livekit, containers } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = livekit.sessions;
+        // RealtimeKit: a host is `h:{random}` in the day's hall (venue-parts.md §3)
+        const identity = 'h:stagehost0001';
+        const camera = remotePublication('cam-stage');
+        const screen = remotePublication('screen-stage');
+        const microphone = remotePublication('mic-stage', { muted: false });
+        const host = { ...moderator({ microphone, camera }), identity, screen };
+        const box = new FakeElement('div');
+        session.setList([host]);
+        assert.equal(camera.isDesired, false, 'no stage: the host\'s camera is not received on a camera phone');
+
+        video.stage({ cameras: [identity], screen: identity, quiet: [], container: box });
+        await settle();
+        assert.equal(camera.isDesired, true);
+        assert.equal(screen.isDesired, true);
+        assert.equal(microphone.isDesired, true);
+        assert.deepEqual(box.children.map((tile) => tile.attributes['data-tile']).sort(), [`${identity}:stage-camera`, `${identity}:stage-screen`]);
+        assert.equal(containers.host.children.length, 0, 'only in the stage\'s box');
+
+        // Off air: nobody hears the stage's host, no picture
+        video.stage({ cameras: [], screen: null, quiet: [identity], container: box });
+        await settle();
+        assert.equal(microphone.isDesired, false, 'quiet at once');
+        assert.equal(camera.isDesired, false);
+        assert.equal(screen.isDesired, false);
+        assert.equal(box.children.length, 0);
+
+        // On air again, then the panel goes: its tiles go with it
+        video.stage({ cameras: [identity], screen: null, quiet: [], container: box });
+        await settle();
+        assert.equal(microphone.isDesired, true);
+        assert.equal(box.children.length, 1);
+        video.stage({});
+        await settle();
+        assert.equal(box.children.length, 0);
+        assert.equal(camera.isDesired, false);
+    },
+
     async 'only the server\'s own data messages invite'() {
         const { video, livekit, events } = runtime();
         video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });

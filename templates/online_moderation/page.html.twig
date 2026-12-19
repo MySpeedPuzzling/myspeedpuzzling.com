@@ -32,6 +32,8 @@
             facts: [competition.name],
         } %}{% endembed %}
         {{ include('online_giveaways/_moderation_link.html.twig', {competition_id: competition.id}) }}
+        {# The day's stage (part E, venue-parts.md §3) #}
+        <p class="small mb-3"><a href="{{ path('online_stage', {competitionId: competition.id}) }}" data-online-stage-moderation-link><i class="bi bi-easel me-1" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}</a></p>
 
         {% if view is null %}
             <div class="mng-notice mb-3">

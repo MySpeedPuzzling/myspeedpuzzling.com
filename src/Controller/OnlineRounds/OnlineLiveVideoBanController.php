@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +42,8 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly MessageBusInterface $messageBus,
         private readonly ClockInterface $clock,
+        private readonly LoungeDays $loungeDays,
+        private readonly StageSignal $stageSignal,
     ) {
     }
 
@@ -90,6 +94,13 @@ final class OnlineLiveVideoBanController extends AbstractController
             ));
         } catch (CompetitionParticipantNotFound) {
             return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        // A ban takes the stage too (StageAccess `taken_out`): the pages read it again now, not at their next poll
+        $day = $this->loungeDays->ofRound($access['round']);
+
+        if ($day !== null) {
+            $this->stageSignal->changed($day);
         }
 
         $removal = new LiveVideoRemoval();

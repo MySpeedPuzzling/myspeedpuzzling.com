@@ -1073,7 +1073,7 @@ SFU refuses everybody else. **On RealtimeKit it is page-enforced**: every page d
 scripted participant with a day-hall key could pull a camera through the SDK - the same as for the round's puzzle
 camera on main. Never call the RealtimeKit side "enforced" (docs/TODO.md: provider-level camera permissions).
 
-**Decisions** (Jan, 2026-12-19): a host's Stop lasts for the day (the row's lounge is the day); no camera cap; "camera
+**Decisions** (relayed by the review of #1053, 2026-12-19): a host's Stop lasts for the day (the row's lounge is the day); no camera cap; "camera
 as it was" comes back only within the same day and never turns on by itself on a new day (a new day = a new lounge, no
 row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accepted (docs/TODO.md).
 

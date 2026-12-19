@@ -51,8 +51,9 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         // Her own camera is on (her `me.cameraViewers` is worked out too)
         $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        [$one, $presenceOfOne] = $this->costOfAVenueRead();
+        [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
         self::assertLessThanOrEqual(20, $one, 'a venue read stays small');
+        self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(1, $presenceOfOne, 'the cameras\' pages: one presence read (one round)');
 
         for ($index = 0; $index < 19; $index++) {
@@ -66,13 +67,19 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         }
 
         $answer = null;
-        [$twenty, $presenceOfTwenty] = $this->costOfAVenueRead($answer);
+        [$twenty, $presenceOfTwenty, $cameraReadsOfTwenty] = $this->costOfAVenueRead($answer);
         self::assertIsArray($answer);
         self::assertIsArray($answer['lounge'] ?? null);
         self::assertIsArray($answer['lounge']['cameras'] ?? null);
         self::assertCount(21, $answer['lounge']['cameras'], 'every camera is there - no test otherwise');
         self::assertSame($one, $twenty, 'twenty cameras cost no statement more than one');
         self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - one per round, never one per camera');
+        self::assertSame(1, $cameraReadsOfTwenty);
+
+        // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
+        // the viewer's filters and `me.cameraViewers` all come from it)
+        [, , $cameraReadsWarm] = $this->costOfAVenueRead(cold: false);
+        self::assertSame(0, $cameraReadsWarm, 'a viewer of a warm day reads the camera rows again');
     }
 
     /**
@@ -147,16 +154,22 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     }
 
     /**
-     * The statements and the presence reads of one venue read with a cold shared answer
+     * The statements, the presence reads and the statements on the camera rows of one venue read - with a cold shared
+     * answer, or a warm one (another viewer of the same day a moment later)
      *
      * @param-out mixed $answer
-     * @return array{int, int}
+     * @return array{int, int, int}
      */
-    private function costOfAVenueRead(mixed &$answer = null): array
+    private function costOfAVenueRead(mixed &$answer = null, bool $cold = true): array
     {
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        // Everything cached is computed again: the shared answer, the directory, the light access
-        self::getContainer()->get(LoungeVenue::class)->forget(LiveVideoScope::hall($round)->value);
+
+        if ($cold) {
+            // Everything cached is computed again: the shared answer
+            self::getContainer()->get(LoungeVenue::class)->forget(LiveVideoScope::hall($round)->value);
+        }
+
+        // The directory and the light access are computed again either way
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
@@ -172,6 +185,14 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $queries = $holder->getData()['default'] ?? [];
         $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
 
-        return [count($queries), $presence->deviceReads];
+        $cameraReads = 0;
+
+        foreach ($queries as $query) {
+            if (is_string($query['sql'] ?? null) && str_contains($query['sql'], 'online_lounge_camera')) {
+                $cameraReads++;
+            }
+        }
+
+        return [count($queries), $presence->deviceReads, $cameraReads];
     }
 }

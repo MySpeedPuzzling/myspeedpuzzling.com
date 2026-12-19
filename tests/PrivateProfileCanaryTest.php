@@ -221,8 +221,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
             return ['content' => $content, 'people' => is_array($json['people'] ?? null) ? $json['people'] : []];
         };
-        $noraOf = static function (array $answer) use ($nora): null|array {
-            foreach (is_array($answer['people'] ?? null) ? $answer['people'] : [] as $row) {
+        $noraOf = static function (array $people) use ($nora): null|array {
+            foreach ($people as $row) {
                 if (is_array($row) && ($row['id'] ?? null) === $nora) {
                     return $row;
                 }
@@ -233,7 +233,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         // The viewer may be in the lounge: Nora is named - by the event's name - with her camera's id, nothing of her account
         $answer = $people();
-        $row = $noraOf($answer);
+        $row = $noraOf($answer['people']);
         self::assertNotNull($row, 'Her lounge camera does not make her known - no canary.');
         self::assertSame('Nora Notoken', $row['name'] ?? null);
         self::assertSame('p:' . $nora, $row['video'] ?? null);
@@ -243,7 +243,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         // The viewer still solves: nobody new by a lounge camera
         $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        self::assertNull($noraOf($people()), 'A viewer still solving meets her by the lounge.');
+        self::assertNull($noraOf($people()['people']), 'A viewer still solving meets her by the lounge.');
 
         // Her camera might show the puzzle the viewer still has to solve: Nora solved it in an earlier round of the day
         $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
@@ -264,7 +264,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         );
         $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $nora, 'round' => $earlier]);
         // Entered in a round of the day she is named for the lounge's chat (`loungeOnly`, F1) - never with her camera's id
-        $row = $noraOf($people());
+        $row = $noraOf($people()['people']);
         self::assertNull($row['video'] ?? null, 'A camera that might show the viewer\'s puzzle reaches the viewer\'s page.');
         self::assertSame('Nora Notoken', $row['name'] ?? 'Nora Notoken');
     }

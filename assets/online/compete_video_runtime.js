@@ -154,6 +154,13 @@ export class RoomLink {
         this.connect();
     }
 
+    /** The browser says the network is back: a link waiting for its next try does not wait for it (up to half a minute) */
+    networkIsBack() {
+        if (this.timer !== null) {
+            this.retryNow();
+        }
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -1435,6 +1442,11 @@ export class ParticipantVideo {
     retryNow() {
         this.hall.link?.retryNow();
         this.studio?.room.link?.retryNow();
+    }
+
+    networkIsBack() {
+        this.hall.link?.networkIsBack();
+        this.studio?.room.link?.networkIsBack();
     }
 
     snapshot() {

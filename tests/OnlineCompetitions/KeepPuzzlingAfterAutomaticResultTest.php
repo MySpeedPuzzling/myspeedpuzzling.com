@@ -283,6 +283,18 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         yield 'published the results' => ['published', 20];
     }
 
+    /**
+     * The page of somebody still solving reads its state once the board shows their row (board_panel.js tellOwnResult())
+     */
+    public function testAResultTypedWhileThePuzzlerStillSolvesIsInTheirStateAtOnce(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        self::assertArrayNotHasKey('decidedByPerson', $this->state());
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+
+        self::assertSame(['seconds' => 160], $this->state()['decidedByPerson'] ?? null, 'no tap of theirs is needed');
+    }
+
     public function testAResultTypedPastTheReviewIsFinalForThePuzzlersPage(): void
     {
         $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);

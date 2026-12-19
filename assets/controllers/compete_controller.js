@@ -2517,6 +2517,7 @@ export default class extends Controller {
         this.clock.sync();
         this.refreshState();
         this.beat();
+        this.videoPage?.networkIsBack();
         this.panels?.resumed();
         this.requestRender();
     }

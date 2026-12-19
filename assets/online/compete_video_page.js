@@ -247,6 +247,11 @@ export class CompeteVideoPage {
         this.requestRender();
     }
 
+    /** `online`: back into the hall or the studio at once */
+    networkIsBack() {
+        this.video.networkIsBack?.();
+    }
+
     toggleStrip() {
         this.stripHidden = !this.stripHidden;
         saveStripHidden(this.storage, this.stripHidden);

@@ -64,6 +64,8 @@ export class RoomLink {
         this.offs = [];
         this.disconnecting = false;
         this.disconnectReason = null;
+        this.onOnline = () => this.networkIsBack();
+        globalThis.window?.addEventListener?.('online', this.onOnline);
     }
 
     setStatus(status) {
@@ -87,6 +89,13 @@ export class RoomLink {
         this.connect();
     }
 
+    /** The browser says the network is back: a link waiting for its next try does not wait for it (up to 30 s) */
+    networkIsBack() {
+        if (this.timer !== null) {
+            this.connect();
+        }
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -94,6 +103,7 @@ export class RoomLink {
 
         this.connecting = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
         this.setStatus(this.connectingStatus());
 
         const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room }, csrfToken: this.csrfToken });
@@ -241,6 +251,8 @@ export class RoomLink {
     close() {
         this.closed = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
+        globalThis.window?.removeEventListener?.('online', this.onOnline);
         this.drop();
     }
 }

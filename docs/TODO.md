@@ -11,6 +11,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
 - [ ] "Duplicate" copies the slide deck
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
+- [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069
+- [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult())
 - [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
 
 ## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)

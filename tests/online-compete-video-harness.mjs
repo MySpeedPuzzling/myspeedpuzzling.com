@@ -7,6 +7,7 @@
 // one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     AFTER_ROUND_CAMERA_MS,
     afterRoundCamera,
@@ -1285,6 +1286,37 @@ const scenarios = {
         assert.equal(late.left, true);
         assert.equal(link.status, 'closed');
         assert.ok(LEAVE_WAIT_MS > 0);
+    },
+
+    async 'the browser online again: the hall\'s waiting try at once, a refused or joined one left alone'() {
+        const { video, livekit, server, timers } = runtime({ failFirst: 3 });
+        video.networkIsBack();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        assert.deepEqual([server.requests.length, livekit.sessions.length], [1, 0]);
+        video.networkIsBack();
+        await settle();
+        video.networkIsBack();
+        await settle();
+        assert.equal(server.requests.length, 3, 'no wait');
+        video.networkIsBack();
+        await settle();
+        assert.equal(livekit.sessions.length, 1);
+        video.networkIsBack();
+        await settle();
+        assert.equal(server.requests.length, 4);
+
+        const refused = runtime({ answers: { hall: { kind: 'forbidden', status: 403, data: { error: 'video_banned' } } } });
+        refused.video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        refused.video.networkIsBack();
+        await settle();
+        assert.equal(refused.server.requests.length, 1, 'a ban is not asked again');
+
+        // The page tells the runtime with everything else that wakes up
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const from = source.indexOf('    cameOnline() {');
+        assert.match(source.slice(from, source.indexOf('\n    }\n', from)), /this\.videoPage\?\.networkIsBack\(\);/);
     },
 
     async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {

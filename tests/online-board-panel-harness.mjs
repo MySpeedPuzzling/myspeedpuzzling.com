@@ -11,6 +11,7 @@ import {
     boardView,
     createBoardPanel,
     liveResultsOn,
+    LOOK_AGAIN_MS,
     MIN_BETWEEN_READS_MS,
     SPREAD_MS,
     SWITCH_KEY,
@@ -191,7 +192,7 @@ const ANSWER = {
     ],
 };
 
-function setUpPanel({ storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true, timers = fakeTimers(), people = directory(names) } = {}) {
+function setUpPanel({ refresh = async () => 'ok', storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true, timers = fakeTimers(), people = directory(names) } = {}) {
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
     const reads = [];
@@ -212,6 +213,7 @@ function setUpPanel({ storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(
         t: (key) => TEXTS[key] ?? key,
         tc: (key, count) => `${count} ${key.replace('board_', '')}`,
         participantId: ME,
+        refresh,
         people: () => people,
         streamLive: () => streamLive,
     };
@@ -368,6 +370,54 @@ const scenarios = {
         assert.equal(reads.length, 1);
         assert.equal(people.listeners.size, 0);
         panel.unmount();
+    },
+
+    'the own result entered by a host while the page still solves: the state is read at once - only by that page': async () => {
+        const others = { ...ANSWER, rows: ANSWER.rows.filter((row) => !row.ids.includes(ME)) };
+        const mine = { ...ANSWER, rows: ANSWER.rows.map((row) => (row.ids.includes(ME) ? { ...row, state: 'official' } : row)) };
+        const run = async (answers, kinds, screen = 'running') => {
+            const timers = fakeTimers();
+            const asked = [];
+            const { panel, element, context, reads } = setUpPanel({
+                answers,
+                timers,
+                refresh: async () => {
+                    asked.push(timers.now());
+                    const kind = kinds.length > 1 ? kinds.shift() : kinds[0];
+
+                    if (kind === 'finished') {
+                        panel.update({ round: { id: 'r-1', status: 'running' } }, { screen: 'finished' });
+
+                        return 'ok';
+                    }
+
+                    return kind;
+                },
+            });
+            panel.mount(element, context);
+            panel.update({ round: { id: 'r-1', status: 'running' } }, { screen });
+            await timers.advance(0);
+            const before = asked.length;
+            panel.received({ type: 'online.board', roundId: 'r-1' });
+
+            for (let i = 0; i < 40; i++) {
+                await timers.advance(1000);
+            }
+
+            panel.unmount();
+
+            return [before, asked, reads.length];
+        };
+
+        // Read with the board that shows it: 3 s is the board's own pace after its first read
+        assert.deepEqual((await run([others, mine], ['finished'])).slice(0, 2), [0, [3000]]);
+        assert.deepEqual((await run([others], ['ok']))[1], [], 'everybody else\'s page asks nothing');
+        assert.deepEqual((await run([mine], ['ok'], 'finished'))[1], [], 'after Done the board is no news');
+        // A read that failed: again with the board, read now; one on its way before the result: once more a moment later -
+        // the board itself read no more often by it
+        assert.equal((await run([others, mine], ['offline', 'offline', 'offline', 'finished']))[1].length, 4, 'until it is read');
+        assert.deepEqual((await run([others, mine], ['ok', 'finished']))[1], [3000, 3000 + LOOK_AGAIN_MS]);
+        assert.deepEqual((await run([others, mine], ['ok'])).slice(1), [[3000, 3000 + LOOK_AGAIN_MS], 2]);
     },
 
     'a failed read keeps the last rows and says the time is saved': async () => {

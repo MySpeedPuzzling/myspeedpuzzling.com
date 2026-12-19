@@ -95,6 +95,14 @@ export default class extends Controller {
         this.onVisibility = () => this.visibilityChanged();
         document.addEventListener('visibilitychange', this.onVisibility);
 
+        // The network is back: a try waiting for its turn does not wait for it
+        this.onOnline = () => {
+            if (this.retryTimer !== null) {
+                this.retryNow();
+            }
+        };
+        window.addEventListener('online', this.onOnline);
+
         this.onResize = () => this.layout();
         window.addEventListener('resize', this.onResize);
 
@@ -122,6 +130,7 @@ export default class extends Controller {
         window.clearInterval(this.pollTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('resize', this.onResize);
+        window.removeEventListener('online', this.onOnline);
         this.eventSource?.close();
         this.eventSource = null;
         this.clock.close();
@@ -234,7 +243,10 @@ export default class extends Controller {
 
         if (outcome.retryInMs !== null) {
             this.retryAt = Date.now() + outcome.retryInMs;
-            this.retryTimer = window.setTimeout(() => this.join(), outcome.retryInMs);
+            this.retryTimer = window.setTimeout(() => {
+                this.retryTimer = null;
+                this.join();
+            }, outcome.retryInMs);
         }
 
         this.render();

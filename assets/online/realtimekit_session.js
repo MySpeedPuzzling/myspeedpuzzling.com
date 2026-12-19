@@ -75,6 +75,10 @@ export const EVERY_HOST = 'h:*';
 export const DEFAULT_RECONNECT_GIVE_UP_MS = 20_000;
 // Producers of peers nobody subscribed to change without an event: looked at this often
 export const PEERS_POLL_MS = 2000;
+// leave(): how long it waits for our tracks being turned off, and how long after a refused goodbye it says it again - both
+// together longer than the SDK's own lock on a source (3 s), so the second one finds it free
+export const LEAVE_WAITS_FOR_TRACKS_MS = 1500;
+export const LEAVE_AGAIN_MS = 2000;
 
 const PARTICIPANT_IDENTITY = /^p:([0-9a-z]+)$/i;
 const HOST_IDENTITY = /^h:([0-9a-z]+)$/i;
@@ -1079,8 +1083,46 @@ export async function joinRoom({
         await turnOff(entry);
     };
 
+    /**
+     * Out of the room. The SDK's leave() turns the sources off itself and is refused ("Unsupported concurrent calls")
+     * while we are still doing that - nothing was sent then, and the old connection stayed counted in the room for as long
+     * as the page lived (measured 2026-12-19). So: our changes first, then the goodbye, refused = once more.
+     */
+    const sayGoodbye = async (pending = []) => {
+        const pause = (ms) => new Promise((resolve) => {
+            (win ?? globalThis).setTimeout(resolve, ms);
+        });
+
+        const waitsFor = [...pending, ...changes.values()];
+
+        if (waitsFor.length > 0) {
+            await Promise.race([Promise.allSettled(waitsFor), pause(LEAVE_WAITS_FOR_TRACKS_MS)]);
+        }
+
+        try {
+            await meeting.leave?.();
+        } catch (first) {
+            await pause(LEAVE_AGAIN_MS);
+
+            try {
+                await meeting.leave?.();
+            } catch (e) {
+                // The room keeps counting this connection until the page goes - said, not an error of the page
+                console.info('Live video: the room could not be left', e);
+            }
+        }
+    };
+
+    // The page goes: nothing can be awaited. Our clones stopped first - the SDK then has nothing to turn off, and its
+    // goodbye goes out before the page is gone
     const onPageHide = () => {
-        meeting.leave?.()?.catch?.(() => {});
+        [...published.values()].forEach((entry) => dropClone(entry));
+
+        try {
+            meeting.leave?.()?.catch?.(() => {});
+        } catch (e) {
+            // Gone with the page
+        }
     };
 
     win?.addEventListener?.('pagehide', onPageHide);
@@ -1134,13 +1176,13 @@ export async function joinRoom({
         }
     } catch (e) {
         sdkOffs.splice(0).forEach((off) => off());
-        win?.removeEventListener?.('pagehide', onPageHide);
 
         if (pollTimer !== null) {
             (win ?? globalThis).clearInterval(pollTimer);
         }
 
-        await meeting.leave?.()?.catch?.(() => {});
+        await sayGoodbye();
+        win?.removeEventListener?.('pagehide', onPageHide);
 
         throw e;
     }
@@ -1254,9 +1296,8 @@ export async function joinRoom({
                 (win ?? globalThis).clearInterval(pollTimer);
             }
 
-            win?.removeEventListener?.('pagehide', onPageHide);
-
-            [...published.values()].forEach((entry) => {
+            const going = [...published.values()];
+            going.forEach((entry) => {
                 entry.off = true;
                 forget(entry);
             });
@@ -1274,13 +1315,12 @@ export async function joinRoom({
             hintBox?.remove?.();
             participantListeners.clear();
 
-            try {
-                await meeting.leave();
-            } finally {
-                // `roomLeft: left` was reported by the SDK before this - nothing listens any more
-                connectionListeners.clear();
-                sdkOffs.splice(0).forEach((off) => off());
-            }
+            await sayGoodbye(going.map((entry) => entry.goingOff));
+            // Until here: a page closed meanwhile still says goodbye
+            win?.removeEventListener?.('pagehide', onPageHide);
+            // `roomLeft: left` was reported by the SDK before this - nothing listens any more
+            connectionListeners.clear();
+            sdkOffs.splice(0).forEach((off) => off());
         },
     };
 }

@@ -880,6 +880,14 @@ and pages show the slide or the logo with the video-down line.
     (measured twice; one publishing for the first time is, after 2 s). The SDK has its id before `join()`. A muted
     studio guest's own track is silenced (`syncStudio()`, `toggleMicrophone()`), so a rejoin publishes it muted; the
     lounge's microphone is stopped with the lost session and the hosts' push-to-talk starts silent and turned off.
+  - **Leaving a room really leaves it** (`sayGoodbye()`): the SDK's `leave()` turns the sources off itself and is refused
+    (`ERR1100 … Unsupported concurrent calls`) while we still do - nothing was sent, the old connection stayed counted.
+    Now: our changes first (≤ 1.5 s), then the goodbye, refused = once more after 2 s, refused again = `console.info`. A
+    page that goes stops our clones first, so the goodbye goes out within `pagehide`. Cloudflare's live count, measured:
+    a Leave or a closed tab ≤ 2 s, a drop with its rejoin ~7 s, a killed browser (nothing can be sent) ~15 s.
+  - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused link.
+  - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
+    -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the

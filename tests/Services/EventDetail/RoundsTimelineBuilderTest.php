@@ -66,6 +66,77 @@ final class RoundsTimelineBuilderTest extends TestCase
         self::assertSame('America/New_York', $timeline->zone);
     }
 
+    public function testRoundsOnSeparateDatesReadComingUpThenPastNewestFirst(): void
+    {
+        // A monthly championship: five dates, five sessions
+        $timeline = $this->build([
+            self::round('r1', '2026-03-11 22:00'),
+            self::round('r2', '2026-04-08 22:00'),
+            self::round('r3', '2026-05-13 22:00'),
+            self::round('r4', '2026-06-17 22:00'),
+            self::round('r5', '2026-07-15 22:00'),
+        ]);
+
+        self::assertTrue($timeline->byDates());
+        self::assertSame(['r4', 'r5'], self::ids($timeline->comingUpRounds()));
+        // The latest past date in sight, the earlier ones folded after it - newest first
+        self::assertSame(['r3'], self::ids($timeline->pastShownRounds()));
+        self::assertSame(['r2', 'r1'], self::ids($timeline->pastFoldedRounds()));
+        self::assertSame(2, $timeline->foldedCount);
+        // Every other reader keeps schedule order
+        self::assertSame(['r1', 'r2', 'r3', 'r4', 'r5'], self::ids($timeline->rounds));
+    }
+
+    public function testAFinishedSeasonStartsWithItsLastDate(): void
+    {
+        $timeline = $this->build([
+            self::round('r1', '2026-02-11 22:00'),
+            self::round('r2', '2026-03-11 22:00'),
+            self::round('r3', '2026-04-08 22:00'),
+            self::round('r4', '2026-05-13 22:00'),
+        ]);
+
+        self::assertTrue($timeline->byDates());
+        self::assertSame([], $timeline->comingUpRounds());
+        self::assertSame(['r4', 'r3', 'r2', 'r1'], self::ids($timeline->pastShownRounds()));
+        self::assertSame([], $timeline->pastFoldedRounds());
+        self::assertSame(0, $timeline->foldedCount);
+    }
+
+    public function testARoundStartedEarlyLeadsComingUp(): void
+    {
+        // r3 was started early by its stopwatch while r2, scheduled before it, is still ahead
+        $timeline = $this->build([
+            self::round('r1', '2026-05-13 22:00'),
+            self::round('r2', '2026-06-17 22:00'),
+            self::round('r3', '2026-06-24 22:00', stopwatchStartedAt: '2026-06-10 13:30'),
+            self::round('r4', '2026-07-15 22:00'),
+        ]);
+
+        self::assertTrue($timeline->byDates());
+        self::assertSame(RoundStatus::Live, $timeline->rounds[2]->status);
+        self::assertSame(['r3', 'r2', 'r4'], self::ids($timeline->comingUpRounds()));
+        self::assertSame(['r1'], self::ids($timeline->pastShownRounds()));
+    }
+
+    public function testACompetitionDayKeepsTheDaysOrder(): void
+    {
+        // One session (rounds on one day): schedule order, the fold as before
+        $timeline = $this->build([
+            self::round('r1', '2026-06-10 08:00', zone: 'America/New_York'),
+            self::round('r2', '2026-06-10 10:00', zone: 'America/New_York'),
+            self::round('r3', '2026-06-10 12:00', zone: 'America/New_York'),
+            self::round('r4', '2026-06-10 16:00', zone: 'America/New_York'),
+            self::round('r5', '2026-06-10 18:00', zone: 'America/New_York'),
+        ]);
+
+        self::assertCount(1, $timeline->sessions);
+        self::assertFalse($timeline->byDates());
+        self::assertSame('r4', $timeline->nextRoundId);
+        self::assertSame(['r1', 'r2'], self::ids($timeline->foldedRounds()));
+        self::assertSame(['r3', 'r4', 'r5'], self::ids($timeline->shownRounds()));
+    }
+
     public function testARunningRoundIsLiveAndCountsAsTheNext(): void
     {
         $timeline = $this->build([
@@ -362,6 +433,8 @@ final class RoundsTimelineBuilderTest extends TestCase
         bool $resultsPublished = false,
         array $puzzles = [],
         bool $onlineVideo = false,
+        // in $zone - the round's stopwatch started ahead of its schedule
+        null|string $stopwatchStartedAt = null,
     ): EditionRoundDetail {
         return new EditionRoundDetail(
             id: $id,
@@ -378,12 +451,24 @@ final class RoundsTimelineBuilderTest extends TestCase
             timezone: $zone,
             resultsPublished: $resultsPublished,
             onlineVideo: $onlineVideo,
+            stopwatchStartedAt: $stopwatchStartedAt !== null
+                ? new DateTimeImmutable($stopwatchStartedAt, new DateTimeZone($zone))->setTimezone(new DateTimeZone('UTC'))
+                : null,
         );
     }
 
     private static function puzzle(string $id, bool $imageHidden = false): EditionRoundPuzzle
     {
         return new EditionRoundPuzzle($id, 'Puzzle ' . $id, 500, $imageHidden ? null : 'p.jpg', 1.0, 'Brand', false, $imageHidden);
+    }
+
+    /**
+     * @param list<TimelineRound> $rounds
+     * @return list<string>
+     */
+    private static function ids(array $rounds): array
+    {
+        return array_map(static fn (TimelineRound $round): string => $round->round->id, $rounds);
     }
 
     /**

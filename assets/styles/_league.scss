@@ -403,6 +403,21 @@ abbr.lg-usual {
     cursor: help;
 }
 
+// In the wide table the mark has its own line under the value. It counts for nothing in the column's width (0, then all
+// of it), so a column is as wide and its numbers as aligned with marks as without
+.lg-cell-mark {
+    display: flex;
+    justify-content: flex-end;
+    width: 0;
+    min-width: 100%;
+    margin-top: .0625rem;
+
+    .lg-division-mark {
+        padding: 0 .3125rem;
+        font-size: .625rem;
+    }
+}
+
 .lg-side {
     display: inline-block;
     padding: 0 .5rem;

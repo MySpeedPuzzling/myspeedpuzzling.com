@@ -211,8 +211,8 @@ from a signed-in page (the dev server ran main), the My stats tap into the Me ta
 device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
 (unit-tested: `WidgetTokenChangeTest`), dark mode.
 
-**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section). "Puzzlers I follow" is not on
-iOS yet (`docs/TODO.md`); the token and the Keychain group it needs are there.
+**iOS**: the player's own numbers are a widget of their own, "My puzzling" (next section), and so are the followed
+puzzlers' results, "Puzzlers I follow" (1.3.0, "Puzzlers I follow on iOS" below).
 
 ### My puzzling on iOS (1.1.0, 2026-12-15)
 
@@ -267,6 +267,43 @@ year in Edit Widget; member, non-member, sign-out, another account, an answer 25
 (not shown), an error and no answer (numbers stay), a server without `stats`, the server's real `stats`; taps cold and warm,
 signed out too. All 6 languages, the smallest sizes, very large numbers and the hidden numbers were checked as drawn views,
 not placed. Not walked: a real iPhone, StandBy, VoiceOver read aloud, a real midnight (unit-tested).
+
+### Puzzlers I follow on iOS (1.3.0, 2026-12-19)
+
+The same rows as Android's `FollowingWidget`: `following[]` of `me_v1.json` (≤ 5, newest first; the server already leaves
+out private players the viewer may not see, blocks, imported results, relay legs, secret puzzles and hidden results).
+Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift`, gallery name "Puzzlers you follow".
+
+| Size | Shows |
+|---|---|
+| small | the newest result: its time large, who (flag + names), the puzzle, pieces and when |
+| medium | 2 rows: who, puzzle · pieces; the time and when on the right |
+| large | 4 rows |
+| lock screen, rectangular | "Following", the newest time + who, the puzzle |
+
+- **Names as Android**: "Anna & Ben", a pair or team with members the player may not see "Anna & Ben +2"
+  (`FollowedResult.names`). An unfinished result shows "640/1 000", a relax solve no time. **When**: the clock time today,
+  else the day ("7. 12."); the timeline has an entry at the next midnight for that.
+- **One answer for both personal widgets**: `PuzzlingStatsLoader` (Shared) fetches `me_v1.json` and saves the whole answer
+  with its account; this widget reads `following` from it (`FollowingContent.of`). Every rule of My puzzling holds: no
+  token = "sign in", a 401 = signed out, another account's rows are never shown, a late answer after a sign-out or a switch
+  is dropped, offline = the last rows of the same account. My puzzling and this one are reloaded together (`WidgetKinds.personal`:
+  a new token, the app going to the background); this one takes an answer younger than 60 s instead of asking again
+  (`load(reusingFresh:)`). A row the widget cannot read is left out, never the whole answer (`Lossy`), so My puzzling's
+  numbers never depend on it.
+- **States**: signed out ("Open the app and sign in…"), waiting (nothing came yet), nobody followed has a new result
+  ("No new results from the puzzlers you follow yet.") - the texts of Android's widget where it has them.
+- **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab (the
+  catch-up feed, as Android); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
+- **Look**: the brand ground of the other widgets, white cards per row, the time in the coral → indigo gradient on the small
+  one; `widgetAccentable` + the desaturated logo on a tinted home screen; names and puzzles are `privacySensitive`.
+- XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two
+  widgets asking once, a server without `stats`, the tap).
+
+Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server, a dev account following 15 puzzlers,
+signed in with the e-mailed code in the app): the gallery's example; small, medium and large placed with the server's real
+rows next to My puzzling (one shared answer); Czech texts (the app's language). Not walked: a real iPhone, the lock screen
+size placed, the tap from a placed widget, dark/tinted placed (drawn in previews only).
 
 ## Quick-add widget (both apps, 2026-12-15)
 

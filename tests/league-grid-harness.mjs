@@ -101,7 +101,7 @@ const stimulusUrl = pathToFileURL(fileURLToPath(new URL('../node_modules/@hotwir
 registerHooks({
     resolve: (specifier, context, next) => (specifier === '@hotwired/stimulus' ? { url: stimulusUrl, format: 'module', shortCircuit: true } : next(specifier, context)),
 });
-for (const key of ['window', 'document', 'Element', 'HTMLElement', 'Node', 'MutationObserver', 'Event', 'CustomEvent']) {
+for (const key of ['window', 'document', 'Element', 'HTMLElement', 'Node', 'MutationObserver', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
     globalThis[key] = key === 'window' ? dom.window : dom.window[key];
 }
 const { Application } = await import(stimulusUrl);
@@ -117,8 +117,9 @@ const scrolled = [];
 dom.window.Element.prototype.scrollIntoView = function (options) {
     scrolled.push([this.id, options.block]);
 };
-Application.start(document.documentElement).register('league-table', LeagueTable);
-await new Promise((resolve) => setTimeout(resolve, 0));
+const application = new Application(document.documentElement);
+application.register('league-table', LeagueTable);
+await application.start();
 document.querySelector('button').click();
 facts.jump = { tab: tabs.findIndex((tab) => tab.checked), scrolled };
 

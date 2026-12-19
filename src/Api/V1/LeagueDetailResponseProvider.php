@@ -198,9 +198,6 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
     }
 
     /**
-     * The strategy's params with snake_case keys like every other v1 key, always a JSON object (`{}` when it has none).
-     */
-    /**
      * Each division's own scoring params, named by the division (null = none set; a division gone is left out).
      *
      * @param array<string, string> $divisionNames
@@ -222,6 +219,9 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
         return $list !== [] ? $list : null;
     }
 
+    /**
+     * The strategy's params with snake_case keys like every other v1 key, always a JSON object (`{}` when it has none).
+     */
     private static function choice(LeagueRuleChoice $choice): LeagueRuleChoiceResponse
     {
         $converter = new CamelCaseToSnakeCaseNameConverter();

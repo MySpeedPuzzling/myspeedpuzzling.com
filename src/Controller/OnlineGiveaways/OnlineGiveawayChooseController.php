@@ -49,9 +49,10 @@ final class OnlineGiveawayChooseController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId, string $winnerId): Response
     {
+        // The access first: an id of an event this host does not run is a 403, never a hint whether it exists
+        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
         $winner = $this->giveawayRepository->getWinnerOfCompetition($competitionId, $winnerId);
         $competitionId = $winner->giveaway->competition->id->toString();
-        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile !== null && $this->giveawayFormIsFresh($request, $this->translator)) {

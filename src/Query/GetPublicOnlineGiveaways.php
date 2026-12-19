@@ -30,6 +30,7 @@ readonly final class GetPublicOnlineGiveaways
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -45,10 +46,12 @@ readonly final class GetPublicOnlineGiveaways
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $hidden = $this->hiddenPlayers->sqlExclude('cp.player_id');
+        $namesShown = GetPublicParticipantNames::sqlColumn('c');
         $query = <<<SQL
 SELECT
     g.id::text AS giveaway_id,
     g.title,
+    {$namesShown} AS names_shown,
     COALESCE(o.name, so.name) AS organization_name,
     w.id::text AS winner_id,
     cp.name AS winner_name,
@@ -70,11 +73,13 @@ WHERE g.competition_id = :competitionId
 ORDER BY g.created_at, g.id, w.turn, w.draw_order
 SQL;
 
-        /** @var list<array{giveaway_id: string, title: string, organization_name: null|string, winner_name: string, player_id: null|string, prize_label: null|string}> $rows */
+        /** @var list<array{giveaway_id: string, title: string, names_shown: null|string, organization_name: null|string, winner_name: string, player_id: null|string, prize_label: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, ['competitionId' => strtolower($competitionId)]);
         $giveaways = [];
         $winners = [];
         $heads = [];
+        // The names the event shows publicly (participant-names-privacy.md: shortened when it chose so) - one setting per event
+        $names = $this->getPublicParticipantNames->forEvent($competitionId, $rows[0]['names_shown'] ?? null);
 
         foreach ($rows as $row) {
             $id = $row['giveaway_id'];
@@ -83,7 +88,7 @@ SQL;
                 'organization' => is_string($row['organization_name']) ? $row['organization_name'] : null,
             ];
             $winners[$id][] = new PublicOnlineGiveawayWinner(
-                name: $row['winner_name'],
+                name: $names->name($row['winner_name']),
                 playerId: is_string($row['player_id']) ? $row['player_id'] : null,
                 prize: is_string($row['prize_label']) ? $row['prize_label'] : null,
             );

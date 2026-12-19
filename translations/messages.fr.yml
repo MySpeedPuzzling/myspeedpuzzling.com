@@ -24034,6 +24034,7 @@ online_giveaways:
         button: "Tirer au sort"
         pool: "Parmi 1 personne|Parmi %count% personnes"
     winner:
+        out: "Cette personne ne participe plus aux tirages au sort. Tirez quelqu'un d'autre à sa place."
         drawn: "Tiré à %time% parmi 1 personne|Tiré à %time% parmi %count% personnes"
         instead_of: "à la place de %name%"
         replaced: "Remplacé à %time%"
@@ -24084,6 +24085,7 @@ online_giveaways:
         gone: "Ce lot est épuisé - quelqu'un a pris le dernier."
         already_chosen: "Ce gagnant a déjà choisi."
         not_yours: "Ce gain n'est pas celui de ce lien."
+        out: "Cette personne ne participe plus aux tirages au sort (retirée de la liste, en liste d'attente ou exclue de la salle). Tirez quelqu'un d'autre à sa place."
     export:
         sheet: "Tirages au sort"
         giveaway: "Tirage au sort"

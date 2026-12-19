@@ -24299,6 +24299,7 @@ online_giveaways:
         button: "Draw"
         pool: "Drawn from 1 person|Drawn from %count% people"
     winner:
+        out: "This winner is out of the giveaways now. Draw another one instead."
         drawn: "Drawn at %time% from 1 person|Drawn at %time% from %count% people"
         instead_of: "instead of %name%"
         replaced: "Replaced at %time%"
@@ -24349,6 +24350,7 @@ online_giveaways:
         gone: "That prize is gone - somebody took the last one."
         already_chosen: "This winner has already chosen."
         not_yours: "This is not a win of this link."
+        out: "This winner is out of the giveaways now (taken off the list, on the waitlist or kept out of the venue). Draw another one instead."
     export:
         sheet: "Giveaways"
         giveaway: "Giveaway"

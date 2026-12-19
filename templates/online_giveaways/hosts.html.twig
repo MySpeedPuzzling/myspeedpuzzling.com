@@ -128,13 +128,15 @@
                                 <div class="small" data-online-giveaway-replaced>{{ 'online_giveaways.winner.replaced'|trans({'%time%': winner.replacedAt|date('H:i', timezone)}) }}</div>
                             {% elseif winner.prize is not null %}
                                 <div class="small" data-online-giveaway-chosen><span class="fw-semibold text-break">{{ winner.prize.label }}</span> · {{ ('online_giveaways.choice.' ~ winner.choice.value)|trans({'%time%': winner.chosenAt|date('H:i', timezone)}) }}</div>
+                            {% elseif row.out %}
+                                <div class="small" data-online-giveaway-out>{{ 'online_giveaways.winner.out'|trans }}</div>
                             {% else %}
                                 <div class="small" data-online-giveaway-waiting>{{ row.mayChoose ? 'online_giveaways.winner.choosing'|trans : 'online_giveaways.winner.waits'|trans({'%count%': row.waitingFor}) }}{% if winner.skippedAt %} · {{ 'online_giveaways.winner.skipped'|trans }}{% endif %}</div>
                             {% endif %}
 
                             {% if not winner.isReplaced %}
                                 <div class="online-giveaway__actions">
-                                    {% if winner.prize is null and row.mayChoose and item.prizes|length > 1 %}
+                                    {% if winner.prize is null and row.mayChoose and not row.out and item.prizes|length > 1 %}
                                         <form method="post" action="{{ path('online_giveaway_choose', {competitionId: competition_id, winnerId: winner.id.toString}) }}" class="online-giveaway__choose">
                                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                             <label class="visually-hidden" for="prize-choice-{{ winner.id.toString }}">{{ 'online_giveaways.winner.choose_for'|trans }}</label>

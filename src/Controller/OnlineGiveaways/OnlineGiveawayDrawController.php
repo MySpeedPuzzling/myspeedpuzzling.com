@@ -49,9 +49,10 @@ final class OnlineGiveawayDrawController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId, string $giveawayId): Response
     {
+        // The access first: an id of an event this host does not run is a 403, never a hint whether it exists
+        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
         $giveaway = $this->giveawayRepository->getOfCompetition($competitionId, $giveawayId);
         $competitionId = $giveaway->competition->id->toString();
-        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $giveawayId = $giveaway->id->toString();
 

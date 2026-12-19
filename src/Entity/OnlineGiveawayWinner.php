@@ -19,13 +19,14 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineGiveawayChoice;
 
 /**
- * One draw of a giveaway (docs/features/online-competitions/venue-parts.md §6 "Steps" 3-4) - the audit of it, never
+ * One draw of a giveaway (docs/features/online-competitions/venue-parts.md §6 "Steps" 3-4) - its record, never
  * deleted while the giveaway is (a replaced winner stays, marked):
  *
  * - **The draw** (DrawOnlineGiveawayHandler, under the event's participants lock): `pool` = the participant ids that
  *   could win at that moment, in the order OnlineGiveawayPoolRule built them (sorted by id), `poolSize` its length,
- *   `pick` = `random_int(0, poolSize - 1)` and `participant` = `pool[pick]` - so anybody can check the draw from what
- *   is stored (OnlineGiveawayWinner::isDrawnFromItsPool()). `drawOrder` 1, 2, 3… in the giveaway, `drawnAt`/`drawnBy`.
+ *   `pick` = `random_int(0, poolSize - 1)` and `participant` = `pool[pick]`. isDrawnFromItsPool() shows that the
+ *   stored pool, pick and winner agree - not that the pick was random: the randomness is `random_int` (a CSPRNG) under
+ *   the lock, and nothing stored can prove it. `drawOrder` 1, 2, 3… in the giveaway, `drawnAt`/`drawnBy`.
  * - **Whose turn** (OnlineGiveawayTurns): `turn` - winners choose in the order of the draw; a replacement takes the turn
  *   of the one it replaces (`replaces`). Skipped (`skippedAt`) = a host let the next ones choose first; the skipped one
  *   can still choose among what is left.
@@ -108,7 +109,7 @@ class OnlineGiveawayWinner
     }
 
     /**
-     * The audit: the stored pool holds the winner at the stored pick
+     * The stored pool holds the winner at the stored pick (the record agrees with itself - no proof of randomness)
      */
     public function isDrawnFromItsPool(): bool
     {

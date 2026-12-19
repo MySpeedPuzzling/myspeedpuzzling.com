@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
@@ -19,7 +20,8 @@ use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
  *   maintainers, its series' and its organisation's);
  * - **nobody kept out of the event's video** (an active LiveVideoBan of the row or its player - a host removed them from
  *   the venue);
- * - **each person once**: a player with several rows of the event counts by the lowest row id.
+ * - **each person once**: a player with several rows of the event is one person - the lowest row id stands for them
+ *   (the id a draw stores, the name), and what any of their going rows did counts (came / finished / unofficial).
  *
  * Each person comes with `came` (checked in at the venue, or a phone of theirs took part in an online round of the event
  * - an `online_entry` of their entry or, in a pair/team, of their team's) and `finished` (an official finished time in a
@@ -44,6 +46,7 @@ readonly final class GetOnlineGiveawayPool
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+        $notKeptOut = self::notKeptOutSql('cp');
         $query = <<<SQL
 WITH organisers AS (
     SELECT c.added_by_player_id AS player_id FROM competition c WHERE c.id = :competitionId
@@ -64,7 +67,9 @@ WITH organisers AS (
     INNER JOIN organization_maintainer om ON om.organization_id = COALESCE(c.organization_id, cs.organization_id)
     WHERE c.id = :competitionId
 )
-SELECT DISTINCT ON (COALESCE(cp.player_id::text, cp.id::text))
+, rows AS (
+SELECT
+    COALESCE(cp.player_id::text, cp.id::text) AS person,
     cp.id::text AS participant_id,
     cp.player_id::text AS player_id,
     cp.name,
@@ -100,13 +105,18 @@ FROM competition_participant cp
 WHERE cp.competition_id = :competitionId
   AND {$going}
   AND (cp.player_id IS NULL OR cp.player_id NOT IN (SELECT player_id FROM organisers WHERE player_id IS NOT NULL))
-  AND NOT EXISTS (
-      SELECT 1 FROM live_video_ban ban
-      WHERE ban.competition_id = cp.competition_id
-        AND (ban.participant_id = cp.id OR (cp.player_id IS NOT NULL AND ban.player_id = cp.player_id))
-        AND (ban.until IS NULL OR ban.until > :now)
-  )
-ORDER BY COALESCE(cp.player_id::text, cp.id::text), cp.id
+  AND {$notKeptOut}
+)
+-- One line per person: the lowest row stands for them (its id and name), the flags of any of their rows count
+SELECT
+    (array_agg(participant_id ORDER BY participant_id))[1] AS participant_id,
+    (array_agg(player_id ORDER BY participant_id))[1] AS player_id,
+    (array_agg(name ORDER BY participant_id))[1] AS name,
+    bool_or(came) AS came,
+    bool_or(finished) AS finished,
+    bool_or(unofficial) AS unofficial
+FROM rows
+GROUP BY person
 SQL;
 
         /** @var list<array{participant_id: string, player_id: null|string, name: null|string, came: bool, finished: bool, unofficial: bool}> $rows */
@@ -127,5 +137,69 @@ SQL;
         usort($people, static fn (OnlineGiveawayPoolPerson $a, OnlineGiveawayPoolPerson $b): int => strcmp($a->participantId, $b->participantId));
 
         return $people;
+    }
+
+    /**
+     * Which of these winners are out of the event's giveaways now (venue-parts.md §6 "Rules"): their row was taken off the
+     * list or waits on the waitlist, or a host kept the person out of the venue (an active LiveVideoBan of any of their
+     * rows or of their player) since the draw. Such a win is not chosen any more - hosts draw another one instead.
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> participant id (lower case) => true, for the ones out
+     */
+    public function outOfGiveaways(string $competitionId, array $participantIds, DateTimeImmutable $now): array
+    {
+        $participantIds = array_values(array_unique(array_map(strtolower(...), array_filter($participantIds, static fn (string $id): bool => Uuid::isValid($id)))));
+
+        if (!Uuid::isValid($competitionId) || $participantIds === []) {
+            return [];
+        }
+
+        $going = CompetitionParticipantGoing::sql('cp');
+        $notKeptOut = self::notKeptOutSql('cp');
+
+        /** @var list<string> $in */
+        $in = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT cp.id::text
+FROM competition_participant cp
+WHERE cp.competition_id = :competitionId
+  AND cp.id IN (:ids)
+  AND {$going}
+  AND {$notKeptOut}
+SQL,
+            ['competitionId' => strtolower($competitionId), 'ids' => $participantIds, 'now' => $now->format('Y-m-d H:i:s')],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $in = array_fill_keys(array_map(strtolower(...), $in), true);
+        $out = [];
+
+        foreach ($participantIds as $id) {
+            if (!isset($in[$id])) {
+                $out[$id] = true;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Not kept out of the event's venue: no active LiveVideoBan of the row, of the row's player, or of another row of the
+     * same player (a host takes a person out, whichever row they came by). Needs `:now`.
+     */
+    private static function notKeptOutSql(string $alias): string
+    {
+        return <<<SQL
+NOT EXISTS (
+      SELECT 1 FROM live_video_ban ban
+      LEFT JOIN competition_participant banned_row ON banned_row.id = ban.participant_id
+      WHERE ban.competition_id = {$alias}.competition_id
+        AND (
+            ban.participant_id = {$alias}.id
+            OR ({$alias}.player_id IS NOT NULL AND (ban.player_id = {$alias}.player_id OR banned_row.player_id = {$alias}.player_id))
+        )
+        AND (ban.until IS NULL OR ban.until > :now)
+  )
+SQL;
     }
 }

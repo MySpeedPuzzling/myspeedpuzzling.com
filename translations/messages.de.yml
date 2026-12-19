@@ -24038,6 +24038,7 @@ online_giveaways:
         button: "Ziehen"
         pool: "Gezogen aus 1 Person|Gezogen aus %count% Personen"
     winner:
+        out: "Diese Person ist nicht mehr bei den Verlosungen dabei. Lose stattdessen jemand anderen aus."
         drawn: "Gezogen um %time% aus 1 Person|Gezogen um %time% aus %count% Personen"
         instead_of: "statt %name%"
         replaced: "Ersetzt um %time%"
@@ -24088,6 +24089,7 @@ online_giveaways:
         gone: "Dieser Preis ist weg - jemand hat den letzten genommen."
         already_chosen: "Dieser Gewinner hat schon gewählt."
         not_yours: "Das ist kein Gewinn dieses Links."
+        out: "Diese Person ist nicht mehr bei den Verlosungen dabei (von der Liste genommen, auf der Warteliste oder aus dem Raum ausgeschlossen). Lose stattdessen jemand anderen aus."
     export:
         sheet: "Verlosungen"
         giveaway: "Verlosung"

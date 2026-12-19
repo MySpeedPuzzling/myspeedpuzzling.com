@@ -32,7 +32,7 @@ final readonly class OnlineGiveawayHostView
 
     /**
      * @return array{
-     *     giveaways: list<array{giveaway: OnlineGiveaway, prizes: list<array{prize: OnlineGiveawayPrize, left: int}>, winners: list<array{winner: OnlineGiveawayWinner, mayChoose: bool, waitingFor: int}>, poolCount: int, piecesLeft: int}>,
+     *     giveaways: list<array{giveaway: OnlineGiveaway, prizes: list<array{prize: OnlineGiveawayPrize, left: int}>, winners: list<array{winner: OnlineGiveawayWinner, mayChoose: bool, waitingFor: int, out: bool}>, poolCount: int, piecesLeft: int}>,
      *     people: list<OnlineGiveawayPoolPerson>,
      *     counts: array<string, int>,
      * }
@@ -44,9 +44,20 @@ final readonly class OnlineGiveawayHostView
         $all = $this->giveawayRepository->ofCompetition($competitionId);
         usort($all, static fn (OnlineGiveaway $a, OnlineGiveaway $b): int => [$a->isRemoved(), $a->createdAt] <=> [$b->isRemoved(), $b->createdAt]);
         $giveaways = [];
+        $winnersOf = [];
 
         foreach ($all as $giveaway) {
-            $winners = $this->giveawayRepository->winnersOf($giveaway);
+            $winnersOf[$giveaway->id->toString()] = $this->giveawayRepository->winnersOf($giveaway);
+        }
+
+        // Winners who are out of the giveaways now (taken off the list, waitlisted, kept out of the venue) - one statement
+        $out = $this->getOnlineGiveawayPool->outOfGiveaways($competitionId, array_values(array_unique(array_merge(...array_map(
+            static fn (array $winners): array => array_map(static fn (OnlineGiveawayWinner $winner): string => $winner->participant->id->toString(), $winners),
+            array_values($winnersOf),
+        )))), $this->clock->now());
+
+        foreach ($all as $giveaway) {
+            $winners = $winnersOf[$giveaway->id->toString()];
             $prizes = array_map(static fn (OnlineGiveawayPrize $prize): array => [
                 'prize' => $prize,
                 'left' => OnlineGiveawayTurns::piecesLeft($prize, $winners),
@@ -59,6 +70,7 @@ final readonly class OnlineGiveawayHostView
                     'winner' => $winner,
                     'mayChoose' => OnlineGiveawayTurns::mayChoose($winner, $winners),
                     'waitingFor' => OnlineGiveawayTurns::waitingFor($winner, $winners),
+                    'out' => isset($out[$winner->participant->id->toString()]),
                 ], $winners),
                 'poolCount' => count($this->drawing->poolOf($people, $giveaway, $winners)),
                 'piecesLeft' => array_sum(array_map(static fn (array $prize): int => $prize['left'], $prizes)),

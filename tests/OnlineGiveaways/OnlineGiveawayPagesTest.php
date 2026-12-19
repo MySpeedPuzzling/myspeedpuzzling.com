@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Tests\OnlineGiveaways;
 
 use Doctrine\DBAL\Connection;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -189,5 +192,41 @@ final class OnlineGiveawayPagesTest extends WebTestCase
             $sheet->getCell([5, 2])->getValue(),
             $sheet->getCell([6, 2])->getValue(),
         ]);
+    }
+
+    public function testAnIdOfAnotherEventIsA404AndAccessIsCheckedBeforeAnyLookup(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $elsewhere = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO online_giveaway (id, competition_id, title, pool, repeat_winners, excluded_participant_ids, created_at) VALUES (:id, :competition, 'Elsewhere', 'came', false, '[]', " . TestClock::SQL_NOW . ')',
+            ['id' => $elsewhere, 'competition' => OfficialResultsFixture::COMPETITION_RESULTS_CUP],
+        );
+        $missing = Uuid::uuid7()->toString();
+
+        // Not a host of this event: refused before anything is looked up, also for an id that exists nowhere
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        foreach (['/' . $missing . '/draw', '/' . $missing . '/remove', '/winners/' . $missing . '/choose', '/winners/' . $missing . '/replace'] as $path) {
+            $browser->request('POST', OnlineGiveawaysScene::HOSTS_PAGE . $path);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+
+        // A host of this event saving with another event's giveaway id (a crafted form): 404, nothing changed there
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        $token = $crawler->filter('[data-online-giveaway-new] form input[name="_token"]')->attr('value');
+        $browser->request('POST', OnlineGiveawaysScene::HOSTS_PAGE . '/save', [
+            '_token' => $token,
+            'giveaway_id' => $elsewhere,
+            'giveaway_title' => 'Taken over',
+            'pool_rule' => 'came',
+            'prize_label' => ['Mug'],
+            'prize_pieces' => ['1'],
+        ]);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('Elsewhere', $database->fetchOne('SELECT title FROM online_giveaway WHERE id = :id', ['id' => $elsewhere]));
+        $browser->request('POST', OnlineGiveawaysScene::HOSTS_PAGE . '/' . $elsewhere . '/draw', ['_token' => $token, 'winners_count' => '1']);
+        self::assertResponseStatusCodeSame(404);
     }
 }

@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Message\RemoveOnlineGiveaway;
 use SpeedPuzzling\Web\Message\ReplaceGiveawayWinner;
 use SpeedPuzzling\Web\Message\SaveOnlineGiveaway;
 use SpeedPuzzling\Web\Query\GetOnlineGiveawayPool;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Services\OnlineGiveaways\OnlineGiveawayHostView;
 use SpeedPuzzling\Web\Services\OnlineGiveaways\OnlineGiveawayWins;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -27,7 +29,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * Giveaways of an online event (docs/features/online-competitions/venue-parts.md §6), through the bus as the pages send
  * them: who is in the pool (hosts and people kept out of the venue never, came / finished / unofficial too / the list,
- * each person once), a draw that can be checked against what it stored, a single prize given at once, the turn order,
+ * each person once), a draw whose stored pool, pick and winner agree, a single prize given at once, the turn order,
  * the last piece given to one of two winners whose turn it is, a replaced winner kept in the history with the new one
  * taking their turn, a choice only for the link's own win, remove = history kept once somebody was drawn.
  *
@@ -248,6 +250,83 @@ final class OnlineGiveawayHandlersTest extends KernelTestCase
         $this->draw($giveawayId, 1);
         self::assertSame('too_few_pieces', $this->refusal(new DrawOnlineGiveaway($giveawayId, self::COMPETITION, self::HOST, 1)));
         self::assertEquals(2, $this->database->fetchOne('SELECT COUNT(*) FROM online_giveaway_winner WHERE giveaway_id = :id AND replaced_at IS NULL AND prize_id IS NOT NULL', ['id' => $giveawayId]));
+    }
+
+    public function testAPersonOnTwoRowsCountsWhatEitherRowDidOnce(): void
+    {
+        // Stan has two rows (the second added later, so a higher id); only the second one finished
+        $first = OnlineGiveawaysScene::person($this->database, 'Stan Twice', PlayerFixture::PLAYER_WITH_STRIPE);
+        $second = OnlineGiveawaysScene::person($this->database, 'Stan Again', PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertLessThan(0, strcmp($first, $second));
+        $this->database->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds) VALUES (:id, :participant, :round, 2800)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $second, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        $people = self::getContainer()->get(GetOnlineGiveawayPool::class)->ofCompetition(self::COMPETITION, TestClock::now());
+        $stan = array_values(array_filter($people, static fn ($person): bool => $person->playerId === PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertCount(1, $stan, 'One person');
+        self::assertSame($first, $stan[0]->participantId, 'The lowest row stands for them');
+        self::assertTrue($stan[0]->finished, 'What their other row did counts');
+
+        $giveawayId = $this->save(pool: 'finished', prizes: [['label' => 'Mug', 'pieces' => 1]]);
+        [$winner] = $this->draw($giveawayId, 1);
+        self::assertSame($first, $winner->participant->id->toString(), 'Nobody else finished: Stan is the one drawn');
+
+        // A host keeps Stan out of the venue by his second row: the person is out, whichever row stands for him
+        $this->database->executeStatement(
+            'INSERT INTO live_video_ban (id, competition_id, participant_id, banned_at) VALUES (:id, :competition, :participant, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'participant' => $second],
+        );
+        $people = self::getContainer()->get(GetOnlineGiveawayPool::class)->ofCompetition(self::COMPETITION, TestClock::now());
+        self::assertSame([], array_values(array_filter($people, static fn ($person): bool => $person->playerId === PlayerFixture::PLAYER_WITH_STRIPE)));
+    }
+
+    public function testAWinnerTakenOutSinceTheDrawChoosesNothingAndHostsDrawAnotherOne(): void
+    {
+        $wins = self::getContainer()->get(OnlineGiveawayWins::class);
+        $hostView = self::getContainer()->get(OnlineGiveawayHostView::class);
+        $competition = self::getContainer()->get(CompetitionRepository::class)->get(self::COMPETITION);
+        $outs = [
+            'kept out of the venue' => [
+                'INSERT INTO live_video_ban (id, competition_id, player_id, banned_at) VALUES (:id, :competition, :player, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_REGULAR],
+                'DELETE FROM live_video_ban',
+                [],
+            ],
+            'taken off the list' => [
+                'UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+                ['id' => self::OLIVIA],
+                'UPDATE competition_participant SET deleted_at = NULL WHERE id = :id',
+                ['id' => self::OLIVIA],
+            ],
+            'on the waitlist' => [
+                "UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = :id",
+                ['id' => self::OLIVIA],
+                'UPDATE competition_participant SET registration_status = NULL WHERE id = :id',
+                ['id' => self::OLIVIA],
+            ],
+        ];
+
+        foreach ($outs as $case => [$takeOut, $takeOutParameters, $takeBack, $takeBackParameters]) {
+            $giveawayId = $this->save(pool: 'came', prizes: [['label' => 'Puzzle', 'pieces' => 1], ['label' => 'Mug', 'pieces' => 1]]);
+            [$olivia] = $this->draw($giveawayId, 1);
+            self::assertSame(self::OLIVIA, $olivia->participant->id->toString(), 'Only Olivia came');
+            $this->database->executeStatement($takeOut, $takeOutParameters);
+
+            self::assertSame('out', $this->refusal(new ChooseGiveawayPrize($olivia->id->toString(), self::COMPETITION, $this->prizeId($giveawayId, 'Puzzle'), participantId: self::OLIVIA)), $case);
+            self::assertSame('out', $this->refusal(new ChooseGiveawayPrize($olivia->id->toString(), self::COMPETITION, $this->prizeId($giveawayId, 'Puzzle'), hostPlayerId: self::HOST)), "{$case}: nor a host for them");
+            self::assertSame([], array_filter($wins->ofParticipant(self::OLIVIA), static fn (array $win): bool => $win['giveawayId'] === $giveawayId), "{$case}: no card to choose on");
+            $rows = array_values(array_filter($hostView->of($competition)['giveaways'], static fn (array $item): bool => $item['giveaway']->id->toString() === $giveawayId));
+            self::assertTrue($rows[0]['winners'][0]['out'], "{$case}: the hosts see it");
+
+            // Hosts draw another one instead - nobody else came, so the pool says so; the turn stays the replaced one's
+            self::assertSame('nobody_left', $this->refusal(new ReplaceGiveawayWinner($olivia->id->toString(), self::COMPETITION, self::HOST)), $case);
+
+            $this->database->executeStatement($takeBack, $takeBackParameters);
+            self::assertSame([], $this->database->fetchAllAssociative('SELECT 1 FROM online_giveaway_winner WHERE prize_id IS NOT NULL AND giveaway_id = :id', ['id' => $giveawayId]), "{$case}: nothing was chosen");
+            $this->bus->dispatch(new RemoveOnlineGiveaway($giveawayId, self::COMPETITION, self::HOST));
+        }
     }
 
     public function testRemovingKeepsTheHistoryOnceSomebodyWasDrawn(): void

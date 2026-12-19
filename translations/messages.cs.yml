@@ -24038,6 +24038,7 @@ online_giveaways:
         button: "Losovat"
         pool: "{1}Losuje se z 1 člověka|[0,Inf[Losuje se z %count% lidí"
     winner:
+        out: "Tento výherce už v soutěžích o ceny není. Vylosuj místo něj někoho jiného."
         drawn: "{1}Vylosován v %time% z 1 člověka|[0,Inf[Vylosován v %time% z %count% lidí"
         instead_of: "místo: %name%"
         replaced: "Nahrazen v %time%"
@@ -24088,6 +24089,7 @@ online_giveaways:
         gone: "Tahle cena už došla - poslední si někdo vzal."
         already_chosen: "Tento výherce už si vybral."
         not_yours: "Tohle není výhra tohoto odkazu."
+        out: "Tento výherce už v soutěžích o ceny není (odebrán ze seznamu, na čekací listině nebo vykázán z místnosti). Vylosuj místo něj někoho jiného."
     export:
         sheet: "Losování"
         giveaway: "Losování"

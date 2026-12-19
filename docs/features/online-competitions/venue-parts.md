@@ -1140,21 +1140,27 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
 - **Who may win** = one rule, `OnlineGiveawayPoolRule` over `GetOnlineGiveawayPool` (one statement): *came* = checked in
   at the venue or an `online_entry` of their own / team entry; *finished* = an official result; *unofficial too* =
   finished or an accepted `round_unofficial_result` of their row (a sender not on the list has no row and is never drawn -
-  TODO); *on the list* = every going row. Always out: hosts (the event's / series' / organisation's creators and
-  maintainers), anybody with an active `LiveVideoBan`, names a host took out, everybody drawn in this giveaway (replaced
+  hosts add them to the list first; Jan, 2026-12-19); *on the list* = every going row. Always out: hosts (the event's / series' / organisation's creators and
+  maintainers), anybody with an active `LiveVideoBan` of any of their rows or their player (Jan, 2026-12-19: a ban = out of the
+  giveaways too), names a host took out, everybody drawn in this giveaway (replaced
   ones too), a winner of another giveaway of the event unless "may win again" is ticked; withdrawn and waitlisted rows
-  (`CompetitionParticipantGoing`). A pair/team member came when the team's phone did (only the captain has the entry). One person = one player (rows of
-  one account count once). The page shows each pool's count.
+  (`CompetitionParticipantGoing`). A pair/team member came when the team's phone did (only the captain has the entry). One person = one player: the lowest row id stands
+  for them, and what any of their going rows did counts (came / finished / unofficial). The page shows each pool's count.
 - **The draw** (`DrawOnlineGiveaway`, `SerializedByLock` on the event's participants lock): `random_int` over the sorted
-  pool, one winner after another (each from who is left), every winner row stores its pool, size and pick -
-  `OnlineGiveawayWinner::isDrawnFromItsPool()` re-checks it. More winners than pieces left = `too_few_pieces`, than people
+  pool, one winner after another (each from who is left), every winner row stores its pool, size and pick.
+  `OnlineGiveawayWinner::isDrawnFromItsPool()` shows that the stored pool, pick and winner agree - it is no proof of
+  fairness: the randomness is `random_int` (a CSPRNG) under the lock, and every draw stays a row (replaced ones too). More winners than pieces left = `too_few_pieces`, than people
   = `too_few_people`. One prize = given at once (`choice = draw`).
 - **Choosing** (`ChooseGiveawayPrize`, same lock): winners choose in turn order (`OnlineGiveawayTurns`); a host may
   choose for the winner whose turn it is or skip it (`skip_turn`; a skipped winner may still choose later). Under the lock
   the last piece goes to one: the other gets `gone`. `ReplaceGiveawayWinner` draws a new one from the giveaway's pool now,
   who takes the replaced one's **turn** and, when it had one, its prize (a replaced row holds no piece); the replaced row
-  stays as history. Remove = deleted while
-  nobody was drawn, else `removed_at` (history kept, nothing public).
+  stays as history. **A winner out since the draw** (row taken off the list, waitlisted, kept out of the venue -
+  `GetOnlineGiveawayPool::outOfGiveaways()`) chooses nothing: `out` for the link and for a host, no card on the link, the
+  hosts' row says "Draw another one instead" (a prize already chosen stays theirs). Remove = deleted while
+  nobody was drawn, else `removed_at` (history kept, nothing public). **Deleting a participant row deletes their wins**
+  (`online_giveaway_winner.participant_id` cascades - Jan, 2026-12-19: kept; the sheet's removal is a soft delete, so
+  this happens only with a hard delete or the event's own deletion).
 - **Hosts' page** `online_giveaways` (`/en/online-competitions/{competitionId}/giveaways`, `ONLINE_ROUNDS_MANAGE`,
   no-store, noindex), linked from the event's **More** tab, the lounge's Moderation page (one include,
   `online_giveaways/_moderation_link.html.twig`) and the control room. Forms

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineGiveaways;
 
 use SpeedPuzzling\Web\Entity\OnlineGiveawayPrize;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetOnlineGiveawayPool;
 use SpeedPuzzling\Web\Repository\OnlineGiveawayRepository;
 
 /**
@@ -18,6 +20,8 @@ final readonly class OnlineGiveawayWins
 {
     public function __construct(
         private OnlineGiveawayRepository $giveawayRepository,
+        private GetOnlineGiveawayPool $getOnlineGiveawayPool,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -27,8 +31,16 @@ final readonly class OnlineGiveawayWins
     public function ofParticipant(string $participantId): array
     {
         $wins = [];
+        $active = $this->giveawayRepository->activeWinsOfParticipant($participantId);
+        // Taken off the list, waitlisted or kept out of the venue since the draw: nothing left to choose (hosts draw
+        // another one instead) - a prize already chosen stays theirs
+        $out = $active === [] ? [] : $this->getOnlineGiveawayPool->outOfGiveaways($active[0]->giveaway->competition->id->toString(), [strtolower($participantId)], $this->clock->now());
 
-        foreach ($this->giveawayRepository->activeWinsOfParticipant($participantId) as $winner) {
+        foreach ($active as $winner) {
+            if ($out !== [] && !$winner->hasChosen()) {
+                continue;
+            }
+
             $giveaway = $winner->giveaway;
             $winners = $this->giveawayRepository->winnersOf($giveaway);
             $competition = $giveaway->competition;

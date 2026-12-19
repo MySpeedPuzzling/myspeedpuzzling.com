@@ -8,9 +8,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
 - [ ] Choosing on the round results page (today: the personal link only) - built last by §6
-- [ ] Unofficial senders who are not on the list (no `competition_participant` row) are never in the "unofficial too" pool - decide whether they should be
+- [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
-- [ ] Check the Apple 5.3 sentence on the iOS winner's card with the App Review guidelines before the 24 Feb event
+- [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
 
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)

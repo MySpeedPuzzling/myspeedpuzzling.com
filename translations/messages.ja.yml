@@ -24002,6 +24002,7 @@ online_giveaways:
         button: "抽選する"
         pool: "%count%人から抽選"
     winner:
+        out: "この当選者は現在プレゼント抽選の対象外です。代わりに別の人を抽選してください。"
         drawn: "%time%に%count%人から当選"
         instead_of: "%name%の代わり"
         replaced: "%time%に差し替え"
@@ -24052,6 +24053,7 @@ online_giveaways:
         gone: "その賞品はなくなりました。最後の1つを誰かが選びました。"
         already_chosen: "この当選者はすでに選択済みです。"
         not_yours: "このリンクの当選ではありません。"
+        out: "この当選者は現在プレゼント抽選の対象外です（リストから外された、キャンセル待ち、または会場から退出させられた）。代わりに別の人を抽選してください。"
     export:
         sheet: "プレゼント抽選"
         giveaway: "プレゼント抽選"

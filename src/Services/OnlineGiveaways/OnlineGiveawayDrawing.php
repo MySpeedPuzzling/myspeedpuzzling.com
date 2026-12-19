@@ -21,8 +21,9 @@ use SpeedPuzzling\Web\Results\OnlineGiveawayPoolPerson;
  * - pool(): the participant ids the giveaway may draw now (OnlineGiveawayPoolRule over GetOnlineGiveawayPool, the
  *   giveaway's earlier draws and the event's other winners) - read here, never taken from a page;
  * - drawOne(): `random_int(0, count - 1)` - a CSPRNG, nothing to seed - and one OnlineGiveawayWinner that stores the
- *   pool as it was, the pick, the time and the host: the draw can be checked from what is stored
- *   (OnlineGiveawayWinner::isDrawnFromItsPool()) and cannot be made again unseen.
+ *   pool as it was, the pick, the time and the host - OnlineGiveawayWinner::isDrawnFromItsPool() shows the stored pool,
+ *   pick and winner agree; the randomness itself is `random_int` under the lock. Every draw stays a row (a replaced one
+ *   too), so none is made again unseen.
  */
 final readonly class OnlineGiveawayDrawing
 {

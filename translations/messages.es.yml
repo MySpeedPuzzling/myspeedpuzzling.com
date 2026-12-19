@@ -24041,6 +24041,7 @@ online_giveaways:
         button: "Sortear"
         pool: "Entre 1 persona|Entre %count% personas"
     winner:
+        out: "Esta persona ya no participa en los sorteos. Sortea a otra persona en su lugar."
         drawn: "Sacado a las %time% entre 1 persona|Sacado a las %time% entre %count% personas"
         instead_of: "en lugar de %name%"
         replaced: "Sustituido a las %time%"
@@ -24091,6 +24092,7 @@ online_giveaways:
         gone: "Ese premio se acabó: alguien se llevó el último."
         already_chosen: "Este ganador ya eligió."
         not_yours: "Este premio no es de este enlace."
+        out: "Esta persona ya no participa en los sorteos (quitada de la lista, en lista de espera o expulsada de la sala). Sortea a otra persona en su lugar."
     export:
         sheet: "Sorteos"
         giveaway: "Sorteo"

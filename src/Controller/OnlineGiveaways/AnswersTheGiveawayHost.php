@@ -17,7 +17,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The hosts' giveaway forms (docs/features/online-competitions/venue-parts.md §6): every POST answers 303 back to the
  * giveaways page at the giveaway it was about (a full-page form never answers 200), with a flash - a refusal says why
  * (`online_giveaways.refused.<reason>`), nothing was written. An expired form token changes nothing.
- * After a write the phones of the event are told (OnlineGiveawaySignal, data-free, after the commit).
+ * After a write the phones of the event are told (OnlineGiveawaySignal, data-free, after the commit). A giveaway or
+ * winner of another event (a crafted form) is OnlineGiveawayNotFound, a NotFoundHttpException: it bubbles as the 404
+ * (OnlineGiveawayPagesTest::testAnIdOfAnotherEventIsA404AndAccessIsCheckedBeforeAnyLookup).
  */
 trait AnswersTheGiveawayHost
 {

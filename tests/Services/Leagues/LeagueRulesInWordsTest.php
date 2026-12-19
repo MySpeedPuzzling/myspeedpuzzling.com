@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PercentOfBestScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsFieldSizeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -158,6 +160,64 @@ final class LeagueRulesInWordsTest extends KernelTestCase
         foreach ([null, 5] as $n) {
             self::assertStringNotContainsString('.summary', $inWords->choices(LeagueRules::fromArray(['count' => $count($n)]), 0)[LeagueRules::COUNT][0]->getMessage());
         }
+    }
+
+    /**
+     * Divisions from the event: one sentence that a night counts where it was played, one for what the tables show - and
+     * each is what the calculator does with a player who moved from `b` to `a` after week 1 (moving-divisions.md Part 1)
+     */
+    public function testDivisionsFromTheEventSayWhatTheTablesShow(): void
+    {
+        $inWords = self::getContainer()->get(LeagueRulesInWords::class);
+        $keys = static fn (LeagueRules $rules, RoundCategory $category): array => array_values(array_filter(
+            array_map(static fn (TranslatableMessage $line): string => $line->getMessage(), $inWords->together($rules, self::WEEKS, $category)),
+            static fn (string $key): bool => str_contains($key, 'division'),
+        ));
+
+        self::assertSame([], $keys(new LeagueRules(), RoundCategory::Solo), 'divisions from the team: nothing to say');
+
+        foreach (RoundCategory::cases() as $category) {
+            foreach (LeagueDivisionTables::cases() as $tables) {
+                self::assertSame([
+                    'league.rules.together.divisions_from_event.' . $category->value,
+                    'league.rules.together.division_tables.' . $tables->value . '.' . $category->value,
+                ], $keys((new LeagueRules())->withDivisionSettings(LeagueDivisionsFrom::Event, $tables), $category));
+            }
+        }
+
+        // The mover: week 1 in b, week 2 in a, is in a now
+        $input = self::input(self::weeks(2), [self::team('mover', 'a'), self::team('stays', 'b')], [
+            self::done('w1', 'mover', 3000, round: 'w1-night', division: 'b'),
+            self::done('w1', 'stays', 3100, round: 'w1-night', division: 'b'),
+            self::done('w2', 'mover', 3200, round: 'w2-night', division: 'a'),
+            self::done('w2', 'stays', 3300, round: 'w2-night', division: 'b'),
+        ], ['a', 'b']);
+        $tableRows = static function (LeagueDivisionTables $tables, string $division) use ($input): array {
+            $rules = LeagueRulesInWordsTest::eventRules($tables);
+
+            foreach (LeagueCalculator::compute($rules, $input)->tables as $table) {
+                if ($table->divisionId === $division) {
+                    return array_combine(array_map(static fn (LeagueRow $row): string => $row->entrantId, $table->rows), array_map(static fn (LeagueRow $row): null|int => $row->total, $table->rows));
+                }
+            }
+
+            return [];
+        };
+
+        // "everyone who played in it, with what they scored there"
+        self::assertSame(['stays' => 6400, 'mover' => 3000], $tableRows(LeagueDivisionTables::PlayedHere, 'b'));
+        // "who plays in it now, with what they scored in it"
+        self::assertSame(['stays' => 6400], $tableRows(LeagueDivisionTables::NowHere, 'b'));
+        self::assertSame(['mover' => 3200], $tableRows(LeagueDivisionTables::NowHere, 'a'));
+        // "who plays in it now, with every week wherever it was played"
+        self::assertSame(['mover' => 6200], $tableRows(LeagueDivisionTables::NowAll, 'a'));
+    }
+
+    public static function eventRules(LeagueDivisionTables $tables): LeagueResolvedRules
+    {
+        $rules = self::rules();
+
+        return new LeagueResolvedRules($rules->scoring, $rules->count, $rules->missedWeek, $rules->tieBreaks, $rules->sides, $rules->awards, $rules->roundRules, divisionsFrom: LeagueDivisionsFrom::Event, divisionTables: $tables);
     }
 
     private function holds(LeagueResolvedRules $rules, string $combination): void

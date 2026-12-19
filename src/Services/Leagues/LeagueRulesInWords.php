@@ -76,6 +76,7 @@ readonly final class LeagueRulesInWords
             self::count($resolved, $weeks),
             ...self::missedWeek($resolved, $weeks, $category),
             ...self::substitute($resolved),
+            ...self::divisions($resolved, $category),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
             ...self::unfinished($resolved),
@@ -159,6 +160,25 @@ readonly final class LeagueRulesInWords
         return $count->rule->substituteNightCounts($count->params)
             ? []
             : [new TranslatableMessage('league.rules.together.substitute_not_counted')];
+    }
+
+    /**
+     * Divisions from the event (docs/features/leagues/moving-divisions.md Part 1): a night counts in the division it was
+     * played in, and what each division's table shows (`divisionTables`) - nothing when divisions come from the team (the
+     * default: nothing to say).
+     *
+     * @return list<TranslatableMessage> none or two
+     */
+    public static function divisions(LeagueResolvedRules $rules, RoundCategory $category): array
+    {
+        if ($rules->divisionsFromEvent() === false) {
+            return [];
+        }
+
+        return [
+            new TranslatableMessage('league.rules.together.divisions_from_event.' . $category->value),
+            new TranslatableMessage('league.rules.together.division_tables.' . $rules->divisionTables->value . '.' . $category->value),
+        ];
     }
 
     /**

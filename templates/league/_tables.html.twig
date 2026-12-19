@@ -29,6 +29,9 @@
 {%- set noun = league.category.value -%}
 {%- set division_names = {} -%}
 {%- for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor -%}
+{#- The marks of a week played in a division (divisions from the event): its short name, else its name -#}
+{%- set division_marks = {} -%}
+{%- for division in league.divisions %}{% set division_marks = division_marks|merge({(division.id): {name: division.name, mark: division.shortName ?: division.name}}) %}{% endfor -%}
 {%- set side_names = {} -%}
 {%- for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor -%}
 {%- set table_count = league.result.tables|length -%}
@@ -141,7 +144,7 @@
                                 <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names}, with_context = false) }}</td>
                                 {% for week in weeks %}
                                     {% set cell = row.cells[week.id] ?? null %}
-                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {cell: cell, format: table.format, noun: noun}, with_context = false) }}</td>
+                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {cell: cell, format: table.format, noun: noun, divisions: division_marks}, with_context = false) }}</td>
                                 {% endfor %}
                                 <td class="lg-col-behind" data-league-behind>{% if state and state.behind[row.entrantId] is defined %}{{ state.behindSign }}{{ include('league_manage/_value.html.twig', {value: state.behind[row.entrantId], format: table.format}, with_context = false) }}{% endif %}</td>
                                 <td class="lg-col-total{{ row.rank is null ? ' text-muted' }}" data-league-total>{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</td>
@@ -170,7 +173,7 @@
                                     <ol class="lg-row-weeks list-unstyled" style="--lg-weeks: {{ weeks|length }}">
                                         {% for week in weeks %}
                                             <li class="lg-row-week">
-                                                <span class="lg-row-week-value">{{ include('league/_cell.html.twig', {cell: row.cells[week.id] ?? null, format: table.format, noun: noun}, with_context = false) }}</span>
+                                                <span class="lg-row-week-value">{{ include('league/_cell.html.twig', {cell: row.cells[week.id] ?? null, format: table.format, noun: noun, divisions: division_marks}, with_context = false) }}</span>
                                                 <span class="lg-row-week-label" title="{{ _self.week_label(week) }}">{{ 'league_public.week_short'|trans({'%number%': week.position}) }}</span>
                                             </li>
                                         {% endfor %}
@@ -182,7 +185,7 @@
                 {% endif %}
 
                 {#- The key lists only the marks this table shows (J20) -#}
-                {%- set shows = {dropped: false, missed: false, missed_scored: false, substitute: false, substitute_not_counted: false, one_missing: false, make_up: false, unfinished: false} -%}
+                {%- set shows = {dropped: false, missed: false, missed_scored: false, substitute: false, substitute_not_counted: false, one_missing: false, make_up: false, unfinished: false, played_elsewhere: false, division_mark: false} -%}
                 {%- for row in table.rows -%}
                     {%- for week in weeks|filter(w => row.cells[w.id] is defined) -%}
                         {%- set cell = row.cells[week.id] -%}
@@ -193,13 +196,14 @@
                         {%- if cell.withSubstitute and cell.status.value in ['missed', 'missed_scored'] %}{% set shows = shows|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set shows = shows|merge({substitute: true}) %}{% endif -%}
                         {%- if cell.oneMissing %}{% set shows = shows|merge({one_missing: true}) %}{% endif -%}
                         {%- if cell.makeUpForWeekId is not null %}{% set shows = shows|merge({make_up: true}) %}{% endif -%}
+                        {%- if cell.status.value == 'played_elsewhere' %}{% set shows = shows|merge({played_elsewhere: true}) %}{% elseif cell.divisionId is not null %}{% set shows = shows|merge({division_mark: true}) %}{% endif -%}
                     {%- endfor -%}
                 {%- endfor -%}
                 {%- set no_place = table.weeksCounted > 0 and placed_rows|length < table.rows|length -%}
                 {%- set shared = state and state.sharedPlaces -%}
                 {% if shows|filter(v => v) is not empty or no_place or shared %}
                     <ul class="lg-key list-unstyled small text-muted mb-3" data-league-legend>
-                        {% for key in ['dropped', 'missed', 'missed_scored', 'substitute', 'substitute_not_counted', 'one_missing', 'make_up', 'unfinished'] %}
+                        {% for key in ['dropped', 'missed', 'missed_scored', 'substitute', 'substitute_not_counted', 'one_missing', 'make_up', 'unfinished', 'played_elsewhere', 'division_mark'] %}
                             {% if shows[key] %}<li data-league-legend-line="{{ key }}">{% if key == 'one_missing' %}<i class="bi bi-person-dash lg-mark-missing" aria-hidden="true"></i> = {% endif %}{{ ('league_public.key.' ~ key ~ (key == 'one_missing' ? (noun == 'duo' ? '_pair' : '_team') : ''))|trans }}</li>{% endif %}
                         {% endfor %}
                         {% if shared %}<li data-league-legend-line="shared">{{ 'league_public.key.shared'|trans }}</li>{% endif %}

@@ -45,7 +45,7 @@
                 {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
                 <form method="post" action="{{ path('league_teams', {leagueId: league_id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if error %} data-organizer-edit-form-refused-value="true"{% endif %}>
                     <input type="hidden" name="_token" value="{{ csrf_token('league-teams-' ~ league_id) }}">
-                    {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: league.divisions, sides: league.groups}) }}
+                    {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: league.divisions, sides: league.groups, from_event: league.rules.divisionsFromEvent()}) }}
                     <div class="mng-edit-actions">
                         <button type="submit" class="btn btn-primary" data-league-team-add-save>{{ 'league_link.team.add'|trans }}</button>
                         <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>

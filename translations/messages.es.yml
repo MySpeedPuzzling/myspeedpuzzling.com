@@ -19004,6 +19004,23 @@ league:
             unfinished_zero: "Sin terminar a tiempo: 0 en esa semana"
             unfinished_by_pieces: "Sin terminar a tiempo: detrás de quienes terminaron, por orden de piezas colocadas"
             substitute_not_counted: "Una noche jugada con un suplente no cuenta, como si el equipo no hubiera jugado esa semana"
+            divisions_from_event:
+                solo: "Los jugadores pueden cambiar de división: cada noche cuenta en la división en la que el jugador la jugó."
+                duo: "Las parejas pueden cambiar de división: cada noche cuenta en la división en la que la pareja la jugó."
+                team: "Los equipos pueden cambiar de división: cada noche cuenta en la división en la que el equipo la jugó."
+            division_tables:
+                played_here:
+                    solo: "La tabla de una división muestra a cada jugador que jugó en ella, con lo que consiguió allí."
+                    duo: "La tabla de una división muestra a cada pareja que jugó en ella, con lo que consiguió allí."
+                    team: "La tabla de una división muestra a cada equipo que jugó en ella, con lo que consiguió allí."
+                now_here:
+                    solo: "La tabla de una división muestra a los jugadores que están en ella ahora, con lo que consiguieron en ella; las semanas en otra división quedan marcadas."
+                    duo: "La tabla de una división muestra a las parejas que están en ella ahora, con lo que consiguieron en ella; las semanas en otra división quedan marcadas."
+                    team: "La tabla de una división muestra a los equipos que están en ella ahora, con lo que consiguieron en ella; las semanas en otra división quedan marcadas."
+                now_all:
+                    solo: "La tabla de una división muestra a los jugadores que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
+                    duo: "La tabla de una división muestra a las parejas que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
+                    team: "La tabla de una división muestra a los equipos que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
         sides:
             sum_top_equal:
                 name: "Mejores equipos de cada lado"
@@ -19187,6 +19204,8 @@ league_manage:
         substitute_not_counted: "Con un suplente: no cuenta según tus reglas"
         one_missing_pair: "Faltó uno de la pareja"
         one_missing_team: "Faltó alguien del equipo"
+        to_sheet: "Abrir la hoja"
+        results_without_division_elsewhere: "1 resultado de eventos de otros organizadores no cuenta en ninguna división.|%count% resultados de eventos de otros organizadores no cuentan en ninguna división."
     publish:
         title: "Página pública"
         publish: "Publicar la liga"
@@ -19223,6 +19242,8 @@ league_manage:
             tieBreaks: "Totales iguales"
             sides: "Bandos"
             awards: "Líneas extra bajo la tabla"
+            divisionsFrom: "Cambios entre divisiones"
+            divisionTables: "Tablas de las divisiones"
         family_help:
             scoring: "Lo que vale una semana para un equipo y cómo se suman las semanas."
             count: "Todas las semanas o solo las mejores."
@@ -19270,6 +19291,8 @@ league_manage:
         rule_param_dropped: "%family%: un valor guardado (%param%) no se pudo usar; se usa el predeterminado hasta que vuelvas a guardar."
         rules_newer_version: "Estos ajustes los guardó una versión más nueva de MySpeedPuzzling: puede que algunos no se muestren aquí."
         waiting_for_night: "%round% (%week%) aún no está registrada: sus equipos aparecen en espera, no como ausentes."
+        result_without_division: "%round% (%week%): 1 resultado no tiene división en el evento, así que no cuenta en ninguna tabla.|%round% (%week%): %count% resultados no tienen división en el evento, así que no cuentan en ninguna tabla."
+        event_division_not_mapped: "%round% (%week%): 1 resultado está en una división del evento que la liga no asigna a las divisiones de esta noche.|%round% (%week%): %count% resultados están en una división del evento que la liga no asigna a las divisiones de esta noche."
     divisions:
         divisions_title: "Divisiones"
         divisions_help: "Los equipos de divisiones distintas tienen tablas separadas: por ejemplo, Competitive y Relaxed."
@@ -19304,6 +19327,30 @@ league_manage:
             added: "%name%: añadido."
             removed: "%name%: quitado."
             renamed: "Ahora se llama %name%."
+        short_name: "Marca corta"
+        short_name_help: "Hasta 12 caracteres. Las tablas la muestran junto a una semana jugada en esta división."
+        moving:
+            title: "Cambios entre divisiones"
+            help: "Si un jugador se queda en una división toda la temporada o juega cada noche en la división en la que está inscrito."
+            question: "¿Pueden los jugadores cambiar de división durante la temporada?"
+            stay: "No"
+            stay_help: "Cada equipo juega en su división toda la temporada; la eliges en la página Equipos."
+            move: "Sí"
+            move_help: "Cada noche cuenta en la división en la que el jugador está inscrito en el evento esa noche."
+            tables: "¿Qué muestra la tabla de cada división?"
+            tables_played_here: "Todos los que jugaron en ella"
+            tables_played_here_help: "Con lo que consiguieron en esta división. Quien cambió aparece en dos tablas."
+            tables_now_here: "Quien juega en ella ahora: solo sus semanas"
+            tables_now_here_help: "Con lo que consiguieron en esta división; las semanas jugadas en otra división quedan marcadas."
+            tables_now_all: "Quien juega en ella ahora: todas las semanas"
+            tables_now_all_help: "Con todas las semanas, se jugaran donde se jugaran; cada semana muestra su división."
+            saved: "Guardado."
+            teams_in_several: "Sin cambiar: 1 persona juega en equipos de dos divisiones (%names%). Con cambios, una persona es un solo equipo para toda la liga: une primero sus equipos en la página Equipos.|Sin cambiar: %count% personas juegan en equipos de dos divisiones (%names%). Con cambios, una persona es un solo equipo para toda la liga: une primero sus equipos en la página Equipos."
+            to_teams: "Abrir Equipos"
+            events_title: "Divisiones de tus eventos"
+            events_help: "Qué división de la liga es cada división del evento. Las divisiones con el mismo nombre se emparejan al activar esto y al añadir noches; aquí puedes cambiarlo."
+            events_none: "Añade noches de un evento con divisiones y aparecerán aquí."
+            no_division: "Ninguna de la liga"
     weeks:
         intro: "Una semana puede tener varias noches: en varios lugares o una noche de recuperación. Cuenta el mejor resultado del equipo en la semana."
         new_week: "Nueva semana"
@@ -19418,6 +19465,10 @@ league_manage:
         added: "1 noche añadida.|%count% noches añadidas."
         added_make_ups: "1 de ellas como recuperación de %weeks%.|%count% de ellas como recuperación de: %weeks%."
         none_title: "No queda nada por añadir"
+        week_new: "Una semana nueva propia"
+        placed_week: "Va a %week%."
+        placed_new_week: "Empieza una semana nueva: %week%, desde el %day%."
+        placed_make_up: "Recuperación de %week%: tiene el puzzle de esa semana."
     add_event:
         title: "Añadir a una liga"
         intro: "¿Para qué liga deben contar las noches de «%event%»?"
@@ -19635,6 +19686,9 @@ league_manage:
         today: "Hoy: %night%"
         wait_for_times: "1 noche espera sus tiempos|%count% noches esperan sus tiempos"
         wait_to_publish: "1 noche espera ser publicada|%count% noches esperan ser publicadas"
+    teams:
+        plays_in_now: "Juega ahora en"
+        plays_in_now_help: "Cada noche cuenta en la división de la inscripción en el evento; esta es la tabla en la que está el equipo ahora."
 
 league_public:
     manage: "Gestionar la liga"
@@ -19686,6 +19740,8 @@ league_public:
         substitute_not_counted: "* en una semana sin resultado = jugado con un suplente, no cuenta"
         one_missing_pair: "faltó uno de la pareja"
         one_missing_team: "faltó alguien del equipo"
+        played_elsewhere: "Marca corta de una división en lugar de un valor = esa semana se jugó en esa división"
+        division_mark: "Marca corta de una división tras un valor = la división en la que se jugó la semana"
     how:
         title: "Cómo se puntúa"
         published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
@@ -19719,6 +19775,7 @@ league_public:
         substitute_not_counted: "Jugado con un suplente: no cuenta, como si el equipo no hubiera jugado esta semana"
         one_missing_pair: "Faltó uno de la pareja: el resultado cuenta"
         one_missing_team: "Faltó alguien del equipo: el resultado cuenta"
+        played_in: "Jugado en %division% esta semana"
     meta:
         title: "%name% - %home%"
         description: "%name%: la tabla de la liga de %home% - las semanas y el total de cada equipo."

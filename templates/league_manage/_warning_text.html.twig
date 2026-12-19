@@ -16,5 +16,5 @@
     '%team%': team_name,
     '%week%': week_label,
     '%round%': round_label,
-    '%count%': warning.participantIds is defined ? warning.participantIds|length : 0,
+    '%count%': warning.count is defined and warning.count is not null ? warning.count : (warning.participantIds is defined ? warning.participantIds|length : 0),
 }) -}}

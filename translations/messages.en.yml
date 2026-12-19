@@ -19255,6 +19255,23 @@ league:
             unfinished_zero: "Not finished in time: 0 for that week"
             unfinished_by_pieces: "Not finished in time: after everyone who finished, in the order of pieces placed"
             substitute_not_counted: "A night played with a substitute does not count - as if the team missed that week"
+            divisions_from_event:
+                solo: "Players can move between divisions: each night counts in the division a player played it in."
+                duo: "Pairs can move between divisions: each night counts in the division a pair played it in."
+                team: "Teams can move between divisions: each night counts in the division a team played it in."
+            division_tables:
+                played_here:
+                    solo: "A division's table lists every player who played in it, with what they scored there."
+                    duo: "A division's table lists every pair that played in it, with what they scored there."
+                    team: "A division's table lists every team that played in it, with what they scored there."
+                now_here:
+                    solo: "A division's table lists the players in it now, with what they scored in it - weeks in another division are marked."
+                    duo: "A division's table lists the pairs in it now, with what they scored in it - weeks in another division are marked."
+                    team: "A division's table lists the teams in it now, with what they scored in it - weeks in another division are marked."
+                now_all:
+                    solo: "A division's table lists the players in it now, with every week wherever it was played."
+                    duo: "A division's table lists the pairs in it now, with every week wherever it was played."
+                    team: "A division's table lists the teams in it now, with every week wherever it was played."
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -19438,6 +19455,8 @@ league_manage:
         substitute_not_counted: "With a substitute - not counted under your rules"
         one_missing_pair: "One of the pair was missing"
         one_missing_team: "Someone of the team was missing"
+        to_sheet: "Open the sheet"
+        results_without_division_elsewhere: "1 result of other organisers' events counts in no division.|%count% results of other organisers' events count in no division."
     publish:
         title: "Public page"
         publish: "Publish the league"
@@ -19474,6 +19493,8 @@ league_manage:
             tieBreaks: "Equal totals"
             sides: "Sides"
             awards: "Extra lines under the table"
+            divisionsFrom: "Moving between divisions"
+            divisionTables: "Division tables"
         family_help:
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
@@ -19521,6 +19542,8 @@ league_manage:
         rule_param_dropped: "%family%: a saved value (%param%) could not be used - the default is used until you save again."
         rules_newer_version: "These settings were saved by a newer version of MySpeedPuzzling - some of them may not be shown here."
         waiting_for_night: "%round% (%week%) is not recorded yet - its teams show as waiting, not as missed."
+        result_without_division: "%round% (%week%): 1 result has no division at the event, so it counts in no table.|%round% (%week%): %count% results have no division at the event, so they count in no table."
+        event_division_not_mapped: "%round% (%week%): 1 result is in an event division the league does not map to this night's divisions.|%round% (%week%): %count% results are in an event division the league does not map to this night's divisions."
     divisions:
         divisions_title: "Divisions"
         divisions_help: "Teams in different divisions have separate tables - for example Competitive and Relaxed."
@@ -19555,6 +19578,30 @@ league_manage:
             added: "%name% is added."
             removed: "%name% is removed."
             renamed: "Now called %name%."
+        short_name: "Short mark"
+        short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        moving:
+            title: "Moving between divisions"
+            help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
+            question: "Can players move between divisions during the season?"
+            stay: "No"
+            stay_help: "Each team plays in its division all season - you choose it on the Teams page."
+            move: "Yes"
+            move_help: "Each night counts in the division a player is entered in at the event that night."
+            tables: "What does each division's table show?"
+            tables_played_here: "Everyone who played in it"
+            tables_played_here_help: "With what they scored in this division. A player who moved is in two tables."
+            tables_now_here: "Who plays in it now - its weeks only"
+            tables_now_here_help: "With what they scored in this division; weeks played in another division are marked."
+            tables_now_all: "Who plays in it now - every week"
+            tables_now_all_help: "With every week, wherever it was played; each week shows its division."
+            saved: "Saved."
+            teams_in_several: "Not switched: 1 person plays for teams in two divisions (%names%). With moving players, a person is one team for the whole league - merge their teams on the Teams page first.|Not switched: %count% people play for teams in two divisions (%names%). With moving players, a person is one team for the whole league - merge their teams on the Teams page first."
+            to_teams: "Open Teams"
+            events_title: "Divisions of your events"
+            events_help: "Which league division each division of the event is. Divisions of the same name are matched when you switch this on and when you add nights - change it here."
+            events_none: "Add nights of an event with divisions and they appear here."
+            no_division: "None of the league's"
     weeks:
         intro: "A week can hold several nights - at several places, or a make-up night. A team's best result of the week counts."
         new_week: "New week"
@@ -19669,6 +19716,10 @@ league_manage:
         added: "1 night added.|%count% nights added."
         added_make_ups: "1 of them as a make-up of %weeks%.|%count% of them as make-ups of: %weeks%."
         none_title: "Nothing left to add"
+        week_new: "A new week of its own"
+        placed_week: "Goes into %week%."
+        placed_new_week: "Starts a new week: %week%, from %day%."
+        placed_make_up: "A make-up for %week% - it has that week's puzzle."
     add_event:
         title: "Add to a league"
         intro: "Which league should the nights of “%event%” count for?"
@@ -19886,6 +19937,9 @@ league_manage:
         today: "Today: %night%"
         wait_for_times: "1 night waits for its times|%count% nights wait for their times"
         wait_to_publish: "1 night waits to be published|%count% nights wait to be published"
+    teams:
+        plays_in_now: "Plays in now"
+        plays_in_now_help: "Each night counts in the division of the entry at the event; this is the table the team is in now."
 
 league_public:
     manage: "Manage this league"
@@ -19937,6 +19991,8 @@ league_public:
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
+        played_elsewhere: "A division's short mark instead of a value = played in that division that week"
+        division_mark: "A division's short mark after a value = the division the week was played in"
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
@@ -19970,6 +20026,7 @@ league_public:
         substitute_not_counted: "Played with a substitute - not counted, as if the team missed this week"
         one_missing_pair: "One of the pair was missing - the result counts"
         one_missing_team: "Someone of the team was missing - the result counts"
+        played_in: "Played in %division% this week"
     meta:
         title: "%name% - %home%"
         description: "%name%: the league table of %home% - every team's weeks and total."

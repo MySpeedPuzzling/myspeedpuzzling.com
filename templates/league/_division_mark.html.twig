@@ -1,0 +1,9 @@
+{#
+    Divisions from the event (docs/features/leagues/moving-divisions.md Part 1): the short mark of the division a week was
+    played in - on a "played in another division" cell instead of a value, after a value from another division's table
+    (`divisionTables` now_all). Variables: division_id (string), divisions (map id => {name, mark}).
+#}
+{%- set division = divisions[division_id] ?? null -%}
+{%- if division -%}
+    <span class="lg-division-mark text-muted small" title="{{ 'league_public.cell.played_in'|trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}">{{ division.mark }}</span>
+{%- endif -%}

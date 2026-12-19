@@ -19000,6 +19000,23 @@ league:
             unfinished_zero: "Nedokončeno v limitu: za ten týden 0"
             unfinished_by_pieces: "Nedokončeno v limitu: až za všemi, kdo dokončili, v pořadí podle položených dílků"
             substitute_not_counted: "Večer odehraný s náhradníkem se nepočítá - jako by tým ten týden vynechal"
+            divisions_from_event:
+                solo: "Hráči můžou přecházet mezi divizemi: každý večer se počítá v divizi, ve které ho hráč odehrál."
+                duo: "Dvojice můžou přecházet mezi divizemi: každý večer se počítá v divizi, ve které ho dvojice odehrála."
+                team: "Týmy můžou přecházet mezi divizemi: každý večer se počítá v divizi, ve které ho tým odehrál."
+            division_tables:
+                played_here:
+                    solo: "Tabulka divize ukazuje každého hráče, který v ní hrál, s tím, co v ní získal."
+                    duo: "Tabulka divize ukazuje každou dvojici, která v ní hrála, s tím, co v ní získala."
+                    team: "Tabulka divize ukazuje každý tým, který v ní hrál, s tím, co v ní získal."
+                now_here:
+                    solo: "Tabulka divize ukazuje hráče, kteří v ní jsou teď, s tím, co v ní získali - týdny v jiné divizi jsou označené."
+                    duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, s tím, co v ní získaly - týdny v jiné divizi jsou označené."
+                    team: "Tabulka divize ukazuje týmy, které v ní jsou teď, s tím, co v ní získaly - týdny v jiné divizi jsou označené."
+                now_all:
+                    solo: "Tabulka divize ukazuje hráče, kteří v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
+                    duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
+                    team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -19183,6 +19200,8 @@ league_manage:
         substitute_not_counted: "S náhradníkem - podle tvých pravidel se nepočítá"
         one_missing_pair: "Jeden z dvojice chyběl"
         one_missing_team: "Někdo z týmu chyběl"
+        to_sheet: "Otevřít tabulku"
+        results_without_division_elsewhere: "%count% výsledek z akcí jiných pořadatelů se nepočítá v žádné divizi.|%count% výsledky z akcí jiných pořadatelů se nepočítají v žádné divizi.|%count% výsledků z akcí jiných pořadatelů se nepočítá v žádné divizi."
     publish:
         title: "Veřejná stránka"
         publish: "Zveřejnit ligu"
@@ -19219,6 +19238,8 @@ league_manage:
             tieBreaks: "Stejný součet"
             sides: "Strany"
             awards: "Řádky navíc pod tabulkou"
+            divisionsFrom: "Přestupy mezi divizemi"
+            divisionTables: "Tabulky divizí"
         family_help:
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
@@ -19266,6 +19287,8 @@ league_manage:
         rule_param_dropped: "%family%: uloženou hodnotu (%param%) nelze použít - dokud znovu neuložíš, platí výchozí."
         rules_newer_version: "Toto nastavení uložila novější verze MySpeedPuzzling - část z něj tu nemusí být vidět."
         waiting_for_night: "%round% (%week%) ještě není zapsané - jeho týmy čekají, nepočítají se jako chybějící."
+        result_without_division: "%round% (%week%): %count% výsledek nemá na akci divizi, takže se nepočítá v žádné tabulce.|%round% (%week%): %count% výsledky nemají na akci divizi, takže se nepočítají v žádné tabulce.|%round% (%week%): %count% výsledků nemá na akci divizi, takže se nepočítají v žádné tabulce."
+        event_division_not_mapped: "%round% (%week%): %count% výsledek je v divizi akce, kterou liga nepřiřadila k divizím tohoto večera.|%round% (%week%): %count% výsledky jsou v divizi akce, kterou liga nepřiřadila k divizím tohoto večera.|%round% (%week%): %count% výsledků je v divizi akce, kterou liga nepřiřadila k divizím tohoto večera."
     divisions:
         divisions_title: "Divize"
         divisions_help: "Týmy v různých divizích mají každá svou tabulku - například Competitive a Relaxed."
@@ -19300,6 +19323,30 @@ league_manage:
             added: "%name% je přidáno."
             removed: "%name% je odebráno."
             renamed: "Nový název je %name%."
+        short_name: "Krátká značka"
+        short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u týdne odehraného v této divizi."
+        moving:
+            title: "Přestupy mezi divizemi"
+            help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
+            question: "Můžou hráči během sezóny přecházet mezi divizemi?"
+            stay: "Ne"
+            stay_help: "Každý tým hraje celou sezónu ve své divizi - vybíráš ji na stránce Týmy."
+            move: "Ano"
+            move_help: "Každý večer se počítá v divizi, do které je hráč ten večer na akci přihlášený."
+            tables: "Co ukazuje tabulka každé divize?"
+            tables_played_here: "Všechny, kdo v ní hráli"
+            tables_played_here_help: "S tím, co v této divizi získali. Kdo přešel, je ve dvou tabulkách."
+            tables_now_here: "Kdo v ní hraje teď - jen její týdny"
+            tables_now_here_help: "S tím, co v této divizi získali; týdny odehrané v jiné divizi jsou označené."
+            tables_now_all: "Kdo v ní hraje teď - všechny týdny"
+            tables_now_all_help: "Se všemi týdny, ať se hrály kdekoli; u každého týdne je jeho divize."
+            saved: "Uloženo."
+            teams_in_several: "Nepřepnuto: %count% člověk hraje za týmy ve dvou divizích (%names%). S přestupy je člověk jeden tým pro celou ligu - nejdřív jeho týmy spoj na stránce Týmy.|Nepřepnuto: %count% lidé hrají za týmy ve dvou divizích (%names%). S přestupy je člověk jeden tým pro celou ligu - nejdřív jejich týmy spoj na stránce Týmy.|Nepřepnuto: %count% lidí hraje za týmy ve dvou divizích (%names%). S přestupy je člověk jeden tým pro celou ligu - nejdřív jejich týmy spoj na stránce Týmy."
+            to_teams: "Otevřít Týmy"
+            events_title: "Divize tvých akcí"
+            events_help: "Které divizi ligy odpovídá každá divize akce. Divize stejného jména se spárují, když tohle zapneš a když přidáš večery - tady to můžeš změnit."
+            events_none: "Přidej večery akce s divizemi a objeví se tady."
+            no_division: "Žádná z ligy"
     weeks:
         intro: "Týden může mít několik večerů - na více místech nebo náhradní večer. Počítá se nejlepší výsledek týmu v týdnu."
         new_week: "Nový týden"
@@ -19414,6 +19461,10 @@ league_manage:
         added: "Přidán %count% večer.|Přidány %count% večery.|Přidáno %count% večerů."
         added_make_ups: "%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%).|%count% z nich jako náhradní (%weeks%)."
         none_title: "Není co přidat"
+        week_new: "Vlastní nový týden"
+        placed_week: "Půjde do: %week%."
+        placed_new_week: "Začne nový týden: %week%, od %day%."
+        placed_make_up: "Náhradní večer za %week% - má puzzle toho týdne."
     add_event:
         title: "Přidat do ligy"
         intro: "Pro kterou ligu se mají večery akce „%event%“ počítat?"
@@ -19631,6 +19682,9 @@ league_manage:
         today: "Dnes: %night%"
         wait_for_times: "1 večer čeká na časy|%count% večery čekají na časy|%count% večerů čeká na časy"
         wait_to_publish: "1 večer čeká na zveřejnění|%count% večery čekají na zveřejnění|%count% večerů čeká na zveřejnění"
+    teams:
+        plays_in_now: "Hraje teď v"
+        plays_in_now_help: "Každý večer se počítá v divizi přihlášky na akci; tohle je tabulka, ve které tým je teď."
 
 league_public:
     manage: "Spravovat ligu"
@@ -19682,6 +19736,8 @@ league_public:
         substitute_not_counted: "* u vynechaného týdne = odehráno s náhradníkem, nepočítá se"
         one_missing_pair: "jeden z dvojice chyběl"
         one_missing_team: "někdo z týmu chyběl"
+        played_elsewhere: "Krátká značka divize místo hodnoty = ten týden hráno v té divizi"
+        division_mark: "Krátká značka divize za hodnotou = divize, ve které se týden hrál"
     how:
         title: "Jak se počítají výsledky"
         published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
@@ -19715,6 +19771,7 @@ league_public:
         substitute_not_counted: "Odehráno s náhradníkem - nepočítá se, jako by tým tento týden vynechal"
         one_missing_pair: "Jeden z dvojice chyběl - výsledek se počítá"
         one_missing_team: "Někdo z týmu chyběl - výsledek se počítá"
+        played_in: "Tento týden hráno v divizi %division%"
     meta:
         title: "%name% - %home%"
         description: "%name%: tabulka ligy %home% - týdny a celkový výsledek každého týmu."

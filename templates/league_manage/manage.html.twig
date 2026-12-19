@@ -40,6 +40,8 @@
     {% endfor %}
     {% set division_names = {} %}
     {% for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor %}
+    {% set division_marks = {} %}
+    {% for division in league.divisions %}{% set division_marks = division_marks|merge({(division.id): {name: division.name, mark: division.shortName ?: division.name}}) %}{% endfor %}
     {% set side_names = {} %}
     {% for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor %}
 
@@ -166,7 +168,22 @@
     {# The other warnings, one row per kind: the first in words, the rest of the kind behind "and 4 more". A night's own
        "its teams wait" stands with the night above; the results not in the league are counted in one row #}
     {% set by_kind = {} %}
-    {% for warning in league.result.warnings|filter(w => w.kind.value not in ['round_not_public', 'partner_not_linked', 'unlinked'] and not (w.kind.value == 'waiting_for_night' and w.roundId in to_do_shown|map(n => n.roundId))) %}
+    {#- Divisions from the event (moving-divisions.md Part 1): results the league could not put into a division, one row per
+        night with the way to its round on the participants sheet - named for events the viewer edits, the rest counted -#}
+    {% set division_kinds = ['result_without_division', 'event_division_not_mapped'] %}
+    {% set unnamed_results = 0 %}
+    {% for warning in league.result.warnings|filter(w => w.kind.value in division_kinds) %}
+        {% set event = warning.roundId and round_events[warning.roundId] is defined ? round_events[warning.roundId] : null %}
+        {% if event %}
+            {% set problems = problems|merge([{kind: warning.kind.value, attr: {'data-league-division-warning': warning.roundId}, text: ('league_manage.warnings.' ~ warning.kind.value)|trans({'%count%': warning.count ?? 0, '%round%': round_labels[warning.roundId] ?? '', '%week%': week_labels[warning.weekId] ?? ''}), url: path('participants_sheet', {competitionId: event.id, tab: warning.roundId}), link: 'league_manage.overview.to_sheet'|trans}]) %}
+        {% else %}
+            {% set unnamed_results = unnamed_results + (warning.count ?? 0) %}
+        {% endif %}
+    {% endfor %}
+    {% if unnamed_results > 0 %}
+        {% set problems = problems|merge([{kind: 'result_without_division', text: 'league_manage.overview.results_without_division_elsewhere'|trans({'%count%': unnamed_results})}]) %}
+    {% endif %}
+    {% for warning in league.result.warnings|filter(w => w.kind.value not in ['round_not_public', 'partner_not_linked', 'unlinked', 'result_without_division', 'event_division_not_mapped'] and not (w.kind.value == 'waiting_for_night' and w.roundId in to_do_shown|map(n => n.roundId))) %}
         {% set by_kind = by_kind|merge({(warning.kind.value): (by_kind[warning.kind.value] ?? [])|merge([include('league_manage/_warning_text.html.twig', {warning: warning, teams: league.teams, week_labels: week_labels, round_labels: round_labels})])}) %}
     {% endfor %}
     {% for kind, texts in by_kind %}
@@ -315,7 +332,9 @@
                                             {% set cell = row.cells[week.id] ?? null %}
                                             {% set status = cell ? cell.status.value : '' %}
                                             <td class="is-number is-week{{ cell and cell.dropped ? ' is-dropped' }}{{ status == 'waiting' ? ' is-waiting' }}{{ not cell or (cell.value is null and status != 'waiting') ? ' is-none' }}" data-label="{{ week_labels[week.id] }}" data-league-cell="{{ status }}">
-                                                {%- if cell and cell.value is not null %}{{ include('league_manage/_value.html.twig', {value: cell.value, format: table.format}) }}{% endif -%}
+                                                {#- Played in another division that week (divisions from the event): its mark, no value -#}
+                                                {%- if status == 'played_elsewhere' %}{{ include('league/_division_mark.html.twig', {division_id: cell.divisionId, divisions: division_marks}, with_context = false) }}
+                                                {%- elseif cell and cell.value is not null %}{{ include('league_manage/_value.html.twig', {value: cell.value, format: table.format}) }}{% if cell.divisionId is not null %} {{ include('league/_division_mark.html.twig', {division_id: cell.divisionId, divisions: division_marks}, with_context = false) }}{% endif %}{% endif -%}
                                                 {# Its night of a counting week is not recorded yet - not missed, nothing scored #}
                                                 {%- if status == 'waiting' %}<span data-league-cell-waiting title="{{ 'league_manage.overview.waiting_help'|trans }}"><i class="bi bi-hourglass-split" aria-hidden="true"></i><span class="visually-hidden">{{ 'league_manage.overview.waiting'|trans }}</span></span>{% endif -%}
                                                 {%- if cell and cell.playedTwice %} <i class="bi bi-exclamation-triangle" title="{{ 'league_manage.overview.played_twice'|trans }}"></i>{% endif -%}
@@ -335,9 +354,10 @@
                         </table>
                     </div>
                     {#- The key of the who-played marks the table shows - the public page's words (league/_tables.html.twig) -#}
-                    {%- set marks = {substitute: false, substitute_not_counted: false, one_missing: false} -%}
+                    {%- set marks = {substitute: false, substitute_not_counted: false, one_missing: false, played_elsewhere: false, division_mark: false} -%}
                     {%- for row in played_rows -%}
                         {%- for cell in row.cells -%}
+                            {%- if cell.status.value == 'played_elsewhere' %}{% set marks = marks|merge({played_elsewhere: true}) %}{% elseif cell.divisionId is not null %}{% set marks = marks|merge({division_mark: true}) %}{% endif -%}
                             {%- if cell.withSubstitute and cell.status.value in ['missed', 'missed_scored'] %}{% set marks = marks|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set marks = marks|merge({substitute: true}) %}{% endif -%}
                             {%- if cell.oneMissing %}{% set marks = marks|merge({one_missing: true}) %}{% endif -%}
                         {%- endfor -%}

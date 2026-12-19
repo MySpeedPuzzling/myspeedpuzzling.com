@@ -1,13 +1,15 @@
 {#
     The team fields (add on the teams page, edit on the team page). Variables: team ({name, divisionId, groupId,
-    tickets}), divisions (list<{id, name}>), sides (list<{id, name}>).
+    tickets}), divisions (list<{id, name}>), sides (list<{id, name}>), from_event (divisions from the event: the division is
+    where the team plays now - moving-divisions.md Part 1; optional).
 #}
 <div class="mng-fields">
     <label class="mng-field--wide"><span class="form-label d-block">{{ 'league_link.team.name'|trans }}</span>
         <input type="text" class="form-control" id="league-team-name" name="name" value="{{ team.name }}" maxlength="255" required>
     </label>
     {% if divisions is not empty %}
-        <label><span class="form-label d-block">{{ 'league_manage.weeks.division'|trans }}</span>
+        <label><span class="form-label d-block">{{ (from_event|default(false) ? 'league_manage.teams.plays_in_now' : 'league_manage.weeks.division')|trans }}</span>
+            {% if from_event|default(false) %}<span class="form-text d-block" data-league-plays-in-now>{{ 'league_manage.teams.plays_in_now_help'|trans }}</span>{% endif %}
             <select class="form-select" id="league-team-division" name="divisionId">
                 {% for division in divisions %}<option value="{{ division.id }}"{{ team.divisionId == division.id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
             </select>

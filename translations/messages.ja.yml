@@ -18965,6 +18965,23 @@ league:
             unfinished_zero: "時間内に完成しなかった場合：その週は0になります"
             unfinished_by_pieces: "時間内に完成しなかった場合：完成した人の後に、はめたピースの数の順に並びます"
             substitute_not_counted: "代理が出場した夜はカウントされません(その週を欠場した扱い)"
+            divisions_from_event:
+                solo: "プレイヤーはディビジョンを移動できます：各夜はプレイヤーがプレイしたディビジョンで数えられます。"
+                duo: "ペアはディビジョンを移動できます：各夜はペアがプレイしたディビジョンで数えられます。"
+                team: "チームはディビジョンを移動できます：各夜はチームがプレイしたディビジョンで数えられます。"
+            division_tables:
+                played_here:
+                    solo: "ディビジョンの表には、そこでプレイしたすべてのプレイヤーが、そこで得たものと一緒に載ります。"
+                    duo: "ディビジョンの表には、そこでプレイしたすべてのペアが、そこで得たものと一緒に載ります。"
+                    team: "ディビジョンの表には、そこでプレイしたすべてのチームが、そこで得たものと一緒に載ります。"
+                now_here:
+                    solo: "ディビジョンの表には、今そこにいるプレイヤーが、そこで得たものと一緒に載ります - 他のディビジョンの週には印が付きます。"
+                    duo: "ディビジョンの表には、今そこにいるペアが、そこで得たものと一緒に載ります - 他のディビジョンの週には印が付きます。"
+                    team: "ディビジョンの表には、今そこにいるチームが、そこで得たものと一緒に載ります - 他のディビジョンの週には印が付きます。"
+                now_all:
+                    solo: "ディビジョンの表には、今そこにいるプレイヤーが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
+                    duo: "ディビジョンの表には、今そこにいるペアが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
+                    team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"
@@ -19148,6 +19165,8 @@ league_manage:
         substitute_not_counted: "代理あり - あなたのルールではカウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
+        to_sheet: "シートを開く"
+        results_without_division_elsewhere: "他の主催者のイベントの結果%count%件がどのディビジョンにも数えられません。"
     publish:
         title: "公開ページ"
         publish: "リーグを公開"
@@ -19184,6 +19203,8 @@ league_manage:
             tieBreaks: "合計が同じ場合"
             sides: "陣営"
             awards: "表の下の追加行"
+            divisionsFrom: "ディビジョン間の移動"
+            divisionTables: "ディビジョンの表"
         family_help:
             scoring: "1週がチームにとってどれだけの価値か、週をどう合計するか。"
             count: "すべての週か、上位の週だけか。"
@@ -19231,6 +19252,8 @@ league_manage:
         rule_param_dropped: "%family%：保存された値（%param%）を使えませんでした。再度保存するまで既定値が使われます。"
         rules_newer_version: "この設定はMySpeedPuzzlingの新しいバージョンで保存されました。一部がここに表示されない場合があります。"
         waiting_for_night: "%round%(%week%)はまだ記録されていません。そのチームは欠席ではなく「待機中」と表示されます。"
+        result_without_division: "%round%（%week%）：%count%件の結果にイベントでのディビジョンがないため、どの表にも数えられません。"
+        event_division_not_mapped: "%round%（%week%）：%count%件の結果が、リーグがこの夜のディビジョンに対応付けていないイベントのディビジョンにあります。"
     divisions:
         divisions_title: "ディビジョン"
         divisions_help: "ディビジョンごとに表が分かれます（例：Competitive と Relaxed）。"
@@ -19265,6 +19288,30 @@ league_manage:
             added: "%name%を追加しました。"
             removed: "%name%を削除しました。"
             renamed: "名前が%name%になりました。"
+        short_name: "短い表示"
+        short_name_help: "12文字まで。このディビジョンで行われた週の横に表に表示されます。"
+        moving:
+            title: "ディビジョン間の移動"
+            help: "プレイヤーがシーズン中ひとつのディビジョンにとどまるか、毎晩エントリーしたディビジョンでプレイするか。"
+            question: "シーズン中にプレイヤーはディビジョンを移動できますか？"
+            stay: "いいえ"
+            stay_help: "各チームはシーズン中ずっと自分のディビジョンでプレイします - チームページで選びます。"
+            move: "はい"
+            move_help: "各夜は、その夜のイベントでプレイヤーがエントリーしたディビジョンで数えられます。"
+            tables: "各ディビジョンの表に何を表示しますか？"
+            tables_played_here: "そこでプレイした全員"
+            tables_played_here_help: "このディビジョンで得たものと一緒に。移動した人は2つの表に載ります。"
+            tables_now_here: "今そこでプレイしている人 - その週だけ"
+            tables_now_here_help: "このディビジョンで得たものと一緒に。他のディビジョンでプレイした週には印が付きます。"
+            tables_now_all: "今そこでプレイしている人 - すべての週"
+            tables_now_all_help: "どこでプレイしたかに関わらずすべての週と一緒に。各週にディビジョンが表示されます。"
+            saved: "保存しました。"
+            teams_in_several: "切り替えていません：%count%人が2つのディビジョンのチームでプレイしています（%names%）。移動ありでは、1人はリーグ全体で1チームです - まずチームページでチームを統合してください。"
+            to_teams: "チームを開く"
+            events_title: "イベントのディビジョン"
+            events_help: "イベントの各ディビジョンがリーグのどのディビジョンか。これをオンにしたときと夜を追加したときに同じ名前のディビジョンが対応付けられます - ここで変更できます。"
+            events_none: "ディビジョンのあるイベントの夜を追加すると、ここに表示されます。"
+            no_division: "リーグのどれでもない"
     weeks:
         intro: "1つの週に複数の夜を入れられます（複数の会場や振替の夜）。週の中でチームの最良の結果が採用されます。"
         new_week: "新しい週"
@@ -19379,6 +19426,10 @@ league_manage:
         added: "%count%夜を追加しました。"
         added_make_ups: "そのうち%count%夜は%weeks%の振替です。"
         none_title: "追加するものはありません"
+        week_new: "独立した新しい週"
+        placed_week: "%week%に入ります。"
+        placed_new_week: "新しい週を始めます：%week%（%day%から）。"
+        placed_make_up: "%week%の振替 - その週のパズルです。"
     add_event:
         title: "リーグに追加"
         intro: "「%event%」の夜をどのリーグで集計しますか？"
@@ -19596,6 +19647,9 @@ league_manage:
         today: "今日：%night%"
         wait_for_times: "%count%つの夜がタイム待ち"
         wait_to_publish: "%count%つの夜が公開待ち"
+    teams:
+        plays_in_now: "今プレイしているディビジョン"
+        plays_in_now_help: "各夜はイベントでのエントリーのディビジョンで数えられます。これはチームが今いる表です。"
 
 league_public:
     manage: "リーグを管理"
@@ -19647,6 +19701,8 @@ league_public:
         substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
+        played_elsewhere: "値の代わりのディビジョンの短い表示 = その週はそのディビジョンでプレイ"
+        division_mark: "値の後のディビジョンの短い表示 = その週をプレイしたディビジョン"
     how:
         title: "採点の仕組み"
         published: "週は、そのすべての夜の結果が公開されると集計されます。"
@@ -19680,6 +19736,7 @@ league_public:
         substitute_not_counted: "代理で出場 - カウントされません(この週は欠場扱い)"
         one_missing_pair: "ペアの1人が欠席 - 結果はカウントされます"
         one_missing_team: "チームの誰かが欠席 - 結果はカウントされます"
+        played_in: "今週は%division%でプレイ"
     meta:
         title: "%name% - %home%"
         description: "%name%: %home%のリーグ順位表 - 各チームの週ごとの結果と合計。"

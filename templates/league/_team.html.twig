@@ -1,21 +1,26 @@
 {#
     A team on the public league grid (templates/league/_tables.html.twig): its name, its side, its people under it -
-    masked by the reader (a private profile has no link). Variables: team (null|LeagueViewTeam), side_names (side id => name).
+    masked by the reader (a private profile has no link). A solo league whose team is one person shows the name once:
+    the person's flag, then the team's name - linked to the profile only when the reader allows the link (2026-12-19:
+    "Emanuela Haller" + "🇷🇴 Emanuela H." said the same twice). Long names are clamped to two lines, the whole name in
+    `title`. Variables: team (null|LeagueViewTeam), side_names (side id => name), solo (bool, optional), usual_mark
+    (the overall table: {name, mark} of the division the team plays in most - a small pill after the name; optional).
 #}
-<span class="fw-semibold text-break" data-league-team>{{ team.name ?? '' }}</span>
+{%- set solo_person = solo|default(false) and team is not null and team.people|length == 1 ? team.people|first : null -%}
+<span class="lg-who">
+<span class="lg-name" title="{{ team.name ?? '' }}">
+    {%- if solo_person and solo_person.country %}<span class="shadow-custom fi fi-{{ solo_person.country }} me-1" aria-hidden="true"></span>{% endif -%}
+    {%- if solo_person and solo_person.linkProfile and solo_person.playerId is not null -%}
+        <a class="fw-semibold" href="{{ path('player_profile', {playerId: solo_person.playerId}) }}" data-league-team data-league-person-link>{{ team.name }}</a>
+    {%- else -%}
+        <span class="fw-semibold" data-league-team>{{ team.name ?? '' }}</span>
+    {%- endif -%}
+</span>
+{%- if usual_mark|default(null) %} <abbr class="lg-usual" title="{{ usual_mark.name }}" data-league-usual-division><span aria-hidden="true">{{ usual_mark.mark }}</span><span class="visually-hidden">({{ usual_mark.name }})</span></abbr>{% endif -%}
 {%- if team is not null and team.groupId is not null and side_names[team.groupId] is defined %}
-    <span class="badge rounded-pill text-bg-light border ms-1" data-league-side>{{ side_names[team.groupId] }}</span>
+    <span class="lg-side" data-league-side>{{ side_names[team.groupId] }}</span>
 {%- endif %}
-{% if team is not null and team.people is not empty %}
-    <span class="lg-people d-block small text-muted" data-league-people>
-        {%- for person in team.people -%}
-            {%- if person.country %}<span class="shadow-custom fi fi-{{ person.country }} me-1" aria-hidden="true"></span>{% endif -%}
-            {%- if person.linkProfile and person.playerId is not null -%}
-                <a href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ person.name }}</a>
-            {%- else -%}
-                <span data-league-person>{{ person.name }}</span>
-            {%- endif -%}
-            {{- not loop.last ? ', ' -}}
-        {%- endfor -%}
-    </span>
+</span>
+{% if team is not null and team.people is not empty and solo_person is null %}
+    {{ include('league/_people.html.twig', {people: team.people}, with_context = false) }}
 {% endif %}

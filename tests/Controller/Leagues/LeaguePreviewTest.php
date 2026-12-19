@@ -62,7 +62,7 @@ final class LeaguePreviewTest extends WebTestCase
         self::assertCount(1, $crawler->filter('meta[name="robots"][content="noindex, nofollow"]'));
         self::assertSame('/en/manage-league/' . LeagueFixture::LEAGUE_RIVERBEND, $crawler->filter('[data-league-preview-manage]')->attr('href'));
         // Not live: the fragment and the live signal stay 404 / silent until the league is public
-        self::assertCount(0, $crawler->filter('[data-controller="standing-live"]'));
+        self::assertCount(0, $crawler->filter('[data-controller~="standing-live"]'));
 
         $cacheControl = (string) $this->browser->getResponse()->headers->get('Cache-Control');
         self::assertStringContainsString('no-store', $cacheControl);
@@ -106,7 +106,7 @@ final class LeaguePreviewTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-league-preview-banner]');
         self::assertCount(0, $crawler->filter('meta[name="robots"][content^="noindex"]'));
-        self::assertCount(1, $crawler->filter('[data-controller="standing-live"]'));
+        self::assertCount(1, $crawler->filter('[data-controller~="standing-live"]'));
         self::assertStringNotContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
     }
 

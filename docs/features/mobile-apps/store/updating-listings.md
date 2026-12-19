@@ -54,7 +54,7 @@ every member of a pair or team (632,230 on 2026-12-13, when 605,670 solve times 
 | Counter (`numbers.json`) | Label | Floor step | Example |
 |---|---|---|---|
 | `solve_times` | "recorded solve times" | 10,000 | 593,822 → 590,000 |
-| `puzzles` | "puzzles" (before "brands") | 5,000 | 46,652 → 45,000 |
+| `puzzles` | "puzzles" (before "brands") | 1,000 | 49,526 → 49,000 |
 | `puzzlers` | "puzzlers worldwide" | 1,000 | 12,761 → 12,000 |
 | `brands` | "brands" | 100 | 1,989 → 1,900 |
 

@@ -133,6 +133,11 @@ final readonly class PointsTableScoring implements LeagueScoringMode, LeaguePoin
         return ['points' => $table, 'later' => self::afterTableLast($params) ? $table[count($table) - 1] : 0];
     }
 
+    public function pointsForPlaying(array $params): int
+    {
+        return self::intParam($params, 'participationPoints', 0);
+    }
+
     /**
      * @param array<string, mixed> $params
      */

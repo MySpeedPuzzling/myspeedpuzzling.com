@@ -2334,6 +2334,8 @@ html:has(.has-bar) {
 // ---- A table of numbers: columns from 992 px, below it a team with its weeks on the line under it ----------------
 
 .mng-table-scroll {
+    // Its cells' hidden texts stay its own, never the page's (they would make it longer)
+    position: relative;
     overflow-x: auto;
 
     // Its white cells stay inside the card's round corners
@@ -2488,6 +2490,48 @@ html:has(.has-bar) {
     color: $mng-muted;
     font-size: .8125rem;
     font-weight: 400;
+}
+
+// A league's season (league_manage/_overview_tables.html.twig): names of two lines at most from 992 px (the whole one in the
+// title), and a soft edge on the pinned total while more weeks lie under it (league_grid.js sets the class)
+.mng-table--season {
+    abbr {
+        text-decoration: none;
+    }
+
+    @include media-breakpoint-up(lg) {
+        .is-name {
+            min-width: 13rem;
+        }
+
+        .is-total {
+            z-index: 1;
+
+            &::before {
+                position: absolute;
+                top: 0;
+                right: 100%;
+                bottom: 0;
+                width: .75rem;
+                background: linear-gradient(to left, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+                opacity: 0;
+                transition: opacity .15s ease-out;
+                pointer-events: none;
+                content: '';
+            }
+        }
+    }
+
+    @include media-breakpoint-down(lg) {
+        .is-name .lg-name {
+            display: block;
+            -webkit-line-clamp: unset;
+        }
+    }
+}
+
+.mng-table-scroll.is-under-end .mng-table--season .is-total::before {
+    opacity: 1;
 }
 
 // A league table's who-played marks (* and the person with a minus) hang in a slot right of the digits from 992 px,

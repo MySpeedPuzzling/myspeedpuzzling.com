@@ -120,11 +120,11 @@ readonly final class LeaguePublicRenderer
                 'theme' => $theme,
                 'live_topics' => self::liveTopics($head),
             ])
-            : $this->twig->render('league/embed.html.twig', [
+            : self::withoutIndentation($this->twig->render('league/embed.html.twig', [
                 'tables' => $this->guestTables($head),
                 'theme' => $theme,
                 'live_topics' => self::liveTopics($head),
-            ]);
+            ]));
     }
 
     /**
@@ -140,7 +140,17 @@ readonly final class LeaguePublicRenderer
 
     private function render(LeaguePublicTables $tables): string
     {
-        return $this->twig->render('league/_tables.html.twig', ['tables' => $tables, 'with_puzzles' => true]);
+        return self::withoutIndentation($this->twig->render('league/_tables.html.twig', ['tables' => $tables, 'with_puzzles' => true]));
+    }
+
+    /**
+     * A big league is thousands of cells, each indented by its template - half of the table part was spaces (2026-12-19:
+     * 75 players, 4 tables, 12 rounds). Only runs of white space with a line break become one line break; nothing in the
+     * table part keeps its white space.
+     */
+    private static function withoutIndentation(string $html): string
+    {
+        return (string) preg_replace('/\s*\n\s*/', "\n", $html);
     }
 
     /**

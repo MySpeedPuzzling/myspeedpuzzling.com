@@ -49,6 +49,9 @@ final class MadeUpLeague
     /** @var list<array{int, null|string, string}> make-up nights: week number, division id, day */
     private array $makeUps = [];
 
+    /** @var array<string, bool> a counted week of a division with a night not recorded yet (LeagueInput::weekDivisionKey()) */
+    private array $waiting = [];
+
     /**
      * @param array<string, mixed> $rules as stored in `league.rules`
      */
@@ -59,6 +62,8 @@ final class MadeUpLeague
         private readonly string $firstDay = '2026-06-06',
         private readonly RoundCategory $category = RoundCategory::Solo,
         private readonly string $name = 'Made-up club championship',
+        /** @var array<int, string> the organiser's names of weeks, by number (from 1) */
+        private readonly array $weekNames = [],
     ) {
     }
 
@@ -109,6 +114,16 @@ final class MadeUpLeague
         return $this;
     }
 
+    /**
+     * Week `$week` counts, but a night of it in `$division` is not recorded yet (the organiser's preview).
+     */
+    public function waiting(int $week, null|string $division): self
+    {
+        $this->waiting[LeagueInput::weekDivisionKey('w' . $week, $division)] = true;
+
+        return $this;
+    }
+
     public function view(LeagueRulesResolver $resolver): LeagueView
     {
         $rules = LeagueRules::fromArray($this->rules);
@@ -123,7 +138,7 @@ final class MadeUpLeague
         foreach (range(1, $this->weeks) as $number) {
             $id = 'w' . $number;
             $startsAt = $first->modify('+' . (($number - 1) * 7) . ' days');
-            $weekInputs[] = new LeagueWeekInput($id, $number, null, true, $number <= $this->countedWeeks);
+            $weekInputs[] = new LeagueWeekInput($id, $number, $this->weekNames[$number] ?? null, true, $number <= $this->countedWeeks);
             $rounds = [];
 
             foreach ($divisionIds !== [] ? $divisionIds : [null] as $divisionId) {
@@ -142,7 +157,7 @@ final class MadeUpLeague
                 }
             }
 
-            $viewWeeks[] = new LeagueViewWeek($id, $number, null, null, true, $rounds);
+            $viewWeeks[] = new LeagueViewWeek($id, $number, $this->weekNames[$number] ?? null, null, true, $rounds);
         }
 
         $cells = [];
@@ -162,7 +177,7 @@ final class MadeUpLeague
             $teams[$id] = new LeagueViewTeam($id, $team['name'], $team['division'], null, people: $team['people']);
         }
 
-        $result = LeagueCalculator::compute($resolved, new LeagueInput($weekInputs, $divisions, [], $entrants, $cells, countedByWeekDivision: array_map(static fn (): bool => false, $outsideSeason), outsideSeasonByWeekDivision: $outsideSeason));
+        $result = LeagueCalculator::compute($resolved, new LeagueInput($weekInputs, $divisions, [], $entrants, $cells, countedByWeekDivision: array_map(static fn (): bool => false, $outsideSeason), waitingByWeekDivision: $this->waiting, outsideSeasonByWeekDivision: $outsideSeason));
 
         return new LeagueView(
             leagueId: '018d0060-0000-0000-0000-00000000aaaa',

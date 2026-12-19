@@ -83,7 +83,7 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
                 foreach ($rule->paramsSchema() as $param) {
                     $keys[] = $prefix . '.params.' . $param->name;
 
-                    if ($param->type === LeagueRuleParam::TEXT) {
+                    if ($param->withHelp) {
                         $keys[] = $prefix . '.params_help.' . $param->name;
                     }
 

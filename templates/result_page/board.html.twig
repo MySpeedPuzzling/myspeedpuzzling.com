@@ -34,7 +34,7 @@
                             {% endfor %}
                         </ul>
                     {% endif %}
-                    {% if not board.isFirstEver %}<a class="rp-more" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">{{ 'result_page.board.all'|trans({'%count%': board.total}) }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+                    {% if not board.isFirstEver %}<a class="rp-more" href="{{ puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) }}">{{ 'result_page.board.all'|trans({'%count%': board.total}) }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
             </div>
         </section>
     {% endif %}

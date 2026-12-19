@@ -14,12 +14,15 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\EditMessagingSettings;
+use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
 {
@@ -116,8 +119,9 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         // parameters ride on the ratio read, no statement of their own), 2 dispatch PushFollowedPlayerTime (async - its
         // savepoint pair; the push handler asks who of the followers has a phone, never here), 2 queue Home's feed row
         // (RecordResultInFeed, async - its savepoint pair; docs/features/home-feed/phase-2-feed.md), 2 queue the look at the To do
-        // lists (SettleToDoItems, async - its savepoint pair; docs/features/collections/types-and-look.md)
-        self::assertLessThanOrEqual(51, count($queries), implode("\n", $queries));
+        // lists (SettleToDoItems, async - its savepoint pair; docs/features/collections/types-and-look.md), 1 asks which of the
+        // followers switched followed puzzlers' times off (docs/features/notifications.md "Settings")
+        self::assertLessThanOrEqual(52, count($queries), implode("\n", $queries));
     }
 
     public function testTeamMemberFollowedTwiceIsNotifiedOnceAndPrivateMembersNotifyNobody(): void
@@ -192,6 +196,43 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
         );
     }
 
+    /**
+     * "New times from puzzlers I follow" off (docs/features/notifications.md "Settings"): no bell row and no push, also
+     * through a private player's allow list; switched on again they come back. No settings row = on.
+     */
+    public function testFollowerWhoSwitchedFollowedTimesOffGetsNeitherBellRowNorPush(): void
+    {
+        $followers = $this->createFollowersOf([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], 3);
+        $this->allow(PlayerFixture::PLAYER_PRIVATE, $followers[0]);
+        $this->allow(PlayerFixture::PLAYER_PRIVATE, $followers[1]);
+        $this->switchFollowedTimes($followers[0], false);
+
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01);
+        $expected = [$followers[1], $followers[2], PlayerFixture::PLAYER_WITH_FAVORITES];
+
+        self::assertEqualsCanonicalizing($expected, array_column($this->notificationsOf($timeId), 'player_id'));
+        self::assertEqualsCanonicalizing($expected, $this->playersAskedForAPushAbout($timeId));
+
+        $privateTimeId = $this->addTime(self::PLAYER_PRIVATE_USER_ID, PuzzleFixture::PUZZLE_1500_01);
+        self::assertSame([$followers[1]], array_column($this->notificationsOf($privateTimeId), 'player_id'));
+
+        $this->switchFollowedTimes($followers[0], true);
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02);
+        self::assertContains($followers[0], array_column($this->notificationsOf($timeId), 'player_id'));
+    }
+
+    public function testAResultOfTheirOwnGroupStillReachesWhoSwitchedFollowedTimesOff(): void
+    {
+        $this->follow(PlayerFixture::PLAYER_ADMIN, [PlayerFixture::PLAYER_REGULAR]);
+        $this->switchFollowedTimes(PlayerFixture::PLAYER_ADMIN, false);
+
+        $together = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin']);
+        $alone = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_02);
+
+        self::assertContains(PlayerFixture::PLAYER_ADMIN, array_column($this->notificationsOf($together), 'player_id'));
+        self::assertNotContains(PlayerFixture::PLAYER_ADMIN, array_column($this->notificationsOf($alone), 'player_id'));
+    }
+
     public function testPrivateSoloPlayerNotifiesNobody(): void
     {
         $this->createFollowersOf([PlayerFixture::PLAYER_PRIVATE], 3);
@@ -247,6 +288,30 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
             'UPDATE player SET favorite_players = CAST(:favorites AS json) WHERE id = :id',
             ['favorites' => Json::encode($followedPlayerIds), 'id' => $followerId],
         );
+    }
+
+    private function switchFollowedTimes(string $playerId, bool $on): void
+    {
+        $this->messageBus->dispatch(new EditMessagingSettings($playerId, null, null, null, null, null, notifyFollowedTimes: $on));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function playersAskedForAPushAbout(UuidInterface $timeId): array
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof PushFollowedPlayerTime && $message->solvingTimeId->equals($timeId)) {
+                return $message->playerIds;
+            }
+        }
+
+        return [];
     }
 
     private function allow(string $ownerId, string $viewerId): void

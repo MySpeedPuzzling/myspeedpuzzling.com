@@ -352,4 +352,17 @@ final class AddFormPickerListsTest extends WebTestCase
 
         return $json;
     }
+
+    /**
+     * Without these texts the form's script replaces the typed puzzle with the scanned one
+     * (docs/features/barcode-scanner/shared-barcodes.md)
+     */
+    public function testTheFormCarriesTheSharedBarcodeTexts(): void
+    {
+        $crawler = $this->signedIn()->request('GET', '/en/puzzle-add');
+        $this->assertResponseIsSuccessful();
+
+        self::assertCount(1, $crawler->filter('[data-time-form-autocomplete-shared-code-texts-value]'));
+        self::assertCount(1, $crawler->filter('[data-time-form-autocomplete-target="sharedStatus"]'));
+    }
 }

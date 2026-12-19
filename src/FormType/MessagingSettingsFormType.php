@@ -133,6 +133,13 @@ final class MessagingSettingsFormType extends AbstractType
      */
     private function addInAppFields(FormBuilderInterface $builder, array $options): void
     {
+        // 99.7 % of the bell's rows - first, the one switch most people come here for
+        $builder->add('notifyFollowedTimes', CheckboxType::class, [
+            'label' => 'edit_profile.notify_followed_times',
+            'help' => 'edit_profile.notify_followed_times_help',
+            'required' => false,
+        ]);
+
         // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push - docs/features/
         // home-feed/phase-3-reactions-share.md "Settings"); the second is the same stored switch as Customize feed's beat
         // card. "Reactions to my results" only while applause is shown to the player (docs/features/home-feed/

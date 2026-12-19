@@ -2016,6 +2016,41 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The block of who has no place in a final table ("Not ranked: fewer than 4 weeks played"): her team is in it, with
+     * its people as in a row - never her name, id or profile code.
+     */
+    public function testTheNotRankedBlockOfAFinalLeagueNeverNamesHer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        // A final season (the week not published yet does not count) whose overall table asks for all four weeks - the team missed one
+        foreach (['DELETE FROM competition_participant_round WHERE team_id IN (SELECT id FROM competition_team WHERE round_id = :round AND id <> :walkIn)', 'DELETE FROM competition_team WHERE round_id = :round AND id <> :walkIn'] as $statement) {
+            $database->executeStatement($statement, ['round' => LeagueFixture::round('a', 'relaxed', 1), 'walkIn' => LeagueFixture::TEAM_A_WALK_IN_1]);
+        }
+        $database->executeStatement('UPDATE league_week SET counts = false WHERE league_id = :league AND position > 4', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {\"minWeeks\": 4}}') WHERE id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        /** @var string $code */
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, self::STRANGERS['member']] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $content = $this->get($browser, $url);
+                $block = $browser->getCrawler()->filter('[data-league-overall] [data-league-unplaced]');
+                self::assertStringContainsString('Ivy Brook', $block->text(), 'No canary: ' . $url);
+
+                foreach ([self::OWNER_NAME, self::OWNER, '"' . $code . '"'] as $hers) {
+                    self::assertStringNotContainsString($hers, $content, $url);
+                }
+            }
+        }
+    }
+
+    /**
      * The public league JSON and the embeddable league (leagues PUB): the guest view, the same for everybody - her
      * organiser's name only, no profile name, #code or id, for the allowed friend too.
      */

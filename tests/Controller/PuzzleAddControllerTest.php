@@ -451,6 +451,41 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertSame(2474, $database->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => substr($location, strlen('/en/time-added/'))]));
     }
 
+    /**
+     * Brands reuse codes: a new puzzle may carry a code the catalogue has on another puzzle, with a result or straight
+     * into the collection
+     */
+    #[DataProvider('provideModesOfANewPuzzle')]
+    public function testANewPuzzleMayCarryACodeOfAnotherPuzzle(string $mode): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $ids = [
+            'time_id' => $crawler->filter('input[name="time_id"]')->attr('value'),
+            'new_puzzle_id' => $crawler->filter('input[name="new_puzzle_id"]')->attr('value'),
+        ];
+        $submission = ['mode' => $mode, 'puzzle' => 'Dunster, Somerset', 'puzzlePiecesCount' => '500', 'puzzleEans' => [PuzzleFixture::EAN_SHARED_4000_5000]] + $this->submissionOf($crawler);
+
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
+
+        self::assertSame([], $browser->getCrawler()->filter('.invalid-feedback')->each(static fn (Crawler $error): string => $error->text()));
+        $this->assertResponseRedirects();
+        self::assertSame(PuzzleFixture::EAN_SHARED_4000_5000, $database->fetchOne('SELECT ean FROM puzzle WHERE id = :id', ['id' => $ids['new_puzzle_id']]));
+        self::assertSame(3, $database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE ean = :ean', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideModesOfANewPuzzle(): iterable
+    {
+        yield 'a result' => ['speed_puzzling'];
+        yield 'the collection' => ['collection'];
+    }
+
     public function testANewPuzzleCanBeCorrectedAfterItsResultWasRefused(): void
     {
         $browser = self::createClient();

@@ -70,9 +70,9 @@ jobs:
       # (REDIS_STATE_DSN in .env = redis://redis-state:6379); functional tests use
       # an in-memory counter and need no Redis
       redis-state:
-          # Docker's own copy of the official image (same digest): Docker Hub turns GitHub's runners away at times (429,
-          # 2026-12-16, every test job)
-          image: public.ecr.aws/docker/library/redis:7.2
+          # Our copy of the official image (repo MySpeedPuzzling/Docker, mirrors.yml): Docker Hub (429, 2026-12-16) and
+          # Amazon's public registry ("Data limit exceeded", 2026-12-18/19) turn GitHub's runners away at times
+          image: ghcr.io/myspeedpuzzling/redis:7.2.17@sha256:6a8e28edea75d4d5e9c98447447cc6c69f5ddb451f79177b10d76e877a6bdee5
           options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       -   uses: actions/checkout@v7
@@ -117,6 +117,11 @@ jobs:
       # (PHPStan's container in the rule tests ~100 MB, API Platform's metadata ~40 MB) - a worker of a whole local
       # run reached ~500 of its 512 MB and crashed now and then (2026-12-12, docs/ci-pipeline.md "Test suite speed")
       -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --max-batch-size=100 --log-junit var/junit.xml
+          env:
+              # Every worker has an opcache of its own, which a CLI process can never empty: the image's 192 MB were
+              # full after the first tests, and the worker then compiled into its own memory until it crashed
+              # (2026-12-19, docs/ci-pipeline.md "Worker memory"; bin/worktree sets the same)
+              PHP_OPCACHE_MEMORY_CONSUMPTION: 512
       # The durations for the next runs (test-history-save, main only); on a PR it shows which classes made a
       # shard slow
       -   if: always()
@@ -367,8 +372,8 @@ jobs:
                   # The runner is thrown away after the job; removing the builder
                   # only added 10-20s at the end of every build
                   cleanup: false
-                  # Same image as Docker Hub's, which turns the runners away at times
-                  driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
+                  # Our copy of the official image, as redis-state above (the public registries refuse runners at times)
+                  driver-opts: image=ghcr.io/myspeedpuzzling/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
           -   name: Login to GHCR
               uses: docker/login-action@v4

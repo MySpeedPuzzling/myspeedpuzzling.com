@@ -1,6 +1,8 @@
 {#
     "The table as it stands" of the organiser's overview (league_manage/manage.html.twig): a table per division and the
-    overall one, as the public page ranks them - who has not played yet is named under the table. Variables: league (LeagueView).
+    overall one, as the public page ranks them - who has not played yet is named under the table. A
+    final table says why a row has no place (its rows stay - the public page folds them away). Variables: league (LeagueView),
+    tables (LeaguePublicTables of the same view).
 #}
 {% set season_word = league.rules.seasonWord %}
 {% set week_labels = {} %}
@@ -14,8 +16,8 @@
 {# The division tables and the overall one (moving-divisions.md Part 3) in the public page's order #}
 {% set overall = league.result.overall %}
 {% set overall_name = overall ? overall.name ?? 'league_public.overall.name'|trans : '' %}
-{% set overview_tables = league.result.tables|map(t => {table: t, overall: false}) %}
-{% if overall %}{% set overview_tables = overall.first ? [{table: overall.table, overall: true}]|merge(overview_tables) : overview_tables|merge([{table: overall.table, overall: true}]) %}{% endif %}
+{% set overview_tables = league.result.tables|map((t, i) => {table: t, overall: false, state: tables.states[i] ?? null}) %}
+{% if overall %}{% set overview_tables = overall.first ? [{table: overall.table, overall: true, state: tables.overallState}]|merge(overview_tables) : overview_tables|merge([{table: overall.table, overall: true, state: tables.overallState}]) %}{% endif %}
 {% set switched = overview_tables|length > 1 %}
 <section class="mng-section" data-controller="organizer-switch league-table">
     <noscript><style>.mng-table tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
@@ -29,6 +31,7 @@
     {% endif %}
     {% for entry in overview_tables %}
         {% set table = entry.table %}
+        {% set final = entry.state is not null and entry.state.allCounted %}
         {% set cell_marks = entry.overall and not overall.marks ? {} : division_marks %}
         {% set usual = entry.overall and overall.marks ? overall.usualDivisions(league.teams) : {} %}
         <div class="mng-card mng-card--list" data-league-table="{{ entry.overall ? 'overall' : table.divisionId ?? 'all' }}"{% if switched %} data-organizer-switch-target="panel"{% if not loop.first %} style="display: none;"{% endif %}{% endif %}>
@@ -125,13 +128,14 @@
                         {% if usual is not empty %}<li data-league-legend-line="usual"><span class="lg-key-symbol lg-usual" aria-hidden="true">{{ (division_marks|first).mark ?? '' }}</span> {{ 'league_public.key.usual_division'|trans }}</li>{% endif %}
                     </ul>
                 {% endif %}
+                {% if final and played_rows|filter(r => r.rank is null) is not empty %}<p class="mng-table-note" data-league-no-place>{{ entry.state.noPlace|league_trans }}</p>{% endif %}
                 {% if played_rows|length > 10 %}<p class="mng-table-note mng-below-lg mng-all"><button type="button" class="mng-quiet" data-action="organizer-switch#all">{{ 'league_manage.overview.show_all_teams'|trans({'%count%': played_rows|length}) }}</button></p>{% endif %}
             {% endif %}
 
             {% if not_played is not empty %}
                 {# Divisions from the event: somebody who never played in this one is said so, never "not played yet" #}
                 {% set never_here = not entry.overall and table.divisionId and league.rules.divisionsFromEvent() and not teams_now and table.weeksCounted > 0 %}
-                <p class="mng-table-note" data-league-not-played><span class="fw-medium">{{ never_here ? ('league_public.folded.running.' ~ league.category.value)|trans({'%count%': not_played|length}) : 'league_manage.overview.not_played'|trans }}:</span> {% for row in not_played %}<span data-league-not-played-team="{{ row.entrantId }}">{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
+                <p class="mng-table-note" data-league-not-played><span class="fw-medium">{{ never_here ? ('league_public.folded.' ~ (final ? 'final' : 'running') ~ '.' ~ league.category.value)|trans({'%count%': not_played|length}) : (final ? 'league_public.unplaced.fewer'|league_trans({'%count%': 1}) : 'league_manage.overview.not_played'|trans) }}:</span> {% for row in not_played %}<span data-league-not-played-team="{{ row.entrantId }}">{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
             {% endif %}
 
             {% for side_table in league.result.groupTables|filter(t => not entry.overall and t.divisionId == table.divisionId) %}

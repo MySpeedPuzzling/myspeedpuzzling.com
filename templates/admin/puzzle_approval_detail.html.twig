@@ -16,7 +16,9 @@
     <div class="col-12 col-md-6">
         <div class="border rounded-3 p-3 h-100 shadow-sm {{ likelihood == 'likely' ? 'border-2 border-danger' : (likelihood == 'possible' ? 'border-2 border-warning') }}">
             <div class="mb-2">
-                {% if likelihood == 'likely' %}
+                {% if candidate.sameEanOtherName %}
+                    <span class="badge bg-warning text-dark">Same barcode, different name - compare the pictures</span>
+                {% elseif likelihood == 'likely' %}
                     <span class="badge bg-danger">Same EAN - very likely the same puzzle</span>
                 {% elseif likelihood == 'possible' %}
                     <span class="badge bg-warning text-dark">{{ candidate.sameBrand ? 'Same brand' : 'Probably the same brand' }} - compare the box</span>

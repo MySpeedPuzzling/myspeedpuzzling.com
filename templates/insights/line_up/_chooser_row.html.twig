@@ -10,7 +10,7 @@
 {%- set codes = line_up.teamId is null ? line_up.memberCodes|map(code => code|trim('#', 'left'))|join(',') : null -%}
 {%- set href = in_frame
     ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId, tab: kind.value, team: line_up.teamId, with: codes})
-    : path('puzzle_detail', {puzzleId: puzzle.puzzleId, estimates: kind.value, estimates_team: line_up.teamId, estimates_with: codes}) -%}
+    : path('puzzle_detail', {puzzleId: puzzle.puzzleId, estimates: kind.value, estimates_team: line_up.teamId, estimates_with: codes, estimates_at: estimates_at()}) -%}
 {%- set name -%}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{%- endset -%}
 <li{% if filterable|default(false) %} data-line-up-people-target="row" data-name="{{ name|trim }}"{% endif %}>
     <a class="lu-row{{ is_current ? ' is-current' }}" href="{{ href }}"

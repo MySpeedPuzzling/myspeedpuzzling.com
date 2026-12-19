@@ -17,7 +17,7 @@
 
     <td class="ps-image">
         <div class="diff-corner-host">
-            <a href="{{ path('puzzle_detail', {puzzleId: solving_time.puzzleId}) }}">
+            <a href="{{ puzzle_path_from_result(solving_time.puzzleId, solving_time.players is null ? 1 : solving_time.players|length) }}">
                 {{ include('_puzzle_row_image.html.twig', {image: solving_time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': solving_time.manufacturerName ~ ' ' ~ solving_time.puzzleName}), position: position, ratio: solving_time.puzzleImageRatio}) }}
             </a>
 
@@ -41,7 +41,7 @@
 
         {# Every row of a ladder has the same piece count - the brand is enough #}
         <div class="ps-puzzle-line">
-            <a href="{{ path('puzzle_detail', {puzzleId: solving_time.puzzleId}) }}">{{ solving_time.puzzleName }}</a>
+            <a href="{{ puzzle_path_from_result(solving_time.puzzleId, solving_time.players is null ? 1 : solving_time.players|length) }}">{{ solving_time.puzzleName }}</a>
         </div>
         <div class="ps-puzzle-sub">{{ solving_time.manufacturerName }}</div>
 

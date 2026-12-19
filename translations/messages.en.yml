@@ -1735,6 +1735,8 @@ edit_profile:
         default_label: "Show new photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
+    notify_followed_times: "New times from puzzlers I follow"
+    notify_followed_times_help: "Shown in the bell. Off = not on your phone either. They're always on Home under Following."
     notify_reactions: "Reactions to my results"
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
@@ -2980,6 +2982,19 @@ scan:
         add_it: "Add it"
         credit: "Product data: Icecat"
         pieces: "%count% pieces"
+    shared_code:
+        not_this: "Not this one?"
+        several: "%count% puzzles share this barcode. Which one do you have?"
+        none: "None of these, search by name"
+        show_all: "Show all %count%"
+        also_on: "This barcode is already on another puzzle. Is this the one you have?"
+        also_on_several: "This barcode is already on these puzzles. Is one of them yours?"
+        keep_mine: "No, add mine as a new puzzle"
+        kept: "We'll save the barcode with your new puzzle."
+        search_name: "Search for the name on your box. If it isn't listed, add it as a new puzzle and we'll keep the barcode."
+        choose_brand: "Choose the brand on your box first."
+        back_to: "Go back to %puzzle%"
+        proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
 
 wjpc2024:
     meta:
@@ -19116,8 +19131,8 @@ native_app:
                 label: "Puzzle catalogue"
                 help: "Your suggested changes, duplicate reports and moderator news"
             followed:
-                label: "Puzzlers you follow"
-                help: "Every result a puzzler you follow adds - this can be a lot"
+                label: "New times from puzzlers you follow"
+                help: "A phone notification for every time they add - this can be a lot"
             reactions:
                 label: "Reactions"
                 help: "Applause on your results"
@@ -19367,6 +19382,10 @@ league:
                 name: "Better middle time over the season"
                 help: "Teams with the same total: the one with the lower middle (median) solving time over all its results of the season goes first - with points too. Only finished puzzles count: a missed night, an unfinished puzzle or a result without a time is left out. A team without any time goes after."
                 explain: "Same total: the lower middle time of its finished puzzles goes first (unfinished ones are left out)"
+            fewest_weeks:
+                name: "Fewer weeks played"
+                help: "Teams with the same total: the one that needed fewer weeks for it goes first."
+                explain: "Same total: fewer weeks played goes first"
         awards:
             vs_expected:
                 name: "Faster than expected"
@@ -19407,12 +19426,15 @@ league:
                     n: "Weeks that count in it (empty = as in the division tables)"
                     position: "Its tab"
                     marks: "Show under each result the division it was played in"
+                    minWeeks: "Weeks needed for a place"
                 params_help:
                     name: "Empty = “Overall” in the reader's language."
+                    minWeeks: "For example half of them: 6 of 12. Empty = as in the division tables."
                 choices:
                     position:
                         first: "Before the divisions"
                         last: "After the divisions"
+                explain_min: "{1}%rule%. For a place in it: at least %count% week played|[0,Inf[%rule%. For a place in it: at least %count% weeks played"
 league_manage:
     enter_times: "Enter times"
     week_label: "Week %n%"
@@ -20083,6 +20105,7 @@ league_public:
     chip:
         substitute_not_counted: "Substitute nights don't count"
         points_range: "Points %first% → %last%"
+        min_weeks: "{1}At least %count% week played|[0,Inf[At least %count% weeks played"
     key:
         missed_scored: "Italic = a missed week, scored by the league's rules"
         substitute: "* = with a substitute"
@@ -20093,12 +20116,12 @@ league_public:
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
-        division_mark: "A division's short mark beside a value = the division the week was played in"
+        division_mark: "A division's short mark with a value = the division the week was played in"
         dropped_line: "does not count (%rule%)"
         missed_line: "no result that week"
         played_elsewhere_line: "played in that division that week"
-        overall_mark_line: "beside a value = earned in that division, not the usual one"
-        usual_division: "after a name = the division played in most"
+        overall_mark_line: "with a value = earned in that division, not the usual one"
+        usual_division: "with a name = the division played in most"
         tie_rule: "Same total, different place = decided by the tie rule - see How scoring works"
     how:
         title: "How scoring works"
@@ -20185,6 +20208,17 @@ league_public:
             duo: "{1}Not ranked: %count% pair that never played in this division|[0,Inf[Not ranked: %count% pairs that never played in this division"
             team: "{1}Not ranked: %count% team that never played in this division|[0,Inf[Not ranked: %count% teams that never played in this division"
     view_profile: "View profile"
+    unplaced:
+        fewer: "{1}Not ranked: no week played|[0,Inf[Not ranked: fewer than %count% weeks played"
+        fewer_here: "{1}Not ranked: no week played in this division|[0,Inf[Not ranked: fewer than %count% weeks played in this division"
+        not_enough: "Not ranked: not enough weeks played"
+        played: "{1}%count% week played|[0,Inf[%count% weeks played"
+    phone:
+        played_of: "{1}%played% of %count% week played|[0,Inf[%played% of %count% weeks played"
+        missed: "{1}Missed: %count% week|[0,Inf[Missed: %count% weeks"
+        not_counted: "not counted"
+        behind_points: "{1}%count% point behind first place|[0,Inf[%count% points behind first place"
+        behind: "%value% behind first place"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -22901,9 +22935,9 @@ notification_settings:
         saved: "Your in-app notification settings are saved."
         title: "In the app"
         bell: "The bell and its count"
-        bell_help: "Every notification lands here, and the bell shows how many are new."
+        bell_help: "Your notifications land here, and the bell shows how many are new."
         always_on: "Always on"
-        footer: "Messages, requests, events and the puzzlers you follow always reach the bell. These switches choose what else does."
+        footer: "Messages, requests and events always reach the bell. These switches choose what else does."
     phone:
         title: "On this phone"
         title_web: "On your phone"
@@ -22911,7 +22945,8 @@ notification_settings:
         allowed: "Allowed"
         turn_on: "Turn on"
         open_settings: "Open phone settings"
-        granted_note: "Choose below what this phone tells you about. Everything stays in the bell either way."
+        granted_note: "Choose below what this phone tells you about. It doesn't change what's in the bell."
+        off_in_bell: "Switched off for the bell above, so your phone doesn't get these either."
         undetermined_note: "Not turned on. You'll still see everything in the bell, with the count on it."
         denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
         web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."
@@ -24704,6 +24739,10 @@ league_round:
                     name: "Better results compared one by one"
                     help: "Teams with the same total: the results of the rounds each team played are lined up from best to worst and compared one by one - the first difference decides, so two best rounds beat one. Rounds that do not count to the total are in it too; a missed round never is. When one team runs out of rounds with everything equal so far, the team that played more rounds goes first."
                     explain: "Same total: rounds compared one by one from the best - the first difference decides"
+                fewest_weeks:
+                    name: "Fewer rounds played"
+                    help: "Teams with the same total: the one that needed fewer rounds for it goes first."
+                    explain: "Same total: fewer rounds played goes first"
             awards:
                 most_improved:
                     help: "Compares each team's speed in pieces per minute in its first and its last finished round (it needs two). Shows the teams that improved the most. When the puzzle changes from round to round, the two rounds may be different puzzles."
@@ -24720,6 +24759,8 @@ league_round:
                     explain_n: "{1}%name%: one more table with every result from every division - the best round counts|[0,Inf[%name%: one more table with every result from every division - the best %n% rounds count"
                     params:
                         n: "Rounds that count in it (empty = as in the division tables)"
+                        minWeeks: "Rounds needed for a place"
+                    explain_min: "{1}%rule%. For a place in it: at least %count% round played|[0,Inf[%rule%. For a place in it: at least %count% rounds played"
     league_manage:
         week_label: "Round %n%"
         tabs:
@@ -24822,7 +24863,7 @@ league_round:
             missed_scored: "Italic = a missed round, scored by the league's rules"
             no_place: "{1}Not ranked yet: no round played yet|[0,Inf[Not ranked yet: fewer than %count% rounds played so far"
             substitute_not_counted: "* on a missed round = played with a substitute, not counted"
-            division_mark: "A division's short mark beside a value = the division the round was played in"
+            division_mark: "A division's short mark with a value = the division the round was played in"
             missed_line: "no result that round"
             played_elsewhere_line: "played in that division that round"
         how:
@@ -24847,6 +24888,16 @@ league_round:
         winners:
             first_places: "{1}First place after 1 round|[0,Inf[First place after all %count% rounds"
             first_places_counted: "First place after the rounds counted"
+        chip:
+            min_weeks: "{1}At least %count% round played|[0,Inf[At least %count% rounds played"
+        unplaced:
+            fewer: "{1}Not ranked: no round played|[0,Inf[Not ranked: fewer than %count% rounds played"
+            fewer_here: "{1}Not ranked: no round played in this division|[0,Inf[Not ranked: fewer than %count% rounds played in this division"
+            not_enough: "Not ranked: not enough rounds played"
+            played: "{1}%count% round played|[0,Inf[%count% rounds played"
+        phone:
+            played_of: "{1}%played% of %count% round played|[0,Inf[%played% of %count% rounds played"
+            missed: "{1}Missed: %count% round|[0,Inf[Missed: %count% rounds"
     league_link:
         teams:
             help: "Who plays in the league. Their results count from any night of the round."

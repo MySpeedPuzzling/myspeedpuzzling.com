@@ -13,7 +13,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  * never negative; `behindSign` "+" when lower is better, "−" otherwise), the next night still to come and the weeks
  * played but not counted yet (their results not published), the rule chips and the plain-words explanation for its
  * season of `weeks` weeks, and why a team has no place (`noPlace` - from the count policy's required() and
- * minWeeksToRank() and the scoring mode's ranksOnlyComplete(), never invented by the template). The overall table
+ * minWeeksToRank() and the scoring mode's ranksOnlyComplete(), never invented by the template; once `allCounted` without
+ * "yet" - the rows without a place are then folded away under the table). The overall table
  * also says each team's usual division (`usualDivision` - where most of its values were earned, ties to the team's own
  * division): its values from there carry no mark, the others do (2026-12-19). Never in the JSON or the APIs.
  */

@@ -26,7 +26,7 @@
 {% block content %}
     <div class="container py-3" style="max-width: 720px;">
         {{ include('_return_back_button.html.twig', {
-            fallbackUrl: path('puzzle_detail', {puzzleId: result.puzzleId}),
+            fallbackUrl: puzzle_path_from_result(result.puzzleId, result.puzzlingType),
             fallbackTitle: result.puzzleName,
         }) }}
 

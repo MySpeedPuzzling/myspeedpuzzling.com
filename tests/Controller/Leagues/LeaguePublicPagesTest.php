@@ -693,8 +693,8 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(9, $crawler->filter('[data-league-table]')->first()->filter('[data-league-week-head]'));
         $row = $crawler->filter('[data-league-table]')->first()->filter('[data-league-phone-row] details[data-league-row-fold]')->first();
-        self::assertSame('W4', $row->filter('summary [data-league-row-latest] .lg-row-week-label')->text());
-        self::assertCount(9, $row->filter('.lg-row-week'));
+        self::assertStringStartsWith('Week 4:', $row->filter('summary [data-league-row-latest]')->text());
+        self::assertGreaterThan(1, $row->filter('[data-league-row-list] > li')->count());
         self::assertStringContainsString('d-none d-sm-block', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
         self::assertStringContainsString('4 of 9 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
     }

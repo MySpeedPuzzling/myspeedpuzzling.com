@@ -350,8 +350,7 @@ $lg-tabs-max: 13;
 }
 
 // The overall table (moving-divisions.md Part 3): on phones its tab row scrolls sideways (Material 3 scrollable tabs,
-// the chip rows of Apple's own apps) - four names do not fit 375 px; each value's division mark sits under it, small
-// and muted
+// the chip rows of Apple's own apps) - four names do not fit 375 px
 @media (max-width: 575.98px) {
     .lg-board--overall .lg-tabs {
         flex-wrap: nowrap;
@@ -401,6 +400,21 @@ abbr.lg-division-mark,
 abbr.lg-usual {
     text-decoration: none;
     cursor: help;
+}
+
+// In the wide table the mark has its own line under the value. It counts for nothing in the column's width (0, then all
+// of it), so a column is as wide and its numbers as aligned with marks as without
+.lg-cell-mark {
+    display: flex;
+    justify-content: flex-end;
+    width: 0;
+    min-width: 100%;
+    margin-top: .0625rem;
+
+    .lg-division-mark {
+        padding: 0 .3125rem;
+        font-size: .625rem;
+    }
 }
 
 .lg-side {
@@ -832,9 +846,8 @@ html.native-app .lg-board {
     color: $gray-900;
 }
 
-// On a phone nothing shows the title: the whole name in an unfolded row, and where rows do not unfold
-[open] > .lg-row-line .lg-name,
-.lg-rows:not(.lg-rows--fold) .lg-name {
+// On a phone nothing shows the title: the whole name in an unfolded row
+[open] > .lg-row-line .lg-name {
     display: block;
     -webkit-line-clamp: unset;
 }
@@ -881,8 +894,7 @@ html.native-app .lg-board {
     color: $lg-muted !important;
 }
 
-// Phones: one line per team. A season of up to 8 weeks has its weeks in a small grid under it, a longer one unfolds them
-// on a tap
+// Phones: a line per team, its season as a plain list on a tap (league/_phone_row.html.twig)
 .lg-rows {
     margin-right: calc(50% - 50vw);
     margin-left: calc(50% - 50vw);
@@ -890,12 +902,9 @@ html.native-app .lg-board {
     font-variant-numeric: tabular-nums;
 }
 
+.lg-row,
 .lg-rows > .lg-row {
     margin: 0;
-}
-
-.lg-row {
-    padding: .625rem 15px;
     border-bottom: 1px solid $lg-line;
     background: #fff;
 
@@ -908,78 +917,31 @@ html.native-app .lg-board {
     }
 }
 
-.lg-row-total-value {
-    display: block;
-    color: $gray-900;
-    font-weight: 700;
-}
-
-.lg-rows--fold {
-    .lg-row {
-        padding: 0;
-    }
-
-    .lg-row-line {
-        gap: .625rem;
-        align-items: center;
-        min-height: 3rem;
-        padding: .5rem 15px;
-        cursor: pointer;
-        list-style: none;
-        -webkit-tap-highlight-color: transparent;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &:active {
-            background: $lg-hover;
-        }
-
-        &:focus-visible {
-            outline: 2px solid $lg-coral-ink;
-            outline-offset: -2px;
-        }
-    }
-
-    .lg-row-total {
-        min-width: 2.75rem;
-    }
-
-    .lg-row-weeks {
-        gap: .5rem .25rem;
-        margin: 0;
-    }
-}
-
-.lg-row-latest {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    align-items: flex-end;
-    min-width: 2.25rem;
-    font-size: .875rem;
-    line-height: 1.3;
-}
-
-.lg-row-chevron {
-    flex: 0 0 auto;
-    color: $lg-muted;
-    font-size: .75rem;
-
-    [open] > .lg-row-line > & {
-        transform: rotate(180deg);
-    }
-}
-
-.lg-row-more {
-    padding: .25rem 15px .875rem calc(15px + 2.375rem);
-}
-
 .lg-row-line {
     display: flex;
     gap: .625rem;
-    align-items: flex-start;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: .5rem 15px;
+}
+
+summary.lg-row-line {
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:active {
+        background: $lg-hover;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $lg-coral-ink;
+        outline-offset: -2px;
+    }
 }
 
 .lg-row-rank {
@@ -992,41 +954,149 @@ html.native-app .lg-board {
     min-width: 0;
 }
 
-.lg-row-total {
-    flex: 0 0 auto;
-    text-align: right;
+// The division, the weeks played, the latest result - they wrap between them, never inside one
+.lg-row-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem .5rem;
+    align-items: center;
+    margin-top: .125rem;
+    color: $lg-muted;
+    font-size: .75rem;
+    line-height: 1.35;
+
+    > * {
+        max-width: 100%;
+    }
+
+    > .lg-usual,
+    > .lg-side {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
-.lg-row-behind {
+.lg-row-total {
+    flex: 0 0 auto;
+    min-width: 2.75rem;
+    font-weight: 700;
+    text-align: right;
+
+    &:not(.text-muted) {
+        color: $gray-900;
+    }
+}
+
+.lg-row-chevron {
+    flex: 0 0 auto;
+    color: $lg-muted;
+    font-size: .75rem;
+
+    [open] > .lg-row-line > & {
+        transform: rotate(180deg);
+    }
+}
+
+// In line with the name above it
+.lg-row-more {
+    padding: 0 15px .5rem calc(15px + 2.375rem);
+    font-size: .875rem;
+
+    > p {
+        margin: 0;
+        padding-top: .5rem;
+        color: $lg-muted;
+    }
+}
+
+.lg-row-people {
+    padding-bottom: .25rem;
+
+    // A finger's room around each name
+    a {
+        display: inline-block;
+        padding: .875rem 0;
+    }
+}
+
+// A table, so the marks and the values stand in columns whatever the names are
+.lg-row-list {
+    display: table;
+    width: 100%;
+    margin: 0;
+}
+
+.lg-row-list > .lg-row-item {
+    display: table-row;
+
+    > span {
+        display: table-cell;
+        padding: .4375rem 0;
+        border-bottom: 1px solid $lg-line;
+        vertical-align: baseline;
+    }
+}
+
+.lg-row-list > .lg-row-item:last-child > span {
+    border-bottom: 0;
+}
+
+.lg-row-item-week {
+    overflow-wrap: anywhere;
+}
+
+.lg-row-item-day {
+    color: $lg-muted;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.lg-row-list > .lg-row-item > .lg-row-item-mark {
+    width: 1%;
+    padding-left: .625rem;
+    white-space: nowrap;
+
+    .lg-division-mark {
+        max-width: 6rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+    }
+}
+
+.lg-row-list > .lg-row-item > .lg-row-item-value {
+    width: 1%;
+    padding-left: .75rem;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.lg-row-item-why {
     display: block;
     color: $lg-muted;
     font-size: .75rem;
 }
 
-.lg-row-weeks {
-    display: grid;
-    grid-template-columns: repeat(var(--lg-weeks, 6), minmax(0, 1fr));
-    gap: 2px;
-    margin: .375rem 0 0 2.375rem;
-}
-
-.lg-rows .lg-row-week {
-    display: flex;
-    margin: 0;
-    flex-direction: column;
-    align-items: center;
-    min-width: 0;
-    font-size: .75rem;
-}
-
-.lg-row-week-value {
-    min-height: 1.1rem;
-    white-space: nowrap;
-}
-
-.lg-row-week-label {
+.lg-row-item-note {
     color: $lg-muted;
-    font-size: .6875rem;
+    font-size: .75rem;
+    font-weight: 400;
+}
+
+.lg-row-missed-values {
+    display: block;
+    font-size: .8125rem;
+}
+
+// The way to the profile (the line itself unfolds)
+.lg-row-profile {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: $lg-coral-ink;
+    font-weight: 500;
 }
 
 // Who played: one of the pair / somebody of the team was missing (README "Who played") - muted, a thin space after the
@@ -1052,15 +1122,49 @@ html.native-app .lg-board {
     font-variant-numeric: tabular-nums;
 }
 
-// Divisions from the event: who never played in this one
+// Folded under a table: who never played in this division, who has no place in a final one
 .lg-folded {
     margin-bottom: 1rem;
     color: $lg-muted;
     font-size: .875rem;
 
     summary {
+        // A whole finger high
+        padding: .75rem 0;
         cursor: pointer;
     }
+}
+
+.lg-unplaced-list {
+    border-top: 1px solid $lg-line;
+    font-variant-numeric: tabular-nums;
+}
+
+.lg-unplaced-list > .lg-unplaced-row {
+    display: flex;
+    gap: .125rem .75rem;
+    align-items: baseline;
+    margin: 0;
+    padding: .5rem;
+    border-bottom: 1px solid $lg-line;
+    scroll-margin-top: calc(var(--lg-top) + .5rem);
+}
+
+.lg-unplaced-team {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lg-unplaced-played {
+    flex: 0 0 auto;
+    font-size: .8125rem;
+}
+
+.lg-unplaced-total {
+    flex: 0 0 auto;
+    min-width: 3rem;
+    font-weight: 600;
+    text-align: right;
 }
 
 .lg-folded-list {
@@ -1392,13 +1496,19 @@ html.native-app .lg-board {
     }
 
     .lg-rows,
-    .lg-row {
+    .lg-row,
+    .lg-row-item > span,
+    .lg-unplaced-list,
+    .lg-unplaced-list > .lg-unplaced-row {
         border-color: rgba(255, 255, 255, .14);
         background: transparent;
     }
 
-    .lg-row-behind,
-    .lg-row-week-label,
+    .lg-row-sub,
+    .lg-row-more > p,
+    .lg-row-item-day,
+    .lg-row-item-note,
+    .lg-row-item-why,
     .lg-row-chevron,
     .lg-key,
     .lg-folded,
@@ -1419,7 +1529,8 @@ html.native-app .lg-board {
 
     .lg-grid .lg-name,
     .lg-row .lg-name,
-    .lg-row-total-value,
+    .lg-row-total:not(.text-muted),
+    .lg-row-more,
     .lg-winner-name,
     .lg-winner-total,
     .lg-winners-title,
@@ -1436,7 +1547,7 @@ html.native-app .lg-board {
         background: #1d2128;
     }
 
-    .lg-rows--fold .lg-row-line:active {
+    summary.lg-row-line:active {
         background: #2c323c;
     }
 
@@ -1522,15 +1633,6 @@ html.native-app .lg-board {
     .lg-points-down {
         display: table;
     }
-}
-
-// An unfolded phone row of a player: the way to the profile (the line itself unfolds)
-.lg-row-profile {
-    display: inline-block;
-    padding: .25rem 0 .5rem;
-    color: $lg-coral-ink;
-    font-size: .8125rem;
-    font-weight: 500;
 }
 
 .standing-embed--dark .lg-row-profile {

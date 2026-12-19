@@ -217,6 +217,25 @@ $ns-ios-footnote: #6d6d72;
     opacity: .5;
 }
 
+// The kind is off in the bell's section above: no push either - said on the phone's row the moment it is flipped. Its own
+// switch stays usable and keeps its value (a disabled checkbox would be saved as off)
+.ns-off-in-bell {
+    display: none;
+}
+
+@each $kind, $field in (followed: 'notifyFollowedTimes', reactions: 'notifyReactions', faster: 'notifyFaster') {
+    .ns:has([name='notification_settings_in_app[#{$field}]']:not(:checked)) [data-ns-bell-kind='#{$kind}'] {
+        .ns-off-in-bell {
+            display: block;
+        }
+
+        .ns-row-label,
+        .ns-switch {
+            opacity: .5;
+        }
+    }
+}
+
 // "Saved" - a quiet pill above the bottom edge
 .ns-toast {
     position: fixed;

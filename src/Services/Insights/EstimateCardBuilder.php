@@ -13,7 +13,9 @@ use SpeedPuzzling\Web\Value\LineUpKind;
 
 /**
  * The puzzle page's estimate card with its Solo · Pair · Team switch (docs/features/pair-team-predictions/README.md):
- * - the tab: the one asked for (the switch, the chooser), else D3 - the viewer's habit of the last 30 days;
+ * - the tab: the one asked for (the switch, the chooser), else the kind of the result the viewer came from, else the one
+ *   they chose last, else the kind of "Estimates for", else D3 - the viewer's habit of the last 30 days. A remembered
+ *   tab or a result's kind without a line-up to show is passed over;
  * - the line-up of a Pair / Team tab: one built in "Choose people…" (codes), else a team id asked for, else the
  *   "Estimates for" setting when it is of the tab's kind, else the default of the kind (D2) - a team id from the request
  *   only ever through the viewer's own line-ups (ViewerLineUpChoices::byTeamId());
@@ -41,6 +43,7 @@ readonly final class EstimateCardBuilder
         null|string $teamId = null,
         array $codes = [],
         null|array $collectionContext = null,
+        null|LineUpKind $resultKind = null,
     ): EstimateCard {
         if ($solo->showsTimes() === false) {
             return new EstimateCard($puzzleId, $piecesCount, $solo, LineUpKind::Solo, ViewerLineUpChoices::none(), collectionContext: $collectionContext);
@@ -48,12 +51,16 @@ readonly final class EstimateCardBuilder
 
         $choices = $viewer->hasLineUps ? $this->viewerLineUps->forViewer($viewer) : ViewerLineUpChoices::none();
         $lineUp = $codes !== [] && $tab !== LineUpKind::Solo ? $this->viewerLineUps->newLineUp($viewer, $codes) : null;
-        // A stored "Estimates for" line-up wins over D3's habit (an explicit choice beats an inferred one); D3 applies only
-        // while the setting is unset - the column cannot tell "Solo chosen" from "never chosen", so null = not set = D3
-        // (docs/features/pair-team-predictions/README.md "As built: steps 4-5"). A stored team that is no longer a
-        // choice (blocked, archived) counts as unset.
+        // An explicit choice beats an inferred one (docs/features/pair-team-predictions/README.md "Which tab opens"): the
+        // tab chosen on the card, the stored "Estimates for" line-up, and D3's habit only while neither is set. A stored
+        // team that is no longer a choice (blocked, archived) counts as unset.
         $stored = $choices->byTeamId($viewer->estimatesLineUp?->teamId);
-        $tab = $lineUp?->kind() ?? $tab ?? $stored?->kind() ?? $choices->defaultTabKind();
+        $tab = $lineUp?->kind()
+            ?? $tab
+            ?? self::withSomethingToShow($resultKind, $choices)
+            ?? self::withSomethingToShow($viewer->estimateCardTab, $choices)
+            ?? $stored?->kind()
+            ?? $choices->defaultTabKind();
 
         if ($tab !== LineUpKind::Solo && $lineUp === null) {
             $lineUp = self::ofKind($choices->byTeamId($teamId), $tab)
@@ -64,6 +71,11 @@ readonly final class EstimateCardBuilder
         $lineUpEstimates = $lineUp !== null ? $this->resolveLineUpEstimates->forViewer($viewer, $lineUp, [$puzzleId]) : null;
 
         return new EstimateCard($puzzleId, $piecesCount, $solo, $tab, $choices, $lineUp, $lineUpEstimates, $collectionContext);
+    }
+
+    private static function withSomethingToShow(null|LineUpKind $kind, ViewerLineUpChoices $choices): null|LineUpKind
+    {
+        return $kind === null || $kind === LineUpKind::Solo || $choices->defaultOf($kind) !== null ? $kind : null;
     }
 
     private static function ofKind(null|LineUp $lineUp, LineUpKind $kind): null|LineUp

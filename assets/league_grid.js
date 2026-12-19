@@ -8,15 +8,42 @@
 
 export const EDGE_CLASSES = ['is-under-start', 'is-under-end'];
 
-/** Grids whose opening scroll is done - or whose visitor's scroll was put back after a live swap */
-const opened = new WeakSet();
+/** Where a grid that had its opening scroll stands - also while its tab is closed and the browser answers 0 */
+const places = new WeakMap();
 
-export function isOpened(grid) {
-    return opened.has(grid);
+/** Grids to be put back to their place as soon as they have a size again */
+const waiting = new WeakSet();
+
+const isShown = (grid) => grid.clientWidth > 0;
+
+function remember(grid) {
+    places.set(grid, { left: grid.scrollLeft, top: grid.scrollTop });
 }
 
-export function markOpened(grid) {
-    opened.add(grid);
+function scrollToPlace(grid) {
+    const { left, top } = places.get(grid);
+    grid.scrollLeft = left;
+    grid.scrollTop = top;
+}
+
+/** The grid's place, undefined = it has not had its opening scroll yet (its tab was never opened). */
+export function placeOf(grid) {
+    if (places.has(grid) && isShown(grid) && !waiting.has(grid)) {
+        remember(grid);
+    }
+
+    return places.get(grid);
+}
+
+/** Puts a fresh grid (a live swap) where the one before it stood - at once, or when its closed tab is opened. */
+export function putBack(grid, place) {
+    places.set(grid, place);
+
+    if (isShown(grid)) {
+        scrollToPlace(grid);
+    } else {
+        waiting.add(grid);
+    }
 }
 
 /** Where the grid has to be scrolled for its latest counted week to stand right before the pinned columns. */
@@ -27,7 +54,10 @@ export function latestScroll(grid) {
         return 0;
     }
 
-    const pinned = [...grid.querySelectorAll('thead .lg-col-behind, thead .lg-col-total')].reduce((width, cell) => width + cell.offsetWidth, 0);
+    // "Behind" is pinned only where there is room for it; after the season's last week it is shown anyway
+    const pinned = [...grid.querySelectorAll('thead .lg-col-behind, thead .lg-col-total')]
+        .filter((cell) => cell.classList.contains('lg-col-total') || cell === head.nextElementSibling || getComputedStyle(cell).position === 'sticky')
+        .reduce((width, cell) => width + cell.offsetWidth, 0);
 
     return Math.max(0, head.offsetLeft + head.offsetWidth + pinned - grid.clientWidth);
 }
@@ -40,17 +70,30 @@ function showEdges(grid) {
 
 /** Looks after one grid; the returned function lets go of it. */
 export function watchGrid(grid) {
-    const onScroll = () => showEdges(grid);
+    const onScroll = () => {
+        if (isShown(grid) && !waiting.has(grid)) {
+            remember(grid);
+            showEdges(grid);
+        }
+    };
     const measure = () => {
-        if (grid.clientWidth === 0) {
+        if (!isShown(grid)) {
+            if (places.has(grid)) {
+                waiting.add(grid);
+            }
+
             return;
         }
 
-        if (!opened.has(grid)) {
-            opened.add(grid);
+        if (waiting.has(grid)) {
+            waiting.delete(grid);
+            scrollToPlace(grid);
+        } else if (!places.has(grid) && grid.scrollLeft === 0) {
+            // Else the page's own line did it before the first paint (templates/league/_grid_start.html.twig)
             grid.scrollLeft = latestScroll(grid);
         }
 
+        remember(grid);
         showEdges(grid);
     };
 

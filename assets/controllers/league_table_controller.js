@@ -50,7 +50,40 @@ export default class extends Controller {
             row = rows.find((candidate) => candidate.getClientRects().length > 0);
         }
 
+        if (row !== undefined) {
+            this.show(row);
+        }
+    }
+
+    /**
+     * The row with its table's header in view: the table's box goes right under the site's header (its scroll-margin-top),
+     * then the row to the middle of a box that scrolls by itself. A table without a box of its own keeps its header on the
+     * screen when the row is near enough, else - as on a phone, where there is none - the row goes to the middle.
+     */
+    show(row) {
+        const behavior = scrollBehavior();
+        const grid = row.closest('[data-league-grid]');
         // `nearest` sideways: the weeks stay where they are
-        row?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: scrollBehavior() });
+        const rowToTheMiddle = () => row.scrollIntoView({ block: 'center', inline: 'nearest', behavior });
+
+        if (grid === null) {
+            rowToTheMiddle();
+
+            return;
+        }
+
+        const place = row.getBoundingClientRect();
+        const below = place.top - grid.getBoundingClientRect().top;
+
+        if (grid.scrollHeight > grid.clientHeight + 1) {
+            const head = grid.querySelector('thead')?.offsetHeight ?? 0;
+            grid.scrollTo({ top: grid.scrollTop + below - head - (grid.clientHeight - head - place.height) / 2, behavior });
+        } else if (below + place.height + (parseFloat(getComputedStyle(grid).scrollMarginTop) || 0) > window.innerHeight) {
+            rowToTheMiddle();
+
+            return;
+        }
+
+        grid.scrollIntoView({ block: 'start', inline: 'nearest', behavior });
     }
 }

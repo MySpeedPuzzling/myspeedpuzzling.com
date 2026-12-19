@@ -141,17 +141,33 @@ $lg-tabs-max: 13;
     }
 }
 
-// The winners of a final season (or where a running one is) above the tables: one white card, a winner per table
+// Who is first once everything is counted (or where a running season is) above the tables: one white card, a winner per table
 .lg-winners {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: .75rem 1.5rem;
     margin: 0 0 1.25rem;
     padding: .875rem 1.125rem;
     border-radius: 12px;
     box-shadow: $lg-card-shadow;
     background: #fff;
+}
+
+.lg-winners-title {
+    margin: 0 0 .625rem;
+    color: $lg-ink;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.lg-winners-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: .75rem 1.5rem;
+    margin: 0;
+    padding: 0;
     list-style: none;
+}
+
+.lg-winners-list > .lg-winner {
+    margin: 0;
 }
 
 .lg-winner {
@@ -471,7 +487,7 @@ abbr.lg-usual {
 }
 
 @media (max-width: 575.98px) {
-    .lg-winners {
+    .lg-winners-list {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -483,6 +499,9 @@ abbr.lg-usual {
 // Phones: the bar over its words, the chips on one line that scrolls sideways
 @media (max-width: 575.98px) {
     .lg-status {
+        // Never wrapping: a wrapping column is as wide as its widest line, so the chips ran out of the page instead of
+        // scrolling in their own row
+        flex-wrap: nowrap;
         flex-direction: column;
         align-items: stretch;
     }
@@ -527,8 +546,12 @@ abbr.lg-usual {
     // "Behind" is pinned right beside the total, so the total needs a width of its own: points are short, times long
     --lg-total-width: 6.5rem;
 
+    // The cells' hidden texts for screen readers are absolutely placed: without a positioned box around them they are the
+    // page's, and it grows by as much as the box hides (1,760 px under the footer, sideways too)
+    position: relative;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    scroll-margin-top: calc(var(--lg-top) + .5rem);
 
     &:focus-visible {
         outline: 2px solid $lg-coral-ink;
@@ -554,7 +577,17 @@ html.native-app .lg-board {
     max-height: calc(100vh - var(--lg-top) - 1rem);
     max-height: calc(100dvh - var(--lg-top) - 1rem);
     overflow-y: auto;
-    scroll-margin-top: calc(var(--lg-top) + .5rem);
+
+    // A finger needs page around the box to get past it
+    @media (pointer: coarse) {
+        max-height: 60vh;
+        max-height: 60dvh;
+    }
+
+    // No room for a box in the page (a phone on its side): the page scrolls
+    @media (max-height: 479.98px) {
+        max-height: none;
+    }
 }
 
 .lg-grid {
@@ -692,8 +725,48 @@ html.native-app .lg-board {
     }
 }
 
+// Pairs and teams have their people under the name: under 992 px the weeks need the room of the gap's column (it scrolls
+// with them, the edge is the total's) and of a narrower team column
+@media (max-width: 991.98px) {
+    .lg-grid-wrap--people .lg-grid {
+        .lg-col-team {
+            width: 13rem;
+            max-width: 13rem;
+        }
+
+        .lg-col-behind {
+            position: relative;
+            right: auto;
+            z-index: auto;
+
+            &::before {
+                content: none;
+            }
+        }
+
+        > thead > tr > .lg-col-behind {
+            position: sticky;
+            z-index: 2;
+        }
+
+        .lg-col-total {
+            box-shadow: inset 1px 0 0 $lg-line;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .lg-grid-wrap .lg-grid .lg-col-team {
+        width: 9.5rem;
+        min-width: 9.5rem;
+        max-width: 9.5rem;
+        padding-right: .5rem;
+    }
+}
+
 // More weeks under a pinned column: a soft edge on it (league_grid.js sets the classes)
 .lg-col-team::after,
+.lg-col-total::before,
 .lg-col-behind::before {
     position: absolute;
     top: 0;
@@ -710,6 +783,7 @@ html.native-app .lg-board {
     background: linear-gradient(to right, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
 }
 
+.lg-col-total::before,
 .lg-col-behind::before {
     right: 100%;
     background: linear-gradient(to left, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
@@ -718,6 +792,12 @@ html.native-app .lg-board {
 .is-under-start .lg-col-team::after,
 .is-under-end .lg-col-behind::before {
     opacity: 1;
+}
+
+@media (max-width: 991.98px) {
+    .lg-grid-wrap--people.is-under-end .lg-col-total::before {
+        opacity: 1;
+    }
 }
 
 // The place column is exactly $lg-rank-width wide (the team column is pinned right after it) - no edge padding of the
@@ -752,12 +832,25 @@ html.native-app .lg-board {
     color: $gray-900;
 }
 
+// On a phone nothing shows the title: the whole name in an unfolded row, and where rows do not unfold
+[open] > .lg-row-line .lg-name,
+.lg-rows:not(.lg-rows--fold) .lg-name {
+    display: block;
+    -webkit-line-clamp: unset;
+}
+
 // The name and the pills beside it (the usual division, the side)
 .lg-who {
     display: flex;
     flex-wrap: wrap;
     gap: .125rem .375rem;
     align-items: center;
+    min-width: 0;
+
+    > .lg-name {
+        min-width: 0;
+        max-width: 100%;
+    }
 
     > :not(.lg-name) {
         flex: 0 0 auto;
@@ -1329,6 +1422,7 @@ html.native-app .lg-board {
     .lg-row-total-value,
     .lg-winner-name,
     .lg-winner-total,
+    .lg-winners-title,
     .lg-season-now {
         color: #e9ecf2;
     }
@@ -1350,8 +1444,27 @@ html.native-app .lg-board {
         background: linear-gradient(to right, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
     }
 
+    .lg-col-total::before,
     .lg-col-behind::before {
         background: linear-gradient(to left, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+    }
+
+    .lg-points {
+        color: #e9ecf2;
+
+        table,
+        th,
+        td {
+            border-color: rgba(255, 255, 255, .14);
+            background-color: transparent;
+            color: #e9ecf2;
+        }
+
+        .is-current,
+        .is-current > * {
+            background-color: #4a2a2e;
+            color: #fff;
+        }
     }
 }
 

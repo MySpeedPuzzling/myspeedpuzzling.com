@@ -91,7 +91,7 @@ phone, never the moment the upload arrived. New are the flags for a clock that c
 ### f. What the organiser sees before GO
 
 The heartbeat says which start the phone holds (`startedAtMs`). During a countdown the control room shows
-"12 of 14 phones online have the start", and from 3 s after the start was set "Not yet: " with up to five names. It asks
+"12 of 14 phones reporting back have the start", and from 3 s after the start was set "Not yet: " with up to five names. It asks
 every second during the last 10 s.
 
 ### g. The same start on every screen

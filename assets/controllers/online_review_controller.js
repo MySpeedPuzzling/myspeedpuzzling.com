@@ -20,6 +20,10 @@ import {
     reviewKey,
     stepIndex,
     photosAround,
+    checkFirst,
+    initialFilter,
+    lookAtCounts,
+    mainConfirmation,
 } from '../online/review_logic.js';
 import { checkBadge, gapBoxes, reviewOrder } from '../online/review_check.js';
 import { gapMark, GapMarks } from '../online/review_gaps.js';
@@ -77,6 +81,9 @@ export default class extends Controller {
         'burstCaption', 'photoCaption', 'toMomentButton', 'gapButton', 'notGapButton',
         // The completeness check (Phase 3) - rendered only while it is on
         'tapPhotoCheckLine', 'tapPhotoCheck', 'tapPhotoBoxes', 'showGaps', 'showGapsSwitch', 'endPhotoCheck', 'endPhotoBoxes',
+        // Drawing only (organizer-pages.md "The online pages"): the line of what is left, the list over the page on a
+        // phone, "3 of 12" with Previous / Next, the Results desk once nothing is left
+        'lookLine', 'listToggle', 'listToggleLabel', 'position', 'doneBox', 'burstFigure',
     ];
 
     static values = {
@@ -93,7 +100,9 @@ export default class extends Controller {
 
     connect() {
         this.list = JSON.parse(this.initialStateTarget.textContent);
-        this.filter = 'all';
+        // Opens on "Needs a look" while there is any ("1 of 3"), else everybody; a filter the reviewer picks stays
+        this.filter = initialFilter(this.list.entries);
+        this.filterChosen = false;
         this.selectedId = null;
         this.detail = null;
         this.detailRequest = 0;
@@ -150,9 +159,16 @@ export default class extends Controller {
             }
         }, LIST_REFRESH_MS);
 
+        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
+
+        // A person asked for by the address is always in the list shown
+        if (wanted !== null && this.filter !== 'all' && this.entry(wanted)?.status !== this.filter) {
+            this.filter = 'all';
+        }
+
+        this.showFilter();
         this.renderList();
 
-        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
         const first = wanted ?? this.rows()[Math.max(0, nextToReview(this.rows(), -1))]?.participantId ?? null;
 
         if (first !== null) {
@@ -250,8 +266,9 @@ export default class extends Controller {
     // ---------------------------------------------------------------- the list
 
     rows() {
-        // "Needs a look" first while the completeness check is on - else as listed (by name)
-        const entries = reviewOrder(Array.isArray(this.list.entries) ? this.list.entries : [], this.checkOn());
+        // "Needs a look" first while the completeness check is on - else as listed (by name); then whoever has something
+        // to check (a flag, a late result) before the rest
+        const entries = checkFirst(reviewOrder(Array.isArray(this.list.entries) ? this.list.entries : [], this.checkOn()));
 
         return this.filter === 'all' ? entries : entries.filter((entry) => entry.status === this.filter);
     }
@@ -273,11 +290,24 @@ export default class extends Controller {
 
     changeFilter(event) {
         this.filter = event.target.value;
+        this.filterChosen = true;
         this.renderList();
+    }
+
+    showFilter() {
+        for (const radio of this.element.querySelectorAll('input[name="online-review-filter"]')) {
+            radio.checked = radio.value === this.filter;
+        }
     }
 
     renderList() {
         const entries = Array.isArray(this.list.entries) ? this.list.entries : [];
+
+        // The filter it opened on has done its job once nobody needs a look - everybody again
+        if (!this.filterChosen && this.filter === 'needs_look' && !entries.some((entry) => entry.status === 'needs_look')) {
+            this.filter = 'all';
+            this.showFilter();
+        }
         const rows = this.rows();
         const focused = document.activeElement?.closest?.('[data-participant-id]')?.dataset.participantId ?? null;
 
@@ -289,6 +319,8 @@ export default class extends Controller {
         this.listTarget.replaceChildren(...rows.map((entry) => this.rowElement(entry)));
         this.listEmptyTarget.hidden = rows.length > 0;
         this.listEmptyTarget.textContent = entries.length === 0 ? this.t('empty') : this.t('empty_filter');
+        this.renderLook(entries);
+        this.renderPosition();
 
         if (focused !== null) {
             this.listTarget.querySelector(`[data-participant-id="${CSS.escape(focused)}"]`)?.focus();
@@ -375,6 +407,92 @@ export default class extends Controller {
         return item;
     }
 
+    /**
+     * "1 with something to check, 8 to confirm" - or, once nothing is left, the Results desk as the one thing to do
+     */
+    renderLook(entries) {
+        const counts = lookAtCounts(entries);
+        let line = '';
+
+        if (counts.open > 0) {
+            line = counts.check > 0
+                ? this.t('look_examine_confirm', { check: counts.check, confirm: counts.confirm })
+                : this.t('look_confirm', { confirm: counts.confirm });
+        } else if (entries.length > 0) {
+            line = this.t('look_done');
+        }
+
+        if (this.hasLookLineTarget && this.lookLineTarget.textContent !== line) {
+            this.lookLineTarget.textContent = line;
+        }
+
+        if (this.hasListToggleLabelTarget) {
+            this.listToggleLabelTarget.textContent = counts.open > 0 ? this.t('look_open', { count: counts.open }) : this.t('look_list');
+        }
+
+        if (this.hasDoneBoxTarget) {
+            this.doneBoxTarget.hidden = counts.open > 0 || entries.length === 0;
+        }
+    }
+
+    /**
+     * "3 of 12" in the list as it is filtered and ordered now
+     */
+    renderPosition() {
+        if (!this.hasPositionTarget) {
+            return;
+        }
+
+        const rows = this.rows();
+        const index = rows.findIndex((entry) => entry.participantId === this.selectedId);
+        this.positionTarget.textContent = index >= 0 ? this.t('position', { index: index + 1, total: rows.length }) : '';
+    }
+
+    previous() {
+        this.moveSelection(-1);
+    }
+
+    next() {
+        this.moveSelection(1);
+    }
+
+    /**
+     * On a phone the list lies over the page - opened from "12 to look at", closed by a name
+     */
+    openList() {
+        this.element.classList.add('is-list-open');
+        if (this.hasListToggleTarget) {
+            this.listToggleTarget.setAttribute('aria-expanded', 'true');
+        }
+
+        this.listTarget.querySelector('.is-selected')?.focus({ preventScroll: true });
+    }
+
+    closeList() {
+        if (!this.element.classList.contains('is-list-open')) {
+            return;
+        }
+
+        this.element.classList.remove('is-list-open');
+
+        if (this.hasListToggleTarget) {
+            this.listToggleTarget.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    /**
+     * The solid Confirm is the one that fits this person: their finish, or their pieces when time was up
+     */
+    renderMainConfirmation() {
+        const main = this.detail === null ? 'finish' : mainConfirmation(this.detail.entry);
+        // One solid coral per screen; the other confirmation a neutral outline - red only for what ends something
+        this.confirmFinishButtonTarget.classList.toggle('btn-primary', main === 'finish');
+        this.confirmFinishButtonTarget.classList.toggle('btn-outline-secondary', main !== 'finish');
+        this.confirmUnfinishedButtonTarget.classList.toggle('btn-primary', main === 'unfinished');
+        this.confirmUnfinishedButtonTarget.classList.toggle('btn-outline-secondary', main !== 'unfinished');
+        this.element.dataset.mainConfirmation = main;
+    }
+
     moveSelection(delta) {
         const rows = this.rows();
         const index = rows.findIndex((entry) => entry.participantId === this.selectedId);
@@ -403,6 +521,9 @@ export default class extends Controller {
                 button.removeAttribute('aria-current');
             }
         }
+
+        this.closeList();
+        this.renderPosition();
 
         try {
             const url = new URL(this.urlsValue.list, window.location.href);
@@ -604,6 +725,7 @@ export default class extends Controller {
         }));
 
         this.renderLate(entry.late ?? null);
+        this.renderMainConfirmation();
 
         const connected = entry.onlineEntryId !== null;
         this.notConnectedTarget.hidden = connected;
@@ -819,7 +941,8 @@ export default class extends Controller {
             const selected = moment.id === this.tapId;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-primary') : (detected ? 'btn-outline-success' : 'btn-outline-primary')}`;
+            // The chosen tap is a pressed choice in dark - coral stays for Confirm alone
+            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-dark') : (detected ? 'btn-outline-success' : 'btn-outline-secondary')}`;
             button.dataset.tapId = moment.id;
             button.dataset.momentKind = moment.kind;
             button.setAttribute('aria-pressed', selected ? 'true' : 'false');
@@ -909,13 +1032,13 @@ export default class extends Controller {
         const suffix = moment.kind === 'candidate' ? '_candidate' : '';
 
         if (media === null) {
-            this.setBurstStatus(this.t(`burst_none${suffix}`));
+            this.setBurstStatus(this.t(`burst_none${suffix}`), { empty: true });
 
             return;
         }
 
         if (media.url === null) {
-            this.setBurstStatus(this.t(media.abandoned ? `burst_never_arrived${suffix}` : `burst_pending${suffix}`));
+            this.setBurstStatus(this.t(media.abandoned ? `burst_never_arrived${suffix}` : `burst_pending${suffix}`), { empty: true });
 
             return;
         }
@@ -940,7 +1063,7 @@ export default class extends Controller {
         }
 
         if (burst.frames.length === 0) {
-            this.setBurstStatus(this.t(`burst_none${suffix}`));
+            this.setBurstStatus(this.t(`burst_none${suffix}`), { empty: true });
 
             return;
         }
@@ -1080,9 +1203,13 @@ export default class extends Controller {
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     }
 
-    setBurstStatus(text) {
+    setBurstStatus(text, { empty = false } = {}) {
         this.burstStatusTarget.textContent = text;
         this.burstStatusTarget.hidden = text === '';
+        // No frames to show: one line instead of a black box with the words in it
+        if (this.hasBurstFigureTarget) {
+            this.burstFigureTarget.classList.toggle('online-review-burst--empty', empty);
+        }
 
         for (const button of this.frameButtonTargets) {
             button.disabled = this.burst === null;

@@ -109,8 +109,8 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $stripped = (string) preg_replace([
             '/ data-online-control-video-value="[^"]*"/',
-            '/<a href="[^"]*\/studio" class="btn btn-sm btn-outline-primary" data-online-tool="studio".*?<\/a>/s',
-            '/<section class="card shadow-sm mb-4 online-console".*?<\/section>/s',
+            '/<li><a href="[^"]*\/studio" class="mng-menu-item" data-online-tool="studio".*?<\/a><\/li>/s',
+            '/<section class="mng-card online-console".*?<\/section>/s',
         ], '', $with);
 
         self::assertSame(self::normalised($without, collapse: true), self::normalised($stripped, collapse: true));

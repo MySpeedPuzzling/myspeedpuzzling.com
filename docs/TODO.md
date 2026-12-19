@@ -13,6 +13,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
 
+## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
+
+- [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
+  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+- [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
+  `online_live`, not drawing only
+- [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
+
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
 - [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last

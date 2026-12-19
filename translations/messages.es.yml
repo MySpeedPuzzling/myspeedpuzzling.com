@@ -18925,7 +18925,7 @@ league:
                     participationPoints: "Puntos por cada semana jugada"
             points_table:
                 name: "Tabla de puntos"
-                help: "Cada semana un puesto recibe los puntos de tu tabla (por ejemplo 25, 18, 15 …); los puestos más allá del final de la tabla reciben 0. Los equipos con el mismo resultado comparten puesto. Una semana perdida vale 0 puntos. Gana la suma más alta."
+                help: "Cada semana un puesto recibe los puntos de tu tabla (por ejemplo 25, 18, 15 …); los puestos más allá del final de la tabla reciben 0 o, si lo eliges, otra vez su último número. Los equipos con el mismo resultado comparten puesto. Una semana perdida vale 0 puntos. Gana la suma más alta."
                 explain: "Puntos por puesto: %table%; gana la suma más alta"
                 explain_participation: "Puntos por puesto: %table%, más %points% por cada semana jugada; gana la suma más alta"
                 params:

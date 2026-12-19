@@ -18918,7 +18918,7 @@ league:
                     participationPoints: "Points par semaine jouée"
             points_table:
                 name: "Barème de points"
-                help: "Chaque semaine, une place rapporte les points de votre barème (par exemple 25, 18, 15 …) ; les places au-delà du barème reçoivent 0. Les équipes au même résultat partagent la place. Une semaine manquée vaut 0 point. Le total le plus élevé gagne."
+                help: "Chaque semaine, une place rapporte les points de votre barème (par exemple 25, 18, 15 …) ; les places au-delà du barème reçoivent 0 ou, si vous le choisissez, encore son dernier nombre. Les équipes au même résultat partagent la place. Une semaine manquée vaut 0 point. Le total le plus élevé gagne."
                 explain: "Points par place : %table% ; le total le plus élevé gagne"
                 explain_participation: "Points par place : %table%, plus %points% par semaine jouée ; le total le plus élevé gagne"
                 params:

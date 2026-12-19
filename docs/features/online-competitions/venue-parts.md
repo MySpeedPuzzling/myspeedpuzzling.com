@@ -1088,8 +1088,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   in **any** round of the day whose clock runs **or is scheduled to start within `SOLVING_BEFORE_START_MS` (60 s)**
   (`LoungeAccess::solvingRoundsOf()` / `stillSolvingAmong()`: entered there by the event's directory, not on its live
   board - one board read per such round) and shows none while the lounge is closed. So "Start in 10 s" takes the
-  entrants' cameras out at the click, before GO; GO itself changes nothing and sends nothing (no read at the worst
-  moment). Moments the clock alone changes the answer (the lounge opens or closes, a scheduled start comes within 60 s,
+  entrants' cameras out at the click, before GO (the camera's own "on" is refused then too, `still_solving`); GO adds
+  no read of its own - except when it opens the day's lounge (its first round: the opening is a `changesAtMs`). Moments the clock alone changes the answer (the lounge opens or closes, a scheduled start comes within 60 s,
   a running round's time is up) are in the answer as `lounge.changesAtMs` (`LoungeAccess::nextChangeAt()`), and the
   panel reads then (`changeReadDelayMs()`, 250 ms after it, spread by the paced reader) - nothing else signals them
   (walk 2 of #1053: the lounge opened late on the pages). Their

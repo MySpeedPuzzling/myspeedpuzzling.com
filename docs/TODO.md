@@ -49,7 +49,9 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1" / "As built: F2", 2026-12-18/19)
 - [x] F2: cameras in the lounge - Everyone, Puzzle wall, Speaker, pages of 16 / 4 tiles, only the shown page received (`venue-lounge-cameras`)
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
-- [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today)
+- [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today) - walk 2 of #1053 saw 1280-wide frames on strip tiles too; the page cannot pick the layer on RealtimeKit
+- [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
+- [ ] F2: the strip's `people.strip` mark is per `people` read - somebody entered in the viewer's round and solving in another running round stays on the strip until the next read
 - [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last

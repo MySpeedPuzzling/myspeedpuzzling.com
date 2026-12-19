@@ -385,6 +385,12 @@ final class ApiLoungeControllerTest extends WebTestCase
         $me = $this->venueMe();
         self::assertSame('still_solving', $me['refused'] ?? null);
         self::assertSame('off', $me['camera'] ?? null, 'her page must stop publishing it to the lounge');
+        // The round's time running out is the next change by the clock alone (LoungeAccess::nextChangeAt())
+        $limit = $this->connection->fetchOne('SELECT minutes_limit FROM competition_round WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertIsNumeric($limit);
+        $lounge = $this->venue()['lounge'] ?? null;
+        self::assertIsArray($lounge);
+        self::assertSame((new \DateTimeImmutable('2026-10-14 11:55:00 UTC'))->getTimestamp() * 1000 + (int) $limit * 60_000, $lounge['changesAtMs'] ?? null);
         self::assertFalse($me['cameraAsItWas'] ?? null);
         self::assertStringNotContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'a solver\'s live camera reaches a lounge viewer');
         $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
@@ -514,6 +520,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertIsArray($lounge);
         self::assertTrue($lounge['open'] ?? null, 'the lounge stays open - no test otherwise');
         self::assertStringNotContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'the countdown runs - her puzzle will be on it at GO');
+        self::assertSame('still_solving', $this->camera('on')['refused'] ?? null, 'turned on again in the countdown: refused, never a "done" nobody sees');
         $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
         self::assertNotNull($day);
         self::assertSame([OnlineRoundsFixture::ROUND_ONLINE_SOLO], $access->solvingRoundsOf($day));

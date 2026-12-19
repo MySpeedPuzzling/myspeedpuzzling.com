@@ -24,7 +24,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * "Camera" in the lounge (docs/features/online-competitions/venue-parts.md §4 "As built: F2") - the voices' rule
  * (AskToSpeakHandler) for cameras, under the lounge's lock:
  *
- * 1. Who gets in (LoungeAccess, the board read fresh): `closed`, `taken_out` (a ban too), `still_solving` are refused.
+ * 1. Who gets in (LoungeAccess, the board read fresh): `closed`, `taken_out` (a ban too), `still_solving` are refused -
+ *    also an entrant of a round whose scheduled start is a minute or less away (the read rule's window).
  * 2. Without a number in the day's rooms (no video for them - a simple timer, no entry) nobody could see it: `not_in_room`.
  * 3. A host stopped their camera: `camera_stopped` until a host allows it again.
  * 4. "Hands only" covers cameras: no camera opens by itself then (`hands_only`) - unless their voice is open (a host let
@@ -59,6 +60,12 @@ readonly final class ShowLoungeCameraHandler
         $participantId = $participant->id->toString();
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);
+
+        // The read rule's window too (LoungeAccess::solvingRoundsOf(): a scheduled start SOLVING_BEFORE_START_MS near) -
+        // else "Camera on" would answer done while no answer shows it
+        if ($refusal === null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== []) {
+            $refusal = 'still_solving';
+        }
 
         if ($refusal !== null) {
             throw new LoungeRefused($refusal);

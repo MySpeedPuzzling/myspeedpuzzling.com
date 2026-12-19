@@ -59,11 +59,19 @@ class FakeMediaStreamTrack {
     }
 
     getSettings() {
-        return { width: 1280, height: 720, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+        return { ...(this.cloneOf?.sharesCapture ? this.cloneOf.size : this.size ?? { width: 1280, height: 720 }), deviceId: 'device-of-anna', groupId: 'group-of-anna' };
     }
 
     async applyConstraints(constraints) {
         (this.constrained ??= []).push(constraints);
+
+        // A browser that shares the capture between a track and its clones: the page's track changes too
+        if (this.cloneOf?.sharesCapture) {
+            this.cloneOf.size = {
+                width: constraints.width?.max ?? constraints.width?.ideal ?? this.cloneOf.size.width,
+                height: constraints.height?.max ?? constraints.height?.ideal ?? this.cloneOf.size.height,
+            };
+        }
     }
 
     clone() {
@@ -570,6 +578,17 @@ const scenarios = {
         await session.limitCamera(null);
         assert.deepEqual(second.constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'back to the page\'s size');
         await session.leave();
+
+        // A browser that shares the capture with the clone: the size taken before the limit is the one restored
+        const shared = new FakeMediaStreamTrack('video');
+        shared.sharesCapture = true;
+        shared.size = { width: 1280, height: 720 };
+        const other = await joined({ publishTrack: shared });
+        await other.session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual([shared.size.width, shared.size.height], [640, 360], 'the fake shares it - no test otherwise');
+        await other.session.limitCamera(null);
+        assert.deepEqual(other.meeting.self.given[0].constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'the next round\'s camera at its own size again');
+        await other.session.leave();
     },
 
     async 'a refused publish throws and keeps nothing'() {

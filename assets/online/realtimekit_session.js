@@ -899,8 +899,14 @@ export async function joinRoom({
             return;
         }
 
-        const own = entry.track.getSettings?.() ?? {};
-        const size = cameraLimit ?? { width: own.width, height: own.height };
+        // The page's own size, taken before the first limit: a browser that shares the capture between a track and its
+        // clone would report the limited size afterwards, and "back" would keep the next round's camera small
+        if (entry.ownSize === undefined) {
+            const own = entry.track.getSettings?.() ?? {};
+            entry.ownSize = { width: own.width, height: own.height };
+        }
+
+        const size = cameraLimit ?? entry.ownSize;
 
         try {
             await clone.applyConstraints(cameraLimit === null

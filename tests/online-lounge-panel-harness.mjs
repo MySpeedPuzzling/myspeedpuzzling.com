@@ -1079,6 +1079,13 @@ const scenarios = {
         assert.equal(log.venue.length, 2, 'read at the moment, spread like a signal');
         assert.equal(video.lastPlan().showCamera, false);
 
+        // Not open yet (the walk: the lounge opened late on the pages): read at its opening, then it is open
+        const closed = await mounted({ venues: [venue({ open: false, refused: 'closed', changesAtMs: 30_000 }), venue()] });
+        assert.equal(closed.element.find(byClass('compete-lounge__outside')).hidden, false, 'closed - no test otherwise');
+        await closed.timers.advance(30_000 + CHANGE_READ_AFTER_MS + 2_000);
+        assert.equal(closed.log.venue.length, 2, 'read at the opening');
+        assert.equal(closed.element.find(byClass('compete-lounge__outside')).hidden, true, 'open now');
+
         // Unmounted: no read left armed
         const gone = await mounted({ venues: [venue({ changesAtMs: 30_000 })] });
         gone.panel.unmount();

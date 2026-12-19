@@ -17,7 +17,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundClock;
-use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -162,21 +161,17 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $holder);
         $holder->reset();
-        $presence = self::getContainer()->get(OnlinePresence::class);
-        self::assertInstanceOf(InMemoryOnlinePresence::class, $presence);
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
         $presence->deviceReads = 0;
 
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
         self::assertResponseIsSuccessful();
         $answer = json_decode((string) $this->browser->getResponse()->getContent(), true);
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $holder);
         $queries = $holder->getData()['default'] ?? [];
-        $presence = self::getContainer()->get(OnlinePresence::class);
-        self::assertInstanceOf(InMemoryOnlinePresence::class, $presence);
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
 
-        return [is_array($queries) ? count($queries) : 0, $presence->deviceReads];
+        return [count($queries), $presence->deviceReads];
     }
 }

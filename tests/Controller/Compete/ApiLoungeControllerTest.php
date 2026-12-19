@@ -293,10 +293,10 @@ final class ApiLoungeControllerTest extends WebTestCase
             "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
-        self::assertNull($this->venueMe()['cameraViewers'] ?? null, 'no camera: no list');
+        self::assertNull($this->venueMe()['cameraViewers'], 'no camera: no list');
         self::assertTrue($this->camera('on')['done'] ?? null);
         // Arthur is in her round; Nora is not entered there (another LiveKit room); never herself
-        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null);
+        self::assertSame($arthur, $this->venueMe()['cameraViewers']);
 
         // The round runs: she is done (her result), Arthur still solves - he may not receive it
         $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1800 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
@@ -306,12 +306,12 @@ final class ApiLoungeControllerTest extends WebTestCase
         );
         $this->forgetBoard();
         self::assertSame('on', $this->venueMe()['camera'] ?? null, 'her camera stays shown');
-        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'still solving: not on the list');
+        self::assertSame([], $this->venueMe()['cameraViewers'], 'still solving: not on the list');
 
         // He is done too: on the list again
         $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         $this->forgetBoard();
-        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null);
+        self::assertSame($arthur, $this->venueMe()['cameraViewers']);
 
         // He blocked her: never on her list
         $this->connection->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
@@ -320,17 +320,17 @@ final class ApiLoungeControllerTest extends WebTestCase
             ['blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => PlayerFixture::PLAYER_REGULAR],
         );
         $this->forgetBoard();
-        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'who blocked her');
+        self::assertSame([], $this->venueMe()['cameraViewers'], 'who blocked her');
 
         // She blocked him: neither
         $this->connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $this->forgetBoard();
-        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null, 'the block lifted');
+        self::assertSame($arthur, $this->venueMe()['cameraViewers'], 'the block lifted');
         $this->connection->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
-        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'whom she blocked');
+        self::assertSame([], $this->venueMe()['cameraViewers'], 'whom she blocked');
     }
 
     private function forgetBoard(): void

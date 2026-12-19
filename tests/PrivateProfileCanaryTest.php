@@ -221,7 +221,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             return ['content' => $content, 'people' => is_array($json['people'] ?? null) ? $json['people'] : []];
         };
         $noraOf = static function (array $answer) use ($nora): null|array {
-            foreach ($answer['people'] as $row) {
+            foreach (is_array($answer['people'] ?? null) ? $answer['people'] : [] as $row) {
                 if (is_array($row) && ($row['id'] ?? null) === $nora) {
                     return $row;
                 }

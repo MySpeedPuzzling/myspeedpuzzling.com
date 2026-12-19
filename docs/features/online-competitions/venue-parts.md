@@ -898,7 +898,8 @@ and pages show the slide or the logo with the video-down line.
     and outbox and stands again, by its own moment, when the decision goes. Under the board a slow check of the state
     (`deskPollMs()`): while a decision stands in a running round every 60 s, every 20 s with "Live results" off.
   - **Nobody goes on air without a tap.** "Leave the studio" is stored (`LeaveStudio`, told again until the server has it),
-    so the hosts see the guest among the earlier ones and may invite again. A page opened again while on air (a reload, the
+    so the hosts see the guest among the earlier ones ("Was on air" - with RealtimeKit told by `onAirTo`, as there is no
+    webhook for `onAirFrom`) and may invite again. A page opened again while on air (a reload, the
     link taken over by another device) shows "Go back to the studio" (phase `away`; not while solving): nothing of the studio
     is sent before it, the microphone then starts as it was (`msp-compete-studio-muted`, per invitation). A dropped
     connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"

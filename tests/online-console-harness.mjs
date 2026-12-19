@@ -304,6 +304,10 @@ const scenarios = {
         assert.equal(inviteView(invite(), NOW + 200_000, true).canInvite, true);
         assert.equal(inviteView(invite({ status: 'ended', onAirFromMs: NOW - 9_000, onAirToMs: NOW }), NOW, true).status, 'ended');
         assert.equal(inviteView(invite({ status: 'ended' }), NOW, true).status, 'withdrawn', 'ended before anybody was on air');
+        // RealtimeKit has no webhook: only the end is known (a guest who left, or was thanked) - and they may be invited again
+        const left = inviteView(invite({ status: 'ended', onAirToMs: NOW }), NOW, true);
+        assert.deepEqual([left.status, left.canInvite], ['ended', true]);
+        assert.equal(studioSections(new Map([['p', invite({ status: 'ended', onAirToMs: NOW })]]), NOW).earlier[0].status, 'ended');
 
         assert.equal(formatRemaining(110_000), '1:50');
         assert.equal(formatRemaining(1_200), '0:02');

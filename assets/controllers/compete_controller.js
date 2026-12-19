@@ -137,7 +137,7 @@ import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
-import { startBeepsHere } from '../online/round_settings.js';
+import { settingOn, startBeepsHere } from '../online/round_settings.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/
@@ -1770,7 +1770,7 @@ export default class extends Controller {
         const decided = personDecision(this.state) !== null;
 
         return confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided })
-            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: liveResultsOn(this.storage) });
+            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') });
     }
 
     /**

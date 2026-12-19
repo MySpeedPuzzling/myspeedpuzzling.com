@@ -4,6 +4,8 @@
 // JSON. tests/OnlineCompeteScriptTest.php asserts every one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import {
     personDecision,
     answerReach,
@@ -702,6 +704,19 @@ const scenarios = {
         // The round ended meanwhile: never a running clock
         assert.notEqual(screenAt(running({}), START + 31 * MINUTE), 'running');
         assert.equal(screenAt(running(decided), START + 31 * MINUTE), 'after');
+    },
+
+    'the page\'s controller uses only names it has (no harness runs it: a missing import would stop the page while solving)'() {
+        const require = createRequire(import.meta.url);
+        const code = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        let unknown = null;
+        require('@babel/traverse').default(require('@babel/parser').parse(code, { sourceType: 'module' }), {
+            Program(path) {
+                unknown = Object.keys(path.scope.globals).filter((name) => !(name in globalThis) && !['window', 'document', 'require'].includes(name));
+            },
+        });
+
+        assert.deepEqual(unknown, []);
     },
 
     'the slow check under the live board: a result a host may take back, or still enter'() {

@@ -17,6 +17,25 @@ class SymfonyApplicationKernel extends BaseKernel
 {
     use MicroKernelTrait;
 
+    /**
+     * In tests a shut-down kernel's container is collected at once, as Symfony's KernelTestCase did itself until 8.1.
+     *
+     * Symfony 8.2 dropped the gc_collect_cycles() from KernelTestCase::ensureKernelShutdown(). A container is garbage
+     * in cycles, and PHP's automatic collector runs by the number of possible cycle roots, not by bytes: a few large
+     * graphs never trigger it. With the cache cold - every CI run starts with an empty var/cache - each kernel a test
+     * boots left ~24 MB behind, and the ParaTest workers hit their 512 MB (PuzzledGateTest,
+     * FeatureRequestEmailTemplatesTest, CompeteTextsTest - which boots a kernel per render, 2026-12-19). Here, not after
+     * each test: one test may boot many kernels. Never in production, where a worker shuts down only to exit.
+     */
+    public function shutdown(): void
+    {
+        parent::shutdown();
+
+        if ($this->environment === 'test') {
+            gc_collect_cycles();
+        }
+    }
+
     protected function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new SentryDisableShareHandleCompilerPass());

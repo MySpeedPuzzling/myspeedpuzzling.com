@@ -29,6 +29,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class SignInLinkTest extends WebTestCase
 {
+    private int $emailsSeen = 0;
+
     public function testRequestedLinkSignsTheUserInAndIsBookedAsSingleUse(): void
     {
         $browser = self::createClient();
@@ -543,10 +545,12 @@ final class SignInLinkTest extends WebTestCase
 
     private function lastSignInLinkUrl(): string
     {
+        // Since Symfony 8.2 the mail assertions see every request of a test: exactly one new e-mail since the last link
         $messages = self::getMailerMessages();
-        self::assertCount(1, $messages);
+        self::assertCount($this->emailsSeen + 1, $messages);
+        $this->emailsSeen = count($messages);
 
-        $message = $messages[0];
+        $message = $messages[count($messages) - 1] ?? null;
         self::assertInstanceOf(Email::class, $message);
 
         // The rendered body, not toString() - quoted-printable would mangle the signature

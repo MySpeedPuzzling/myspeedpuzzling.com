@@ -2,6 +2,8 @@
 
 namespace SpeedPuzzling\Web;
 
+use SpeedPuzzling\Web\CompilerPass\RememberMeOnRealTimeInTestsPass;
+use SpeedPuzzling\Web\CompilerPass\RememberMeSignatureWithoutPurposePass;
 use SpeedPuzzling\Web\CompilerPass\SentryDisableShareHandleCompilerPass;
 use SpeedPuzzling\Web\CompilerPass\SessionFreeExceptionListenerPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -19,6 +21,11 @@ class SymfonyApplicationKernel extends BaseKernel
     {
         $container->addCompilerPass(new SentryDisableShareHandleCompilerPass());
         $container->addCompilerPass(new SessionFreeExceptionListenerPass());
+        $container->addCompilerPass(new RememberMeSignatureWithoutPurposePass());
+
+        if ($this->environment === 'test') {
+            $container->addCompilerPass(new RememberMeOnRealTimeInTestsPass());
+        }
 
         // The PhpConfigReferenceDumpPass (and since Symfony 8.2 its JsonSchemaConfigDumpPass twin for
         // config/schema.json, both in the DependencyInjection component) regenerates config/reference.php on

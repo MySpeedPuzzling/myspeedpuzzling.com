@@ -362,6 +362,10 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
     public function testWhoMayNotSeeItGetsNoFormAndSavesNothing(): void
     {
         [$puzzleId, $name] = $this->secretPuzzle();
+        // The organiser's request ends here, as in production. Without it, the records the setup logged stay in the
+        // debug logger, and the debug error page (a test-only page) of Symfony 8.2 prints their whole context - the
+        // parameters of the puzzle's INSERT, its name among them (8.1 listed the record without its parameters)
+        self::getContainer()->get('services_resetter')->reset();
         TestingLogin::asPlayer($this->browser, self::OTHER);
 
         $this->browser->request('GET', '/en/puzzle-add/' . $puzzleId);

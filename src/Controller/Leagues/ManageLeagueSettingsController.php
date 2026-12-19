@@ -138,8 +138,8 @@ final class ManageLeagueSettingsController extends AbstractController
             'category_locked' => $categoryLocked,
             'action' => $this->generateUrl('league_settings', ['leagueId' => $leagueId]),
         ]);
-        // A logo chosen for a refused submit comes back (FormPhotoStash)
-        $restoredPhotos = $this->formPhotoStash->restore($request, $form, $playerId);
+        // A logo chosen for a refused submit comes back (FormPhotoStash) - never for the rules in words, which only read
+        $restoredPhotos = $request->headers->has(self::RULES_IN_WORDS_HEADER) ? [] : $this->formPhotoStash->restore($request, $form, $playerId);
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
         $withSides = $this->leagueGroupRepository->ofLeague($league) !== [];

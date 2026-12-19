@@ -4,6 +4,10 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
+- [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
+- [ ] `DraftCanaryTest` covers the page headers, JSON-LD and the add form's picker for a draft organization's logo; the other lists (partner finder, popular strips, displays, API) share `EventLogo::sql()` but have no canary of their own
+
 ## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6

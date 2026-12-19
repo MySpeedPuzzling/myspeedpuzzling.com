@@ -930,6 +930,41 @@ SQL, ['player' => self::ORGANISER]);
         self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
     }
 
+    /**
+     * An existing series as the new league's home: the logo chosen becomes that series' logo
+     */
+    public function testALogoChosenForAnExistingSeriesReplacesItsLogo(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $series = $crawler->filter('[data-league-wizard-home] input[name$="[home]"][value^="series:"]')->first()->attr('value');
+        self::assertNotNull($series);
+        $seriesId = substr($series, strlen('series:'));
+
+        $form[$name . '[name]'] = 'Aspen Row League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $home = $form[$name . '[home]'];
+        self::assertInstanceOf(ChoiceFormField::class, $home);
+        $home->select($series);
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $logo = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $logo);
+        $logo->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($seriesId, $this->database->fetchOne('SELECT series_id::text FROM league WHERE id = :id', ['id' => $this->leagueId('Aspen Row League')]));
+        $stored = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($stored);
+        self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
+    }
+
     public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

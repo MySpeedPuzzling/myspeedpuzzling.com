@@ -359,6 +359,26 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertStringStartsWith('competitions/' . LeagueFixture::SERIES_BROOKFIELD . '-', $logo);
     }
 
+    public function testTheSettingsGiveTheLeaguesLogoBackToItsOrganization(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->database->executeStatement("UPDATE organization SET logo = 'organizations/riverbend-logo.png' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $this->database->executeStatement("UPDATE competition_series SET logo = 'competitions/brookfield-logo.png', organization_id = :organization WHERE id = :id", ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertSelectorTextContains('[data-league-settings-logo] [data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $remove = $form[$name . '[removeLogo]'];
+        self::assertInstanceOf(ChoiceFormField::class, $remove);
+        $remove->tick();
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertNull($this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]));
+    }
+
     public function testTheSettingsSaveTheRulesOfEveryFamily(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

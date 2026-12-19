@@ -166,8 +166,8 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
             self::assertResponseIsSuccessful();
             $marks = $page->filter(sprintf('[data-league-division-mark="%s"]', LeagueFixture::LEAGUE_DIVISION_RELAXED));
             self::assertGreaterThan(0, $marks->count(), $url);
-            self::assertSame('R', trim($marks->first()->text()), $url);
-            self::assertStringContainsString('instead of a value = played in that division that week', $page->filter('main')->text(), $url);
+            self::assertSame('in R', trim($marks->first()->filter('[aria-hidden]')->text()), $url);
+            self::assertStringContainsString('= played in that division that week', $page->filter('main')->text(), $url);
         }
 
         $embed = $this->browser->request('GET', '/embed/league/' . LeagueFixture::LEAGUE_PAIRS . '/en');

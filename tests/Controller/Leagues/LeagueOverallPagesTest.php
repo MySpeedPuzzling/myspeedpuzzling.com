@@ -63,8 +63,12 @@ final class LeagueOverallPagesTest extends WebTestCase
             self::assertNotNull($overall->attr('data-league-overall'), $url);
             self::assertCount(8, $overall->filter('[data-league-grid] [data-league-row]'), $url);
             self::assertCount(8, $overall->filter('[data-league-phone-rows] [data-league-phone-row]'), $url);
-            self::assertSame(['018d0060-0000-0000-0000-000000000402', '018d0060-0000-0000-0000-000000000403'], array_values(array_unique($overall->filter('[data-league-grid] [data-league-division-mark]')->each(static fn (Crawler $mark): string => (string) $mark->attr('data-league-division-mark')))), $url);
-            self::assertCount(1, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
+// Nobody moved: each pair's usual division once after its name, no mark under the values
+            self::assertSame(['Competitive', 'Relaxed'], array_values(array_unique($overall->filter('[data-league-grid] [data-league-usual-division] [aria-hidden]')->each(static fn (Crawler $mark): string => $mark->text()))), $url);
+            self::assertCount(0, $overall->filter('[data-league-division-mark]'), $url);
+            self::assertCount(1, $overall->filter('[data-league-legend-line="usual"]'), $url);
+            self::assertCount(0, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
+            self::assertSame('Tables', $board->filter('[data-league-divisions-label]')->text(), $url);
             // No puzzles, sides or awards of its own; the division tables show no overall mark key
             self::assertCount(0, $overall->filter('[data-league-puzzles], [data-league-sides], [data-league-award]'), $url);
             self::assertCount(0, $panels->first()->filter('[data-league-legend-line="overall_mark"]'), $url);
@@ -83,12 +87,28 @@ final class LeagueOverallPagesTest extends WebTestCase
         self::assertSame('Overall', $page->filter('[data-league-tab] .text-break')->first()->text());
         $overall = $page->filter('[data-league-overall]');
         self::assertSame('league-division-overall', $page->filter('[data-league-table]')->first()->attr('id'));
-        self::assertCount(0, $overall->filter('[data-league-division-mark], [data-league-legend-line="overall_mark"]'));
+        self::assertCount(0, $overall->filter('[data-league-division-mark], [data-league-usual-division], [data-league-legend-line="overall_mark"]'));
 
         // In Czech the default name is Czech
         $page = $this->browser->request('GET', '/ligy/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
         self::assertResponseIsSuccessful();
         self::assertSame('Celkově', $page->filter('[data-league-tab] .text-break')->first()->text());
+    }
+
+    public function testTheOrganisersOverviewHasTheOverallTableToo(): void
+    {
+        $this->setOverall(['name' => 'Club ranking', 'position' => 'last']);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Competitive', 'Relaxed', 'Club ranking'], $page->filter('.mng-switch button')->each(static fn (Crawler $button): string => $button->text()));
+        $overall = $page->filter('[data-league-table="overall"]');
+        self::assertGreaterThan(5, $overall->filter('[data-league-row]')->count(), 'the pairs of both divisions');
+        // The league's own word for who plays, and a missed week is a dash as on the public page
+        self::assertSame('Pair', $overall->filter('[data-league-overview-who]')->text());
+        self::assertStringContainsString('–', $overall->filter('td[data-league-cell="missed"]')->first()->text());
+        self::assertCount(0, $overall->filter('[data-league-side-table], [data-league-award]'));
     }
 
     public function testTheJsonTheApisAndTheInternalApiTellTheOverallTable(): void

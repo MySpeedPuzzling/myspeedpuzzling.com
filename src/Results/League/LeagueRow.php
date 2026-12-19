@@ -22,4 +22,15 @@ readonly final class LeagueRow
         public array $cells,
     ) {
     }
+
+    /**
+     * Nothing of the team's in this table: not one week played, and not one night with a substitute that does not count
+     * either (its week is a missed one, marked "*" - they were there). Such a row is named under the table, not in it.
+     */
+    public function neverPlayed(): bool
+    {
+        return $this->played === 0
+            && $this->rank === null
+            && array_filter($this->cells, static fn (LeagueWeekCell $cell): bool => $cell->withSubstitute) === [];
+    }
 }

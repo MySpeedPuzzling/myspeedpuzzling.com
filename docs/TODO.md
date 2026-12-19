@@ -1053,7 +1053,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
 - [ ] robots + sitemap per division: the sitemap lists a league once any week counts publicly, a division without a counted week is still on the page
 - [ ] Plain participant import of ONE ticketing export (not recognised beyond doubt) keeps today's path, so the whole file (phone, address) sits in `tmp-imports/` for up to 24 h like any upload - decide whether a single export should be refused or reduced to the roster whitelist (review-roster, `RosterUpload::isRoster()`)
-- [ ] The overall table (`moving-divisions.md` "As built: P3") is not on the organiser overview (`league_manage/manage.html.twig`) - only its warning; add a tab there if organisers ask
 - [ ] Solo leagues say "team" in the organiser's words (2026-12-19 browser walk): the rules texts (every strategy's help
       and explain, e.g. "Teams with the same result share a place", `league.rules.*`, `league_round.*` twins), the
       divisions page's `teams_stay` / `in_no_table` / `side_teams_stay`, the Teams page and its refusals. The counts in

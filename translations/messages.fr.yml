@@ -19825,7 +19825,7 @@ league_public:
         substitute_not_counted: "* sur une semaine manquée = joué avec un remplaçant, ne compte pas"
         one_missing_pair: "il manquait un membre de la paire"
         one_missing_team: "il manquait quelqu'un de l'équipe"
-        division_mark: "Repère court d'une division après une valeur = la division où la semaine a été jouée"
+        division_mark: "Repère court d'une division à côté d'une valeur = la division où la semaine a été jouée"
         dropped_line: "ne compte pas selon les règles de la ligue"
         missed_line: "pas de résultat cette semaine"
         played_elsewhere_line: "joué dans cette division cette semaine"
@@ -24545,7 +24545,7 @@ league_round:
             missed_scored: "Italique = journée manquée, comptée selon les règles de la ligue"
             no_place: "{1}Pas encore classé : aucune journée jouée pour l'instant|[0,Inf[Pas encore classé : moins de %count% journées jouées pour l'instant"
             substitute_not_counted: "* sur une journée manquée = joué avec un remplaçant, ne compte pas"
-            division_mark: "Repère court d'une division après une valeur = la division où la journée a été jouée"
+            division_mark: "Repère court d'une division à côté d'une valeur = la division où la journée a été jouée"
             missed_line: "pas de résultat pour cette journée"
             played_elsewhere_line: "joué dans cette division pour cette journée"
         how:

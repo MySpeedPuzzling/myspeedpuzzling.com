@@ -244,7 +244,7 @@
                                 <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</td>
                                 {% for week in weeks %}
                                     {% set cell = row.cells[week.id] ?? null %}
-                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</td>
+                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id, mark_first: true}, with_context = false) }}</td>
                                 {% endfor %}
                                 <td class="lg-col-behind" data-league-behind>{% if state and state.behind[row.entrantId] is defined %}{{ state.behindSign }}{{ include('league_manage/_value.html.twig', {value: state.behind[row.entrantId], format: table.format}, with_context = false) }}{% endif %}</td>
                                 <td class="lg-col-total{{ row.rank is null ? ' text-muted' }}" data-league-total>{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</td>

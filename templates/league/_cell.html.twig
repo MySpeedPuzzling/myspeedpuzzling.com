@@ -3,7 +3,8 @@
     the table's LeagueValueFormat only. Variables: cell (null|LeagueWeekCell), format (LeagueValueFormat), noun (the
     league's category: 'duo' / 'team' - the one-missing mark's words; optional), divisions (map division id => {name, mark}
     for the division marks - league/_division_mark.html.twig; optional), usual_division (the overall table: the division
-    the team plays in most - a value earned there carries no mark; optional).
+    the team plays in most - a value earned there carries no mark; optional), mark_first (bool, optional: the grid puts the
+    division mark before the value, so the numbers of a column still end in one line).
     Marks: * = with a substitute (on a missed week: played with a substitute, which the league does not count),
     a person with a minus (_one_missing_mark) = one of the pair / somebody of the team was missing (it counts) - README
     "Who played".
@@ -33,6 +34,8 @@
     {%- if substitute_missed or cell.withSubstitute %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>{% endif -%}
 {%- else -%}
     {%- set struck = cell.dropped or cell.status.value == 'dropped' -%}
+    {%- set mark = cell.divisionId is not null and cell.divisionId != usual_division ? include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) : '' -%}
+    {%- if mark_first|default(false) and mark %}{{ mark }} {% endif -%}
     <span class="{{ struck ? 'lg-struck' : '' }}{{ cell.status.value == 'missed_scored' ? ' fst-italic' : '' }}"
         {%- if cell.status.value == 'missed_scored' %} title="{{ 'league_public.cell.missed_scored'|league_trans }}"{% elseif struck %} title="{{ 'league_public.cell.dropped'|trans }}"{% endif %}
         {%- if struck %} data-league-dropped{% endif %}>
@@ -43,5 +46,5 @@
     {%- elseif cell.withSubstitute %}<span title="{{ 'league_public.cell.with_substitute'|trans }}">*</span>{% endif -%}
     {%- if cell.oneMissing %}{{ include('league/_one_missing_mark.html.twig', {label: ('league_public.cell.one_missing_' ~ (noun == 'duo' ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
     {%- if cell.makeUpForWeekId is not null %}<span title="{{ 'league_public.cell.make_up'|trans }}">↺</span>{% endif -%}
-    {%- if cell.divisionId is not null and cell.divisionId != usual_division %} {{ include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) }}{% endif -%}
+    {%- if mark and not mark_first|default(false) %} {{ mark }}{% endif -%}
 {%- endif -%}

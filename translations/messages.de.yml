@@ -19829,7 +19829,7 @@ league_public:
         substitute_not_counted: "* bei einer verpassten Woche = mit Ersatz gespielt, zählt nicht"
         one_missing_pair: "einer des Paares hat gefehlt"
         one_missing_team: "jemand aus dem Team hat gefehlt"
-        division_mark: "Kurzzeichen einer Division nach einem Wert = die Division, in der die Woche gespielt wurde"
+        division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der die Woche gespielt wurde"
         dropped_line: "zählt nach den Regeln der Liga nicht"
         missed_line: "in dieser Woche kein Ergebnis"
         played_elsewhere_line: "in dieser Woche in jener Division gespielt"
@@ -24549,7 +24549,7 @@ league_round:
             missed_scored: "Kursiv = verpasster Spieltag, nach den Regeln der Liga gewertet"
             no_place: "{1}Noch nicht gewertet: noch kein Spieltag gespielt|[0,Inf[Noch nicht gewertet: bisher weniger als %count% Spieltage gespielt"
             substitute_not_counted: "* bei einem verpassten Spieltag = mit Ersatz gespielt, zählt nicht"
-            division_mark: "Kurzzeichen einer Division nach einem Wert = die Division, in der der Spieltag gespielt wurde"
+            division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der der Spieltag gespielt wurde"
             missed_line: "an diesem Spieltag kein Ergebnis"
             played_elsewhere_line: "an diesem Spieltag in jener Division gespielt"
         how:

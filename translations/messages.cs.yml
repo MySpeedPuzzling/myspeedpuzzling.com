@@ -19828,7 +19828,7 @@ league_public:
         substitute_not_counted: "* u vynechaného týdne = odehráno s náhradníkem, nepočítá se"
         one_missing_pair: "jeden z dvojice chyběl"
         one_missing_team: "někdo z týmu chyběl"
-        division_mark: "Krátká značka divize za hodnotou = divize, ve které se týden hrál"
+        division_mark: "Krátká značka divize u hodnoty = divize, ve které se týden hrál"
         dropped_line: "podle pravidel ligy se nepočítá"
         missed_line: "ten týden bez výsledku"
         played_elsewhere_line: "ten týden hráno v té divizi"
@@ -24549,7 +24549,7 @@ league_round:
             missed_scored: "Kurzíva = vynechané kolo, započítané podle pravidel ligy"
             no_place: "{1}Zatím bez pořadí: žádné odehrané kolo|[2,4]Zatím bez pořadí: méně než %count% odehraná kola|[0,Inf[Zatím bez pořadí: méně než %count% odehraných kol"
             substitute_not_counted: "* u vynechaného kola = odehráno s náhradníkem, nepočítá se"
-            division_mark: "Krátká značka divize za hodnotou = divize, ve které se kolo hrálo"
+            division_mark: "Krátká značka divize u hodnoty = divize, ve které se kolo hrálo"
             missed_line: "to kolo bez výsledku"
             played_elsewhere_line: "to kolo hráno v té divizi"
         how:

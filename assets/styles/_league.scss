@@ -387,12 +387,6 @@ abbr.lg-usual {
     cursor: help;
 }
 
-// In front of the value in the grid, so every number of a column still ends in one line
-.lg-grid .lg-col-week .lg-division-mark {
-    float: left;
-    margin: .0625rem .375rem 0 0;
-}
-
 .lg-side {
     display: inline-block;
     padding: 0 .5rem;

@@ -19793,7 +19793,7 @@ league_public:
         substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
-        division_mark: "値の後のディビジョンの短い表示 = その週をプレイしたディビジョン"
+        division_mark: "値の横のディビジョンの短い表示 = その週をプレイしたディビジョン"
         dropped_line: "リーグのルールにより数えません"
         missed_line: "その週は結果なし"
         played_elsewhere_line: "その週はそのディビジョンでプレイ"
@@ -24513,7 +24513,7 @@ league_round:
             missed_scored: "斜体 = 欠席した節(リーグのルールで計算)"
             no_place: "{1}まだ順位なし: まだ1節もプレイしていません|[0,Inf[まだ順位なし: これまでのプレイが%count%節未満"
             substitute_not_counted: "欠場した節の * = 代理で出場、カウントされません"
-            division_mark: "値の後のディビジョンの短い表示 = その節をプレイしたディビジョン"
+            division_mark: "値の横のディビジョンの短い表示 = その節をプレイしたディビジョン"
             missed_line: "その節は結果なし"
             played_elsewhere_line: "その節はそのディビジョンでプレイ"
         how:

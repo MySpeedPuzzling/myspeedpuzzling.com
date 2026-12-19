@@ -20083,7 +20083,7 @@ league_public:
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
-        division_mark: "A division's short mark after a value = the division the week was played in"
+        division_mark: "A division's short mark beside a value = the division the week was played in"
         dropped_line: "does not count under the league's rules"
         missed_line: "no result that week"
         played_elsewhere_line: "played in that division that week"
@@ -24810,7 +24810,7 @@ league_round:
             missed_scored: "Italic = a missed round, scored by the league's rules"
             no_place: "{1}Not ranked yet: no round played yet|[0,Inf[Not ranked yet: fewer than %count% rounds played so far"
             substitute_not_counted: "* on a missed round = played with a substitute, not counted"
-            division_mark: "A division's short mark after a value = the division the round was played in"
+            division_mark: "A division's short mark beside a value = the division the round was played in"
             missed_line: "no result that round"
             played_elsewhere_line: "played in that division that round"
         how:

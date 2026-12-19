@@ -481,7 +481,7 @@ than 20 rows scroll in a box of their own, so the header row stays; the embed ke
 all weeks on a tap (native `<details>`; the line has no link, the profile is inside).
 
 **Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
-its name; only values earned elsewhere are marked. Its tab makes the label "Tables".
+its name; only values earned elsewhere are marked, before the number in the grid so the column stays in one line. Its tab makes the label "Tables".
 
 **Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
 it and left out of the tab's count, which says "N players played here".

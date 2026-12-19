@@ -19768,7 +19768,7 @@ league_public:
         team: "まだチームがいません。"
     progress:
         counted: "{1}<strong>%count%週中%counted%週</strong>を集計済み。|[0,Inf[<strong>%count%週中%counted%週</strong>を集計済み。"
-        final: "{1}全%count%週を集計済み - 最終結果です。|[0,Inf[全%count%週を集計済み - 最終結果です。"
+        final: "{1}全%count%週を集計済み。|[0,Inf[全%count%週を集計済み。"
         next_night: "次回: %date%"
         next_night_week: "次回: %date%からの週"
     date:
@@ -19794,7 +19794,7 @@ league_public:
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
         division_mark: "値の横のディビジョンの短い表示 = その週をプレイしたディビジョン"
-        dropped_line: "リーグのルールにより数えません"
+        dropped_line: "数えません(%rule%)"
         missed_line: "その週は結果なし"
         played_elsewhere_line: "その週はそのディビジョンでプレイ"
         overall_mark_line: "数値の横 = いつもとは違う、そのディビジョンで獲得"
@@ -19872,9 +19872,9 @@ league_public:
             duo: "ここでプレイした%count%組"
             team: "ここでプレイした%count%チーム"
     winners:
-        title: "優勝"
-        champion: "優勝"
         results_in: "%week%の結果が出ました"
+        first_places: "{1}全%count%週終了時点の1位|[0,Inf[全%count%週終了時点の1位"
+        first_places_counted: "集計済みの週までの1位"
     folded:
         running:
             solo: "ほかに一覧：ここで一度もプレイしていない%count%人"
@@ -24507,7 +24507,7 @@ league_round:
         week: "第%number%節"
         progress:
             counted: "{1}<strong>%count%節中%counted%節</strong>を集計済み。|[0,Inf[<strong>%count%節中%counted%節</strong>を集計済み。"
-            final: "{1}全%count%節を集計済み - 最終結果です。|[0,Inf[全%count%節を集計済み - 最終結果です。"
+            final: "{1}全%count%節を集計済み。|[0,Inf[全%count%節を集計済み。"
             next_night_week: "次回: %date%から7日以内"
         pending:
             played_in_week: "%week%は%date%からの7日間に行われました。"
@@ -24537,6 +24537,9 @@ league_round:
         meta:
             description: "%name%: %home%のリーグ順位表 - 各チームの節ごとの結果と合計。"
         week_short: "%number%節"
+        winners:
+            first_places: "{1}全%count%節終了時点の1位|[0,Inf[全%count%節終了時点の1位"
+            first_places_counted: "集計済みの節までの1位"
     league_link:
         teams:
             help: "リーグに参加するチームです。その節のどの夜の結果も対象になります。"

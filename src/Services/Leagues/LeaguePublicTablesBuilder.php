@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewRound;
 use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeaguePointsByPlace;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -124,6 +125,8 @@ readonly final class LeaguePublicTablesBuilder
         $leader = null;
         $behind = [];
         $ranks = [];
+        $rankOfTotal = [];
+        $tieBroken = false;
 
         foreach ($table->rows as $row) {
             if ($row->rank === null || $row->total === null) {
@@ -131,6 +134,8 @@ readonly final class LeaguePublicTablesBuilder
             }
 
             $ranks[] = $row->rank;
+            $rankOfTotal[$row->total] ??= $row->rank;
+            $tieBroken = $tieBroken || $rankOfTotal[$row->total] !== $row->rank;
             $leader ??= $row->total;
             $gap = $lowerIsBetter ? $row->total - $leader : $leader - $row->total;
 
@@ -164,14 +169,19 @@ readonly final class LeaguePublicTablesBuilder
         // pointing at the table instead of the same numbers again (2026-12-19)
         if ($pointsTable !== null) {
             foreach ($pointsTable->rows as $pointsRow) {
-                if ($divisionId !== null && $pointsRow['divisionId'] === $divisionId && $pointsRow['points'] !== []) {
-                    $scoringRule = new TranslatableMessage('league_public.chip.points_range', ['%first%' => $pointsRow['points'][0], '%last%' => $pointsRow['later'] > 0 ? $pointsRow['later'] : $pointsRow['points'][array_key_last($pointsRow['points'])]]);
+                if ($divisionId !== null && $pointsRow['divisionId'] === $divisionId) {
+                    $scoringRule = self::pointsRange($pointsRow['points'], $pointsRow['later']) ?? $scoringRule;
                 }
             }
 
             $scoringRules = [new TranslatableMessage('league_public.how.points_in_table'), ...self::pointsForPlaying($pointsTable, $divisionId)];
+        } elseif ($scoring->rule instanceof LeaguePointsByPlace) {
+            // One list for everybody: the same short chip, "How scoring works" says every number
+            $points = $scoring->rule->pointsByPlace($scoring->params);
+            $scoringRule = self::pointsRange($points['points'], $points['later']) ?? $scoringRule;
         }
 
+        $countSummary = $count->rule->summary($count->params, $table->weeksCounting);
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
 
         return new LeaguePublicTableState(
@@ -184,7 +194,7 @@ readonly final class LeaguePublicTablesBuilder
             playedNotCounted: $playedNotCounted,
             chips: [
                 $scoringRule,
-                $count->rule->summary($count->params, $table->weeksCounting),
+                $countSummary,
                 $missedWeek[0],
                 // The "–*" cells come from it (README "Who played") - only when the league does not count such a night
                 ...(LeagueRulesInWords::substitute($resolved) !== [] ? [new TranslatableMessage('league_public.chip.substitute_not_counted')] : []),
@@ -200,8 +210,20 @@ readonly final class LeaguePublicTablesBuilder
             noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
             sharedPlaces: count($ranks) !== count(array_unique($ranks)),
             usualDivision: $overall && $view->result->overall !== null ? $view->result->overall->usualDivisions($view->teams) : [],
-            tieBreaks: $resolved->tieBreaks !== [],
+            tieBroken: $tieBroken,
+            allCounted: $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [],
+            countSummary: $countSummary,
         );
+    }
+
+    /**
+     * "Points 50 → 11": what the first place and the last ones get, never a list of twenty numbers.
+     *
+     * @param list<int> $points
+     */
+    private static function pointsRange(array $points, int $later): null|TranslatableMessage
+    {
+        return $points === [] ? null : new TranslatableMessage('league_public.chip.points_range', ['%first%' => $points[0], '%last%' => $later > 0 ? $later : $points[array_key_last($points)]]);
     }
 
     /**

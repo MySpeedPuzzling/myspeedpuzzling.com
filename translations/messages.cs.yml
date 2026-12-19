@@ -19803,7 +19803,7 @@ league_public:
         team: "Zatím žádné týmy."
     progress:
         counted: "{1}Započítáno <strong>%counted% z %count% týdne</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% týdnů</strong>."
-        final: "{1}Jediný týden je započítaný - tabulka je konečná.|[0,Inf[Započítány všechny týdny (%count%) - tabulka je konečná."
+        final: "{1}Jediný týden je započítaný.|[0,Inf[Započítány všechny týdny (%count%)."
         next_night: "Další večer %date%."
         next_night_week: "Další večer: týden od %date%."
     date:
@@ -19829,7 +19829,7 @@ league_public:
         one_missing_pair: "jeden z dvojice chyběl"
         one_missing_team: "někdo z týmu chyběl"
         division_mark: "Krátká značka divize u hodnoty = divize, ve které se týden hrál"
-        dropped_line: "podle pravidel ligy se nepočítá"
+        dropped_line: "nepočítá se (%rule%)"
         missed_line: "ten týden bez výsledku"
         played_elsewhere_line: "ten týden hráno v té divizi"
         overall_mark_line: "u hodnoty = získáno v té divizi, ne v obvyklé"
@@ -19907,9 +19907,9 @@ league_public:
             duo: "{1}%count% dvojice tu hrála|[2,4]%count% dvojice tu hrály|[0,Inf[%count% dvojic tu hrálo"
             team: "{1}%count% tým tu hrál|[2,4]%count% týmy tu hrály|[0,Inf[%count% týmů tu hrálo"
     winners:
-        title: "Vítězové"
-        champion: "Vítěz"
         results_in: "%week%: výsledky jsou tady"
+        first_places: "{1}První místo po 1 týdnu|[0,Inf[První místo po všech týdnech (%count%)"
+        first_places_counted: "První místo po započítaných týdnech"
     folded:
         running:
             solo: "{1}Ještě v seznamu: %count% hráč, který tu nikdy nehrál|[2,4]Ještě v seznamu: %count% hráči, kteří tu nikdy nehráli|[0,Inf[Ještě v seznamu: %count% hráčů, kteří tu nikdy nehráli"
@@ -24543,7 +24543,7 @@ league_round:
         week: "%number%. kolo"
         progress:
             counted: "{1}Započítáno <strong>%counted% z %count% kola</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% kol</strong>."
-            final: "{1}Jediné kolo je započítané - tabulka je konečná.|[0,Inf[Započítána všechna kola (%count%) - tabulka je konečná."
+            final: "{1}Jediné kolo je započítané.|[0,Inf[Započítána všechna kola (%count%)."
             next_night_week: "Další večer: během 7 dnů od %date%."
         pending:
             played_in_week: "%week% se hrálo během 7 dnů od %date%."
@@ -24573,6 +24573,9 @@ league_round:
         meta:
             description: "%name%: tabulka ligy %home% - kola a celkový výsledek každého týmu."
         week_short: "K%number%"
+        winners:
+            first_places: "{1}První místo po 1 kole|[0,Inf[První místo po všech kolech (%count%)"
+            first_places_counted: "První místo po započítaných kolech"
     league_link:
         teams:
             help: "Kdo hraje v lize. Jejich výsledky se počítají z kteréhokoli večera v kole."

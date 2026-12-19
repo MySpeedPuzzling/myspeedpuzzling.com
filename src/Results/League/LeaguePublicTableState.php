@@ -42,8 +42,13 @@ readonly final class LeaguePublicTableState
         public TranslatableMessage $noPlace,
         public bool $sharedPlaces,
         public array $usualDivision = [],
-        // A tie-break decides between equal totals (the key's "decided by the tie rule" line)
-        public bool $tieBreaks = false,
+        // Two placed teams with the same total and different places (the key's "decided by the tie rule" line)
+        public bool $tieBroken = false,
+        // Every week of the season set so far is counted and nothing is known to come - no night ahead, none waiting for its
+        // results. Nothing records how long a season is planned to be, so this is never "the season is over"
+        public bool $allCounted = false,
+        // The count rule in short ("Best 10 of 12 weeks") - the key says with it why a struck result does not count
+        public null|TranslatableMessage $countSummary = null,
     ) {
     }
 }

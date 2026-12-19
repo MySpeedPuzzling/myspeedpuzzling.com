@@ -116,13 +116,14 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertStringNotContainsString('lg-grid-wrap--long', (string) $long->filter('[data-league-grid]')->attr('class'));
     }
 
-    public function testTheWinnersOfAFinalSeasonAndWhereARunningOneIs(): void
+    public function testWhoIsFirstOnceEverythingIsCountedAndWhereARunningSeasonIs(): void
     {
         $winners = self::render(self::championship())->filter('[data-league-winner]');
         self::assertSame(
             ['Club table Ana Hill 500', 'Liga 1 Ana Hill 500', 'Liga 2 Dee Stone 249', 'Liga 3 Eve Marsh 140'],
             $winners->each(static fn (Crawler $winner): string => $winner->text()),
         );
+        self::assertSame('First place after all 12 rounds', self::render(self::championship())->filter('[data-league-winners] p')->text());
 
         $running = self::render(self::championship(8));
         self::assertCount(0, $running->filter('[data-league-winners]'));
@@ -130,6 +131,132 @@ final class LeagueTablePartTest extends KernelTestCase
 
         // Nothing counted yet, nothing to say about it
         self::assertCount(0, self::render(self::championship(0))->filter('[data-league-winners], [data-league-latest-in]'));
+    }
+
+    public function testNobodyIsFirstForGoodWhileANightIsAhead(): void
+    {
+        // Every round counted, but division one makes up round 3 later
+        $page = self::render(self::championship()->makeUpNight(3, 'one', '2027-06-05'));
+        self::assertCount(0, $page->filter('[data-league-winners]'));
+        self::assertStringContainsString('Next night', $page->filter('[data-league-season-now]')->text());
+        self::assertSame('running', $page->filter('#league-division-1 [data-league-state]')->attr('data-league-state'));
+        self::assertCount(0, $page->filter('#league-division-1 [data-league-final]'));
+        self::assertCount(1, $page->filter('#league-division-2 [data-league-final]'), 'nothing is ahead for division two');
+    }
+
+    public function testALeagueWhoseDatesComeOneByOneHasNoWinnerAfterItsFirst(): void
+    {
+        $page = self::render(self::championship(1, 1));
+        self::assertSame('First place after 1 round', $page->filter('[data-league-winners] p')->text());
+        self::assertSame('The only round is counted.', $page->filter('#league-division-1 [data-league-final]')->text());
+        self::assertDoesNotMatchRegularExpression('/winner|champion|final/i', $page->text());
+    }
+
+    public function testADivisionWithoutNightsHasNoSayInTheFirstPlaces(): void
+    {
+        $league = static fn (int $counted): MadeUpLeague => (new MadeUpLeague(['scoring' => ['key' => 'points_table', 'params' => []]], 4, $counted))
+            ->divisionWithoutNights('empty', 'Juniors')
+            ->division('main', 'Everybody')
+            ->team('ana', 'Ana Hill', 'main')
+            ->team('kid', 'Kid Moss', 'empty')
+            ->result(1, 'main', 'ana', 3000);
+
+        $page = self::render($league(4));
+        self::assertSame(['Everybody Ana Hill 25'], $page->filter('[data-league-winner]')->each(static fn (Crawler $winner): string => $winner->text()));
+
+        // While the season runs the first division with nights says where it is
+        self::assertSame('Week 2 results are in', self::render($league(2))->filter('[data-league-latest-in]')->text());
+    }
+
+    public function testOnlyTablesOfWhoPlayedHereFoldAnybody(): void
+    {
+        foreach (['now_here', 'now_all'] as $choice) {
+            $page = self::render(self::championship(rules: ['divisionTables' => $choice]));
+            $one = $page->filter('#league-division-1');
+            // Ben is in division two now; Eve is in one, though she plays in three only
+            self::assertCount(0, $one->filter('[data-league-folded]'), $choice);
+            self::row($one, 'Eve Marsh');
+            $count = $page->filter('[data-league-tab-count]')->eq(1);
+            self::assertSame(['3', '3 players'], [$count->text(), $count->attr('title')], $choice);
+
+            $overview = self::overview(self::championship(rules: ['divisionTables' => $choice]))->filter('[data-league-table=one]');
+            self::assertStringNotContainsString('never played here', $overview->text(), $choice);
+        }
+
+        self::assertStringContainsString('never played here', self::overview(self::championship())->filter('[data-league-table=one] [data-league-not-played]')->text());
+    }
+
+    public function testWhoWasHereOnlyWithASubstituteIsNotSomebodyWhoNeverPlayed(): void
+    {
+        $league = static fn (): MadeUpLeague => self::championship(rules: ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'substituteNights' => 'not_counted']]])
+            ->team('fay', 'Fay Brook', 'two')
+            ->result(1, 'two', 'fay', 3000, withSubstitute: true);
+
+        $two = self::render($league())->filter('#league-division-2');
+        self::assertCount(1, self::row($two, 'Fay Brook')->filter('[data-league-substitute-missed]'));
+        self::assertCount(0, $two->filter('[data-league-folded]'));
+
+        // The organiser's overview the same: a row with its mark, and the mark's own words
+        $overview = self::overview($league())->filter('[data-league-table=two]');
+        self::assertCount(0, $overview->filter('[data-league-not-played]'));
+        $mark = $overview->filter('[data-league-row=fay] .mng-cell-marks span');
+        self::assertStringContainsString('not count', (string) $mark->attr('title'));
+        self::assertSame(['substitute_not_counted'], array_values(array_intersect(self::legend($overview), ['substitute', 'substitute_not_counted'])));
+    }
+
+    public function testTheOverviewShowsADroppedMissedWeekWithASubstituteAsNotCounted(): void
+    {
+        // Two missed rounds of Cid's are dropped: in one of them somebody else played for him
+        $league = self::championship(rules: ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'substituteNights' => 'not_counted']]])->result(3, 'one', 'cid', 3000, withSubstitute: true);
+        $overview = self::overview($league)->filter('[data-league-table=one]');
+        $cell = $overview->filter('[data-league-row=cid] .lg-struck')->first()->closest('td');
+        self::assertNotNull($cell);
+        self::assertStringContainsString('not count', (string) $cell->filter('.mng-cell-marks span')->attr('title'));
+        self::assertNotContains('substitute', self::legend($overview));
+        self::assertContains('substitute_not_counted', self::legend($overview));
+    }
+
+    public function testTheOverviewHasShortHeadsWholeNamesInATitleAndMarksBeforeTheValue(): void
+    {
+        $overview = self::overview(self::championship())->filter('[data-league-table=overall]');
+        $head = $overview->filter('thead abbr')->first();
+        self::assertSame(['R1', 'Round 1'], [$head->text(), $head->attr('title')]);
+        self::assertSame('Ana Hill', $overview->filter('[data-league-row=ana] .lg-name')->attr('title'));
+        // Ben's round 1 was in division one, usually he plays in two
+        self::assertMatchesRegularExpression('/^L1\s*\(Liga 1\)\s*47$/', $overview->filter('[data-league-row=ben] td.is-week')->first()->text());
+        self::assertCount(0, $overview->filter('.mng-table--marks'), 'no slot for marks nobody has');
+    }
+
+    public function testADivisionMarkStandsBeforeTheValueOnAPhoneToo(): void
+    {
+        $ben = self::render(self::championship())->filter('#league-division-overall [data-league-phone-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === 'Ben Frost');
+        self::assertMatchesRegularExpression('/^L1\s*\(Liga 1\)\s*47$/', $ben->filter('.lg-row-more .lg-row-week-value')->first()->text());
+    }
+
+    public function testTheTieRuleIsExplainedOnlyWhereItDecided(): void
+    {
+        $league = static fn (int $second): MadeUpLeague => (new MadeUpLeague(['scoring' => ['key' => 'points_table', 'params' => ['table' => [10, 8, 6]]], 'tieBreaks' => [['key' => 'latest_week', 'params' => []]]], 2, 2))
+            ->team('ana', 'Ana Hill')->team('ben', 'Ben Frost')
+            ->result(1, null, 'ana', 3000)->result(1, null, 'ben', 3100)
+            ->result(2, null, 'ana', 3000)->result(2, null, 'ben', $second);
+
+        // 10 + 8 each, the last week decides; 20 and 16 need no rule
+        self::assertContains('tie_rule', self::legend(self::render($league(2900))));
+        self::assertNotContains('tie_rule', self::legend(self::render($league(3100))));
+    }
+
+    public function testOnePointsListForEverybodyIsAShortChipAndAStruckNumberSaysWhy(): void
+    {
+        $league = (new MadeUpLeague(['scoring' => ['key' => 'points_table', 'params' => ['table' => range(20, 1)]], 'count' => ['key' => 'best_n', 'params' => ['n' => 2]]], 3, 3))->team('ana', 'Ana Hill');
+
+        foreach ([1, 2, 3] as $week) {
+            $league->result($week, null, 'ana', 3000);
+        }
+
+        $page = self::render($league);
+        self::assertSame('Points 20 → 1', $page->filter('[data-league-rules] li')->first()->text());
+        self::assertStringContainsString('20, 19, 18', $page->filter('[data-league-how]')->text());
+        self::assertStringContainsString('= does not count (Best 2 of 3 weeks)', $page->filter('[data-league-legend-line=dropped]')->text());
     }
 
     public function testARowCarriesTheIdsOfLinkedPeopleOnlyAndASoloNameStandsOnce(): void
@@ -195,13 +322,22 @@ final class LeagueTablePartTest extends KernelTestCase
         return new Crawler($container->get(Environment::class)->render('league/_tables.html.twig', ['tables' => $tables]));
     }
 
+    private static function overview(MadeUpLeague $league): Crawler
+    {
+        $container = self::getContainer();
+        $container->get('translator')->setLocale('en');
+
+        return new Crawler($container->get(Environment::class)->render('league_manage/_overview_tables.html.twig', ['league' => $league->view($container->get(LeagueRulesResolver::class))]));
+    }
+
     /**
      * @param array<string, mixed> $divisionTwo more scoring params of division two
+     * @param array<string, mixed> $rules other rules than below
      */
-    private static function championship(int $counted = 12, int $rounds = 12, array $divisionTwo = []): MadeUpLeague
+    private static function championship(int $counted = 12, int $rounds = 12, array $divisionTwo = [], array $rules = []): MadeUpLeague
     {
         $points = static fn (int ...$table): array => ['table' => $table, 'afterTable' => 'last'];
-        $league = new MadeUpLeague([
+        $league = new MadeUpLeague($rules + [
             'scoring' => ['key' => 'points_table', 'params' => $points(50, 47, 45)],
             'count' => ['key' => 'best_n', 'params' => ['n' => 10]],
             'divisionsFrom' => 'event',

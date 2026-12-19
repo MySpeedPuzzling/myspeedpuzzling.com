@@ -19804,7 +19804,7 @@ league_public:
         team: "Noch keine Teams."
     progress:
         counted: "{1}<strong>%counted% von %count% Woche</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Wochen</strong> gewertet."
-        final: "{1}Die einzige Woche ist gewertet - die Tabelle ist endgültig.|[0,Inf[Alle %count% Wochen gewertet - die Tabelle ist endgültig."
+        final: "{1}Die einzige Woche ist gewertet.|[0,Inf[Alle %count% Wochen gewertet."
         next_night: "Nächster Abend: %date%."
         next_night_week: "Nächster Abend: Woche ab %date%."
     date:
@@ -19830,7 +19830,7 @@ league_public:
         one_missing_pair: "einer des Paares hat gefehlt"
         one_missing_team: "jemand aus dem Team hat gefehlt"
         division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der die Woche gespielt wurde"
-        dropped_line: "zählt nach den Regeln der Liga nicht"
+        dropped_line: "zählt nicht (%rule%)"
         missed_line: "in dieser Woche kein Ergebnis"
         played_elsewhere_line: "in dieser Woche in jener Division gespielt"
         overall_mark_line: "neben einem Wert = in jener Division geholt, nicht in der üblichen"
@@ -19908,9 +19908,9 @@ league_public:
             duo: "{1}%count% Paar hat hier gespielt|[0,Inf[%count% Paare haben hier gespielt"
             team: "{1}%count% Team hat hier gespielt|[0,Inf[%count% Teams haben hier gespielt"
     winners:
-        title: "Gewinner"
-        champion: "Gewinner"
         results_in: "%week%: die Ergebnisse sind da"
+        first_places: "{1}Platz 1 nach 1 Woche|[0,Inf[Platz 1 nach allen %count% Wochen"
+        first_places_counted: "Platz 1 nach den gewerteten Wochen"
     folded:
         running:
             solo: "{1}Außerdem gelistet: %count% Spieler, der hier nie gespielt hat|[0,Inf[Außerdem gelistet: %count% Spieler, die hier nie gespielt haben"
@@ -24543,7 +24543,7 @@ league_round:
         week: "Spieltag %number%"
         progress:
             counted: "{1}<strong>%counted% von %count% Spieltag</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Spieltagen</strong> gewertet."
-            final: "{1}Der einzige Spieltag ist gewertet - die Tabelle ist endgültig.|[0,Inf[Alle %count% Spieltage gewertet - die Tabelle ist endgültig."
+            final: "{1}Der einzige Spieltag ist gewertet.|[0,Inf[Alle %count% Spieltage gewertet."
             next_night_week: "Nächster Abend: in den 7 Tagen ab %date%."
         pending:
             played_in_week: "%week% wurde in den 7 Tagen ab %date% gespielt."
@@ -24573,6 +24573,9 @@ league_round:
         meta:
             description: "%name%: die Ligatabelle von %home% - die Spieltage und das Gesamtergebnis jedes Teams."
         week_short: "ST%number%"
+        winners:
+            first_places: "{1}Platz 1 nach 1 Spieltag|[0,Inf[Platz 1 nach allen %count% Spieltagen"
+            first_places_counted: "Platz 1 nach den gewerteten Spieltagen"
     league_link:
         teams:
             help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend des Spieltags."

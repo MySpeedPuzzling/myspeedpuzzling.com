@@ -20058,7 +20058,7 @@ league_public:
         team: "No teams yet."
     progress:
         counted: "{1}<strong>%counted% of %count% week</strong> counted.|[0,Inf[<strong>%counted% of %count% weeks</strong> counted."
-        final: "{1}The only week is counted - the table is final.|[0,Inf[All %count% weeks counted - the table is final."
+        final: "{1}The only week is counted.|[0,Inf[All %count% weeks counted."
         next_night: "Next night %date%."
         next_night_week: "Next night: week of %date%."
     date:
@@ -20084,7 +20084,7 @@ league_public:
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
         division_mark: "A division's short mark beside a value = the division the week was played in"
-        dropped_line: "does not count under the league's rules"
+        dropped_line: "does not count (%rule%)"
         missed_line: "no result that week"
         played_elsewhere_line: "played in that division that week"
         overall_mark_line: "beside a value = earned in that division, not the usual one"
@@ -20162,9 +20162,9 @@ league_public:
             duo: "{1}%count% pair played here|[0,Inf[%count% pairs played here"
             team: "{1}%count% team played here|[0,Inf[%count% teams played here"
     winners:
-        title: "Winners"
-        champion: "Winner"
         results_in: "%week% results are in"
+        first_places: "{1}First place after 1 week|[0,Inf[First place after all %count% weeks"
+        first_places_counted: "First place after the weeks counted"
     folded:
         running:
             solo: "{1}Also listed: %count% player who never played here|[0,Inf[Also listed: %count% players who never played here"
@@ -24804,7 +24804,7 @@ league_round:
         week: "Round %number%"
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."
-            final: "{1}The only round is counted - the table is final.|[0,Inf[All %count% rounds counted - the table is final."
+            final: "{1}The only round is counted.|[0,Inf[All %count% rounds counted."
             next_night_week: "Next night: in the 7 days from %date%."
         pending:
             played_in_week: "%week% was played in the 7 days from %date%."
@@ -24834,6 +24834,9 @@ league_round:
         meta:
             description: "%name%: the league table of %home% - every team's rounds and total."
         week_short: "R%number%"
+        winners:
+            first_places: "{1}First place after 1 round|[0,Inf[First place after all %count% rounds"
+            first_places_counted: "First place after the rounds counted"
     league_link:
         teams:
             help: "Who plays in the league. Their results count from any night of the round."

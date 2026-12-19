@@ -19807,7 +19807,7 @@ league_public:
         team: "Todavía no hay equipos."
     progress:
         counted: "{1}<strong>%counted% de %count% semana</strong> contada.|[0,Inf[<strong>%counted% de %count% semanas</strong> contadas."
-        final: "{1}La única semana está contada: la tabla es definitiva.|[0,Inf[Las %count% semanas están contadas: la tabla es definitiva."
+        final: "{1}La única semana está contada.|[0,Inf[Las %count% semanas están contadas."
         next_night: "Próxima noche: %date%."
         next_night_week: "Próxima noche: semana del %date%."
     date:
@@ -19833,7 +19833,7 @@ league_public:
         one_missing_pair: "faltó uno de la pareja"
         one_missing_team: "faltó alguien del equipo"
         division_mark: "Marca corta de una división junto a un valor = la división en la que se jugó la semana"
-        dropped_line: "no cuenta según las reglas de la liga"
+        dropped_line: "no cuenta (%rule%)"
         missed_line: "sin resultado esa semana"
         played_elsewhere_line: "jugado en esa división esa semana"
         overall_mark_line: "junto a un valor = conseguido en esa división, no en la habitual"
@@ -19911,9 +19911,9 @@ league_public:
             duo: "{1}%count% pareja ha jugado aquí|[0,Inf[%count% parejas han jugado aquí"
             team: "{1}%count% equipo ha jugado aquí|[0,Inf[%count% equipos han jugado aquí"
     winners:
-        title: "Ganadores"
-        champion: "Ganador"
         results_in: "%week%: ya están los resultados"
+        first_places: "{1}Primer puesto tras 1 semana|[0,Inf[Primer puesto tras las %count% semanas"
+        first_places_counted: "Primer puesto tras las semanas contadas"
     folded:
         running:
             solo: "{1}También en la lista: %count% jugador que nunca jugó aquí|[0,Inf[También en la lista: %count% jugadores que nunca jugaron aquí"
@@ -24546,7 +24546,7 @@ league_round:
         week: "Jornada %number%"
         progress:
             counted: "{1}<strong>%counted% de %count% jornada</strong> contada.|[0,Inf[<strong>%counted% de %count% jornadas</strong> contadas."
-            final: "{1}La única jornada está contada: la tabla es definitiva.|[0,Inf[Las %count% jornadas están contadas: la tabla es definitiva."
+            final: "{1}La única jornada está contada.|[0,Inf[Las %count% jornadas están contadas."
             next_night_week: "Próxima noche: en los 7 días desde el %date%."
         pending:
             played_in_week: "%week% se jugó en los 7 días desde el %date%."
@@ -24576,6 +24576,9 @@ league_round:
         meta:
             description: "%name%: la tabla de la liga de %home% - las jornadas y el total de cada equipo."
         week_short: "J%number%"
+        winners:
+            first_places: "{1}Primer puesto tras 1 jornada|[0,Inf[Primer puesto tras las %count% jornadas"
+            first_places_counted: "Primer puesto tras las jornadas contadas"
     league_link:
         teams:
             help: "Quién juega en la liga. Sus resultados cuentan de cualquier noche de la jornada."

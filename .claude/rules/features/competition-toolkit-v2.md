@@ -199,4 +199,6 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   reader already runs>)` - NULL = 0 statements (budgets/goldens unchanged), set = 1 memoized. `OfficialEntrantsView`
   entrants: `playerName` shown, `recordedName` stored (**match on it, never on the shown name**), `profileName` = MSP
   name when shortened + visible. Organiser surfaces never shorten. A new public surface listing participants goes into
-  `ParticipantNamesCanaryTest`.
+  `ParticipantNamesCanaryTest`. Who's going (`GetCompetitionParticipants::getConnectedParticipants(viewerPlayerId:)`):
+  a private player hidden from the viewer (not herself, not on her allow list) = the shown event name only - `playerId`
+  / `playerName` null, the participant's country; numbers masked as before (`PrivateProfileCanaryTest`).

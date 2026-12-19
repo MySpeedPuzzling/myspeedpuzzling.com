@@ -11369,14 +11369,6 @@ compete:
         chars_left: "%count% caractère restant|%count% caractères restants"
         in_line: "{0,1}Tu es le premier dans la file - un organisateur te donnera la parole.|]1,Inf[Tu es numéro %count% dans la file - un organisateur te donnera la parole."
         voices: "{0,1}%count% micro sur %max% ouvert|]1,Inf[%count% micros sur %max% ouverts"
-    stage:
-        title: "Scène"
-        slide: "Diapositive"
-        results: "Résultats"
-        no_results: "Pas encore de résultats."
-        break: "Petite pause - on revient vite."
-        on_air: "Les animateurs parlent."
-        video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
     board:
         title: "Résultats en direct"
         hide: "Masquer"
@@ -11390,6 +11382,14 @@ compete:
         you: "Vous"
         just_now: "à l'instant"
         waiting: "en attente de l'organisateur"
+    stage:
+        title: "Scène"
+        slide: "Diapositive"
+        results: "Résultats"
+        no_results: "Pas encore de résultats."
+        break: "Petite pause - on revient vite."
+        on_air: "Les animateurs parlent."
+        video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
     settings:
         title: "Pendant que j'assemble"
         intro: "Vous pouvez le changer à tout moment."

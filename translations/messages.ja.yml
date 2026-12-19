@@ -11365,14 +11365,6 @@ compete:
         chars_left: "残り %count% 文字"
         in_line: "あなたは %count% 番目です - 主催者が発言を許可します。"
         voices: "マイク %count% / %max% がオン"
-    stage:
-        title: "ステージ"
-        slide: "スライド"
-        results: "結果"
-        no_results: "まだ結果はありません。"
-        break: "少し休憩です。すぐに戻ります。"
-        on_air: "主催者が話しています。"
-        video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
     board:
         title: "ライブ結果"
         hide: "隠す"
@@ -11386,6 +11378,14 @@ compete:
         you: "あなた"
         just_now: "たった今"
         waiting: "主催者の確認待ち"
+    stage:
+        title: "ステージ"
+        slide: "スライド"
+        results: "結果"
+        no_results: "まだ結果はありません。"
+        break: "少し休憩です。すぐに戻ります。"
+        on_air: "主催者が話しています。"
+        video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
     settings:
         title: "パズル中の設定"
         intro: "いつでも変更できます。"

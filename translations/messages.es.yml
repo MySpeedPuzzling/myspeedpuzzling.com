@@ -11374,14 +11374,6 @@ compete:
         chars_left: "Queda 1 carácter|Quedan %count% caracteres"
         in_line: "{1}Eres el primero en la fila - un organizador te dará la palabra.|[0,Inf[Eres el número %count% en la fila - un organizador te dará la palabra."
         voices: "{1}1 de %max% micrófonos abierto|[0,Inf[%count% de %max% micrófonos abiertos"
-    stage:
-        title: "Escenario"
-        slide: "Diapositiva"
-        results: "Resultados"
-        no_results: "Aún no hay resultados."
-        break: "Pausa corta - volvemos enseguida."
-        on_air: "Los anfitriones están hablando."
-        video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
     board:
         title: "Resultados en directo"
         hide: "Ocultar"
@@ -11395,6 +11387,14 @@ compete:
         you: "Tú"
         just_now: "ahora mismo"
         waiting: "esperando al organizador"
+    stage:
+        title: "Escenario"
+        slide: "Diapositiva"
+        results: "Resultados"
+        no_results: "Aún no hay resultados."
+        break: "Pausa corta - volvemos enseguida."
+        on_air: "Los anfitriones están hablando."
+        video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
     settings:
         title: "Mientras monto"
         intro: "Puedes cambiarlo cuando quieras."

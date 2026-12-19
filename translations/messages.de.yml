@@ -11374,14 +11374,6 @@ compete:
         chars_left: "Noch 1 Zeichen|Noch %count% Zeichen"
         in_line: "{1}Du bist als Erste(r) dran - die Veranstalter lassen dich sprechen.|[0,Inf[Du bist Nummer %count% in der Reihe - die Veranstalter lassen dich sprechen."
         voices: "{1}1 von %max% Mikrofonen an|[0,Inf[%count% von %max% Mikrofonen an"
-    stage:
-        title: "Bühne"
-        slide: "Folie"
-        results: "Ergebnisse"
-        no_results: "Noch keine Ergebnisse."
-        break: "Kurze Pause - gleich geht es weiter."
-        on_air: "Die Gastgeber sprechen."
-        video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
     board:
         title: "Live-Ergebnisse"
         hide: "Ausblenden"
@@ -11395,6 +11387,14 @@ compete:
         you: "Sie"
         just_now: "gerade eben"
         waiting: "wartet auf den Veranstalter"
+    stage:
+        title: "Bühne"
+        slide: "Folie"
+        results: "Ergebnisse"
+        no_results: "Noch keine Ergebnisse."
+        break: "Kurze Pause - gleich geht es weiter."
+        on_air: "Die Gastgeber sprechen."
+        video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
     settings:
         title: "Während ich puzzle"
         intro: "Sie können das jederzeit ändern."

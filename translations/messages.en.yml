@@ -11620,14 +11620,6 @@ compete:
         chars_left: "1 character left|%count% characters left"
         in_line: "You are 1st in line - a host lets you speak.|You are number %count% in line - a host lets you speak."
         voices: "1 of %max% microphones open|%count% of %max% microphones open"
-    stage:
-        title: "Stage"
-        slide: "Slide"
-        results: "Results"
-        no_results: "No results yet."
-        break: "Short break - back soon."
-        on_air: "The hosts are speaking."
-        video_down: "Video can't be reached. Slides and messages still work."
     board:
         title: "Live results"
         hide: "Hide"
@@ -11641,6 +11633,14 @@ compete:
         you: "You"
         just_now: "just now"
         waiting: "waiting for the host"
+    stage:
+        title: "Stage"
+        slide: "Slide"
+        results: "Results"
+        no_results: "No results yet."
+        break: "Short break - back soon."
+        on_air: "The hosts are speaking."
+        video_down: "Video can't be reached. Slides and messages still work."
     settings:
         title: "While I puzzle"
         intro: "You can change this any time."

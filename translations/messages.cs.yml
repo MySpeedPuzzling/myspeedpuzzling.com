@@ -11373,14 +11373,6 @@ compete:
         chars_left: "{1}Zbývá 1 znak|[2,4]Zbývají %count% znaky|[0,Inf[Zbývá %count% znaků"
         in_line: "{1}Jsi na řadě jako první - pořadatel tě pustí ke slovu.|[0,Inf[Jsi v pořadí %count%. - pořadatel tě pustí ke slovu."
         voices: "{1}Zapnutý 1 mikrofon z %max%|[2,4]Zapnuté %count% mikrofony z %max%|[0,Inf[Zapnuto %count% mikrofonů z %max%"
-    stage:
-        title: "Scéna"
-        slide: "Snímek"
-        results: "Výsledky"
-        no_results: "Zatím žádné výsledky."
-        break: "Krátká přestávka - hned jsme zpátky."
-        on_air: "Mluví pořadatelé."
-        video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
     board:
         title: "Výsledky živě"
         hide: "Skrýt"
@@ -11394,6 +11386,14 @@ compete:
         you: "Vy"
         just_now: "právě teď"
         waiting: "čeká na organizátora"
+    stage:
+        title: "Scéna"
+        slide: "Snímek"
+        results: "Výsledky"
+        no_results: "Zatím žádné výsledky."
+        break: "Krátká přestávka - hned jsme zpátky."
+        on_air: "Mluví pořadatelé."
+        video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
     settings:
         title: "Během skládání"
         intro: "Můžete to kdykoli změnit."

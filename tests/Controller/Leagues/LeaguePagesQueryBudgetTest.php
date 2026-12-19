@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * The public league surfaces cost a fixed number of statements (leagues PUB, plan "Budgets"), pinned exactly - a higher
@@ -56,7 +57,7 @@ final class LeaguePagesQueryBudgetTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgb_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-budget-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgb_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-budget-test')));
 
         return $browser;
     }

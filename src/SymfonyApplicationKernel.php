@@ -4,9 +4,10 @@ namespace SpeedPuzzling\Web;
 
 use SpeedPuzzling\Web\CompilerPass\SentryDisableShareHandleCompilerPass;
 use SpeedPuzzling\Web\CompilerPass\SessionFreeExceptionListenerPass;
-use Symfony\Bundle\FrameworkBundle\DependencyInjection\Compiler\PhpConfigReferenceDumpPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\JsonSchemaConfigDumpPass;
+use Symfony\Component\DependencyInjection\Compiler\PhpConfigReferenceDumpPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
@@ -19,7 +20,8 @@ class SymfonyApplicationKernel extends BaseKernel
         $container->addCompilerPass(new SentryDisableShareHandleCompilerPass());
         $container->addCompilerPass(new SessionFreeExceptionListenerPass());
 
-        // FrameworkBundle's PhpConfigReferenceDumpPass regenerates config/reference.php on
+        // The PhpConfigReferenceDumpPass (and since Symfony 8.2 its JsonSchemaConfigDumpPass twin for
+        // config/schema.json, both in the DependencyInjection component) regenerates config/reference.php on
         // every debug container compile and registers it as a tracked container resource.
         // Its content is runtime-dependent: mercure-bundle's config tree branches on
         // function_exists('mercure_publish'), which exists in the FrankenPHP workers but
@@ -27,14 +29,15 @@ class SymfonyApplicationKernel extends BaseKernel
         // (web/web-test) therefore keep rewriting the file with two alternating variants,
         // each rewrite invalidating the other runtime's compiled container - an endless
         // recompile ping-pong that also OOMs the Panther suite when recompiles land
-        // mid-run. Drop the pass: config/reference.php stays as committed; to regenerate
-        // it deliberately (e.g. after a Symfony upgrade), temporarily comment this out
-        // and run bin/console cache:warmup.
+        // mid-run. Drop both passes: config/reference.php and config/schema.json stay as committed;
+        // to regenerate them deliberately (e.g. after a Symfony upgrade), temporarily comment this out
+        // and run bin/console cache:warmup. KernelConfigDumpPassesTest fails when a Symfony release
+        // moves the passes again (8.2 did - the filter silently stopped working).
         $passConfig = $container->getCompilerPassConfig();
         $passConfig->setBeforeOptimizationPasses(array_values(array_filter(
             $passConfig->getBeforeOptimizationPasses(),
-            // @phpstan-ignore instanceof.internalClass (the pass has no public off-switch; worst case a rename makes the filter a no-op)
-            static fn (CompilerPassInterface $pass): bool => !$pass instanceof PhpConfigReferenceDumpPass,
+            // @phpstan-ignore instanceof.internalClass, instanceof.internalClass (the passes have no public off-switch)
+            static fn (CompilerPassInterface $pass): bool => !$pass instanceof PhpConfigReferenceDumpPass && !$pass instanceof JsonSchemaConfigDumpPass,
         )));
     }
 }

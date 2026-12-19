@@ -99,6 +99,7 @@ final class GetAppControllerTest extends WebTestCase
         $browser->request('GET', '/get-app?from=newsletter', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);
         self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
         $browser->request('GET', '/get-app?from=newsletter&store=android', server: ['HTTP_USER_AGENT' => self::COMPUTER]);
+        // @phpstan-ignore staticMethod.alreadyNarrowedType (a new response: PHPStan keeps the previous request's narrowing)
         self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
 
         $browser->request('GET', '/en/puzzle-tracker-app', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);

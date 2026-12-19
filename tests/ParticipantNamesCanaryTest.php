@@ -11,10 +11,11 @@ use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as F;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * Names in public results (docs/features/competitions-management/participant-names-privacy.md): once an event shortens
@@ -167,7 +168,7 @@ final class ParticipantNamesCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('pn_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/participant-names-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('pn_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/participant-names-canary')));
         self::getContainer()->get(Connection::class)->executeStatement(
             "UPDATE competition SET participant_names = 'always' WHERE id IN (SELECT competition_id FROM competition_participant WHERE name = 'Ivy Brook')",
         );

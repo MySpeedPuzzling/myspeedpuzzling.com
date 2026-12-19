@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -137,7 +138,7 @@ final class StandingEmbedTest extends WebTestCase
         $url = '/embed/standing/' . $standingId;
         // The test pool is an array adapter emptied by the reset after every request (production: Redis, kept)
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('l3_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-embed-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('l3_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-embed-test')));
 
         $this->startCountingQueries($this->browser);
         $this->browser->request('GET', $url);

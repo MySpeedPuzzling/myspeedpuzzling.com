@@ -11,11 +11,14 @@ use SpeedPuzzling\Web\Value\OnlineAccessContext;
 
 /**
  * Who may see the stage now (docs/features/online-competitions/venue-parts.md §3 "Who sees what") - asked on every read
- * of `/api/compete/{token}/stage`, never once per page (#1053's lesson). Null = they may; else why not:
+ * of `/api/compete/{token}/stage`, never once per page (#1053's lesson); taking somebody out or banning them sends
+ * `online.stage` after the commit, so their page reads again at once. Null = they may; else why not:
  *
  * - `taken_out`: taken out or banned for the rest of the event (LoungeAccess::isTakenOut(), LiveVideoBan) - no stage;
- * - `closed`: a host closed the lounge, or the day's venue is over (LoungeDay::closesAt()). Unlike the lounge, the stage
- *   is there **before** the first start - "the stage above the clock in the lobby" (§3);
+ * - `closed`: the day is over (LoungeDay::closesAt()). A host closing the lounge ends its chat, voices and cameras only -
+ *   the stage runs on until a host takes it off air or the day ends, e.g. for the winners and the goodbye (Jan,
+ *   2026-12-19). Unlike the lounge, the stage is there **before** the first start - "the stage above the clock in the
+ *   lobby" (§3). The venue's door (`online_venue.is_open`) is about checking in and never gates the stage;
  * - `still_solving`: "During the round: no picture" (§3) - entered in the link's running round without a standing
  *   finish (LoungeAccess::isStillSolving(), the lounge's own rule). The page asks for no stage then anyway (SCREENS);
  *   the server refuses too, so no page can be made to.
@@ -34,7 +37,7 @@ final readonly class StageAccess
             return 'taken_out';
         }
 
-        if ($day->lounge?->closedAt !== null || $this->clock->now() >= $day->closesAt()) {
+        if ($this->clock->now() >= $day->closesAt()) {
             return 'closed';
         }
 

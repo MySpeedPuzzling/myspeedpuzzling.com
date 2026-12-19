@@ -830,11 +830,13 @@ and pages show the slide or the logo with the video-down line.
   null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
   beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
 - **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
-  lounge's answer stays as it is). **Decided on every read** (`StageAccess`): taken out / banned = `taken_out`, a host
-  closed the lounge or the day's venue is over = `closed`, entered in the running round without a standing finish =
+  lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
+  day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
   `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
-  there before the first start (the lobby). Closing the lounge or taking somebody out sends no `online.stage`: a page
-  learns it at its next read (≤ 30 s); the venue's door (`online_venue.is_open`) is not asked - it is about checking in. Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
+  there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
+  sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
+  refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
+  next read (≤ 30 s). Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
   `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
   from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
   (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
@@ -858,13 +860,17 @@ and pages show the slide or the logo with the video-down line.
   event).
 - **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest` (also a stale order leaves a held slide held, repeated and
   foreign ids), `StagePresenceTest` (two hours of beats, two hosts, the Redis expiry renewed), `ApiStageControllerTest`
-  (also every refusal), `OnlineStageEndpointsTest` (also the pixel cap, the `hold` act),
+  (also every refusal, a closed lounge keeps the stage, a ban's signal), `OnlineModerationControllerTest` (a ban's
+  signal), `OnlineStageEndpointsTest` (also the pixel cap, the `hold` act),
   `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
   canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, keyed strip and
   preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
 - **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
-  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible).
+  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing
+  the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
+  ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
+  (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
 - **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
   winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
   the R2 store for slides (today the site's bucket, private).

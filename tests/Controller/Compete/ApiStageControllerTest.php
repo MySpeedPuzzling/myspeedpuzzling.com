@@ -12,16 +12,20 @@ use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -116,7 +120,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
     }
 
-    public function testEveryReadDecidesStillSolvingTakenOutAndAClosedLoungeSeeNoStage(): void
+    public function testEveryReadDecidesStillSolvingTakenOutAndTheDaysEndSeeNoStageAClosedLoungeDoes(): void
     {
         $this->publish();
         $this->hostOnAir();
@@ -130,17 +134,26 @@ final class ApiStageControllerTest extends WebTestCase
         $this->round("stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:58:00'");
         self::assertSame('host', $this->stage()['scene'] ?? null);
 
-        // Taken out for the rest of the event
-        $ban = Uuid::uuid7()->toString();
-        $this->connection->executeStatement(
-            'INSERT INTO live_video_ban (id, competition_id, participant_id, banned_at) VALUES (:id, :competition, :participant, ' . TestClock::SQL_NOW . ')',
-            ['id' => $ban, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
-        );
+        // Banned from the control room: the pages are told at once (online.stage), the banned link gets no stage
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_REFERER' => 'http://localhost/',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode(['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->signalledTheStage());
         self::assertSame('taken_out', $this->refused());
-        $this->connection->executeStatement('DELETE FROM live_video_ban WHERE id = :id', ['id' => $ban]);
+        $this->connection->executeStatement('DELETE FROM live_video_ban WHERE participant_id = :participant', ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
 
-        // A host closed the lounge
+        // A host closed the lounge: its chat, voices and cameras end, the stage runs on (Jan 2026-12-19 - winners, goodbye)
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineLounge(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope, OnlineModerationActionType::CloseLounge, self::HOST));
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+
+        // The day is over (2 h after its last round ended): no stage
+        $this->round("starts_at = '2026-10-14 08:00:00', stopwatch_started_at = '2026-10-14 08:00:00', stopwatch_stopped_at = '2026-10-14 08:40:00'");
         self::assertSame('closed', $this->refused());
     }
 
@@ -156,6 +169,17 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertTrue($refused === null || is_string($refused));
 
         return $refused;
+    }
+
+    /**
+     * Whether the last request published a stage signal
+     */
+    private function signalledTheStage(): bool
+    {
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+
+        return array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"' . StageSignal::TYPE . '"')) !== [];
     }
 
     private function round(string $set): void

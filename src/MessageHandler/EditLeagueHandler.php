@@ -51,9 +51,10 @@ readonly final class EditLeagueHandler
             throw new LeagueCategoryLocked();
         }
 
-        $this->leagueDivisionsFromSwitch->beforeChange($league, $rules);
-
         $slug = $message->slug !== null ? $this->leagueSlugs->checkedFree($message->slug, $league->id->toString()) : null;
+
+        // Last of the checks: it maps the events' divisions once nothing else can refuse the save
+        $this->leagueDivisionsFromSwitch->beforeChange($league, $rules);
 
         if ($slug !== null) {
             $league->changeSlug($slug);

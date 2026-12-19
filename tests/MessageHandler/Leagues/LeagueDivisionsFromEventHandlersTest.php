@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\CompetitionDivision;
 use SpeedPuzzling\Web\Entity\LeagueEntrantLink;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
+use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
@@ -101,6 +102,31 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
         $this->clear();
         self::assertFalse(self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS)->divisionsFromEvent());
         self::assertCount(2, $this->mapping());
+    }
+
+    public function testASettingsSaveRefusedForAnotherReasonMapsNothing(): void
+    {
+        $this->forgetSamsTeaLink();
+        $this->eventDivisions(['Competitive' => 'Comp', 'Relaxed' => null]);
+        $league = self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS);
+
+        try {
+            $this->messageBus->dispatch(new EditLeague(
+                leagueId: LeagueFixture::LEAGUE_PAIRS,
+                name: $league->name,
+                description: $league->description,
+                category: $league->category,
+                rules: $league->rules()->withDivisionSettings(LeagueDivisionsFrom::Event, LeagueDivisionTables::PlayedHere),
+                slug: LeagueFixture::LEAGUE_RIVERBEND_SLUG,
+            ));
+            self::fail('A taken address must refuse the save');
+        } catch (LeagueSlugTaken) {
+        }
+
+        // A later write of the same request flushes whatever the refused handler left in the unit of work
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertSame([], $this->mapping(), 'the mapping is filled only once nothing else can refuse');
+        self::assertNull($this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
     }
 
     public function testAnEventDivisionOfAnEventWithoutNightsOfTheLeagueIsRefused(): void

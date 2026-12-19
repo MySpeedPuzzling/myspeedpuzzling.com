@@ -11,7 +11,7 @@ everything about revenue lives under the new section.
 
 ## Dashboard
 
-- **Period cards** (`?period=` today / yesterday / this month (default) / last month / last 30 days / this year / all
+- **Period cards** (`?period=` today (default) / yesterday / this month / last month / last 30 days / this year / all
   time): New subscriptions (how many began with a free trial), Revenue (after fees, vouchers), Payments (money back),
   Ended. Each card shows the total and Web · iOS · Android.
 - **Right now**: MRR (+ ARR), Active subscribers (+ the ones paid up that won't renew), Free trials, Payment trouble.

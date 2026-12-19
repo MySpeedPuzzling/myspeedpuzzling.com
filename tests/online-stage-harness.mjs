@@ -1,0 +1,483 @@
+// Runs the online venue's stage (venue-parts.md §3) through its scenarios and prints {scenario: "ok" | error} as JSON -
+// tests/OnlineStageScriptTest.php asserts every one is "ok": the pure layout (assets/online/stage_layout.js - "Keep the
+// door open" rule 3: state in, layout out) for every scene, a blocked host, a venue camera, video down and Off air; the
+// panel on the compete page (assets/online/stage_panel.js) - what it reads and when, what it draws, what it hands the
+// page's video, the results, a filming-only device, letting go; and its look (compete.scss: page tokens only, AA in light
+// and dark, text wraps). Pure: a fake document and fake timers, no DOM, no waits.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
+import { createStagePanel, POLL_MS, RESULTS_ROWS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { registeredPanels } from '../assets/online/panels.js';
+import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
+
+// ---- fakes
+
+function fakeTimers() {
+    let now = 0;
+    let next = 1;
+    const tasks = new Map();
+
+    return {
+        now: () => now,
+        set: (task, ms) => {
+            const id = next++;
+            tasks.set(id, { at: now + Math.max(0, ms), task });
+
+            return id;
+        },
+        clear: (id) => tasks.delete(id),
+        size: () => tasks.size,
+        async advance(ms) {
+            const until = now + ms;
+
+            for (;;) {
+                const due = [...tasks.entries()].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+
+                if (due === undefined) {
+                    break;
+                }
+
+                tasks.delete(due[0]);
+                now = due[1].at;
+                due[1].task();
+                await flush();
+            }
+
+            now = until;
+            await flush();
+        },
+    };
+}
+
+async function flush() {
+    for (let i = 0; i < 10; i++) {
+        await Promise.resolve();
+    }
+}
+
+function fakeElement(doc, tag) {
+    const attributes = {};
+    const element = {
+        tagName: tag,
+        ownerDocument: doc,
+        children: [],
+        parentNode: null,
+        hidden: false,
+        dataset: {},
+        className: '',
+        _text: '',
+        get textContent() {
+            return this._text + this.children.map((child) => child.textContent).join('');
+        },
+        set textContent(value) {
+            this._text = String(value);
+            this.children = [];
+        },
+        set innerHTML(value) {
+            throw new Error('innerHTML is never used: ' + value);
+        },
+        setAttribute: (name, value) => { attributes[name] = String(value); },
+        getAttribute: (name) => attributes[name] ?? null,
+        append(...nodes) {
+            for (const node of nodes) {
+                node.parentNode?.children && (node.parentNode.children = node.parentNode.children.filter((child) => child !== node));
+                node.parentNode = this;
+                this.children.push(node);
+            }
+        },
+        replaceChildren(...nodes) {
+            this.children.forEach((child) => { child.parentNode = null; });
+            this._text = '';
+            this.children = [];
+            this.append(...nodes);
+        },
+        find(predicate) {
+            if (predicate(this)) {
+                return this;
+            }
+
+            for (const child of this.children) {
+                const found = child.find?.(predicate);
+
+                if (found) {
+                    return found;
+                }
+            }
+
+            return null;
+        },
+        findAll(predicate, out = []) {
+            if (predicate(this)) {
+                out.push(this);
+            }
+
+            this.children.forEach((child) => child.findAll?.(predicate, out));
+
+            return out;
+        },
+    };
+
+    return element;
+}
+
+function fakeDocument() {
+    const doc = { createElement: (tag) => fakeElement(doc, tag) };
+
+    return doc;
+}
+
+function deepFreeze(value) {
+    if (value !== null && typeof value === 'object') {
+        Object.values(value).forEach(deepFreeze);
+        Object.freeze(value);
+    }
+
+    return value;
+}
+
+const HOST = { kind: 'host', video: 'h:anna' };
+const CO_HOST = { kind: 'host', video: 'h:ben' };
+const HIDDEN = { kind: 'host', video: null, hidden: true };
+const SLIDE = { id: 'slide-1', url: 'https://img.test/slide-1.jpg?sig=1', width: 1920, height: 1080 };
+const IN_HALL = { inHall: true, unreachable: false };
+
+function stage(overrides = {}) {
+    return { scene: 'host', live: true, speaker: HOST, cameras: [HOST], screen: null, slide: null, quiet: [], spotlight: [], logo: null, ...overrides };
+}
+
+function fakeVideo({ status = { inHall: true, unreachable: false } } = {}) {
+    const calls = [];
+
+    return {
+        calls,
+        status,
+        loungeStatus() {
+            return this.status;
+        },
+        stage(plan) {
+            calls.push(plan);
+        },
+        last() {
+            return calls[calls.length - 1] ?? null;
+        },
+    };
+}
+
+function setUpPanel({ answers = [{ stage: stage() }], boards = [], video = fakeVideo(), names = { 'h:anna': 'Anna Host' }, people = null, look = 'both', streamLive = true } = {}) {
+    const timers = fakeTimers();
+    const doc = fakeDocument();
+    const element = fakeElement(doc, 'div');
+    element.setAttribute(URL_ATTRIBUTE, '/api/compete/TOKEN/stage');
+    const queue = [...answers];
+    const boardQueue = [...boards];
+    const log = { reads: [], urls: [], boards: 0 };
+    const fetch = async (url) => {
+        log.reads.push(timers.now());
+        log.urls.push(url);
+        const answer = queue.length > 1 ? queue.shift() : queue[0];
+
+        return { ok: answer !== 'offline', json: async () => answer };
+    };
+    const directory = people ?? {
+        host: (id) => (names[id] === undefined ? null : { name: names[id] }),
+        personById: (id) => (names[id] === undefined ? null : { name: names[id] }),
+        onChange: () => () => {},
+    };
+    const device = { look };
+    const panel = createStagePanel({ fetch, readerOptions: { now: timers.now, random: () => 0.5, timers }, timers });
+    const context = {
+        api: {
+            board: async () => {
+                log.boards += 1;
+
+                return { kind: 'ok', data: boardQueue.length > 1 ? boardQueue.shift() : boardQueue[0] ?? { rows: [] } };
+            },
+        },
+        t: (key) => key,
+        people: () => directory,
+        streamLive: () => streamLive,
+        video: () => video,
+        device: () => device,
+    };
+
+    return { panel, element, context, timers, log, video, device };
+}
+
+async function mounted(options) {
+    const setup = setUpPanel(options);
+    setup.panel.mount(setup.element, setup.context);
+    await setup.timers.advance(0);
+
+    return setup;
+}
+
+const byClass = (name) => (node) => typeof node.className === 'string' && node.className.split(' ').includes(name);
+
+// ---- scenarios
+
+const scenarios = {
+    'the module registers the stage on the screens around one\'s own solve, never while solving': () => {
+        const panel = registeredPanels().list().find((one) => one.name === 'stage');
+        assert.ok(panel);
+        assert.deepEqual([...panel.screens].sort(), ['after', 'finished', 'not_entered', 'timeup', 'waiting']);
+        assert.deepEqual([...SCREENS].sort(), [...panel.screens].sort());
+        assert.ok(!panel.screens.includes('running'));
+    },
+
+    'the layout: a host speaking is the main picture, the others small beside it, never twice, at most four': () => {
+        const others = Array.from({ length: 6 }, (_, i) => ({ kind: 'host', video: `h:${i}` }));
+        const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, ...others] })), video: IN_HALL });
+        assert.equal(layout.show, true);
+        assert.deepEqual(layout.main, { kind: 'video', video: 'h:anna', screen: false });
+        assert.equal(layout.tiles.length, MAX_TILES);
+        assert.ok(!layout.tiles.some((tile) => tile.video === 'h:anna'), 'the speaker not twice');
+        assert.deepEqual(layout.videos, { cameras: ['h:anna', 'h:0', 'h:1', 'h:2', 'h:3'], screen: null }, 'the speaker first');
+        assert.equal(layout.line, null);
+    },
+
+    'the layout: a host the viewer blocked has no picture and no tile - the voice stays (nothing made quiet)': () => {
+        const layout = stageLayout({ stage: stage({ speaker: HIDDEN, cameras: [HIDDEN, CO_HOST] }), video: IN_HALL });
+        assert.deepEqual(layout.main, { kind: 'logo' });
+        assert.deepEqual(layout.tiles, [{ key: 'host:h:ben', video: 'h:ben' }]);
+        assert.deepEqual(layout.videos.cameras, ['h:ben']);
+        assert.deepEqual(layout.quiet, []);
+        assert.ok(!JSON.stringify(layout).includes('hidden'));
+
+        // Hidden wins even over an id: never a picture of them
+        const withId = stageLayout({ stage: stage({ speaker: { ...HOST, hidden: true }, cameras: [{ ...HOST, hidden: true }] }), video: IN_HALL });
+        assert.deepEqual([withId.main, withId.tiles, withId.videos.cameras], [{ kind: 'logo' }, [], []]);
+    },
+
+    'the layout: Presentation shows the shared screen before the slide, the slide without any video': () => {
+        const screen = stageLayout({ stage: stage({ scene: 'presentation', screen: CO_HOST, slide: SLIDE, cameras: [] }), video: IN_HALL });
+        assert.deepEqual(screen.main, { kind: 'video', video: 'h:ben', screen: true });
+        assert.deepEqual(screen.videos, { cameras: [], screen: 'h:ben' });
+
+        const slide = stageLayout({ stage: stage({ scene: 'presentation', slide: SLIDE, cameras: [] }), video: null });
+        assert.deepEqual(slide.main, { kind: 'slide', slide: { id: 'slide-1', url: SLIDE.url, width: 1920, height: 1080 } });
+        assert.equal(slide.line, null, 'a slide needs no video: no line');
+        assert.deepEqual(slide.videos, { cameras: [], screen: null });
+
+        const blockedScreen = stageLayout({ stage: stage({ scene: 'presentation', screen: HIDDEN, slide: SLIDE, cameras: [] }), video: IN_HALL });
+        assert.equal(blockedScreen.main.kind, 'slide', 'a blocked host\'s screen is not shown');
+    },
+
+    'the layout: video down - the slide, the results and the break go on, with the line; a camera becomes the logo': () => {
+        for (const video of [null, { inHall: false, unreachable: false }, { inHall: true, unreachable: true }]) {
+            const host = stageLayout({ stage: stage({ logo: 'https://img.test/logo.png' }), video });
+            assert.deepEqual(host.main, { kind: 'logo' });
+            assert.equal(host.line, 'video_down');
+            assert.equal(host.logo, 'https://img.test/logo.png');
+            assert.deepEqual(host.videos, { cameras: [], screen: null });
+
+            const slide = stageLayout({ stage: stage({ scene: 'presentation', slide: SLIDE }), video });
+            assert.equal(slide.main.kind, 'slide');
+            assert.equal(slide.line, 'video_down', 'the host\'s small camera cannot show');
+            assert.deepEqual(slide.tiles, []);
+        }
+
+        assert.equal(stageLayout({ stage: stage({ scene: 'results', cameras: [] }), video: null }).line, null);
+        const pause = stageLayout({ stage: stage({ scene: 'break' }), video: null });
+        assert.deepEqual([pause.main, pause.tiles, pause.line], [{ kind: 'break' }, [], null], 'the break shows no cameras');
+    },
+
+    'the layout: Off air shows nothing of the hosts and says who is quiet; no stage shows nothing': () => {
+        const off = stageLayout({ stage: stage({ scene: null, live: false, speaker: null, cameras: [], quiet: ['h:anna', 'h:ben'] }), video: IN_HALL });
+        assert.equal(off.show, false);
+        assert.deepEqual(off.quiet, ['h:anna', 'h:ben']);
+        assert.deepEqual(off.videos, { cameras: [], screen: null });
+        assert.equal(stageLayout({ stage: null }).show, false);
+        assert.equal(stageLayout().show, false);
+        assert.equal(stageLayout({ stage: 'nonsense' }).show, false);
+    },
+
+    'the layout: every source is a typed reference - a venue camera is placed like a host, an unknown kind is skipped': () => {
+        const venueCamera = { kind: 'camera', id: 'cam-1', video: 'c:hall-1' };
+        const layout = stageLayout({ stage: stage({ cameras: [HOST, venueCamera, { kind: 'drone', video: 'd:1' }, { video: 'x:1' }] }), video: IN_HALL });
+        assert.deepEqual(layout.tiles, [{ key: 'camera:c:hall-1', video: 'c:hall-1' }]);
+        const participant = stageLayout({ stage: stage({ speaker: { kind: 'participant', id: 'p1', video: 'p:p1' }, cameras: [] }), video: IN_HALL });
+        assert.deepEqual(participant.main, { kind: 'video', video: 'p:p1', screen: false });
+    },
+
+    'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {
+        const source = readFileSync(new URL('../assets/online/stage_layout.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+        for (const word of ['document', 'window', 'fetch', 'localStorage', 'import ', 'Date', 'Math.random', 'setTimeout']) {
+            assert.ok(!source.includes(word), word);
+        }
+
+        const input = deepFreeze(stage({ cameras: [HOST, CO_HOST] }));
+        assert.deepEqual(stageLayout({ stage: input, video: IN_HALL }), stageLayout({ stage: input, video: IN_HALL }));
+    },
+
+    'the panel reads its own URL at once, draws the slide and hands the page\'s video what the layout shows': async () => {
+        const { panel, element, log, video } = await mounted({ answers: [{ stage: stage({ scene: 'presentation', slide: SLIDE }) }] });
+        assert.deepEqual(log.urls, ['/api/compete/TOKEN/stage']);
+        assert.equal(panel.isShown(), true);
+        const img = element.find(byClass('compete-stage__slide'));
+        assert.equal(img.src, SLIDE.url);
+        assert.equal(img.alt, 'stage_slide');
+        assert.deepEqual([img.width, img.height], [1920, 1080]);
+        const plan = video.last();
+        assert.deepEqual([plan.cameras, plan.screen, plan.quiet], [['h:anna'], null, []]);
+        assert.equal(plan.container, element.find(byClass('compete-stage__video')), 'the stage\'s own box');
+        assert.equal(element.find(byClass('compete-stage__caption')).textContent, 'Anna Host', 'names from people only');
+        assert.equal(element.find(byClass('compete-stage__line')).hidden, true);
+        panel.unmount();
+    },
+
+    'the panel: a blocked host has no name and no picture; the speaking host\'s picture is the page\'s video box': async () => {
+        const blocked = await mounted({ answers: [{ stage: stage({ speaker: HIDDEN, cameras: [HIDDEN] }) }] });
+        assert.equal(blocked.element.find(byClass('compete-stage__caption')).hidden, true);
+        assert.ok(!blocked.element.textContent.includes('Anna'));
+        assert.deepEqual(blocked.video.last().cameras, []);
+        assert.equal(blocked.element.find(byClass('compete-stage__words')).textContent, 'stage_on_air');
+        blocked.panel.unmount();
+
+        const speaking = await mounted();
+        const main = speaking.element.find(byClass('compete-stage__main'));
+        assert.equal(main.children[0], speaking.video.last().container);
+        speaking.panel.unmount();
+    },
+
+    'the panel reads again on the signal (paced), every POLL_MS anyway, and not on another panel\'s message': async () => {
+        const { panel, log, timers } = await mounted({ answers: [{ stage: stage() }, { stage: stage({ scene: 'break' }) }] });
+        assert.equal(log.reads.length, 1);
+        panel.received({ type: 'online.board' });
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 1, 'the board moves the stage only in the results scene');
+
+        panel.received({ type: STAGE_MESSAGE });
+        await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(log.reads.length, 2);
+        assert.ok(log.reads[1] - log.reads[0] >= MIN_BETWEEN_READS_MS);
+
+        await timers.advance(POLL_MS);
+        assert.ok(log.reads.length >= 3, 'a host who left for good falls back within a read');
+        panel.unmount();
+    },
+
+    'the panel: the results scene reads the board and draws only people it may name, at most RESULTS_ROWS': async () => {
+        const names = { 'h:anna': 'Anna Host', a: 'Ada', b: 'Bo' };
+        const rows = [
+            { place: 1, ids: ['a'], state: 'official' },
+            { place: 2, ids: ['blocked'], state: 'official' },
+            { place: 3, ids: ['b'], state: 'waiting' },
+            ...Array.from({ length: 20 }, (_, i) => ({ place: 4 + i, ids: ['b'], state: 'just_now' })),
+        ];
+        const { panel, element, log } = await mounted({ names, answers: [{ stage: stage({ scene: 'results', cameras: [] }) }], boards: [{ rows }] });
+        assert.equal(log.boards, 1);
+        const items = element.findAll(byClass('compete-stage__result'));
+        assert.equal(items.length, RESULTS_ROWS);
+        assert.equal(items[0].textContent, '1Ada');
+        assert.equal(items[1].textContent, '4Bo', 'the blocked one and a time waiting for a host are not drawn - places keep their numbers');
+        assert.equal(element.find(byClass('compete-stage')).dataset.scene, 'results');
+        panel.unmount();
+    },
+
+    'the panel: never on a device that only films; video down says so and keeps the slide': async () => {
+        const camera = await mounted({ look: 'camera' });
+        assert.equal(camera.panel.isShown(), false);
+        assert.equal(camera.element.find(byClass('compete-stage')).hidden, true);
+        camera.panel.unmount();
+
+        const down = await mounted({ video: fakeVideo({ status: { inHall: false, unreachable: true } }), answers: [{ stage: stage({ scene: 'presentation', slide: SLIDE }) }] });
+        const line = down.element.find(byClass('compete-stage__line'));
+        assert.equal(line.hidden, false);
+        assert.equal(line.textContent, 'stage_video_down');
+        assert.equal(line.getAttribute('role'), 'status');
+        assert.ok(down.element.find(byClass('compete-stage__slide')));
+        down.panel.unmount();
+    },
+
+    'the panel: Off air hides it and still tells the page\'s video whom not to hear': async () => {
+        const { panel, video, element } = await mounted({ answers: [{ stage: stage({ scene: null, live: false, speaker: null, cameras: [], quiet: ['h:anna'] }) }] });
+        assert.equal(panel.isShown(), false);
+        assert.equal(element.find(byClass('compete-stage')).hidden, true);
+        assert.deepEqual(video.last().quiet, ['h:anna']);
+        panel.unmount();
+    },
+
+    'the panel lets go on unmount: the video\'s stage emptied, no timers, no reads, nothing drawn': async () => {
+        const { panel, element, video, timers, log } = await mounted();
+        panel.unmount();
+        assert.deepEqual(video.last(), {});
+        assert.equal(element.children.length, 0);
+        assert.equal(timers.size(), 0);
+        await timers.advance(POLL_MS * 2);
+        assert.equal(log.reads.length, 1);
+        panel.received({ type: STAGE_MESSAGE });
+        panel.resumed();
+    },
+
+    'the stage\'s look (compete.scss): page tokens only, AA in light and dark, text wraps, no wider than its column': () => {
+        const require = createRequire(import.meta.url);
+        const css = require('sass').compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(',').map((one) => one.trim()), body }));
+        const rulesOf = (selector) => rules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body).join(';');
+        const own = rules.filter((rule) => rule.selectors.some((one) => one.startsWith('.compete-stage')));
+        assert.ok(own.length >= 15, 'the stage has its styles');
+
+        for (const rule of own) {
+            for (const [, property, value] of rule.body.matchAll(/(?:^|;)\s*(color|background|background-color|border-bottom):\s*([^;]+)/g)) {
+                assert.ok(/var\(--compete-[a-z-]+\)/.test(value), `${rule.selectors.join(',')} ${property}: ${value}`);
+            }
+        }
+
+        const card = rulesOf('.compete-stage');
+        assert.match(card, /overflow-wrap:\s*anywhere/, 'a long name wraps');
+        assert.match(card, /max-width:\s*34rem/);
+        assert.match(card, /width:\s*100%/);
+        assert.match(card, /min-width:\s*0/);
+        assert.match(rulesOf('.compete-stage__slide'), /object-fit:\s*contain/, 'a slide is never cut');
+        assert.match(rulesOf('.compete-stage__who'), /min-width:\s*0/);
+        assert.match(rulesOf('.compete-stage[hidden]'), /display:\s*none/);
+        assert.match(rulesOf('.compete-stage__line[hidden]'), /display:\s*none/);
+
+        const tokens = (body) => Object.fromEntries([...body.matchAll(/--compete-([a-z-]+):\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map(([, name, value]) => [name, value.length === 4 ? `#${[...value.slice(1)].map((c) => c + c).join('')}` : value]));
+        const light = tokens(rules.find((rule) => rule.selectors.includes('.compete') && rule.body.includes('--compete-surface')).body);
+        const dark = tokens(css.slice(css.indexOf('@media (prefers-color-scheme: dark)')).match(/\.compete\s*\{([^{}]*)/)[1]);
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+        const tokenOf = (selector, property) => rulesOf(selector).match(new RegExp(`(?:^|;)\\s*${property}:\\s*var\\(--compete-([a-z-]+)\\)`))?.[1];
+        // What each text stands on: the card's surface, the main part's own background, the line's warning background
+        const pairs = [
+            ['.compete-stage__caption', '.compete-stage'],
+            ['.compete-stage__line', '.compete-stage__line'],
+            ['.compete-stage__words', '.compete-stage__main'],
+            ['.compete-stage__title', '.compete-stage__main'],
+            ['.compete-stage__empty', '.compete-stage__main'],
+            ['.compete-stage', '.compete-stage'],
+        ];
+
+        for (const [textSelector, backgroundSelector] of pairs) {
+            const text = tokenOf(textSelector, 'color');
+            const background = tokenOf(backgroundSelector, 'background') ?? tokenOf(backgroundSelector, 'background-color');
+            assert.ok(text && background, `${textSelector} on ${backgroundSelector}`);
+
+            for (const [scheme, colours] of [['light', light], ['dark', dark]]) {
+                assert.ok(colours[text] && colours[background], `${scheme}: --compete-${text} / --compete-${background}`);
+                assert.ok(contrast(colours[text], colours[background]) >= 4.5, `${scheme}: ${textSelector} ${text} ${colours[text]} on ${background} ${colours[background]}`);
+            }
+        }
+    },
+};
+
+const results = {};
+
+for (const [name, run] of Object.entries(scenarios)) {
+    try {
+        await run();
+        results[name] = 'ok';
+    } catch (e) {
+        results[name] = String(e?.stack ?? e);
+    }
+}
+
+process.stdout.write(JSON.stringify(results, null, 2));

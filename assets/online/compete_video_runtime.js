@@ -1027,7 +1027,7 @@ export class ParticipantVideo {
 
     /**
      * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
-     * as tiles in `container` (the tile's `data-stage-key` says whose), and `quiet` = hosts not heard (Off air). Tiles of
+     * as tiles in `container` (the tile's `data-tile` says whose), and `quiet` = hosts not heard (Off air). Tiles of
      * a container left are dropped. Called with nothing: the stage is gone from this page.
      */
     stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
@@ -1037,7 +1037,9 @@ export class ParticipantVideo {
             quiet: quiet.filter((identity) => typeof identity === 'string'),
         };
 
-        if (container !== this.stageContainer) {
+        const moved = container !== this.stageContainer;
+
+        if (moved) {
             for (const [key, tile] of this.hall.tiles) {
                 if (key.endsWith(':stage-camera') || key.endsWith(':stage-screen')) {
                     this.removeTile(tile);
@@ -1046,10 +1048,14 @@ export class ParticipantVideo {
             }
 
             this.stageContainer = container;
-            this.plan = { ...this.plan, stage: null };
         }
 
         this.apply({ stage: next });
+
+        // A box left or taken: what is received follows at once, even when the plan reads the same (the stage gone)
+        if (moved) {
+            this.syncHall();
+        }
     }
 
     /** What the lounge panel shows of the video: in the hall, the own microphone, a refused one */

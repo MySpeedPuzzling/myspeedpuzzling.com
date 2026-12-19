@@ -109,7 +109,8 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $stripped = (string) preg_replace([
             '/ data-online-control-video-value="[^"]*"/',
-            '/<li><a href="[^"]*\/studio" class="mng-menu-item" data-online-tool="studio".*?<\/a><\/li>/s',
+            // The Studio opens on its Stage tab (venue-parts.md §3)
+            '/<li><a href="[^"]*\/stage\?round=[^"]*" class="mng-menu-item" data-online-tool="studio".*?<\/a><\/li>/s',
             '/<section class="mng-card online-console".*?<\/section>/s',
         ], '', $with);
 

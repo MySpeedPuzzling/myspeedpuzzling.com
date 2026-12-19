@@ -215,7 +215,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 }
 
                 const words = make('p', 'compete-stage__words');
-                words.textContent = t(kind === 'break' ? 'stage_break' : 'stage_on_air');
+                words.textContent = kind === 'break' ? t('stage_break') : t('stage_on_air');
                 box.append(words);
                 parts.main.replaceChildren(box);
             }

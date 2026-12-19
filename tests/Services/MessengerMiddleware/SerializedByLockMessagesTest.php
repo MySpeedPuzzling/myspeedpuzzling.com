@@ -473,8 +473,8 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\RemoveOnlineSlide($competitionId, 'player', 'slide'))->lockKey());
         self::assertNotSame(CompetitionParticipantsLock::key($competitionId), $key);
         // The pictures are converted outside any lock and transaction (#1045's shape)
-        self::assertFalse(is_a(\SpeedPuzzling\Web\Message\AddOnlineSlides::class, SerializedByLock::class, true));
-        self::assertTrue(is_a(\SpeedPuzzling\Web\Message\AddOnlineSlides::class, \SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction::class, true));
+        self::assertNotContains(SerializedByLock::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
+        self::assertContains(\SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
     }
 
     public function testDivisionWritesLockTheEvent(): void

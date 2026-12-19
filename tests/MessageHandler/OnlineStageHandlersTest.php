@@ -111,7 +111,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertNull($this->refusal(StageAct::Share, 0));
         self::assertSame(StageRefusal::ScreenTaken, $this->refusal(StageAct::Share, 1, player: self::CO_HOST));
         self::assertNull($this->refusal(StageAct::Share, 1, player: self::CO_HOST, replace: true));
-        self::assertEquals(['kind' => 'host', 'id' => self::CO_HOST], json_decode((string) $this->connection->fetchOne('SELECT screen FROM online_stage'), true));
+        self::assertEquals(['kind' => 'host', 'id' => self::CO_HOST], json_decode($this->string('SELECT screen FROM online_stage'), true));
         self::assertNull($this->refusal(StageAct::StopShare, 2));
         self::assertNull($this->connection->fetchOne('SELECT screen FROM online_stage'));
     }
@@ -136,7 +136,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
         // The last one first, held back
         $last = $slides[array_key_last($slides)]['id'];
         $this->bus->dispatch(new ArrangeOnlineSlides(self::COMPETITION, self::HOST, [$last], [$last]));
-        self::assertSame([$last, 1], [$this->connection->fetchOne('SELECT id FROM online_slide ORDER BY position LIMIT 1'), (int) $this->connection->fetchOne('SELECT COUNT(*) FROM online_slide WHERE not_before_start')]);
+        self::assertSame([$last, 1], [$this->connection->fetchOne('SELECT id FROM online_slide ORDER BY position LIMIT 1'), $this->int('SELECT COUNT(*) FROM online_slide WHERE not_before_start')]);
 
         // On air, then removed: off the stage at once, a new number
         self::assertNull($this->refusal(StageAct::Slide, 0, slideId: $slides[0]['id']));
@@ -156,7 +156,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
 
         $this->bus->dispatch(new AddOnlineSlides(self::COMPETITION, self::HOST, [new UploadedFile($picture, 'slide.jpg', 'image/jpeg', null, true)], [Uuid::uuid7()->toString()]));
         self::assertSame(1, $this->slideCount());
-        $path = (string) $this->connection->fetchOne('SELECT path FROM online_slide');
+        $path = $this->string('SELECT path FROM online_slide');
         self::assertStringStartsWith('private/online-slides/' . strtolower(self::COMPETITION) . '/', $path);
         self::assertTrue($filesystem->fileExists($path));
 
@@ -190,7 +190,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
         $this->connection->executeStatement("UPDATE competition SET date_to = '2026-09-12', date_from = '2026-09-12' WHERE id = :id", ['id' => self::COMPETITION]);
         $this->bus->dispatch(new PruneOnlineSlides());
         self::assertSame(0, $this->slideCount());
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM online_stage'));
+        self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage'));
     }
 
     private function refusal(StageAct $act, int $version, null|StageScene $scene = null, null|string $slideId = null, string $player = self::HOST, bool $replace = false): null|StageRefusal
@@ -241,7 +241,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
 
     private function version(): int
     {
-        return (int) $this->connection->fetchOne('SELECT version FROM online_stage');
+        return $this->int('SELECT version FROM online_stage');
     }
 
     private function shownSlide(): null|string
@@ -257,13 +257,35 @@ final class OnlineStageHandlersTest extends KernelTestCase
     private function onAir(): array
     {
         /** @var list<array{id: string}> $onAir */
-        $onAir = json_decode((string) $this->connection->fetchOne('SELECT on_air FROM online_stage'), true);
+        $onAir = json_decode($this->string('SELECT on_air FROM online_stage'), true);
 
         return array_map(static fn (array $source): string => $source['id'], $onAir);
     }
 
     private function slideCount(): int
     {
-        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM online_slide');
+        return $this->int('SELECT COUNT(*) FROM online_slide');
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function int(string $sql, array $parameters = []): int
+    {
+        $value = $this->connection->fetchOne($sql, $parameters);
+        self::assertIsNumeric($value);
+
+        return (int) $value;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function string(string $sql, array $parameters = []): string
+    {
+        $value = $this->connection->fetchOne($sql, $parameters);
+        self::assertIsString($value);
+
+        return $value;
     }
 }

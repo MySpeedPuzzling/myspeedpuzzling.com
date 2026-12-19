@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
-use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\Puzzler;
 
 /**
@@ -53,18 +52,6 @@ readonly final class PuzzleResultDetail
         }
 
         return null;
-    }
-
-    /**
-     * The tab of the puzzle page's estimate card this result belongs to
-     */
-    public function lineUpKind(): LineUpKind
-    {
-        return match ($this->puzzlingType) {
-            'duo' => LineUpKind::Pair,
-            'team' => LineUpKind::Team,
-            default => LineUpKind::Solo,
-        };
     }
 
     public function isGroup(): bool

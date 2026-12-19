@@ -25,7 +25,7 @@
             </ul>
         </div>
 
-        <a href="{{ path('puzzle_detail', {'puzzleId': tracked_puzzle.puzzleId}) }}" class="btn btn-accent btn">{{ 'added_tracking_recap.puzzle_detail'|trans }}</a>
+        <a href="{{ puzzle_path_from_result(tracked_puzzle.puzzleId, tracked_puzzle.players is null ? 1 : tracked_puzzle.players|length) }}" class="btn btn-accent btn">{{ 'added_tracking_recap.puzzle_detail'|trans }}</a>
 
         <twig:AddToCollectionCta puzzleId="{{ tracked_puzzle.puzzleId }}" buttonClass="btn btn-outline-accent" />
     </div>

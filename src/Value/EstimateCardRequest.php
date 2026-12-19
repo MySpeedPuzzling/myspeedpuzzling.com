@@ -13,13 +13,13 @@ use DateTimeImmutable;
 final readonly class EstimateCardRequest
 {
     /**
-     * A tab was chosen on the card after the link was made (`estimates_at`, seconds): the address stays the page's own, and
-     * a reload or the apps' pull to refresh loads it again - it must not undo the choice. A link without a time never ends.
-     * In the same second the link wins: a tab tapped and a line-up picked in the chooser right after it.
+     * A tab was chosen on the card after the link was made: the address stays the page's own, and a reload or the apps'
+     * pull to refresh loads it again - it must not undo the choice. `estimates_at` = the viewer's last choice when the link
+     * was made (seconds, 0 = none; EstimateCardTwigExtension::estimatesAt()). A link without it never ends.
      */
-    public static function isOver(mixed $askedAt, null|DateTimeImmutable $chosenAt): bool
+    public static function isOver(mixed $knownChoice, null|DateTimeImmutable $chosenAt): bool
     {
-        return is_string($askedAt) && ctype_digit($askedAt) && $chosenAt !== null && $chosenAt->getTimestamp() > (int) $askedAt;
+        return is_string($knownChoice) && ctype_digit($knownChoice) && $chosenAt !== null && $chosenAt->getTimestamp() > (int) $knownChoice;
     }
 
     /**

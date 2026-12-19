@@ -275,7 +275,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   with mostly pair results in 30 days every puzzle opened on Pair, also from a solo result, and a reload undid a switch
   to Solo, which was stored nowhere). The first that applies:
   1. what the address asks for - the apps' chooser (`estimates…`), then the kind of the result the viewer came from
-     (`estimates_result`, on the puzzle links of the result detail, only for a member with line-ups);
+     (`estimates_result`, Twig `puzzle_path_from_result()`: the result detail, the feed's finishes, recent activity, a
+     profile's results, My activity, the calendar, the Times boards, the page after a result - a new list of results uses it
+     too; only for a member with line-ups, the plain address for everybody else);
   2. the tab last chosen on the card, on any puzzle (`player.estimate_card_tab`, message `ChangeEstimateCardTab`; the
      tabs are a POST form in the card's frame, `ChangeEstimateCardTabController`, stateless CSRF);
   3. the kind of the stored "Estimates for" line-up (one that is no longer a choice - blocked, archived - counts as unset);
@@ -283,9 +285,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
 
   A result's kind or a remembered tab without a line-up of that kind is passed over, and an empty tab is not remembered.
   Changing "Estimates for" is the later choice and wins: Solo there = the Solo tab, a line-up = its tab. **A reload never
-  undoes a tap**: the address stays the page's own and the apps load it again on every pull to refresh, so it carries when
-  it was made (`estimates_at`, seconds) and gives way to a tab chosen after that (`EstimateCardRequest::isOver()`, the
-  `WidgetTapChip` precedent) - server only, no app release. Tests: `LineUpEstimatesDisplayTest`.
+  undoes a tap**: the address stays the page's own and the apps load it again on every pull to refresh, so it carries the
+  last choice it knew about (`estimates_at`, seconds - not the render's time, a page must stay the same between two loads)
+  and gives way to a tab chosen after that (`EstimateCardRequest::isOver()`, as `WidgetTapChip`) - server only, no app release. Tests: `LineUpEstimatesDisplayTest`.
 - **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet

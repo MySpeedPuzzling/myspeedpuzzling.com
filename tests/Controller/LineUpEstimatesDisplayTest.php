@@ -433,6 +433,33 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair&estimates_at[]=1'));
     }
 
+    /**
+     * The lists whose rows link a result's puzzle straight to its page say the kind too, the same on every load
+     */
+    public function testTheListsOfResultsLinkThePuzzleWithTheKindOfTheResult(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$pair] = $this->seedLineUps();
+        $now = TestClock::now();
+        $solo = $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_04, 3000, $now->modify('-10 minutes'));
+        $together = $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_05, 2000, $now->modify('-5 minutes'), teamId: $pair);
+        $soloLink = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_04 . '?estimates_result=solo&estimates_at=0';
+        $pairLink = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '?estimates_result=pair&estimates_at=0';
+        $links = static fn (string $url): array => $browser->request('GET', $url)->filter('a')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
+
+        $profile = $links('/en/player-profile/' . self::MEMBER);
+        self::assertResponseIsSuccessful();
+        self::assertContains($soloLink, $profile);
+
+        foreach ([$solo => $soloLink, $together => $pairLink] as $timeId => $link) {
+            self::assertContains($link, $links('/en/result/' . $timeId));
+        }
+
+        $chosenAt = $browser->getContainer()->get(ClockInterface::class)->now()->getTimestamp();
+        $this->chooseTab($browser, 'solo');
+        self::assertContains('/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '?estimates_result=pair&estimates_at=' . $chosenAt, $links('/en/result/' . $together), 'the choice the link knows about');
+    }
+
     public function testAKindWithoutALineUpIsNeitherRememberedNorOpenedFromAResult(): void
     {
         $browser = $this->browser(self::MEMBER);
@@ -471,6 +498,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $browser = $this->browser(self::FREE);
         $time = $this->seedTime($this->seedPlayer('Solo Stranger'), self::PUZZLE, 3000, TestClock::now()->modify('-1 day'));
         self::assertSame('/en/puzzle/' . self::PUZZLE, $this->puzzleLinkOf($browser, $time), 'a free player');
+        $feed = (string) $browser->request('GET', '/en/hub')->html();
+        self::assertStringNotContainsString('estimates_result', $feed);
 
         $browser->restart();
         self::assertSame('/en/puzzle/' . self::PUZZLE, $this->puzzleLinkOf($browser, $time), 'a guest');

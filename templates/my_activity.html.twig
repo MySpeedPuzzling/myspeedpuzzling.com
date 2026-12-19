@@ -219,11 +219,11 @@
                 <ul class="list-unstyled mb-0 my-activity-results">
                     {% for result in activity.results %}
                         <li class="d-flex gap-3 py-2 border-bottom" data-testid="my-activity-result">
-                            <a href="{{ path('puzzle_detail', {puzzleId: result.puzzleId}) }}" class="flex-shrink-0 my-activity-thumb" tabindex="-1" aria-hidden="true">
+                            <a href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}" class="flex-shrink-0 my-activity-thumb" tabindex="-1" aria-hidden="true">
                                 <img src="{{ result.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="56" height="56" loading="lazy" class="rounded-2">
                             </a>
                             <div class="flex-grow-1 min-w-0">
-                                <a class="fw-semibold d-block text-truncate" href="{{ path('puzzle_detail', {puzzleId: result.puzzleId}) }}">{{ result.puzzleName }}</a>
+                                <a class="fw-semibold d-block text-truncate" href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}">{{ result.puzzleName }}</a>
                                 <span class="fs-sm text-body-secondary d-block">{{ result.brandName }} · {{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }}</span>
                                 {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
                                 <span class="result-pills mt-1">

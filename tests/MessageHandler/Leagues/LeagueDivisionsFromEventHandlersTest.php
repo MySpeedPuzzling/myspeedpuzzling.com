@@ -156,6 +156,29 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
         self::assertCount(3, $this->mapping());
     }
 
+    public function testRemovingADivisionAndAddingOneOfTheSameNameMapsItsEventDivisionToTheNewOne(): void
+    {
+        [, , $juniors] = $this->eventDivisions(['Competitive' => null, 'Relaxed' => null, 'Juniors' => null]);
+        $divisions = [
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive'),
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
+        ];
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')]));
+        $this->clear();
+        $old = $this->mapping()[$juniors] ?? null;
+        self::assertIsString($old);
+
+        // One save: the old Juniors left out (removed), a new Juniors added
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')]));
+        $this->clear();
+
+        $new = $this->connection->fetchOne("SELECT id FROM league_division WHERE league_id = :league AND name = 'Juniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsString($new);
+        self::assertNotSame($old, $new);
+        self::assertSame($new, $this->mapping()[$juniors] ?? null);
+        self::assertCount(3, $this->mapping());
+    }
+
     public function testMatchingIsByOneDivisionOnly(): void
     {
         $divisions = [

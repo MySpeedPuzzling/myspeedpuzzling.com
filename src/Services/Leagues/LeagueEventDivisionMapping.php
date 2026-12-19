@@ -60,8 +60,17 @@ readonly final class LeagueEventDivisionMapping
 
         $mapped = [];
 
+        // A mapping of a division removed in the same save goes with it (the delete cascades) - its event division is
+        // free again: removing "Liga 3" and adding a new "Liga 3" maps it to the new one. Re-pointed rather than made
+        // anew, since the unit of work inserts before the cascading delete runs (one mapping per event division)
+        $freed = [];
+
         foreach ($this->leagueDivisionEventDivisionRepository->ofLeague($league) as $mapping) {
-            $mapped[$mapping->competitionDivision->id->toString()] = true;
+            if (isset($removedDivisionIds[$mapping->leagueDivision->id->toString()])) {
+                $freed[$mapping->competitionDivision->id->toString()] = $mapping;
+            } else {
+                $mapped[$mapping->competitionDivision->id->toString()] = true;
+            }
         }
 
         $byId = [];
@@ -91,7 +100,13 @@ readonly final class LeagueEventDivisionMapping
                 }
 
                 $division = $byId[$match];
-                $this->leagueDivisionEventDivisionRepository->save(new LeagueDivisionEventDivision(Uuid::uuid7(), $league, $division, $eventDivision, $this->clock->now()));
+
+                if (isset($freed[$eventDivision->id->toString()])) {
+                    $freed[$eventDivision->id->toString()]->mapTo($division);
+                } else {
+                    $this->leagueDivisionEventDivisionRepository->save(new LeagueDivisionEventDivision(Uuid::uuid7(), $league, $division, $eventDivision, $this->clock->now()));
+                }
+
                 $mapped[$eventDivision->id->toString()] = true;
                 $made++;
 

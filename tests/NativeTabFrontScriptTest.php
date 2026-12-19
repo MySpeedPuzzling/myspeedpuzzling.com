@@ -37,8 +37,10 @@ final class NativeTabFrontScriptTest extends TestCase
             'camera' => ['start', 'stop'],
         ], $result['homeShown'], 'the tab left must give the camera back');
 
-        self::assertSame(['start', 'stop'], $result['appBackOnHome']['camera'], 'the app back with Home in front started the hidden tab\'s camera');
-        self::assertSame(['home' => 1, 'add' => 1, 'me' => 1], $result['appBackOnHome']['left'], 'a page already behind is told once');
+        $appBackOnHome = $result['appBackOnHome'];
+        self::assertIsArray($appBackOnHome);
+        self::assertSame(['start', 'stop'], $appBackOnHome['camera'], 'the app back with Home in front started the hidden tab\'s camera');
+        self::assertSame(['home' => 1, 'add' => 1, 'me' => 1], $appBackOnHome['left'], 'a page already behind is told once');
 
         self::assertSame([
             'behind' => ['home' => true, 'add' => false, 'me' => true],

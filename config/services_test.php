@@ -231,6 +231,15 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
     $services->alias(\SpeedPuzzling\Web\Services\DataImport\HostAddresses::class, \SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
 
+    // The revenue ledger (docs/features/revenue.md): Stripe from the facts a test gives, the Czech National Bank from a
+    // fixed file or down - no test ever leaves the process
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader::class);
+    $services->alias(\SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader::class);
+    $services->set('cnb.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\CnbHttpMock::class, 'client']);
+    $services->set(\SpeedPuzzling\Web\Services\Revenue\CnbExchangeRates::class)
+        ->arg('$httpClient', service('cnb.test_http_client'));
+
     // Cloudflare's siteverify for the Turnstile check never leaves the process (static, like the SNS mock)
     $services->set('turnstile.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock::class, 'client']);

@@ -21,6 +21,8 @@
 {% block title %}Vouchers{% endblock %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
         <h1 class="h3 mb-0">Vouchers</h1>
         <a class="btn btn-primary btn-sm" href="{{ path('admin_vouchers_new') }}">New vouchers</a>

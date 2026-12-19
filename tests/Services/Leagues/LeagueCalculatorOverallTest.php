@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Results\League\LeagueRoundCell;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
+use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\CountbackTieBreak;
+use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\MedianTimeTieBreak;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
@@ -214,13 +216,38 @@ final class LeagueCalculatorOverallTest extends TestCase
         self::assertSame(['ana' => [1, 200], 'eve' => [2, 54], 'fox' => [2, 54]], self::ranks($overall->table));
     }
 
+    public function testCountbackAndMedianTimeReadTheOverallsCells(): void
+    {
+        // eve wins dates 1-2 in 3000, fox dates 3-4 in 2900, the other one 3100 each time: 14, 14, 13, 13 for both
+        $cells = [];
+
+        foreach (range(1, 4) as $date) {
+            $winner = $date <= 2 ? 'eve' : 'fox';
+            $other = $winner === 'eve' ? 'fox' : 'eve';
+            $cells[] = self::done('w' . $date, $winner, $date <= 2 ? 3000 : 2900, round: 'w' . $date . '-three', division: 'three');
+            $cells[] = self::done('w' . $date, $other, 3100, round: 'w' . $date . '-three', division: 'three');
+            $cells[] = self::done('w' . $date, 'ana', 3000, round: 'w' . $date . '-one', division: 'one');
+        }
+
+        $input = self::input(self::weeks(4), [self::team('ana', 'one'), self::team('eve', 'three'), self::team('fox', 'three')], $cells, ['one', 'three']);
+
+        // Countback: the same values one by one - still shared
+        $countback = self::overall(self::compute(self::overallRules([], tieBreaks: [new CountbackTieBreak()]), $input));
+        self::assertSame(['ana' => [1, 200], 'eve' => [2, 54], 'fox' => [2, 54]], self::ranks($countback->table));
+
+        // Then the median time: fox (3100 + 2900) / 2 = 3000 before eve (3000 + 3100) / 2 = 3050
+        $median = self::overall(self::compute(self::overallRules([], tieBreaks: [new CountbackTieBreak(), new MedianTimeTieBreak()]), $input));
+        self::assertSame(['ana' => [1, 200], 'fox' => [2, 54], 'eve' => [3, 54]], self::ranks($median->table));
+    }
+
     /**
      * @param array<string, mixed> $overallParams
+     * @param list<\SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreak> $tieBreaks
      */
-    private static function overallRules(array $overallParams, LeagueDivisionsFrom $from = LeagueDivisionsFrom::Event): LeagueResolvedRules
+    private static function overallRules(array $overallParams, LeagueDivisionsFrom $from = LeagueDivisionsFrom::Event, array $tieBreaks = []): LeagueResolvedRules
     {
         $mode = new PointsTableScoring();
-        $base = self::rules(scoring: $mode, countParams: ['n' => 12]);
+        $base = self::rules(scoring: $mode, countParams: ['n' => 12], tieBreaks: array_map(static fn ($tieBreak): array => [$tieBreak, []], $tieBreaks));
         $table = static fn (array $points): LeagueResolvedRule => new LeagueResolvedRule($mode, $mode->validate(['table' => $points, 'afterTable' => PointsTableScoring::AFTER_TABLE_LAST]));
         $overall = new AllResultsOverall();
         $resolvedOverall = new LeagueResolvedRule($overall, $overall->validate($overallParams));

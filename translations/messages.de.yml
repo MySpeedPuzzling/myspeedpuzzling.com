@@ -19103,6 +19103,14 @@ league:
                 name: "Letzte Woche"
                 help: "Teams mit gleicher Summe: Das Team, das in der letzten Woche besser war, steht vorn; ist auch das gleich, entscheidet die Woche davor und so weiter."
                 explain: "Gleiche Summe: das bessere Ergebnis der letzten Woche steht vorn"
+            countback:
+                name: "Bessere Ergebnisse einzeln verglichen"
+                help: "Teams mit gleicher Summe: Die Ergebnisse der Wochen, die jedes Team gespielt hat, werden vom besten zum schlechtesten geordnet und einzeln verglichen - der erste Unterschied entscheidet, zwei beste Wochen schlagen also eine. Wochen, die nicht zur Summe zählen, sind auch dabei; eine verpasste Woche nie. Gehen einem Team die Wochen aus und war bis dahin alles gleich, steht das Team vorn, das mehr Wochen gespielt hat."
+                explain: "Gleiche Summe: Wochen einzeln verglichen, von der besten an - der erste Unterschied entscheidet"
+            median_time:
+                name: "Bessere mittlere Zeit der Saison"
+                help: "Teams mit gleicher Summe: Das Team mit der niedrigeren mittleren Zeit (Median) über alle seine Ergebnisse der Saison steht vorn - auch bei Punkten. Nur fertige Puzzles zählen: ein verpasster Abend, ein nicht fertiges Puzzle oder ein Ergebnis ohne Zeit bleibt außen vor. Ein Team ganz ohne Zeit steht dahinter."
+                explain: "Gleiche Summe: die niedrigere mittlere Zeit der fertigen Puzzles steht vorn (nicht fertige bleiben außen vor)"
         awards:
             vs_expected:
                 name: "Schneller als üblich"
@@ -24398,6 +24406,10 @@ league_round:
                     name: "Letzter Spieltag"
                     help: "Teams mit gleicher Summe: Das Team, das am letzten Spieltag besser war, steht vorn; ist auch das gleich, entscheidet der Spieltag davor und so weiter."
                     explain: "Gleiche Summe: das bessere Ergebnis des letzten Spieltags steht vorn"
+                countback:
+                    name: "Bessere Ergebnisse einzeln verglichen"
+                    help: "Teams mit gleicher Summe: Die Ergebnisse der Spieltage, die jedes Team gespielt hat, werden vom besten zum schlechtesten geordnet und einzeln verglichen - der erste Unterschied entscheidet, zwei beste Spieltage schlagen also einen. Spieltage, die nicht zur Summe zählen, sind auch dabei; ein verpasster Spieltag nie. Gehen einem Team die Spieltage aus und war bis dahin alles gleich, steht das Team vorn, das mehr Spieltage gespielt hat."
+                    explain: "Gleiche Summe: Spieltage einzeln verglichen, vom besten an - der erste Unterschied entscheidet"
             awards:
                 most_improved:
                     help: "Vergleicht das Tempo jedes Teams in Teilen pro Minute an seinem ersten und letzten fertigen Spieltag (es braucht zwei). Zeigt die Teams, die sich am meisten gesteigert haben. Wechselt das Puzzle von Spieltag zu Spieltag, können die beiden Spieltage verschiedene Puzzles sein."

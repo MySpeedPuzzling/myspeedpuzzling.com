@@ -38,6 +38,8 @@
 {% endmacro %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     {% set total = statistics.total %}
     {% set places = {
         membership_page: 'Membership page',

@@ -111,6 +111,25 @@ export function keepDelta(field, submit, visibleTop, visibleBottom, margin = MAR
     return Math.ceil(Math.min(overflow, room));
 }
 
+/**
+ * Where the visible part starts, in the client coordinates `getBoundingClientRect()` uses. Not `visualViewport.offsetTop`
+ * alone: once iOS has panned the page for the keyboard, WKWebView's boxes are measured from the window's scroll, which
+ * already is the visual viewport's top (`scrollY === pageTop`) - while `offsetTop` still says how far it was panned. Added
+ * on top, the composer counted as visible 246 px under the accessory bar (simulator, iOS 27.2: offsetTop 246, the field
+ * 80 px under the bar, "nothing to do") - keyboard.md "After Post". Where boxes are measured from the layout viewport
+ * (`pageTop = scrollY + offsetTop`) this is `offsetTop` again.
+ *
+ * @param {{offsetTop: number, pageTop?: number}} viewport  window.visualViewport
+ * @param {number} scrollY  window.scrollY
+ */
+export function visibleClientTop(viewport, scrollY) {
+    if (typeof viewport.pageTop === 'number' && Number.isFinite(viewport.pageTop) && Number.isFinite(scrollY)) {
+        return viewport.pageTop - scrollY;
+    }
+
+    return viewport.offsetTop;
+}
+
 /** How much of the layout viewport the keyboard covers (0 = down): the visual viewport's height against the tallest */
 export function keyboardOverlap(layoutHeight, visualHeight) {
     const overlap = Math.round(layoutHeight - visualHeight);

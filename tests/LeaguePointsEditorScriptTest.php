@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * A league's points editor (docs/features/leagues/moving-divisions.md Part 2): the boxes write the plain fields back, a
- * row per division, a pasted spreadsheet row, "Later places", "+ place" - assets/controllers/league_points_controller.js
+ * row per division, a pasted spreadsheet row, "Later places", "+ place", a place left empty kept where it is - assets/controllers/league_points_controller.js
  * (real Stimulus, jsdom) run by tests/league-points-editor-harness.mjs. Every scenario must report "ok".
  */
 final class LeaguePointsEditorScriptTest extends TestCase
@@ -27,7 +27,7 @@ final class LeaguePointsEditorScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(7, count($results));
+        self::assertGreaterThanOrEqual(9, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

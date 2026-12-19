@@ -80,7 +80,7 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   division / mode without params dropped as `scoring.divisionScoring`), cleared by another mode and by removing the
   division. `points_table.afterTable` `zero`|`last` (`LeaguePointsByPlace`). Settings: `perDivision` same/own +
   `divisions[id][mode]` fields; `league_points_controller.js` draws the editor over plain text inputs (works without
-  JS, paste of a sheet row). Public "How scoring works" + embed: `LeaguePointsTable` only when divisions have their own.
+  JS, paste of a sheet row; a cleared middle box stays a gap "50, , 45" = refusal `int_list_gap` on save, never a shift). Public "How scoring works" + embed: `LeaguePointsTable` only when divisions have their own.
   Internal API `divisionScoring`, API v1 `division_scoring` (left out when not set - `ApiDtoNormalizer` honours
   `#[Context(skip_null_values)]` on nested DTOs).
 - **Overall table (P3)**: rule family `overall` (`none` | `all_results`: `name` text ≤ 40 via `LeagueRuleParam::text()`,

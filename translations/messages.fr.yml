@@ -19298,6 +19298,7 @@ league_manage:
             int: "Saisissez un nombre entier de %min% à %max%."
             int_or_empty: "Saisissez un nombre entier de %min% à %max%, ou laissez vide."
             int_list: "Saisissez des nombres entiers de %min% à %max% séparés par des virgules, %items% au plus."
+            int_list_gap: "La place %place% n'a pas de points : remplissez-la ou retirez la place vide."
             invalid: "Cette valeur ne peut pas être utilisée."
             newer_version: "Ces paramètres ont été enregistrés par une version plus récente de MySpeedPuzzling. Rechargez la page et réessayez."
         together: "Ce que cela signifie"

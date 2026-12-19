@@ -168,6 +168,22 @@ final class LeagueRulesFormTest extends KernelTestCase
             'silver-id' => ['table' => [29, 27, 25], 'participationPoints' => 0, 'afterTable' => 'zero'],
         ], $rules->divisionScoring);
 
+        // A place left empty in the middle (the points editor keeps it) is refused on its field, naming the place - the
+        // later places never move up; empty places at the end are nothing
+        $gap = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
+        $scoring['divisions']['silver-id']['points_table']['table'] = '29, , 25';
+        $scoring['divisions']['gold-id']['points_table']['table'] = '50, 47, 45, , ';
+        $gap->submit(['scoring' => $scoring] + $submitted);
+        $silverTable = $gap->get('scoring')->get('divisions')->get('silver-id')->get('points_table')->get('table');
+        self::assertFalse($silverTable->isSynchronized());
+        $error = $silverTable->getErrors()->current();
+        self::assertSame('league_manage.rules.errors.int_list_gap', $error->getMessageTemplate());
+        self::assertSame(2, $error->getMessageParameters()['%place%'] ?? null);
+        self::assertTrue($gap->get('scoring')->get('divisions')->get('gold-id')->get('points_table')->get('table')->isSynchronized());
+        self::assertSame([50, 47, 45], $gap->get('scoring')->get('divisions')->get('gold-id')->get('points_table')->get('table')->getData());
+        $scoring['divisions']['silver-id']['points_table']['table'] = '29, 27 25';
+        $scoring['divisions']['gold-id'] = $gold;
+
         // "Same points for every division": none stored, whatever the division fields hold
         $same = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
         $scoring['perDivision'] = LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;

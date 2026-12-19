@@ -19556,6 +19556,7 @@ league_manage:
             int: "Enter a whole number from %min% to %max%."
             int_or_empty: "Enter a whole number from %min% to %max%, or leave it empty."
             int_list: "Enter whole numbers from %min% to %max% separated by commas, at most %items%."
+            int_list_gap: "Place %place% has no points - fill it in, or remove the empty place."
             invalid: "This value cannot be used."
             newer_version: "These settings were saved by a newer version of MySpeedPuzzling. Reload the page and try again."
         together: "What this means"

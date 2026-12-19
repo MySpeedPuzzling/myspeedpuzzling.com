@@ -216,7 +216,7 @@ export default class extends Controller {
         }
 
         const boxes = [...block.querySelectorAll(`[data-points-editor] input[data-row="${index}"]`)];
-        row.list.value = boxes.map((box) => box.value.trim()).filter((value) => value !== '').join(', ');
+        row.list.value = listText(boxes.map((box) => box.value.trim()));
         row.list.dispatchEvent(new Event('input', { bubbles: true }));
         row.list.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -251,7 +251,8 @@ export default class extends Controller {
             values.forEach((value, at) => {
                 list[firstPlace - 1 + at] = value;
             });
-            row.list.value = list.map((value) => (value === undefined ? '' : String(value))).filter((value) => value !== '').join(', ');
+            // Places before the pasted ones the list does not reach yet stay empty (a gap the server refuses)
+            row.list.value = listText(Array.from(list, (value) => (value === undefined ? '' : String(value))));
         });
 
         const places = Math.max(...rows.map((row) => parsePoints(row.list.value).length));
@@ -274,11 +275,37 @@ function cell(className, text) {
 }
 
 /**
- * The numbers of a list as the form reads it (tabs, spaces, commas or semicolons between them) - anything else stays as
- * typed, so the server says what is wrong with it.
+ * The numbers of a list as the form reads it (LeagueRulesFormType): commas or semicolons part the places - an empty piece
+ * is a place left empty ("50, , 45"), kept so the later places never shift up - and spaces or tabs inside a piece part
+ * them too; empty places at the end are dropped. Anything else stays as typed, so the server says what is wrong with it.
  */
 export function parsePoints(text) {
-    return String(text ?? '').split(/[\s,;]+/).filter((item) => item !== '');
+    const items = [];
+
+    String(text ?? '').trim().split(/[,;]/).forEach((piece) => {
+        const words = piece.trim().split(/\s+/).filter((word) => word !== '');
+        items.push(...(words.length === 0 ? [''] : words));
+    });
+
+    return withoutTrailingEmpty(items);
+}
+
+/**
+ * A row of boxes as the text of its field: "50, 47, 45" - an empty box in the middle stays a gap ("50, , 45"), so a
+ * save says which place has no points instead of moving the later ones up; empty boxes at the end are dropped.
+ */
+export function listText(values) {
+    return withoutTrailingEmpty(values).join(', ');
+}
+
+function withoutTrailingEmpty(values) {
+    const kept = [...values];
+
+    while (kept.length > 0 && kept[kept.length - 1] === '') {
+        kept.pop();
+    }
+
+    return kept;
 }
 
 /**

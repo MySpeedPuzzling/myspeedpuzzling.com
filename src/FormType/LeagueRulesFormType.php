@@ -287,9 +287,27 @@ final class LeagueRulesFormType extends AbstractType
                                 return null;
                             }
 
+                            // Commas / semicolons part the places (an empty piece = a place left empty, as the points
+                            // editor keeps it); spaces and tabs inside a piece part them too (a pasted spreadsheet row)
+                            $items = [];
+
+                            foreach (preg_split('/[,;]/', $text) ?: [] as $piece) {
+                                $words = preg_split('/\s+/', trim($piece), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+                                array_push($items, ...($words === [] ? [''] : $words));
+                            }
+
+                            while ($items !== [] && $items[array_key_last($items)] === '') {
+                                array_pop($items);
+                            }
+
                             $list = [];
 
-                            foreach (preg_split('/[\s,;]+/', $text, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $item) {
+                            foreach ($items as $index => $item) {
+                                if ($item === '') {
+                                    // Never shift the later places up: the organiser says what place N gets
+                                    throw new TransformationFailedException(sprintf('Place %d is empty.', $index + 1), invalidMessage: 'league_manage.rules.errors.int_list_gap', invalidMessageParameters: ['%place%' => $index + 1]);
+                                }
+
                                 if (preg_match('/^-?\d+$/', $item) !== 1) {
                                     throw new TransformationFailedException(sprintf('"%s" is not a whole number.', $item));
                                 }

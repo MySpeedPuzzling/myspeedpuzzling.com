@@ -432,6 +432,14 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
 - **Left**: "(as a missed week)" on event pages (`line_up.not_counted_in` - may name several leagues), `LeagueNightName`
   strips only week words from a night's own name.
 
+## Review fixes (2026-12-19, after P4)
+
+- **Points editor keeps a place left empty**: clearing a box in the middle writes a gap ("50, , 45") instead of moving
+  the later places up, and a paste at place k fills from k (places before it the list does not reach stay empty);
+  only empty places at the end are dropped. The form (`LeagueRulesFormType` INT_LIST) reads commas/semicolons as place
+  separators (spaces and tabs inside a piece still part numbers) and refuses a gap on that field: "Place N has no
+  points" (`league_manage.rules.errors.int_list_gap`). `LeaguePointsEditorScriptTest`, `LeagueRulesFormTest`.
+
 ## Later (docs/TODO.md "Leagues")
 
 - Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.

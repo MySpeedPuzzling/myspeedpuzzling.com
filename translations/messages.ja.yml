@@ -19266,6 +19266,7 @@ league_manage:
             int: "%min%から%max%までの整数を入力してください。"
             int_or_empty: "%min%から%max%までの整数を入力するか、空欄にしてください。"
             int_list: "%min%から%max%までの整数をカンマ区切りで入力してください（最大%items%個）。"
+            int_list_gap: "%place%位にポイントがありません。入力するか、空いた順位を削除してください。"
             invalid: "この値は使えません。"
             newer_version: "この設定はMySpeedPuzzlingの新しいバージョンで保存されました。ページを再読み込みしてもう一度お試しください。"
         together: "つまり"

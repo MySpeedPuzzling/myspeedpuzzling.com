@@ -19301,6 +19301,7 @@ league_manage:
             int: "Zadej celé číslo od %min% do %max%."
             int_or_empty: "Zadej celé číslo od %min% do %max%, nebo nech prázdné."
             int_list: "Zadej celá čísla od %min% do %max% oddělená čárkami, nejvýš %items%."
+            int_list_gap: "Místo %place% nemá žádné body - doplň je, nebo prázdné místo odeber."
             invalid: "Tuto hodnotu nelze použít."
             newer_version: "Toto nastavení uložila novější verze MySpeedPuzzling. Načti stránku znovu a zkus to ještě jednou."
         together: "Co to znamená"

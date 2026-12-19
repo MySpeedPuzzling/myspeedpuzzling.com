@@ -85,6 +85,39 @@ async function scenario(name, run) {
 await scenario('the lists are read as the form reads them', async () => {
     assert.deepEqual(parsePoints('50, 47;45\t43  41'), ['50', '47', '45', '43', '41']);
     assert.deepEqual(pastedRows('50\t47\t45\r\n\n29\t27\n'), [['50', '47', '45'], ['29', '27']]);
+    // A place left empty is kept where it is; empty places at the end go
+    assert.deepEqual(parsePoints('50, , 45, ,'), ['50', '', '45']);
+    assert.deepEqual(parsePoints(', 47'), ['', '47']);
+    assert.deepEqual(parsePoints('29, 27 25'), ['29', '27', '25']);
+    assert.deepEqual(parsePoints('  '), []);
+});
+
+await scenario('clearing a box in the middle leaves its place empty - the later places never move up', async () => {
+    const block = await mount(false);
+    const box = boxes(block, 0)[1];
+    box.value = '';
+    box.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(field('same').value, '25, , 15');
+
+    // A redraw (the switch, + place, a restored form) reads the gap back where it was
+    block.querySelector('.mng-points-add').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.deepEqual(values(block, 0), ['25', '', '15', '']);
+
+    // Clearing the last one drops it - nothing is left empty at the end
+    const last = boxes(block, 0)[2];
+    last.value = '';
+    last.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(field('same').value, '25');
+});
+
+await scenario('a paste at place 5 of a 3-place list fills from place 5', async () => {
+    const block = await mount(false);
+    block.querySelector('.mng-points-add').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    block.querySelector('.mng-points-add').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    paste(boxes(block, 0)[4], '10\t8');
+
+    assert.equal(field('same').value, '25, 18, 15, , 10, 8');
+    assert.deepEqual(values(block, 0), ['25', '18', '15', '', '10', '8']);
 });
 
 await scenario('same points: one row of boxes over hidden fields, typing writes the field back', async () => {

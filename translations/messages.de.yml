@@ -19302,6 +19302,7 @@ league_manage:
             int: "Gib eine ganze Zahl von %min% bis %max% ein."
             int_or_empty: "Gib eine ganze Zahl von %min% bis %max% ein oder lass das Feld leer."
             int_list: "Gib ganze Zahlen von %min% bis %max% durch Kommas getrennt ein, höchstens %items%."
+            int_list_gap: "Platz %place% hat keine Punkte - trag sie ein oder entferne den leeren Platz."
             invalid: "Dieser Wert kann nicht verwendet werden."
             newer_version: "Diese Einstellungen wurden von einer neueren Version von MySpeedPuzzling gespeichert. Lade die Seite neu und versuche es noch einmal."
         together: "Das bedeutet"

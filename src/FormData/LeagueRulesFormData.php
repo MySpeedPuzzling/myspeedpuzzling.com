@@ -117,7 +117,8 @@ final readonly class LeagueRulesFormData
                 $divisionScoring = [];
                 $divisions = is_array($familyData['divisions'] ?? null) ? $familyData['divisions'] : [];
 
-                if ($familyData['perDivision'] === LeagueRulesFormType::OWN_PER_DIVISION) {
+                // A mode without params has nothing per division, whatever the (hidden) switch still says
+                if ($familyData['perDivision'] === LeagueRulesFormType::OWN_PER_DIVISION && $families->registry($family)->has($key) && $families->registry($family)->get($key)->paramsSchema() !== []) {
                     foreach ($divisions as $divisionId => $divisionData) {
                         $divisionParams = is_array($divisionData) && is_array($divisionData[$key] ?? null) ? $divisionData[$key] : [];
                         $divisionScoring[strtolower((string) $divisionId)] = self::schemaParams($families, $family, $key, $divisionParams);

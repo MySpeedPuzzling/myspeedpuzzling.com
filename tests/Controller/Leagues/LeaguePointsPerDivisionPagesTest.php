@@ -87,7 +87,47 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertCount(0, $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::COMPETITIVE)));
         self::assertSame([29, 27, 25], self::at($this->rules(), 'divisionScoring.' . self::RELAXED . '.table'));
 
+        // Another scoring mode: the table's points of each division go - a mode without params stores none while "own"
+        // stays ticked (the switch is hidden for it); a mode with params saves what its division fields show (the
+        // league's values to start with), nothing of the table
+        foreach (['total_time', 'points_field_size'] as $mode) {
+            $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
+
+            if ($mode === 'points_field_size') {
+                $form[$field('[key]')] = 'points_table';
+                $form[$field('[perDivision]')] = 'own';
+                $form[$field(sprintf('[divisions][%s][points_table][table]', self::RELAXED))] = '9, 8';
+                $this->browser->submit($form);
+                self::assertResponseStatusCodeSame(303);
+                $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
+            }
+
+            self::assertSame('own', $form[$field('[perDivision]')]->getValue(), $mode);
+            $form[$field('[key]')] = $mode;
+            $this->browser->submit($form);
+            self::assertResponseStatusCodeSame(303, $mode);
+            self::assertSame($mode, self::at($this->rules(), 'scoring.key'));
+            if ($mode === 'total_time') {
+                self::assertArrayNotHasKey('divisionScoring', $this->rules(), $mode);
+            } else {
+                $byDivision = self::at($this->rules(), 'divisionScoring');
+                self::assertIsArray($byDivision);
+                self::assertSame([self::COMPETITIVE, self::RELAXED], array_keys($byDivision));
+                self::assertNull(self::at($byDivision, self::RELAXED . '.table'), 'nothing of the table');
+            }
+
+            $page = $this->browser->request('GET', self::PAIRS . '/settings');
+            self::assertCount(0, $page->filter('[data-league-warning="rule_param_dropped"]'), $mode);
+        }
+
         // "Same points for every division" stores none
+        $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
+        $form[$field('[key]')] = 'points_table';
+        $form[$field('[perDivision]')] = 'own';
+        $form[$field(sprintf('[divisions][%s][points_table][table]', self::RELAXED))] = '9, 8';
+        $this->browser->submit($form);
+        self::assertArrayHasKey('divisionScoring', $this->rules());
+
         $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
         $form[$field('[perDivision]')] = 'same';
         $this->browser->submit($form);

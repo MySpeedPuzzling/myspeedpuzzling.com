@@ -96,11 +96,13 @@ final class ApiVenueController extends AbstractController
                 'cameraViewers' => $cameraOn && !$this->liveVideoSettings->isRealtimeKit() ? $this->loungeCameraViewers->of($day, $access, $blocked) : null,
                 // May "Camera as it was" ask by itself (lounge_panel.js)? Only after their round ran - in the lounge after
                 // their Done or the round's end, never while they wait for it (their puzzle would be on it at GO) - and
-                // never over their own last "off" (from any of their devices) nor a host's Allow after a stop
+                // never over their own last "off" (from any of their devices) nor a host's Allow after a stop, nor while
+                // another round of theirs today runs or starts within a minute (ShowLoungeCamera would refuse it)
                 'cameraAsItWas' => $refusal === null
                     && $access->entry !== null
                     && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true)
-                    && !in_array($self, $this->loungeVenue->turnedOffOf($day), true),
+                    && !in_array($self, $this->loungeVenue->turnedOffOf($day), true)
+                    && $this->loungeAccess->stillSolvingAmong($day, [$self]) === [],
             ],
         ]);
     }

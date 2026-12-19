@@ -527,6 +527,38 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * Done in one round, entered in another that starts within a minute: ShowLoungeCamera refuses their camera, so "camera
+     * as it was" must not ask for it - its one ask would be used up
+     */
+    public function testCameraAsItWasDoesNotAskWhileAnotherRoundOfTheirsIsAboutToStart(): void
+    {
+        $this->connection->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $next = '018d0050-0000-0000-0000-0000000009c2';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Next', 20, '2026-10-14 12:10:00', 'next', category FROM competition_round WHERE id = :round",
+            ['id' => $next, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
+            ['round' => $next],
+        );
+        $this->connection->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => $next]);
+        $this->forgetBoard();
+        self::assertTrue($this->venueMe()['cameraAsItWas'] ?? null, 'her round ran, the next is not near - no test otherwise');
+
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = '2026-10-14 12:00:30' WHERE id = :id", ['id' => $next]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates::class)->stopwatchChanged($next);
+        $this->forgetBoard();
+        $me = $this->venueMe();
+        self::assertNull($me['refused'] ?? null, 'still in the lounge (done in the running round) - no test otherwise');
+        self::assertFalse($me['cameraAsItWas'] ?? null);
+        self::assertSame('still_solving', $this->camera('on')['refused'] ?? null, 'what the ask would have got');
+    }
+
+    /**
      * The participant ids of the cameras a link's venue answer lists, and the video ids its session may report
      */
     private function camerasSeenBy(string $token): string

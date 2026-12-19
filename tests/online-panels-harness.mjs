@@ -473,6 +473,13 @@ const scenarios = {
         assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*return this\.refreshState\(\);/);
     },
 
+    'the controller has the people read again when another round of the event starts or ends: who solves there leaves the strip': () => {
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const from = source.indexOf("if (action === 'fetch_newer') {");
+        assert.ok(from >= 0);
+        assert.match(source.slice(from, source.indexOf('\n        }\n', from)), /this\.people\?\.changed\(\)/);
+    },
+
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {
         // As the page renders it: the panel's partial (tests/fixtures/compete-panels/_example_texts.html.twig) in English
         const own = { example_waiting: 'Waiting for the organiser', example_minutes: { message: 'Time limit: 1 minute|Time limit: %count% minutes', locale: 'en' } };

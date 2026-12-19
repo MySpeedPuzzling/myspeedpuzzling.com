@@ -1573,6 +1573,8 @@ export default class extends Controller {
         if (action === 'fetch_newer') {
             this.otherLiveRounds[isLiveClock(data) ? 'add' : 'delete'](data.roundId);
             this.catchUp.want(data.asOfMs);
+            // Who solves another round now is not on the strip (`people`'s `strip`, OnlinePeople::stripPeopleOf())
+            this.people?.changed();
         }
 
         if (action !== 'adopt') {

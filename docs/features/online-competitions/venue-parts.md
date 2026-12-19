@@ -1141,8 +1141,16 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   whatever `people` says. **The compete page's strip** shows only people `people` marks `strip: true`
   (`OnlinePeople::stripPeopleOf()`: the own team in the link's round, or "Participants see each other" and entered in
   the link's round) - never somebody met only through a lounge camera, so a waiter never sees another round's solver
-  there (walk 2: shot 27). Left: somebody entered in the viewer's round **and** solving in another running round keeps
-  the mark until the next `people` read.
+  there (walk 2: shot 27). **Who is solving another round of the day now is left out too**, entered in the viewer's round
+  or not (`LoungeAccess::solvingRoundsAmong()`, the lounge's 60 s window), until they are done there - never somebody
+  solving the link's own round, nor the own team. The page reads `people` again when another round's clock changes
+  (`compete_controller.js`, `fetch_newer`), else within its minute. Left: while `people` reads fail the strip keeps the
+  last answer (docs/TODO.md).
+- **The panel fails closed**: when the venue must be read again (a signal, `changesAtMs`, a page shown again, the poll
+  without a stream) and no good answer came for `STALE_CAMERAS_MS` (8 s - a failing or a hanging read; with the 1 s tick
+  still before GO of "Start in 10 s"), or a poll without the stream failed, the old list is not trusted: `tiles: []` and
+  `cameras: []` (never `null` = unfiltered), the "No connection" line instead of the tiles. The next good answer brings
+  them back. A quiet lounge with its stream reads nothing and keeps its tiles.
 - **The puzzle camera is the lounge camera's device, not its permission.** The round's evidence publication follows the
   round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
   going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it
@@ -1158,9 +1166,11 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   studio and watch page see what they saw. The lounge sends `seen` ∪ the wall's video numbers (from `people`).
 - **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
   `on` once by itself **only once their round ran** (`me.cameraAsItWas`: in the lounge, entered in the link's round,
-  its clock running or ended - after their Done or the round's end; never while they wait for it), never over their own
+  its clock running or ended - after their Done or the round's end; never while they wait for it, nor while another round
+  of theirs that day runs or starts within a minute), never over their own
   last Off from any device (`turned_off_at`, the server's - the old device key `msp:compete:lounge-camera-off` is no
-  longer read) nor after a host's Allow, never over a host's stop,
+  longer read) nor after a host's Allow, never over a host's stop (a refused
+  ask is not used up: asked again once the server took `cameraAsItWas` back and gave it anew),
   and the page says once per device that it shows the finished puzzle (`msp:compete:lounge-camera-told`).
 - **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video, after a host's stop - one calm
   line then - and on a device that does not hold the camera in the hall: the clock-only phone of a pair, somebody not
@@ -1182,7 +1192,7 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per call, because every subscription that lands
   re-reports the room and re-runs the sync. A burst of at most 4 × 1.5 Mbit/s instead of 16, as long as the server
   drops a tile to the small layer within the window (not measured yet - §2.5). **The lounge-only camera goes out at
-  most 640 × 360** (`LOUNGE_CAMERA_SIZE`, RealtimeKit adapter `limitCamera()`: `applyConstraints` on the clone only, so
+  most 640 × 360** (turned for an upright picture: 360 × 640; `LOUNGE_CAMERA_SIZE`, RealtimeKit adapter `limitCamera()`: `applyConstraints` on the clone only, so
   the round's evidence keeps its size; the round's puzzle camera is not limited). Strip and lounge tiles ask their layer
   the same way (a hidden element sized to the layer); walk 2 measured 1280-wide frames on strip tiles - RealtimeKit's
   server picks the layer by itself and starts every subscription on the top one (venue.md §2.1), so the page cannot

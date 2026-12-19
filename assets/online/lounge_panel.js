@@ -58,6 +58,10 @@ export const TILES_REFRESH_MS = 1000;
 // A read at the answer's `changesAtMs` (the lounge opens, a scheduled start comes near, a round's time runs out - nothing
 // signals those): this long after it, so the server's clock has surely passed it; the reader's signal() spreads it
 export const CHANGE_READ_AFTER_MS = 250;
+// The venue must be read again (a signal, `changesAtMs`, a failed read) and no good answer came for this long: the old
+// list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale()). Below the 10 s of
+// "Start in 10 s": a solver's camera is gone before GO although the read at the click failed
+export const STALE_CAMERAS_MS = 8000;
 // A moment further ahead is armed again by a later answer (setTimeout's own limit is 24.8 days)
 const CHANGE_READ_MAX_MS = 6 * 60 * 60 * 1000;
 // The page said what the camera shows (once per device)
@@ -334,6 +338,12 @@ export function createLoungePanel({
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
     let failing = false;
+    // Since when a newer answer is wanted (null: the one held is current), the latest time one was asked for, when the
+    // read under way started, and whether the video was last told "no cameras" for it
+    let wantedSinceMs = null;
+    let lastWantedAtMs = null;
+    let readStartedAtMs = null;
+    let toldStale = false;
     let messages = new Map();
     let last = null;
     let hear = true;
@@ -349,6 +359,8 @@ export function createLoungePanel({
     let shownTiles = [];
     let tilesOrder = '';
     let autoCameraAsked = false;
+    // The automatic "on" was refused (or not answered): it may be asked again once the server says it may anew
+    let autoCameraRefused = false;
     let cameraLine = '';
     let lastState = null;
     let tilesTimer = null;
@@ -580,6 +592,19 @@ export function createLoungePanel({
         return status.inHall === true ? 'ok' : 'away';
     };
 
+    const venueWanted = () => {
+        lastWantedAtMs = now();
+        wantedSinceMs ??= lastWantedAtMs;
+    };
+
+    const askVenue = () => {
+        venueWanted();
+        venueReader?.signal();
+    };
+
+    // Fail closed: what the answer lists may be somebody solving by now, and nothing newer comes
+    const camerasAreStale = () => wantedSinceMs !== null && now() - wantedSinceMs >= STALE_CAMERAS_MS;
+
     // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
     const syncVideo = (leaving = false) => {
         const video = context?.video?.() ?? null;
@@ -592,20 +617,22 @@ export function createLoungePanel({
         const view = voiceView(answer);
         const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         const showCamera = inside && cameraView(answer) === 'on';
+        toldStale = inside && camerasAreStale();
         video.lounge({
             voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
             hear: inside && hear,
             speak: inside && view.state === 'speaking',
             // A rejoined hall publishes nothing on an answer from before it (compete_video_runtime.js speaksNow())
             speakAsOfMs: answerAsOfMs,
-            onHallJoined: leaving ? null : () => venueReader?.signal(),
+            onHallJoined: leaving ? null : () => askVenue(),
             // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
-            cameras: inside ? sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null) : null,
+            // (an empty list = none; null would lift the filter)
+            cameras: inside ? (toldStale ? [] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
             showCamera,
             cameraAsOfMs: answerAsOfMs,
             // LiveKit: who may receive it (the server's list, refreshed with every venue read)
             cameraViewers: showCamera && Array.isArray(answer?.me?.cameraViewers) ? answer.me.cameraViewers : null,
-            tiles: inside ? shownTiles : [],
+            tiles: inside && !toldStale ? shownTiles : [],
             owns: inside,
         });
     };
@@ -628,7 +655,7 @@ export function createLoungePanel({
             said = refusalText(data.refused);
         }
 
-        venueReader?.signal();
+        askVenue();
         draw();
     };
 
@@ -648,6 +675,10 @@ export function createLoungePanel({
         busy = false;
         const data = read?.kind === 'ok' ? read.data : null;
 
+        if (auto && data?.done !== true) {
+            autoCameraRefused = true;
+        }
+
         if (data === null) {
             said = auto ? '' : context.t('lounge_offline');
         } else if (data.done === false) {
@@ -663,7 +694,7 @@ export function createLoungePanel({
             }
         }
 
-        venueReader?.signal();
+        askVenue();
         draw();
     };
 
@@ -676,9 +707,15 @@ export function createLoungePanel({
     // "Camera as it was": their puzzle camera still goes out as they come in - it stays on for the lounge, once per mount,
     // never over a host's stop or their own "off" (kept by the server, any device's), and only once their round ran
     // (`me.cameraAsItWas`: after their Done or the round's end - never while they wait for it, their puzzle would be on it
-    // at GO)
+    // at GO). Refused, it is not used up: asked again once the server takes `cameraAsItWas` back and gives it anew - never
+    // on every read, a refusal that stays (Hands only) would be asked for without end
     const cameraAsItWas = () => {
-        if (autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off') {
+        if (autoCameraRefused && answer?.me?.cameraAsItWas !== true) {
+            autoCameraRefused = false;
+            autoCameraAsked = false;
+        }
+
+        if (busy || autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off') {
             return;
         }
 
@@ -731,7 +768,8 @@ export function createLoungePanel({
     };
 
     const drawTiles = (inside) => {
-        const available = inside ? (context.video?.()?.loungeCameras?.() ?? []) : [];
+        const stale = camerasAreStale();
+        const available = inside && !stale ? (context.video?.()?.loungeCameras?.() ?? []) : [];
         const personOf = (id) => people?.personById?.(id) ?? null;
         const wall = tileSources(answer, 'wall', available, context.participantId ?? null, personOf);
 
@@ -818,7 +856,7 @@ export function createLoungePanel({
         }
 
         parts.empty.hidden = !inside || sources.length > 0;
-        parts.empty.textContent = sources.length > 0 ? '' : emptyTilesText(tab);
+        parts.empty.textContent = sources.length > 0 ? '' : (stale ? context.t('lounge_offline') : emptyTilesText(tab));
         parts.pager.hidden = shown.pages < 2;
         parts.pageText.textContent = context.t('lounge_page', { page: shown.page + 1, pages: shown.pages });
         parts.previous.disabled = shown.page === 0;
@@ -849,7 +887,7 @@ export function createLoungePanel({
 
             // Not in any more (taken out, banned, closed, solving again): the venue knows why - the Send box goes
             if (['taken_out', 'closed', 'still_solving'].includes(data?.refused)) {
-                venueReader?.signal();
+                askVenue();
             }
         }
     };
@@ -872,7 +910,7 @@ export function createLoungePanel({
 
             parts.refusal.textContent = `${context.t('lounge_blocked')} ${context.t('lounge_block_undo')}`;
             people?.changed?.();
-            venueReader?.signal();
+            askVenue();
         } else {
             parts.refusal.textContent = data === null ? context.t('lounge_offline') : refusalText(data.refused);
         }
@@ -1087,8 +1125,8 @@ export function createLoungePanel({
         const before = shownTiles;
         drawTiles(lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only' && videoState() === 'ok');
 
-        // The video hears of it only when the tiles changed
-        if (shownTiles !== before) {
+        // The video hears of it only when the tiles changed, or the answer became too old to trust
+        if (shownTiles !== before || (camerasAreStale() && !toldStale)) {
             syncVideo();
         }
     };
@@ -1153,7 +1191,7 @@ export function createLoungePanel({
 
         changeTimer = tileTimers.set(() => {
             changeTimer = null;
-            venueReader?.signal();
+            askVenue();
         }, delay);
     };
 
@@ -1162,9 +1200,13 @@ export function createLoungePanel({
         venueReader = new PacedReader({
             load: async () => {
                 const startedAtMs = now();
+                readStartedAtMs = startedAtMs;
+                // A read that hangs counts like one that fails
+                wantedSinceMs ??= startedAtMs;
                 const read = await context.api.venue();
 
-                return read?.kind === 'ok' && read.data !== null && typeof read.data === 'object' ? { data: read.data, startedAtMs } : null;
+                // Anything else is a failed read: tried again
+                return read?.kind === 'ok' && read.data !== null && typeof read.data === 'object' && 'lounge' in read.data ? { data: read.data, startedAtMs } : null;
             },
             onAnswer: (got) => {
                 const read = got?.data ?? null;
@@ -1174,6 +1216,8 @@ export function createLoungePanel({
                     answer = read;
                     answerAsOfMs = got.startedAtMs;
                     failing = false;
+                    // Asked for again after this read began: a newer one is still wanted
+                    wantedSinceMs = lastWantedAtMs !== null && lastWantedAtMs > got.startedAtMs ? lastWantedAtMs : null;
 
                     // Let back in ("Only take out" ended, a ban lifted): the room the server took them out of is joined
                     // again - no reload (a link already in the room ignores it)
@@ -1185,6 +1229,9 @@ export function createLoungePanel({
                     armChangeRead();
                 } else {
                     failing = true;
+                    // Without the stream no signal says the answer is old: it is as old as its read
+                    const since = context.streamLive?.() === true ? readStartedAtMs : (answerAsOfMs ?? readStartedAtMs);
+                    wantedSinceMs = Math.min(wantedSinceMs ?? since, since);
                 }
 
                 draw();
@@ -1258,7 +1305,7 @@ export function createLoungePanel({
 
             // A Done, an undo, the round's end: who gets in may have changed - read the venue again (spread, paced)
             if (lastAccessKey !== null && key !== lastAccessKey) {
-                venueReader?.signal();
+                askVenue();
             }
 
             lastAccessKey = key;
@@ -1267,13 +1314,14 @@ export function createLoungePanel({
         },
 
         resumed() {
+            venueWanted();
             venueReader?.resume();
             chatReader?.resume();
         },
 
         received(data) {
             if (data?.type === VENUE_SIGNAL) {
-                venueReader?.signal();
+                askVenue();
             } else if (data?.type === CHAT_SIGNAL) {
                 chatReader?.signal();
             }
@@ -1298,6 +1346,10 @@ export function createLoungePanel({
             answer = null;
             answerAsOfMs = null;
             failing = false;
+            wantedSinceMs = null;
+            lastWantedAtMs = null;
+            readStartedAtMs = null;
+            toldStale = false;
             messages = new Map();
             last = null;
             said = '';
@@ -1309,6 +1361,7 @@ export function createLoungePanel({
             shownTiles = [];
             tilesOrder = '';
             autoCameraAsked = false;
+            autoCameraRefused = false;
             cameraLine = '';
             lastState = null;
         },

@@ -336,7 +336,9 @@ final class OnlinePeople implements ResetInterface
      * Whom the strip of "other participants" on the link's page may show (compete_video.js hallPeople()): the rest of
      * their pair or team in the link's round and - only while its "Participants see each other" is on - whoever is entered
      * in the link's round. Never by a voice or a lounge camera: the strip shows a camera without asking the lounge, so a
-     * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2")
+     * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2"). For the same reason
+     * somebody of the link's round who is solving ANOTHER round of the day now (LoungeAccess::solvingRoundsAmong(): its
+     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team.
      *
      * @return array<string, true> by participant id
      */
@@ -360,16 +362,26 @@ final class OnlinePeople implements ResetInterface
 
         $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
         $strip = [];
+        $others = [];
 
         foreach ($people as $row) {
-            if (
-                $row['id'] !== $self
-                && (
-                    ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
-                    || ($seeEachOther && in_array($roundId, $row['rounds'], true))
-                )
-            ) {
+            if ($row['id'] === $self) {
+                continue;
+            }
+
+            if ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam) {
                 $strip[$row['id']] = true;
+            } elseif ($seeEachOther && in_array($roundId, $row['rounds'], true)) {
+                $others[] = $row['id'];
+            }
+        }
+
+        $day = $others === [] ? null : $this->loungeDays->ofRound($round);
+        $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);
+
+        foreach ($others as $id) {
+            if (!isset($solving[$id]) || in_array($roundId, $solving[$id], true)) {
+                $strip[$id] = true;
             }
         }
 

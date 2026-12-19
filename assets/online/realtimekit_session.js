@@ -906,7 +906,11 @@ export async function joinRoom({
             entry.ownSize = { width: own.width, height: own.height };
         }
 
-        const size = cameraLimit ?? entry.ownSize;
+        // The limit is said for a wide picture; a phone held upright films a tall one - the same limit, turned
+        const tall = entry.ownSize.height > entry.ownSize.width;
+        const size = cameraLimit === null
+            ? entry.ownSize
+            : { width: tall ? cameraLimit.height : cameraLimit.width, height: tall ? cameraLimit.width : cameraLimit.height };
 
         try {
             await clone.applyConstraints(cameraLimit === null

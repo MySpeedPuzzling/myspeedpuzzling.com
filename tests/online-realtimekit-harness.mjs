@@ -579,6 +579,16 @@ const scenarios = {
         assert.deepEqual(second.constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'back to the page\'s size');
         await session.leave();
 
+        // A phone held upright: the same limit turned - 640x360 as it is would leave about 202x360 of 720x1280
+        const tall = new FakeMediaStreamTrack('video');
+        tall.size = { width: 720, height: 1280 };
+        const upright = await joined({ publishTrack: tall });
+        await upright.session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual(upright.meeting.self.given[0].constrained, [{ width: { max: 360 }, height: { max: 640 } }]);
+        await upright.session.limitCamera(null);
+        assert.deepEqual(upright.meeting.self.given[0].constrained.at(-1), { width: { ideal: 720 }, height: { ideal: 1280 } });
+        await upright.session.leave();
+
         // A browser that shares the capture with the clone: the size taken before the limit is the one restored
         const shared = new FakeMediaStreamTrack('video');
         shared.sharesCapture = true;

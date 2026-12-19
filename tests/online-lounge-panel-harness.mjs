@@ -21,6 +21,7 @@ import {
     PAGE_TILES_WIDE,
     pageOf,
     sessionCameras,
+    STALE_CAMERAS_MS,
     tileSources,
     TILES_REFRESH_MS,
     voiceView,
@@ -298,6 +299,10 @@ function setUpPanel({
             venue: async () => {
                 log.venue.push(timers.now());
                 const next = take(venueQueue);
+
+                if (next === 'hangs') {
+                    return new Promise(() => {});
+                }
 
                 return next === 'offline' ? { kind: 'offline' } : { kind: 'ok', data: next };
             },
@@ -1050,6 +1055,28 @@ const scenarios = {
         assert.deepEqual(waiting.log.camera, [], 'not before their round ran');
     },
 
+    'camera as it was (F2): a refused ask is not used up - asked once more when the server says it may anew, never on every read': async () => {
+        const status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: true };
+        const { log, panel, timers } = await mounted({
+            video: fakeVideo({ status }),
+            venues: [venue(), venue(), venue({ cameraAsItWas: false }), venue(), venue({ camera: 'on' })],
+            cameraAnswers: [{ done: false, refused: 'still_solving' }, { done: true, status: 'on' }],
+        });
+        const read = async () => {
+            panel.received({ type: 'online.venue', roundId: 'r1' });
+            await timers.advance(2 * MIN_BETWEEN_READS_MS);
+        };
+        assert.deepEqual(log.camera, ['on'], 'asked and refused');
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual([log.venue.length, log.camera], [2, ['on']], 'still offered: not asked on every read');
+        await read();
+        assert.deepEqual([log.venue.length, log.camera], [3, ['on']], 'taken back');
+        await read();
+        assert.deepEqual(log.camera, ['on', 'on'], 'given anew (their other round is done): asked again');
+        await read();
+        assert.deepEqual(log.camera, ['on', 'on'], 'done: never again');
+    },
+
     'cameras (F2): the round starts while the lounge camera is on - the next read says off and the page stops publishing it at once': async () => {
         const { panel, video, timers, log } = await mounted({
             venues: [venue({ camera: 'on', seen: ['h:*', ME] }), venue({ camera: 'off', refused: 'still_solving', cameraAsItWas: false })],
@@ -1115,6 +1142,50 @@ const scenarios = {
             assert.ok(!setup.video.lastPlan().cameras.includes(`v-${ID(2)}`), 'and the session lets his camera go (setCameras())');
             assert.equal(people.changes.count, 0, 'without any read of the people');
         }
+    },
+
+    'tiles (F2): fail closed - a read asked for that fails or hangs (the signal of "Start in 10 s", `changesAtMs`) takes every tile and subscription off before GO; a good answer brings them back': async () => {
+        const listed = (extra = {}) => venue({ cameras: [cameraRef(1), cameraRef(2)], seen: ['h:*', `v-${ID(1)}`, `v-${ID(2)}`], ...extra });
+        const without = venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] });
+        const room = () => fakeVideo({ cameras: [roomCamera(1), roomCamera(2)] });
+        const shown = ({ video }) => video.lastPlan().tiles.map((tile) => tile.identity);
+        assert.ok(STALE_CAMERAS_MS + TILES_REFRESH_MS < 10_000, 'before GO of "Start in 10 s"');
+
+        for (const trouble of ['offline', 'hangs']) {
+            const setup = await mounted({ venues: [listed(), trouble, trouble, trouble, without], video: room() });
+            await setup.timers.advance(60_000);
+            assert.equal(shown(setup).length, 2, 'a quiet lounge with its stream: nothing to read, the tiles stay');
+
+            setup.panel.received({ type: 'online.venue', roundId: 'r1' });
+            await setup.timers.advance(STALE_CAMERAS_MS - 1);
+            assert.ok(setup.log.venue.length > 1, 'read again - no test otherwise');
+            assert.equal(shown(setup).length, 2, `${trouble}: a short trouble blinks nothing`);
+            await setup.timers.advance(TILES_REFRESH_MS + 1);
+            assert.deepEqual(shown(setup), [], `${trouble}: no tile`);
+            assert.deepEqual(setup.video.lastPlan().cameras, [], `${trouble}: no subscription - an empty list, never null (= unfiltered)`);
+            assert.equal(setup.element.findAll(byClass('compete-lounge__tile')).length, 0);
+            assert.equal(setup.element.find(byClass('compete-lounge__tiles-empty')).textContent, 'lounge_offline');
+
+            if (trouble === 'offline') {
+                await setup.timers.advance(30_000);
+                assert.deepEqual(shown(setup), [`v-${ID(1)}`], 'the good answer: the tiles it lists are back');
+                assert.ok(setup.video.lastPlan().cameras.includes(`v-${ID(1)}`));
+                await setup.timers.advance(60_000);
+                assert.deepEqual(shown(setup), [`v-${ID(1)}`], 'and stay');
+            }
+        }
+
+        // The clock alone (`changesAtMs`), no signal
+        const byClock = await mounted({ venues: [listed({ changesAtMs: 30_000 }), 'offline'], video: room() });
+        await byClock.timers.advance(30_000);
+        assert.equal(shown(byClock).length, 2);
+        await byClock.timers.advance(CHANGE_READ_AFTER_MS + STALE_CAMERAS_MS + TILES_REFRESH_MS);
+        assert.deepEqual([shown(byClock), byClock.video.lastPlan().cameras], [[], []]);
+
+        // Without the stream nothing says it is old: a poll that fails is enough (the answer is WITHOUT_STREAM_MS old)
+        const polling = await mounted({ venues: [listed(), 'offline'], video: room(), streamLive: false });
+        await polling.timers.advance(WITHOUT_STREAM_MS + TILES_REFRESH_MS);
+        assert.deepEqual([shown(polling), polling.video.lastPlan().cameras], [[], []]);
     },
 
     'tiles (F2): a camera the answer lists shows at once by its video id - `people` names it (a lounge-only person: no video id there)': async () => {

@@ -60,6 +60,17 @@ final readonly class LoungeAccess
      */
     public function stillSolvingAmong(LoungeDay $day, array $participantIds): array
     {
+        return array_map(static fn (array $rounds): true => true, $this->solvingRoundsAmong($day, $participantIds));
+    }
+
+    /**
+     * The same with the rounds they are solving (lowercase ids) - the strip of a round keeps those solving that very round
+     *
+     * @param list<string> $participantIds
+     * @return array<string, non-empty-list<string>> participant id (lowercase) => round ids
+     */
+    public function solvingRoundsAmong(LoungeDay $day, array $participantIds): array
+    {
         if ($participantIds === []) {
             return [];
         }
@@ -91,7 +102,7 @@ final readonly class LoungeAccess
                 $participantId = strtolower($participantId);
 
                 if (!isset($done[$participantId]) && in_array($roundId, $roundsOf[$participantId] ?? [], true)) {
-                    $solving[$participantId] = true;
+                    $solving[$participantId][] = $roundId;
                 }
             }
         }

@@ -23,7 +23,9 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -365,6 +367,82 @@ final class OnlinePeopleTest extends WebTestCase
         // Blocked: missing - the page draws no row for him
         $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
         self::assertArrayNotHasKey(self::ARTHUR, self::everybody($this->asOlivia()));
+    }
+
+    public function testSomebodySolvingAnotherRoundIsNotOnTheStripOfThisOne(): void
+    {
+        $this->start();
+        $other = $this->anotherRound([self::ARTHUR]);
+        $onStrip = fn (): bool => $this->isOnOliviasStrip(self::ARTHUR);
+        self::assertTrue($onStrip(), 'both wait - no test otherwise');
+
+        $this->clock($other, 'scheduled', '2026-10-14 12:10:00');
+        self::assertTrue($onStrip(), 'a start ten minutes ahead');
+        $this->clock($other, 'scheduled', '2026-10-14 12:00:10');
+        self::assertFalse($onStrip(), '"Start in 10 s": his puzzle is on his camera at GO');
+        $this->clock($other, 'running', '2026-10-14 11:50:00');
+        self::assertFalse($onStrip(), 'he solves the other round');
+        self::assertTrue($this->isOnOliviasStrip(self::NORA), 'who is only in this round stays');
+
+        // Done there: back
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 600 WHERE participant_id = :id AND round_id = :round', ['id' => self::ARTHUR, 'round' => $other]);
+        self::getContainer()->get(OnlineBoard::class)->forget($other);
+        self::assertTrue($onStrip());
+
+        // Solving the very round she is in is what the strip is for
+        $this->clock($other, null, null);
+        $this->clock(self::ROUND, 'running', '2026-10-14 11:50:00');
+        self::assertTrue($onStrip());
+    }
+
+    public function testTheOwnPairStaysOnTheStripWhileSolvingAnotherRound(): void
+    {
+        $this->start();
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement("INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, 'Pair')", ['id' => $team, 'round' => self::ROUND]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE round_id = :round AND participant_id IN (:ids)', ['team' => $team, 'round' => self::ROUND, 'ids' => [self::OLIVIA, self::ARTHUR]], ['ids' => ArrayParameterType::STRING]);
+        $this->clock($this->anotherRound([self::ARTHUR, self::NORA]), 'running', '2026-10-14 11:50:00');
+
+        self::assertFalse($this->isOnOliviasStrip(self::NORA), 'solving another round - no test otherwise');
+        self::assertTrue($this->isOnOliviasStrip(self::ARTHUR));
+    }
+
+    private function isOnOliviasStrip(string $participantId): bool
+    {
+        $this->forget();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return isset(self::people($this->asOlivia())[$participantId]['strip']);
+    }
+
+    private function clock(string $roundId, null|string $status, null|string $startedAt): void
+    {
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = :started WHERE id = :id', ['status' => $status, 'started' => $startedAt, 'id' => $roundId]);
+        self::getContainer()->get(RoundStopwatchLiveUpdates::class)->stopwatchChanged($roundId);
+        self::getContainer()->get(OnlineBoard::class)->forget($roundId);
+    }
+
+    /**
+     * @param list<string> $participantIds
+     */
+    private function anotherRound(array $participantIds): string
+    {
+        $round = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Second', 60, starts_at + INTERVAL '1 minute', 'second-round', category FROM competition_round WHERE id = :round",
+            ['id' => $round, 'round' => self::ROUND],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, true, false, false, 'left', 'complete_required')",
+            ['round' => $round],
+        );
+
+        foreach ($participantIds as $participantId) {
+            $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $participantId, 'round' => $round]);
+        }
+
+        return $round;
     }
 
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void

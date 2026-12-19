@@ -39,7 +39,9 @@ everything about revenue lives under the new section.
 - `exchange_rate` - the Czech National Bank's fixings we kept.
 
 `SyncRevenue` writes them (`HandledOutsideTransaction`: it reads Stripe and the bank, then writes through
-`RecordStripeSubscriptions`, `RecordRevenuePayments`, `RecordExchangeRates`; `SerializedByLock` so two never overlap):
+`RecordStripeSubscriptions`, `RecordRevenuePayments`, `RecordExchangeRates` - only these short writes are
+`SerializedByLock`. The sync itself never is: the lock is taken at the dispatch, and on 2026-12-19 the first backfill
+made Stripe's webhook requests wait for it):
 - cron `myspeedpuzzling:revenue:sync` every 10 minutes (lily.srv), `--full` = read all of Stripe's history (the backfill);
 - every Stripe webhook about a subscription, invoice, charge or checkout queues it for that subscription;
 - every store subscription sync queues it.

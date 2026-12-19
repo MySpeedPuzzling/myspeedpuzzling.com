@@ -24,6 +24,8 @@ console who gets the build (testers) and when it goes to review.
 at the same time** (Jan, 2026-12-17): one version, built from the same commit of main, sent to both stores together. Never a
 version for one store only; a fix for one app waits for, or brings forward, the next version of both.
 
+- **Planned versions** (top of CHANGELOG.md): what goes into which coming version. Every change to `ios/` or `android/`
+  targets one; a new app idea gets its line there first, the pull request moves it to the version's lines when it merges.
 - **Every pull request that changes `ios/` or `android/`** adds its line to the newest version in CHANGELOG.md. Is that
   version already released in a store? Then the pull request opens the next one: a new heading + both numbers.
 - **Which number:** fixes and small things = the last one (1.0.1), a new native feature = the middle one (1.1.0), the first

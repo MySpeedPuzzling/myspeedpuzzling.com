@@ -19112,6 +19112,14 @@ league:
                 name: "Poslední týden"
                 help: "Týmy se stejným součtem: první je ten, který byl lepší v posledním týdnu; pokud i tam stejně, rozhoduje týden předtím a tak dál."
                 explain: "Stejný součet: první je lepší výsledek posledního týdne"
+            countback:
+                name: "Lepší výsledky porovnané jeden po druhém"
+                help: "Týmy se stejným součtem: výsledky týdnů, které tým odehrál, se seřadí od nejlepšího po nejhorší a porovnávají se jeden po druhém - rozhoduje první rozdíl, takže dva nejlepší týdny porazí jeden. Počítají se i týdny, které se do součtu nepočítají; vynechaný týden nikdy. Když jednomu týmu dojdou týdny a do té doby bylo vše stejné, první je tým, který odehrál víc týdnů."
+                explain: "Stejný součet: týdny porovnané jeden po druhém od nejlepšího - rozhoduje první rozdíl"
+            median_time:
+                name: "Lepší prostřední čas za sezónu"
+                help: "Týmy se stejným součtem: první je ten s nižším prostředním (mediánovým) časem skládání ze všech svých výsledků sezóny - i při bodech. Počítají se jen dokončená puzzle: vynechaný večer, nedokončené puzzle nebo výsledek bez času se vynechá. Tým bez jediného času je za ostatními."
+                explain: "Stejný součet: první je nižší prostřední čas dokončených puzzlí (nedokončené se vynechají)"
         awards:
             vs_expected:
                 name: "Rychleji než obvykle"
@@ -24416,6 +24424,10 @@ league_round:
                     name: "Poslední kolo"
                     help: "Týmy se stejným součtem: první je ten, který byl lepší v posledním kole; pokud i tam stejně, rozhoduje kolo předtím a tak dál."
                     explain: "Stejný součet: první je lepší výsledek posledního kola"
+                countback:
+                    name: "Lepší výsledky porovnané jeden po druhém"
+                    help: "Týmy se stejným součtem: výsledky kol, která tým odehrál, se seřadí od nejlepšího po nejhorší a porovnávají se jedno po druhém - rozhoduje první rozdíl, takže dvě nejlepší kola porazí jedno. Počítají se i kola, která se do součtu nepočítají; vynechané kolo nikdy. Když jednomu týmu dojdou kola a do té doby bylo vše stejné, první je tým, který odehrál víc kol."
+                    explain: "Stejný součet: kola porovnaná jedno po druhém od nejlepšího - rozhoduje první rozdíl"
             awards:
                 most_improved:
                     help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném kole (potřebuje dvě). Ukazuje týmy, které se zlepšily nejvíc. Když se puzzle kolo od kola mění, mohou být ta dvě kola na různých puzzlích."

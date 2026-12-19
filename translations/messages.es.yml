@@ -19116,6 +19116,14 @@ league:
                 name: "Última semana"
                 help: "Equipos con la misma suma: va primero el que fue mejor en la última semana; si también empatan, decide la semana anterior, y así sucesivamente."
                 explain: "Misma suma: va primero el mejor resultado de la última semana"
+            countback:
+                name: "Mejores resultados comparados uno a uno"
+                help: "Equipos con la misma suma: los resultados de las semanas que jugó cada equipo se ordenan de mejor a peor y se comparan uno a uno; decide la primera diferencia, así que dos mejores semanas ganan a una. También entran las semanas que no cuentan para la suma; una semana perdida, nunca. Si a un equipo se le acaban las semanas con todo igual hasta ahí, va primero el equipo que jugó más semanas."
+                explain: "Misma suma: semanas comparadas una a una desde la mejor; decide la primera diferencia"
+            median_time:
+                name: "Mejor tiempo intermedio de la temporada"
+                help: "Equipos con la misma suma: va primero el que tiene el tiempo intermedio (mediana) más bajo de todos sus resultados de la temporada, también con puntos. Solo cuentan los puzles terminados: una noche perdida, un puzle sin terminar o un resultado sin tiempo quedan fuera. Un equipo sin ningún tiempo va detrás."
+                explain: "Misma suma: va primero el tiempo intermedio más bajo de sus puzles terminados (los no terminados quedan fuera)"
         awards:
             vs_expected:
                 name: "Más rápido de lo habitual"
@@ -24419,6 +24427,10 @@ league_round:
                     name: "Última jornada"
                     help: "Equipos con la misma suma: va primero el que fue mejor en la última jornada; si también empatan, decide la jornada anterior, y así sucesivamente."
                     explain: "Misma suma: va primero el mejor resultado de la última jornada"
+                countback:
+                    name: "Mejores resultados comparados uno a uno"
+                    help: "Equipos con la misma suma: los resultados de las jornadas que jugó cada equipo se ordenan de mejor a peor y se comparan uno a uno; decide la primera diferencia, así que dos mejores jornadas ganan a una. También entran las jornadas que no cuentan para la suma; una jornada perdida, nunca. Si a un equipo se le acaban las jornadas con todo igual hasta ahí, va primero el equipo que jugó más jornadas."
+                    explain: "Misma suma: jornadas comparadas una a una desde la mejor; decide la primera diferencia"
             awards:
                 most_improved:
                     help: "Compara la velocidad de cada equipo en piezas por minuto en su primera y su última jornada terminada (necesita dos). Muestra los equipos que más progresaron. Si el puzle cambia cada jornada, las dos jornadas pueden ser de puzles distintos."

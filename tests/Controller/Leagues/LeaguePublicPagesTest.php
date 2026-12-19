@@ -60,7 +60,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringContainsString('once the results of the night are published', $crawler->filter('[data-league-pending]')->first()->text());
         self::assertCount(0, $crawler->filter('[data-league-next-night]'), 'every night is over');
         // The chips: each strategy's own words for this division's season, never a key
-        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'A missed week is the first one dropped'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'Missed weeks are dropped before played ones'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
         self::assertStringNotContainsString('total_time', $crawler->filter('[data-league-rules]')->text());
         // How scoring works: best N of M once, in plain words
         self::assertStringContainsString('Of the 5 weeks of the season, the best 4 count.', $crawler->filter('[data-league-how-count]')->first()->text());
@@ -288,12 +288,12 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $crawler = $browser->request('GET', self::PAGE);
-        $topics = explode(' ', (string) $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-topic-value'));
+        $topics = explode(' ', (string) $crawler->filter('[data-controller~="standing-live"]')->attr('data-standing-live-topic-value'));
 
         self::assertContains('/leagues/' . LeagueFixture::LEAGUE_PAIRS, $topics);
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_A, $topics);
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_B, $topics);
-        self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-url-value'));
+        self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller~="standing-live"]')->attr('data-standing-live-url-value'));
     }
 
     /**
@@ -341,7 +341,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-final]'));
         $dropped = $crawler->filter('[data-league-cell] [data-league-dropped]');
         self::assertGreaterThan(0, $dropped->count());
-        self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
+        self::assertStringContainsString('lg-struck', (string) $dropped->first()->attr('class'));
     }
 
     /**
@@ -456,7 +456,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $dropped = $crawler->filter('[data-league-grid] [data-league-cell] [data-league-dropped]');
         self::assertGreaterThan(0, $dropped->count());
-        self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
+        self::assertStringContainsString('lg-struck', (string) $dropped->first()->attr('class'));
         self::assertContains('dropped', $crawler->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line')));
         self::assertStringContainsString('dropped as the season goes on, not only at the end', $crawler->filter('[data-league-how-count]')->first()->text());
     }
@@ -537,7 +537,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         }
 
         self::assertStringContainsString('1:00:00', $rendered['scored']);
-        self::assertStringContainsString('text-decoration-line-through', $rendered['dropped']);
+        self::assertStringContainsString('lg-struck', $rendered['dropped']);
         self::assertStringContainsString('data-league-missed', $rendered['missed']);
         self::assertStringContainsString('fst-italic', $rendered['missed_scored']);
         self::assertStringContainsString('…', $rendered['waiting']);
@@ -673,10 +673,10 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
-     * A season of more than 8 weeks: no phone rows - the grid shows on phones too (pinned place, team and total, the
-     * weeks scroll) with the swipe hint.
+     * A season of more than 8 weeks: phones get one line per team with the latest counted week, every week on a tap
+     * (LeagueTablePartTest holds what a line says) - the wide grid is never squeezed into a phone.
      */
-    public function testALongSeasonKeepsTheGridOnPhones(): void
+    public function testALongSeasonUnfoldsItsWeeksOnPhones(): void
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
@@ -692,10 +692,34 @@ final class LeaguePublicPagesTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
         self::assertCount(9, $crawler->filter('[data-league-table]')->first()->filter('[data-league-week-head]'));
-        self::assertCount(0, $crawler->filter('[data-league-phone-rows]'));
-        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
-        self::assertStringContainsString('Swipe the table to see every week.', (string) $browser->getResponse()->getContent());
+        $row = $crawler->filter('[data-league-table]')->first()->filter('[data-league-phone-row] details[data-league-row-fold]')->first();
+        self::assertSame('W4', $row->filter('summary [data-league-row-latest] .lg-row-week-label')->text());
+        self::assertCount(9, $row->filter('.lg-row-week'));
+        self::assertStringContainsString('d-none d-sm-block', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
         self::assertStringContainsString('4 of 9 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
+    }
+
+    /**
+     * "Find my row": the page marks the signed-in player's row by a style of its own, outside the table part - a guest's
+     * page has none, and the fragment (shared by the live swaps) never says whose row it is.
+     */
+    public function testTheViewersRowIsMarkedByThePageNotByTheTablePart(): void
+    {
+        $browser = self::createClient();
+        $guest = $browser->request('GET', self::PAGE);
+        self::assertCount(0, $guest->filter('[data-league-mine]'));
+
+        $linked = $guest->filter('[data-league-row][data-league-players]')->first()->attr('data-league-players');
+        self::assertIsString($linked);
+        $playerId = explode(' ', $linked)[0];
+
+        TestingLogin::asPlayer($browser, $playerId);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('[data-league-players~="' . $playerId . '"]', $page->filter('style[data-league-mine]')->text());
+        self::assertSame($playerId, $page->filter('[data-controller~="league-table"]')->attr('data-league-table-player-value'));
+        self::assertCount(0, $page->filter('turbo-frame#standing-table style'));
+        self::assertGreaterThan(0, $page->filter(sprintf('[data-league-row][data-league-players~="%s"]', $playerId))->count());
     }
 
     /**

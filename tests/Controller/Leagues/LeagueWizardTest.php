@@ -359,7 +359,7 @@ final class LeagueWizardTest extends WebTestCase
             'Lowest total time wins',
             // With the season's total, and who missed a week named by the league's category
             'The best 5 of 6 weeks count - the others are dropped at the end of the season',
-            'A missed week is the first one dropped',
+            'Missed weeks are dropped before played ones',
             'During the season, a team that missed a week is not ranked yet. At the end, 5 weeks played are enough to be ranked',
             'Each side counts as many best teams as the smaller side has',
             'Not finished in time: the time limit plus 10 seconds for each missing piece',

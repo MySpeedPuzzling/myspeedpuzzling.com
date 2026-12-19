@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FormField;
 
 /**
  * Points per division (docs/features/leagues/moving-divisions.md Part 2) on the pages: the settings' "Each division has
@@ -102,7 +103,9 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
                 $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
             }
 
-            self::assertSame('own', $form[$field('[perDivision]')]->getValue(), $mode);
+            $switch = $form[$field('[perDivision]')];
+            self::assertInstanceOf(FormField::class, $switch);
+            self::assertSame('own', $switch->getValue(), $mode);
             $form[$field('[key]')] = $mode;
             $this->browser->submit($form);
             self::assertResponseStatusCodeSame(303, $mode);

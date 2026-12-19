@@ -134,7 +134,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
         // address names (a select that may still change says nothing)
         $inheritedLogo = match (true) {
             $series !== null => $this->eventLogoInheritance->ofSeries($series),
-            $organizationName !== null && $formData->organizationId !== null => $this->eventLogoInheritance->ofOrganization($this->organizationRepository->get($formData->organizationId)),
+            $organizationName !== null => $this->eventLogoInheritance->ofOrganization($this->organizationRepository->get($formData->organizationId)),
             default => null,
         };
         $form = $this->createForm(EventWizardSeriesBasicsFormType::class, $formData, [

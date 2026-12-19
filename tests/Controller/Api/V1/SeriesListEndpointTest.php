@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * GET /api/v1/series (docs/features/events-page/high-frequency-series.md "API v1", P16): the publicly visible series a
  * client can link a solving time to with series_id - drafts, series waiting for approval and rejected ones never.
  *
- * @phpstan-type SeriesItem array{id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, country_code: null|string, link: null|string, organization_name: null|string, editions_count: int, next_date: null|string, last_date: null|string}
+ * @phpstan-type SeriesItem array{id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, country_code: null|string, link: null|string, organization_name: null|string, editions_count: int, next_date: null|string, last_date: null|string, effective_logo: null|string}
  */
 final class SeriesListEndpointTest extends WebTestCase
 {

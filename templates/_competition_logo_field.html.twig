@@ -25,7 +25,9 @@
         </div>
         {% if remove_field is not null and inherited is not null %}
             <div class="form-check d-flex align-items-center gap-2 mb-2 ps-0" data-logo-use-inherited>
-                {{ form_widget(remove_field, {attr: {class: 'form-check-input flex-shrink-0 mt-0 ms-0'}}) }}
+                {#- the input alone: the form theme would wrap it in another indented .form-check -#}
+                <input type="checkbox" id="{{ remove_field.vars.id }}" name="{{ remove_field.vars.full_name }}" value="1" class="form-check-input flex-shrink-0 mt-0 ms-0"{{ remove_field.vars.checked ? ' checked' }}>
+                {%- do remove_field.setRendered -%}
                 <label class="form-check-label d-flex align-items-center gap-2" for="{{ remove_field.vars.id }}">
                     <img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0" style="object-fit: contain;" loading="lazy">
                     <span>{{ inherited.fromSeries ? 'competition.form.logo_use_series'|trans : 'competition.form.logo_use_organization'|trans({'%name%': inherited.fromName}) }}</span>

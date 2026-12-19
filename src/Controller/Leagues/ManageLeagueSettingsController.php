@@ -172,7 +172,7 @@ final class ManageLeagueSettingsController extends AbstractController
                 ));
 
                 // On the series it lives in now - before a move of its home below
-                if ($logoChanged && $currentSeriesId !== null) {
+                if ($logoChanged) {
                     $this->messageBus->dispatch(new ChangeSeriesLogo(seriesId: $currentSeriesId, logo: $data->logo, remove: $data->removeLogo));
                 }
 

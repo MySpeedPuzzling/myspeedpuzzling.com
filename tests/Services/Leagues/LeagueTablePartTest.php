@@ -175,26 +175,37 @@ final class LeagueTablePartTest extends KernelTestCase
             $one = $page->filter('#league-division-1');
             // Ben is in division two now; Eve is in one, though she plays in three only
             self::assertCount(0, $one->filter('[data-league-folded]'), $choice);
-            self::row($one, 'Eve Marsh');
             $count = $page->filter('[data-league-tab-count]')->eq(1);
-            self::assertSame(['3', '3 players'], [$count->text(), $count->attr('title')], $choice);
+
+            if ($choice === 'now_all') {
+                self::row($one, 'Eve Marsh');
+                self::assertSame(['3', '3 players'], [$count->text(), $count->attr('title')]);
+            } else {
+                // Her rounds were all played elsewhere: no place in this final table, and it says where she did not play
+                self::assertSame('Not ranked: no round played in this division (1 player)', $one->filter('[data-league-unplaced] summary')->text());
+                self::assertSame(['2', '2 players'], [$count->text(), $count->attr('title')]);
+                self::row(self::render(self::championship(8, rules: ['divisionTables' => $choice]))->filter('#league-division-1'), 'Eve Marsh');
+            }
 
             $overview = self::overview(self::championship(rules: ['divisionTables' => $choice]))->filter('[data-league-table=one]');
             self::assertCount(0, $overview->filter('[data-league-not-played]'), $choice . ': Eve played - in another division');
             self::assertCount(1, $overview->filter('[data-league-row=eve]'), $choice);
         }
 
-        self::assertStringContainsString('never played here', self::overview(self::championship())->filter('[data-league-table=one] [data-league-not-played]')->text());
+        self::assertStringContainsString('never played in this division', self::overview(self::championship())->filter('[data-league-table=one] [data-league-not-played]')->text());
+        self::assertStringContainsString('never played here', self::overview(self::championship(8))->filter('[data-league-table=one] [data-league-not-played]')->text());
     }
 
     public function testWhoWasHereOnlyWithASubstituteIsNotSomebodyWhoNeverPlayed(): void
     {
-        $league = static fn (): MadeUpLeague => self::championship(rules: ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'substituteNights' => 'not_counted']]])
+        $league = static fn (int $counted = 12): MadeUpLeague => self::championship($counted, rules: ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'substituteNights' => 'not_counted']]])
             ->team('fay', 'Fay Brook', 'two')
             ->result(1, 'two', 'fay', 3000, withSubstitute: true);
 
-        $two = self::render($league())->filter('#league-division-2');
+        $two = self::render($league(8))->filter('#league-division-2');
         self::assertCount(1, self::row($two, 'Fay Brook')->filter('[data-league-substitute-missed]'));
+        // Once it is final she has no place - never "never played in this division"
+        self::assertStringContainsString('Fay Brook', self::render($league())->filter('#league-division-2 [data-league-unplaced]')->text());
         self::assertCount(0, $two->filter('[data-league-folded]'));
 
         // The organiser's overview the same: a row with its mark, and the mark's own words
@@ -298,6 +309,135 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertStringContainsString('Club table: each round brings the points a player earned in the division they played in that day. The best 10 of 12 rounds count', $overall);
     }
 
+    /**
+     * A club's yearly table: half of the rounds for a place in it, the divisions without a minimum. Dee has 9 of 12 with her
+     * rounds in two; Gus 3 in one and 4 in two = 7; Ida 2 in three, Jon 5 in three.
+     */
+    public function testWhoMissesTheOverallsMinimumIsFoldedAwayOnceTheTableIsFinal(): void
+    {
+        $page = self::render(self::yearlyClub());
+        $overall = $page->filter('#league-division-overall');
+
+        $block = $overall->filter('details[data-league-unplaced]');
+        self::assertNull($block->attr('open'));
+        self::assertSame('Not ranked: fewer than 6 rounds played (2 players)', $block->filter('summary')->text());
+        self::assertSame(['Jon Reed L3(Liga 3) 5 rounds played Total: 70', 'Ida Pool L3(Liga 3) 2 rounds played Total: 28'], $block->filter('[data-league-unplaced-row]')->each(static fn (Crawler $row): string => $row->text()));
+        self::assertSame('018d0000-0000-0000-0000-0000000000c1', $block->filter('[data-league-unplaced-row]')->first()->attr('data-league-players'), '"Jump to my row" finds him');
+
+        // Out of the grid, the phone rows, the key and the tab's number
+        $names = $overall->filter('[data-league-grid] [data-league-team], [data-league-phone-rows] [data-league-team]')->each(static fn (Crawler $name): string => $name->text());
+        self::assertNotContains('Jon Reed', $names);
+        self::assertContains('Gus Pike', $names, '3 rounds in one division and 4 in another are 7');
+        self::assertCount(0, $overall->filter('[data-league-no-place]'));
+        self::assertNotContains('no_place', self::legend($overall));
+        $count = $page->filter('[data-league-tab-count]')->first();
+        self::assertSame([(string) $overall->filter('[data-league-grid] [data-league-row]')->count(), '6 players'], [$count->text(), $count->attr('title')]);
+
+        // Said once in "How scoring works", and as a chip - in the overall only
+        $how = $overall->filter('[data-league-how]')->text();
+        self::assertSame(1, substr_count($how, '6 rounds played'), $how);
+        self::assertContains('At least 6 rounds played', $overall->filter('[data-league-rules] li')->each(static fn (Crawler $chip): string => $chip->text()));
+
+        // The divisions ask for nothing: both are ranked there
+        self::assertNotSame('', self::row($page->filter('#league-division-1'), 'Gus Pike')->attr('data-league-rank'));
+        self::assertNotSame('', self::row($page->filter('#league-division-3'), 'Jon Reed')->attr('data-league-rank'));
+        self::assertCount(0, $page->filter('#league-division-3 [data-league-unplaced]'));
+        self::assertStringNotContainsString('6 rounds played', $page->filter('#league-division-1')->text());
+
+        // One points list for everybody: the overall's own sentence says it, again once
+        $plain = self::render(self::yearlyClub(rules: ['divisionScoring' => null]))->filter('#league-division-overall [data-league-how]')->text();
+        self::assertStringContainsString('For a place in it: at least 6 rounds played', $plain);
+        self::assertSame(1, substr_count($plain, '6 rounds played'), $plain);
+
+        // The organiser keeps the rows, and reads why
+        $overview = self::overview(self::yearlyClub())->filter('[data-league-table=overall]');
+        self::assertCount(1, $overview->filter('[data-league-row=jon]'));
+        self::assertSame('Not ranked: fewer than 6 rounds played', $overview->filter('[data-league-no-place]')->text());
+        self::assertCount(0, self::overview(self::yearlyClub(8))->filter('[data-league-no-place]'));
+    }
+
+    public function testWhileTheSeasonRunsWhoMissesTheMinimumIsARow(): void
+    {
+        $overall = self::render(self::yearlyClub(8))->filter('#league-division-overall');
+        self::assertCount(0, $overall->filter('[data-league-unplaced]'));
+        self::assertNull(self::row($overall, 'Jon Reed')->attr('data-league-rank') ?: null);
+        self::assertSame('Not ranked yet: fewer than 6 rounds played so far', $overall->filter('[data-league-legend-line=no_place]')->text());
+
+        // Every round counted, a night still ahead: not final
+        $ahead = self::render(self::yearlyClub()->makeUpNight(3, 'one', '2027-06-05'))->filter('#league-division-overall');
+        self::assertCount(0, $ahead->filter('[data-league-unplaced]'));
+        self::row($ahead, 'Jon Reed');
+    }
+
+    public function testAFinalTableWithNobodyRankedStaysATable(): void
+    {
+        $overall = self::render(self::yearlyClub(overall: ['minWeeks' => 13]))->filter('#league-division-overall');
+        self::assertCount(0, $overall->filter('[data-league-unplaced]'));
+        self::assertCount(8, $overall->filter('[data-league-grid] [data-league-row]'));
+        self::assertSame('Not ranked: fewer than 13 rounds played', $overall->filter('[data-league-legend-line=no_place]')->text());
+
+        // Somebody listed in a division nobody played in: their block, no table without a row
+        $empty = self::render(self::championship()->division('four', 'Liga 4', 'L4')->team('kit', 'Kit Lane', 'four'))->filter('#league-division-4');
+        self::assertCount(0, $empty->filter('[data-league-grid], [data-league-phone-rows]'));
+        self::assertSame(['Kit Lane'], $empty->filter('[data-league-folded-row]')->each(static fn (Crawler $row): string => $row->text()));
+    }
+
+    public function testTheLeaguesOwnMinimumReadsWellInAFinalDivisionTable(): void
+    {
+        $rules = ['count' => ['key' => 'best_n', 'params' => ['n' => 10, 'minWeeks' => 6]]];
+        $page = self::render(self::yearlyClub(overall: [], rules: $rules));
+        // Gus: 3 in one, 4 in two - "in this division" says why he has no place in either, the overall ranks him
+        self::assertSame('Not ranked: fewer than 6 rounds played in this division (1 player)', $page->filter('#league-division-1 [data-league-unplaced] summary')->text());
+        self::assertStringStartsWith('Gus Pike 3 rounds played', $page->filter('#league-division-1 [data-league-unplaced-row]')->text());
+        self::row($page->filter('#league-division-overall'), 'Gus Pike');
+        // Eve never played in one: her own block
+        self::assertSame(['Eve Marsh'], $page->filter('#league-division-1 [data-league-folded-row]')->each(static fn (Crawler $row): string => $row->text()));
+        self::assertSame('3 players', $page->filter('[data-league-tab-count]')->eq(1)->attr('title'), 'not "played here": he did too');
+
+        // In every locale, the week's and the round's word
+        foreach (['cs' => 'Bez pořadí: méně než 6 odehraných kol v této divizi (1 hráč)', 'ja' => '順位なし：このディビジョンでのプレイが6節未満 (1人)'] as $locale => $text) {
+            self::assertSame($text, self::render(self::yearlyClub(overall: [], rules: $rules), $locale)->filter('#league-division-1 [data-league-unplaced] summary')->text());
+        }
+    }
+
+    public function testTheNumberSaidIsTheOneTheRowsBearOut(): void
+    {
+        // Total time, every week counts, a missed one has the time limit: who played 2 of 4 is ranked, so the number is the
+        // minimum - never "fewer than 4"
+        $league = static fn (array $missed): MadeUpLeague => (new MadeUpLeague(['missedWeek' => $missed, 'count' => ['key' => 'best_n', 'params' => ['minWeeks' => 2]]], 4, 4))
+            ->team('ana', 'Ana Hill')->team('ben', 'Ben Frost')->team('cid', 'Cid Vale')
+            ->result(1, null, 'ana', 3000)->result(2, null, 'ana', 3000)->result(3, null, 'ana', 3000)->result(4, null, 'ana', 3000)
+            ->result(1, null, 'ben', 3100)->result(2, null, 'ben', 3100)
+            ->result(1, null, 'cid', 3200);
+        self::assertSame('Not ranked: fewer than 2 weeks played (1 player)', self::render($league(['key' => 'worst_of_week', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
+        // Without a value for a missed week all four have to be played
+        self::assertSame('Not ranked: fewer than 4 weeks played (2 players)', self::render($league(['key' => 'not_counted', 'params' => []]))->filter('[data-league-unplaced] summary')->text());
+    }
+
+    /**
+     * The championship with half of the rounds asked for in the overall table, and three who played now and then.
+     *
+     * @param array<string, mixed> $overall
+     * @param array<string, mixed> $rules
+     */
+    private static function yearlyClub(int $counted = 12, array $overall = ['minWeeks' => 6], array $rules = []): MadeUpLeague
+    {
+        $league = self::championship($counted, rules: $rules + ['overall' => ['key' => 'all_results', 'params' => ['name' => 'Club table', 'n' => 10] + $overall]])
+            ->team('gus', 'Gus Pike', 'two')
+            ->team('ida', 'Ida Pool', 'three')
+            ->team('jon', 'Jon Reed', 'three', [new LeagueViewPerson('Jon R.', 'cz', 'JONR', true, '018d0000-0000-0000-0000-0000000000c1')]);
+
+        foreach (['gus' => ['one' => [1, 2, 3], 'two' => [5, 6, 7, 8]], 'ida' => ['three' => [1, 2]], 'jon' => ['three' => [1, 3, 4, 5, 6]]] as $team => $divisions) {
+            foreach ($divisions as $division => $rounds) {
+                foreach (array_filter($rounds, static fn (int $round): bool => $round <= $counted) as $round) {
+                    $league->result($round, $division, $team, $team === 'gus' ? 3500 : 3900);
+                }
+            }
+        }
+
+        return $league;
+    }
+
     private static function row(Crawler $panel, string $name): Crawler
     {
         $row = $panel->filter('[data-league-grid] [data-league-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === $name);
@@ -328,7 +468,9 @@ final class LeagueTablePartTest extends KernelTestCase
         $container = self::getContainer();
         $container->get('translator')->setLocale('en');
 
-        return new Crawler($container->get(Environment::class)->render('league_manage/_overview_tables.html.twig', ['league' => $league->view($container->get(LeagueRulesResolver::class))]));
+        $view = $league->view($container->get(LeagueRulesResolver::class));
+
+        return new Crawler($container->get(Environment::class)->render('league_manage/_overview_tables.html.twig', ['league' => $view, 'tables' => $container->get(LeaguePublicTablesBuilder::class)->build($view)]));
     }
 
     /**

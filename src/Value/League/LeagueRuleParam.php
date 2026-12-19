@@ -36,12 +36,14 @@ final readonly class LeagueRuleParam
         public int $maxItems = 0,
         public bool $nonIncreasing = false,
         public array $choices = [],
+        // The settings show `<prefix>.params_help.<name>` under the field
+        public bool $withHelp = false,
     ) {
     }
 
-    public static function int(string $name, null|int $default, int $min, int $max, bool $nullable = false): self
+    public static function int(string $name, null|int $default, int $min, int $max, bool $nullable = false, bool $withHelp = false): self
     {
-        return new self($name, self::INT, $default, $nullable, $min, $max);
+        return new self($name, self::INT, $default, $nullable, $min, $max, withHelp: $withHelp);
     }
 
     public static function seconds(string $name, null|int $default, int $min, int $max, bool $nullable = false): self
@@ -76,7 +78,7 @@ final readonly class LeagueRuleParam
      */
     public static function text(string $name, string $default, int $maxLength): self
     {
-        return new self($name, self::TEXT, $default, max: $maxLength);
+        return new self($name, self::TEXT, $default, max: $maxLength, withHelp: true);
     }
 
     /**

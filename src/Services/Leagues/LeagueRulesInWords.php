@@ -26,6 +26,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  */
 readonly final class LeagueRulesInWords
 {
+    public const string MIN_WEEKS = 'league.rules.together.min_weeks';
+
     public function __construct(
         private LeagueRulesResolver $leagueRulesResolver,
     ) {
@@ -185,7 +187,7 @@ readonly final class LeagueRulesInWords
         };
 
         if ($minWeeks > 1) {
-            $lines[] = new TranslatableMessage('league.rules.together.min_weeks', ['%count%' => $minWeeks]);
+            $lines[] = new TranslatableMessage(self::MIN_WEEKS, ['%count%' => $minWeeks]);
         }
 
         return $lines;

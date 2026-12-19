@@ -31,6 +31,12 @@
     its table ("Also listed: N who never played here"), never a row saying "no week played yet". The other two choices
     (`divisionTables` now_here / now_all) list who is in the division now - everybody stays a row and is only counted.
 
+    A final table (every week counted, nothing ahead: `state.allCounted`) folds away who has no place - missed the minimum,
+    or a week that had to be played: "Not ranked: fewer than 6 weeks played" with their names, weeks played and totals.
+    Never a ranked row, and never when nobody is ranked - those rows stay the table. While the season runs they are rows
+    with "–" and the key says "Not ranked yet". The block has a data attribute of its own (`data-league-unplaced`), so
+    the live swap tells it from the one above, and its rows carry the ids "Jump to my row" looks for.
+
     Under each division's table and key: "Puzzles this season" (league/_puzzles.html.twig) - only with `with_puzzles`
     (the page and the live fragment; the embed leaves it out).
 
@@ -78,13 +84,18 @@
 
 {#- Somebody who never played in this division (divisions from the event, a division table): folded away -#}
 {%- set folds = {} -%}
+{#- Who has no place in a table that is final: folded away too -#}
+{%- set unplaced = {} -%}
 {#- What a tab's number counts: who played there once somebody could have, else everybody listed -#}
 {%- set count_words = {} -%}
 {%- for panel in panels -%}
     {%- set played_here = played_here_tables and not panel.overall and panel.table.divisionId is not null and panel.table.weeksCounted > 0 -%}
     {%- set folds = folds|merge({('t' ~ panel.key): played_here ? panel.table.rows|filter(r => r.neverPlayed) : []}) -%}
-    {%- set counted_rows = panel.table.rows|length - folds['t' ~ panel.key]|length -%}
-    {%- set count_words = count_words|merge({('t' ~ panel.key): ((played_here ? 'league_public.tab_count.played_here.' : 'league_public.facts.') ~ noun)|league_trans({'%count%': counted_rows})}) -%}
+    {%- set without_place = panel.state is not null and panel.state.allCounted and panel.table.rows|filter(r => r.rank is not null) is not empty ? panel.table.rows|filter(r => r.rank is null and not (played_here and r.neverPlayed)) : [] -%}
+    {%- set unplaced = unplaced|merge({('t' ~ panel.key): without_place}) -%}
+    {%- set counted_rows = panel.table.rows|length - folds['t' ~ panel.key]|length - without_place|length -%}
+    {#- "… played here" only while the number is everybody who did -#}
+    {%- set count_words = count_words|merge({('t' ~ panel.key): ((played_here and without_place is empty ? 'league_public.tab_count.played_here.' : 'league_public.facts.') ~ noun)|league_trans({'%count%': counted_rows})}) -%}
 {%- endfor -%}
 
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
@@ -141,7 +152,7 @@
             {% for panel in panels %}
                 <label class="lg-tab" for="{{ prefix }}tab-{{ panel.key }}" data-league-tab>
                     <span class="text-break">{{ panel.overall ? overall_name : division_names[panel.table.divisionId] ?? '' }}</span>
-                    <span class="lg-tab-count" title="{{ count_words['t' ~ panel.key] }}" data-league-tab-count>{{ panel.table.rows|length - folds['t' ~ panel.key]|length }}</span>
+                    <span class="lg-tab-count" title="{{ count_words['t' ~ panel.key] }}" data-league-tab-count>{{ panel.table.rows|length - folds['t' ~ panel.key]|length - unplaced['t' ~ panel.key]|length }}</span>
                 </label>
             {% endfor %}
             <button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button>
@@ -160,7 +171,9 @@
         {%- set weeks = state ? state.weeks : [] -%}
         {%- set phone_rows = weeks|length <= phone_rows_max -%}
         {%- set folded = folds['t' ~ panel.key] -%}
-        {%- set rows = folded is empty ? table.rows : table.rows|filter(r => not r.neverPlayed) -%}
+        {%- set without_place = unplaced['t' ~ panel.key] -%}
+        {%- set listed_rows = folded is empty ? table.rows : table.rows|filter(r => not r.neverPlayed) -%}
+        {%- set rows = without_place is empty ? listed_rows : listed_rows|filter(r => r.rank is not null) -%}
         {%- set placed_rows = rows|filter(r => r.rank is not null) -%}
         {%- set final = state is not null and state.allCounted -%}
         {%- set latest_week = weeks|filter(w => w.counted)|last -%}
@@ -221,7 +234,7 @@
 
             {% if table.rows is empty %}
                 <p class="text-muted" data-league-empty>{{ ('league_public.empty.' ~ noun)|trans }}</p>
-            {% else %}
+            {% elseif rows is not empty %}
                 {# The grid: from sm up; phones get the rows below #}
                 <div class="lg-grid-wrap custom-table-wrapper mb-2 d-none d-sm-block{{ solo ? '' : ' lg-grid-wrap--people' }}{{ rows|length > long_table ? ' lg-grid-wrap--long' }} lg-grid-wrap--{{ table.format.value|replace({'_': '-'}) }}" tabindex="0" role="region" aria-label="{{ label }}" data-league-grid data-league-table-target="grid"{% if latest_week %} data-league-latest="{{ latest_week.position }}"{% endif %}>
                     <table class="table custom-table lg-grid mb-0">
@@ -378,6 +391,26 @@
                         {% if tie_rule %}<li data-league-legend-line="tie_rule">{{ 'league_public.key.tie_rule'|trans }}</li>{% endif %}
                         {% if no_place %}<li data-league-legend-line="no_place">{{ state.noPlace|league_trans }}</li>{% endif %}
                     </ul>
+                {% endif %}
+            {% endif %}
+
+            {% if table.rows is not empty %}
+                {% if without_place is not empty %}
+                    <details class="lg-folded" data-league-unplaced>
+                        <summary>{{ state.noPlace|league_trans }} <span class="text-nowrap" data-league-unplaced-count>({{ ('league_public.facts.' ~ noun)|league_trans({'%count%': without_place|length}) }})</span></summary>
+                        <ul class="lg-unplaced-list list-unstyled mb-0">
+                            {% for row in without_place %}
+                                {% set team = league.teams[row.entrantId] ?? null %}
+                                {% set players = _self.players(team)|trim %}
+                                {% set usual_id = usual[row.entrantId] ?? null %}
+                                <li class="lg-unplaced-row" data-league-unplaced-row{% if players %} data-league-players="{{ players }}"{% endif %}>
+                                    <span class="lg-unplaced-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</span>
+                                    <span class="lg-unplaced-played">{{ 'league_public.unplaced.played'|league_trans({'%count%': row.played}) }}</span>
+                                    <span class="lg-unplaced-total"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
                 {% endif %}
 
                 {% if folded is not empty %}

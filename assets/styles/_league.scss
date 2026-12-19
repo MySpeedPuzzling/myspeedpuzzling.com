@@ -1052,15 +1052,49 @@ html.native-app .lg-board {
     font-variant-numeric: tabular-nums;
 }
 
-// Divisions from the event: who never played in this one
+// Folded under a table: who never played in this division, who has no place in a final one
 .lg-folded {
     margin-bottom: 1rem;
     color: $lg-muted;
     font-size: .875rem;
 
     summary {
+        // A whole finger high
+        padding: .6875rem 0;
         cursor: pointer;
     }
+}
+
+.lg-unplaced-list {
+    border-top: 1px solid $lg-line;
+    font-variant-numeric: tabular-nums;
+}
+
+.lg-unplaced-list > .lg-unplaced-row {
+    display: flex;
+    gap: .125rem .75rem;
+    align-items: baseline;
+    margin: 0;
+    padding: .5rem;
+    border-bottom: 1px solid $lg-line;
+    scroll-margin-top: calc(var(--lg-top) + .5rem);
+}
+
+.lg-unplaced-team {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lg-unplaced-played {
+    flex: 0 0 auto;
+    font-size: .8125rem;
+}
+
+.lg-unplaced-total {
+    flex: 0 0 auto;
+    min-width: 3rem;
+    font-weight: 600;
+    text-align: right;
 }
 
 .lg-folded-list {

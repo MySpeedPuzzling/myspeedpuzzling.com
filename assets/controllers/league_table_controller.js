@@ -8,7 +8,7 @@ import { scrollBehavior } from '../reduced_motion.js';
  *
  * - every wide grid opens at the latest counted week and shows that there is more beside it (assets/league_grid.js)
  * - "Jump to my row": the signed-in player's row - found by the id the page (never the shared table part) hands over, among
- *   the ids the rows carry for their linked people. The highlight and the button itself are plain CSS of the page.
+ *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight and the button itself are plain CSS of the page.
  */
 export default class extends Controller {
     static targets = ['grid'];
@@ -35,8 +35,10 @@ export default class extends Controller {
 
         const rows = [...this.element.querySelectorAll(`[data-league-players~="${CSS.escape(this.playerValue)}"]`)];
 
+        // A row of a folded block shows as soon as the block is opened: the block itself says whether it is in the open tab
+        const isThere = (candidate) => (candidate.closest('[data-league-unplaced]') ?? candidate).getClientRects().length > 0;
         // The open tab's row first; nothing there = the first table that has one
-        let row = rows.find((candidate) => candidate.getClientRects().length > 0);
+        let row = rows.find(isThere);
 
         if (row === undefined) {
             const panel = rows[0]?.closest('[data-league-table]');
@@ -47,10 +49,16 @@ export default class extends Controller {
             }
 
             tab.checked = true;
-            row = rows.find((candidate) => candidate.getClientRects().length > 0);
+            row = rows.find(isThere);
         }
 
         if (row !== undefined) {
+            const block = row.closest('[data-league-unplaced]');
+
+            if (block !== null) {
+                block.open = true;
+            }
+
             this.show(row);
         }
     }

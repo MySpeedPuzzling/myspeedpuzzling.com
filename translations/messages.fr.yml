@@ -19099,6 +19099,10 @@ league:
                 name: "Meilleur temps médian de la saison"
                 help: "Équipes au même total : celle dont le temps médian sur tous ses résultats de la saison est le plus bas passe devant, avec des points aussi. Seuls les puzzles terminés comptent : une soirée manquée, un puzzle non terminé ou un résultat sans temps sont laissés de côté. Une équipe sans aucun temps passe après."
                 explain: "Même total : le temps médian le plus bas de ses puzzles terminés passe devant (les non terminés sont laissés de côté)"
+            fewest_weeks:
+                name: "Moins de semaines jouées"
+                help: "Équipes au même total : celle à qui il a fallu moins de semaines passe devant."
+                explain: "Même total : moins de semaines jouées passe devant"
         awards:
             vs_expected:
                 name: "Plus rapide que d’habitude"
@@ -19139,12 +19143,15 @@ league:
                     n: "Semaines qui y comptent (vide = comme dans les tableaux des divisions)"
                     position: "Son onglet"
                     marks: "Afficher sous chaque résultat la division où il a été joué"
+                    minWeeks: "Semaines nécessaires pour être classé"
                 params_help:
                     name: "Vide = « Général » dans la langue du lecteur."
+                    minWeeks: "Par exemple la moitié : 6 sur 12. Vide = comme dans les tableaux des divisions."
                 choices:
                     position:
                         first: "Avant les divisions"
                         last: "Après les divisions"
+                explain_min: "{1}%rule%. Pour y être classé : au moins %count% semaine jouée|[0,Inf[%rule%. Pour y être classé : au moins %count% semaines jouées"
 league_manage:
     enter_times: "Saisir les temps"
     week_label: "Semaine %n%"
@@ -19815,6 +19822,7 @@ league_public:
     chip:
         substitute_not_counted: "Les soirées avec remplaçant ne comptent pas"
         points_range: "Points %first% → %last%"
+        min_weeks: "{1}Au moins %count% semaine jouée|[0,Inf[Au moins %count% semaines jouées"
     key:
         missed_scored: "Italique = semaine manquée, comptée selon les règles de la ligue"
         substitute: "* = avec un remplaçant"
@@ -19825,12 +19833,12 @@ league_public:
         substitute_not_counted: "* sur une semaine manquée = joué avec un remplaçant, ne compte pas"
         one_missing_pair: "il manquait un membre de la paire"
         one_missing_team: "il manquait quelqu'un de l'équipe"
-        division_mark: "Repère court d'une division à côté d'une valeur = la division où la semaine a été jouée"
+        division_mark: "Repère court d'une division avec une valeur = la division où la semaine a été jouée"
         dropped_line: "ne compte pas (%rule%)"
         missed_line: "pas de résultat cette semaine"
         played_elsewhere_line: "joué dans cette division cette semaine"
-        overall_mark_line: "à côté d'une valeur = obtenu dans cette division, pas dans l'habituelle"
-        usual_division: "après un nom = la division la plus jouée"
+        overall_mark_line: "avec une valeur = obtenu dans cette division, pas dans l'habituelle"
+        usual_division: "avec un nom = la division la plus jouée"
         tie_rule: "Même total, autre place = décidé par la règle d'égalité - voir Comment les résultats sont comptés"
     how:
         title: "Comment les résultats sont comptés"
@@ -19917,6 +19925,17 @@ league_public:
             duo: "{1}Non classé : %count% duo qui n'a jamais joué dans cette division|[0,Inf[Non classés : %count% duos qui n'ont jamais joué dans cette division"
             team: "{1}Non classée : %count% équipe qui n'a jamais joué dans cette division|[0,Inf[Non classées : %count% équipes qui n'ont jamais joué dans cette division"
     view_profile: "Voir le profil"
+    unplaced:
+        fewer: "{1}Non classé : aucune semaine jouée|[0,Inf[Non classé : moins de %count% semaines jouées"
+        fewer_here: "{1}Non classé : aucune semaine jouée dans cette division|[0,Inf[Non classé : moins de %count% semaines jouées dans cette division"
+        not_enough: "Non classé : trop peu de semaines jouées"
+        played: "{1}%count% semaine jouée|[0,Inf[%count% semaines jouées"
+    phone:
+        played_of: "{1}%played% semaine jouée sur %count%|[0,Inf[%played% semaines jouées sur %count%"
+        missed: "{1}Manqué : %count% semaine|[0,Inf[Manqué : %count% semaines"
+        not_counted: "non compté"
+        behind_points: "{1}À %count% point de la première place|[0,Inf[À %count% points de la première place"
+        behind: "À %value% de la première place"
 league_link:
     teams:
         title: "Équipes (%count%)"
@@ -24429,6 +24448,10 @@ league_round:
                     name: "Meilleurs résultats comparés un à un"
                     help: "Équipes au même total : les résultats des journées jouées par chaque équipe sont rangés du meilleur au moins bon et comparés un à un ; la première différence décide, donc deux meilleures journées battent une seule. Les journées qui ne comptent pas dans le total en font aussi partie ; une journée manquée, jamais. Si une équipe n'a plus de journées alors que tout était égal jusque-là, l'équipe qui a joué le plus de journées passe devant."
                     explain: "Même total : journées comparées une à une depuis la meilleure ; la première différence décide"
+                fewest_weeks:
+                    name: "Moins de journées jouées"
+                    help: "Équipes au même total : celle à qui il a fallu moins de journées passe devant."
+                    explain: "Même total : moins de journées jouées passe devant"
             awards:
                 most_improved:
                     help: "Compare la vitesse de chaque équipe en pièces par minute lors de sa première et de sa dernière journée terminée (il en faut deux). Montre les équipes qui ont le plus progressé. Si le puzzle change d'une journée à l'autre, les deux journées peuvent porter sur des puzzles différents."
@@ -24445,6 +24468,8 @@ league_round:
                     explain_n: "{1}%name% : un tableau de plus avec chaque résultat de chaque division ; la meilleure journée compte|[0,Inf[%name% : un tableau de plus avec chaque résultat de chaque division ; les %n% meilleures journées comptent"
                     params:
                         n: "Journées qui y comptent (vide = comme dans les tableaux des divisions)"
+                        minWeeks: "Journées nécessaires pour être classé"
+                    explain_min: "{1}%rule%. Pour y être classé : au moins %count% journée jouée|[0,Inf[%rule%. Pour y être classé : au moins %count% journées jouées"
     league_manage:
         week_label: "Journée %n%"
         tabs:
@@ -24547,7 +24572,7 @@ league_round:
             missed_scored: "Italique = journée manquée, comptée selon les règles de la ligue"
             no_place: "{1}Pas encore classé : aucune journée jouée pour l'instant|[0,Inf[Pas encore classé : moins de %count% journées jouées pour l'instant"
             substitute_not_counted: "* sur une journée manquée = joué avec un remplaçant, ne compte pas"
-            division_mark: "Repère court d'une division à côté d'une valeur = la division où la journée a été jouée"
+            division_mark: "Repère court d'une division avec une valeur = la division où la journée a été jouée"
             missed_line: "pas de résultat pour cette journée"
             played_elsewhere_line: "joué dans cette division pour cette journée"
         how:
@@ -24572,6 +24597,16 @@ league_round:
         winners:
             first_places: "{1}Première place après 1 journée|[0,Inf[Première place après les %count% journées"
             first_places_counted: "Première place après les journées comptées"
+        chip:
+            min_weeks: "{1}Au moins %count% journée jouée|[0,Inf[Au moins %count% journées jouées"
+        unplaced:
+            fewer: "{1}Non classé : aucune journée jouée|[0,Inf[Non classé : moins de %count% journées jouées"
+            fewer_here: "{1}Non classé : aucune journée jouée dans cette division|[0,Inf[Non classé : moins de %count% journées jouées dans cette division"
+            not_enough: "Non classé : trop peu de journées jouées"
+            played: "{1}%count% journée jouée|[0,Inf[%count% journées jouées"
+        phone:
+            played_of: "{1}%played% journée jouée sur %count%|[0,Inf[%played% journées jouées sur %count%"
+            missed: "{1}Manqué : %count% journée|[0,Inf[Manqué : %count% journées"
     league_link:
         teams:
             help: "Qui joue dans la ligue. Leurs résultats comptent pour n’importe quelle soirée de la journée."

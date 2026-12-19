@@ -19102,6 +19102,10 @@ league:
                 name: "Lepší prostřední čas za sezónu"
                 help: "Týmy se stejným součtem: první je ten s nižším prostředním (mediánovým) časem skládání ze všech svých výsledků sezóny - i při bodech. Počítají se jen dokončená puzzle: vynechaný večer, nedokončené puzzle nebo výsledek bez času se vynechá. Tým bez jediného času je za ostatními."
                 explain: "Stejný součet: první je nižší prostřední čas dokončených puzzlí (nedokončené se vynechají)"
+            fewest_weeks:
+                name: "Méně odehraných týdnů"
+                help: "Týmy se stejným součtem: první je ten, kterému na něj stačilo méně odehraných týdnů."
+                explain: "Stejný součet: první je ten, kdo má méně odehraných týdnů"
         awards:
             vs_expected:
                 name: "Rychleji než obvykle"
@@ -19142,12 +19146,15 @@ league:
                     n: "Počítané týdny (prázdné = jako v tabulkách divizí)"
                     position: "Její záložka"
                     marks: "Pod každým výsledkem ukázat divizi, ve které se hrál"
+                    minWeeks: "Týdny potřebné pro umístění"
                 params_help:
                     name: "Prázdné = „Celkově“ v jazyce čtenáře."
+                    minWeeks: "Například polovina: 6 z 12. Prázdné = jako v tabulkách divizí."
                 choices:
                     position:
                         first: "Před divizemi"
                         last: "Za divizemi"
+                explain_min: "{1}%rule%. Pro umístění v ní: aspoň %count% odehraný týden|[2,4]%rule%. Pro umístění v ní: aspoň %count% odehrané týdny|[0,Inf[%rule%. Pro umístění v ní: aspoň %count% odehraných týdnů"
 league_manage:
     enter_times: "Zadat časy"
     week_label: "Týden %n%"
@@ -19818,6 +19825,7 @@ league_public:
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
         points_range: "Body %first% → %last%"
+        min_weeks: "{1}Aspoň %count% odehraný týden|[2,4]Aspoň %count% odehrané týdny|[0,Inf[Aspoň %count% odehraných týdnů"
     key:
         missed_scored: "Kurzíva = vynechaný týden, započítaný podle pravidel ligy"
         substitute: "* = s náhradníkem"
@@ -19833,7 +19841,7 @@ league_public:
         missed_line: "ten týden bez výsledku"
         played_elsewhere_line: "ten týden hráno v té divizi"
         overall_mark_line: "u hodnoty = získáno v té divizi, ne v obvyklé"
-        usual_division: "za jménem = divize, kde se hrálo nejčastěji"
+        usual_division: "u jména = divize, kde se hrálo nejčastěji"
         tie_rule: "Stejný součet, jiné místo = rozhodlo pravidlo pro shodu - viz Jak se počítají výsledky"
     how:
         title: "Jak se počítají výsledky"
@@ -19920,6 +19928,17 @@ league_public:
             duo: "{1}Bez pořadí: %count% dvojice, která v této divizi nikdy nehrála|[2,4]Bez pořadí: %count% dvojice, které v této divizi nikdy nehrály|[0,Inf[Bez pořadí: %count% dvojic, které v této divizi nikdy nehrály"
             team: "{1}Bez pořadí: %count% tým, který v této divizi nikdy nehrál|[2,4]Bez pořadí: %count% týmy, které v této divizi nikdy nehrály|[0,Inf[Bez pořadí: %count% týmů, které v této divizi nikdy nehrály"
     view_profile: "Zobrazit profil"
+    unplaced:
+        fewer: "{1}Bez pořadí: žádný odehraný týden|[2,4]Bez pořadí: méně než %count% odehrané týdny|[0,Inf[Bez pořadí: méně než %count% odehraných týdnů"
+        fewer_here: "{1}Bez pořadí: žádný odehraný týden v této divizi|[2,4]Bez pořadí: méně než %count% odehrané týdny v této divizi|[0,Inf[Bez pořadí: méně než %count% odehraných týdnů v této divizi"
+        not_enough: "Bez pořadí: málo odehraných týdnů"
+        played: "{1}%count% odehraný týden|[2,4]%count% odehrané týdny|[0,Inf[%count% odehraných týdnů"
+    phone:
+        played_of: "{1}Odehráno %played% z %count% týdne|[2,4]Odehráno %played% z %count% týdnů|[0,Inf[Odehráno %played% z %count% týdnů"
+        missed: "{1}Vynecháno: %count% týden|[2,4]Vynecháno: %count% týdny|[0,Inf[Vynecháno: %count% týdnů"
+        not_counted: "nepočítá se"
+        behind_points: "{1}%count% bod za prvním místem|[2,4]%count% body za prvním místem|[0,Inf[%count% bodů za prvním místem"
+        behind: "%value% za prvním místem"
 league_link:
     teams:
         title: "Týmy (%count%)"
@@ -24433,6 +24452,10 @@ league_round:
                     name: "Lepší výsledky porovnané jeden po druhém"
                     help: "Týmy se stejným součtem: výsledky kol, která tým odehrál, se seřadí od nejlepšího po nejhorší a porovnávají se jedno po druhém - rozhoduje první rozdíl, takže dvě nejlepší kola porazí jedno. Počítají se i kola, která se do součtu nepočítají; vynechané kolo nikdy. Když jednomu týmu dojdou kola a do té doby bylo vše stejné, první je tým, který odehrál víc kol."
                     explain: "Stejný součet: kola porovnaná jedno po druhém od nejlepšího - rozhoduje první rozdíl"
+                fewest_weeks:
+                    name: "Méně odehraných kol"
+                    help: "Týmy se stejným součtem: první je ten, kterému na něj stačilo méně odehraných kol."
+                    explain: "Stejný součet: první je ten, kdo má méně odehraných kol"
             awards:
                 most_improved:
                     help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném kole (potřebuje dvě). Ukazuje týmy, které se zlepšily nejvíc. Když se puzzle kolo od kola mění, mohou být ta dvě kola na různých puzzlích."
@@ -24449,6 +24472,8 @@ league_round:
                     explain_n: "{1}%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepší kolo|[2,4]%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítají se nejlepší %n% kola|[0,Inf[%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepších %n% kol"
                     params:
                         n: "Počítaná kola (prázdné = jako v tabulkách divizí)"
+                        minWeeks: "Kola potřebná pro umístění"
+                    explain_min: "{1}%rule%. Pro umístění v ní: aspoň %count% odehrané kolo|[2,4]%rule%. Pro umístění v ní: aspoň %count% odehraná kola|[0,Inf[%rule%. Pro umístění v ní: aspoň %count% odehraných kol"
     league_manage:
         week_label: "Kolo %n%"
         tabs:
@@ -24576,6 +24601,16 @@ league_round:
         winners:
             first_places: "{1}První místo po 1 kole|[0,Inf[První místo po všech kolech (%count%)"
             first_places_counted: "První místo po započítaných kolech"
+        chip:
+            min_weeks: "{1}Aspoň %count% odehrané kolo|[2,4]Aspoň %count% odehraná kola|[0,Inf[Aspoň %count% odehraných kol"
+        unplaced:
+            fewer: "{1}Bez pořadí: žádné odehrané kolo|[2,4]Bez pořadí: méně než %count% odehraná kola|[0,Inf[Bez pořadí: méně než %count% odehraných kol"
+            fewer_here: "{1}Bez pořadí: žádné odehrané kolo v této divizi|[2,4]Bez pořadí: méně než %count% odehraná kola v této divizi|[0,Inf[Bez pořadí: méně než %count% odehraných kol v této divizi"
+            not_enough: "Bez pořadí: málo odehraných kol"
+            played: "{1}%count% odehrané kolo|[2,4]%count% odehraná kola|[0,Inf[%count% odehraných kol"
+        phone:
+            played_of: "{1}Odehráno %played% z %count% kola|[2,4]Odehráno %played% z %count% kol|[0,Inf[Odehráno %played% z %count% kol"
+            missed: "{1}Vynecháno: %count% kolo|[2,4]Vynecháno: %count% kola|[0,Inf[Vynecháno: %count% kol"
     league_link:
         teams:
             help: "Kdo hraje v lize. Jejich výsledky se počítají z kteréhokoli večera v kole."

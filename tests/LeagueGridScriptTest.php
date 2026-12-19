@@ -41,9 +41,11 @@ final class LeagueGridScriptTest extends TestCase
             // "Behind" (84 wide) the latest week stands right before the total
             'beforeThePaint' => [[260, true, true, true], [176, true, true, true]],
             'closedTab' => [[90, 40], [260, 0]],
-            'openParts' => ['rows' => [false, true, false], 'folded' => false, 'how' => [true, false]],
+            'openParts' => ['rows' => [false, true, false], 'folded' => false, 'unplaced' => false, 'how' => [true, false]],
+            'openBlock' => [true, false],
             'tabThereAndBack' => [true, 't-1'],
             'jump' => ['tab' => 1, 'scrolled' => [['mine', 'center']]],
+            'jumpToAFoldedRow' => ['open' => true, 'tab' => 0, 'scrolled' => [['folded', 'center']]],
             'jumpInAGrid' => [
                 'box' => [['inside', 445], ['box', 'start']],
                 'near' => [['box', 'start']],

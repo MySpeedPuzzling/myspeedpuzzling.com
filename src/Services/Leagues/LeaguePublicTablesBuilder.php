@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\League\LeaguePublicTableState;
 use SpeedPuzzling\Web\Results\League\LeaguePublicWeek;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
+use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewRound;
@@ -183,6 +184,13 @@ readonly final class LeaguePublicTablesBuilder
 
         $countSummary = $count->rule->summary($count->params, $table->weeksCounting);
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
+        $allCounted = $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [];
+        // The overall's own minimum is a chip; "How scoring works" says it once - in the overall's own sentence when there
+        // is one, else as every table's "It takes … to be ranked"
+        $ownMinimum = $overall && $resolved->overall !== null ? $resolved->overall->rule->minWeeks($resolved->overall->params) : null;
+        $missedWeekRules = $ownMinimum !== null && $resolved->scoresPerDivision() === false
+            ? array_values(array_filter($missedWeek, static fn (TranslatableMessage $line): bool => $line->getMessage() !== LeagueRulesInWords::MIN_WEEKS))
+            : $missedWeek;
 
         return new LeaguePublicTableState(
             weeks: $weeks,
@@ -195,6 +203,7 @@ readonly final class LeaguePublicTablesBuilder
             chips: [
                 $scoringRule,
                 $countSummary,
+                ...$ownMinimum !== null && $ownMinimum > 1 ? [new TranslatableMessage('league_public.chip.min_weeks', ['%count%' => $ownMinimum])] : [],
                 $missedWeek[0],
                 // The "–*" cells come from it (README "Who played") - only when the league does not count such a night
                 ...(LeagueRulesInWords::substitute($resolved) !== [] ? [new TranslatableMessage('league_public.chip.substitute_not_counted')] : []),
@@ -203,17 +212,41 @@ readonly final class LeaguePublicTablesBuilder
             rules: [
                 ...$overall ? self::overallInWords($resolved, $table, $view->category) : [],
                 ...$scoringRules,
-                ...$missedWeek,
+                ...$missedWeekRules,
                 ...LeagueRulesInWords::substitute($resolved),
                 ...array_map(static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params), $resolved->tieBreaks),
             ],
-            noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
+            noPlace: $allCounted
+                ? self::missedTheMinimum($table, $needed, $count->rule->minWeeksToRank($count->params), !$overall && $resolved->divisionsFromEvent() && !$resolved->divisionTables->showsEveryDivision())
+                : new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
             sharedPlaces: count($ranks) !== count(array_unique($ranks)),
             usualDivision: $overall && $view->result->overall !== null ? $view->result->overall->usualDivisions($view->teams) : [],
             tieBroken: $tieBroken,
-            allCounted: $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [],
+            allCounted: $allCounted,
             countSummary: $countSummary,
         );
+    }
+
+    /**
+     * Why a team has no place once everything is counted (2026-12-19) - no "yet", no "so far". The number is the one the
+     * rows bear out: a team without a place played fewer, a team with one at least that many (a missed week scored by
+     * the rules, or a division with fewer dates, makes "all that count" the wrong number) - else no number is said.
+     *
+     * @param int $needed the weeks that count and the minimum, the bigger one
+     * @param bool $here a division's table of the weeks played in it (divisions from the event): the team may have
+     *     played enough elsewhere
+     */
+    private static function missedTheMinimum(LeagueTable $table, int $needed, int $minimum, bool $here): TranslatableMessage
+    {
+        foreach ([$needed, $minimum] as $weeks) {
+            $weeks = max(1, $weeks);
+
+            if (array_all($table->rows, static fn (LeagueRow $row): bool => $row->rank === null ? $row->played < $weeks : $row->played >= $weeks)) {
+                return new TranslatableMessage($here ? 'league_public.unplaced.fewer_here' : 'league_public.unplaced.fewer', ['%count%' => $weeks]);
+            }
+        }
+
+        return new TranslatableMessage('league_public.unplaced.not_enough');
     }
 
     /**

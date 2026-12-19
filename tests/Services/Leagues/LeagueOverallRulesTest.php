@@ -71,8 +71,15 @@ final class LeagueOverallRulesTest extends KernelTestCase
         $leagues = $resolver->resolve($rules->withChoice(LeagueRules::OVERALL, new LeagueRuleChoice(AllResultsOverall::KEY)));
         self::assertSame($leagues->count, $leagues->countOfOverall());
 
+        // Its own minimum, alone or with n: the league's count rule with that number; empty is not stored
+        $minimum = $validator->validate($rules->withChoice(LeagueRules::OVERALL, new LeagueRuleChoice(AllResultsOverall::KEY, ['minWeeks' => 6])));
+        self::assertSame(6, $minimum->toArray()['overall']['params']['minWeeks'] ?? null);
+        self::assertSame(['n' => 12, 'dropTiming' => 'every_week', 'minWeeks' => 6, 'substituteNights' => 'counts'], $resolver->resolve($minimum)->countOfOverall()->params);
+        self::assertSame(3, $resolver->resolve($minimum)->count->params['minWeeks']);
+        self::assertSame($rules->toArray(), $validator->validate($rules->withChoice(LeagueRules::OVERALL, new LeagueRuleChoice(AllResultsOverall::KEY, ['name' => 'Club ranking', 'n' => 10, 'minWeeks' => null])))->toArray());
+
         // Refused on write, named by its field
-        foreach (['name' => str_repeat('x', 41), 'position' => 'middle', 'n' => 0] as $param => $value) {
+        foreach (['name' => str_repeat('x', 41), 'position' => 'middle', 'n' => 0, 'minWeeks' => 0] as $param => $value) {
             try {
                 $validator->validate(new LeagueRules(overall: new LeagueRuleChoice(AllResultsOverall::KEY, [$param => $value])));
                 self::fail('Refused expected: ' . $param);
@@ -101,6 +108,10 @@ final class LeagueOverallRulesTest extends KernelTestCase
 
         $lines = array_map(static fn ($line): string => $line->trans($translator, 'en'), $words->together($rules, 12, \SpeedPuzzling\Web\Value\RoundCategory::Solo, divisionNames: $twoDivisions));
         self::assertContains('Club ranking: one more table with every result from every division - the best 10 weeks count', $lines);
+
+        $half = $rules->withChoice(LeagueRules::OVERALL, new LeagueRuleChoice(AllResultsOverall::KEY, ['name' => 'Club ranking', 'n' => 10, 'minWeeks' => 6]));
+        $lines = array_map(static fn ($line): string => $line->trans($translator, 'en'), $words->together($half, 12, \SpeedPuzzling\Web\Value\RoundCategory::Solo, divisionNames: $twoDivisions));
+        self::assertContains('Club ranking: one more table with every result from every division - the best 10 weeks count. For a place in it: at least 6 weeks played', $lines);
 
         $unnamed = new LeagueRules(overall: new LeagueRuleChoice(AllResultsOverall::KEY));
         $lines = array_map(static fn ($line): string => $line->trans($translator, 'cs'), $words->together($unnamed, 12, \SpeedPuzzling\Web\Value\RoundCategory::Solo, divisionNames: $twoDivisions));

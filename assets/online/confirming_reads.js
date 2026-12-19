@@ -37,6 +37,11 @@ export class ConfirmingReads {
         let nextAtMs = null;
 
         for (const { identity, sinceMs } of waiting) {
+            // No read ever speaks for it (a camera without an id)
+            if (!Number.isFinite(sinceMs)) {
+                continue;
+            }
+
             const from = this.dueAt(identity, sinceMs, at);
 
             if (coveredMs >= sinceMs + this.answerAgeMs) {

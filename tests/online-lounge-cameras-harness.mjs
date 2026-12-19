@@ -300,6 +300,7 @@ const scenarios = {
             if (change === 'paused') {
                 camera.pause = true;
                 await pass(3000);
+                assert.equal(setup.before.videoTrack, undefined, 'off: not kept subscribed, or it is received the moment it is on');
                 camera.pause = false;
             } else {
                 camera.producerId = 'eve-1-other';
@@ -419,13 +420,17 @@ const scenarios = {
     },
 
     async 'a camera without a producer\'s id could change unseen: never shown by the lounge, and no reads for it'() {
-        const setup = await world();
-        setup.server.shown[EVE.video] = now;
-        const peer = setup.meeting.come('eve-1', EVE.video, { producer: null });
-        await pass(3000);
-        const reads = setup.server.reads;
-        await neverShown(setup, peer, 20_000);
-        assert.equal(setup.server.reads, reads);
+        for (const lounge of [true, false]) {
+            const setup = await world({ lounge });
+            setup.server.shown[EVE.video] = now;
+            const peer = setup.meeting.come('eve-1', EVE.video, { producer: null });
+            await pass(3000);
+            const reads = setup.server.reads + setup.server.peopleReads;
+            await neverShown(setup, peer, 20_000);
+            assert.equal(setup.server.reads + setup.server.peopleReads, reads);
+            // A browser's timer without a finite delay rings at once, again and again
+            assert.equal(setup.people.confirmTimer, null, `${lounge}`);
+        }
     },
 
     async 'asked between two looks: a publication of hers is not wanted by what was there before'() {

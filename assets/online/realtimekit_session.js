@@ -374,7 +374,8 @@ export async function joinRoom({
             noteCamera(identity, group);
         }
     };
-    // A camera not looked at yet is nobody's: not vouched for
+    // A camera not looked at yet is nobody's, and one that is off is not kept subscribed either: it would be received the
+    // moment it is on again, before anybody looked
     const isVouched = (identity) => {
         if (vouches === null || parseIdentity(identity).kind !== 'participant') {
             return true;
@@ -655,7 +656,8 @@ export async function joinRoom({
     // The layer of every camera whose size a page said sits with whichever peer of the person carries the camera now
     const followSizes = () => {
         for (const [identity, small] of sizes) {
-            const peer = isWanted(identity, 'video') ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], 'video') : null;
+            const group = lookAt(identity);
+            const peer = isWanted(identity, 'video') ? pickPeer(group, 'video') : null;
 
             if (peer !== null) {
                 sizedPeers.add(peer.id);

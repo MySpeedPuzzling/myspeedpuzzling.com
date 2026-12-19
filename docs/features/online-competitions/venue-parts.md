@@ -1115,8 +1115,10 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   statement for all shown cameras): a camera whose entry is held by another device now is not listed. The person's entry
   of **another** round of the day counts only while the device holding it is here (seen in the last 62 s; presence lost =
   counts) - a laptop set up the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as
-  here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a camera
-  can never be in the hall before the read knows of it. "Camera" on the phone is refused `not_camera_device` meanwhile.
+  here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a device that
+  **takes over** can never have its camera in the hall before the read knows of it. Left open: a device that held the camera
+  before, cut off from our server but not from the video, while the phone's own connection is gone and the phone is
+  still listed (62 s at most) - only then nobody can tell. "Camera" on the phone is refused `not_camera_device` meanwhile.
 - **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
   - The RealtimeKit adapter notes since when each person's camera is in the room. Another connection, another
@@ -1125,8 +1127,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     view of the lounge, the spotlight and the Puzzle wall at once.
   - In the lounge only a venue answer **built after** the camera came vouches for it. The shared answer may be a second old
     when it is read, so it says its age (`ageMs`) and the page counts it as of then - both measured on one clock each,
-    so a wrong clock of a device changes nothing. The panel asks for that read by itself (`confirmCameras()`, a second
-    after the camera came, spread over 2 s, one for all that came): a camera is shown 1-5 s after it is in the room. No
+    so a wrong clock of a device changes nothing. The panel asks for that read by itself (`confirmCameras()`, 1.5 s
+    after the camera came, spread over 2 s, one for all that came): a camera is shown 2-6 s after it is in the room. No
     exception for a "Camera on" a moment ago - another device may take over within those seconds - so every "Camera on"
     costs each page one read more.
   - **Two connections of one person with a camera: none of them is shown** (`alone`) - a device that was not told yet that

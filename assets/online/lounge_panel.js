@@ -70,6 +70,8 @@ export const CHECK_MS = 30_000;
 export const CHECK_SPREAD_MS = 5000;
 // How old the server's shared answer may be when it is read (LoungeVenue::TTL_SECONDS) - an answer says it (`ageMs`)
 export const ANSWER_AGE_MAX_MS = 1000;
+// ... and the read that confirms a camera starts this long after it came: the server's own work on the answer counts too
+export const CONFIRM_AFTER_MS = ANSWER_AGE_MAX_MS + 500;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
@@ -630,7 +632,7 @@ export function createLoungePanel({
     const camerasAreStale = () => now() >= camerasTrustedUntilMs();
 
     // Cameras that came since their answer are read for, not without end for one that keeps going and coming
-    const confirming = new ConfirmingReads({ now, answerAgeMs: ANSWER_AGE_MAX_MS });
+    const confirming = new ConfirmingReads({ now, answerAgeMs: CONFIRM_AFTER_MS });
 
     const serverNow = () => {
         try {
@@ -1167,7 +1169,7 @@ export function createLoungePanel({
         }
     };
 
-    // A listed camera that came since the answer waits for a newer one (one read, spread; ANSWER_AGE_MAX_MS later, so that
+    // A listed camera that came since the answer waits for a newer one (one read, spread; CONFIRM_AFTER_MS later, so that
     // it is never an answer from before it) - the tick looks again
     const confirmCameras = () => {
         const waiting = answer === null ? [] : (context?.video?.()?.camerasWaiting?.() ?? []);

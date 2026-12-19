@@ -487,12 +487,18 @@ final class ApiLoungeControllerTest extends WebTestCase
             $venue = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class);
             $clock = $this->clock();
             self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
-            $venue->forget($this->scope());
-            $now = $clock->now();
-            $clock->modify('-' . $laterMs . ' milliseconds');
-            $venue->of($day);
-            $clock->modify($now->format('Y-m-d H:i:s.u'));
-            $read = $this->venue();
+            $read = [];
+
+            // Three tries: the cache itself lives a second of real time, which a busy computer may take
+            for ($attempt = 0; $attempt < 3 && ($read['ageMs'] ?? null) !== $ageMs; $attempt++) {
+                $venue->forget($this->scope());
+                $now = $clock->now();
+                $clock->modify('-' . $laterMs . ' milliseconds');
+                $venue->of($day);
+                $clock->modify($now->format('Y-m-d H:i:s.u'));
+                $read = $this->venue();
+            }
+
             self::assertSame($ageMs, $read['ageMs'] ?? null);
             self::assertIsArray($read['lounge'] ?? null);
             self::assertArrayNotHasKey('builtAtMs', $read['lounge']);

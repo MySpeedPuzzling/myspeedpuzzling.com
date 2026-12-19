@@ -19,7 +19,9 @@ use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Query\GetOnlineCameraDevices;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLapses;
@@ -379,6 +381,11 @@ final class LoungeCamerasTest extends KernelTestCase
             self::OLIVIA => [self::ROUND => 'the-pairs-phone'],
             self::NORA => [self::ROUND => 'the-pairs-phone'],
         ], $devices);
+
+        // ... the row the rest of the app takes for the pair's too
+        $round = $this->entityManager->getRepository(CompetitionParticipantRound::class)->findOneBy(['participant' => self::NORA, 'round' => self::ROUND]);
+        self::assertNotNull($round);
+        self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, OnlineEntryHolder::rowOf($round)?->id->toString());
     }
 
     private function entryHeldBy(null|string $device, string $roundId): void

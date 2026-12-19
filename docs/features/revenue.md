@@ -43,8 +43,8 @@ everything about revenue lives under the new section.
 
 `SyncRevenue` writes them (`HandledOutsideTransaction`: it reads Stripe and the bank, then writes through
 `RecordStripeSubscriptions`, `RecordRevenuePayments`, `RecordExchangeRates` - only these short writes are
-`SerializedByLock`. The sync itself never is: the lock is taken at the dispatch, and on 2026-12-19 the first backfill
-made Stripe's webhook requests wait for it):
+`SerializedByLock`. The sync itself never is: it can run for minutes. On 2026-12-19 it was, and Stripe's webhook
+requests waited for the first backfill; since then queueing a message never takes its lock, LockUntilCommittedMiddleware):
 - cron `myspeedpuzzling:revenue:sync` every 10 minutes (lily.srv), `--full` = read all of Stripe's history (the backfill);
 - every Stripe webhook about a subscription, invoice, charge or checkout queues it for that subscription;
 - every store subscription sync queues it.

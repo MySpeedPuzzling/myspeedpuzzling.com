@@ -394,6 +394,44 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
 - **Not built**: the organiser overview (`league_manage/manage.html.twig`) shows no overall table yet (only its warning);
   awards on the overall stay "Later".
 
+## As built: P4 (2026-12-19)
+
+- **Setting** `seasonWord` (`LeagueSeasonWord` week | round) - a plain field of `league.rules` like `divisionsFrom`:
+  stored only when `round` (a week league's rules, pages and answers unchanged), kept by every `with*()` copy, an
+  unknown stored value = week + `unreadSettings`. Settings page: the first row of the rules, "Each date of the season is
+  called" Week / Round (`LeagueRulesFormType` field `seasonWord`, landing `rule-seasonWord`). Internal API: `rules.
+  seasonWord` on PATCH (another value = 422 `invalid_rule` on `seasonWord`), in the answer only when round.
+  `GetLeaguePublicHead` / `ManagedLeague` carry it (no statement more). The wizard keeps making week leagues.
+- **Twins**: 189 texts × 6 locales under `league_round.<key>` (league.rules 85, league_manage 70, league_public 22,
+  league_link 8, league_roster 2, league_wizard 2 - the settings' "Your nights are around …" line), at the end of
+  each `messages.<locale>.yml`. A key is twinned when its text says week in any locale (placeholders aside); a few are
+  twinned for one locale only (cs warnings "v týdnu %week%", ja 週), the others copy their source. Words: en Round (R3),
+  cs kolo (3. kolo, K3), de Spieltag (ST3 - "Runde" is an event round there), es jornada, fr journée (J3), ja 節 (第3節).
+  Calendar weeks become "in the 7 days from …" / "around …".
+- **One helper**: `LeagueWords` (`id()`, `message()` - also the TranslatableMessages inside parameters, so strategies
+  and `LeagueRulesInWords` produce what they always did - `trans()`), Twig `|league_trans` (`LeagueWordsTwigExtension`;
+  the word from `season_word` in the context or `word:`; missing = a Twig error in debug, week in prod). Set by
+  `league_manage/_layout` (from `league_head()`), `league/_tables`, `league/detail`, `weeks`, `puzzle_plan_print`;
+  passed into every macro and `with_context: false` include that translates. PHP callers: weeks change + rows, add
+  nights, divisions flash, overview, settings' rules in words, team refusals (`LeagueTeamRefusals::message($refused,
+  $leagueId)`), rules form labels (option `season_word`; `strategyParams(…, key:)`).
+- **Not twinned on purpose**: `league_wizard.*` (week leagues; except the counting line), `league_ranking.*`, texts
+  without one league (`league_manage.new.rules_later`), the "Week of …" of a night without a known day (the event's
+  calendar week). JSON and API v1 carry no translated week text (labels are the organiser's names, `*_text` values).
+- **Copy, all 6 locales**: wizard card `league_help` "The same players or teams take part on several dates, and their
+  results add up to a final standing.", `league_manage.list.intro` and `hub.help` without "every week", and
+  `league_ranking.kind.season_help` the same way (the kind choice said "every week" too).
+- **Byte-identical week leagues**: three fixture leagues × 6 locales (public page guest/owner, fragment, embed, every
+  organiser page, JSON, internal API) dumped before and after - only the list intro and the new settings row differ.
+- **Tests**: `LeagueSeasonWordTest` (twins in every locale with the same placeholders and plural intervals and no
+  week stem; no template `|trans` of a twinned key, literal, concatenated prefix or ternary; the Brookfield pairs
+  league switched to round: page, fragment, embed, JSON, every organiser page in English and the busiest ones in the
+  other 5 locales never say week, the organisers' typed names aside; settings back to Week + the API's 422),
+  `LeagueRulesTest` (stored/read/kept). Existing tests changed: `LeagueWizardTest` expects the new card text; three
+  direct renders (`LeagueRulesFormTest`, `LeaguePublicPagesTest::testEveryCellStatusRenders`) pass `season_word`.
+- **Left**: "(as a missed week)" on event pages (`line_up.not_counted_in` - may name several leagues), `LeagueNightName`
+  strips only week words from a night's own name.
+
 ## Later (docs/TODO.md "Leagues")
 
 - Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.

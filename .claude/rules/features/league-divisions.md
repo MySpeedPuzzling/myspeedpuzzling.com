@@ -1,5 +1,7 @@
 ---
 paths:
+  - "src/Services/Leagues/LeagueWords.php"
+  - "src/Twig/LeagueWordsTwigExtension.php"
   - "src/Services/Leagues/LeagueEventDivisionMapping.php"
   - "src/Services/Leagues/LeagueDivisionsFromSwitch.php"
   - "src/Services/Leagues/LeagueNightPlacement.php"
@@ -88,4 +90,12 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   it); public view drops hidden rows. Page/fragment/embed: a tab first/last with ids `…tab-overall` / `…overall` (the
   divisions keep theirs), marks under values, phones scroll the tab row. JSON / API v1 / internal API add `overall` only
   when set. Another scoring mode on the settings page clears `divisionScoring` (as the internal API).
-- Not built yet (P4-P5): Week/Round wording, event page order; the overall on the organiser overview.
+- **Week or Round (P4)**: plain `league.rules` setting `seasonWord` (`LeagueSeasonWord`, stored only when `round`;
+  settings row `rule-seasonWord`, internal API field; the wizard makes week leagues). Every league text that says week
+  has its twin `league_round.<key>` in all 6 locales (cs kolo, de Spieltag, es/fr jornada/journée, ja 節), reached only
+  through `LeagueWords` (PHP: `trans()` / `message()` maps nested TranslatableMessages, strategies untouched) and Twig
+  `|league_trans` (word from `season_word` in the context or `word:`; missing = error in debug). Every include
+  `with_context: false` / macro that translates passes `season_word`. A week league renders byte-identically (the twin
+  is picked only for round). New text saying week = add its twin; `LeagueSeasonWordTest` (twins + placeholders + plural
+  forms per locale, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
+- Not built yet (P5): event page order; the overall on the organiser overview.

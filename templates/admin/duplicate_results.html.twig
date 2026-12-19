@@ -31,27 +31,9 @@
     <span class="{{ value > 0 ? 'dr-value' : 'dr-zero' }}">{{ value|plain_number }}</span>
 {% endmacro %}
 
-{# Previous / Page X of Y / Next, like the time verification queue; page_key = the query parameter of this list #}
+{# The shared pager (type a page + Go); page_key = the query parameter of this list #}
 {% macro pagination(page, pages, label, route_parameters, page_key, fragment) %}
-    {% if pages > 1 %}
-        <nav class="dr-pagination" aria-label="{{ label }}">
-            {% if page > 1 %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results', route_parameters|merge({(page_key): page - 1})) }}#{{ fragment }}">
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-            <span class="small">Page {{ page }} of {{ pages }}</span>
-            {% if page < pages %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results', route_parameters|merge({(page_key): page + 1})) }}#{{ fragment }}">
-                    Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-        </nav>
-    {% endif %}
+    {{ include('admin/_pagination.html.twig', {route: 'admin_duplicate_results', route_parameters: route_parameters, page_key: page_key, page: page, pages: pages, fragment: fragment, label: label}, with_context = false) }}
 {% endmacro %}
 
 {% block content %}

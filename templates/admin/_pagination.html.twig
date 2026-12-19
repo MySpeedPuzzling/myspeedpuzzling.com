@@ -1,0 +1,36 @@
+{#
+    The pager of the moderation lists: Previous / "Page [n] of N" (type a page, Go) / Next.
+    route + route_parameters = the list with its filters (null values are left out), page_key = its page parameter,
+    fragment = where on the page to land (optional), label = aria-label, previous/next = the buttons' words, summary = a note after "of N".
+#}
+{% set page_key = page_key ?? 'page' %}
+{% set route_parameters = (route_parameters ?? {})|filter(value => value is not null and value is not same as('')) %}
+{% set anchor = (fragment ?? null) ? '#' ~ fragment : '' %}
+{% if pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center gap-2 mt-3 admin-pagination" aria-label="{{ label ?? 'Pages' }}">
+        {% if page > 1 %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ path(route, route_parameters|merge({(page_key): page - 1})) }}{{ anchor }}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> <span class="d-none d-sm-inline">{{ previous ?? 'Previous' }}</span><span class="visually-hidden d-sm-none">{{ previous ?? 'Previous' }}</span>
+            </a>
+        {% else %}
+            <span></span>
+        {% endif %}
+        <form method="get" action="{{ path(route) }}{{ anchor }}" class="d-flex align-items-center gap-1 small">
+            {% for name, value in route_parameters|filter((value, name) => name != page_key) %}
+                <input type="hidden" name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+            <label for="{{ page_key }}-jump" class="text-nowrap mb-0">Page</label>
+            <input type="number" id="{{ page_key }}-jump" name="{{ page_key }}" value="{{ page }}" min="1" max="{{ pages }}"
+                   class="form-control form-control-sm text-center" style="width: 4.5rem" inputmode="numeric" required>
+            <span class="text-nowrap">of {{ pages }}{% if summary ?? null %} · {{ summary }}{% endif %}</span>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Go</button>
+        </form>
+        {% if page < pages %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ path(route, route_parameters|merge({(page_key): page + 1})) }}{{ anchor }}">
+                <span class="d-none d-sm-inline">{{ next ?? 'Next' }}</span><span class="visually-hidden d-sm-none">{{ next ?? 'Next' }}</span> <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        {% else %}
+            <span></span>
+        {% endif %}
+    </nav>
+{% endif %}

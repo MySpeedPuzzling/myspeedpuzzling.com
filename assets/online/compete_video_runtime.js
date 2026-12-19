@@ -589,8 +589,10 @@ export class ParticipantVideo {
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
-                // The lounge (F2) shows cameras whenever it filters them: who it may show is looked up at once
-                showsCameras: () => (this.plan.strip && hall.people.cameras.length < STRIP_MAX) || Array.isArray(this.plan.cameras),
+                // Not for the lounge (F2): on RealtimeKit's day hall every camera of somebody still solving another round is
+                // unknown to this viewer, and "soon" for each would mean quick reads from every lounge page. The lounge asks for
+                // the cameras the server lists itself (lounge_panel.js people.missedId(), within 10-15 s)
+                showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 roomOptions: this.roomOptions(),

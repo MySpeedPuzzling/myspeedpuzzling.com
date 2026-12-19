@@ -1016,7 +1016,8 @@ by nobody, because no other page's session reports that camera.
   line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
   as everywhere) - only for a viewer who may be in the lounge now, so a solver's strip meets nobody new by it; a camera
-  whose person the page does not know yet is asked for (`people.missedId()`), as the chat does.
+  whose person the page does not know yet is asked for (`people.missedId()`, within 10-15 s), as the chat does - not
+  "soon" through `showsCameras`: on RealtimeKit's day hall every camera of somebody still solving is unknown to the viewer.
 - **The puzzle camera is the lounge camera's device, not its permission.** The round's evidence publication follows the
   round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
   going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it

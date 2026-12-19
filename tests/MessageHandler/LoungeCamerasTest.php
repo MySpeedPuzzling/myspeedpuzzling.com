@@ -21,6 +21,8 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -105,6 +107,29 @@ final class LoungeCamerasTest extends KernelTestCase
         $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->day->scope, OnlineModerationActionType::CloseLounge, self::HOST));
         $this->assertRefused('closed', fn () => $this->show(self::NORA));
         self::assertSame(0, $this->rows());
+    }
+
+    /**
+     * Solving again (an undo, "Keep puzzling"): LoungeSolvingAgain takes the lounge camera away with the microphone - the
+     * round's own camera goes on by the round's rules
+     */
+    public function testSolvingAgainTakesTheLoungeCameraAway(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA));
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+
+        // Her Done stands (the clock does not run): the camera stays
+        self::getContainer()->get(LoungeSolvingAgain::class)->check($access);
+        self::assertSame(1, $this->rows());
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::getContainer()->get(LoungeSolvingAgain::class)->check($access);
+        self::assertSame(0, $this->rows(), 'solving again: the lounge no longer shows her');
     }
 
     public function testHandsOnlyAndAHostsStopCoverCameras(): void

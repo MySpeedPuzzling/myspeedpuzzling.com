@@ -1209,7 +1209,30 @@ const scenarios = {
 
         assert.deepEqual(await run(microphone, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`]);
         assert.deepEqual(await run(muted, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`], 'a muted microphone would stay unheard after its unmute');
+        const unpublished = async (session) => {
+            const track = new FakeMediaStreamTrack('audio');
+            await session.publish(track);
+            await session.unpublish(track);
+        };
+        assert.deepEqual(await run(unpublished, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`], 'the SDK only pauses it: published again it would never be seen');
         assert.deepEqual(await run(microphone, 'me-1'), ['reconnecting', 'connected'], 'the same peer: nothing lost');
+        assert.deepEqual(await run(microphone, undefined), ['reconnecting', 'connected'], 'no id said is no new one');
+
+        // The id not said at the first roomJoined: the one the SDK had before
+        const { meeting, session } = await joined({}, (sdk) => {
+            const join = sdk.join.bind(sdk);
+            sdk.join = () => {
+                sdk.self.id = undefined;
+
+                return join();
+            };
+        });
+        await microphone(session);
+        const reasons = [];
+        session.onConnectionState(({ reason }) => reasons.push(reason));
+        meeting.self.id = 'me-2';
+        meeting.self.emit('roomJoined', { reconnected: true });
+        assert.deepEqual(reasons, [REJOIN_NEEDED]);
         assert.deepEqual(await run(async () => {}, 'me-2'), ['reconnecting', 'connected'], 'a page that only watches stays');
     },
 

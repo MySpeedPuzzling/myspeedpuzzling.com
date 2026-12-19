@@ -290,8 +290,10 @@ export async function joinRoom({
     let hintBox = null;
     let lastSignature = null;
     let applying = null;
-    // The peer id the room knows us by, and whether the SDK ever made a producer under it (a muted one counts)
-    let peerId = null;
+    // The peer id the room knows us by (the SDK has it before join()), and whether the SDK ever made a producer. Never
+    // back to false: an unpublish only pauses the producer, and published again after a drop it is never seen (measured
+    // 2026-12-19, twice; a page publishing for the first time then is) - a needless rejoin costs seconds
+    let peerId = meeting.self?.id ?? null;
     let hasProduced = false;
 
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
@@ -767,7 +769,7 @@ export async function joinRoom({
         clearGiveUp();
         subscribed.clear();
         const before = peerId;
-        peerId = meeting.self?.id ?? null;
+        peerId = meeting.self?.id ?? before;
 
         if (before !== null && peerId !== before && hasProduced) {
             reportConnection('disconnected', REJOIN_NEEDED);

@@ -43,6 +43,7 @@ import {
 } from '../assets/online/compete_video.js';
 import { LEAVE_WAIT_MS, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
+import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
 import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
@@ -99,6 +100,7 @@ class FakeTrack {
     constructor(kind = 'video') {
         this.kind = kind;
         this.readyState = 'live';
+        this.enabled = true;
         this.stops = 0;
     }
 
@@ -240,6 +242,8 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             options,
             room,
             calls: [],
+            audible: [],
+            slowPublish: null,
             left: false,
             list: [],
             setSubscribers(allow) {
@@ -278,16 +282,23 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             },
             async publish(track, { source }) {
                 this.calls.push(['publish', track, source]);
+                // As the adapter: a silent microphone is published muted; `audible` = what the room hears, moment by moment
+                const silent = source === 'microphone' && track.enabled === false;
+                const heard = (isOn) => source === 'microphone' && this.audible.push(isOn);
+                heard(!silent);
+                await this.slowPublish;
 
                 return {
                     track,
                     source,
-                    muted: false,
+                    isMuted: silent,
                     async mute() {
-                        this.muted = true;
+                        this.isMuted = true;
+                        heard(false);
                     },
                     async unmute() {
-                        this.muted = false;
+                        this.isMuted = false;
+                        heard(true);
                     },
                 };
             },
@@ -358,6 +369,8 @@ function runtime({ answers = {}, failFirst = 0, microphone = null, audioContext 
                 throw microphone;
             }
 
+            // A promise: the person answers the browser's question later
+            await microphone;
             const track = new FakeTrack('audio');
             microphones.push(track);
 
@@ -1130,6 +1143,64 @@ const scenarios = {
         assert.deepEqual(livekit.sessions[2].published(), [{ track: camera, source: 'camera' }]);
         assert.equal(camera.stops, 0, 'the camera never stopped');
         assert.equal(camera.readyState, 'live');
+    },
+
+    async 'a muted studio guest whose connection is joined anew is never audible, not for a moment - and is heard after the unmute'() {
+        const { video, livekit, microphones, timers } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, hall: null, publish: false, studio: true });
+        await settle();
+        assert.deepEqual(livekit.sessions[0].audible, [true]);
+        video.toggleMicrophone();
+        assert.deepEqual(livekit.sessions[0].audible, [true, false]);
+        assert.equal(microphones[0].enabled, false, 'the page\'s own track too');
+
+        livekit.sessions[0].disconnect(REJOIN_NEEDED);
+        await settle();
+        await timers.advance(60_000);
+        await settle();
+        assert.equal(livekit.sessions.length, 2);
+        const back = livekit.sessions[1];
+        assert.deepEqual(back.published().map(({ source }) => source), ['camera', 'microphone']);
+        assert.equal(microphones.length, 1, 'the same microphone, not asked again');
+        assert.deepEqual(back.audible, [false]);
+        assert.equal(video.snapshot().micMuted, true);
+
+        assert.equal(video.toggleMicrophone(), false);
+        assert.deepEqual(back.audible, [false, true]);
+        assert.equal(microphones[0].enabled, true);
+
+        // Unmuted while it is being published again: heard once it is
+        video.toggleMicrophone();
+        back.disconnect(REJOIN_NEEDED);
+        let done;
+        const slow = new Promise((resolve) => { done = resolve; });
+        const push = livekit.sessions.push;
+        livekit.sessions.push = (session) => {
+            session.slowPublish = slow;
+
+            return push.call(livekit.sessions, session);
+        };
+        await settle();
+        await timers.advance(60_000);
+        await settle();
+        const third = livekit.sessions[2];
+        assert.deepEqual(third.audible, [false]);
+        video.toggleMicrophone();
+        done();
+        await settle();
+        assert.deepEqual(third.audible, [false, true]);
+
+        // Muted before the person allowed the microphone
+        let allow;
+        const asked = new Promise((resolve) => { allow = resolve; });
+        const early = runtime({ microphone: asked });
+        early.video.apply({ ...HALL_CAMERA, camera, hall: null, publish: false, studio: true });
+        await settle();
+        early.video.toggleMicrophone();
+        allow();
+        await settle();
+        assert.deepEqual(early.livekit.sessions[0].audible, [false]);
     },
 
     async 'the studio moved on: no token - and the phone back in the hall after leaving'() {

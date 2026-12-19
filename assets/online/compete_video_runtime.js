@@ -1202,12 +1202,15 @@ export class ParticipantVideo {
 
         if (studio.mic !== null && studio.micPublished === null && !studio.micPublishing) {
             studio.micPublishing = true;
+            // Muted before a rejoin: silent from the first moment, not once the publishing is done - it may be on the stream
+            studio.mic.enabled = !studio.micMuted;
             session.publish(studio.mic, { source: SOURCE_MICROPHONE }).then((publication) => {
                 if (studio.room.session === session) {
                     studio.micPublished = publication;
 
-                    if (studio.micMuted) {
-                        publication?.mute?.()?.catch?.(() => {});
+                    // Pressed while it was being published
+                    if ((publication?.isMuted === true) !== studio.micMuted) {
+                        (studio.micMuted ? publication?.mute?.() : publication?.unmute?.())?.catch?.(() => {});
                     }
                 }
             }).catch(() => {
@@ -1275,6 +1278,10 @@ export class ParticipantVideo {
 
         studio.micMuted = !studio.micMuted;
         const publication = studio.micPublished;
+
+        if (studio.mic !== null) {
+            studio.mic.enabled = !studio.micMuted;
+        }
 
         if (publication !== null) {
             (studio.micMuted ? publication.mute?.() : publication.unmute?.())?.catch?.(() => {});

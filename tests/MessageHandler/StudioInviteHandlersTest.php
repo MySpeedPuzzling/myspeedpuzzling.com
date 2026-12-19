@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\EndStudioGuest;
 use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Message\LeaveStudio;
 use SpeedPuzzling\Web\Message\RecordStudioGuestPresence;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -263,6 +264,35 @@ final class StudioInviteHandlersTest extends KernelTestCase
         $again = $this->end($inviteId);
         self::assertFalse($again->wasOnAir);
         self::assertSame($row, $this->row($inviteId));
+    }
+
+    public function testTheGuestLeavesAlsoWithTheVideoOffOnceAndOnlyOnAir(): void
+    {
+        self::turnRoundVideoOn($this->connection);
+        $inviteId = $this->invite(self::OLIVIA)->id->toString();
+        $this->answer($inviteId, self::OLIVIA, StudioInviteAnswer::Join);
+        $this->connection->update('online_round', ['video_enabled' => false], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean']);
+        $this->entityManager->clear();
+
+        $left = $this->leave($inviteId, self::OLIVIA);
+        self::assertTrue($left->wasOnAir);
+        $row = $this->row($inviteId);
+        self::assertSame('ended', $row['status']);
+        self::assertNotNull($row['on_air_to']);
+
+        self::assertFalse($this->leave($inviteId, self::OLIVIA)->wasOnAir);
+        self::assertSame($row, $this->row($inviteId));
+
+        $this->expectException(StudioInviteNotFound::class);
+        $this->leave($inviteId, self::ARTHUR);
+    }
+
+    private function leave(string $inviteId, string $participantId): EndedStudioGuest
+    {
+        $left = $this->messageBus->dispatch(new LeaveStudio($inviteId, $participantId))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(EndedStudioGuest::class, $left);
+
+        return $left;
     }
 
     public function testEndingAnInvitationNotAnsweredWithdrawsItAndOneThatRanOutStaysExpired(): void

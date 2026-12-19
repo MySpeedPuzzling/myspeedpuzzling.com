@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\OnlineStage;
+
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * The hosts' stage of an event day (docs/features/online-competitions/venue-parts.md §3): what every compete page of the
+ * day shows - a host speaking, slides, a shared screen, the results, a break - set here: scenes, Go live / Off air,
+ * Join / Leave the stage, Next / Back, the slides (upload, order, "Not before the start", remove) and the host's own
+ * camera, microphone and screen in the day's hall (assets/controllers/online_stage_controller.js). One device is in one
+ * meeting: this page and the round's studio ("Public broadcast", online_studio) are two tabs, two pages.
+ *
+ * The event's hosts only (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE: another event's organiser 403) - a draft event too:
+ * its stage is for its hosts only, no compete page shows it. Never cached; the video's SDK gets our host, never the page.
+ */
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+final class OnlineStageController extends AbstractController
+{
+    public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
+        private readonly StageDays $stageDays,
+        private readonly LiveVideoSettings $liveVideoSettings,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/online-souteze/{competitionId}/scena',
+            'en' => '/en/online-competitions/{competitionId}/stage',
+            'es' => '/es/online-competitions/{competitionId}/stage',
+            'ja' => '/ja/online-competitions/{competitionId}/stage',
+            'fr' => '/fr/online-competitions/{competitionId}/stage',
+            'de' => '/de/online-competitions/{competitionId}/stage',
+        ],
+        name: 'online_stage',
+        requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['GET'],
+    )]
+    public function __invoke(Request $request, string $competitionId): Response
+    {
+        $competition = $this->competitionRepository->get($competitionId);
+        $competitionId = $competition->id->toString();
+        $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
+        $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
+
+        // From a round (the control room's "Studio"): that round's day
+        $scope = $request->query->getString('day');
+        $roundId = $request->query->getString('round');
+
+        if ($scope === '' && $roundId !== '') {
+            foreach ($this->stageDays->allOf($competitionId) as $one) {
+                if (in_array(strtolower($roundId), $one->roundIds(), true)) {
+                    $scope = $one->scope;
+                }
+            }
+        }
+
+        $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
+        $video = $day !== null && $this->liveVideoSettings->isAvailable() && $this->liveVideoSettings->isRealtimeKit();
+
+        $response = $this->render('online_stage/page.html.twig', [
+            'competition' => $competition,
+            'day' => $day,
+            'days' => $this->stageDays->allOf($competitionId),
+            'video' => $video,
+            'topic' => StageSignal::hostsTopic($competitionId),
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        return $response;
+    }
+}

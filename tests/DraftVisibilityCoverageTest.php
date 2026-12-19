@@ -68,6 +68,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Services/CollectionAccess.php' => 'THE rule of who sees a collection (docs/features/collections/organization-collections.md O12): an organization\'s collection is decided with IsOrganizationPubliclyVisible by its callers (canView()\'s required arguments); its own statements read the team, never show an organization.',
         'Query/GetCompetitionPermissions.php' => self::ORGANISER,
         'Query/GetCompetitionOrganisers.php' => self::ORGANISER . ' Who organises one event, to tell them people wait for them (participant-linking.md D16) - no event is shown; claims (and so requests) are taken only on a publicly visible event.',
+        'Query/GetExpiredOnlineSlides.php' => self::WRITE . ' The stage\'s slides of events over for 30 days (venue-parts.md §3), for the daily prune - a draft\'s too; nothing is shown.',
         'Query/GetOnlineGiveawayPool.php' => self::ORGANISER . ' Who a giveaway may draw (venue-parts.md §6): reads the event, its series and organisation only to leave the hosts out - for the hosts\' page and the draw under COMPETITION_EDIT; no event is shown.',
         'Query/GetCompetitionReferees.php' => self::ORGANISER . ' Reads only the country of the event (and its series) of a referee\'s last result, for the round\'s time zone (judge-speed J1).',
         'Query/GetCompetitionRoundsForManagement.php' => self::ORGANISER,

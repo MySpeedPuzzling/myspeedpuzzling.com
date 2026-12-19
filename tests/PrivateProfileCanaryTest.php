@@ -47,6 +47,7 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -3771,5 +3772,27 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertCount(1, $section, "{$url}: no giveaways section - it is no canary");
 
         return $section->outerHtml();
+    }
+
+    /**
+     * The online venue's stage (venue-parts.md §3): a private host is on it like anybody - by a random hall id only,
+     * never their id, name or code; who they are comes from `people`, which masks them (OnlinePeople).
+     */
+    public function testTheStageCarriesNothingOfAPrivateHost(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), self::OWNER);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, "{$read}: no host on the stage - it is no canary.");
+
+            foreach ([self::OWNER, self::OWNER_NAME, 'player2', '_player'] as $needle) {
+                self::assertStringNotContainsStringIgnoringCase($needle, $content, "{$read}: {$needle}");
+            }
+        }
     }
 }

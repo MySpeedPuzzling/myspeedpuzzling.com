@@ -165,7 +165,7 @@ final class OnlineBoardTest extends KernelTestCase
             self::assertStringNotContainsStringIgnoringCase($never, $json);
         }
 
-        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows'], array_keys($board));
+        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows', 'didNotStart'], array_keys($board));
 
         foreach ($board['rows'] as $row) {
             self::assertSame(['ids', 'state', 'place', 'seconds', 'pieces'], array_keys($row));
@@ -208,7 +208,7 @@ final class OnlineBoardTest extends KernelTestCase
     /**
      * @phpstan-impure
      *
-     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>}
+     * @return array{roundId: string, asOfMs: int, status: string, review: bool, counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int}, rows: list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}>, didNotStart: list<string>}
      */
     private function fresh(): array
     {

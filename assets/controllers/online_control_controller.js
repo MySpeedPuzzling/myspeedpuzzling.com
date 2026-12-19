@@ -144,6 +144,7 @@ export default class extends Controller {
                     render: () => this.renderGrid(),
                 });
                 this.video.start();
+                this.video.stageQuiet(this.state.stageQuiet);
                 this.renderGrid();
             }).catch(() => {});
         }
@@ -293,6 +294,7 @@ export default class extends Controller {
 
         if (next !== this.state) {
             this.state = next;
+            this.video?.stageQuiet(next.stageQuiet);
         }
 
         if (incoming.mercure) {

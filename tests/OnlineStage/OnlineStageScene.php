@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\OnlineStage;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\StageAct;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The online venue's stage for the canaries (venue-parts.md §3): the Online Test Cup published (or not), its round in an
+ * hour, a host on air with the camera on - read through a participant's personal link (`READ`: PLAYER_REGULAR's,
+ * `READ_GUEST`: a link without a player).
+ */
+final class OnlineStageScene
+{
+    public const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    public const string READ = '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage';
+    public const string READ_GUEST = '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/stage';
+
+    public static function seed(ContainerInterface $container, string $host, bool $publish = true): void
+    {
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $connection = $container->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $connection->executeStatement('UPDATE competition SET is_draft = :draft WHERE id = :id', ['draft' => $publish ? 'false' : 'true', 'id' => self::COMPETITION]);
+
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $round = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        assert($round instanceof CompetitionRound);
+        $scope = LiveVideoScope::hall($round)->value;
+
+        // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
+        $bus = $container->get(MessageBusInterface::class);
+        $bus->dispatch(new SetOnlineStage(self::COMPETITION, $scope, $host, StageAct::Join, 0));
+        $bus->dispatch(new SetOnlineStage(self::COMPETITION, $scope, $host, StageAct::GoLive, 1));
+
+        $container->get(StagePresence::class)->beat(self::COMPETITION, '2026-10-14', $host, true, false, TestClock::timestamp() * 1000);
+        $entityManager->clear();
+        self::forget($container);
+    }
+
+    /**
+     * The shared answer lives a second - a test changing rows by SQL asks again at once
+     */
+    public static function forget(ContainerInterface $container): void
+    {
+        $container->get(OnlineStageView::class)->forget('hall:' . self::COMPETITION . ':2026-10-14');
+    }
+}

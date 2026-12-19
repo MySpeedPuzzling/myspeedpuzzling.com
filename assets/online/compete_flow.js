@@ -730,6 +730,9 @@ export const CONFIRM_LONG_MS = 120000;
 // while one may still come, the page asks this often (personDecision()), for this long after its finish or pieces
 export const DECISION_POLL_MS = 60000;
 export const DECISION_WATCH_MS = 2 * 60 * 60 * 1000;
+// The same without the live board, which tells a page of it at once ("Live results" off): as often as that board is read
+// without a live stream
+export const DESK_POLL_MS = 20000;
 // While the pairing code is on screen, the page looks this often whether the other device came
 export const PAIRING_POLL_MS = 3000;
 
@@ -1127,6 +1130,30 @@ export function confirmationPollMs({ state, report, settled, serverNowMs, decide
     }
 
     return age < CONFIRM_LONG_MS ? CONFIRM_POLL_MS : HOST_POLL_MS;
+}
+
+/**
+ * In how long the page asks whether a host changed a result its person did not enter - null: nothing to ask. The live
+ * board tells it at once (board_panel.js tellOwnResult()); this is the net under it, and all there is with "Live results"
+ * off:
+ * - a person decided while the clock runs: it may be taken back - the page then solves on, with its Finished button;
+ * - the round is over and this page has nothing of its own to show: a host may still enter it.
+ *
+ * @param {object} input
+ * @param {boolean} input.decided     personDecision() !== null
+ * @param {object|null} input.report  resultReport()
+ * @param {object|null} input.view    deriveView()
+ * @param {number} input.serverNowMs
+ * @param {boolean} input.boardRead   "Live results" are on
+ */
+export function deskPollMs({ decided, report, view, serverNowMs, boardRead }) {
+    if (view?.screen === 'running') {
+        return decided ? (boardRead ? DECISION_POLL_MS : DESK_POLL_MS) : null;
+    }
+
+    const watched = view?.screen === 'ended' && Number.isFinite(view.endedAtMs) && serverNowMs - view.endedAtMs < DECISION_WATCH_MS;
+
+    return watched && (decided ? !boardRead : report === null) ? DECISION_POLL_MS : null;
 }
 
 /**

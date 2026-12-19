@@ -29,6 +29,10 @@ configuration, which already reaches every installed version.
   the followed puzzlers *(iOS)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
 - A tap on "Puzzlers I follow" opens Home itself on its Following chip, without a second Home and a Back over it: a rule of
   the path configuration, so installed versions get it from the server *(both)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
+- The hosts' Stage page of an online event ("/online-competitions/…/stage") does not reload when pulled down (on air, a
+  camera, a slide deck), and the bundled path configuration knows the address of the stage on the personal link. The
+  server's rules bring both to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3
 - The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
   No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
 - The Notifications bell in the top bar shows a small coral dot without a number when the only new things are times of

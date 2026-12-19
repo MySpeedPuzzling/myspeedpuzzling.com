@@ -6,11 +6,14 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineModeration;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -82,6 +85,23 @@ final class OnlineModerationControllerTest extends WebTestCase
         $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'chat_closed', 'day' => 'hall:018d0000-0000-0000-0000-000000000999:2026-10-14']);
         self::assertResponseRedirects();
         self::assertSame('slow', $this->connection()->fetchOne('SELECT chat FROM online_lounge WHERE scope = :scope', ['scope' => $scope]));
+    }
+
+    public function testABanTellsTheStageAtOnce(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+
+        $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'ban', 'day' => $this->scope(), 'participant_id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertResponseRedirects();
+        self::assertSame(1, $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_ban WHERE participant_id = :p', ['p' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+
+        // The stage's pages read again now (StageAccess refuses the banned link), not at their next poll
+        $hub = $browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+        self::assertNotSame([], array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"' . StageSignal::TYPE . '"')));
     }
 
     /**

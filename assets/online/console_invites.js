@@ -108,7 +108,8 @@ export function mergeInvites(invites, incoming) {
 
 /**
  * What a participant's tile offers about the studio:
- * - status: the invitation's as of now, null when never invited; `withdrawn` for one ended before anybody was on air;
+ * - status: the invitation's as of now, null when never invited; `withdrawn` for one ended before it was joined
+ *   (`onAirToMs` is there only for a guest who joined - RealtimeKit has no webhook for `onAirFromMs`);
  * - open: waiting for the answer or on air (another invitation is refused meanwhile);
  * - onAir: LiveKit saw them in the studio (the webhook) and they have not left;
  * - canInvite: a finisher without an open invitation; canEnd: an open one ("Withdraw" / "Thank you");
@@ -118,7 +119,7 @@ export function inviteView(invite, serverNowMs, finished = false) {
     let status = inviteStatusAt(invite, serverNowMs);
     const open = status === 'invited' || status === 'joined';
 
-    if (status === 'ended' && finite(invite.onAirFromMs) === null) {
+    if (status === 'ended' && finite(invite.onAirFromMs) === null && finite(invite.onAirToMs) === null) {
         status = 'withdrawn';
     }
 

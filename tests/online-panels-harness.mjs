@@ -374,6 +374,32 @@ const scenarios = {
         assert.deepEqual(log, ['stage.mount', 'stage.update:1:waiting', 'stage.received:online.board']);
     },
 
+    'saved(): the server took the page\'s own events - every mounted panel that has it, never one that throws': () => {
+        const log = [];
+        const reports = [];
+        const registry = createRegistry();
+        registry.register({ ...panel('stage', ['finished'], log), saved: () => { log.push('stage.saved'); throw new Error('saved broke'); } });
+        registry.register({ ...panel('lounge', ['finished'], log), saved: () => log.push('lounge.saved') });
+        registry.register({ ...panel('lobby', ['waiting'], log), saved: () => log.push('lobby.saved') });
+        registry.register(panel('board', ['finished'], log));
+        const host = createPanelHost({ registry, element: (name) => ({ name, hidden: true }), context: () => CONTEXT, report: (error, { panel: name, phase }) => reports.push(`${name}.${phase}: ${error.message}`) });
+        host.sync('finished', { v: 1 });
+        log.length = 0;
+        assert.doesNotThrow(() => host.saved());
+        assert.deepEqual(log, ['stage.saved', 'lounge.saved']);
+        assert.deepEqual(reports, ['stage.saved: saved broke']);
+        assert.throws(() => registry.register({ ...panel('winner', ['after'], log), saved: 'yes' }), /saved/);
+        host.close();
+        log.length = 0;
+        host.saved();
+        assert.deepEqual(log, []);
+
+        // The controller: on every answer that took events, never on a failed one
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const from = source.indexOf('    noteAnswer(name, answer) {');
+        assert.match(source.slice(from, source.indexOf('\n    }\n', from)), /if \(name === 'events' && answer\?\.kind === 'ok'\) \{\s*this\.panels\?\.saved\(\);/);
+    },
+
     'a panel registered late is mounted on the next frame': () => {
         const log = [];
         const { registry, host } = setUp(['lounge']);

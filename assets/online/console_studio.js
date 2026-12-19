@@ -71,8 +71,8 @@ export function studioSections(invites, serverNowMs, earlierLimit = 5) {
         } else if (status === 'joined') {
             onAir.push(invite);
         } else if (status !== null) {
-            // Ended before anybody was on air: withdrawn
-            earlier.push({ ...invite, status: status === 'ended' && !Number.isFinite(invite.onAirFromMs) ? 'withdrawn' : status });
+            // Ended before it was joined: withdrawn (console_invites.js inviteView())
+            earlier.push({ ...invite, status: status === 'ended' && !Number.isFinite(invite.onAirFromMs) && !Number.isFinite(invite.onAirToMs) ? 'withdrawn' : status });
         }
     }
 

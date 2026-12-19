@@ -50,6 +50,8 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
   before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
   room) -, `t` / `tc`, `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **`saved()`** (optional): the server took events of this page (a Done, its undo) - a panel whose answer depends on them
+  reads again.
 - **A panel's own texts**, never an edit of `_texts.html.twig`: a partial `templates/compete/panels/_<name>_texts.html.twig`
   (one JSON object like `_texts.html.twig`: `|trans`, plural texts by `browser_translation()`) put on its mount element
   by the same one line - `data-compete-panel-texts="{{ include('compete/panels/_<name>_texts.html.twig')|e('html_attr') }}"`.
@@ -481,14 +483,14 @@ message to the hosts.
 ### As built: live results and publishing (2026-12-18, branch `venue-round-board`)
 
 - **The answer**: `GET /api/compete/{token}/board` (`ApiBoardController`, the compete API's limits, `private, no-store`) →
-  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v1.<round>`
+  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v2.<round>`
   with a generation, so an answer computed before a write's commit is not believed after it). `{roundId, asOfMs,
-  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}]}`
+  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}], didNotStart: [ids]}`
   - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
   `waiting` (review mode, or `OnlineWaitsForHost`: late, no pictures around the finish, or a tap ahead of its own
   arrival - `OnlineReviewAssessment::isClockAhead()`, the `clock_ahead` flag the automatic confirmation stops at; the
-  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row
-  and is not counted as puzzling. A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
+  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row,
+  is not counted as puzzling and is only named by its ids in `didNotStart` (no page draws it). A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
   over the rows with a place, across the whole round - **divisions are not ranked apart yet**.
 - **Names**: `OnlinePeople::forParticipant()` adds everybody entered in the link's round with `video: null,
   boardOnly: true` (blocked missing, private masked as everywhere); whom a page may *meet* is unchanged. The page always
@@ -791,6 +793,141 @@ next slide or a held-back one. Draft events: hosts only. Browser walk with two h
 
 **Built last:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
 how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
+
+### As built: E (2026-12-19, branch `venue-studio`, RealtimeKit only)
+
+Live video is RealtimeKit only (Jan, 2026-12-19): the stage's video works with `LIVE_VIDEO_PROVIDER=realtimekit`; with
+LiveKit the answer carries no host video (`OnlineStageView::hostVideo()`, marked "LiveKit: removed with the provider")
+and pages show the slide or the logo with the video-down line.
+
+- **Data.** `online_stage` (`src/Entity/OnlineStage.php`): one per event + day (`day` date, nullable `label`, no round
+  column), `scene` (host / presentation / results / break), `live`, `slide_id`, `on_air` + `spotlight` jsonb lists and
+  `screen` jsonb of typed references (`StageSource`: `{kind: participant|host|camera, id}`; an unknown kind is skipped,
+  never an error), `version`, `changed_at/by`. `online_slide`: event, position, `not_before_start`, file, bytes, size.
+  Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
+- **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
+  `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
+  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
+  `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
+  a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
+  `RecordOnlineSlides` (≤ 60; an id the event has or twice in a message is skipped, **an id of another event's slide =
+  `slide_not_added`**, never a key clash; answers the files of the rows it added). `AddOnlineSlides` is
+  `HandledOutsideTransaction`: checks (`OnlineSlideFiles::refusalOf()`: site types, 10 MB, ≤ 60 Mpx by header) and
+  stores (≤ 1920 px, private, `private/online-slides/{event}/…`) outside any lock - a resend stores nothing, a foreign
+  id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
+  request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
+  event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
+  (`GetStoredFileReferences` knows `online_slide`).
+- **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
+  day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
+  overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
+  camera/screen, gone after 30 s or at once on `left`. `StageOnAir` (pure) decides the scene shown: Off air = no host's camera, screen or voice (Host
+  scene = empty); the fall-back = the first host on air whose page is there with a camera, else any host's page with a
+  camera, else "We'll be right back" with the logo; slides stay.
+- **The shared answer** `OnlineStageView::of()` (cache 1 s + generation, `forget()` after every write): ids only - a
+  host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
+  5-minute presigned link, re-checked for "not before start" at every read; `quiet` = the on-air hosts' hall ids while
+  off air. `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
+  null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
+  beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
+- **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
+  lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
+  day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
+  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
+  there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
+  sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
+  refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
+  next read (≤ 30 s). Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
+  `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
+  from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
+  (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
+  the page's video `stage({cameras, screen, quiet, container})` (`compete_video_runtime.js`): stage tiles in the panel's
+  own box, `quiet` hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+- **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
+  `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
+  round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
+  `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
+  POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
+  Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where
+  `getDisplayMedia` exists; else the "needs a computer" line - the picker first, as it needs the click, then the
+  stage's `share`; refused = the screen stopped at once), slides (upload, order, hold back, remove, show, Next / Back).
+  The strip and the preview are keyed by slide id (`assets/online/stage_host_draw.js`): a picture keeps its first
+  `src` while its slide stays - every answer's fresh presigned URL never re-downloads or flashes it; the newest link is
+  kept aside and taken only when the picture's own fails (expired before a lazy one loaded; ≤ 3 in a row). Share:
+  picker, beat (presence says "screen" first, so the act's one signal shows it), then `share`. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
+- **Door open** (rules above): 1 typed references in jsonb, only `participant` / `host` written; 2 keyed on event + day
+  with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
+  `LIVE_VIDEO_PROVIDER`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
+  event).
+- **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest` (also a stale order leaves a held slide held, repeated and
+  foreign ids), `StagePresenceTest` (two hours of beats, two hosts, the Redis expiry renewed), `ApiStageControllerTest`
+  (also every refusal, a closed lounge keeps the stage, a ban's signal), `OnlineModerationControllerTest` (a ban's
+  signal), `OnlineStageEndpointsTest` (also the pixel cap, the `hold` act),
+  `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
+  canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, keyed strip and
+  preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
+- **After the walk of `4aaae1bd0` (2026-12-19)** - measured on the real RealtimeKit service:
+  - **Reading at the right moment.** The finished screen mounts the stage before the Done is posted, so its first read
+    says `still_solving`. The panel seam got an optional `saved()` (§0): the server took events of this page (a Done, its
+    undo) - the stage reads at once, also right after a read under way. A result that arrives with the state
+    (`accessKey()`) reads at once too, a board signal while refused reads like any signal. `changesAtMs` in the answer =
+    when the last host present counts as gone (on air only; never part of the fingerprint, so a beat signals nothing):
+    the page reads 1.2 s after it, as no host is left to signal the break.
+  - **A host back after a lost connection joins anew** (`REJOIN_NEEDED`, `realtimekit_session.js` -> `console_room.js`).
+    When the SDK comes back under another peer id after it had published, nobody in the room sees that page again
+    although its own state says everything is on (50 s, never); with the rejoin they are seen after 8-10 s. The page then
+    publishes camera and microphone again, the muted state kept, and beats at once. "Had published" never goes back to
+    false: an unpublish only pauses the producer, and such a page publishing again under the new id is never seen
+    (measured twice; one publishing for the first time is, after 2 s). The SDK has its id before `join()`. A muted
+    studio guest's own track is silenced (`syncStudio()`, `toggleMicrophone()`), so a rejoin publishes it muted; the
+    lounge's microphone is stopped with the lost session and the hosts' push-to-talk starts silent and turned off.
+  - **Leaving a room really leaves it** (`sayGoodbye()`): the SDK's `leave()` turns the sources off itself and is refused
+    (`ERR1100 … Unsupported concurrent calls`) while we still do - nothing was sent, the old connection stayed counted.
+    Now: our changes first (≤ 1.5 s), then the goodbye, refused = once more after 2 s, refused again = `console.info`. A
+    page that goes stops our clones first, so the goodbye goes out within `pagehide`. Cloudflare's live count, measured:
+    a Leave or a closed tab ≤ 2 s, a drop with its rejoin 7-11 s, a killed browser (nothing can be sent) ~15 s (three runs).
+  - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused
+    link, nor the watch page's waits the server asked for (studio full, video off, Retry-After).
+  - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
+    -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
+  - **...and so does every other change of it** (corrected, pieces, did not start, taken back; every member's page of a
+    pair or team): `boardDiffers()` compares the board's word on the own entry (`ownResult()`, `didNotStart`) with the
+    decision the page shows (`entry.decidedByPerson`), on `finished` and `after` too. Taken back = solving again with the
+    right clock, or what the server says once the round ended. Nobody's Done is touched: it stays in the page's progress
+    and outbox and stands again, by its own moment, when the decision goes. Under the board a slow check of the state
+    (`deskPollMs()`): while a decision stands in a running round every 60 s, every 20 s with "Live results" off.
+  - **Nobody goes on air without a tap.** "Leave the studio" is stored (`LeaveStudio`, told again until the server has it),
+    so the hosts see the guest among the earlier ones ("Was on air" - with RealtimeKit told by `onAirTo`, as there is no
+    webhook for `onAirFrom`) and may invite again. A page opened again while on air (a reload, the
+    link taken over by another device) shows "Go back to the studio" (phase `away`; not while solving): nothing of the studio
+    is sent before it, the microphone then starts as it was (`msp-compete-studio-muted`, per invitation). A dropped
+    connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"
+    is not offered on air (`context.studio()`).
+  - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
+    `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
+    others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the
+    SDK is not asked: it refused a silent first track, which was the failed first press of "Turn on the microphone".
+  - **The control room tells the truth to a host on the stage off air**: `online_live` carries `stageQuiet` (hall ids,
+    `OnlineStageView::quietHostsOf()`, only with video on), the console shows "the participants don't hear you" with
+    what to press instead of "On air", and leaves quiet hosts out of "Talking to the participants".
+  - **Never style `.compete-stage`**: it is the compete page's own layout (camera beside the screens). The stage's card
+    used that name and narrowed every compete page; its classes are `compete-live-stage…`.
+  - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
+    under it, in the lobby the stage stands above the clock. Slide errors stand in the Slides section;
+    `slide_too_many_pixels` names the limit.
+- **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
+  way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
+  that participant, because a host on air speaks for the event.
+- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
+  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing
+  the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
+  ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
+  (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
+- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
+  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
+  the R2 store for slides (today the site's bucket, private).
 
 ## 4. Part F - lounge, chat, tables, moderation
 

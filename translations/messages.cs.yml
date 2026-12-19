@@ -17441,7 +17441,7 @@ event_wizard:
         series: "Pravidelná série"
         series_help: "Stejná událost každý týden nebo měsíc – klubové večery, měsíční online poháry."
         league: "Liga"
-        league_help: "Stejní hráči nebo týmy se vracejí každý týden a jejich výsledky se sčítají do konečného pořadí."
+        league_help: "Stejní hráči nebo týmy se účastní v různých termínech a jejich výsledky se sčítají do konečného pořadí."
         other: "Něco jiného"
         other_help: "Setkání, výměna puzzlí, workshop nebo maraton – událost v kalendáři, bez kol."
         copy_title: "Nebo zkopíruj některou ze svých událostí"
@@ -19119,7 +19119,7 @@ league_manage:
         leagues: "Ligy"
         add_to_league: "Přidat tyto večery do mé ligy"
     hub:
-        help: "Každý týden stejné týmy? Jejich výsledky se sečtou do jedné tabulky."
+        help: "Stejní hráči nebo týmy v různých termínech? Jejich výsledky se sečtou do jedné tabulky."
     tabs:
         puzzles: "Puzzle"
         puzzle_plan: "Plán puzzlí"
@@ -19130,7 +19130,7 @@ league_manage:
         teams: "Týmy"
     list:
         title: "Tvoje ligy a žebříčky"
-        intro: "Liga spojuje večery tvých akcí do týdnů - stejné týmy se vracejí každý týden a jejich výsledky se sčítají do jedné tabulky. Dlouhodobý žebříček sbírá body z tvých akcí jednotlivců."
+        intro: "Liga spojuje večery tvých akcí do jedné sezóny - stejní hráči nebo týmy se účastní v různých termínech a jejich výsledky se sčítají do jedné tabulky. Dlouhodobý žebříček sbírá body z tvých akcí jednotlivců."
         new: "Nová liga nebo žebříček"
         empty: "Zatím nemáš žádnou ligu ani žebříček."
         weeks: "%count% týden|%count% týdny|%count% týdnů"
@@ -20095,7 +20095,7 @@ league_ranking:
     kind:
         label: "Co chceš vytvořit?"
         season: "Sezónu"
-        season_help: "Stejní lidé nebo týmy se potkávají každý týden a jejich výsledky se sčítají do jedné tabulky."
+        season_help: "Stejní lidé nebo týmy se potkávají v různých termínech a jejich výsledky se sčítají do jedné tabulky."
         rolling: "Dlouhodobý žebříček"
         rolling_help: "Lidé sbírají body na tvých akcích jednotlivců, třeba za poslední dva roky."
     meta:
@@ -24187,3 +24187,266 @@ unofficial_results:
         note_help: "Uvidí ji jen pořadatelé."
         submit: "Odeslat"
         back_to_venue: "Zpět na stránku místa"
+
+# What a league that calls each date of its season a round says instead of week (moving-divisions.md Part 4):
+# league_round.<key> = the twin of <key>, picked only through LeagueWords (league_trans in Twig).
+league_round:
+    league:
+        rules:
+            scoring:
+                total_time:
+                    help: "V každém kole se počítá čas týmu na jeho nejlepším puzzle toho kola; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
+                average_time:
+                    help: "V každém kole se počítá čas týmu na jeho nejlepším puzzle toho kola, stejně jako u celkového času. Tabulka ukazuje průměr počítaných kol - vyhrává nejnižší průměr."
+                points_field_size:
+                    help: "V každém kole dostane tým bod za každý tým, který porazil, plus jeden: při 8 týmech získá první místo 8 bodů a poslední 1. Týmy se porovnávají na stejném puzzle, pokud má každý tým toho kola zapsané své puzzle. Vynechané kolo je za 0 bodů. Vyhrává nejvyšší součet."
+                    explain_participation: "Body za každé umístění plus %points% za každé odehrané kolo; vyhrává nejvyšší součet"
+                    params:
+                        participationPoints: "Body za každé odehrané kolo"
+                points_table:
+                    help: "V každém kole získá umístění body podle tvojí tabulky (například 25, 18, 15 …); místa za koncem tabulky mají 0, nebo podle tvé volby znovu její poslední číslo. Týmy se stejným výsledkem sdílejí místo. Vynechané kolo je za 0 bodů. Vyhrává nejvyšší součet."
+                    explain_participation: "Body za umístění: %table% plus %points% za každé odehrané kolo; vyhrává nejvyšší součet"
+                    params:
+                        participationPoints: "Body za každé odehrané kolo"
+                    explain_participation_last: "Body za umístění: %table%; každé další místo %last%, plus %points% za každé odehrané kolo; vyhrává nejvyšší součet"
+                percent_of_best:
+                    help: "V každém kole se čas týmu porovná s nejrychlejším týmem toho kola na stejném puzzle: nejrychlejší má 100 %, tým dvakrát pomalejší 50 %. Nedokončené puzzle nebo vynechané kolo je 0 %. Tabulka ukazuje průměr - vyhrává nejvyšší."
+                    explain: "Procento nejlepšího času kola; vyhrává nejvyšší průměr"
+                percent_of_median:
+                    help: "V každém kole se prostřední čas kola (polovina týmů byla rychlejší, polovina pomalejší) porovná s časem týmu: rychlejší než prostřední je víc než 100 %. Nedokončené puzzle nebo vynechané kolo je 0 %. Tabulka ukazuje průměr - vyhrává nejvyšší."
+                    explain: "Procento prostředního času kola; vyhrává nejvyšší průměr"
+            count:
+                best_n:
+                    name: "Nejlepší kola"
+                    help: "Zvolte, kolik kol se počítá. Ostatní se škrtají - na konci sezóny, nebo průběžně po každém kole. Vynechané kolo se škrtá jako první."
+                    explain_all: "Počítá se každé kolo"
+                    explain_at_end: "{1}Počítá se nejlepší kolo - ostatní se na konci sezóny škrtnou|[2,4]Počítají se nejlepší %n% kola - ostatní se na konci sezóny škrtnou|[0,Inf[Počítá se nejlepších %n% kol - ostatní se na konci sezóny škrtnou"
+                    explain_every_week: "{1}Počítá se nejlepší kolo - ostatní se škrtají průběžně|[2,4]Počítají se nejlepší %n% kola - ostatní se škrtají průběžně|[0,Inf[Počítá se nejlepších %n% kol - ostatní se škrtají průběžně"
+                    summary: "Nejlepších %n% z %count% kol"
+                    summary_all: "{1}Počítá se jediné kolo|[0,Inf[Počítají se všechna kola (%count%)"
+                    describe_all: "{1}Sezóna má jedno kolo a to se počítá.|[0,Inf[Do celkového výsledku se počítá každé ze %count% kol."
+                    describe_at_end: "Ze %count% kol sezóny se počítá nejlepších %n%. Až do posledního kola se sčítá každý výsledek; potom se ostatní kola škrtnou."
+                    describe_every_week: "Ze %count% kol sezóny se počítá nejlepších %n%. Nejslabší kola se škrtají průběžně, ne až na konci."
+                    params:
+                        n: "Počítaná kola (prázdné = všechna)"
+                        dropTiming: "Kdy se ostatní kola škrtají"
+                        minWeeks: "Kola potřebná pro umístění"
+                    choices:
+                        dropTiming:
+                            every_week: "Po každém kole"
+                        substituteNights:
+                            not_counted: "Nepočítá se - jako by tým to kolo vynechal"
+                    explain_at_end_of: "{1}Počítá se nejlepší 1 z %total% kol - ostatní se na konci sezóny škrtnou|[2,4]Počítají se nejlepší %n% z %total% kol - ostatní se na konci sezóny škrtnou|[0,Inf[Počítá se nejlepších %n% z %total% kol - ostatní se na konci sezóny škrtnou"
+                    explain_every_week_of: "{1}Počítá se nejlepší 1 z %total% kol - ostatní se škrtají průběžně|[2,4]Počítají se nejlepší %n% z %total% kol - ostatní se škrtají průběžně|[0,Inf[Počítá se nejlepších %n% z %total% kol - ostatní se škrtají průběžně"
+            missed_week:
+                not_counted:
+                    help: "Kolo, které tým vynechal, nemá čas. U nejlepších kol se škrtá jako první."
+                    explain: "Vynechané kolo se škrtá jako první"
+                worst_of_week:
+                    name: "Nejpomalejší čas kola"
+                    help: "Kolo, které tým vynechal, se počítá jako nejpomalejší čas, který kdokoli z jeho divize v tom kole měl, plus čas navíc, který nastavíš - zůstat doma se nevyplatí."
+                    explain: "Vynechané kolo se počítá jako nejpomalejší čas toho kola"
+                time_limit:
+                    help: "Kolo, které tým vynechal, se počítá jako nezačaté puzzle: časový limit kola plus penalizace za každý dílek. Kolo bez časového limitu se nepočítá."
+                    explain: "Vynechané kolo se počítá jako časový limit plus penalizace za každý dílek"
+                fixed_penalty:
+                    help: "Kolo, které tým vynechal, se počítá jako stejný pevný čas v každém kole."
+                    explain: "Vynechané kolo se počítá jako %minutes% min %seconds% s"
+                    params:
+                        seconds: "Čas za vynechané kolo (sekundy)"
+            together:
+                set_aside: "Vynechané kolo se škrtá jako první"
+                no_place:
+                    solo: "Kdo vynechá kolo, není v pořadí"
+                    duo: "Dvojice, která vynechá kolo, není v pořadí"
+                    team: "Tým, který vynechá kolo, není v pořadí"
+                zero: "Vynechané kolo má 0"
+                zero_missing: "Kdo odehraje méně než %count% kola, má za každé chybějící 0|Kdo odehraje méně než %count% kola, má za každé chybějící 0|Kdo odehraje méně než %count% kol, má za každé chybějící 0"
+                weeks_needed: "{1}Do pořadí stačí jedno odehrané kolo|[2,4]Na konci sezóny jsou do pořadí potřeba %count% odehraná kola|[0,Inf[Na konci sezóny je do pořadí potřeba %count% odehraných kol"
+                weeks_needed_until_end:
+                    solo: "{1}Kdo během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí jedno odehrané kolo|[2,4]Kdo během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraná kola|[0,Inf[Kdo během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných kol"
+                    duo: "{1}Dvojice, která během sezóny některé kolo vynechala, zatím není v pořadí. Na konci stačí do pořadí jedno odehrané kolo|[2,4]Dvojice, která během sezóny některé kolo vynechala, zatím není v pořadí. Na konci stačí do pořadí %count% odehraná kola|[0,Inf[Dvojice, která během sezóny některé kolo vynechala, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných kol"
+                    team: "{1}Tým, který během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí jedno odehrané kolo|[2,4]Tým, který během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraná kola|[0,Inf[Tým, který během sezóny některé kolo vynechal, zatím není v pořadí. Na konci stačí do pořadí %count% odehraných kol"
+                min_weeks: "V pořadí je až po %count% odehraných kolech"
+                unfinished_zero: "Nedokončeno v limitu: za to kolo 0"
+                substitute_not_counted: "Večer odehraný s náhradníkem se nepočítá - jako by tým to kolo vynechal"
+                division_tables:
+                    now_here:
+                        solo: "Tabulka divize ukazuje hráče, kteří v ní jsou teď, s tím, co v ní získali - kola v jiné divizi jsou označená."
+                        duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, s tím, co v ní získaly - kola v jiné divizi jsou označená."
+                        team: "Tabulka divize ukazuje týmy, které v ní jsou teď, s tím, co v ní získaly - kola v jiné divizi jsou označená."
+                    now_all:
+                        solo: "Tabulka divize ukazuje hráče, kteří v ní jsou teď, se všemi koly, ať se hrála kdekoli."
+                        duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, se všemi koly, ať se hrála kdekoli."
+                        team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi koly, ať se hrála kdekoli."
+            sides:
+                avg_top_k:
+                    name: "Průměr nejlepších týmů v každém kole"
+                    help: "V každém kole získá strana průměrný výsledek svých nejlepších týmů toho kola (kolik nastavíš). Sezóna sčítá kola, ve kterých měla každá strana dost týmů."
+                    explain: "V každém kole se počítá průměr nejlepších %k% týmů každé strany"
+                    params:
+                        k: "Počítané týmy každé strany za kolo"
+                weeks_won:
+                    name: "Vyhraná kola"
+                    help: "V každém kole vyhraje strana, jejíž nejlepší týmy měly lepší průměrný výsledek. Vede strana s nejvíc vyhranými koly."
+                    explain: "Kolo vyhraje strana s lepším průměrem svých nejlepších %k% týmů; vede nejvíc vyhraných kol"
+                    params:
+                        k: "Počítané týmy každé strany za kolo"
+            tie_breaks:
+                best_week:
+                    name: "Nejlepší jednotlivé kolo"
+                    help: "Týmy se stejným součtem: první je ten s lepším jednotlivým kolem. Když se puzzle kolo od kola mění, porovnávají se časy různých puzzlí tak, jak jsou."
+                    explain: "Stejný součet: první je lepší jednotlivé kolo"
+                most_week_wins:
+                    name: "Nejvíc vyhraných kol"
+                    help: "Týmy se stejným součtem: první je ten, který měl častěji nejlepší výsledek kola."
+                    explain: "Stejný součet: první je víc vyhraných kol"
+                latest_week:
+                    name: "Poslední kolo"
+                    help: "Týmy se stejným součtem: první je ten, který byl lepší v posledním kole; pokud i tam stejně, rozhoduje kolo předtím a tak dál."
+                    explain: "Stejný součet: první je lepší výsledek posledního kola"
+            awards:
+                most_improved:
+                    help: "Porovná rychlost každého týmu v dílcích za minutu v jeho prvním a posledním dokončeném kole (potřebuje dvě). Ukazuje týmy, které se zlepšily nejvíc. Když se puzzle kolo od kola mění, mohou být ta dvě kola na různých puzzlích."
+                best_single_week:
+                    help: "Nejrychlejší dokončený čas jednoho kola v sezóně, jeden na tým. Když se puzzle kolo od kola mění, porovnávají se časy různých puzzlí tak, jak jsou."
+                    explain: "%top% nejrychlejších jednotlivých kol sezóny"
+                perfect_attendance:
+                    name: "Každé kolo u toho"
+                    help: "Každý tým, který zatím hrál každé kolo."
+                    explain: "Týmy, které hrály každé kolo"
+            overall:
+                all_results:
+                    help: "Ještě jedna tabulka se všemi týmy a všemi výsledky ze všech divizí - každé kolo s body nebo časem, které mu dala jeho divize. Hráči, kteří se mezi divizemi přesunuli, si nechají všechno, co získali."
+                    explain_n: "{1}%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepší kolo|[2,4]%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítají se nejlepší %n% kola|[0,Inf[%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepších %n% kol"
+                    params:
+                        n: "Počítaná kola (prázdné = jako v tabulkách divizí)"
+    league_manage:
+        week_label: "Kolo %n%"
+        tabs:
+            weeks: "Kola"
+        list:
+            weeks: "%count% kolo|%count% kola|%count% kol"
+        overview:
+            no_weeks: "Rozděl večery do kol a tady začne vznikat tabulka."
+            in_no_week: "1 večer tvých akcí není v žádném kole|%count% večery tvých akcí nejsou v žádném kole|%count% večerů tvých akcí není v žádném kole"
+            set_up_weeks: "Nastavit kola"
+            weeks_counted: "Započítáno %counted% z %counting% kol"
+            played_of: "%played% z %required% kol"
+            played_twice: "V tomto kole hráli víckrát - počítá se nejlepší výsledek."
+            published_empty: "%round% (%week%) je zveřejněné, ale nemá žádné výsledky - kolo na ně čeká. Pokud ten večer nikdo nehrál, vypni u tohoto kola „Počítá se“."
+            more_waiting: "Ještě jeden večer čeká v Kolech|Ještě %count% večery čekají v Kolech|Ještě %count% večerů čeká v Kolech"
+            season: "Sezona kolo po kole"
+            open_week: "Otevřít na stránce Kola: %week%"
+        publish:
+            explainer: "Stránku ligy uvidí každý: názvy týmů, data kol a tabulku. Výsledky večera se do tabulky započítají, jakmile je zveřejníš – když má konečná tabulka zůstat tajná až do vyhlášení, nech do té doby výsledky posledního kola nezveřejněné."
+        settings:
+            delete_help: "Smaže ligu i s jejími koly, týmy a propojeními. Akce, jejich večery a výsledky zůstanou, jak jsou."
+        rules:
+            family:
+                scoring: "Jak se hodnotí kolo"
+                count: "Která kola se počítají"
+                missedWeek: "Vynechané kolo"
+            family_help:
+                scoring: "Kolik má jedno kolo pro tým hodnotu a jak se kola sčítají."
+                count: "Všechna kola, nebo jen ta nejlepší."
+                missedWeek: "Kolik má hodnotu kolo, které tým nehrál."
+            penalty_seconds_per_piece_help: "Když se kola počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
+        warnings:
+            different_puzzles: "Týmy v kole %week% skládaly různá puzzle - body se porovnávají za celé kolo."
+        divisions:
+            in_use_unmapped_rounds: "Tvoje kola už obsahují %nights% večerů bez divize - přidání první divize je z kol vyjme, takže je potom vrať zpět."
+            nights_out: "1 večer teď není ve svém kole, protože každý večer potřebuje divizi.|%count% večery teď nejsou ve svých kolech, protože každý večer potřebuje divizi.|%count% večerů teď není ve svých kolech, protože každý večer potřebuje divizi."
+            nights_go: "{1}1 večer této divize zmizí z kol. V události večer i s výsledky zůstane.|[2,4]%count% večery této divize zmizí z kol. V událostech večery i s výsledky zůstanou.|[0,Inf[%count% večerů této divize zmizí z kol. V událostech večery i s výsledky zůstanou."
+            short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u kola odehraného v této divizi."
+            moving:
+                tables_now_here: "Kdo v ní hraje teď - jen její kola"
+                tables_now_here_help: "S tím, co v této divizi získali; kola odehraná v jiné divizi jsou označená."
+                tables_now_all: "Kdo v ní hraje teď - všechna kola"
+                tables_now_all_help: "Se všemi koly, ať se hrála kdekoli; u každého kola je jeho divize."
+        weeks:
+            intro: "Kolo může mít několik večerů - na více místech nebo náhradní večer. Počítá se nejlepší výsledek týmu v kole."
+            new_week: "Nové kolo"
+            remove_week: "Odebrat kolo"
+            saved: "Kola uložena."
+            changed_meanwhile: "Mezitím kola změnil někdo jiný. Tohle je teď uložené - udělej svou změnu znovu."
+            make_up_help: "Tým, který večer vynechal, si ho může nahradit. Nejdřív přidej náhradní večer do jeho akce, pak ho zařaď do kola, které nahrazuje, a zaškrtni „Náhradní“."
+            title: "Kola sezóny"
+            empty_title: "Zatím žádná kola"
+            empty: "Tady uvidíš sezónu kolo po kole, s večery každého kola a tlačítkem pro zadání časů."
+            starts_on_help: "Den, kdy kolo začíná. Večery, které tu už jsou, zůstanou."
+            counts_label: "Toto kolo se počítá do tabulky"
+            counts_help: "Odškrtni ho u tréninkového kola nebo když se kolo nekonalo."
+            week: "Kolo"
+            make_up_note: "Pro týmy, které v tomto kole večer vynechaly. Jejich výsledek se počítá do tohoto kola bez ohledu na datum."
+            add_week: "Přidat kolo"
+            add_this_week: "Přidat kolo"
+            now_position: "Teď kolo %n%"
+            done:
+                order_saved: "Nové pořadí kol je uložené."
+            night_day_help: "Večer zůstane ve svém kole, ať je datum jakékoli."
+            new_order: "Nové pořadí kol"
+        add_nights:
+            intro: "Zaškrtni večery, které chceš přidat. „Vybrat za mě“ zařadí večer do kola, do kterého spadá jeho datum - nebo, má-li puzzle dřívějšího kola, do toho kola jako náhradní."
+            week: "Kolo"
+            automatic_help: "Výsledek zkontroluj na stránce Kola a případně večer přesuň."
+            week_new: "Vlastní nové kolo"
+            placed_new_week: "Začne nové kolo: %week%, od %day%."
+            placed_make_up: "Náhradní večer za %week% - má puzzle toho kola."
+        puzzles:
+            to_weeks: "Přejít na Kola"
+        puzzle_plan:
+            missing:
+                nights: "Večery ligy zařazené do kol"
+                after_weeks: "Až po kolech"
+            cell:
+                no_night: "Toto kolo bez večera"
+            problem:
+                second_night: "%count% tým je zapsaný na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
+                second_night_one: "%team%: zapsáno na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
+    league_public:
+        week: "%number%. kolo"
+        swipe: "Posunutím tabulky uvidíte všechna kola."
+        progress:
+            counted: "{1}Započítáno <strong>%counted% z %count% kola</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% kol</strong>."
+            final: "{1}Jediné kolo je započítané - tabulka je konečná.|[0,Inf[Započítána všechna kola (%count%) - tabulka je konečná."
+            next_night_week: "Další večer: během 7 dnů od %date%."
+        pending:
+            played_in_week: "%week% se hrálo během 7 dnů od %date%."
+        key:
+            overall_mark: "Krátká značka divize pod hodnotou = divize, ve které se kolo hrálo"
+            missed: "– = to kolo bez výsledku"
+            missed_scored: "Kurzíva = vynechané kolo, započítané podle pravidel ligy"
+            no_place: "{1}Zatím bez pořadí: žádné odehrané kolo|[2,4]Zatím bez pořadí: méně než %count% odehraná kola|[0,Inf[Zatím bez pořadí: méně než %count% odehraných kol"
+            substitute_not_counted: "* u vynechaného kola = odehráno s náhradníkem, nepočítá se"
+            played_elsewhere: "Krátká značka divize místo hodnoty = to kolo hráno v té divizi"
+            division_mark: "Krátká značka divize za hodnotou = divize, ve které se kolo hrálo"
+        how:
+            published: "Kolo se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
+        facts:
+            weeks: "{1}%count% kolo|[2,4]%count% kola|[0,Inf[%count% kol"
+        cell:
+            missed: "Toto kolo bez výsledku"
+            missed_scored: "Toto kolo bez výsledku - započítáno podle pravidel ligy"
+            substitute_not_counted: "Odehráno s náhradníkem - nepočítá se, jako by tým toto kolo vynechal"
+            played_in: "V tomto kole hráno v divizi %division%"
+        meta:
+            description: "%name%: tabulka ligy %home% - kola a celkový výsledek každého týmu."
+        week_short: "K%number%"
+    league_link:
+        teams:
+            help: "Kdo hraje v lize. Jejich výsledky se počítají z kteréhokoli večera v kole."
+        team:
+            weeks_played: "{0}Zatím žádné odehrané kolo|{1}1 odehrané kolo|[2,4]%count% odehraná kola|[0,Inf[%count% odehraných kol"
+        entry:
+            own_week: "Vlastní kolo"
+            which_week: "Počítá se do kola"
+        errors:
+            not_a_make_up: "Za jiné kolo se může počítat jen výsledek náhradního večera."
+            not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější kolo, než do kterého patří."
+        needs_look:
+            make_up: "%names% hráli náhradní večer %round% za tým %team% - teď se počítá do kola %week%, vedle jiného výsledku nebo vůbec. Které dřívější kolo nahrazuje?"
+    league_roster:
+        preview:
+            joins_from: "Hraje od %week%. kola"
+            joins_no_night: "Zatím se neúčastní žádného večera - přidej večery na stránce kol"

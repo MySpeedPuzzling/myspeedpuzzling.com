@@ -17442,7 +17442,7 @@ event_wizard:
         series: "Eine regelmäßige Serie"
         series_help: "Dieselbe Veranstaltung jede Woche oder jeden Monat – Clubabende, monatliche Online-Cups."
         league: "Eine Liga"
-        league_help: "Dieselben Spieler oder Teams kommen jede Woche wieder, und ihre Ergebnisse ergeben zusammen eine Endwertung."
+        league_help: "Dieselben Spieler oder Teams spielen an mehreren Terminen, und ihre Ergebnisse ergeben zusammen eine Endwertung."
         other: "Etwas anderes"
         other_help: "Ein Treffen, eine Puzzle-Tauschbörse, ein Workshop oder ein Marathon – eine Veranstaltung im Kalender, ohne Runden."
         copy_title: "Oder eine deiner Veranstaltungen kopieren"
@@ -19120,7 +19120,7 @@ league_manage:
         leagues: "Ligen"
         add_to_league: "Diese Abende zu meiner Liga hinzufügen"
     hub:
-        help: "Jede Woche dieselben Teams? Ihre Ergebnisse ergeben zusammen eine Tabelle."
+        help: "Dieselben Spieler oder Teams an mehreren Terminen? Ihre Ergebnisse ergeben zusammen eine Tabelle."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Puzzle-Plan"
@@ -19131,7 +19131,7 @@ league_manage:
         teams: "Teams"
     list:
         title: "Deine Ligen und Ranglisten"
-        intro: "Eine Liga fasst die Abende deiner Events zu Wochen zusammen - dieselben Teams kommen jede Woche wieder, und ihre Ergebnisse ergeben zusammen eine Tabelle. Eine Rangliste über längere Zeit sammelt die Punkte deiner Einzel-Events."
+        intro: "Eine Liga fasst die Abende deiner Events zu einer Saison zusammen - dieselben Spieler oder Teams spielen an mehreren Terminen, und ihre Ergebnisse ergeben zusammen eine Tabelle. Eine Rangliste über längere Zeit sammelt die Punkte deiner Einzel-Events."
         new: "Neue Liga oder Rangliste"
         empty: "Du hast noch keine Liga oder Rangliste."
         weeks: "1 Woche|%count% Wochen"
@@ -20096,7 +20096,7 @@ league_ranking:
     kind:
         label: "Was möchtest du anlegen?"
         season: "Eine Saison"
-        season_help: "Dieselben Leute oder Teams treffen sich jede Woche, und ihre Ergebnisse ergeben zusammen eine Tabelle."
+        season_help: "Dieselben Leute oder Teams treffen sich an mehreren Terminen, und ihre Ergebnisse ergeben zusammen eine Tabelle."
         rolling: "Eine Rangliste über längere Zeit"
         rolling_help: "Leute sammeln Punkte bei deinen Einzel-Events, zum Beispiel über die letzten zwei Jahre."
     meta:
@@ -24187,3 +24187,266 @@ unofficial_results:
         note_help: "Nur die Veranstalter sehen sie."
         submit: "Senden"
         back_to_venue: "Zurück zum Ort"
+
+# What a league that calls each date of its season a round says instead of week (moving-divisions.md Part 4):
+# league_round.<key> = the twin of <key>, picked only through LeagueWords (league_trans in Twig).
+league_round:
+    league:
+        rules:
+            scoring:
+                total_time:
+                    help: "An jedem Spieltag zählt die Zeit des Teams auf seinem besten Puzzle dieses Spieltags; ein nicht fertiges Puzzle zählt als Zeitlimit plus Strafe für jedes nicht gelegte Teil. Die niedrigste Summe gewinnt."
+                average_time:
+                    help: "An jedem Spieltag zählt die Zeit des Teams für sein bestes Puzzle dieses Spieltags, wie bei der Gesamtzeit. Die Tabelle zeigt den Durchschnitt der zählenden Spieltage - der niedrigste Durchschnitt gewinnt."
+                points_field_size:
+                    help: "An jedem Spieltag bekommt ein Team einen Punkt für jedes geschlagene Team plus einen: Bei 8 Teams erhält Platz 1 acht Punkte und der letzte Platz einen. Teams werden auf demselben Puzzle verglichen, wenn für jedes Team des Spieltags sein Puzzle eingetragen ist. Ein verpasster Spieltag bringt 0 Punkte. Die höchste Summe gewinnt."
+                    explain_participation: "Punkte für jeden Platz plus %points% für jeden gespielten Spieltag; die höchste Summe gewinnt"
+                    params:
+                        participationPoints: "Punkte für jeden gespielten Spieltag"
+                points_table:
+                    help: "An jedem Spieltag bringt ein Platz die Punkte deiner Tabelle (zum Beispiel 25, 18, 15 …); Plätze nach dem Ende der Tabelle bekommen 0 oder, wenn du willst, noch einmal ihre letzte Zahl. Teams mit gleichem Ergebnis teilen sich einen Platz. Ein verpasster Spieltag bringt 0 Punkte. Die höchste Summe gewinnt."
+                    explain_participation: "Punkte nach Platz: %table% plus %points% für jeden gespielten Spieltag; die höchste Summe gewinnt"
+                    params:
+                        participationPoints: "Punkte für jeden gespielten Spieltag"
+                    explain_participation_last: "Punkte nach Platz: %table%; jeder weitere Platz %last%, plus %points% für jeden gespielten Spieltag; die höchste Summe gewinnt"
+                percent_of_best:
+                    help: "An jedem Spieltag wird die Zeit eines Teams mit dem schnellsten Team des Spieltags auf demselben Puzzle verglichen: Das schnellste bekommt 100 %, ein doppelt so langsames 50 %. Ein nicht fertiges Puzzle oder ein verpasster Spieltag zählt 0 %. Die Tabelle zeigt den Durchschnitt - der höchste gewinnt."
+                    explain: "Prozent der Bestzeit des Spieltags; der höchste Durchschnitt gewinnt"
+                percent_of_median:
+                    help: "An jedem Spieltag wird die mittlere Zeit des Spieltags (die Hälfte der Teams war schneller, die Hälfte langsamer) mit der Zeit des Teams verglichen: schneller als die Mitte ist mehr als 100 %. Ein nicht fertiges Puzzle oder ein verpasster Spieltag zählt 0 %. Die Tabelle zeigt den Durchschnitt - der höchste gewinnt."
+                    explain: "Prozent der mittleren Zeit des Spieltags; der höchste Durchschnitt gewinnt"
+            count:
+                best_n:
+                    name: "Beste Spieltage"
+                    help: "Wähle, wie viele Spieltage zählen. Die anderen werden gestrichen - am Saisonende oder laufend nach jedem Spieltag. Ein verpasster Spieltag wird zuerst gestrichen."
+                    explain_all: "Jeder Spieltag zählt"
+                    explain_at_end: "{1}Der beste Spieltag zählt - die anderen werden am Saisonende gestrichen|[0,Inf[Die besten %n% Spieltage zählen - die anderen werden am Saisonende gestrichen"
+                    explain_every_week: "{1}Der beste Spieltag zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% Spieltage zählen - die anderen werden laufend gestrichen"
+                    summary: "Beste %n% von %count% Spieltagen"
+                    summary_all: "{1}Der eine Spieltag zählt|[0,Inf[Alle %count% Spieltage zählen"
+                    describe_all: "{1}Die Saison hat einen Spieltag, und er zählt.|[0,Inf[Jeder der %count% Spieltage zählt zum Gesamtergebnis."
+                    describe_at_end: "Von den %count% Spieltagen der Saison zählen die besten %n%. Bis zum letzten Spieltag zählt jedes Ergebnis; danach werden die anderen Spieltage gestrichen."
+                    describe_every_week: "Von den %count% Spieltagen der Saison zählen die besten %n%. Die schwächsten Spieltage werden laufend gestrichen, nicht erst am Ende."
+                    params:
+                        n: "Zählende Spieltage (leer = alle)"
+                        dropTiming: "Wann die anderen Spieltage gestrichen werden"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
+                    choices:
+                        dropTiming:
+                            every_week: "Nach jedem Spieltag"
+                        substituteNights:
+                            not_counted: "Zählt nicht - als hätte das Team den Spieltag verpasst"
+                    explain_at_end_of: "{1}Der beste von %total% Spieltagen zählt - die anderen werden am Saisonende gestrichen|[0,Inf[Die besten %n% von %total% Spieltagen zählen - die anderen werden am Saisonende gestrichen"
+                    explain_every_week_of: "{1}Der beste von %total% Spieltagen zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% von %total% Spieltagen zählen - die anderen werden laufend gestrichen"
+            missed_week:
+                not_counted:
+                    help: "Ein verpasster Spieltag hat keine Zeit. Bei den besten Spieltagen wird er zuerst gestrichen."
+                    explain: "Ein verpasster Spieltag wird zuerst gestrichen"
+                worst_of_week:
+                    name: "Langsamste Zeit des Spieltags"
+                    help: "Ein verpasster Spieltag zählt als die langsamste Zeit, die jemand aus der Division an diesem Spieltag hatte, plus die eingestellte Zusatzzeit - zu Hause bleiben lohnt sich nie."
+                    explain: "Ein verpasster Spieltag zählt als die langsamste Zeit dieses Spieltags"
+                time_limit:
+                    help: "Ein verpasster Spieltag zählt wie ein nicht begonnenes Puzzle: das Zeitlimit des Spieltags plus die Strafe für jedes Teil. Ein Spieltag ohne Zeitlimit zählt nichts."
+                    explain: "Ein verpasster Spieltag zählt als Zeitlimit plus die Strafe für jedes Teil"
+                fixed_penalty:
+                    help: "Ein verpasster Spieltag zählt jedes Mal als dieselbe feste Zeit."
+                    explain: "Ein verpasster Spieltag zählt als %minutes% min %seconds% s"
+                    params:
+                        seconds: "Zeit für einen verpassten Spieltag (Sekunden)"
+            together:
+                set_aside: "Ein verpasster Spieltag wird zuerst gestrichen"
+                no_place:
+                    solo: "Wer einen Spieltag verpasst, wird nicht gewertet"
+                    duo: "Ein Paar, das einen Spieltag verpasst, wird nicht gewertet"
+                    team: "Ein Team, das einen Spieltag verpasst, wird nicht gewertet"
+                zero: "Ein verpasster Spieltag bekommt 0"
+                zero_missing: "Wer weniger als %count% Spieltage spielt, bekommt für jeden fehlenden 0"
+                weeks_needed: "{1}Für die Wertung reicht ein gespielter Spieltag|[0,Inf[Am Ende der Saison braucht man %count% gespielte Spieltage für die Wertung"
+                weeks_needed_until_end:
+                    solo: "{1}Wer einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reicht ein gespielter Spieltag für die Wertung|[0,Inf[Wer einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reichen %count% gespielte Spieltage für die Wertung"
+                    duo: "{1}Ein Paar, das einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reicht ein gespielter Spieltag für die Wertung|[0,Inf[Ein Paar, das einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reichen %count% gespielte Spieltage für die Wertung"
+                    team: "{1}Ein Team, das einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reicht ein gespielter Spieltag für die Wertung|[0,Inf[Ein Team, das einen Spieltag verpasst hat, ist während der Saison noch nicht in der Wertung. Am Ende reichen %count% gespielte Spieltage für die Wertung"
+                min_weeks: "In die Wertung kommt man ab %count% gespielten Spieltagen"
+                unfinished_zero: "Nicht rechtzeitig fertig: 0 für diesen Spieltag"
+                substitute_not_counted: "Ein Abend mit Ersatz zählt nicht - als hätte das Team den Spieltag verpasst"
+                division_tables:
+                    now_here:
+                        solo: "Die Tabelle einer Division zeigt die Spieler, die jetzt darin sind, mit dem, was sie darin erzielt haben - Spieltage in einer anderen Division sind markiert."
+                        duo: "Die Tabelle einer Division zeigt die Paare, die jetzt darin sind, mit dem, was sie darin erzielt haben - Spieltage in einer anderen Division sind markiert."
+                        team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit dem, was sie darin erzielt haben - Spieltage in einer anderen Division sind markiert."
+                    now_all:
+                        solo: "Die Tabelle einer Division zeigt die Spieler, die jetzt darin sind, mit allen Spieltagen, wo auch immer gespielt."
+                        duo: "Die Tabelle einer Division zeigt die Paare, die jetzt darin sind, mit allen Spieltagen, wo auch immer gespielt."
+                        team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Spieltagen, wo auch immer gespielt."
+            sides:
+                avg_top_k:
+                    name: "Durchschnitt der besten Teams jedes Spieltags"
+                    help: "An jedem Spieltag erhält eine Seite das durchschnittliche Ergebnis ihrer besten Teams dieses Spieltags (so viele, wie du einstellst). Die Saison zählt die Spieltage zusammen, an denen jede Seite genug Teams hatte."
+                    explain: "An jedem Spieltag zählt der Durchschnitt der besten %k% Teams jeder Seite"
+                    params:
+                        k: "Gezählte Teams pro Seite und Spieltag"
+                weeks_won:
+                    name: "Gewonnene Spieltage"
+                    help: "An jedem Spieltag gewinnt die Seite, deren beste Teams das bessere durchschnittliche Ergebnis hatten. Vorn liegt die Seite mit den meisten gewonnenen Spieltagen."
+                    explain: "Die Seite mit dem besseren Durchschnitt ihrer besten %k% Teams gewinnt den Spieltag; die meisten gewonnenen Spieltage führen"
+                    params:
+                        k: "Gezählte Teams pro Seite und Spieltag"
+            tie_breaks:
+                best_week:
+                    name: "Bester einzelner Spieltag"
+                    help: "Teams mit gleicher Summe: Das Team mit dem besseren einzelnen Spieltag steht vorn. Wechselt das Puzzle von Spieltag zu Spieltag, werden die Zeiten verschiedener Puzzles direkt verglichen."
+                    explain: "Gleiche Summe: der bessere einzelne Spieltag steht vorn"
+                most_week_wins:
+                    name: "Meiste gewonnene Spieltage"
+                    help: "Teams mit gleicher Summe: Das Team, das öfter das beste Ergebnis des Spieltags hatte, steht vorn."
+                    explain: "Gleiche Summe: mehr gewonnene Spieltage stehen vorn"
+                latest_week:
+                    name: "Letzter Spieltag"
+                    help: "Teams mit gleicher Summe: Das Team, das am letzten Spieltag besser war, steht vorn; ist auch das gleich, entscheidet der Spieltag davor und so weiter."
+                    explain: "Gleiche Summe: das bessere Ergebnis des letzten Spieltags steht vorn"
+            awards:
+                most_improved:
+                    help: "Vergleicht das Tempo jedes Teams in Teilen pro Minute an seinem ersten und letzten fertigen Spieltag (es braucht zwei). Zeigt die Teams, die sich am meisten gesteigert haben. Wechselt das Puzzle von Spieltag zu Spieltag, können die beiden Spieltage verschiedene Puzzles sein."
+                best_single_week:
+                    help: "Die schnellste fertige Zeit eines einzelnen Spieltags der Saison, eine pro Team. Wechselt das Puzzle von Spieltag zu Spieltag, werden die Zeiten verschiedener Puzzles direkt verglichen."
+                    explain: "Die %top% schnellsten einzelnen Spieltage der Saison"
+                perfect_attendance:
+                    name: "An jedem Spieltag dabei"
+                    help: "Jedes Team, das bisher an jedem Spieltag gespielt hat."
+                    explain: "Teams, die an jedem Spieltag gespielt haben"
+            overall:
+                all_results:
+                    help: "Eine weitere Tabelle mit jedem Team und jedem Ergebnis aus jeder Division - jeder Spieltag mit den Punkten oder der Zeit, die seine Division ihm gab. Wer zwischen Divisionen gewechselt ist, behält alles Erreichte."
+                    explain_n: "{1}%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - der beste Spieltag zählt|[0,Inf[%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - die besten %n% Spieltage zählen"
+                    params:
+                        n: "Zählende Spieltage darin (leer = wie in den Tabellen der Divisionen)"
+    league_manage:
+        week_label: "Spieltag %n%"
+        tabs:
+            weeks: "Spieltage"
+        list:
+            weeks: "1 Spieltag|%count% Spieltage"
+        overview:
+            no_weeks: "Ordne deine Abende in Spieltage ein, dann beginnt hier die Tabelle."
+            in_no_week: "1 Abend deiner Events ist in keinem Spieltag|%count% Abende deiner Events sind in keinem Spieltag"
+            set_up_weeks: "Spieltage einrichten"
+            weeks_counted: "%counted% von %counting% Spieltagen gezählt"
+            played_of: "%played% von %required% Spieltagen"
+            played_twice: "An diesem Spieltag mehrmals gespielt - das beste Ergebnis zählt."
+            published_empty: "%round% (%week%) ist veröffentlicht, hat aber keine Ergebnisse - der Spieltag wartet darauf. Schalte „Zählt“ für diesen Spieltag aus, wenn an dem Abend niemand gespielt hat."
+            more_waiting: "Ein weiterer Abend wartet unter Spieltage|%count% weitere Abende warten unter Spieltage"
+            season: "Saison Spieltag für Spieltag"
+            open_week: "In „Spieltage“ öffnen: %week%"
+        publish:
+            explainer: "Alle sehen die Seite der Liga: Teamnamen, die Daten der Spieltage und die Tabelle. Die Ergebnisse eines Abends zählen in der Tabelle, sobald du sie veröffentlichst – soll die Abschlusstabelle bis zum Siegerabend geheim bleiben, lass die Ergebnisse des letzten Spieltags bis dahin unveröffentlicht."
+        settings:
+            delete_help: "Löscht die Liga mit ihren Spieltagen, Teams und Verknüpfungen. Die Events, ihre Abende und Ergebnisse bleiben, wie sie sind."
+        rules:
+            family:
+                scoring: "Wie ein Spieltag gewertet wird"
+                count: "Welche Spieltage zählen"
+                missedWeek: "Ein verpasster Spieltag"
+            family_help:
+                scoring: "Was ein Spieltag für ein Team wert ist und wie die Spieltage zusammengezählt werden."
+                count: "Alle Spieltage oder nur die besten."
+                missedWeek: "Was ein Spieltag wert ist, den ein Team nicht gespielt hat."
+            penalty_seconds_per_piece_help: "Wenn die Spieltage nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
+        warnings:
+            different_puzzles: "Die Teams haben in %week% verschiedene Puzzles gelegt - Punkte werden über den ganzen Spieltag verglichen."
+        divisions:
+            in_use_unmapped_rounds: "Deine Spieltage enthalten schon %nights% Abende ohne Division - die erste Division nimmt sie aus den Spieltagen heraus, füge sie danach also wieder ein."
+            nights_out: "1 Abend ist jetzt nicht mehr in seinem Spieltag, denn jeder Abend braucht eine Division.|%count% Abende sind jetzt nicht mehr in ihren Spieltagen, denn jeder Abend braucht eine Division."
+            nights_go: "{1}1 Abend dieser Division verschwindet aus den Spieltagen. Im Event bleibt er mit seinen Ergebnissen.|[0,Inf[%count% Abende dieser Division verschwinden aus den Spieltagen. In den Events bleiben sie mit ihren Ergebnissen."
+            short_name_help: "Bis zu 12 Zeichen. Tabellen zeigen es neben einem Spieltag, der in dieser Division gespielt wurde."
+            moving:
+                tables_now_here: "Wer jetzt darin spielt - nur ihre Spieltage"
+                tables_now_here_help: "Mit dem, was sie in dieser Division erzielt haben; Spieltage in einer anderen Division sind markiert."
+                tables_now_all: "Wer jetzt darin spielt - alle Spieltage"
+                tables_now_all_help: "Mit allen Spieltagen, wo auch immer gespielt; jeder Spieltag zeigt seine Division."
+        weeks:
+            intro: "Ein Spieltag kann mehrere Abende haben - an mehreren Orten oder einen Nachholabend. Das beste Ergebnis eines Teams am Spieltag zählt."
+            new_week: "Neuer Spieltag"
+            remove_week: "Spieltag entfernen"
+            saved: "Spieltage gespeichert."
+            changed_meanwhile: "Jemand hat die Spieltage inzwischen geändert. Das ist jetzt gespeichert - nimm deine Änderung noch einmal vor."
+            make_up_help: "Ein Team, das einen Abend verpasst hat, kann ihn nachholen. Füge den Nachholabend zuerst seinem Event hinzu, ordne ihn dann dem Spieltag zu, den er nachholt, und hake „Nachholen“ an."
+            title: "Spieltage der Saison"
+            empty_title: "Noch keine Spieltage"
+            empty: "Hier steht deine Saison Spieltag für Spieltag, mit den Abenden jedes Spieltags und einem Knopf zum Eintragen der Zeiten."
+            starts_on_help: "Der Tag, an dem der Spieltag beginnt. Abende, die schon hier sind, bleiben."
+            counts_label: "Dieser Spieltag zählt für die Tabelle"
+            counts_help: "Entferne den Haken bei einem Übungsspieltag oder wenn der Spieltag ausgefallen ist."
+            week: "Spieltag"
+            make_up_note: "Für Teams, die den Abend dieses Spieltags verpasst haben. Ihr Ergebnis zählt für diesen Spieltag, egal an welchem Datum."
+            add_week: "Spieltag hinzufügen"
+            add_this_week: "Spieltag hinzufügen"
+            now_position: "Jetzt Spieltag %n%"
+            done:
+                order_saved: "Die neue Reihenfolge der Spieltage ist gespeichert."
+            night_day_help: "Der Abend bleibt in seinem Spieltag, egal welches Datum."
+            new_order: "Neue Reihenfolge der Spieltage"
+        add_nights:
+            intro: "Hake die Abende an, die du hinzufügen willst. „Für mich wählen“ ordnet einen Abend dem Spieltag zu, in den sein Datum fällt - oder, wenn er das Puzzle eines früheren Spieltags hat, diesem Spieltag als Nachholabend."
+            week: "Spieltag"
+            automatic_help: "Prüfe das Ergebnis auf der Seite Spieltage und verschiebe einen Abend bei Bedarf dort."
+            week_new: "Ein eigener neuer Spieltag"
+            placed_new_week: "Beginnt einen neuen Spieltag: %week%, ab %day%."
+            placed_make_up: "Nachholabend für %week% - er hat das Puzzle dieses Spieltags."
+        puzzles:
+            to_weeks: "Zu den Spieltagen"
+        puzzle_plan:
+            missing:
+                nights: "Die Abende der Liga, den Spieltagen zugeordnet"
+                after_weeks: "Nach den Spieltagen"
+            cell:
+                no_night: "Kein Abend an diesem Spieltag"
+            problem:
+                second_night: "{1}1 Team ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt ihm ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm es aus dem Abend heraus, an dem es nicht spielt.|[0,Inf[%count% Teams sind an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm jedes Team aus dem Abend heraus, an dem es nicht spielt."
+                second_night_one: "%team% ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
+    league_public:
+        week: "Spieltag %number%"
+        swipe: "Wische über die Tabelle, um alle Spieltage zu sehen."
+        progress:
+            counted: "{1}<strong>%counted% von %count% Spieltag</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Spieltagen</strong> gewertet."
+            final: "{1}Der einzige Spieltag ist gewertet - die Tabelle ist endgültig.|[0,Inf[Alle %count% Spieltage gewertet - die Tabelle ist endgültig."
+            next_night_week: "Nächster Abend: in den 7 Tagen ab %date%."
+        pending:
+            played_in_week: "%week% wurde in den 7 Tagen ab %date% gespielt."
+        key:
+            overall_mark: "Kurzzeichen einer Division unter einem Wert = die Division, in der der Spieltag gespielt wurde"
+            missed: "– = an diesem Spieltag kein Ergebnis"
+            missed_scored: "Kursiv = verpasster Spieltag, nach den Regeln der Liga gewertet"
+            no_place: "{1}Noch nicht gewertet: noch kein Spieltag gespielt|[0,Inf[Noch nicht gewertet: bisher weniger als %count% Spieltage gespielt"
+            substitute_not_counted: "* bei einem verpassten Spieltag = mit Ersatz gespielt, zählt nicht"
+            played_elsewhere: "Kurzzeichen einer Division statt eines Werts = an diesem Spieltag in jener Division gespielt"
+            division_mark: "Kurzzeichen einer Division nach einem Wert = die Division, in der der Spieltag gespielt wurde"
+        how:
+            published: "Ein Spieltag zählt, sobald die Ergebnisse aller seiner Abende veröffentlicht sind."
+        facts:
+            weeks: "{1}%count% Spieltag|[0,Inf[%count% Spieltage"
+        cell:
+            missed: "Kein Ergebnis an diesem Spieltag"
+            missed_scored: "Kein Ergebnis an diesem Spieltag - nach den Regeln der Liga gewertet"
+            substitute_not_counted: "Mit Ersatz gespielt - zählt nicht, als hätte das Team diesen Spieltag verpasst"
+            played_in: "An diesem Spieltag in %division% gespielt"
+        meta:
+            description: "%name%: die Ligatabelle von %home% - die Spieltage und das Gesamtergebnis jedes Teams."
+        week_short: "ST%number%"
+    league_link:
+        teams:
+            help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend des Spieltags."
+        team:
+            weeks_played: "{0}Noch kein Spieltag gespielt|{1}1 Spieltag gespielt|[0,Inf[%count% Spieltage gespielt"
+        entry:
+            own_week: "Eigener Spieltag"
+            which_week: "Zählt für den Spieltag"
+        errors:
+            not_a_make_up: "Nur ein Ergebnis eines Nachholabends kann für einen anderen Spieltag zählen."
+            not_an_earlier_week: "Ein Nachholabend zählt nur für einen früheren Spieltag als seinen eigenen."
+        needs_look:
+            make_up: "%names% haben den Nachholabend %round% für %team% gespielt - er zählt jetzt für %week%, neben einem anderen Ergebnis oder gar nicht. Welchen früheren Spieltag holt er nach?"
+    league_roster:
+        preview:
+            joins_from: "Ab Spieltag %week% dabei"
+            joins_no_night: "Spielt noch an keinem Abend - füge Abende auf der Seite der Spieltage hinzu"

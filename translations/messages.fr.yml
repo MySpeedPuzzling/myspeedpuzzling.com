@@ -17438,7 +17438,7 @@ event_wizard:
         series: "Une série régulière"
         series_help: "Le même événement chaque semaine ou chaque mois : soirées de club, coupes en ligne mensuelles."
         league: "Une ligue"
-        league_help: "Les mêmes joueurs ou équipes reviennent chaque semaine et leurs résultats s'additionnent en un classement final."
+        league_help: "Les mêmes joueurs ou équipes participent à plusieurs dates et leurs résultats s'additionnent en un classement final."
         other: "Autre chose"
         other_help: "Une rencontre, un échange de puzzles, un atelier ou un marathon : un événement au calendrier, sans manches."
         copy_title: "Ou copiez l'un de vos événements"
@@ -19116,7 +19116,7 @@ league_manage:
         leagues: "Ligues"
         add_to_league: "Ajouter ces soirées à ma ligue"
     hub:
-        help: "Les mêmes équipes chaque semaine ? Leurs résultats s'additionnent dans un seul tableau."
+        help: "Les mêmes joueurs ou équipes à plusieurs dates ? Leurs résultats s'additionnent dans un seul tableau."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Plan des puzzles"
@@ -19127,7 +19127,7 @@ league_manage:
         teams: "Équipes"
     list:
         title: "Vos ligues et classements"
-        intro: "Une ligue regroupe les soirées de vos événements en semaines : les mêmes équipes reviennent chaque semaine et leurs résultats s'additionnent dans un seul tableau. Un classement dans la durée réunit les points de vos événements individuels."
+        intro: "Une ligue regroupe les soirées de vos événements en une saison : les mêmes joueurs ou équipes participent à plusieurs dates et leurs résultats s'additionnent dans un seul tableau. Un classement dans la durée réunit les points de vos événements individuels."
         new: "Nouvelle ligue ou nouveau classement"
         empty: "Vous n'avez encore aucune ligue ni aucun classement."
         weeks: "1 semaine|%count% semaines"
@@ -20092,7 +20092,7 @@ league_ranking:
     kind:
         label: "Que voulez-vous créer ?"
         season: "Une saison"
-        season_help: "Les mêmes personnes ou équipes se retrouvent chaque semaine, et leurs résultats s'additionnent dans un seul tableau."
+        season_help: "Les mêmes personnes ou équipes se retrouvent à plusieurs dates, et leurs résultats s'additionnent dans un seul tableau."
         rolling: "Un classement dans la durée"
         rolling_help: "Les gens cumulent des points à vos événements individuels, par exemple sur les deux dernières années."
     meta:
@@ -24183,3 +24183,266 @@ unofficial_results:
         note_help: "Seuls les organisateurs la voient."
         submit: "Envoyer"
         back_to_venue: "Retour au lieu"
+
+# What a league that calls each date of its season a round says instead of week (moving-divisions.md Part 4):
+# league_round.<key> = the twin of <key>, picked only through LeagueWords (league_trans in Twig).
+league_round:
+    league:
+        rules:
+            scoring:
+                total_time:
+                    help: "Chaque journée compte le temps de l'équipe sur son meilleur puzzle de la journée ; un puzzle non terminé compte comme la limite de temps plus la pénalité pour chaque pièce non posée. La somme la plus basse gagne."
+                average_time:
+                    help: "Chaque journée compte le temps de l'équipe sur son meilleur puzzle de la journée, comme pour le temps total. Le tableau montre la moyenne des journées qui comptent ; la moyenne la plus basse gagne."
+                points_field_size:
+                    help: "À chaque journée, une équipe reçoit un point pour chaque équipe battue, plus un : avec 8 équipes, la première place reçoit 8 points et la dernière 1. Les équipes sont comparées sur le même puzzle lorsque chaque équipe de la journée a son puzzle enregistré. Une journée manquée vaut 0 point. Le total le plus élevé gagne."
+                    explain_participation: "Des points pour chaque place, plus %points% par journée jouée ; le total le plus élevé gagne"
+                    params:
+                        participationPoints: "Points par journée jouée"
+                points_table:
+                    help: "Chaque journée, une place rapporte les points de votre barème (par exemple 25, 18, 15 …) ; les places au-delà du barème reçoivent 0 ou, si vous le choisissez, encore son dernier nombre. Les équipes au même résultat partagent la place. Une journée manquée vaut 0 point. Le total le plus élevé gagne."
+                    explain_participation: "Points par place : %table%, plus %points% par journée jouée ; le total le plus élevé gagne"
+                    params:
+                        participationPoints: "Points par journée jouée"
+                    explain_participation_last: "Points par place : %table% ; chaque place suivante %last%, plus %points% par journée jouée ; le total le plus élevé gagne"
+                percent_of_best:
+                    help: "À chaque journée, le temps d'une équipe est comparé à l'équipe la plus rapide de la journée sur le même puzzle : la plus rapide obtient 100 %, une équipe deux fois plus lente 50 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                    explain: "Pourcentage du meilleur temps de la journée ; la moyenne la plus élevée gagne"
+                percent_of_median:
+                    help: "À chaque journée, le temps médian de la journée (la moitié des équipes a été plus rapide, l'autre plus lente) est comparé au temps de l'équipe : plus rapide que le médian, c'est plus de 100 %. Un puzzle non terminé ou une journée manquée vaut 0 %. Le tableau montre la moyenne ; la plus élevée gagne."
+                    explain: "Pourcentage du temps médian de la journée ; la moyenne la plus élevée gagne"
+            count:
+                best_n:
+                    name: "Meilleures journées"
+                    help: "Choisissez combien de journées comptent. Les autres sont retirées : en fin de saison, ou après chaque journée au fil de la saison. Une journée manquée est la première retirée."
+                    explain_all: "Chaque journée compte"
+                    explain_at_end: "{1}La meilleure journée compte : les autres sont retirées en fin de saison|[0,Inf[Les %n% meilleures journées comptent : les autres sont retirées en fin de saison"
+                    explain_every_week: "{1}La meilleure journée compte : les autres sont retirées au fil de la saison|[0,Inf[Les %n% meilleures journées comptent : les autres sont retirées au fil de la saison"
+                    summary: "Les %n% meilleures journées sur %count%"
+                    summary_all: "{1}La seule journée compte|[0,Inf[Les %count% journées comptent"
+                    describe_all: "{1}La saison a une seule journée, et elle compte.|[0,Inf[Chacune des %count% journées s'ajoute au total."
+                    describe_at_end: "Sur les %count% journées de la saison, les %n% meilleures comptent. Jusqu'à la dernière journée, chaque résultat s'additionne ; ensuite, les autres journées sont retirées."
+                    describe_every_week: "Sur les %count% journées de la saison, les %n% meilleures comptent. Les journées les plus faibles sont retirées au fil de la saison, pas seulement à la fin."
+                    params:
+                        n: "Journées qui comptent (vide = toutes)"
+                        dropTiming: "Quand les autres journées sont retirées"
+                        minWeeks: "Journées nécessaires pour être classé"
+                    choices:
+                        dropTiming:
+                            every_week: "Après chaque journée"
+                        substituteNights:
+                            not_counted: "Ne compte pas, comme si l'équipe avait manqué la journée"
+                    explain_at_end_of: "{1}La meilleure des %total% journées compte : les autres sont retirées en fin de saison|[0,Inf[Les %n% meilleures des %total% journées comptent : les autres sont retirées en fin de saison"
+                    explain_every_week_of: "{1}La meilleure des %total% journées compte : les autres sont retirées au fil de la saison|[0,Inf[Les %n% meilleures des %total% journées comptent : les autres sont retirées au fil de la saison"
+            missed_week:
+                not_counted:
+                    help: "Une journée manquée par l'équipe n'a pas de temps. Avec les meilleures journées, c'est la première retirée."
+                    explain: "Une journée manquée est la première retirée"
+                worst_of_week:
+                    name: "Temps le plus lent de la journée"
+                    help: "Une journée manquée compte comme le temps le plus lent de la division cette journée-là, plus le temps supplémentaire choisi - rester chez soi ne rapporte jamais."
+                    explain: "Une journée manquée compte comme le temps le plus lent de cette journée"
+                time_limit:
+                    help: "Une journée manquée compte comme un puzzle non commencé : le temps limite de la journée plus la pénalité pour chaque pièce. Une journée sans temps limite ne compte rien."
+                    explain: "Une journée manquée compte comme le temps limite plus la pénalité pour chaque pièce"
+                fixed_penalty:
+                    help: "Une journée manquée compte toujours comme le même temps fixe."
+                    explain: "Une journée manquée compte comme %minutes% min %seconds% s"
+                    params:
+                        seconds: "Temps pour une journée manquée (secondes)"
+            together:
+                set_aside: "Une journée manquée est la première retirée"
+                no_place:
+                    solo: "Qui manque une journée n'est pas classé"
+                    duo: "Une paire qui manque une journée n'est pas classée"
+                    team: "Une équipe qui manque une journée n'est pas classée"
+                zero: "Une journée manquée vaut 0"
+                zero_missing: "Avec moins de %count% journées jouées, chaque journée qui manque vaut 0"
+                weeks_needed: "{1}Une journée jouée suffit pour être classé|[0,Inf[En fin de saison, il faut %count% journées jouées pour être classé"
+                weeks_needed_until_end:
+                    solo: "{1}Pendant la saison, qui a manqué une journée n'est pas encore classé. À la fin, une journée jouée suffit pour être classé|[0,Inf[Pendant la saison, qui a manqué une journée n'est pas encore classé. À la fin, %count% journées jouées suffisent pour être classé"
+                    duo: "{1}Pendant la saison, une paire qui a manqué une journée n'est pas encore classée. À la fin, une journée jouée suffit pour être classée|[0,Inf[Pendant la saison, une paire qui a manqué une journée n'est pas encore classée. À la fin, %count% journées jouées suffisent pour être classée"
+                    team: "{1}Pendant la saison, une équipe qui a manqué une journée n'est pas encore classée. À la fin, une journée jouée suffit pour être classée|[0,Inf[Pendant la saison, une équipe qui a manqué une journée n'est pas encore classée. À la fin, %count% journées jouées suffisent pour être classée"
+                min_weeks: "Il faut avoir joué %count% journées pour être classé"
+                unfinished_zero: "Pas fini à temps : 0 pour cette journée"
+                substitute_not_counted: "Une soirée jouée avec un remplaçant ne compte pas, comme si l'équipe avait manqué la journée"
+                division_tables:
+                    now_here:
+                        solo: "Le tableau d'une division montre les joueurs qui y sont maintenant, avec ce qu'ils y ont obtenu - les journées dans une autre division sont marquées."
+                        duo: "Le tableau d'une division montre les paires qui y sont maintenant, avec ce qu'elles y ont obtenu - les journées dans une autre division sont marquées."
+                        team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec ce qu'elles y ont obtenu - les journées dans une autre division sont marquées."
+                    now_all:
+                        solo: "Le tableau d'une division montre les joueurs qui y sont maintenant, avec toutes les journées, où qu'elles aient été jouées."
+                        duo: "Le tableau d'une division montre les paires qui y sont maintenant, avec toutes les journées, où qu'elles aient été jouées."
+                        team: "Le tableau d'une division montre les équipes qui y sont maintenant, avec toutes les journées, où qu'elles aient été jouées."
+            sides:
+                avg_top_k:
+                    name: "Moyenne des meilleures équipes à chaque journée"
+                    help: "À chaque journée, un camp obtient le résultat moyen de ses meilleures équipes de la journée (autant que vous le choisissez). La saison additionne les journées où chaque camp avait assez d'équipes."
+                    explain: "À chaque journée, la moyenne des %k% meilleures équipes de chaque camp compte"
+                    params:
+                        k: "Équipes comptées par camp et par journée"
+                weeks_won:
+                    name: "Journées gagnées"
+                    help: "À chaque journée, le camp dont les meilleures équipes ont le meilleur résultat moyen gagne la journée. Le camp qui gagne le plus de journées est devant."
+                    explain: "Le camp avec la meilleure moyenne de ses %k% meilleures équipes gagne la journée ; le plus de journées gagnées mène"
+                    params:
+                        k: "Équipes comptées par camp et par journée"
+            tie_breaks:
+                best_week:
+                    name: "Meilleure journée"
+                    help: "Équipes au même total : celle qui a la meilleure journée passe devant. Si le puzzle change d'une journée à l'autre, les temps de puzzles différents sont comparés tels quels."
+                    explain: "Même total : la meilleure journée passe devant"
+                most_week_wins:
+                    name: "Le plus de journées gagnées"
+                    help: "Équipes au même total : celle qui a eu le plus souvent le meilleur résultat de la journée passe devant."
+                    explain: "Même total : plus de journées gagnées passe devant"
+                latest_week:
+                    name: "Dernière journée"
+                    help: "Équipes au même total : celle qui a été meilleure lors de la dernière journée passe devant ; en cas d'égalité, la journée précédente décide, et ainsi de suite."
+                    explain: "Même total : le meilleur résultat de la dernière journée passe devant"
+            awards:
+                most_improved:
+                    help: "Compare la vitesse de chaque équipe en pièces par minute lors de sa première et de sa dernière journée terminée (il en faut deux). Montre les équipes qui ont le plus progressé. Si le puzzle change d'une journée à l'autre, les deux journées peuvent porter sur des puzzles différents."
+                best_single_week:
+                    help: "Le temps terminé le plus rapide d'une seule journée de la saison, un par équipe. Si le puzzle change d'une journée à l'autre, les temps de puzzles différents sont comparés tels quels."
+                    explain: "Les %top% journées les plus rapides de la saison"
+                perfect_attendance:
+                    name: "Présente à chaque journée"
+                    help: "Chaque équipe qui a joué toutes les journées jusqu’ici."
+                    explain: "Équipes qui ont joué toutes les journées"
+            overall:
+                all_results:
+                    help: "Un tableau de plus avec chaque équipe et chaque résultat de chaque division : chaque journée avec les points ou le temps que sa division lui a donnés. Qui a changé de division garde tout ce qu'il a gagné."
+                    explain_n: "{1}%name% : un tableau de plus avec chaque résultat de chaque division ; la meilleure journée compte|[0,Inf[%name% : un tableau de plus avec chaque résultat de chaque division ; les %n% meilleures journées comptent"
+                    params:
+                        n: "Journées qui y comptent (vide = comme dans les tableaux des divisions)"
+    league_manage:
+        week_label: "Journée %n%"
+        tabs:
+            weeks: "Journées"
+        list:
+            weeks: "1 journée|%count% journées"
+        overview:
+            no_weeks: "Répartissez vos soirées en journées et le tableau commencera ici."
+            in_no_week: "1 soirée de vos événements n'est dans aucune journée|%count% soirées de vos événements ne sont dans aucune journée"
+            set_up_weeks: "Configurer les journées"
+            weeks_counted: "%counted% journées comptées sur %counting%"
+            played_of: "%played% journées sur %required%"
+            played_twice: "A joué plus d'une fois lors de cette journée : le meilleur résultat compte."
+            published_empty: "%round% (%week%) est publiée mais n'a aucun résultat - la journée l'attend. Désactivez « Compte » pour cette journée si personne n'a joué ce soir-là."
+            more_waiting: "Une autre soirée attend dans Journées|%count% autres soirées attendent dans Journées"
+            season: "La saison journée par journée"
+            open_week: "Ouvrir dans Journées : %week%"
+        publish:
+            explainer: "Tout le monde verra la page de la ligue : les noms des équipes, les dates des journées et le tableau. Les résultats d'une soirée comptent dans le tableau dès que vous les publiez : pour garder le tableau final secret jusqu'à la remise des prix, laissez les résultats de la dernière journée non publiés jusque-là."
+        settings:
+            delete_help: "Supprime la ligue avec ses journées, équipes et liens. Les événements, leurs soirées et résultats restent tels quels."
+        rules:
+            family:
+                scoring: "Comment une journée est notée"
+                count: "Quelles journées comptent"
+                missedWeek: "Une journée manquée"
+            family_help:
+                scoring: "Ce que vaut une journée pour une équipe et comment les journées s'additionnent."
+                count: "Toutes les journées ou seulement les meilleures."
+                missedWeek: "Ce que vaut une journée qu'une équipe n'a pas jouée."
+            penalty_seconds_per_piece_help: "Quand les journées comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
+        warnings:
+            different_puzzles: "Les équipes ont fait des puzzles différents en %week% : les points sont comparés sur toute la journée."
+        divisions:
+            in_use_unmapped_rounds: "Vos journées contiennent déjà %nights% soirées sans division : ajouter la première division les retire des journées, remettez-les ensuite."
+            nights_out: "1 soirée n'est plus dans sa journée, car chaque soirée a besoin d'une division.|%count% soirées ne sont plus dans leurs journées, car chaque soirée a besoin d'une division."
+            nights_go: "{1}1 soirée de cette division quitte vos journées. L’événement garde la soirée et ses résultats.|[0,Inf[%count% soirées de cette division quittent vos journées. Les événements gardent les soirées et leurs résultats."
+            short_name_help: "12 caractères au plus. Les tableaux l'affichent à côté d'une journée jouée dans cette division."
+            moving:
+                tables_now_here: "Qui y joue maintenant - ses journées seulement"
+                tables_now_here_help: "Avec ce qu'ils ont obtenu dans cette division ; les journées jouées dans une autre division sont marquées."
+                tables_now_all: "Qui y joue maintenant - toutes les journées"
+                tables_now_all_help: "Avec toutes les journées, où qu'elles aient été jouées ; chaque journée indique sa division."
+        weeks:
+            intro: "Une journée peut contenir plusieurs soirées : dans plusieurs lieux, ou une soirée de rattrapage. Le meilleur résultat d'une équipe dans la journée compte."
+            new_week: "Nouvelle journée"
+            remove_week: "Retirer la journée"
+            saved: "Journées enregistrées."
+            changed_meanwhile: "Quelqu'un a modifié les journées entre-temps. Voici ce qui est enregistré maintenant : refaites votre modification."
+            make_up_help: "Une équipe qui a manqué une soirée peut la rattraper. Ajoutez d'abord la soirée de rattrapage à son événement, puis placez-la dans la journée qu'elle rattrape et cochez « Rattrapage »."
+            title: "Journées de la saison"
+            empty_title: "Pas encore de journées"
+            empty: "Votre saison s'affichera ici journée par journée, avec les soirées de chaque journée et un bouton pour saisir les temps."
+            starts_on_help: "La date de début de la journée. Les soirées déjà ici restent."
+            counts_label: "Cette journée compte dans le tableau"
+            counts_help: "Décochez pour une journée d'entraînement ou une journée qui n'a pas eu lieu."
+            week: "Journée"
+            make_up_note: "Pour les équipes qui ont manqué la soirée de cette journée. Leur résultat compte pour cette journée, quelle que soit la date."
+            add_week: "Ajouter une journée"
+            add_this_week: "Ajouter la journée"
+            now_position: "Maintenant journée %n%"
+            done:
+                order_saved: "Le nouvel ordre des journées est enregistré."
+            night_day_help: "La soirée reste dans sa journée, quelle que soit la date."
+            new_order: "Nouvel ordre des journées"
+        add_nights:
+            intro: "Cochez les soirées à ajouter. « Choisir pour moi » place une soirée dans la journée où tombe sa date ou, si elle a le puzzle d'une journée précédente, dans cette journée comme rattrapage."
+            week: "Journée"
+            automatic_help: "Vérifiez le résultat sur la page Journées et déplacez-y une soirée si besoin."
+            week_new: "Une nouvelle journée à part"
+            placed_new_week: "Commence une nouvelle journée : %week%, à partir du %day%."
+            placed_make_up: "Rattrapage de %week% - elle a le puzzle de cette journée."
+        puzzles:
+            to_weeks: "Aller aux Journées"
+        puzzle_plan:
+            missing:
+                nights: "Les soirées de la ligue, réparties en journées"
+                after_weeks: "Après les journées"
+            cell:
+                no_night: "Pas de soirée pour cette journée"
+            problem:
+                second_night: "{1}1 équipe est inscrite à deux soirées d'une même journée. Le plan lui donne un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez-la de la soirée qu'elle ne joue pas.|[0,Inf[%count% équipes sont inscrites à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez chaque équipe de la soirée qu'elle ne joue pas."
+                second_night_one: "%team% est inscrit à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
+    league_public:
+        week: "Journée %number%"
+        swipe: "Faites glisser le tableau pour voir toutes les journées."
+        progress:
+            counted: "{1}Journées comptées : <strong>%counted% sur %count%</strong>.|[0,Inf[Journées comptées : <strong>%counted% sur %count%</strong>."
+            final: "{1}La seule journée est comptée - le tableau est définitif.|[0,Inf[Les %count% journées sont comptées - le tableau est définitif."
+            next_night_week: "Prochaine soirée : dans les 7 jours à partir du %date%."
+        pending:
+            played_in_week: "%week% s'est jouée dans les 7 jours à partir du %date%."
+        key:
+            overall_mark: "Repère court d'une division sous une valeur = la division où la journée a été jouée"
+            missed: "– = pas de résultat pour cette journée"
+            missed_scored: "Italique = journée manquée, comptée selon les règles de la ligue"
+            no_place: "{1}Pas encore classé : aucune journée jouée pour l'instant|[0,Inf[Pas encore classé : moins de %count% journées jouées pour l'instant"
+            substitute_not_counted: "* sur une journée manquée = joué avec un remplaçant, ne compte pas"
+            played_elsewhere: "Repère court d'une division à la place d'une valeur = cette journée jouée dans cette division"
+            division_mark: "Repère court d'une division après une valeur = la division où la journée a été jouée"
+        how:
+            published: "Une journée compte dès que les résultats de toutes ses soirées sont publiés."
+        facts:
+            weeks: "{1}%count% journée|[0,Inf[%count% journées"
+        cell:
+            missed: "Pas de résultat pour cette journée"
+            missed_scored: "Pas de résultat pour cette journée - compté selon les règles de la ligue"
+            substitute_not_counted: "Joué avec un remplaçant : ne compte pas, comme si l'équipe avait manqué cette journée"
+            played_in: "Joué en %division% lors de cette journée"
+        meta:
+            description: "%name% : le tableau de la ligue de %home% - les journées et le total de chaque équipe."
+        week_short: "J%number%"
+    league_link:
+        teams:
+            help: "Qui joue dans la ligue. Leurs résultats comptent pour n’importe quelle soirée de la journée."
+        team:
+            weeks_played: "{0}Aucune journée jouée pour l'instant|{1}1 journée jouée|[0,Inf[%count% journées jouées"
+        entry:
+            own_week: "Sa propre journée"
+            which_week: "Compte pour la journée"
+        errors:
+            not_a_make_up: "Seul un résultat d'une soirée de rattrapage peut compter pour une autre journée."
+            not_an_earlier_week: "Un rattrapage ne compte que pour une journée antérieure à celle de sa soirée."
+        needs_look:
+            make_up: "%names% ont joué la soirée de rattrapage %round% pour %team% - elle compte maintenant pour %week%, à côté d'un autre résultat ou pas du tout. Quelle journée précédente rattrape-t-elle ?"
+    league_roster:
+        preview:
+            joins_from: "Rejoint à partir de la journée %week%"
+            joins_no_night: "Ne joue encore aucune soirée - ajoutez des soirées sur la page des journées"

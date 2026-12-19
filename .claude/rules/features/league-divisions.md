@@ -21,11 +21,19 @@ paths:
   - "docs/features/leagues/moving-divisions.md"
   - "tests/Services/Leagues/LeagueCalculatorEventDivisionsTest.php"
   - "tests/MessageHandler/Leagues/LeagueDivisionsFromEventHandlersTest.php"
+  - "src/Services/Leagues/Rules/LeaguePointsByPlace.php"
+  - "src/Services/Leagues/Rules/Scoring/PointsTableScoring.php"
+  - "src/Results/League/LeaguePointsTable.php"
+  - "src/FormType/LeagueRulesFormType.php"
+  - "src/FormData/LeagueRulesFormData.php"
+  - "assets/controllers/league_points_controller.js"
+  - "templates/league/_points_table.html.twig"
+  - "templates/league_manage/_rules_form.html.twig"
 ---
 
-# League divisions: players moving between divisions (P1, 2026-12-19)
+# League divisions: players moving between divisions, points per division (P1 + P2, 2026-12-19)
 
-Design of record + "As built: P1": `docs/features/leagues/moving-divisions.md`. Leagues in general: `leagues.md`.
+Design of record + "As built: P1" / "As built: P2": `docs/features/leagues/moving-divisions.md`. Leagues in general: `leagues.md`.
 
 - **Two plain settings in `league.rules`** (not rule families): `divisionsFrom` = `team` (default, today's behaviour) /
   `event` (a night counts in the division of the result's event division), `divisionTables` = `played_here` (default) /
@@ -33,7 +41,8 @@ Design of record + "As built: P1": `docs/features/leagues/moving-divisions.md`. 
   `SetLeagueDivisionSettings` (divisions page) or `EditLeague` (settings, internal API `PATCH rules`).
 - **Switching to `event`** goes through `LeagueDivisionsFromSwitch::beforeChange()`: refused with `LeagueLinkRefused`
   `teams_in_several_divisions` (+ participant ids, named via `LeagueTeamRefusals::names()`, page offers the Teams page
-  to merge) while somebody is linked to teams of two divisions (substitute links count); otherwise the event divisions
+  to merge) while somebody is a team of two divisions - linked (substitute links count) or through the ticket / same
+  MSP player (`LeagueIdentity::participantsInSeveralDivisions()`); `EditLeague` runs it last; otherwise the event divisions
   are mapped first. In event mode a person is ONE team for the whole league: `LeagueIdentity::$oneTeamPerLeague`,
   `LeagueDivisionLinks` keyed by the league, `LinkLeagueParticipant` replaces the link to any other team.
 - **Mapping** `league_division_event_division` (event division → league division, one row per event division, nothing
@@ -58,4 +67,12 @@ Design of record + "As built: P1": `docs/features/leagues/moving-divisions.md`. 
   round maps (≥ 2 distinct).
 - **Teams page** in event mode: "Plays in now" (the division of the latest entry), "Add all" groups a person's entries
   across divisions.
-- Not built yet (P2-P5): points per division, the overall table, Week/Round wording, event page order.
+- **Points per division (P2)**: `rules.divisionScoring` = `{divisionId: params of the one scoring mode}`, validated per
+  division (`divisionScoring.<id>.<param>`), resolved into `LeagueResolvedRules::scoringFor(?divisionId)` (unknown
+  division / mode without params dropped as `scoring.divisionScoring`), cleared by another mode and by removing the
+  division. `points_table.afterTable` `zero`|`last` (`LeaguePointsByPlace`). Settings: `perDivision` same/own +
+  `divisions[id][mode]` fields; `league_points_controller.js` draws the editor over plain text inputs (works without
+  JS, paste of a sheet row). Public "How scoring works" + embed: `LeaguePointsTable` only when divisions have their own.
+  Internal API `divisionScoring`, API v1 `division_scoring` (left out when not set - `ApiDtoNormalizer` honours
+  `#[Context(skip_null_values)]` on nested DTOs).
+- Not built yet (P3-P5): the overall table, Week/Round wording, event page order.

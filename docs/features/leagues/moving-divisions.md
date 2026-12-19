@@ -305,6 +305,47 @@ Decisions the design left open (made while building, change freely):
 - A person in Tea & Tiles' night with somebody linked to another team is a conflict in event mode (one team per person
   for the whole league) - `LeagueReaderEventDivisionsTest` pins it.
 
+## As built: P2 (2026-12-19)
+
+Built: Part 2 (points per division). Summary for sessions: `.claude/rules/features/league-divisions.md`.
+
+- **Setting**: `LeagueRules::$divisionScoring` (`divisionScoring` in `league.rules`, stored only when set; a wrong shape
+  goes to `unreadSettings`, never a 500). `withChoice()` clears it when the scoring mode changes, `withDivisionScoring()`
+  sets it. `LeagueRulesValidator::validate($rules, $divisionIds)` checks each division's params against the mode's
+  schema (field `divisionScoring.<id>.<param>`, an unknown division `divisionScoring.<id>`); `LeagueRulesResolver::resolve($rules,
+  $divisionIds)` reads each into `LeagueResolvedRules::$divisionScoring` and drops (`rule_param_dropped`
+  `scoring.divisionScoring`) an unknown division, a mode without params or an unknown mode. `scoringFor(?divisionId)`
+  = the division's, else the league's. A division named nowhere scores with the league's params.
+- **`points_table.afterTable`** = `zero` (default) | `last` (`PointsTableScoring::AFTER_TABLE_*`): `weekValue` = the
+  table's place, else 0 / the last number. Explain keys `explain_last` / `explain_participation_last` - the default
+  texts are unchanged. Same keys under `league_ranking.rules.scoring.points_table` (the ranking reuses the strategy).
+  A mode with a points list implements `LeaguePointsByPlace` (list param, later param, `pointsByPlace()`).
+- **Calculator**: nothing new - `score()` already scored each (week, division) with `scoringFor($divisionId)`;
+  `LeagueCalculatorPointsPerDivisionTest` = the club's three tables with players moving in event mode.
+- **Settings**: `LeagueRulesFormType` option `divisions` (id => name); from 2 divisions the scoring family gets
+  `perDivision` (`same` | `own`) and `divisions[<id>][<mode>][<param>]` (a division without its own starts at the
+  league's). `LeagueRulesFormData::fieldPath()` lands a refusal on the division's field. Removing divisions
+  (`SetLeagueDivisionsHandler`) drops their points (all of them below 2 divisions).
+- **Points editor** (`league_points_controller.js`, `.mng-points` in `_organizer.scss`): over the plain fields - the
+  text input stays the submitted field, so the form works without JavaScript. Desktop rows = divisions, columns =
+  places, "+ place", "Later places"; phones (< 576 px) places down, divisions across; pasting a spreadsheet row (tabs,
+  spaces, commas) fills the row, several lines fill the rows below. Writes back "a, b, c" and fires `input`, so the
+  live "in words" (`league_rules_controller.js`) keeps working. In words: one line per division
+  (`league.rules.together.division_scoring`) + "Each division has its own points" among the choices.
+- **Public**: "How scoring works" shows `league/_points_table.html.twig` (`LeaguePointsTable`, rows per division wide,
+  places down on phones, the shown division marked) only when divisions have their own points (other leagues render
+  as before); also in the embed. Each division's tab says its own scoring (chips, explain).
+- **APIs**: internal API rules carry `divisionScoring` (only when set; `PATCH` takes it whole, cleared by another mode
+  unless sent, unknown param 422 `unknown_rule_param` with `family` + `division`); API v1 `rules.division_scoring` =
+  `[{division: name, params}]`, left out when not set (`#[Context(skip_null_values)]`, now honoured by
+  `ApiDtoNormalizer` for nested DTOs). The public JSON shows no rules.
+- **P1 review fixes**: a night placed in the same add (a chosen week or a new week of its own) counts as a regular
+  night for a later night's make-up check (`LeagueNightPlacement`); `EditLeague` runs every check before the switch
+  maps anything; a cell's `divisionId` (internal API) / `division` (API v1) only when set; removing a division and
+  adding one of the same name in one save maps its event divisions to the new one (the mapping row re-pointed); the
+  switch also refuses a person who is a team of two divisions through the ticket or the same MSP player
+  (`LeagueIdentity::participantsInSeveralDivisions()`).
+
 ## Later (docs/TODO.md "Leagues")
 
 - Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.

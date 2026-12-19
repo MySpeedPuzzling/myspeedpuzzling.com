@@ -1113,12 +1113,20 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   so the phone's open page would have the lounge see the laptop's puzzle camera, also on pages that read all the time.
   That write is only the quick way; **the read decides** (`LoungeCameraDevices`, worked out with the shared answer, one
   statement for all shown cameras): a camera whose entry is held by another device now is not listed. The person's entry
-  of **another** round of the day counts only while the device holding it is here (seen in the last 62 s; presence lost =
-  counts) - a laptop set up the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as
-  here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a device that
-  **takes over** can never have its camera in the hall before the read knows of it. Left open: a device that held the camera
-  before, cut off from our server but not from the video, while the phone's own connection is gone and the phone is
-  still listed (62 s at most) - only then nobody can tell. "Camera" on the phone is refused `not_camera_device` meanwhile.
+  of **another** round of the day counts only while the device holding it is here: seen in the last 62 s. Presence that does
+  not answer (Redis down) counts as here; presence that answers but does not know the device (never seen, or Redis started
+  empty) as not here - the phone is unknown to it then too, so its camera is off anyway until it is tapped. A laptop set up
+  the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a device that
+  **takes over** can never have its camera in the hall before the read knows of it.
+  **Left open, and not bounded by the 62 s**: a device that held the camera before is cut off from our server but still
+  sends video, **and** the phone that took over lost its video connection while its heartbeats still arrive. The phone
+  stays listed, the old device is the person's only connection in the room, and its puzzle camera is shown **for as long
+  as all of that lasts** - until the phone's video is back (two connections: none shown), its page goes silent (62 s), it
+  turns the camera off, the old device reaches our server again, a round of theirs starts, or the lounge closes. The
+  server cannot take only the old device out of the room: both are one RealtimeKit participant, and the REST kick takes
+  participant ids and removes "every connection of each participant" - the new device's too. Taking back one key (`DELETE
+  .../participants/{id}/token`, new in November 2026) names a single key, but its documentation says the *participant* is
+  removed from the session; whether the other device stays in was never measured, and we keep no keys. "Camera" on the phone is refused `not_camera_device` meanwhile.
 - **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
   - The RealtimeKit adapter notes since when each person's camera is in the room. Another connection, another
@@ -1135,13 +1143,16 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     another one took over (offline, its heartbeat up to 15 s away) keeps sending its puzzle camera, and nobody can tell
     which of the two the list means. A quick reload hides the camera until the room drops the old connection (~10 s).
     The strip shows puzzle cameras anyway and does not ask.
-  - A camera without a producer's id (never seen with SDK 2.2.0) or one the adapter did not look at yet is not vouched for.
+  - A camera without a producer's id (cannot happen by the source of SDK 2.2.0, venue.md §2.1) or one the adapter did not
+    look at yet is not vouched for. The first one a page refuses for the missing id is said once in its console, without an id.
   - **One that keeps going and coming** (`confirming_reads.js`): after 3 such reads for one person within a minute their camera
     stays hidden until it was there for 15 s, with at most 3 reads a minute for them, and then comes back by itself.
-    Others' cameras are confirmed as ever. The "Camera" button itself signals like a microphone does: bounded by the
+    Cameras met again within 5 s of the **viewer's own** (re)connection (`OWN_RETURN_MS`) are read for but not counted: the
+    viewer went, not they. Others' cameras are confirmed as ever. The "Camera" button itself signals like a microphone does: bounded by the
     link's 60 writes a minute and a page's one read per 3 s.
   - On the strip the same for a camera that came **back** (`people.js` `vouchesForCamera()`, `camerasBack()`), except
-    `stripStays`. A first arrival needs no read: 150 people arriving must not make 150 pages read 150 times, and whoever
+    `stripStays`. The `people` answer says its age too (`ageMs`: the oldest of the cached directory, 3 s, and the boards that
+    say who is done), so the read that confirms starts 3.5 s after the camera came back: shown again after 4-6 s. A first arrival needs no read: 150 people arriving must not make 150 pages read 150 times, and whoever
     leaves the strip is signalled, never lapsed. After the page's own new connection to the hall everybody is a first arrival there.
   - **The server tells of a lapse** (`LoungeLapses`): the first venue read that finds a camera gone sends `online.venue`, once per
     turning on (one entry of the shared cache per lounge, `LoungeLapsesTold`, read only when the answer is worked out). Nothing on the heartbeat: it stays without a statement.

@@ -61,6 +61,11 @@ const RETRY_AFTER_MAX_MS = 10 * 60_000;
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+// How old the rows behind an answer may be when it is read (OnlinePeopleDirectory::TTL_SECONDS) - an answer says it
+// (`ageMs`) - and how long after a camera came back the read that confirms it starts: the server's own work counts too
+export const PEOPLE_AGE_MAX_MS = 3000;
+export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
+
 /**
  * What a directory's load() answers instead of the people
  *
@@ -136,7 +141,7 @@ export class PeopleDirectory {
         this.lastWantedAtMs = null;
         // The cameras that came back and wait for an answer read since (camerasBack())
         this.camerasWaiting = [];
-        this.confirming = new ConfirmingReads({ now });
+        this.confirming = new ConfirmingReads({ now, answerAgeMs: CONFIRM_AFTER_MS });
         this.confirmTimer = null;
         this.ageTimer = null;
         this.toldOld = false;
@@ -144,6 +149,8 @@ export class PeopleDirectory {
         this.changeTimer = null;
         // When the answer held was read
         this.currentAsOfMs = null;
+        // ... and as of when what it says is true: a camera that came back since is not the one it means
+        this.camerasAsOfMs = null;
         // The page was away and has no answer from after it (paced_reader.js awayGap())
         this.awayFor = null;
         this.streamTimer = null;
@@ -172,19 +179,19 @@ export class PeopleDirectory {
         const person = this.person(identity);
 
         return person === null || person.strip !== true || person.stripStays === true
-            || (this.currentAsOfMs !== null && this.currentAsOfMs >= sinceMs);
+            || (this.camerasAsOfMs !== null && this.camerasAsOfMs >= sinceMs);
     }
 
     /**
      * The cameras that came back and wait (vouchesForCamera()), all of them every time: one read for them, spread - not
      * without end for one that keeps going and coming (confirming_reads.js)
      *
-     * @param {Array<{identity: string, sinceMs: number}>} waiting
+     * @param {Array<{identity: string, sinceMs: number, own?: boolean}>} waiting
      */
     camerasBack(waiting) {
         this.timers.clear(this.confirmTimer);
         this.confirmTimer = null;
-        this.camerasWaiting = waiting.filter(({ sinceMs }) => this.currentAsOfMs === null || this.currentAsOfMs < sinceMs);
+        this.camerasWaiting = waiting.filter(({ sinceMs }) => this.camerasAsOfMs === null || this.camerasAsOfMs < sinceMs);
         const { due, nextAtMs } = this.confirming.ask(this.camerasWaiting, Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity));
 
         if (nextAtMs !== null) {
@@ -511,14 +518,15 @@ export class PeopleDirectory {
             // Asked for again after this read began: a newer one is still wanted
             this.wantedSinceMs = this.wantedAgainAtMs;
             this.currentAsOfMs = this.startedAt;
+            this.camerasAsOfMs = this.startedAt - (Number.isFinite(answer.ageMs) && answer.ageMs >= 0 ? answer.ageMs : PEOPLE_AGE_MAX_MS);
 
             if (this.awayFor !== null && this.startedAt >= this.awayFor.atMs) {
                 this.awayFor = null;
             }
 
             // Said again although nothing else changed: the strip is whole again
-            const wasOld = this.toldOld || this.camerasWaiting.some(({ sinceMs }) => sinceMs <= this.startedAt);
-            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs }) => sinceMs > this.startedAt);
+            const wasOld = this.toldOld || this.camerasWaiting.some(({ sinceMs }) => sinceMs <= this.camerasAsOfMs);
+            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs }) => sinceMs > this.camerasAsOfMs);
 
             this.forgetAge();
             this.take(answer, wasOld);

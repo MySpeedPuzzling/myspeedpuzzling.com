@@ -103,6 +103,8 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
 | Microphone on and off (push to talk) | `enableAudio(clone)` 130 ms the first time, then 1-2 ms; `disableAudio()` with our own track keeps our microphone live |
 | Another camera while publishing | `enableVideo(newClone)` while one is on is ignored; `disableVideo()` + `enableVideo(newClone)` takes 2 ms, the watcher keeps the subscription |
 | Screen share of our own picture | `enableScreenShare()` calls `navigator.mediaDevices.getDisplayMedia`; handing it our own track worked |
+| Has every remote camera a producer's id? | **Read from the source of SDK 2.2.0, not measured yet** (the next walk of #1053 looks at it): every entry of `participant.producers` has a `producerId`. The lounge shows no camera without one and says so once in the console |
+| Can the server take out one of a person's two devices? | **Not with the kick - read from the API reference, not measured**: `POST …/active-session/kick` takes participant ids only and removes "every connection of each participant". `DELETE …/participants/{id}/token` takes back one key and leaves the others valid, but "removes the participant from the active session" - whether a second device stays in is not documented |
 | Delete the participant while connected | The page is out at once (`roomLeft` `kicked`), its key refused afterwards (404). A REST kick of a participant that is not connected does nothing |
 
 ### Layers (measured 2026-12-19 on the real service, SDK 2.2.0)

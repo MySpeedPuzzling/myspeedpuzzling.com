@@ -3,7 +3,8 @@
  * server's answer speaks only for cameras that were there when it was read, so a newcomer waits for one read started after
  * it came. One person whose camera keeps going and coming must not have every page of the hall read every few seconds:
  * after CONFIRM_TRIES such reads for them within CONFIRM_WINDOW_MS their camera stays hidden until it was there for
- * CALM_MS, at most CONFIRM_TRIES reads a window - then it comes back by itself.
+ * CALM_MS, at most CONFIRM_TRIES reads a window - then it comes back by itself. Cameras that are new only because this
+ * page's own connection came back (`own`) are read for, but not held against anybody: it was not them who went.
  */
 
 export const CONFIRM_TRIES = 3;
@@ -27,16 +28,17 @@ export class ConfirmingReads {
     /**
      * Is a read due for the cameras that wait? Counted as asked for when it is.
      *
-     * @param {Array<{identity: string, sinceMs: number}>} waiting
+     * @param {Array<{identity: string, sinceMs: number, own?: boolean}>} waiting
      * @param {number} coveredMs  the newest read started, or asked for and still to start
      * @returns {{due: boolean, nextAtMs: number|null}}  nextAtMs: when to ask here again (null: nothing waits longer)
      */
     ask(waiting, coveredMs) {
         const at = this.now();
-        const due = [];
+        const counted = [];
+        let due = false;
         let nextAtMs = null;
 
-        for (const { identity, sinceMs } of waiting) {
+        for (const { identity, sinceMs, own = false } of waiting) {
             const from = this.dueAt(identity, sinceMs, at);
 
             if (coveredMs >= sinceMs + this.answerAgeMs) {
@@ -44,15 +46,19 @@ export class ConfirmingReads {
             }
 
             if (from <= at) {
-                due.push(identity);
+                due = true;
+
+                if (!own) {
+                    counted.push(identity);
+                }
             } else {
                 nextAtMs = Math.min(nextAtMs ?? Infinity, from);
             }
         }
 
-        due.forEach((identity) => this.asked.set(identity, [...this.recent(identity, at), at]));
+        counted.forEach((identity) => this.asked.set(identity, [...this.recent(identity, at), at]));
 
-        return { due: due.length > 0, nextAtMs };
+        return { due, nextAtMs };
     }
 
     recent(identity, at) {

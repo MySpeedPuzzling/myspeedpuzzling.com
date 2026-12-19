@@ -186,15 +186,20 @@ final class OnlinePeople implements ResetInterface
      * `stripChangesAtMs`: the next moment the strip's people may change by the clock alone (another round's start comes near) -
      * the page reads again then (people.js); null while nobody but the own team may be on it
      *
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, stripChangesAtMs: null|int}
+     * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
+     * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
+     *
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, stripChangesAtMs: null|int, asOfMs: int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
+        // First: what is read below is as new or newer
+        $directoryAsOfMs = $this->directory->builtAtMs($access->competition->id->toString());
         $viewer = $access->participant->player?->id->toString();
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
-        ['people' => $strip, 'changesAtMs' => $stripChangesAtMs] = $this->stripPeopleOf($self, $access);
+        ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access);
         $people = [];
@@ -220,6 +225,7 @@ final class OnlinePeople implements ResetInterface
             'hosts' => $answer['hosts'],
             'self' => $self,
             'stripChangesAtMs' => $stripChangesAtMs,
+            'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
         ];
     }
 
@@ -351,14 +357,14 @@ final class OnlinePeople implements ResetInterface
      * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
      * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.
      *
-     * @return array{people: array<string, bool>, changesAtMs: null|int} participant id => stays on an old answer
+     * @return array{people: array<string, bool>, changesAtMs: null|int, boardsAsOfMs: null|int} participant id => stays on an old answer
      */
     private function stripPeopleOf(string $self, OnlineAccessContext $access): array
     {
         $round = $access->round;
 
         if ($round === null) {
-            return ['people' => [], 'changesAtMs' => null];
+            return ['people' => [], 'changesAtMs' => null, 'boardsAsOfMs' => null];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -388,6 +394,7 @@ final class OnlinePeople implements ResetInterface
         }
 
         $day = $others === [] ? null : $this->loungeDays->ofRound($round);
+        $boardsAsOfMs = $day === null ? null : $this->loungeAccess->boardsAsOfMs($day);
         $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);
 
         foreach ($others as $id) {
@@ -398,7 +405,7 @@ final class OnlinePeople implements ResetInterface
             }
         }
 
-        return ['people' => $strip, 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day)];
+        return ['people' => $strip, 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day), 'boardsAsOfMs' => $boardsAsOfMs];
     }
 
     /**

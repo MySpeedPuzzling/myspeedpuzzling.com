@@ -114,6 +114,22 @@ final readonly class LoungeAccess
     }
 
     /**
+     * As of when solvingRoundsAmong() knows who is done (epoch ms): the oldest board it looks at - null when no round runs
+     */
+    public function boardsAsOfMs(LoungeDay $day): null|int
+    {
+        $asOf = [];
+
+        foreach ($this->solvingRoundsOf($day) as $roundId) {
+            $asOf[] = $this->onlineBoard->of($roundId)['asOfMs'] ?? null;
+        }
+
+        $asOf = array_filter($asOf, is_int(...));
+
+        return $asOf === [] ? null : min($asOf);
+    }
+
+    /**
      * The event's online rounds whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled
      * start is at most SOLVING_BEFORE_START_MS away. A round of another day without a time limit whose clock nobody stopped
      * counts for UNSTOPPED_COUNTS_MS only - else whoever did not finish it would be "solving" on every later day.

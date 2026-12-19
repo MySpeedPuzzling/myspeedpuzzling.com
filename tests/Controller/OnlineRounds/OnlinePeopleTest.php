@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Clock\MockClock;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -84,7 +86,7 @@ final class OnlinePeopleTest extends WebTestCase
 
         $answer = $this->asOlivia();
 
-        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs', 'ageMs'], array_keys($answer));
         self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
@@ -367,6 +369,43 @@ final class OnlinePeopleTest extends WebTestCase
         // Blocked: missing - the page draws no row for him
         $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
         self::assertArrayNotHasKey(self::ARTHUR, self::everybody($this->asOlivia()));
+    }
+
+    /**
+     * The rows behind the answer are kept for a moment: it says how old the oldest of them is, and they are never older than
+     * the directory promises - the cache alone would keep them longer
+     */
+    public function testTheAnswerSaysHowOldItsRowsAre(): void
+    {
+        $clock = self::getContainer()->get(ClockInterface::class);
+        self::assertInstanceOf(MockClock::class, $clock);
+        $directory = self::getContainer()->get(OnlinePeopleDirectory::class);
+        $board = self::getContainer()->get(OnlineBoard::class);
+        $this->database->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $now = $clock->now();
+
+        // [the directory's age, the board's age, what the answer says]
+        foreach ([[2900, 0, 2900], [0, 1700, 1700], [3500, 0, 0]] as [$directoryAge, $boardAge, $expected]) {
+            $said = null;
+
+            // Three tries: the cache counts real seconds, which a busy computer may take
+            for ($try = 0; $try < 3 && $said !== $expected; $try++) {
+                $directory->forget(self::EVENT);
+                $board->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+                $clock->modify('-' . $directoryAge . ' milliseconds');
+                $directory->of(self::EVENT);
+                $clock->modify($now->format('Y-m-d H:i:s.u'));
+                $clock->modify('-' . $boardAge . ' milliseconds');
+                $board->of(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+                $clock->modify($now->format('Y-m-d H:i:s.u'));
+                $said = $this->asOlivia()['ageMs'] ?? null;
+            }
+
+            self::assertSame($expected, $said);
+        }
     }
 
     public function testSomebodySolvingAnotherRoundIsNotOnTheStripOfThisOne(): void

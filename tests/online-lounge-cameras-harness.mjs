@@ -77,7 +77,7 @@ const { ParticipantVideo } = await import('../assets/online/compete_video_runtim
 const { joinRoom } = await import('../assets/online/live_session.js');
 const rtk = await import('../assets/online/realtimekit_session.js');
 const { CALM_MS, CONFIRM_TRIES } = await import('../assets/online/confirming_reads.js');
-const { NET_MS, PeopleDirectory } = await import('../assets/online/people.js');
+const { CONFIRM_AFTER_MS: PEOPLE_CONFIRM_AFTER_MS, NET_MS, PEOPLE_AGE_MAX_MS, PeopleDirectory } = await import('../assets/online/people.js');
 
 const ME = { id: 'aaaa-1', video: 'p:aaaa' };
 const EVE = { id: 'eeee-5', name: 'Eve', video: 'p:eeee' };
@@ -145,7 +145,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
         load: async () => {
             server.peopleReads++;
 
-            return { people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}) }], hosts: [], self: ME.id };
+            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}) }], hosts: [], self: ME.id };
         },
     });
     const stripElement = w.document.createElement('div');
@@ -405,6 +405,58 @@ const scenarios = {
         await neverShown(setup, back, 60_000);
     },
 
+    async 'the strip: `people` counts as of when its rows were read, not as of its own read'() {
+        for (const ageMs of [2900, undefined]) {
+            const setup = await world({ lounge: false });
+            const first = setup.meeting.come('eve-1', EVE.video);
+            await pass(8000);
+            setup.meeting.go(first);
+            await pass(8000);
+            const back = setup.meeting.come('eve-2', EVE.video);
+            setup.server.ageMs = ageMs;
+            await pass(500);
+            const reads = setup.server.peopleReads;
+            // Somebody else's signal: read at once, from the cache of before she came
+            drawn = 0;
+            setup.people.changed();
+            await pass(2000, () => assert.deepEqual([setup.receives(back), setup.eve()], [false, 0], `${ageMs}`));
+            drawn = 0.5;
+            assert.equal(setup.server.peopleReads, reads + 1, 'no test otherwise');
+            setup.server.ageMs = 0;
+            await pass(6000);
+            assert.deepEqual([setup.eve(), setup.receives(back)], [1, true], `${ageMs}`);
+        }
+    },
+
+    async 'the viewer\'s own connection lost and found, again and again: nobody else is held back for it'() {
+        const setup = await world();
+        setup.server.shown[EVE.video] = now;
+        let peer = setup.meeting.come('eve-0', EVE.video);
+        await pass(8000);
+
+        for (let turn = 1; turn <= 5; turn++) {
+            // Everybody in the room is met again
+            setup.meeting.self.emit('roomLeft', { state: 'disconnected' });
+            setup.meeting.peers = [];
+            await pass(1500);
+            setup.meeting.self.emit('roomJoined');
+            peer = setup.meeting.come(`eve-${turn}`, EVE.video);
+            await pass(6500);
+            assert.deepEqual([setup.eve(), setup.receives(peer)], [1, true], `turn ${turn}`);
+        }
+
+        // Whoever goes and comes by themselves meanwhile is still held back
+        for (let turn = 0; turn <= CONFIRM_TRIES; turn++) {
+            await pass(5000);
+            setup.meeting.go(peer);
+            await pass(1500);
+            peer = setup.meeting.come(`eve-own-${turn}`, EVE.video);
+        }
+
+        await pass(6500);
+        assert.deepEqual([setup.eve(), setup.receives(peer)], [0, false]);
+    },
+
     async 'two connections of one person with a camera: which one the list means nobody knows - shown once one is left'() {
         const setup = await shownAndGone();
         // Her laptop, taken over by the phone, was not told yet and comes back with its puzzle camera
@@ -420,17 +472,30 @@ const scenarios = {
     },
 
     async 'a camera without a producer\'s id could change unseen: never shown by the lounge, and no reads for it'() {
-        for (const lounge of [true, false]) {
-            const setup = await world({ lounge });
-            setup.server.shown[EVE.video] = now;
-            const peer = setup.meeting.come('eve-1', EVE.video, { producer: null });
-            await pass(3000);
-            const reads = setup.server.reads + setup.server.peopleReads;
-            await neverShown(setup, peer, 20_000);
-            assert.equal(setup.server.reads + setup.server.peopleReads, reads);
-            // A browser's timer without a finite delay rings at once, again and again
-            assert.equal(setup.people.confirmTimer, null, `${lounge}`);
+        const said = [];
+        const warn = console.warn;
+        console.warn = (...line) => said.push(line.join(' '));
+
+        try {
+            for (const lounge of [true, false]) {
+                const setup = await world({ lounge });
+                setup.server.shown[EVE.video] = now;
+                const peer = setup.meeting.come('eve-1', EVE.video, { producer: null });
+                await pass(3000);
+                const reads = setup.server.reads + setup.server.peopleReads;
+                await neverShown(setup, peer, 20_000);
+                assert.equal(setup.server.reads + setup.server.peopleReads, reads);
+                // A browser's timer without a finite delay rings at once, again and again
+                assert.equal(setup.people.confirmTimer, null, `${lounge}`);
+            }
+        } finally {
+            console.warn = warn;
         }
+
+        // Once for the page, whoever and however often it is, and nobody's id in it
+        assert.equal(said.length, 1);
+        assert.match(said[0], /no producer id/);
+        assert.doesNotMatch(said[0], /eve-1|p:|[0-9a-f]{8}/);
     },
 
     async 'asked between two looks: a publication of hers is not wanted by what was there before'() {
@@ -494,7 +559,9 @@ const scenarios = {
         const back = setup.meeting.come('eve-2', EVE.video);
         await pass(0);
         assert.deepEqual([setup.eve(), setup.receives(back)], [0, false]);
-        await pass(2500);
+        // Not before an answer can be from after it: the rows behind one may be PEOPLE_AGE_MAX_MS old
+        await pass(PEOPLE_AGE_MAX_MS, () => assert.deepEqual([setup.receives(back), setup.server.peopleReads], [false, reads]));
+        await pass(PEOPLE_CONFIRM_AFTER_MS - PEOPLE_AGE_MAX_MS + 2000);
         assert.deepEqual([setup.eve(), setup.receives(back), setup.server.peopleReads], [1, true, reads + 1], 'the same answer, read since');
 
         // She solves another round now: the answer read since has her off the strip

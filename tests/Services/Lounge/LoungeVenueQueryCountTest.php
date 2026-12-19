@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
-use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -56,7 +55,8 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
-        self::assertLessThanOrEqual(20, $one, 'a venue read stays small');
+        // Exactly: a statement more is a decision, not an accident
+        self::assertSame(19, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(1, $presenceOfOne, 'the cameras\' pages: one presence read (one round)');
 
@@ -251,18 +251,22 @@ final class LoungeVenueQueryCountTest extends WebTestCase
      */
     private function costOfAVenueRead(mixed &$answer = null, bool $cold = true): array
     {
-        // The cheapest of three: the shared answer lives a second, and on a busy computer it may run out within one request
-        $cheapest = null;
+        // Never the cheapest of several - that would hide a statement only some reads need. A cold read counts when it built
+        // the shared answer, once, from nothing cached; a warm one when it found it. The answer lives a second of real time:
+        // on a busy computer it may run out within one request (built twice) or before the next (built again) - asked anew
+        for ($try = 0; $try < 5; $try++) {
+            if (!$cold) {
+                $this->costOfOneVenueRead($answer, true);
+            }
 
-        for ($read = 0; $read < 3; $read++) {
             $cost = $this->costOfOneVenueRead($answer, $cold);
 
-            if ($cheapest === null || $cost[0] < $cheapest[0]) {
-                $cheapest = $cost;
+            if ($cost[2] === ($cold ? 1 : 0)) {
+                return $cost;
             }
         }
 
-        return $cheapest;
+        self::fail(sprintf('%s read of the venue asks for the camera rows %d times, five times in a row', $cold ? 'A cold' : 'A warm', $cost[2]));
     }
 
     /**
@@ -270,11 +274,9 @@ final class LoungeVenueQueryCountTest extends WebTestCase
      */
     private function costOfOneVenueRead(mixed &$answer, bool $cold): array
     {
-        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-
         if ($cold) {
-            // Everything cached is computed again: the shared answer
-            self::getContainer()->get(LoungeVenue::class)->forget(LiveVideoScope::hall($round)->value);
+            // Nothing is cached, of the shared answer or of what it is worked out from
+            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
         }
 
         // The directory and the light access are computed again either way

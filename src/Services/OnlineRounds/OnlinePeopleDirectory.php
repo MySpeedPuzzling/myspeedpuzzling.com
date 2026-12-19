@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -23,8 +25,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class OnlinePeopleDirectory
 {
-    // v2: the rows carry their rounds - never read a row of the release before
-    public const string KEY_PREFIX = 'online_people.v2.';
+    // v3: the rows carry their rounds, the answer when it was built - never read a row of the release before
+    public const string KEY_PREFIX = 'online_people.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_people_generation.';
     public const int TTL_SECONDS = 3;
     // Outlives every answer stored before it
@@ -33,6 +35,7 @@ final readonly class OnlinePeopleDirectory
     public function __construct(
         private CacheInterface $cache,
         private GetOnlinePeople $getOnlinePeople,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -41,24 +44,47 @@ final readonly class OnlinePeopleDirectory
      */
     public function of(string $competitionId): array
     {
+        return $this->cached($competitionId)['directory'];
+    }
+
+    /**
+     * When what of() gives was read from the database (epoch ms, at the latest) - at most TTL_SECONDS ago
+     */
+    public function builtAtMs(string $competitionId): int
+    {
+        return $this->cached($competitionId)['builtAtMs'];
+    }
+
+    /**
+     * @return array{generation: null|string, builtAtMs: int, directory: OnlineDirectory}
+     */
+    private function cached(string $competitionId): array
+    {
         $key = self::KEY_PREFIX . strtolower($competitionId);
         $generation = $this->generation($competitionId);
         $compute = function (ItemInterface $item) use ($competitionId, $generation): array {
             $item->expiresAfter(self::TTL_SECONDS);
 
-            return ['generation' => $generation, 'directory' => $this->getOnlinePeople->directory($competitionId)];
+            // Before the database is read: never newer than it says
+            $builtAtMs = RoundClock::milliseconds($this->clock->now());
+
+            return ['generation' => $generation, 'builtAtMs' => $builtAtMs, 'directory' => $this->getOnlinePeople->directory($competitionId)];
         };
 
-        /** @var array{generation: null|string, directory: OnlineDirectory} $cached */
+        /** @var array{generation: null|string, builtAtMs: int, directory: OnlineDirectory} $cached */
         $cached = $this->cache->get($key, $compute);
 
-        if ($cached['generation'] !== $generation) {
+        // ... or kept longer than it says: the cache rounds a lifetime up by as much as a second
+        if (
+            $cached['generation'] !== $generation
+            || RoundClock::milliseconds($this->clock->now()) - $cached['builtAtMs'] > self::TTL_SECONDS * 1000
+        ) {
             $this->cache->delete($key);
-            /** @var array{generation: null|string, directory: OnlineDirectory} $cached */
+            /** @var array{generation: null|string, builtAtMs: int, directory: OnlineDirectory} $cached */
             $cached = $this->cache->get($key, $compute);
         }
 
-        return $cached['directory'];
+        return $cached;
     }
 
     public function forget(string $competitionId): void

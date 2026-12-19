@@ -66,6 +66,18 @@ export const SOURCE_SCREEN_SHARE = 'screen_share';
 export const CLIENT_INITIATED = 1;
 export const PARTICIPANT_REMOVED = 4;
 
+// Cameras met within this time of the page's own joining are new to the page, not back (confirming_reads.js `own`)
+export const OWN_RETURN_MS = 5000;
+
+// Said once per page: a camera nobody sees for a reason nobody sees (the SDK's source says it cannot happen)
+let toldOfNoProducer = false;
+const tellOfNoProducer = () => {
+    if (!toldOfNoProducer) {
+        toldOfNoProducer = true;
+        globalThis.console?.warn?.('Live video: a camera is not shown - RealtimeKit gives no producer id for it');
+    }
+};
+
 // A camera's two layers: ~180 px for tiles, its own picture for the spotlight and the hosts (venue.md §2.1 "Layers")
 export const SMALL_TILE_PX = 180;
 const SMALL_BITRATE = 150_000;
@@ -333,12 +345,14 @@ export async function joinRoom({
     // A participant's camera the lounge's list names by itself (setCameras(), F2): the server decided this viewer sees it -
     // shown before `people` knows the person (it names them by the venue answer), and gone with the list
     const listedCamera = (identity) => cameras !== null && parseIdentity(identity).kind === 'participant' && voiceAllowed(identity, cameras);
-    // Since when the camera each person shows now is in the room: identity → {peerId, producer, sinceMs, returned}. Another
+    // Since when the camera each person shows now is in the room: identity → {peerId, producer, sinceMs, returned, alone, own}. Another
     // connection, another publication, or the same one on again after it was off is another camera: what the server said
     // about the one before says nothing about it (the walk of #1053: a lounge camera that lapsed came back as the puzzle
     // camera and was shown) - the page's `vouches` decides
     const cameraSince = new Map();
     const hadCamera = new Set();
+    // Since when this page itself is (again) in the room: whoever is there then did not come, the page did
+    let joinedAtMs = null;
     const noteCamera = (identity, group) => {
         const peer = pickPeer(group, 'video');
 
@@ -360,7 +374,7 @@ export async function joinRoom({
         }
 
         // Every remote camera of SDK 2.2.0 has its producer's id; one without could change unseen - nobody vouches for it
-        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: producer === null ? Infinity : now(), returned: producer === null || hadCamera.has(identity), alone });
+        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: producer === null ? Infinity : now(), returned: producer === null || hadCamera.has(identity), alone, own: joinedAtMs === null || now() - joinedAtMs < OWN_RETURN_MS });
         hadCamera.add(identity);
     };
     const noteCameras = (groups = peersByIdentity(peersNow())) => {
@@ -382,6 +396,10 @@ export async function joinRoom({
         }
 
         const camera = cameraSince.get(identity);
+
+        if (camera?.sinceMs === Infinity) {
+            tellOfNoProducer();
+        }
 
         return camera !== undefined
             && vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned, alone: camera.alone }) === true;
@@ -692,7 +710,7 @@ export async function joinRoom({
                 ...(!isKnown(identity) && listedCamera(identity) ? { listed: true } : {}),
                 // A camera the page would show, but no answer read since it is here speaks for it: the page reads again
                 ...(published.video === null && identity !== ownIdentity && cameraSince.has(identity) && mayShow(identity, 'video') && !isVouched(identity)
-                    ? { unvouchedSinceMs: cameraSince.get(identity).sinceMs }
+                    ? { unvouchedSinceMs: cameraSince.get(identity).sinceMs, unvouchedOwn: cameraSince.get(identity).own }
                     : {}),
                 // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
                 heldBack: isKnown(identity) ? null : {
@@ -842,6 +860,7 @@ export async function joinRoom({
 
     onSdk(meeting.self, 'roomJoined', () => {
         clearGiveUp();
+        joinedAtMs = now();
         subscribed.clear();
         reportConnection('connected');
         emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
@@ -852,6 +871,7 @@ export async function joinRoom({
         const state = event?.state ?? null;
 
         if (state === 'disconnected') {
+            joinedAtMs = null;
             reportConnection('reconnecting');
 
             if (giveUpTimer === null) {

@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\ChangeEstimatesLineUp;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
@@ -447,9 +449,27 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $pairLink = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '?estimates_result=pair&estimates_at=0';
         $links = static fn (string $url): array => $browser->request('GET', $url)->filter('a')->each(static fn (Crawler $a): string => (string) $a->attr('href'));
 
-        $profile = $links('/en/player-profile/' . self::MEMBER);
-        self::assertResponseIsSuccessful();
-        self::assertContains($soloLink, $profile);
+        // The feed reads its own log of finishes
+        $backfill = $browser->getContainer()->get(BackfillFeedEventsHandler::class);
+        assert($backfill instanceof BackfillFeedEventsHandler);
+        $backfill(new BackfillFeedEvents($now->modify('-10 minutes')->format('Y-m-d')));
+
+        $lists = [
+            'a profile' => ['/en/player-profile/' . self::MEMBER, [$soloLink]],
+            'recent activity' => ['/en/recent-activity', [$soloLink, $pairLink]],
+            'My activity' => ['/en/my/activity', [$soloLink, $pairLink]],
+            'the feed' => ['/en/hub', [$soloLink, $pairLink]],
+            'the pairs board' => ['/en/ladder/pairs/500-pieces', [$pairLink]],
+        ];
+
+        foreach ($lists as $list => [$url, $expected]) {
+            $found = $links($url);
+            self::assertResponseIsSuccessful($list);
+
+            foreach ($expected as $link) {
+                self::assertContains($link, $found, $list);
+            }
+        }
 
         foreach ([$solo => $soloLink, $together => $pairLink] as $timeId => $link) {
             self::assertContains($link, $links('/en/result/' . $timeId));

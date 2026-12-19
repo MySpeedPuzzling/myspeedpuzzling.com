@@ -536,6 +536,7 @@ process.stdout.write(JSON.stringify({
         simulcastLayer: builtSource.split(' simulcastLayer(').length - 1,
         keepRoom: builtSource.split(' keepRoom(this), ').length - 1,
         addSender: builtSource.split(' addSender(this.pc, ').length - 1,
+        saysModified: builtSource.startsWith('/*! @license') && /^[^\n]*Apache-2\.0[^\n]*modified by MySpeedPuzzling/.test(builtSource) ? 1 : 0,
         otherLayersLeft: builtSource.split('preferredRid').length - 1,
     },
     anotherSdkStopsTheBuild: [

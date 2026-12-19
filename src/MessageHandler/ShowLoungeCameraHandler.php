@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -45,6 +46,7 @@ readonly final class ShowLoungeCameraHandler
         private LiveVideoVoices $liveVideoVoices,
         private LoungeDays $loungeDays,
         private LoungeAccess $loungeAccess,
+        private LoungeVenue $loungeVenue,
         private ClockInterface $clock,
     ) {
     }
@@ -84,12 +86,13 @@ readonly final class ShowLoungeCameraHandler
 
         $now = $this->clock->now();
         $presenceRoundId = strtolower($round->id->toString());
-        $presenceKey = strtolower($message->presenceKey);
+        $presenceKey = $message->deviceId;
 
-        // Shown from this very page: stays. From another one (a later round's link, a new page): it follows that page - a
-        // row of a page that is gone is never shown, and would keep the camera off for good
+        // Shown from this very page: stays. From another one (a later round's link, another device), or from a device that
+        // was gone meanwhile: shown anew from here - a row whose device is gone is never shown, and would keep the camera
+        // off for good
         if ($camera !== null && $camera->isShown()) {
-            if (!$camera->isFrom($message->identity, $presenceRoundId, $presenceKey)) {
+            if (!$camera->isFrom($message->identity, $presenceRoundId, $presenceKey) || $this->loungeVenue->cameraIsGone($camera)) {
                 $camera->shownAgainFrom($message->identity, $presenceRoundId, $presenceKey, $now);
             }
 

@@ -219,11 +219,11 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null, cameraDevice = null,
 } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas },
+        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraDevice },
         wall,
     };
 }
@@ -354,6 +354,7 @@ function setUpPanel({
         device: () => ({ id: 'device-1', look: 'both', sound: true }),
         people: () => people,
         streamLive: () => stream.live,
+        camerasStream: () => ({ live: stream.live, silentAtMs: stream.silentAtMs, heardUntilMs: stream.live ? timers.now() : stream.heardUntilMs ?? null }),
         video: () => video,
     };
 
@@ -931,6 +932,76 @@ const scenarios = {
         panel.unmount();
     },
 
+    'back after more than a few seconds (F2): no camera at once, until an answer read since then - a short absence hides nothing': async () => {
+        const listed = () => venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] });
+        const room = () => fakeVideo({ cameras: [roomCamera(1)] });
+        const tiles = (setup) => setup.video.lastPlan().tiles.length;
+
+        for (const next of ['offline', 'hangs']) {
+            const setup = await mounted({ venues: [listed(), next], video: room() });
+            await setup.timers.advance(20_000);
+            assert.equal(tiles(setup), 1, 'no test otherwise');
+            setup.panel.resumed({ sinceMs: setup.timers.now() - 6000, atOnce: true });
+            assert.equal(tiles(setup), 0, `${next}: at once, without a tick`);
+            assert.deepEqual(setup.video.lastPlan().cameras, []);
+            const reads = setup.log.venue.length;
+            await setup.timers.advance(0);
+            assert.equal(setup.log.venue.length, reads + 1, 'read at once, no spread');
+            await setup.timers.advance(5000);
+            assert.equal(tiles(setup), 0, `${next}: no answer, no trust`);
+        }
+
+        // The read under way when it came back is from before: not that one
+        let release;
+        const slow = await mounted({ venues: [listed()], video: room() });
+        await slow.timers.advance(20_000);
+        const api = slow.context.api.venue;
+        slow.context.api.venue = () => new Promise((resolve) => { release = () => resolve(api()); });
+        slow.panel.received({ type: 'online.venue' });
+        await slow.timers.advance(2000);
+        slow.panel.resumed({ sinceMs: slow.timers.now() - 6000 });
+        slow.context.api.venue = api;
+        release();
+        await slow.timers.advance(0);
+        assert.equal(tiles(slow), 0, 'begun before the page was back');
+        await slow.timers.advance(MIN_BETWEEN_READS_MS + 2000);
+        assert.equal(tiles(slow), 1, 'the read after it');
+
+        const short = await mounted({ venues: [listed()], video: room() });
+        await short.timers.advance(20_000);
+        short.panel.resumed({ sinceMs: short.timers.now() - 3000, atOnce: true });
+        assert.equal(tiles(short), 1);
+        await short.timers.advance(5000);
+        assert.equal(tiles(short), 1);
+    },
+
+    'a camera shown from another device of theirs is off here (F2): nothing goes out by itself after a takeover': async () => {
+        const at = async (cameraDevice) => mounted({ video: fakeVideo({ status: { inHall: true, publishing: true, canShowCamera: true } }), venues: [venue({ camera: 'on', cameraAsItWas: false, cameraDevice })] });
+        const text = ({ element }) => element.find(byClass('compete-lounge__camera')).textContent;
+        const here = await at('device-1');
+        assert.deepEqual([here.video.lastPlan().showCamera, text(here)], [true, 'lounge_camera_off']);
+
+        const there = await at('the-phone');
+        assert.deepEqual([there.video.lastPlan().showCamera, text(there)], [false, 'lounge_camera_on'], 'their own tap shows it from here');
+        assert.deepEqual(there.log.camera, [], 'and it is not asked for either');
+    },
+
+    'a live stream gone silent (F2): the cameras go at that moment, and a read brings them back': async () => {
+        const listed = () => venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] });
+        const setup = await mounted({ venues: [listed(), 'hangs'], video: fakeVideo({ cameras: [roomCamera(1)] }) });
+        await setup.timers.advance(20_000);
+        Object.assign(setup.stream, { silentAtMs: setup.timers.now() + 30_400 });
+        const reads = setup.log.venue.length;
+        await setup.timers.advance(30_000);
+        assert.equal(setup.video.lastPlan().tiles.length, 1);
+        assert.equal(setup.log.venue.length, reads);
+        // Open still, but its last byte came 50 s before
+        Object.assign(setup.stream, { live: false, heardUntilMs: setup.stream.silentAtMs - 50_000 });
+        await setup.timers.advance(1000);
+        assert.equal(setup.video.lastPlan().tiles.length, 0);
+        assert.equal(setup.log.venue.length, reads + 1);
+    },
+
     'the chat is a non-modal <dialog> (Android\'s Back closes it) and closing keeps the typed text': async () => {
         const { panel, element } = await mounted();
         const box = element.find((node) => node.tagName === 'dialog');
@@ -1222,7 +1293,7 @@ const scenarios = {
         // The stream drops long after the last read: it would have told until then - nothing blinks
         const dropped = await mounted({ venues: [listed()], video: room() });
         await dropped.timers.advance(60_000);
-        dropped.stream.live = false;
+        Object.assign(dropped.stream, { live: false, heardUntilMs: dropped.timers.now() });
 
         for (let at = 0; at < 20_000; at += 500) {
             await dropped.timers.advance(500);

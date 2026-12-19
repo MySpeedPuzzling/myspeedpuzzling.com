@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -397,14 +398,14 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertNotNull($day);
         self::assertSame([], self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->of($day)['cameras'], 'the shared answer lists a solver\'s camera');
 
-        // Her Done: back in the lounge, her camera as it was - and now "Camera as it was" may ask by itself
+        // Her Done: back in the lounge, her camera as it was - "Camera as it was" has nothing to ask for
         $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1800 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
         $this->forgetBoard();
         $me = $this->venueMe();
         self::assertArrayHasKey('refused', $me);
         self::assertNull($me['refused']);
         self::assertSame('on', $me['camera'] ?? null);
-        self::assertTrue($me['cameraAsItWas'] ?? null);
+        self::assertFalse($me['cameraAsItWas'] ?? null);
         self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS));
     }
 
@@ -445,7 +446,16 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertTrue($this->camera('on')['done'] ?? null);
         $me = $this->venueMe();
         self::assertSame('on', $me['camera'] ?? null);
-        self::assertTrue($me['cameraAsItWas'] ?? null);
+        self::assertSame(OnlineRoundsFixture::DEVICE_CONNECTED, $me['cameraDevice'] ?? null, 'another device of hers must not take it for its own');
+
+        // That device was gone for a minute: the camera is off, and stays off until she taps - never "as it was" by itself
+        $beats = self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence::class);
+        $this->connection->executeStatement("UPDATE online_lounge_camera SET shown_at = '2026-10-14 11:58:00'");
+        $beats->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::DEVICE_CONNECTED, RoundClock::milliseconds(TestClock::now()));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
+        $me = $this->venueMe();
+        self::assertSame('off', $me['camera'] ?? null);
+        self::assertFalse($me['cameraAsItWas'] ?? null);
     }
 
     /**

@@ -38,6 +38,8 @@ final readonly class LoungeAccess
     // A scheduled start this near counts as running for the cameras of its entrants (stillSolvingAmong()): every "Start in
     // N s" at once, a start at a moment from this long before it (ScheduledStartKind::Moment may be hours ahead)
     public const int SOLVING_BEFORE_START_MS = 60_000;
+    // A round of another day without a time limit, its clock never stopped: its entrants count as solving this long
+    public const int UNSTOPPED_COUNTS_MS = 24 * 3_600_000;
 
     public function __construct(
         private LoungeDays $loungeDays,
@@ -49,9 +51,10 @@ final readonly class LoungeAccess
     }
 
     /**
-     * Of these participants, who is still solving now - isStillSolving() for many at once, over every round of the day
-     * whose clock runs or whose scheduled start is at most SOLVING_BEFORE_START_MS away (not only the round a link is
-     * about): entered there (the event's directory) and not on its live board. One board read per such round, nothing
+     * Of these participants, who is still solving now - isStillSolving() for many at once, over every online round of the
+     * event, whatever its day (a round at 23:30 and one at 00:30 are two lounge days), whose clock runs or whose scheduled
+     * start is at most SOLVING_BEFORE_START_MS away (not only the round a link is about): entered there (the event's
+     * directory) and not on its live board. One board read per such round, nothing
      * without one. Somebody the directory does not know is not counted here (the viewers' filter leaves their camera out
      * anyway - LoungeVenue::withoutSecrets()).
      *
@@ -111,8 +114,9 @@ final readonly class LoungeAccess
     }
 
     /**
-     * The rounds of the day whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled start
-     * is at most SOLVING_BEFORE_START_MS away
+     * The event's online rounds whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled
+     * start is at most SOLVING_BEFORE_START_MS away. A round of another day without a time limit whose clock nobody stopped
+     * counts for UNSTOPPED_COUNTS_MS only - else whoever did not finish it would be "solving" on every later day.
      *
      * @return list<string>
      */
@@ -121,11 +125,16 @@ final readonly class LoungeAccess
         $nowMs = RoundClock::milliseconds($this->clock->now());
         $rounds = [];
 
-        foreach ($day->rounds as $round) {
+        foreach ($day->eventRounds as $round) {
             $clock = RoundClock::fromRound($round, $this->clock->now());
 
             if (
-                $clock->status === RoundClock::RUNNING
+                ($clock->status === RoundClock::RUNNING && (
+                    $clock->endsAtMs !== null
+                    || $clock->startedAtMs === null
+                    || $nowMs - $clock->startedAtMs < self::UNSTOPPED_COUNTS_MS
+                    || in_array($round, $day->rounds, true)
+                ))
                 || ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null && $clock->startedAtMs - $nowMs <= self::SOLVING_BEFORE_START_MS)
             ) {
                 $rounds[] = strtolower($round->id->toString());
@@ -145,7 +154,7 @@ final readonly class LoungeAccess
         $nowMs = RoundClock::milliseconds($this->clock->now());
         $moments = [RoundClock::milliseconds($day->opensAt), RoundClock::milliseconds($day->closesAt())];
 
-        foreach ($day->rounds as $round) {
+        foreach ($day->eventRounds as $round) {
             $clock = RoundClock::fromRound($round, $this->clock->now());
 
             if ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null) {

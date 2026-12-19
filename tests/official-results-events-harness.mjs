@@ -611,6 +611,39 @@ const scenarios = {
         assert.equal(page.refreshes, 1);
     },
 
+    async 'the facts a page that must not miss an update goes by: live with its own patience, until when an update would have come; a reopened stream says since when'() {
+        const missed = [];
+        const { events, hub, clock, advance } = setup({ onOpenAgain: (sinceMs) => missed.push(sinceMs) });
+        assert.deepEqual(events.facts(50_000), { live: false, silentAtMs: null, heardUntilMs: null }, 'none open yet');
+        events.start();
+        await settle();
+        hub.last().open();
+        await settle();
+        const opened = clock.now;
+        assert.deepEqual(events.facts(50_000), { live: true, silentAtMs: opened + 50_000, heardUntilMs: opened });
+        await advance(55_000);
+        assert.deepEqual(events.facts(50_000), { live: false, silentAtMs: null, heardUntilMs: opened }, 'silent: since its last byte');
+        assert.equal(events.isLive(), true, 'for everything else it is live still');
+
+        // Closed for its silence: what it may have missed began with its last byte; the first stream missed nothing
+        assert.deepEqual(missed, []);
+        await advance(SILENCE_MS + WATCH_EVERY_MS);
+        assert.equal(events.facts(50_000).heardUntilMs, opened);
+        hub.last().open();
+        await settle();
+        assert.deepEqual(missed, [opened]);
+
+        // Ended by the hub: heard until then
+        await advance(20_000);
+        const endedAt = clock.now;
+        hub.last().end();
+        await settle();
+        await advance(3000);
+        hub.last().open();
+        await settle();
+        assert.deepEqual(missed, [opened, endedAt]);
+    },
+
     async 'a hub that never answers is given up and asked again'() {
         const { events, hub, advance } = setup();
         events.start();

@@ -40,7 +40,7 @@
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
 import { register } from './panels.js';
-import { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
+import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
@@ -173,9 +173,10 @@ export function voiceView(answer) {
 
 /**
  * The person's own camera for the lounge, by the venue answer: `none` (not for them now - outside, chat only),
- * `on` (the lounge sees it), `stopped` (a host stopped it), `off`
+ * `on` (the lounge sees it), `stopped` (a host stopped it), `off`. Shown from another device of theirs (`me.cameraDevice`):
+ * off here - this one never goes on with it by itself, only with their own "Camera"
  */
-export function cameraView(answer) {
+export function cameraView(answer, deviceId = null) {
     const view = voiceView(answer);
 
     if (view.state === 'none' || view.state === 'off' || view.state === 'chat_only' || answer?.lounge?.open !== true) {
@@ -183,6 +184,10 @@ export function cameraView(answer) {
     }
 
     const camera = answer?.me?.camera;
+
+    if (camera === 'on' && typeof answer.me.cameraDevice === 'string' && deviceId !== null && answer.me.cameraDevice !== deviceId) {
+        return 'off';
+    }
 
     return camera === 'on' || camera === 'stopped' ? camera : 'off';
 }
@@ -334,8 +339,8 @@ export function createLoungePanel({
     let lastWantedAtMs = null;
     let readStartedAtMs = null;
     let toldStale = false;
-    // When the live stream was last seen: it would have told of a change until then
-    let streamSeenMs = null;
+    // The page was away and has no answer from after it (paced_reader.js awayGap())
+    let awayFor = null;
     let messages = new Map();
     let last = null;
     let hear = true;
@@ -584,7 +589,11 @@ export function createLoungePanel({
         return status.inHall === true ? 'ok' : 'away';
     };
 
-    const streamIsLive = () => context?.streamLive?.() === true;
+    const ownCamera = () => cameraView(answer, context?.device?.()?.id ?? null);
+
+    const camerasStream = () => context?.camerasStream?.() ?? { live: false };
+    // For who may be seen a stream silent for CAMERAS_SILENCE_MS is gone (the page's own streamLive() waits longer)
+    const streamIsLive = () => camerasStream().live === true;
 
     const venueWanted = () => {
         lastWantedAtMs = now();
@@ -600,8 +609,9 @@ export function createLoungePanel({
     // (without a live stream nothing says so: then an answer is trusted STALE_WITHOUT_STREAM_MS from its read)
     const camerasTrustedUntilMs = () => trustedUntilMs({
         wantedSinceMs,
-        streamLive: streamIsLive(),
-        asOfMs: answerAsOfMs === null ? null : Math.max(answerAsOfMs, streamSeenMs ?? answerAsOfMs),
+        readAtMs: answerAsOfMs,
+        stream: camerasStream(),
+        away: awayFor,
     });
     const camerasAreStale = () => now() >= camerasTrustedUntilMs();
 
@@ -616,7 +626,7 @@ export function createLoungePanel({
         const lounge = answer?.lounge ?? null;
         const view = voiceView(answer);
         const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
-        const showCamera = inside && cameraView(answer) === 'on';
+        const showCamera = inside && ownCamera() === 'on';
         toldStale = inside && camerasAreStale();
         video.lounge({
             voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
@@ -699,7 +709,7 @@ export function createLoungePanel({
     };
 
     const cameraPressed = () => {
-        const on = cameraView(answer) !== 'on';
+        const on = ownCamera() !== 'on';
         cameraLine = '';
         camera(on ? 'on' : 'off');
     };
@@ -715,7 +725,7 @@ export function createLoungePanel({
             autoCameraAsked = false;
         }
 
-        if (busy || autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off') {
+        if (busy || autoCameraAsked || answer?.me?.cameraAsItWas !== true || ownCamera() !== 'off') {
             return;
         }
 
@@ -1103,7 +1113,7 @@ export function createLoungePanel({
         }
 
         // F2: the camera - a calm line instead of the button after a host's stop; nothing of it without video (chat only)
-        const camera = cameraView(answer);
+        const camera = ownCamera();
         // Only the device that holds the camera in the hall has the control (a phone that only has the clock, not
         // entered: no button, on or off - the server refuses it: `not_camera_device`)
         const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
@@ -1121,7 +1131,7 @@ export function createLoungePanel({
     // while, a host -, and nothing signals the first: asked again now and then while it is on, so that the button never
     // says "Turn my camera off" over a camera nobody is shown
     const checkOwn = () => {
-        const on = cameraView(answer) === 'on' || voiceView(answer).state === 'speaking';
+        const on = ownCamera() === 'on' || voiceView(answer).state === 'speaking';
 
         if (on && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= OWN_CHECK_MS) {
             askVenue();
@@ -1232,6 +1242,10 @@ export function createLoungePanel({
                     // Asked for again after this read began: a newer one is still wanted
                     wantedSinceMs = lastWantedAtMs !== null && lastWantedAtMs > got.startedAtMs ? lastWantedAtMs : null;
 
+                    if (awayFor !== null && got.startedAtMs >= awayFor.atMs) {
+                        awayFor = null;
+                    }
+
                     // Let back in ("Only take out" ended, a ban lifted): the room the server took them out of is joined
                     // again - no reload (a link already in the room ignores it)
                     if (before.state === 'off' && before.reason === 'taken_out' && voiceView(answer).state !== 'off') {
@@ -1272,8 +1286,9 @@ export function createLoungePanel({
             // Never later than the moment the answer is not trusted any more
             const trustedForMs = camerasTrustedUntilMs() - now();
             tilesTimer = tileTimers.set(() => {
-                if (streamIsLive()) {
-                    streamSeenMs = now();
+                // The stream went silent: nothing else would ask before the reader's next look at it
+                if (answer !== null && wantedSinceMs === null && camerasAreStale()) {
+                    venueReader?.ask(0);
                 }
 
                 checkOwn();
@@ -1332,10 +1347,16 @@ export function createLoungePanel({
             draw();
         },
 
-        resumed() {
+        resumed({ sinceMs = null, atOnce = false } = {}) {
+            if (sinceMs !== null) {
+                awayFor = awayGap(awayFor, sinceMs, now());
+            }
+
             venueWanted();
-            venueReader?.resume();
+            venueReader?.resume({ atOnce });
             chatReader?.resume();
+            // Away for long: the cameras go now, not with the next tick
+            refreshTiles();
         },
 
         received(data) {
@@ -1369,7 +1390,7 @@ export function createLoungePanel({
             lastWantedAtMs = null;
             readStartedAtMs = null;
             toldStale = false;
-            streamSeenMs = null;
+            awayFor = null;
             messages = new Map();
             last = null;
             said = '';

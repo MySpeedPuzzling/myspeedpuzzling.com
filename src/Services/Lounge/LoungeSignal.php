@@ -54,20 +54,24 @@ final readonly class LoungeSignal
     }
 
     /**
-     * A round's clock moved (RoundStopwatchLiveUpdates) - the venue and `people` are read again
+     * A round's clock moved (RoundStopwatchLiveUpdates) - the venue and `people` are read again, on every day of the event:
+     * who solves a round after midnight leaves the lounge of the evening before too
      */
     public function clockChanged(LoungeDay $day): void
     {
-        $this->forgetAndPublish($day, ['clock' => true]);
+        $this->forgetAndPublish($day, ['clock' => true], $day->eventScopes());
     }
 
     /**
      * @param array<string, bool> $more
+     * @param null|list<string> $scopes whose cached answer is forgotten - null: the day's own
      */
-    private function forgetAndPublish(LoungeDay $day, array $more = []): void
+    private function forgetAndPublish(LoungeDay $day, array $more = [], null|array $scopes = null): void
     {
         try {
-            $this->loungeVenue->forget($day->scope);
+            foreach ($scopes ?? [$day->scope] as $scope) {
+                $this->loungeVenue->forget($scope);
+            }
         } catch (\Throwable $exception) {
             $this->logger->warning('Could not forget a lounge\'s cached answer', ['exception' => $exception]);
         }
@@ -96,7 +100,7 @@ final readonly class LoungeSignal
         $roundId = strtolower($day->firstRound()->id->toString());
 
         $this->send(
-            array_map(OfficialResultsSubscription::stopwatchTopic(...), array_values(array_unique([$roundId, ...$day->roundIds(), ...$day->eventRoundIds]))),
+            array_map(OfficialResultsSubscription::stopwatchTopic(...), array_values(array_unique([$roundId, ...$day->roundIds(), ...$day->eventRoundIds()]))),
             ['type' => $type, 'roundId' => $roundId, ...$more],
         );
         $this->hostsOnly($day->competitionId);

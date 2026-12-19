@@ -24,7 +24,8 @@ use Ramsey\Uuid\UuidInterface;
  *
  * In a lounge (venue-parts.md §4 "Who may be heard") a row is an open microphone: `participant` is whose it is, and
  * `presenceRoundId` / `presenceKey` the page it was opened from. No page of the person beating in the event for
- * LiveVideoVoices::GONE_AFTER_MS (OnlinePresence::lastSeenOfPeople()) frees the place. Rows of the hall are written under LoungeLock only.
+ * LiveVideoVoices::GONE_AFTER_MS (OnlinePresence::devicesOfPeople()) frees the place. Rows of the hall are written under
+ * LoungeLock only.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['scope', 'custom_participant_id'])]

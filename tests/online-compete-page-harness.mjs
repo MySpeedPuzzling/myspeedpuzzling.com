@@ -58,7 +58,9 @@ const setRepeating = (task, ms) => {
 
     return id;
 };
-Date.now = () => START + now;
+// The time the device was asleep: the wall clock went on, performance.now() did not
+let slept = 0;
+Date.now = () => START + now + slept;
 Object.defineProperty(performance, 'now', { value: () => now, configurable: true });
 Object.defineProperty(performance, 'timeOrigin', { value: START, configurable: true });
 Math.random = () => 0.5;
@@ -111,7 +113,7 @@ const { default: CompeteController } = await import('../assets/controllers/compe
 // Loaded by the page by import() - here before, so no scenario waits for the disk
 await import('../assets/online/compete_video_page.js');
 const { STORAGE_SECOND_SCREEN } = await import('../assets/online/compete_video_basics.js');
-const { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
+const { CAMERAS_SILENCE_MS, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
 const { NET_MS, SPREAD_MS } = await import('../assets/online/people.js');
 
 const ID = (n) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -142,6 +144,7 @@ async function leave() {
  */
 async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown = false } = {}) {
     failures.length = 0;
+    slept = 0;
     w.localStorage.clear();
     w.localStorage.setItem(STORAGE_SECOND_SCREEN + ME, '1');
 
@@ -237,6 +240,17 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
     };
     // "Start in 10 s" in the other round of the event
     page.otherRoundStarts = () => page.push({ roundId: OTHER_ROUND, status: 'scheduled', startedAtMs: Date.now() + 10_000, stoppedAtMs: null, minutesLimit: 60, asOfMs: Date.now(), stateHash: 'other' });
+    // The hub's heartbeat, every 40 s - until it falls silent with the connection still open
+    page.hubSilent = false;
+    setRepeating(() => {
+        if (!page.hubSilent) {
+            try {
+                page.streams.at(-1)?.controller.enqueue(new TextEncoder().encode(':\n'));
+            } catch (e) {
+                // That stream is closed
+            }
+        }
+    }, 40_000);
     page.close = async () => {
         await leave();
         assert.deepEqual(failures, [], 'the page threw');
@@ -387,6 +401,96 @@ const scenarios = {
         const streams = page.streams.length;
         assert.equal(await readsAfter(async () => page.streams.at(-1).controller.close()), 1, 'the stream open again');
         assert.equal(page.streams.length, streams + 1, 'no test otherwise');
+        await page.close();
+    },
+
+    async 'back after more than a few seconds - hidden, offline, asleep, the stream gone: whoever may be solving is gone at once, until the first answer read since then'() {
+        const hidden = (value) => {
+            Object.defineProperty(w.document, 'visibilityState', { value: value ? 'hidden' : 'visible', configurable: true });
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+        };
+        const ways = {
+            hidden: { go: () => hidden(true), back: () => hidden(false) },
+            offline: { go: () => w.dispatchEvent(new w.Event('offline')), back: () => w.dispatchEvent(new w.Event('online')) },
+            asleep: {
+                go: () => {},
+                // Nothing ran meanwhile: only the wall clock went on
+                back: () => { slept += 6000; },
+                noticed: 1000,
+            },
+            stream: {
+                go: (page) => { page.hubDown = true; page.streams.at(-1).controller.close(); },
+                // Opened again after 1 s and 2 s (failed), then 5 s later
+                back: (page) => { page.hubDown = false; },
+                noticed: 2500,
+            },
+        };
+
+        for (const [way, { go, back, noticed = 0 }] of Object.entries(ways)) {
+            for (const trouble of ['fails', 'hangs', null]) {
+                const page = await openPage();
+                await go(page);
+                await pass(way === 'asleep' ? 0 : 6000);
+                // She solves the other round by now; nothing told this page
+                page.people = { ...page.people, people: [{ ...ZOE, strip: undefined }, MATE] };
+                page.trouble = trouble ?? 'hangs';
+                await back(page);
+                await settle();
+
+                if (noticed > 0) {
+                    await pass(noticed);
+                }
+
+                page.shows(['Mate'], `${way}, ${trouble ?? 'answers'}: at once`);
+                await pass(5000);
+                page.shows(['Mate'], `${way}, ${trouble ?? 'answers'}: no good answer, no trust`);
+                page.people = { ...page.people, people: [ZOE, MATE] };
+                page.trouble = null;
+                await pass(40_000);
+                page.shows(['Mate', 'Zoe'], `${way}, ${trouble ?? 'answers'}: the good answer brings her back`);
+                await page.close();
+            }
+        }
+
+        // A look at another app for a moment, the stream's own reopening every ten minutes: nothing blinks
+        for (const way of ['hidden', 'stream']) {
+            const page = await openPage();
+
+            if (way === 'hidden') {
+                hidden(true);
+                await pass(3000);
+                hidden(false);
+            } else {
+                page.streams.at(-1).controller.close();
+            }
+
+            for (let i = 0; i < 40; i++) {
+                await pass(250);
+                page.shows(['Mate', 'Zoe'], `${way} for a moment, ${(i + 1) / 4} s`);
+            }
+
+            await page.close();
+        }
+    },
+
+    async 'the stream open but silent (the network half dead): for the strip it is gone after 50 s, not after 100 s'() {
+        const page = await openPage();
+        await pass(90_000);
+        page.hubSilent = true;
+        page.trouble = 'fails';
+        const streams = page.streams.length;
+
+        // The last heartbeat came at most 40 s ago
+        await pass(CAMERAS_SILENCE_MS - 40_000 - 1000);
+        page.shows(['Mate', 'Zoe']);
+        await pass(41_000);
+        page.shows(['Mate'], `${CAMERAS_SILENCE_MS / 1000} s after its last byte`);
+        assert.equal(page.streams.length, streams, 'the stream itself is not given up yet');
+
+        page.trouble = null;
+        await pass(15_000);
+        assert.equal(page.streams.length, streams);
+        page.shows(['Mate', 'Zoe'], 'read by itself from then on');
         await page.close();
     },
 };

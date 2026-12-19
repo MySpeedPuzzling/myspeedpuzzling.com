@@ -29,7 +29,7 @@ function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 
         },
         now: () => world.now,
         random,
-        streamLive: () => world.live,
+        stream: () => ({ live: world.live, heardUntilMs: world.live ? world.now : world.heardUntilMs }),
         timers: {
             set: (task, ms) => {
                 world.tasks.set(world.next, { task, at: world.now + ms });
@@ -78,6 +78,7 @@ const scenarios = {
         world.listen();
         await world.pass(NET_MS - 5_000);
         assert.equal(world.reads.length, 1);
+        world.heardUntilMs = world.now;
         world.live = false;
         assert.equal(world.people.onStrip(zoe), true, 'not a minute old answer but a live stream a moment ago');
 

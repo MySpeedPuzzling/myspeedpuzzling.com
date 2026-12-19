@@ -123,13 +123,18 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
   voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
 - **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
-  running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h`
-  450 kbit/s up to 400 px of height, else 900 kbit/s.
+  running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
+  what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
+  `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
+  720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s.
 - **How we get in**: none of this is public, so the build puts four calls into the SDK
   (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
   build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.
+- **Licence**: the SDK is Apache-2.0, which asks a modified file to say so (4b). The same loader puts one `@license` comment
+  on its first line ("modified by MySpeedPuzzling…"); the minifier keeps it with the SDK's own notices in the chunk's
+  `.LICENSE.txt`.
 
 The SDK adds at most 35 tracks in one go and continues by itself. **Not measured yet:** a real iPhone and Android, more
 than 4 people.

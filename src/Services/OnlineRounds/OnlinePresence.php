@@ -17,6 +17,8 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 interface OnlinePresence
 {
     public const int MAX_DEVICES = 4;
+    // A page silent for longer is gone
+    public const int GONE_AFTER_MS = 45_000;
 
     /**
      * @param array<string, mixed> $data the heartbeat as the phone sent it (deviceId, visible, camera, detector, clock, outbox)
@@ -41,17 +43,19 @@ interface OnlinePresence
     public function lastSeenOfDevices(string $roundId, string $participantId): array;
 
     /**
-     * A page of the person's link beat - whichever round of the event it shows now, also one they are not entered in (no
-     * beat() then). What the lounge holds for a person (a camera, a voice - LiveVideoVoices) goes by this: the page moves
-     * from round to round by itself, the person stays.
+     * A page of the person's link beat on this device - whichever round of the event it shows now, also one they are not
+     * entered in (no beat() then). What the lounge holds for a person (a camera, a voice - LiveVideoVoices) goes by this:
+     * the page moves from round to round by itself, the person and their device stay. The last MAX_DEVICES devices only.
      */
-    public function seen(string $competitionId, string $participantId, int $nowMs): void;
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void;
 
     /**
-     * When a page of each of these people was seen() last (one round trip) - nobody without one
+     * The devices each of these people was seen() on (one round trip) - nobody without one. `sinceMs`: since when that
+     * device beats without a gap of more than GONE_AFTER_MS, so a device that was gone and came back is told from one that
+     * stayed.
      *
      * @param list<string> $participantIds
-     * @return array<string, int> lower-case participant id => the moment
+     * @return array<string, array<string, array{sinceMs: int, lastMs: int}>> lower-case participant id => by device id
      */
-    public function lastSeenOfPeople(string $competitionId, array $participantIds): array;
+    public function devicesOfPeople(string $competitionId, array $participantIds): array;
 }

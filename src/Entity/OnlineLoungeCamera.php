@@ -22,9 +22,10 @@ use Ramsey\Uuid\UuidInterface;
  * person and lounge (`scope` = the day's hall):
  * - **shown** (`stoppedAt` null): the server lets the lounge see this camera - pages subscribe only to the cameras the
  *   venue answer lists (LoungeCameras), and the person's own page publishes it for the lounge only while a fresh venue
- *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` / `presenceKey` the
- *   page it was shown from. No page of the person beating in the event for LiveVideoVoices::GONE_AFTER_MS, in whatever
- *   round their page is by now: not shown any more;
+ *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` the
+ *   round they were in and `presenceKey` the device it was turned on from. That device not beating in the event for
+ *   LiveVideoVoices::GONE_AFTER_MS, in whatever round its page is by now: not shown any more, also once it is back - their
+ *   own "Camera" shows it again. Another device of theirs keeps nothing;
  * - **stopped by a host** (`stoppedAt` set): not shown, and the person's own "Camera" is refused (`camera_stopped`)
  *   until a host allows it again - then it is turned off (below): the person turns it on, never the host's Allow;
  * - **turned off by the person** (`turnedOffAt` set): not shown, and kept - their last choice, whichever of their devices
@@ -117,9 +118,9 @@ class OnlineLoungeCamera
     }
 
     /**
-     * Shown again from another page than the one it was shown from - the person's link of a later round of the day, a new
-     * page (a new presence key), a new video id: the row is one per person and lounge, so it follows the page that asks
-     * now. Without this a row of a page that is gone (LoungeVenue::shownOf() leaves it out) would keep the camera off
+     * Shown again from another page than the one it was shown from - the person's link of a later round of the day, another
+     * device, the same one after it was gone, a new video id: the row is one per person and lounge, so it follows the page
+     * that asks now. Without this a row of a page that is gone (LoungeVenue::shownOf() leaves it out) would keep the camera off
      * for good. A camera the person turned off is shown again the same way. Not for a host's stop: that one is refused
      * before (ShowLoungeCameraHandler).
      */
@@ -133,7 +134,7 @@ class OnlineLoungeCamera
     }
 
     /**
-     * Is it the page that asks now (the same video id, round and presence key)?
+     * Is it the page that asks now (the same video id, round and device)?
      */
     public function isFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey): bool
     {

@@ -1,6 +1,6 @@
 /**
  * What the RealtimeKit SDK (2.2.0) has no setting for (docs/features/online-competitions/venue.md §2.1 "Layers"): which of a
- * camera's two layers (CAMERA_LAYERS in realtimekit_session.js: `q` small, `h` large) each subscription gets, what our own
+ * camera's two layers (cameraLayers() in realtimekit_session.js: `q` small, `h` large) each subscription gets, what our own
  * camera may send, and a subscription made anew. The build puts calls to the four functions below into the SDK
  * (assets/build/realtimekit-navigator-loader.js - it stops when the SDK changed at one of those places):
  *

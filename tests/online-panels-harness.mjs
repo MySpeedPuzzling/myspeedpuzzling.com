@@ -420,11 +420,13 @@ const scenarios = {
 
     'the page back (resumed) reaches the mounted panels that take it - not one mounting, not after close(), a throw stops nothing': async () => {
         const log = [];
+        const told = [];
         const { registry, reports, host } = setUp(['stage', 'board', 'lounge', 'messages']);
         const resuming = (name, screens, { throws = false } = {}) => ({
             ...panel(name, screens, log),
-            resumed() {
+            resumed(away) {
                 log.push(`${name}.resumed`);
+                told.push(away);
 
                 if (throws) {
                     throw new Error(`${name} resumed broke`);
@@ -441,7 +443,8 @@ const scenarios = {
 
         host.sync('running', { v: 1 });
         log.length = 0;
-        assert.doesNotThrow(() => host.resumed());
+        assert.doesNotThrow(() => host.resumed({ sinceMs: 5, atOnce: true }));
+        assert.deepEqual(told, [{ sinceMs: 5, atOnce: true }]);
         assert.deepEqual(log, ['stage.resumed'], 'the one still mounting reads anyway when its mount() resolves');
         assert.deepEqual(reports, ['stage.resumed: stage resumed broke']);
 
@@ -467,10 +470,12 @@ const scenarios = {
             return source.slice(from, source.indexOf('\n    }\n', from));
         };
         const visible = body('    visibilityChanged() {');
-        assert.ok(visible.indexOf('this.panels?.resumed()') > visible.indexOf("=== 'hidden'"), 'visibilityChanged(): when shown again');
-        assert.match(visible.slice(visible.indexOf('return;')), /this\.panels\?\.resumed\(\)/, 'not when hidden');
-        assert.match(body('    cameOnline() {'), /this\.panels\?\.resumed\(\)/);
-        assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*this\.people\?\.changed\(\);\s*return this\.refreshState\(\);/);
+        assert.ok(visible.indexOf('this.backFrom(') > visible.indexOf("=== 'hidden'"), 'visibilityChanged(): when shown again');
+        assert.match(visible.slice(visible.indexOf('return;')), /this\.backFrom\(hiddenSinceMs, \{ atOnce: true \}\)/, 'not when hidden');
+        assert.match(body('    cameOnline() {'), /this\.backFrom\(this\.offlineSince\)/);
+        assert.match(body('    afterClockJump(deltaMs) {'), /this\.backFrom\(/);
+        assert.match(body('    startStream() {'), /onOpenAgain: \(sinceMs\) => this\.backFrom\(sinceMs\)/);
+        assert.match(body('    backFrom(sinceMs, { atOnce = false } = {}) {'), /this\.panels\?\.resumed\(\{ sinceMs, atOnce \}\);\s*this\.people\?\.away\(sinceMs, \{ atOnce \}\);/);
     },
 
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {

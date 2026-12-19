@@ -267,47 +267,142 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
-     * Their page moved on to the day's next round by itself (another round id, another presence key in a pair, no entry at
-     * all): the person is still there, so is their camera - and their voice. Only a page silent in every round is gone
+     * Their page moved on to the day's next round by itself (another round id, no entry at all): the device is still there,
+     * so is their camera - and their voice. Only a page silent in every round is gone
      */
     public function testTheCameraAndTheVoiceStayWhileTheirPageBeatsInAnyRoundOfTheEvent(): void
     {
         self::assertTrue($this->show(self::OLIVIA));
         $this->dispatch(new AskToSpeak(self::COMPETITION, $this->day->scope, self::ROUND, self::OLIVIA, 'p:' . self::OLIVIA, self::OLIVIA, false));
-        self::assertInstanceOf(MockClock::class, $this->clock);
-        $presence = self::getContainer()->get(OnlinePresence::class);
 
-        // Two minutes on, nothing beats under the round and key they were turned on with - the link's page does
-        $this->clock->modify('+2 minutes');
-        $presence->seen(self::COMPETITION, self::OLIVIA, RoundClock::milliseconds($this->clock->now()));
+        // Two minutes on, nothing beats under the round they were turned on in - the link's page does
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 120);
         self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'the next round is on their page');
         self::assertSame(['h:*', 'p:' . self::OLIVIA], self::getContainer()->get(LiveVideoVoices::class)->of(LiveVideoScope::fromValue($this->day->scope)));
 
-        $this->clock->modify('+' . (intdiv(LiveVideoVoices::GONE_AFTER_MS, 1000) + 1) . ' seconds');
+        $this->secondsLater(intdiv(LiveVideoVoices::GONE_AFTER_MS, 1000) + 1);
         self::assertSame([], $this->shared()['cameras'], 'silent everywhere: gone');
         self::assertSame(['h:*'], self::getContainer()->get(LiveVideoVoices::class)->of(LiveVideoScope::fromValue($this->day->scope)));
     }
 
     /**
-     * The row is one per person and lounge: turned on from another page (a later round's link, a new page - another
-     * presence key or video id) it follows that page. A row of a page that is gone is never shown - kept as it was, it
-     * would keep the camera off for good
+     * Only the device that turned the camera on keeps it shown: their laptop open beside it does not, and once the phone was
+     * gone its return brings nothing back by itself - only a new tap does
      */
-    public function testACameraTurnedOnFromAnotherPageFollowsThatPage(): void
+    public function testOnlyTheDeviceThatTurnedTheCameraOnKeepsIt(): void
     {
-        self::assertTrue($this->show(self::OLIVIA, presenceKey: 'first-page'));
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'phone'));
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
+        $this->deviceBeatsFor(self::OLIVIA, 'laptop', 60);
+        self::assertSame([], $this->shared()['cameras'], 'the phone is gone, the laptop holds nothing for it');
+        self::assertSame('phone', $this->venue->cameraDeviceOf($this->day, self::OLIVIA), 'and the laptop knows that it is not its own');
+
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
+        self::assertSame([], $this->shared()['cameras'], 'the phone is back: still nothing of its camera');
+
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'phone'));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'their own tap');
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'and it stays');
+    }
+
+    /**
+     * The row is one per person and lounge: turned on from another device (or with another video id) it follows that one. A
+     * row of a device that is gone is never shown - kept as it was, it would keep the camera off for good
+     */
+    public function testACameraTurnedOnFromAnotherDeviceFollowsThatDevice(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'first'));
         self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'));
 
-        // That page went (no heartbeat for longer than LiveVideoVoices::GONE_AFTER_MS): not shown any more
-        self::assertInstanceOf(MockClock::class, $this->clock);
-        $this->clock->modify('+2 minutes');
+        // That device went (no heartbeat for longer than LiveVideoVoices::GONE_AFTER_MS): not shown any more
+        $this->secondsLater(120);
         self::assertSame([], $this->shared()['cameras']);
 
-        // Turned on again from a new page: shown, with the new page's ids
-        self::assertTrue($this->show(self::OLIVIA, identity: 'p:' . self::OLIVIA . ':screen', presenceKey: 'second-page'));
-        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'on again from the new page');
+        // Turned on again from another one: shown, with its ids
+        self::assertTrue($this->show(self::OLIVIA, identity: 'p:' . self::OLIVIA . ':screen', deviceId: 'second'));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'on again from the other device');
         self::assertSame(['h:*', 'p:' . self::OLIVIA . ':screen'], $this->shared()['seen']);
         self::assertSame(1, $this->rows());
+    }
+
+    /**
+     * A round at 23:30 and one at 00:30 are two lounge days. Who solves the later one is missed by nobody's page of the
+     * evening: not on the strip, not in its lounge - nor may they turn a camera on there
+     */
+    public function testSomebodySolvingARoundAfterMidnightIsHiddenOnThePagesOfTheEveningToo(): void
+    {
+        $afterMidnight = '018d0050-0000-0000-0000-0000000009b2';
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 21:30:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 21:30:00', stopwatch_stopped_at = '2026-10-14 22:00:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'After midnight', 60, '2026-10-14 22:30:00', 'after-midnight', category FROM competition_round WHERE id = :round",
+            ['id' => $afterMidnight, 'round' => self::ROUND],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, true, false, false, 'left', 'complete_required')",
+            ['round' => $afterMidnight],
+        );
+        $this->connection->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => self::NORA, 'round' => $afterMidnight]);
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = '2026-10-14 22:30:00' WHERE id = :id", ['id' => $afterMidnight]);
+        $this->clockAt('2026-10-14 22:20:00');
+        $this->entityManager->clear();
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
+        $days = self::getContainer()->get(LoungeDays::class)->allOf(self::COMPETITION);
+        $rounds = self::getContainer()->get(CompetitionRoundRepository::class);
+        $evening = LiveVideoScope::hall($rounds->get(self::ROUND))->value;
+        self::assertNotSame($evening, LiveVideoScope::hall($rounds->get($afterMidnight))->value, 'two lounge days - no test otherwise');
+        $this->day = $days[$evening];
+        self::assertTrue($this->show(self::NORA));
+        $this->deviceBeatsFor(self::NORA, 'phone', 60);
+        $this->venue->forget($evening);
+        self::assertSame([self::NORA], array_column($this->venue->forViewer($this->day, [], self::OLIVIA)['cameras'], 'id'), 'it starts in nine minutes: shown');
+        $access = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeAccess::class);
+        self::assertSame(RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 22:30:00')), $access->nextChangeAt($this->day) + \SpeedPuzzling\Web\Services\Lounge\LoungeAccess::SOLVING_BEFORE_START_MS);
+
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 22:30:00' WHERE id = :id", ['id' => $afterMidnight]);
+        $this->clockAt('2026-10-14 22:31:00');
+        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, self::NORA, 'phone', RoundClock::milliseconds($this->clock->now()));
+        $this->entityManager->clear();
+        // What RoundStopwatchLiveUpdates tells after the commit: the cached answer of every day of the event goes
+        $itsDay = self::getContainer()->get(LoungeDays::class)->ofRound($rounds->get($afterMidnight));
+        self::assertNotNull($itsDay);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeSignal::class)->clockChanged($itsDay);
+        $evenings = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $evening);
+        self::assertNotNull($evenings);
+        $this->day = $evenings;
+        self::assertSame([], $this->venue->of($this->day)['cameras'], 'in the lounge of the evening');
+        self::assertSame([self::NORA], array_map(strval(...), array_keys($access->stillSolvingAmong($this->day, [self::NORA, self::OLIVIA]))), 'what the strip and "Camera" go by');
+        $this->assertRefused('still_solving', fn () => $this->show(self::NORA));
+    }
+
+    private function clockAt(string $at): void
+    {
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $this->clock->modify($at);
+    }
+
+    private function secondsLater(int $seconds): void
+    {
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $this->clock->modify('+' . $seconds . ' seconds');
+    }
+
+    /**
+     * Its page is open for so long, whatever round it shows - as the heartbeats tell it
+     */
+    private function deviceBeatsFor(string $participantId, string $deviceId, int $seconds): void
+    {
+        $presence = self::getContainer()->get(OnlinePresence::class);
+        $presence->seen(self::COMPETITION, $participantId, $deviceId, RoundClock::milliseconds($this->clock->now()));
+
+        for ($passed = 0; $passed < $seconds; $passed += 15) {
+            $this->secondsLater(15);
+            $presence->seen(self::COMPETITION, $participantId, $deviceId, RoundClock::milliseconds($this->clock->now()));
+        }
     }
 
     /**
@@ -352,7 +447,7 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertSame(0, $this->allRows(), 'a past day\'s cameras, offs and stops go, as its log and chat do');
     }
 
-    private function show(string $participantId, null|string $identity = 'default', null|string $presenceKey = null): bool
+    private function show(string $participantId, null|string $identity = 'default', string $deviceId = 'phone'): bool
     {
         $result = $this->dispatch(new ShowLoungeCamera(
             competitionId: self::COMPETITION,
@@ -360,7 +455,7 @@ final class LoungeCamerasTest extends KernelTestCase
             roundId: self::ROUND,
             participantId: $participantId,
             identity: $identity === 'default' ? 'p:' . $participantId : $identity,
-            presenceKey: $presenceKey ?? $participantId,
+            deviceId: $deviceId,
         ));
         self::assertIsBool($result);
 

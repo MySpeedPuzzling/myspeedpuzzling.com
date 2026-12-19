@@ -24,16 +24,47 @@ export const CAMERAS_WITHOUT_STREAM_MS = 7000;
 export const CAMERAS_WITHOUT_STREAM_SPREAD_MS = 800;
 export const STALE_WITHOUT_STREAM_MS = 9000;
 
+// For who may be seen the stream counts as gone after this silence (the hub's heartbeat comes every 40 s) - everything else
+// waits SILENCE_MS (official_results_events.js), and so does closing it
+export const CAMERAS_SILENCE_MS = 50_000;
+// A page that heard nothing for longer (hidden, asleep, offline, its stream gone) knows nothing about who solves now: its
+// answer is not trusted from the moment it is back, until one read since then
+export const AWAY_MS = 5000;
+
 /**
- * Until when an answer about who may be seen is trusted (ms of the caller's clock) - Infinity: nothing newer is wanted
+ * The page is back at `atMs`, it may have heard nothing since `sinceMs` - with what was still open from before
  *
- * @param {{wantedSinceMs: number|null, streamLive: boolean, asOfMs: number|null}} facts  `asOfMs`: when the answer held was
- *        read, or the live stream was last seen (it would have told of a change until then)
+ * @param {{sinceMs: number, atMs: number}|null} before
  */
-export function trustedUntilMs({ wantedSinceMs, streamLive, asOfMs }) {
+export function awayGap(before, sinceMs, atMs) {
+    return { sinceMs: Math.min(before?.sinceMs ?? Infinity, sinceMs), atMs };
+}
+
+/**
+ * Until when an answer about who may be seen is trusted (ms of the caller's clock) - Infinity: nothing newer is wanted,
+ * -Infinity: not at all
+ *
+ * @param {object} facts
+ * @param {number|null} facts.wantedSinceMs
+ * @param {number|null} facts.readAtMs  when the answer held was read
+ * @param {{live: boolean, silentAtMs?: number|null, heardUntilMs?: number|null}} facts.stream  OfficialResultsEvents.facts():
+ *        until when it would have told of a change
+ * @param {{sinceMs: number, atMs: number}|null} facts.away  awayGap(), null once an answer read after it is here
+ */
+export function trustedUntilMs({ wantedSinceMs, readAtMs, stream, away = null }) {
+    if (away !== null && away.atMs - away.sinceMs > AWAY_MS) {
+        return -Infinity;
+    }
+
+    const byRead = readAtMs === null ? Infinity : readAtMs + STALE_WITHOUT_STREAM_MS;
+    const byStream = stream.live === true
+        ? stream.silentAtMs ?? Infinity
+        : (stream.heardUntilMs ?? -Infinity) + STALE_WITHOUT_STREAM_MS;
+
     return Math.min(
         wantedSinceMs === null ? Infinity : wantedSinceMs + STALE_ANSWER_MS,
-        streamLive || asOfMs === null ? Infinity : asOfMs + STALE_WITHOUT_STREAM_MS,
+        Math.max(byRead, byStream),
+        away === null ? Infinity : away.sinceMs + STALE_WITHOUT_STREAM_MS,
     );
 }
 
@@ -135,10 +166,17 @@ export class PacedReader {
 
     /**
      * The page is back (shown again, online again): what was sent meanwhile is read now (spread), a failing read's
-     * backoff starts over
+     * backoff starts over. `atOnce`: without the spread - only this page is back, and what it shows waits for the answer
      */
-    resume() {
+    resume({ atOnce = false } = {}) {
         this.failures = 0;
+
+        if (atOnce && !this.reading) {
+            this.ask(0);
+
+            return;
+        }
+
         this.signal();
     }
 

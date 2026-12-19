@@ -9,7 +9,6 @@
 
 import assert from 'node:assert/strict';
 import {
-    CAMERA_LAYERS,
     cameraLayers,
     CLIENT_INITIATED,
     joinRoom,
@@ -552,7 +551,6 @@ const scenarios = {
         assert.equal(meeting.options.modules.devTools.logLevel, 'off');
         assert.equal(meeting.options.modules.tracing, false);
         assert.deepEqual(meeting.options.overrides.simulcastConfig.encodings.map((layer) => [layer.rid, layer.scaleResolutionDownBy]), [['q', 4], ['h', 1]]);
-        assert.equal(CAMERA_LAYERS.length, 2);
         assert.equal(meeting.joinedRoom, true);
         assert.equal(session.identity, ME);
         assert.equal(session.provider, 'realtimekit');
@@ -1343,13 +1341,19 @@ const scenarios = {
         await session.leave();
     },
 
-    async 'the bitrate: the lounge\'s camera at most 450 kbit/s with a 180 px small layer, the round\'s 900 kbit/s - on the sender there is and on every later one'() {
+    async 'the bitrate: the lounge\'s camera at most 450 kbit/s with a 180 px small layer, a participant\'s in the round 900 kbit/s, a host\'s and the studio\'s more - on the sender there is and on every later one'() {
         const said = ([q, h]) => [q.rid, q.scaleResolutionDownBy, q.maxBitrate, h.rid, h.scaleResolutionDownBy, h.maxBitrate];
-        assert.deepEqual(said(CAMERA_LAYERS), ['q', 4, 150_000, 'h', 1, 900_000]);
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, null, true)), ['q', 4, 150_000, 'h', 1, 900_000], 'a puzzle camera');
+        assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 }, null, true)), ['q', 6, 150_000, 'h', 1, 900_000]);
+        // The studio may be broadcast: neither cap is for it, nor for the hosts
+        assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 })), ['q', 6, 150_000, 'h', 1, 2_500_000]);
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 })), ['q', 4, 150_000, 'h', 1, 1_500_000]);
+        assert.deepEqual(said(cameraLayers({ width: 720, height: 1280 })), ['q', 4, 150_000, 'h', 1, 1_500_000], 'a phone held upright');
+        assert.deepEqual(said(cameraLayers({ width: 640, height: 480 })), ['q', 480 / 180, 150_000, 'h', 1, 900_000]);
         assert.deepEqual(said(cameraLayers({ width: 640, height: 360 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], '320x180 for the tiles, never 160x90');
         assert.deepEqual(said(cameraLayers({ width: 360, height: 640 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], 'a phone held upright');
         assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, { width: 640, height: 360 })), ['q', 4, 150_000, 'h', 2, 450_000], 'the browser did not make it smaller: the encoder does');
-        assert.deepEqual(said(cameraLayers({ width: 160, height: 120 })), ['q', 1, 150_000, 'h', 1, 450_000], 'never larger than the camera');
+        assert.deepEqual(said(cameraLayers({ width: 160, height: 120 }, { width: 640, height: 360 })), ['q', 1, 150_000, 'h', 1, 450_000], 'never larger than the camera');
 
         const camera = new FakeMediaStreamTrack('video');
         const senders = [];
@@ -1361,7 +1365,7 @@ const scenarios = {
                 return { sender };
             },
         };
-        const { meeting, session } = await joined({ publishTrack: camera }, (fake) => {
+        const { meeting, session } = await joined({ publishTrack: camera, puzzleCamera: true }, (fake) => {
             // The SDK makes a sender for the first camera and puts every later one into it
             const enable = fake.self.enableVideo;
             fake.self.enableVideo = async (track) => {
@@ -1400,6 +1404,21 @@ const scenarios = {
         await session.publish(new FakeMediaStreamTrack('video'));
         assert.equal(senders[0].parameters.encodings.find(({ rid }) => rid === 'h').maxBitrate, 450_000);
         await session.leave();
+
+        // A host, a guest on air: their 1080p camera from its first sender on
+        const large = new FakeMediaStreamTrack('video');
+        large.size = { width: 1920, height: 1080 };
+        large.sharesCapture = true;
+        const host = await joined({ publishTrack: large }, (fake) => {
+            const enable = fake.self.enableVideo;
+            fake.self.enableVideo = async (track) => {
+                await enable(track);
+                addSender(connection, track, { sendEncodings: fake.options.overrides.simulcastConfig.encodings });
+            };
+        });
+        assert.equal(host.meeting.options.overrides.simulcastConfig.encodings[1].maxBitrate, 1_500_000);
+        assert.deepEqual(said(senders.at(-1).parameters.encodings), ['q', 6, 150_000, 'h', 1, 2_500_000]);
+        await host.session.leave();
     },
 
     async 'connection: reconnecting, given up after a while, removed, left'() {

@@ -4,6 +4,8 @@
  * starts no SDK that was built without it. It also puts the calls of assets/online/realtimekit_layers.js into it (which
  * layer of a camera a tile gets, what our own camera sends - that module says why): the SDK has no setting for them.
  *
+ * The built file says that it was modified (MODIFIED), as the SDK's licence asks (Apache-2.0).
+ *
  * An SDK that reaches the browser's navigator another way stops the build: check again what it sends
  * (docs/features/online-competitions/venue.md §2.7). So does one whose code changed at one of OUR_CALLS (§2.1 "Layers").
  */
@@ -34,6 +36,10 @@ const OUR_CALLS = [
     ...['m(this, "videoPeerConsumerMap", ', 'get roomNodeClient() {', 'closeConsumersById(t) {', '\n  scheduleSyncConsumers(t) {'].map((code) => [code.trim(), code, 1, null]),
 ];
 
+// Apache License 2.0, 4(b): a modified file says so. `@license` keeps it through the minifier, with the SDK's own notices
+// (the chunk's .LICENSE.txt)
+const MODIFIED = '/*! @license @cloudflare/realtimekit (Apache-2.0) - modified by MySpeedPuzzling: no device names, our own camera layers (assets/build/realtimekit-navigator-loader.js) */';
+
 function withOurCalls(source, layersModule) {
     let built = source;
 
@@ -47,7 +53,8 @@ function withOurCalls(source, layersModule) {
         built = ours === null ? built : built.replace(code, ours);
     }
 
-    return `import { addSender, keepRoom, simulcastLayer, simulcastOf } from ${JSON.stringify(layersModule)}; ${built}`;
+    // All on the first line, as above
+    return `${MODIFIED} import { addSender, keepRoom, simulcastLayer, simulcastOf } from ${JSON.stringify(layersModule)}; ${built}`;
 }
 
 function withQuietNavigator(source, navigatorModule) {
@@ -71,3 +78,4 @@ module.exports.withQuietNavigator = withQuietNavigator;
 module.exports.NAVIGATOR_MODULE = NAVIGATOR_MODULE;
 module.exports.withOurCalls = withOurCalls;
 module.exports.LAYERS_MODULE = LAYERS_MODULE;
+module.exports.MODIFIED = MODIFIED;

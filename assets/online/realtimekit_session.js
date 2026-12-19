@@ -23,7 +23,7 @@
  *   who may not be in the room, and our pages show only what they should.
  * - **The page's tracks stay the page's**: RealtimeKit stops what it is given, so it gets a clone - stopped here when
  *   unpublished, when the page's own track ends, and before camera.js opens a camera again (track_copies.js: a clone
- *   keeps the lens busy). The puzzle camera goes out in two layers (CAMERA_LAYERS).
+ *   keeps the lens busy). The puzzle camera goes out in two layers (cameraLayers()).
  * - **Turning a track on can fail silently**: the SDK ignores enableVideo() / enableAudio() while the source is still on
  *   and swallows what goes wrong inside, so what a failure left on is turned off first, the result is read back, and a
  *   failed track leaves nothing behind - the page's next try starts from nothing. One change per source at a time.
@@ -70,24 +70,27 @@ export const PARTICIPANT_REMOVED = 4;
 export const SMALL_TILE_PX = 180;
 const SMALL_BITRATE = 150_000;
 const LOUNGE_BITRATE = 450_000;
-const CAMERA_BITRATE = 900_000;
+const PUZZLE_BITRATE = 900_000;
+// A host's camera and the studio's (it may be broadcast): by the shorter side of the picture, the first that fits
+const HOST_BITRATES = [[1000, 2_500_000], [700, 1_500_000], [0, 900_000]];
 
 /**
- * What a camera of this size sends. `limit`: the size it is to be held to (limitCamera()) - where the browser did not
- * make the track smaller, the encoder does
+ * What a camera of this size sends. `limit`: the size it is to be held to (limitCamera(): the lounge's) - where the
+ * browser did not make the track smaller, the encoder does. `puzzleCamera`: a participant's in the hall (joinRoom())
  */
-export function cameraLayers(size, limit = null) {
+export function cameraLayers(size, limit = null, puzzleCamera = false) {
     const shorter = Math.min(Number(size?.width) || 1280, Number(size?.height) || 720);
     const down = limit === null ? 1 : Math.max(1, shorter / Math.min(limit.width, limit.height));
-    const height = shorter / down;
+    const host = limit === null && !puzzleCamera;
+    const bitrate = host
+        ? HOST_BITRATES.find(([from]) => shorter >= from)[1]
+        : (limit === null ? PUZZLE_BITRATE : LOUNGE_BITRATE);
 
     return [
         { rid: 'q', scaleResolutionDownBy: Math.max(down, shorter / SMALL_TILE_PX), maxBitrate: SMALL_BITRATE, maxFramerate: 20 },
-        { rid: 'h', scaleResolutionDownBy: down, maxBitrate: height <= 400 ? LOUNGE_BITRATE : CAMERA_BITRATE, maxFramerate: 24 },
+        { rid: 'h', scaleResolutionDownBy: down, maxBitrate: bitrate, maxFramerate: host ? 30 : 24 },
     ];
 }
-
-export const CAMERA_LAYERS = cameraLayers({ width: 1280, height: 720 });
 
 export const EVERYBODY = '*';
 export const EVERY_HOST = 'h:*';
@@ -242,11 +245,11 @@ async function loadSdk() {
 /**
  * Exported for tests/online-realtimekit-sdk-harness.mjs, which starts the real SDK with it
  */
-export function startMeeting(module, token) {
+export function startMeeting(module, token, { puzzleCamera = false } = {}) {
     return (module?.default ?? module).init({
         authToken: token,
         defaults: { audio: false, video: false, viewMode: 'MANUAL' },
-        overrides: { simulcastConfig: { encodings: CAMERA_LAYERS.map((layer) => ({ ...layer })) } },
+        overrides: { simulcastConfig: { encodings: cameraLayers(null, null, puzzleCamera) } },
         modules: QUIET_MODULES,
     });
 }
@@ -259,6 +262,8 @@ export function startMeeting(module, token) {
  * @param {function(string): boolean} [options.isKnown]  may the viewer know of this identity? (people.js)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
+ * @param {boolean} [options.puzzleCamera]         what is published is a participant's puzzle camera: up to 150 at once, a
+ *   smaller bitrate than a host's or the studio's (cameraLayers())
  * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
  * @param {function(): Promise<object>} [options.loadClient]   @cloudflare/realtimekit - its own chunk
  * @param {number} [options.reconnectGiveUpMs]
@@ -271,13 +276,14 @@ export async function joinRoom({
     isKnown = () => true,
     roomOptions = {},
     publishTrack = null,
+    puzzleCamera = false,
     connectOptions = {},
     loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
     window: win = globalThis.window ?? null,
 }) {
     const module = await loadClient();
-    const meeting = await startMeeting(module, token);
+    const meeting = await startMeeting(module, token, { puzzleCamera });
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
@@ -910,7 +916,7 @@ export async function joinRoom({
         }
 
         try {
-            await sendLayers(entry.clone, cameraLayers(entry.clone.getSettings?.(), cameraLimit));
+            await sendLayers(entry.clone, cameraLayers(entry.clone.getSettings?.(), cameraLimit, puzzleCamera));
         } catch (e) {
             // The sender is being replaced: told again with its next track
         }

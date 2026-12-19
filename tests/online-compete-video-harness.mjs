@@ -835,6 +835,7 @@ const scenarios = {
         assert.deepEqual(server.requests, [{ room: 'hall', role: 'camera' }]);
         const [session] = livekit.sessions;
         assert.equal(session.options.allowSubscribers, 'moderators');
+        assert.equal(session.options.puzzleCamera, true, 'one of up to 150: the smaller bitrate');
         assert.deepEqual(session.options.connectOptions, { autoSubscribe: false }, 'nothing received by itself');
         assert.equal(session.options.url, 'wss://livekit.test');
         assert.deepEqual(session.published(), [{ track: camera, source: 'camera' }]);
@@ -1094,6 +1095,7 @@ const scenarios = {
         assert.deepEqual(server.requests.at(-1), { room: 'studio', role: 'camera' });
         const studio = livekit.sessions[1];
         assert.equal(studio.options.allowSubscribers, 'all');
+        assert.ok(!studio.options.puzzleCamera, 'may be broadcast: a host\'s bitrate');
         assert.deepEqual(studio.published(), [{ track: camera, source: 'camera' }, { track: microphones[0], source: 'microphone' }]);
         assert.equal(microphones.length, 1, 'asked once, at that moment');
         assert.deepEqual(events.studio, [{ type: 'connected' }]);

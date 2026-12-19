@@ -12,7 +12,9 @@ use SpeedPuzzling\Web\Entity\OnlineLounge;
  * The lounge of one event day (docs/features/online-competitions/venue-parts.md §4 "Who gets in"): the day's online
  * rounds (by start) and when it is open - from the first round's start until CLOSES_AFTER past the last round's end;
  * a host may close it sooner, or keep it open (reopened) until the venue's window ends, KEPT_OPEN_UNTIL past it.
- * `eventRoundIds` is every online round of the event, whatever the day - whose topics the open pages follow (LoungeSignal).
+ * `eventRounds` is every online round of the event, whatever the day: whose topics the open pages follow (LoungeSignal), and
+ * where somebody of this lounge may be solving now (LoungeAccess::solvingRoundsOf() - a round after midnight is another
+ * day's).
  * `scope` is the day's hall (LiveVideoScope::hall()): the voices, hands, chat and switches of the lounge are all keyed by it.
  */
 final readonly class LoungeDay
@@ -22,7 +24,7 @@ final readonly class LoungeDay
 
     /**
      * @param non-empty-list<CompetitionRound> $rounds the day's online rounds, by start
-     * @param list<string> $eventRoundIds
+     * @param list<CompetitionRound> $eventRounds
      */
     public function __construct(
         public string $scope,
@@ -31,7 +33,7 @@ final readonly class LoungeDay
         public DateTimeImmutable $opensAt,
         public DateTimeImmutable $lastEndsAt,
         public null|OnlineLounge $lounge,
-        public array $eventRoundIds = [],
+        public array $eventRounds = [],
     ) {
     }
 
@@ -46,6 +48,27 @@ final readonly class LoungeDay
     public function roundIds(): array
     {
         return array_map(static fn (CompetitionRound $round): string => strtolower($round->id->toString()), $this->rounds);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function eventRoundIds(): array
+    {
+        return array_map(static fn (CompetitionRound $round): string => strtolower($round->id->toString()), $this->eventRounds);
+    }
+
+    /**
+     * The scopes of every lounge day of the event, this one's too
+     *
+     * @return list<string>
+     */
+    public function eventScopes(): array
+    {
+        return array_values(array_unique([
+            $this->scope,
+            ...array_map(static fn (CompetitionRound $round): string => LiveVideoScope::hall($round)->value, $this->eventRounds),
+        ]));
     }
 
     public function closesAt(): DateTimeImmutable

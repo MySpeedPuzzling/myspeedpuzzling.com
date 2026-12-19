@@ -53,7 +53,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
- * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>}
+ * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
  * reads the day's camera rows once (and the presence of their people once, LiveVideoVoices::pagesAreGone()), and
@@ -111,6 +111,14 @@ final readonly class LoungeVenue
     }
 
     /**
+     * The device a participant's camera was turned on from (`me.cameraDevice`, told to its own person only)
+     */
+    public function cameraDeviceOf(LoungeDay $day, string $participantId): null|string
+    {
+        return $this->cached($day)['devices'][strtolower($participantId)] ?? null;
+    }
+
+    /**
      * The day's rounds as the camera filters see them: started or not, their puzzles
      *
      * @return LoungeRoundFacts
@@ -122,7 +130,7 @@ final readonly class LoungeVenue
 
     /**
      * The shared answer and what the viewers' filters need (never sent): the day's rounds (started or not, their puzzles),
-     * the cameras a host stopped, every camera row's video id by participant
+     * the cameras a host stopped, every camera row's video id and device by participant
      *
      * @return LoungeCached
      */
@@ -370,10 +378,20 @@ final readonly class LoungeVenue
         $gone = $this->liveVideoVoices->pagesAreGone(array_map(static fn (OnlineLoungeCamera $camera): array => [
             'competition' => $camera->competition->id->toString(),
             'participant' => $camera->participant->id->toString(),
+            // The device it was turned on from - another page of theirs (a laptop) keeps no camera of the phone
+            'device' => $camera->presenceKey,
             'since' => $camera->shownAt,
         ], $rows), RoundClock::milliseconds($this->clock->now()));
 
         return array_values(array_filter($rows, static fn (OnlineLoungeCamera $camera, int $index): bool => ($gone[$index] ?? false) === false, ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * Was the device a shown camera was turned on from gone since (LiveVideoVoices::pagesAreGone())?
+     */
+    public function cameraIsGone(OnlineLoungeCamera $camera): bool
+    {
+        return $camera->isShown() && $this->shownOf([$camera]) === [];
     }
 
     /**
@@ -410,12 +428,14 @@ final readonly class LoungeVenue
     {
         $now = $this->clock->now();
         $facts = [];
+        $puzzles = $this->competitionRoundPuzzleRepository->puzzleIdsOfRounds($day->rounds);
 
         foreach ($day->rounds as $round) {
             $clock = RoundClock::fromRound($round, $now);
-            $facts[strtolower($round->id->toString())] = [
+            $roundId = strtolower($round->id->toString());
+            $facts[$roundId] = [
                 'started' => $clock->status === RoundClock::RUNNING || $clock->status === RoundClock::ENDED,
-                'puzzles' => $this->competitionRoundPuzzleRepository->puzzleIdsOfRound($round),
+                'puzzles' => $puzzles[$roundId] ?? [],
             ];
         }
 
@@ -433,7 +453,7 @@ final readonly class LoungeVenue
     /**
      * The shared answer, with the cameras a host stopped and every camera row's video id - from one read of the rows
      *
-     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>}
+     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>}
      */
     private function build(LoungeDay $day): array
     {
@@ -442,8 +462,13 @@ final readonly class LoungeVenue
         $seen = [];
         $rows = $this->onlineLoungeCameraRepository->allOf($day->scope);
         $identities = [];
+        $devices = [];
 
         foreach ($rows as $row) {
+            if ($row->presenceKey !== null) {
+                $devices[strtolower($row->participant->id->toString())] = $row->presenceKey;
+            }
+
             if ($row->customParticipantId !== null) {
                 $identities[strtolower($row->participant->id->toString())] = $row->customParticipantId;
             }
@@ -511,7 +536,7 @@ final readonly class LoungeVenue
             }
         }
 
-        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities];
+        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities, 'devices' => $devices];
     }
 
     public function forget(string $scope): void

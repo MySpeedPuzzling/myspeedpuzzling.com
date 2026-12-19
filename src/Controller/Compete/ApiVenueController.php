@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The lounge of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
  * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{lounge: LoungeVenue's shared
- * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera, cameraViewers, cameraAsItWas}}`: `lounge` is the same for everybody of the day (ids only - names come from
+ * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera, cameraDevice, cameraViewers, cameraAsItWas}}`: `lounge` is the same for everybody of the day (ids only - names come from
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
  *
@@ -91,17 +91,22 @@ final class ApiVenueController extends AbstractController
                 'video' => $this->liveVideoKeys->mayBeInTheHall($access),
                 // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
                 'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off'),
+                // ... and the device it is shown from: on another one it is off (their laptop never takes over the camera of
+                // their phone by itself)
+                'cameraDevice' => $cameraOn ? $this->loungeVenue->cameraDeviceOf($day, $self) : null,
                 // LiveKit: who may receive it (LoungeCameraViewers - their page sets the track permission to exactly
                 // these besides the round's own rule); RealtimeKit has no such permission (each page filters by `seen`)
                 'cameraViewers' => $cameraOn && !$this->liveVideoSettings->isRealtimeKit() ? $this->loungeCameraViewers->of($day, $access, $blocked) : null,
                 // May "Camera as it was" ask by itself (lounge_panel.js)? Only after their round ran - in the lounge after
                 // their Done or the round's end, never while they wait for it (their puzzle would be on it at GO) - and
-                // never over their own last "off" (from any of their devices) nor a host's Allow after a stop, nor while
-                // another round of theirs today runs or starts within a minute (ShowLoungeCamera would refuse it)
+                // never over their own last "off" (from any of their devices) nor a host's Allow after a stop, nor once it was
+                // shown from a device of theirs (another one shows it now, or that one was gone: their own tap brings it
+                // back), nor while another round of theirs runs or starts within a minute (ShowLoungeCamera would refuse it)
                 'cameraAsItWas' => $refusal === null
                     && $access->entry !== null
                     && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true)
                     && !in_array($self, $this->loungeVenue->turnedOffOf($day), true)
+                    && $this->loungeVenue->cameraDeviceOf($day, $self) === null
                     && $this->loungeAccess->stillSolvingAmong($day, [$self]) === [],
             ],
         ]);

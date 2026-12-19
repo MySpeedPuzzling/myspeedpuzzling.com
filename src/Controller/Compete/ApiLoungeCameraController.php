@@ -54,10 +54,12 @@ final class ApiLoungeCameraController extends AbstractController
         }
 
         // Only the device that holds the entry's camera (the one the hall's camera key goes to - ApiVideoTokenController)
+        $deviceId = OnlineHeartbeat::deviceId($body['deviceId'] ?? null);
+
         if ($access->entry !== null) {
             $cameraDevice = $this->onlineEntryRepository->ofEntry($access->entry->id->toString())?->activeDeviceId;
 
-            if ($cameraDevice !== null && OnlineHeartbeat::deviceId($body['deviceId'] ?? null) !== $cameraDevice) {
+            if ($cameraDevice !== null && $deviceId !== $cameraDevice) {
                 return $this->lounge->json(['done' => false, 'refused' => 'not_camera_device']);
             }
         }
@@ -79,6 +81,11 @@ final class ApiLoungeCameraController extends AbstractController
             return $this->lounge->json(['done' => true, 'status' => 'off']);
         }
 
+        // Nobody could tell whether the camera's device is still there
+        if ($deviceId === null) {
+            return $this->lounge->json(['done' => false, 'refused' => 'not_camera_device']);
+        }
+
         $round = $access->round;
         assert($round !== null); // a lounge day comes from the link's round
 
@@ -89,7 +96,7 @@ final class ApiLoungeCameraController extends AbstractController
             participantId: $participantId,
             // No video for them (a simple-timer round, no entry, video off): nobody could see it - `not_in_room`
             identity: $this->liveVideoKeys->hallIdentityOf($access),
-            presenceKey: $access->team?->id->toString() ?? $participantId,
+            deviceId: $deviceId,
         ));
 
         if ($shown instanceof JsonResponse) {

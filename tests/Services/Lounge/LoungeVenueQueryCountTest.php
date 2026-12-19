@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\Lounge;
 
 use Doctrine\DBAL\Connection;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
@@ -90,19 +94,62 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     public function testAWarmReadOfVenueAndPeopleCostsAFewStatements(): void
     {
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $statements = $this->statementsOfReads();
+
+        self::assertSame(['venue' => 10, 'people' => 14], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * ... and as many for an event of eight online rounds over three days, warm or cold: the lounge's days, their rounds'
+     * puzzles and settings are read at once, never round by round
+     */
+    public function testAnEventOfManyRoundsCostsNoMoreStatements(): void
+    {
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $few = $this->statementsOfReads();
+        $entityManager = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $before = self::getContainer()->get(CompetitionRoundRepository::class)->withOnlineTimingOf(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+
+        for ($index = count($before); $index < 8; $index++) {
+            $first = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+            $round = new CompetitionRound(id: Uuid::uuid7(), competition: $first->competition, name: 'More ' . $index, minutesLimit: 60, startsAt: $first->startsAt->modify('+' . ($index * 8) . ' hours'));
+            $entityManager->persist($round);
+            $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, $first->startsAt->modify('-7 days'), null));
+        }
+
+        $entityManager->flush();
+        self::assertCount(8, self::getContainer()->get(CompetitionRoundRepository::class)->withOnlineTimingOf(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP));
+        $many = $this->statementsOfReads();
+
+        self::assertSame(array_map(count(...), $few), array_map(count(...), $many), (string) json_encode($many, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * @return array<string, list<mixed>> "path cold|warm" => its statements
+     */
+    private function statementsOfReads(): array
+    {
         $statements = [];
 
         foreach (['venue', 'people'] as $path) {
-            for ($read = 0; $read < 2; $read++) {
+            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
+
+            // Warm: the shortest of three - the shared answers live a second, a busy computer may take longer between two reads
+            for ($read = 0; $read < 4; $read++) {
                 self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
                 self::getContainer()->get('doctrine.debug_data_holder')->reset();
                 $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
                 self::assertResponseIsSuccessful();
-                $statements[$path] = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
+                $sql = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
+                $name = $path . ($read === 0 ? ' cold' : ' warm');
+
+                if (!isset($statements[$name]) || count($sql) < count($statements[$name])) {
+                    $statements[$name] = $sql;
+                }
             }
         }
 
-        self::assertSame(['venue' => 11, 'people' => 14], array_map(count(...), $statements), (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return $statements;
     }
 
     /**
@@ -130,15 +177,17 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 return [];
             }
 
-            public function seen(string $competitionId, string $participantId, int $nowMs): void
+            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void
             {
             }
 
-            public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+            public function devicesOfPeople(string $competitionId, array $participantIds): array
             {
                 $this->many++;
 
-                return ['alive' => RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'))];
+                $now = RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'));
+
+                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now]]];
             }
         };
         $clock = self::getContainer()->get(ClockInterface::class);
@@ -147,11 +196,13 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $holders = [];
 
         for ($index = 0; $index < 20; $index++) {
-            $holders[] = ['competition' => 'event', 'participant' => 'gone-' . $index, 'since' => $long];
+            $holders[] = ['competition' => 'event', 'participant' => 'gone-' . $index, 'device' => null, 'since' => $long];
         }
 
-        $holders[] = ['competition' => 'Event', 'participant' => 'Alive', 'since' => $long];
-        $holders[] = ['competition' => 'event', 'participant' => null, 'since' => $long];
+        $holders[] = ['competition' => 'Event', 'participant' => 'Alive', 'device' => null, 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => null, 'device' => null, 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => 'alive', 'device' => 'phone', 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => 'alive', 'device' => 'laptop', 'since' => $long];
         $gone = $voices->pagesAreGone($holders, RoundClock::milliseconds($clock->now()));
 
         self::assertSame(1, $presence->many, 'one read per event');
@@ -159,6 +210,8 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::assertSame(array_fill(0, 20, true), array_slice($gone, 0, 20));
         self::assertFalse($gone[20], 'its page beats');
         self::assertFalse($gone[21], 'nobody known: never gone');
+        self::assertFalse($gone[22], 'that device beats');
+        self::assertTrue($gone[23], 'another device of theirs does, this one never did');
     }
 
     private function camera(string $participantId, string $roundId): void
@@ -167,7 +220,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         // Shown a minute ago: its page's presence is asked (LiveVideoVoices::GONE_AFTER_MS)
         $this->connection->executeStatement(
             "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
-             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 11:59:00', :round, :participant)",
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 11:59:00', :round, 'phone')",
             [
                 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
                 'scope' => LiveVideoScope::hall($round)->value,
@@ -176,8 +229,10 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 'round' => $roundId,
             ],
         );
-        // Their pages beat a moment ago
-        self::getContainer()->get(OnlinePresence::class)->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $participantId, RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00')));
+        // Their devices beat since then
+        foreach (['11:59:00', '11:59:30', '12:00:00'] as $at) {
+            self::getContainer()->get(OnlinePresence::class)->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $participantId, 'phone', RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 ' . $at)));
+        }
     }
 
     /**

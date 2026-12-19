@@ -27,7 +27,7 @@ final readonly class LiveVideoVoices
 {
     public const string EVERYBODY = '*';
     public const string EVERY_HOST = 'h:*';
-    public const int GONE_AFTER_MS = 45_000;
+    public const int GONE_AFTER_MS = OnlinePresence::GONE_AFTER_MS;
 
     public function __construct(
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
@@ -84,6 +84,7 @@ final readonly class LiveVideoVoices
         return array_values($this->pagesAreGone(array_map(static fn (LiveVideoVoice $voice): array => [
             'competition' => $voice->competition->id->toString(),
             'participant' => $voice->presenceKey === null ? null : $voice->participant?->id->toString(),
+            'device' => null,
             'since' => $voice->allowedAt,
         ], $voices), $nowMs));
     }
@@ -92,10 +93,11 @@ final readonly class LiveVideoVoices
      * Whose pages are gone, of what a lounge holds for people (a voice, a camera - OnlineLoungeCamera): no page of the
      * person's link beat for GONE_AFTER_MS, and what is held is older than that. **The person, never the round they were in
      * when it was opened**: their page moves on to the day's next round by itself, also to one they are not entered in or
-     * where they are in a pair or team (venue-parts.md §4: a camera went off 45 s after the round changed). Without a
-     * person: never gone. One presence read per event, never one per camera.
+     * where they are in a pair or team (venue-parts.md §4: a camera went off 45 s after the round changed). **With a
+     * `device`** (a camera) only that device counts, and it must have stayed since: one that was gone and came back does not
+     * bring its camera back by itself. Without a person: never gone. One presence read per event, never one per camera.
      *
-     * @param array<array-key, array{competition: string, participant: null|string, since: \DateTimeImmutable}> $holders
+     * @param array<array-key, array{competition: string, participant: null|string, device: null|string, since: \DateTimeImmutable}> $holders
      * @return array<array-key, bool> the same keys - gone or not
      */
     public function pagesAreGone(array $holders, int $nowMs): array
@@ -113,14 +115,26 @@ final readonly class LiveVideoVoices
 
         foreach ($toAsk as $competitionId => $people) {
             try {
-                $seen = $this->onlinePresence->lastSeenOfPeople((string) $competitionId, array_values($people));
+                $devicesOf = $this->onlinePresence->devicesOfPeople((string) $competitionId, array_values($people));
             } catch (\Throwable) {
                 // Presence is telemetry: unknown is not gone
                 continue;
             }
 
             foreach ($people as $index => $participantId) {
-                $gone[$index] = $nowMs - ($seen[$participantId] ?? 0) > self::GONE_AFTER_MS;
+                $devices = $devicesOf[$participantId] ?? [];
+                $holder = $holders[$index];
+
+                if ($holder['device'] !== null) {
+                    $device = $devices[$holder['device']] ?? null;
+                    $gone[$index] = $device === null
+                        || $nowMs - $device['lastMs'] > self::GONE_AFTER_MS
+                        || $device['sinceMs'] - RoundClock::milliseconds($holder['since']) > self::GONE_AFTER_MS;
+
+                    continue;
+                }
+
+                $gone[$index] = $devices === [] || $nowMs - max(array_column($devices, 'lastMs')) > self::GONE_AFTER_MS;
             }
         }
 

@@ -27,14 +27,16 @@
  * comes near); a read under way or failing - and no good one came for STALE_ANSWER_MS, only whom the answer marks
  * `stripStays` (the own team, whoever solves the link's own round) stays on it: anybody else may be solving another round
  * by now. The next good answer brings them back; a quiet page keeps its strip. Names and voices keep the last answer.
- * **Without a live stream** (`streamLive`, a participant's page) nothing tells of a start: while somebody who may leave it
+ * **Without a live stream** (`stream`, a participant's page; silent for CAMERAS_SILENCE_MS is gone too) nothing tells of a start: while somebody who may leave it
  * is on the strip, the answer is read again every CAMERAS_WITHOUT_STREAM_MS and trusted STALE_WITHOUT_STREAM_MS at most.
+ * **A page that was away** (away(): hidden, asleep, offline, its stream lost) for more than AWAY_MS does not trust what it
+ * holds at all: the strip is down to `stripStays` at once, until an answer read since then.
  *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
 
 import { retryAfterMs } from '../official_results_api.js';
-import { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
+import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
 // The lounge's signal (LoungeSignal) - with `clock: true` after a round's clock moved: who is on the strip may have changed
@@ -92,15 +94,16 @@ export class PeopleDirectory {
         now = () => Date.now(),
         // The server's time (clock_sync.js), for `stripChangesAtMs`
         serverNow = now,
-        // Whether the server's signals arrive now - a page without a stream of its own says nothing (hosts, the watch page)
-        streamLive = () => true,
+        // Whether the server's signals arrive (official_results_events.js facts()) - a page without a stream of its own says
+        // nothing (hosts, the watch page)
+        stream = () => ({ live: true }),
         random = Math.random,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
     }) {
         this.load = load;
         this.now = now;
         this.serverNow = serverNow;
-        this.streamLive = streamLive;
+        this.stream = stream;
         this.random = random;
         this.timers = timers;
 
@@ -131,8 +134,10 @@ export class PeopleDirectory {
         this.toldOld = false;
         // The read at the answer's `stripChangesAtMs`
         this.changeTimer = null;
-        // When the answer held was read, or the live stream was last seen (it would have told of a change until then)
+        // When the answer held was read
         this.currentAsOfMs = null;
+        // The page was away and has no answer from after it (paced_reader.js awayGap())
+        this.awayFor = null;
         this.streamTimer = null;
     }
 
@@ -148,7 +153,7 @@ export class PeopleDirectory {
     }
 
     trustedUntil() {
-        return trustedUntilMs({ wantedSinceMs: this.wantedSinceMs, streamLive: this.streamLive(), asOfMs: this.currentAsOfMs });
+        return trustedUntilMs({ wantedSinceMs: this.wantedSinceMs, readAtMs: this.currentAsOfMs, stream: this.stream(), away: this.awayFor });
     }
 
     someMayLeaveTheStrip() {
@@ -157,7 +162,7 @@ export class PeopleDirectory {
 
     /**
      * A look at the stream every CAMERAS_WITHOUT_STREAM_MS (+ a spread, from the start of the last read - `goneMs`): live =
-     * the answer is current, not live = read again (the end of that read looks on)
+     * the answer is current, not live (silent for CAMERAS_SILENCE_MS too) = read again (the end of that read looks on)
      */
     watchStream(goneMs = 0) {
         this.timers.clear(this.streamTimer);
@@ -171,9 +176,7 @@ export class PeopleDirectory {
         this.streamTimer = this.timers.set(() => {
             this.streamTimer = null;
 
-            if (this.streamLive()) {
-                this.currentAsOfMs = this.now();
-            } else if (this.someMayLeaveTheStrip()) {
+            if (!this.stream().live && this.someMayLeaveTheStrip()) {
                 this.watchAge();
                 this.ask(0);
 
@@ -212,12 +215,21 @@ export class PeopleDirectory {
                 return;
             }
 
-            this.toldOld = true;
+            this.tellOld();
 
-            if (this.someMayLeaveTheStrip()) {
-                [...this.listeners].forEach((listener) => listener());
+            // The stream went silent just now: nothing else would ask before the next look at it
+            if (this.wantedSinceMs === null && this.someMayLeaveTheStrip()) {
+                this.ask(0);
             }
         }, Math.max(0, until - this.now()));
+    }
+
+    tellOld() {
+        this.toldOld = true;
+
+        if (this.someMayLeaveTheStrip()) {
+            [...this.listeners].forEach((listener) => listener());
+        }
     }
 
     forgetAge() {
@@ -373,6 +385,29 @@ export class PeopleDirectory {
         this.ask(this.random() * SPREAD_MS);
     }
 
+    /**
+     * The page is back, it may have heard nothing since `sinceMs` (null: unknown, only read again): what it holds is not
+     * trusted as before - after AWAY_MS not at all, the listeners hear it at once. `atOnce`: read without the spread (only
+     * this page is back)
+     */
+    away(sinceMs = null, { atOnce = false } = {}) {
+        if (sinceMs !== null) {
+            this.awayFor = awayGap(this.awayFor, sinceMs, this.now());
+        }
+
+        this.changed();
+
+        if (atOnce) {
+            this.ask(0);
+        }
+
+        if (this.listeners.size > 0 && this.answer !== null && !this.toldOld && this.isOld()) {
+            this.timers.clear(this.ageTimer);
+            this.ageTimer = null;
+            this.tellOld();
+        }
+    }
+
     ask(delayMs) {
         if (this.listeners.size === 0) {
             return;
@@ -427,6 +462,11 @@ export class PeopleDirectory {
             // Asked for again after this read began: a newer one is still wanted
             this.wantedSinceMs = this.wantedAgainAtMs;
             this.currentAsOfMs = this.startedAt;
+
+            if (this.awayFor !== null && this.startedAt >= this.awayFor.atMs) {
+                this.awayFor = null;
+            }
+
             const wasOld = this.toldOld;
             this.forgetAge();
             this.take(answer, wasOld);

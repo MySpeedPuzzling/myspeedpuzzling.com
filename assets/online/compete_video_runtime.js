@@ -627,6 +627,8 @@ export class ParticipantVideo {
                 showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
+                // The studio below sends a guest's camera with a host's bitrate: it may be broadcast
+                puzzleCamera: true,
                 roomOptions: this.roomOptions(),
             }),
             onSession: (session) => this.hallJoined(hall, session),

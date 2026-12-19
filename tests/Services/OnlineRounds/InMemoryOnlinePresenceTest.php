@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 
 final class InMemoryOnlinePresenceTest extends TestCase
@@ -50,14 +51,36 @@ final class InMemoryOnlinePresenceTest extends TestCase
     public function testAPersonIsSeenInTheEventWhicheverRoundTheirPageShows(): void
     {
         $presence = new InMemoryOnlinePresence();
-        $presence->seen('EVENT-1', 'PERSON-A', 1_000);
-        $presence->seen('event-1', 'person-a', 16_000);
-        $presence->seen('event-1', 'person-b', 5_000);
-        $presence->seen('event-2', 'person-c', 7_000);
+        $from = 1_792_000_000_000;
+        $presence->seen('EVENT-1', 'PERSON-A', 'Phone', $from);
+        $presence->seen('event-1', 'person-a', 'Phone', $from + 45_000);
+        $presence->seen('event-1', 'person-a', 'laptop', $from + 46_000);
+        $presence->seen('event-1', 'person-b', '7', $from + 5_000);
+        $presence->seen('event-2', 'person-c', 'phone', $from + 7_000);
 
-        self::assertEquals(['person-a' => 16_000, 'person-b' => 5_000], $presence->lastSeenOfPeople('Event-1', ['Person-A', 'person-b', 'person-c']));
-        self::assertSame([], $presence->lastSeenOfPeople('event-1', []));
-        self::assertSame([], $presence->lastSeenOfPeople('event-3', ['person-a']));
+        self::assertEquals([
+            'person-a' => [
+                'Phone' => ['sinceMs' => $from, 'lastMs' => $from + 45_000],
+                'laptop' => ['sinceMs' => $from + 46_000, 'lastMs' => $from + 46_000],
+            ],
+            'person-b' => ['7' => ['sinceMs' => $from + 5_000, 'lastMs' => $from + 5_000]],
+        ], $presence->devicesOfPeople('Event-1', ['Person-A', 'person-b', 'person-c']));
+        self::assertSame([], $presence->devicesOfPeople('event-1', []));
+        self::assertSame([], $presence->devicesOfPeople('event-3', ['person-a']));
+
+        // Gone for longer than a page may be silent: back, but not there since
+        $presence->seen('event-1', 'person-a', 'Phone', $from + 45_000 + OnlinePresence::GONE_AFTER_MS + 1);
+        self::assertSame(
+            ['sinceMs' => $from + 90_001, 'lastMs' => $from + 90_001],
+            $presence->devicesOfPeople('event-1', ['person-a'])['person-a']['Phone'] ?? null,
+        );
+
+        // The last few devices only, whatever sends
+        foreach (['c', 'd', 'e', 'f'] as $index => $device) {
+            $presence->seen('event-1', 'person-a', $device, $from + 100_000 + $index);
+        }
+
+        self::assertEqualsCanonicalizing(['c', 'd', 'e', 'f'], array_keys($presence->devicesOfPeople('event-1', ['person-a'])['person-a'] ?? []));
         self::assertSame([], $presence->forRound('event-1'), 'no beat of a round');
     }
 }

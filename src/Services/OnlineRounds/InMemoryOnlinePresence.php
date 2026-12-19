@@ -23,7 +23,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
     private array $devices = [];
 
-    /** @var array<string, array<string, int>> competition id => participant id => when a page of theirs beat last */
+    /** @var array<string, array<string, array<string, array{sinceMs: int, lastMs: int}>>> competition id => participant id => device id */
     private array $people = [];
 
     /** How many reads of people were asked (one per call, whatever it asks for) - what a test counts round trips by */
@@ -58,12 +58,19 @@ final class InMemoryOnlinePresence implements OnlinePresence
         return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
     }
 
-    public function seen(string $competitionId, string $participantId, int $nowMs): void
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void
     {
-        $this->people[strtolower($competitionId)][strtolower($participantId)] = $nowMs;
+        $devices = $this->people[strtolower($competitionId)][strtolower($participantId)] ?? [];
+        $before = $devices[$deviceId] ?? null;
+        $devices[$deviceId] = [
+            'sinceMs' => $before !== null && $nowMs - $before['lastMs'] <= self::GONE_AFTER_MS ? $before['sinceMs'] : $nowMs,
+            'lastMs' => $nowMs,
+        ];
+        uasort($devices, static fn (array $a, array $b): int => $b['lastMs'] <=> $a['lastMs']);
+        $this->people[strtolower($competitionId)][strtolower($participantId)] = array_slice($devices, 0, self::MAX_DEVICES, true);
     }
 
-    public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+    public function devicesOfPeople(string $competitionId, array $participantIds): array
     {
         $this->peopleReads++;
 

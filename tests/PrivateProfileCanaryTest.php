@@ -37,6 +37,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -1855,7 +1856,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary')));
         $database = self::getContainer()->get(Connection::class);
         $cup = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
         $database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:b, :pairs)', ['b' => OfficialResultsFixture::ROUND_GROUP_B, 'pairs' => OfficialResultsFixture::ROUND_PAIRS]);
@@ -1896,7 +1897,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         self::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
             ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -1932,7 +1933,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $urls = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS];
         $profileLink = 'href="/en/player-profile/' . self::OWNER . '"';
 
@@ -2021,7 +2022,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $database = self::getContainer()->get(Connection::class);
         /** @var string $code */
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
@@ -2067,6 +2068,40 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString('"' . $code . '"', $content, $url);
                 self::assertStringNotContainsString('Hidden Hal</a>', $content, 'her name is a profile link: ' . $url);
             }
+        }
+    }
+
+    /**
+     * The overall table across the divisions (moving-divisions.md Part 3) on the page, the fragment, the JSON and the
+     * embed: her team's row is there with its people as in its division's table - never her name, id or profile code,
+     * to a guest or a stranger.
+     */
+    public function testTheOverallTableNeverNamesHer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'");
+        /** @var string $code */
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, self::STRANGERS['member']] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $this->get($browser, $url);
+                $overall = $browser->getCrawler()->filter('[data-league-overall]');
+                self::assertStringContainsString('Ivy Brook', $overall->html(), 'No canary: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $overall->html(), $url);
+                self::assertStringNotContainsString(self::OWNER, $overall->html(), $url);
+            }
+
+            $content = $this->get($browser, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+            self::assertStringContainsString('"overall"', $content, 'No canary: the JSON has no overall table.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content);
+            self::assertStringNotContainsString('"' . $code . '"', $content);
         }
     }
 
@@ -3116,6 +3151,33 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase('player2', $content, "The public page carries her code for {$who}.");
             self::assertStringContainsString('no-store', (string) $guest->getResponse()->headers->get('Cache-Control'));
         }
+    }
+
+    /**
+     * Puzzled 2026, the community's share card (docs/features/puzzled-2026.md "The community's card"): a private
+     * player without a solve of the year shares nobody's card - the very URL a guest gets, and neither the share step's
+     * markup nor the card's own words (its alt) carry her name, code or id. The guest's page is the control.
+     */
+    public function testThePuzzledCommunityCardIsNobodysForAPrivatePlayerWithoutASolve(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $playerId = YearRecapSeeding::player($connection, 'pzcommpriv', private: true, name: 'Zdenka Soukroma');
+        $connection->executeStatement("UPDATE player SET user_id = 'test|pzcommpriv' WHERE id = :id", ['id' => $playerId]);
+
+        $guestCard = (string) $browser->request('GET', '/en/puzzled/2026')->filter('[data-testid="puzzled-share"]')->attr('data-puzzled-share-image-url-value');
+        self::assertStringContainsString('/puzzled/2026/community-card/', $guestCard, 'The guest\'s story has no community card - no canary.');
+
+        TestingLogin::asPlayer($browser, $playerId);
+        $crawler = $browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        $share = $crawler->filter('[data-testid="puzzled-share"]');
+        self::assertSame($guestCard, $share->attr('data-puzzled-share-image-url-value'), 'Her community card is not the one everybody gets.');
+
+        $section = (string) $share->outerHtml();
+        self::assertStringNotContainsString('Zdenka', $section, 'The community card\'s share step names her.');
+        self::assertStringNotContainsStringIgnoringCase('pzcommpriv', $section, 'The community card\'s share step carries her code.');
+        self::assertStringNotContainsString($playerId, $section, 'The community card\'s share step carries her id.');
     }
 
     /**

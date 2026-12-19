@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Services\OrganizerMoment;
 use SpeedPuzzling\Web\Value\League\LeagueNightStart;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeeksChange;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
 use SpeedPuzzling\Web\Value\League\LeagueWeekRoundSetting;
@@ -103,6 +104,7 @@ final class ManageLeagueWeeksController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly OrganizerMoment $organizerMoment,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
+        private readonly LeagueWords $leagueWords,
     ) {
     }
 
@@ -209,6 +211,7 @@ final class ManageLeagueWeeksController extends AbstractController
                     $rowsAfter,
                     [...$weekRounds, ...$weekRoundsAfter],
                     self::changedPlaces($request, $placesBefore),
+                    $league->rules()->seasonWord,
                 );
 
                 // A new day said on its own, or after what else changed
@@ -225,7 +228,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 return $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueWeeksChanged) {
                 // Somebody saved the weeks meanwhile - the page shows what is saved now
-                $error = $this->translator->trans('league_manage.weeks.changed_meanwhile');
+                $error = $this->leagueWords->trans('league_manage.weeks.changed_meanwhile', $league->rules()->seasonWord);
                 $status = Response::HTTP_CONFLICT;
             } catch (LeagueNightStartRefused $startRefused) {
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
@@ -247,7 +250,7 @@ final class ManageLeagueWeeksController extends AbstractController
         $nights = $this->leagueNights->of(
             $leagueId,
             $playerId,
-            LeagueWeekRows::shownBeside($pageWeeks, $divisions, $sides, $this->translator),
+            LeagueWeekRows::shownBeside($pageWeeks, $divisions, $sides, $this->leagueWords, $league->rules()->seasonWord),
             LeagueWeekRows::roundIds($pageWeeks),
         );
         // An id typed by hand must not tell the name or day of somebody else's event (it may be a draft)
@@ -265,7 +268,7 @@ final class ManageLeagueWeeksController extends AbstractController
                 isset($nights[$refusedRoundId]) => $this->leagueWeeksChange->labelOfNew($nights[$refusedRoundId]),
                 default => '',
             };
-            $error = $this->refusalText($refused, $refusedNight, $refusedRoundId !== null ? $this->leagueWeeksChange->weeksOf($refusedRoundId, $savedRows) : '');
+            $error = $this->refusalText($refused, $refusedNight, $refusedRoundId !== null ? $this->leagueWeeksChange->weeksOf($refusedRoundId, $savedRows, $league->rules()->seasonWord) : '');
         }
 
         // The events a new night can be created at: the ones this league plays at first, the organiser's others apart
@@ -298,7 +301,7 @@ final class ManageLeagueWeeksController extends AbstractController
         $inWeeks = [];
 
         foreach ($candidates as $candidate) {
-            $inWeeks[$candidate->roundId] = $this->leagueWeeksChange->weeksOf($candidate->roundId, $savedRows);
+            $inWeeks[$candidate->roundId] = $this->leagueWeeksChange->weeksOf($candidate->roundId, $savedRows, $league->rules()->seasonWord);
         }
 
         $response = $this->render('league_manage/weeks.html.twig', [

@@ -70,7 +70,7 @@
         {%- set show_organization = organization is not null and (organization.isPublic or is_granted('ORGANIZATION_EDIT', organization.id)) -%}
         {% embed 'event_parts/_detail_header.html.twig' with {
             crumbs: [{label: 'events.title'|trans, url: path('events')}]|merge(show_organization ? [{label: organization.name, url: path('organization_detail', {slug: organization.slug})}] : []),
-            logo: event.logo,
+            logo: event_logo(event.logo, null, show_organization ? organization.logo : null).path ?? null,
             name: event.name,
             description: event.description,
             return_fallback_url: path('events'),

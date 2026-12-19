@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * A ranking over time's public surfaces cost the same number of statements for 3 people as for 2,000 people over 100
@@ -27,7 +28,7 @@ final class RankingPagesQueryBudgetTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('rkb_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/ranking-budget-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('rkb_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/ranking-budget-test')));
         $data = $this->rankingData();
         $data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900, 'Zoe Field' => 2000]);
         $ranking = $data->ranking();

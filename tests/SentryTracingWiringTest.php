@@ -8,7 +8,7 @@ use Sentry\SentryBundle\Tracing\Twig\TwigTracingExtension;
 use Sentry\SentrySdk;
 use Sentry\Tracing\Span;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Twig\TemplateTracingTwigExtension;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -25,16 +25,17 @@ final class SentryTracingWiringTest extends WebTestCase
         self::assertTrue($twig->hasExtension(TemplateTracingTwigExtension::class));
         self::assertFalse($twig->hasExtension(TwigTracingExtension::class), 'The bundle\'s extension makes a span of every partial');
 
-        $sentry = new TracedHub();
-        $hub = SentrySdk::getCurrentHub();
-        $before = $hub->getClient();
-        self::assertNotNull($before);
-        $hub->bindClient(TracedHub::client($sentry));
+        // Only the recording transport: the request starts a runtime context of its own, whose isolation scope has no
+        // client, so the SDK uses the global scope's - swapped for this request
+        $sentry = new TracedSentry();
+        TracedSentry::endAll();
+        $before = SentrySdk::getGlobalScope()->getClient();
+        $sentry->sentry->bindClient(TracedSentry::client($sentry));
 
         try {
             $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
         } finally {
-            $hub->bindClient($before);
+            $sentry->sentry->bindClient($before);
         }
 
         self::assertResponseIsSuccessful();

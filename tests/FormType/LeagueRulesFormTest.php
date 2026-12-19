@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\FormType;
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
 use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicy;
@@ -14,7 +15,10 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -24,6 +28,7 @@ use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
@@ -62,7 +67,7 @@ final class LeagueRulesFormTest extends KernelTestCase
         [$factory, $families] = $this->formWithTheMadeUpPolicy();
         $form = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules(new LeagueRules(), $families));
 
-        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', ['rules' => $form->createView()]);
+        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', ['rules' => $form->createView(), 'season_word' => LeagueSeasonWord::Week]);
         $page = new Crawler($html);
 
         self::assertCount(1, $page->filter(sprintf('[data-rule-family="count"] input[type="radio"][name$="[count][key]"][value="%s"]', MadeUpCountPolicy::KEY)));
@@ -112,6 +117,96 @@ final class LeagueRulesFormTest extends KernelTestCase
     }
 
     /**
+     * Points per division (moving-divisions.md Part 2): from 2 divisions the scoring family asks "Same points for every
+     * division / Each division has its own" and has every strategy's params again per division - a division without
+     * its own starts at the league's; the points list gets the editor's markup; "same" stores none.
+     */
+    public function testPointsPerDivision(): void
+    {
+        [$factory, $families] = $this->formWithTheMadeUpPolicy();
+        $divisions = ['gold-id' => 'Gold', 'silver-id' => 'Silver'];
+        $current = new LeagueRules(scoring: new LeagueRuleChoice('points_table', ['table' => [5, 3], 'participationPoints' => 0, 'afterTable' => 'zero']))
+            ->withDivisionScoring(['gold-id' => ['table' => [9, 7], 'participationPoints' => 0, 'afterTable' => 'last']]);
+        $form = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
+
+        self::assertSame(LeagueRulesFormType::OWN_PER_DIVISION, $form->get('scoring')->get('perDivision')->getData());
+        $byDivision = $form->get('scoring')->get('divisions');
+        self::assertSame([9, 7], $byDivision->get('gold-id')->get('points_table')->get('table')->getData());
+        self::assertSame('last', $byDivision->get('gold-id')->get('points_table')->get('afterTable')->getData());
+        self::assertSame([5, 3], $byDivision->get('silver-id')->get('points_table')->get('table')->getData(), 'the league\'s until set');
+        self::assertFalse($byDivision->get('gold-id')->has('total_time'), 'a mode without params has nothing per division');
+
+        // The page: the switch, the league's and every division's fields, the editor on the points list
+        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', [
+            'season_word' => LeagueSeasonWord::Week,
+            'rules' => $form->createView(),
+            'points_lists' => ['points_table' => ['list' => 'table', 'later' => 'afterTable']],
+        ]);
+        $page = new Crawler($html);
+        self::assertCount(2, $page->filter('[data-division-scoring-switch] input[type="radio"][name$="[scoring][perDivision]"]'));
+        self::assertCount(1, $page->filter('[data-rule-family="scoring"][data-controller="league-points"]'));
+        $block = $page->filter('[data-rule-params="points_table"][data-league-points-target="block"][data-points-list="table"][data-points-later="afterTable"]');
+        self::assertCount(1, $block);
+        self::assertCount(1, $block->filter('[data-division-scoring="same"] [data-rule-param="table"][data-points-scope="same"] input[type="text"]'));
+        self::assertSame('9, 7', $block->filter('[data-points-division="gold-id"][data-points-label="Gold"] [data-rule-param="table"][data-points-scope="gold-id"] input')->attr('value'));
+        self::assertSame('5, 3', $block->filter('[data-points-division="silver-id"] [data-rule-param="table"] input')->attr('value'));
+        self::assertCount(0, $page->filter('[data-rule-params="total_time"]'));
+        self::assertCount(1, $page->filter('[data-rule-choice="total_time"][data-rule-no-params]'));
+
+        // Submitted: each division's own table, as typed or pasted (tabs, spaces, commas)
+        $submitted = $this->viewData($form->createView());
+        $scoring = $submitted['scoring'] ?? null;
+        self::assertIsArray($scoring);
+        $scoring['perDivision'] = LeagueRulesFormType::OWN_PER_DIVISION;
+        $gold = ['points_table' => ['table' => "50\t47\t45", 'participationPoints' => '0', 'afterTable' => 'last']];
+        $scoring['divisions'] = ['gold-id' => $gold, 'silver-id' => ['points_table' => ['table' => '29, 27 25', 'participationPoints' => '0', 'afterTable' => 'zero']]];
+        $form->submit(['scoring' => $scoring] + $submitted);
+        self::assertTrue($form->isSynchronized());
+        $rules = LeagueRulesFormData::toRules($form->getData(), $current, $families);
+        self::assertSame([
+            'gold-id' => ['table' => [50, 47, 45], 'participationPoints' => 0, 'afterTable' => 'last'],
+            'silver-id' => ['table' => [29, 27, 25], 'participationPoints' => 0, 'afterTable' => 'zero'],
+        ], $rules->divisionScoring);
+
+        // A place left empty in the middle (the points editor keeps it) is refused on its field, naming the place - the
+        // later places never move up; empty places at the end are nothing
+        $gap = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
+        $scoring['divisions']['silver-id']['points_table']['table'] = '29, , 25';
+        $scoring['divisions']['gold-id']['points_table']['table'] = '50, 47, 45, , ';
+        $gap->submit(['scoring' => $scoring] + $submitted);
+        $silverTable = $gap->get('scoring')->get('divisions')->get('silver-id')->get('points_table')->get('table');
+        self::assertFalse($silverTable->isSynchronized());
+        $error = $silverTable->getErrors()->current();
+        self::assertSame('league_manage.rules.errors.int_list_gap', $error->getMessageTemplate());
+        self::assertSame(2, $error->getMessageParameters()['%place%'] ?? null);
+        self::assertTrue($gap->get('scoring')->get('divisions')->get('gold-id')->get('points_table')->get('table')->isSynchronized());
+        self::assertSame([50, 47, 45], $gap->get('scoring')->get('divisions')->get('gold-id')->get('points_table')->get('table')->getData());
+        $scoring['divisions']['silver-id']['points_table']['table'] = '29, 27 25';
+        $scoring['divisions']['gold-id'] = $gold;
+
+        // "Same points for every division": none stored, whatever the division fields hold
+        $same = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
+        $scoring['perDivision'] = LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
+        $gold['points_table']['table'] = 'not a number';
+        $scoring['divisions']['gold-id'] = $gold;
+        $same->submit(['scoring' => $scoring] + $submitted);
+        self::assertTrue($same->isSynchronized(), 'the fields of "own" are not read');
+        self::assertSame([], LeagueRulesFormData::toRules($same->getData(), $current, $families)->divisionScoring);
+
+        // Fewer than 2 divisions: no such fields, the stored ones kept
+        $one = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, ['gold-id']), ['divisions' => ['gold-id' => 'Gold']]);
+        self::assertFalse($one->get('scoring')->has('perDivision'));
+        $one->submit($this->viewData($one->createView()));
+        self::assertSame($current->divisionScoring, LeagueRulesFormData::toRules($one->getData(), $current, $families)->divisionScoring);
+
+        // A refusal of a division's table lands on that division's field
+        $data = ['scoring' => ['key' => 'points_table']];
+        self::assertSame(['scoring', 'divisions', 'gold-id', 'points_table', 'table'], LeagueRulesFormData::fieldPath('divisionScoring.gold-id.table', $data, $families));
+        self::assertSame(LeagueRuleParam::INT_LIST, LeagueRulesFormData::param('divisionScoring.gold-id.table', $data, $families)?->type);
+        self::assertSame(['scoring', 'perDivision'], LeagueRulesFormData::fieldPath('divisionScoring.bronze-id', $data, $families));
+    }
+
+    /**
      * @return array{FormFactoryInterface, LeagueRuleFamilies}
      */
     private function formWithTheMadeUpPolicy(): array
@@ -134,7 +229,7 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
-            ->addType(new LeagueRulesFormType($families))
+            ->addType(new LeagueRulesFormType($families, new LeagueWords(new IdentityTranslator())))
             ->getFormFactory();
 
         return [$factory, $families];

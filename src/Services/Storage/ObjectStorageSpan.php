@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Storage;
 
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanStatus;
 use SpeedPuzzling\Web\Value\ObjectStorageOutcome;
@@ -24,7 +24,7 @@ final class ObjectStorageSpan
     private null|int $bytes = null;
 
     public function __construct(
-        private readonly null|HubInterface $hub = null,
+        private readonly null|Sentry $sentry = null,
         private readonly null|Span $span = null,
         private readonly null|Span $parent = null,
     ) {
@@ -102,7 +102,7 @@ final class ObjectStorageSpan
         }
 
         try {
-            $this->hub?->setSpan($this->parent);
+            $this->sentry?->setSpan($this->parent);
         } catch (\Throwable) {
         }
     }

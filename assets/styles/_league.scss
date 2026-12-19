@@ -13,7 +13,8 @@ $lg-coral-soft: #fff0f0;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
-$lg-tabs-max: 12;
+// 12 divisions + the overall table (moving-divisions.md Part 3)
+$lg-tabs-max: 13;
 
 // Head: name and description left, the facts box right (stacked on phones)
 .lg-head {
@@ -180,6 +181,34 @@ $lg-tabs-max: 12;
         outline: 2px solid $lg-coral-ink;
         outline-offset: -2px;
     }
+}
+
+// The overall table (moving-divisions.md Part 3): on phones its tab row scrolls sideways (Material 3 scrollable tabs,
+// the chip rows of Apple's own apps) - four names do not fit 375 px; each value's division mark sits under it, small
+// and muted
+@media (max-width: 575.98px) {
+    .lg-board--overall .lg-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .lg-board--overall .lg-tab,
+    .lg-board--overall .lg-tabs-label {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
+.lg-panel--overall .lg-division-mark {
+    display: block;
+    font-size: .6875rem;
+    line-height: 1.1;
 }
 
 // Progress line + chips
@@ -739,4 +768,46 @@ $lg-tabs-max: 12;
 .standing-embed .lg-rows {
     margin-right: 0;
     margin-left: 0;
+}
+
+// "How scoring works" with points per division (moving-divisions.md Part 2, league/_points_table.html.twig): a row
+// per division on wide screens, places down on phones - two small read-only tables, one shown at a time
+.lg-points {
+    margin: 0 0 .75rem;
+    overflow-x: auto;
+
+    table {
+        margin: 0;
+        font-size: .8125rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+        padding: .125rem .375rem;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    th[scope="row"] {
+        text-align: start;
+    }
+
+    .is-current {
+        font-weight: 700;
+    }
+}
+
+.lg-points-down {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .lg-points-across {
+        display: none;
+    }
+
+    .lg-points-down {
+        display: table;
+    }
 }

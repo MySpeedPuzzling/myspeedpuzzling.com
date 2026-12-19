@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Api\LeagueValueText;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 
@@ -69,6 +70,21 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
         $teamName = static fn (string $entrantId): string => $view->teams[$entrantId]->name ?? '';
         $division = static fn (null|string $divisionId): null|string => $divisionId !== null ? $divisionNames[$divisionId] ?? null : null;
         $rules = $view->rules;
+        $overall = null;
+
+        if ($view->result->overall !== null) {
+            $overallTable = $view->result->overall->table;
+            $overall = new LeagueOverallResponse(
+                name: $view->result->overall->name,
+                position: $view->result->overall->first ? 'first' : 'last',
+                marks: $view->result->overall->marks,
+                provisional: $overallTable->provisional,
+                weeksCounted: $overallTable->weeksCounted,
+                weeksCounting: $overallTable->weeksCounting,
+                format: $overallTable->format->value,
+                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $overallTable, $view, $sideNames, $weekPositions, $divisionNames), $overallTable->rows),
+            );
+        }
 
         return new LeagueDetailResponse(
             id: $view->leagueId,
@@ -87,6 +103,8 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 penaltySecondsPerPiece: $rules->penaltySecondsPerPiece,
                 penaliseFinishedMissing: $rules->penaliseFinishedMissing,
                 order: $rules->order->value,
+                divisionScoring: self::divisionScoring($rules, $divisionNames),
+                overall: $rules->overall->key !== LeagueRules::DEFAULT_OVERALL ? self::choice($rules->overall) : null,
             ),
             weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
                 position: $week->position,
@@ -100,7 +118,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 weeksCounted: $table->weeksCounted,
                 weeksCounting: $table->weeksCounting,
                 format: $table->format->value,
-                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $table, $view, $sideNames, $weekPositions), $table->rows),
+                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $table, $view, $sideNames, $weekPositions, $divisionNames), $table->rows),
             ), $view->result->tables),
             sideTables: array_map(static fn (LeagueGroupTable $table): LeagueSideTableResponse => new LeagueSideTableResponse(
                 division: $division($table->divisionId),
@@ -132,14 +150,16 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                     $line->entries,
                 ),
             ), $view->result->awards),
+            overall: $overall,
         );
     }
 
     /**
      * @param array<string, string> $sideNames
      * @param array<string, int> $weekPositions
+     * @param array<string, string> $divisionNames
      */
-    private static function row(LeagueRow $row, LeagueTable $table, LeagueView $view, array $sideNames, array $weekPositions): LeagueRowResponse
+    private static function row(LeagueRow $row, LeagueTable $table, LeagueView $view, array $sideNames, array $weekPositions, array $divisionNames): LeagueRowResponse
     {
         $team = $view->teams[$row->entrantId] ?? null;
         $cells = [];
@@ -155,6 +175,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 withSubstitute: $cell->withSubstitute,
                 oneMissing: $cell->oneMissing,
                 makeUp: $cell->makeUpForWeekId !== null,
+                division: $cell->divisionId !== null && $cell->divisionId !== $table->divisionId ? $divisionNames[$cell->divisionId] ?? null : null,
             );
         }
 
@@ -174,6 +195,28 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
             kept: $row->kept,
             cells: $cells,
         );
+    }
+
+    /**
+     * Each division's own scoring params, named by the division (null = none set; a division gone is left out).
+     *
+     * @param array<string, string> $divisionNames
+     *
+     * @return null|list<LeagueDivisionScoringResponse>
+     */
+    private static function divisionScoring(LeagueRules $rules, array $divisionNames): null|array
+    {
+        $list = [];
+
+        foreach ($divisionNames as $divisionId => $name) {
+            $params = $rules->divisionScoring[strtolower((string) $divisionId)] ?? null;
+
+            if ($params !== null) {
+                $list[] = new LeagueDivisionScoringResponse($name, self::choice(new LeagueRuleChoice($rules->scoring->key, $params))->params);
+            }
+        }
+
+        return $list !== [] ? $list : null;
     }
 
     /**

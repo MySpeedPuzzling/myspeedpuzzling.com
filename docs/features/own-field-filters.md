@@ -48,7 +48,7 @@ filter is a LiveProp (not in the address), the statistics' is `?f[<id>]=<spec>` 
 ## The address carries no value text
 
 `my-data.md`: "no cell text is ever put into an address" - Traefik logs every path and Sentry receives the query
-string (`send_default_pii`). So an address names a field by its id and a value by a **code**:
+string (`data_collection.url_query_params`, only its deny list of secrets filtered). So an address names a field by its id and a value by a **code**:
 
 ```
 f[<field id>]=<spec>

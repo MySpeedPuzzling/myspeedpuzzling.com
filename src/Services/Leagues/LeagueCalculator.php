@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Results\League\LeagueEntrantInput;
 use SpeedPuzzling\Web\Results\League\LeagueGroupInput;
 use SpeedPuzzling\Web\Results\League\LeagueGroupTable;
 use SpeedPuzzling\Web\Results\League\LeagueInput;
+use SpeedPuzzling\Web\Results\League\LeagueOverall;
+use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Results\League\LeagueResult;
 use SpeedPuzzling\Web\Results\League\LeagueRoundCell;
@@ -21,9 +23,11 @@ use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
 use SpeedPuzzling\Web\Results\League\LeagueWeekInput;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringMode;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
 use SpeedPuzzling\Web\Value\CountBest;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use SpeedPuzzling\Web\Value\StandingOrder;
 use SpeedPuzzling\Web\Value\StandingScoreStatus;
@@ -56,6 +60,24 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  * 5. ranked = a total, at least one week played, the minimum weeks played, and - for modes that rank only complete
  *    teams (time modes) - the required weeks valued. Ranked rows by total, then the tie-break list in order; equal after
  *    all of them = the same place (1, 2, 2, 4). Unranked rows follow ("3 of 4"): most weeks first.
+ *
+ * Score once, show many times (moving-divisions.md "Calculator"): steps 0-2 and every cell's week value are computed
+ * once per division (score() - the cell's own (week, division) field, with that division's scoring params:
+ * LeagueResolvedRules::scoringFor()); each table then only picks its rows and which of those values it shows (table()).
+ * In team mode a table picks exactly what it always did. With divisions from the event (`divisionsFrom: event`) a cell's
+ * division is the one its entry had at the event, and the `divisionTables` choice picks the rows and cells.
+ *
+ * The overall table (moving-divisions.md Part 3, rule family `overall`, from 2 divisions): every team, each of its weeks
+ * with the value it got in the division it played in that week (overall()) - nothing is scored again. Its season = every
+ * week of some division's season; a week is counted once it is counted for every division whose season has it. A week a
+ * team played nowhere is a missed week valued in the field of the team's division now, else of its latest earlier (then
+ * earliest later) result's division. Its own count rule (LeagueResolvedRules::countOfOverall()), the league's tie-breaks;
+ * no sides, no awards.
+ *
+ * @phpstan-type LeagueWeekValue array{status: LeagueCellStatus, value: null|int, finished: bool, cell: LeagueRoundCell, playedTwice: bool}
+ * @phpstan-type LeagueScoredDivision array{countedWeeks: array<string, LeagueWeekInput>, seasonWeekIds: list<string>, values: array<string, array<string, LeagueWeekValue>>, substituteOnly: array<string, array<string, true>>, weekFields: array<string, list<StandingRoundScore>>}
+ * @phpstan-type LeagueShownWeek array{status: LeagueCellStatus, value: null|int, finished: bool, cell: null|LeagueRoundCell, playedTwice: bool, division: null|string}
+ * @phpstan-type LeagueBuiltRow array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int}
  */
 final readonly class LeagueCalculator
 {
@@ -73,19 +95,45 @@ final readonly class LeagueCalculator
         $format = $mode->rule->valueFormat($mode->params);
         $lowerIsBetter = $mode->rule->lowerIsBetter($mode->params);
         $sideIds = array_map(static fn (LeagueGroupInput $group): string => $group->id, $input->groups);
+        // Divisions from the event (moving-divisions.md Part 1): a result counts in the division its entry had - a team
+        // may have results in several; with one division (or none) there is nothing to move between
+        $fromEvent = $rules->divisionsFromEvent() && $input->divisions !== [];
         $tables = [];
         $groupTables = [];
         $awards = [];
 
+        // Score once: every cell's week value in its own field - the (week, division) of the result
+        $scored = [];
+
         foreach ($divisionIds as $divisionId) {
-            $table = self::table($rules, $input, $divisionId, $warnings);
+            $scored[(string) $divisionId] = self::score($rules, $input, $divisionId, $fromEvent, $warnings);
+        }
+
+        if ($fromEvent) {
+            self::playedInSeveral($scored, $input, $warnings);
+        }
+
+        // Show many times: each table picks its rows and which of those values it shows and keeps
+        foreach ($divisionIds as $divisionId) {
+            $table = self::table($rules, $input, $divisionId, $scored, $fromEvent);
             $tables[] = $table;
 
             $sideOfTeam = [];
 
-            foreach ($input->entrants as $entrant) {
-                if ($entrant->groupId !== null && self::sameId($entrant->divisionId, $divisionId)) {
-                    $sideOfTeam[$entrant->id] = $entrant->groupId;
+            if ($fromEvent) {
+                // The rows the table shows, each with its own side
+                foreach ($table->rows as $row) {
+                    $groupId = $input->entrants[$row->entrantId]->groupId ?? null;
+
+                    if ($groupId !== null) {
+                        $sideOfTeam[$row->entrantId] = $groupId;
+                    }
+                }
+            } else {
+                foreach ($input->entrants as $entrant) {
+                    if ($entrant->groupId !== null && self::sameId($entrant->divisionId, $divisionId)) {
+                        $sideOfTeam[$entrant->id] = $entrant->groupId;
+                    }
                 }
             }
 
@@ -107,7 +155,18 @@ final readonly class LeagueCalculator
             }
         }
 
-        return new LeagueResult(tables: $tables, groupTables: $groupTables, awards: $awards, warnings: self::unique($warnings));
+        $overall = null;
+
+        if ($rules->hasOverall()) {
+            // Across one division there is nothing to add up - the organiser is told, nothing public
+            if (count($input->divisions) < 2) {
+                $warnings[] = new LeagueWarning(LeagueWarningKind::OverallNeedsDivisions, family: LeagueRules::OVERALL);
+            } else {
+                $overall = self::overall($rules, $input, $scored);
+            }
+        }
+
+        return new LeagueResult(tables: $tables, groupTables: $groupTables, awards: $awards, warnings: self::unique($warnings), overall: $overall);
     }
 
     /**
@@ -168,27 +227,30 @@ final readonly class LeagueCalculator
     }
 
     /**
+     * Steps 0-2 and the week values of one division (null = a league without divisions): which week counts, every
+     * team's best cell per counted week, the fields and each cell's week value - computed once, whatever table shows it.
+     * In team mode only the division's own teams' cells (and the cell's division must be the team's - as always); with
+     * divisions from the event every team's cells whose division is this one.
+     *
      * @param list<LeagueWarning> $warnings
+     *
+     * @return LeagueScoredDivision
      */
-    private static function table(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, array &$warnings): LeagueTable
+    private static function score(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, bool $fromEvent, array &$warnings): array
     {
-        $mode = $rules->scoring;
+        $mode = $rules->scoringFor($divisionId);
         $count = $rules->count;
-        $missedWeek = $rules->missedWeek;
-        $format = $mode->rule->valueFormat($mode->params);
-        $lowerIsBetter = $mode->rule->lowerIsBetter($mode->params);
         $comparesInField = $mode->rule->comparesInField($mode->params);
-        $ranksOnlyComplete = $mode->rule->ranksOnlyComplete($mode->params);
-        $selectorOrder = $comparesInField ? StandingOrder::TotalOnly : $rules->roundRules->order;
 
         /** @var array<string, LeagueEntrantInput> $entrants */
-        $entrants = array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
+        $entrants = $fromEvent
+            ? $input->entrants
+            : array_filter($input->entrants, static fn (LeagueEntrantInput $entrant): bool => self::sameId($entrant->divisionId, $divisionId));
         // M per division (S2): a counting week holding regular rounds of other divisions only is not part of this one's season
         $seasonWeekIds = array_values(array_map(
             static fn (LeagueWeekInput $week): string => $week->id,
             array_filter($input->weeks, static fn (LeagueWeekInput $week): bool => $week->countsAtAll && !($input->outsideSeasonByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? false)),
         ));
-        $weeksCounting = count($seasonWeekIds);
         /** @var array<string, LeagueWeekInput> $countedWeeks */
         $countedWeeks = [];
 
@@ -198,9 +260,7 @@ final readonly class LeagueCalculator
             }
         }
 
-        $weeksCounted = count($countedWeeks);
-
-        // Step 1: the round cells of the division's teams, by team and week; the best one per counted week
+        // Step 1: the round cells of the division, by team and week; the best one per counted week
         /** @var array<string, array<string, non-empty-list<LeagueRoundCell>>> $cellsOf */
         $cellsOf = [];
         // Step 0: nights played with a substitute that do not count - team id => week id => true (a missed week then)
@@ -224,8 +284,6 @@ final readonly class LeagueCalculator
 
         /** @var array<string, array<string, LeagueRoundCell>> $weekBest week id => team id => its week cell */
         $weekBest = [];
-        /** @var array<string, true> $appears */
-        $appears = [];
 
         // In the teams' and weeks' order, whatever the order of the cells - the warnings and fields come out the same
         foreach (array_keys($entrants) as $entrantId) {
@@ -237,7 +295,6 @@ final readonly class LeagueCalculator
                 }
 
                 $weekBest[$weekId][(string) $entrantId] = self::bestCell($cells, $rules->roundRules->order);
-                $appears[$entrantId] = true;
 
                 if (count($cells) > 1) {
                     $warnings[] = new LeagueWarning(LeagueWarningKind::PlayedTwice, weekId: (string) $weekId, entrantId: (string) $entrantId);
@@ -264,142 +321,195 @@ final readonly class LeagueCalculator
             }
         }
 
-        $weekField = static fn (string $weekId): array => array_values(array_map(static fn (LeagueRoundCell $cell): StandingRoundScore => $cell->score, $weekBest[$weekId] ?? []));
-        $fieldOf = static function (LeagueRoundCell $cell) use ($comparesInField, $allNamed, $samePuzzle, $weekField): array {
-            if ($comparesInField === false) {
-                return [];
+        /** @var array<string, list<StandingRoundScore>> $weekFields */
+        $weekFields = [];
+
+        foreach ($weekBest as $weekId => $cells) {
+            $weekFields[(string) $weekId] = array_values(array_map(static fn (LeagueRoundCell $cell): StandingRoundScore => $cell->score, $cells));
+        }
+
+        // The week value of every team's week cell, in its own field
+        /** @var array<string, array<string, LeagueWeekValue>> $values */
+        $values = [];
+
+        foreach (array_keys($entrants) as $entrantId) {
+            $entrantId = (string) $entrantId;
+
+            foreach ($input->weeks as $week) {
+                $best = isset($countedWeeks[$week->id]) ? $weekBest[$week->id][$entrantId] ?? null : null;
+
+                if ($best === null) {
+                    continue;
+                }
+
+                $field = [];
+
+                if ($comparesInField) {
+                    $field = ($allNamed[$best->weekId] ?? false) && $best->puzzleId !== null
+                        ? $samePuzzle[strtolower($best->puzzleId)]
+                        : $weekFields[$best->weekId] ?? [];
+                }
+
+                $value = $mode->rule->weekValue($best->score, $field, $mode->params);
+
+                if ($value === null) {
+                    $warnings[] = new LeagueWarning(LeagueWarningKind::UnfinishedWithoutLimit, weekId: $week->id, entrantId: $entrantId, roundId: $best->roundId);
+                }
+
+                $values[$entrantId][$week->id] = [
+                    'status' => $value === null ? LeagueCellStatus::UnfinishedWithoutLimit : LeagueCellStatus::Scored,
+                    'value' => $value,
+                    'finished' => $best->score->status === StandingScoreStatus::Finished,
+                    'cell' => $best,
+                    'playedTwice' => count($cellsOf[$entrantId][$week->id] ?? []) > 1,
+                ];
+            }
+        }
+
+        return [
+            'countedWeeks' => $countedWeeks,
+            'seasonWeekIds' => $seasonWeekIds,
+            'values' => $values,
+            'substituteOnly' => $substituteOnly,
+            'weekFields' => $weekFields,
+        ];
+    }
+
+    /**
+     * Divisions from the event: a team with results in two divisions of one week (the organiser's slip - one entry each
+     * night) - each division keeps its own value, the organiser is told.
+     *
+     * @param array<string, LeagueScoredDivision> $scored
+     * @param list<LeagueWarning> $warnings
+     */
+    private static function playedInSeveral(array $scored, LeagueInput $input, array &$warnings): void
+    {
+        foreach (array_keys($input->entrants) as $entrantId) {
+            foreach ($input->weeks as $week) {
+                $divisions = array_filter($scored, static fn (array $division): bool => isset($division['values'][(string) $entrantId][$week->id]));
+
+                if (count($divisions) > 1) {
+                    $warnings[] = new LeagueWarning(LeagueWarningKind::PlayedTwice, weekId: $week->id, entrantId: (string) $entrantId);
+                }
+            }
+        }
+    }
+
+    /**
+     * Steps 3-5 of one division's table over the values scored once (score()): its rows - in team mode the division's
+     * teams; with divisions from the event by the `divisionTables` choice - and per row and counted week the value it
+     * shows: its own, a value earned in another division (`now_all`, marked with that division), "played in another
+     * division" (marked, valued as a missed week without a score - 0 in points modes, nothing in time modes), waiting, or
+     * a missed week.
+     *
+     * @param array<string, LeagueScoredDivision> $scored division key => what score() made of it
+     */
+    private static function table(LeagueResolvedRules $rules, LeagueInput $input, null|string $divisionId, array $scored, bool $fromEvent): LeagueTable
+    {
+        $mode = $rules->scoringFor($divisionId);
+        $count = $rules->count;
+        $missedWeek = $rules->missedWeek;
+        $format = $mode->rule->valueFormat($mode->params);
+        $lowerIsBetter = $mode->rule->lowerIsBetter($mode->params);
+        $comparesInField = $mode->rule->comparesInField($mode->params);
+        $selectorOrder = $comparesInField ? StandingOrder::TotalOnly : $rules->roundRules->order;
+        $choice = $rules->divisionTables;
+        $own = $scored[(string) $divisionId];
+        $countedWeeks = $own['countedWeeks'];
+        $seasonWeekIds = $own['seasonWeekIds'];
+        $weeksCounting = count($seasonWeekIds);
+        $weeksCounted = count($countedWeeks);
+        $weekField = static fn (string $weekId): array => $own['weekFields'][$weekId] ?? [];
+        $others = array_filter($scored, static fn (string $key): bool => $key !== (string) $divisionId, ARRAY_FILTER_USE_KEY);
+
+        /** @var array<string, LeagueEntrantInput> $entrants */
+        $entrants = array_filter($input->entrants, static function (LeagueEntrantInput $entrant) use ($divisionId, $fromEvent, $choice, $own): bool {
+            if (self::sameId($entrant->divisionId, $divisionId)) {
+                return true;
             }
 
-            return ($allNamed[$cell->weekId] ?? false) && $cell->puzzleId !== null
-                ? $samePuzzle[strtolower($cell->puzzleId)]
-                : $weekField($cell->weekId);
-        };
+            // Everyone who played in it, from their first result in it
+            return $fromEvent && $choice->rowsAreTeamsNow() === false && isset($own['values'][$entrant->id]);
+        });
 
         // Steps 3-4 per team
         $required = $count->rule->required($weeksCounted, $weeksCounting, $count->params);
         $minWeeks = $count->rule->minWeeksToRank($count->params);
-        /** @var list<array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int}> $built */
+        /** @var list<LeagueBuiltRow> $built */
         $built = [];
 
         foreach ($entrants as $entrantId => $entrant) {
             $entrantId = (string) $entrantId;
-            /** @var array<string, array{status: LeagueCellStatus, value: null|int, finished: bool, cell: null|LeagueRoundCell, playedTwice: bool}> $weekValues */
+            /** @var array<string, LeagueShownWeek> $weekValues */
             $weekValues = [];
             $played = 0;
-            $scores = [];
+            // Whether the team has a value this table shows in some counted week (else a missed week scores nothing)
+            $appears = isset($own['values'][$entrantId]);
+            $substituteOnly = $own['substituteOnly'][$entrantId] ?? [];
 
-            foreach ($input->weeks as $position => $week) {
+            if ($fromEvent && $choice->showsEveryDivision()) {
+                foreach ($others as $other) {
+                    $appears = $appears || array_intersect_key($other['values'][$entrantId] ?? [], $countedWeeks) !== [];
+                    $substituteOnly += $other['substituteOnly'][$entrantId] ?? [];
+                }
+            }
+
+            foreach ($input->weeks as $week) {
                 if (!isset($countedWeeks[$week->id])) {
                     continue;
                 }
 
-                $best = $weekBest[$week->id][$entrantId] ?? null;
+                $value = $own['values'][$entrantId][$week->id] ?? null;
+                $mark = $fromEvent && $choice->showsEveryDivision() && $value !== null ? $divisionId : null;
+                $elsewhere = null;
 
-                if ($best !== null) {
-                    $played++;
-                    $value = $mode->rule->weekValue($best->score, $fieldOf($best), $mode->params);
+                if ($value === null && $fromEvent) {
+                    foreach ($others as $otherId => $other) {
+                        if (isset($other['values'][$entrantId][$week->id])) {
+                            $elsewhere = (string) $otherId;
 
-                    if ($value === null) {
-                        $warnings[] = new LeagueWarning(LeagueWarningKind::UnfinishedWithoutLimit, weekId: $week->id, entrantId: $entrantId, roundId: $best->roundId);
+                            break;
+                        }
                     }
+                }
 
+                if ($value !== null) {
+                    $played++;
+                    $weekValues[$week->id] = $value + ['division' => $mark];
+                } elseif ($elsewhere !== null && $choice->showsEveryDivision()) {
+                    $played++;
+                    $weekValues[$week->id] = $others[$elsewhere]['values'][$entrantId][$week->id] + ['division' => $elsewhere];
+                } elseif ($elsewhere !== null) {
+                    // Played in another division that week: its mark, valued as a missed week without a score
                     $weekValues[$week->id] = [
-                        'status' => $value === null ? LeagueCellStatus::UnfinishedWithoutLimit : LeagueCellStatus::Scored,
-                        'value' => $value,
-                        'finished' => $best->score->status === StandingScoreStatus::Finished,
-                        'cell' => $best,
-                        'playedTwice' => count($cellsOf[$entrantId][$week->id] ?? []) > 1,
+                        'status' => LeagueCellStatus::PlayedElsewhere,
+                        'value' => $mode->rule->missedWeekValue(null, $comparesInField ? $weekField($week->id) : [], $mode->params),
+                        'finished' => false,
+                        'cell' => null,
+                        'playedTwice' => false,
+                        'division' => $elsewhere,
                     ];
                 } elseif ($input->isWaiting($week, $divisionId)) {
                     // A night of the week is not recorded yet - the team's result may still come: no missed-week score (it
                     // is not one of its weeks yet, so mid-season it is listed after the complete ones, like a sum so far)
-                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Waiting, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false];
-                } elseif (isset($appears[$entrantId])) {
+                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Waiting, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false, 'division' => null];
+                } elseif ($appears) {
                     $missed = $missedWeek->rule->missedScore($weekField($week->id), $input->limitsByWeekDivision[LeagueInput::weekDivisionKey($week->id, $divisionId)] ?? null, $missedWeek->params);
-                    $value = $mode->rule->missedWeekValue($missed, $comparesInField ? $weekField($week->id) : [], $mode->params);
+                    $missedValue = $mode->rule->missedWeekValue($missed, $comparesInField ? $weekField($week->id) : [], $mode->params);
                     $weekValues[$week->id] = [
-                        'status' => $missed !== null && $value !== null ? LeagueCellStatus::MissedScored : LeagueCellStatus::Missed,
-                        'value' => $value,
+                        'status' => $missed !== null && $missedValue !== null ? LeagueCellStatus::MissedScored : LeagueCellStatus::Missed,
+                        'value' => $missedValue,
                         'finished' => false,
                         'cell' => null,
                         'playedTwice' => false,
+                        'division' => null,
                     ];
                 } else {
-                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Missed, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false];
-                }
-
-                if ($weekValues[$week->id]['value'] !== null) {
-                    $scores[] = [
-                        'index' => count($scores),
-                        'value' => $weekValues[$week->id]['value'],
-                        'finished' => $weekValues[$week->id]['finished'],
-                        'order' => $position * 2 + (($weekValues[$week->id]['cell']?->makeUp === true) ? 1 : 0),
-                        'weekId' => $week->id,
-                    ];
+                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Missed, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false, 'division' => null];
                 }
             }
 
-            $valued = count($scores);
-            // Played with a substitute that does not count: a missed week as above, marked so
-            $substituteMissed = array_filter(
-                $substituteOnly[$entrantId] ?? [],
-                static fn (string $weekId): bool => in_array($weekValues[$weekId]['status'] ?? null, [LeagueCellStatus::Missed, LeagueCellStatus::MissedScored], true),
-                ARRAY_FILTER_USE_KEY,
-            );
-            $keptIndices = array_flip(CountBest::select(
-                array_map(static fn (array $score): array => ['index' => $score['index'], 'value' => $score['value'], 'finished' => $score['finished'], 'order' => $score['order']], $scores),
-                $valued >= $required ? $required : $valued,
-                $lowerIsBetter,
-                $selectorOrder,
-            ));
-            $keptWeeks = [];
-            $keptValues = [];
-
-            foreach ($scores as $score) {
-                if (isset($keptIndices[$score['index']])) {
-                    $keptWeeks[$score['weekId']] = true;
-                    $keptValues[] = $score['value'];
-                }
-            }
-
-            $total = $valued === 0 ? null : $mode->rule->total(new LeagueTotalContext($keptValues, $played, $weeksCounted, $weeksCounting, $required), $mode->params);
-            $complete = $valued >= $required;
-            $cells = [];
-
-            foreach ($input->weeks as $week) {
-                $weekValue = $weekValues[$week->id] ?? null;
-
-                if ($weekValue === null) {
-                    $cells[$week->id] = new LeagueWeekCell(LeagueCellStatus::NotCounted);
-
-                    continue;
-                }
-
-                $dropped = $weekValue['value'] !== null && !isset($keptWeeks[$week->id]);
-                $cell = $weekValue['cell'];
-                $cells[$week->id] = new LeagueWeekCell(
-                    status: $dropped ? LeagueCellStatus::Dropped : $weekValue['status'],
-                    value: $weekValue['value'],
-                    dropped: $dropped,
-                    playedTwice: $weekValue['playedTwice'],
-                    withSubstitute: ($cell !== null && $cell->withSubstitute) || isset($substituteMissed[$week->id]),
-                    oneMissing: $cell !== null && $cell->oneMissing,
-                    roundId: $cell?->roundId,
-                    puzzleId: $cell?->puzzleId,
-                    makeUpForWeekId: $cell !== null && $cell->makeUp ? $week->id : null,
-                );
-            }
-
-            $built[] = [
-                'entrant' => $entrant,
-                'cells' => $cells,
-                'total' => $total,
-                'played' => $played,
-                'kept' => count($keptValues),
-                'complete' => $complete,
-                'ranked' => $total !== null && $played > 0 && $played >= $minWeeks && ($ranksOnlyComplete === false || $complete),
-                'valued' => $valued,
-            ];
+            $built[] = self::built($entrant, $weekValues, $substituteOnly, $played, $input, $mode, $required, $minWeeks, $weeksCounted, $weeksCounting, $selectorOrder);
         }
 
         return new LeagueTable(
@@ -415,10 +525,296 @@ final readonly class LeagueCalculator
     }
 
     /**
+     * Steps 4-5 of one row over the weeks a table shows (`$weekValues` = its counted weeks): the kept weeks, the total,
+     * whether it is complete and ranked, and every week's cell - shared by the division tables and the overall.
+     *
+     * @param array<string, LeagueShownWeek> $weekValues by week id - the counted weeks only
+     * @param array<string, true> $substituteOnly week id => a night played with a substitute that does not count
+     * @param LeagueResolvedRule<LeagueScoringMode> $mode
+     *
+     * @return LeagueBuiltRow
+     */
+    private static function built(LeagueEntrantInput $entrant, array $weekValues, array $substituteOnly, int $played, LeagueInput $input, LeagueResolvedRule $mode, int $required, int $minWeeks, int $weeksCounted, int $weeksCounting, StandingOrder $selectorOrder): array
+    {
+        $lowerIsBetter = $mode->rule->lowerIsBetter($mode->params);
+        $ranksOnlyComplete = $mode->rule->ranksOnlyComplete($mode->params);
+        $scores = [];
+
+        foreach ($input->weeks as $position => $week) {
+            $weekValue = $weekValues[$week->id] ?? null;
+
+            if ($weekValue !== null && $weekValue['value'] !== null) {
+                $scores[] = [
+                    'index' => count($scores),
+                    'value' => $weekValue['value'],
+                    'finished' => $weekValue['finished'],
+                    'order' => $position * 2 + (($weekValue['cell']?->makeUp === true) ? 1 : 0),
+                    'weekId' => $week->id,
+                ];
+            }
+        }
+
+        $valued = count($scores);
+        // Played with a substitute that does not count: a missed week as above, marked so
+        $substituteMissed = array_filter(
+            $substituteOnly,
+            static fn (string $weekId): bool => in_array($weekValues[$weekId]['status'] ?? null, [LeagueCellStatus::Missed, LeagueCellStatus::MissedScored], true),
+            ARRAY_FILTER_USE_KEY,
+        );
+        $keptIndices = array_flip(CountBest::select(
+            array_map(static fn (array $score): array => ['index' => $score['index'], 'value' => $score['value'], 'finished' => $score['finished'], 'order' => $score['order']], $scores),
+            $valued >= $required ? $required : $valued,
+            $lowerIsBetter,
+            $selectorOrder,
+        ));
+        $keptWeeks = [];
+        $keptValues = [];
+
+        foreach ($scores as $score) {
+            if (isset($keptIndices[$score['index']])) {
+                $keptWeeks[$score['weekId']] = true;
+                $keptValues[] = $score['value'];
+            }
+        }
+
+        $total = $valued === 0 ? null : $mode->rule->total(new LeagueTotalContext($keptValues, $played, $weeksCounted, $weeksCounting, $required), $mode->params);
+        $complete = $valued >= $required;
+        $cells = [];
+
+        foreach ($input->weeks as $week) {
+            $weekValue = $weekValues[$week->id] ?? null;
+
+            if ($weekValue === null) {
+                $cells[$week->id] = new LeagueWeekCell(LeagueCellStatus::NotCounted);
+
+                continue;
+            }
+
+            $dropped = $weekValue['value'] !== null && !isset($keptWeeks[$week->id]);
+            $cell = $weekValue['cell'];
+            $cells[$week->id] = new LeagueWeekCell(
+                // "Played in another division" stays what it is, kept or not
+                status: $dropped && $weekValue['status'] !== LeagueCellStatus::PlayedElsewhere ? LeagueCellStatus::Dropped : $weekValue['status'],
+                value: $weekValue['value'],
+                dropped: $dropped,
+                playedTwice: $weekValue['playedTwice'],
+                withSubstitute: ($cell !== null && $cell->withSubstitute) || isset($substituteMissed[$week->id]),
+                roundId: $cell?->roundId,
+                puzzleId: $cell?->puzzleId,
+                makeUpForWeekId: $cell !== null && $cell->makeUp ? $week->id : null,
+                oneMissing: $cell !== null && $cell->oneMissing,
+                divisionId: $weekValue['division'],
+            );
+        }
+
+        return [
+            'entrant' => $entrant,
+            'cells' => $cells,
+            'total' => $total,
+            'played' => $played,
+            'kept' => count($keptValues),
+            'complete' => $complete,
+            'ranked' => $total !== null && $played > 0 && $played >= $minWeeks && ($ranksOnlyComplete === false || $complete),
+            'valued' => $valued,
+        ];
+    }
+
+    /**
+     * The overall table (moving-divisions.md Part 3): every team; per week counted for the overall the value the team got
+     * in the division it played in that week - its division now first when it played in two - marked with that division;
+     * a week its reference division (referenceDivision()) has no night in and it played nowhere is not counted for it -
+     * its count rule asks only the weeks of that division's season (and the weeks it played elsewhere); a week it waits
+     * for (organiser view: a night of the week not recorded yet in some division) is waiting; a week it played nowhere is
+     * a missed week in the field of its reference division. Kept by the overall's count rule, totalled by the league's
+     * scoring mode, ranked by the league's tie-breaks.
+     *
+     * @param array<string, LeagueScoredDivision> $scored division id => what score() made of it
+     */
+    private static function overall(LeagueResolvedRules $rules, LeagueInput $input, array $scored): LeagueOverall
+    {
+        $overallRule = $rules->overall;
+        assert($overallRule !== null);
+        $mode = $rules->scoring;
+        $count = $rules->countOfOverall();
+        $missedWeek = $rules->missedWeek;
+        $comparesInField = $mode->rule->comparesInField($mode->params);
+        $selectorOrder = $comparesInField ? StandingOrder::TotalOnly : $rules->roundRules->order;
+        $divisionIds = array_map(static fn (LeagueDivisionInput $division): string => $division->id, $input->divisions);
+
+        // Which weeks it has: every week of some division's season; counted once counted for every division that has it
+        $seasonWeekIds = [];
+        $countedWeeks = [];
+
+        foreach ($input->weeks as $week) {
+            $holders = array_filter($divisionIds, static fn (string $divisionId): bool => in_array($week->id, $scored[$divisionId]['seasonWeekIds'], true));
+
+            if ($holders === []) {
+                continue;
+            }
+
+            $seasonWeekIds[] = $week->id;
+
+            if (array_filter($holders, static fn (string $divisionId): bool => !isset($scored[$divisionId]['countedWeeks'][$week->id])) === []) {
+                $countedWeeks[$week->id] = $week;
+            }
+        }
+
+        $weeksCounting = count($seasonWeekIds);
+        $weeksCounted = count($countedWeeks);
+        $required = $count->rule->required($weeksCounted, $weeksCounting, $count->params);
+        $minWeeks = $count->rule->minWeeksToRank($count->params);
+        /** @var list<LeagueBuiltRow> $built */
+        $built = [];
+
+        foreach ($input->entrants as $entrantId => $entrant) {
+            $entrantId = (string) $entrantId;
+            // The team's division now first: a week played in two divisions shows (and keeps) that one
+            $order = $entrant->divisionId !== null && in_array(strtolower($entrant->divisionId), $divisionIds, true)
+                ? [strtolower($entrant->divisionId), ...array_values(array_filter($divisionIds, static fn (string $id): bool => $id !== strtolower((string) $entrant->divisionId)))]
+                : $divisionIds;
+            /** @var array<string, string> $playedIn week id => the division of the value shown */
+            $playedIn = [];
+            $substituteOnly = [];
+
+            foreach ($order as $divisionId) {
+                foreach (array_keys($scored[$divisionId]['values'][$entrantId] ?? []) as $weekId) {
+                    if (isset($countedWeeks[(string) $weekId])) {
+                        $playedIn[(string) $weekId] ??= $divisionId;
+                    }
+                }
+
+                $substituteOnly += $scored[$divisionId]['substituteOnly'][$entrantId] ?? [];
+            }
+
+            // A week its reference division has no night in (outside that division's season) and it played nowhere is
+            // not counted for the team - neither missed nor required; a week its division has but it played nowhere
+            // stays missed
+            $outside = [];
+
+            foreach ($input->weeks as $week) {
+                if (!in_array($week->id, $seasonWeekIds, true) || isset($playedIn[$week->id])) {
+                    continue;
+                }
+
+                $reference = self::referenceDivision($entrant, $week, $input, $playedIn, $divisionIds);
+
+                if ($reference !== null && !in_array($week->id, $scored[$reference]['seasonWeekIds'], true)) {
+                    $outside[$week->id] = true;
+                }
+            }
+
+            $teamWeeksCounting = $weeksCounting - count($outside);
+            $teamWeeksCounted = $weeksCounted - count(array_intersect_key($outside, $countedWeeks));
+            $teamRequired = $outside === [] ? $required : $count->rule->required($teamWeeksCounted, $teamWeeksCounting, $count->params);
+
+            /** @var array<string, LeagueShownWeek> $weekValues */
+            $weekValues = [];
+            $played = 0;
+
+            foreach ($input->weeks as $week) {
+                if (!isset($countedWeeks[$week->id]) || isset($outside[$week->id])) {
+                    continue;
+                }
+
+                $divisionId = $playedIn[$week->id] ?? null;
+
+                if ($divisionId !== null) {
+                    $played++;
+                    $playedTwice = count(array_filter($divisionIds, static fn (string $id): bool => isset($scored[$id]['values'][$entrantId][$week->id]))) > 1;
+                    $value = $scored[$divisionId]['values'][$entrantId][$week->id];
+                    $weekValues[$week->id] = ['playedTwice' => $value['playedTwice'] || $playedTwice] + $value + ['division' => $divisionId];
+
+                    continue;
+                }
+
+                if (array_filter($divisionIds, static fn (string $id): bool => $input->isWaiting($week, $id)) !== []) {
+                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Waiting, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false, 'division' => null];
+
+                    continue;
+                }
+
+                $reference = $playedIn !== [] ? self::referenceDivision($entrant, $week, $input, $playedIn, $divisionIds) : null;
+
+                if ($reference === null) {
+                    // Never played in the league's counted weeks: nothing to value a missed week by
+                    $weekValues[$week->id] = ['status' => LeagueCellStatus::Missed, 'value' => null, 'finished' => false, 'cell' => null, 'playedTwice' => false, 'division' => null];
+
+                    continue;
+                }
+
+                $field = $scored[$reference]['weekFields'][$week->id] ?? [];
+                $referenceMode = $rules->scoringFor($reference);
+                $missed = $missedWeek->rule->missedScore($field, $input->limitsByWeekDivision[LeagueInput::weekDivisionKey($week->id, $reference)] ?? null, $missedWeek->params);
+                $missedValue = $referenceMode->rule->missedWeekValue($missed, $comparesInField ? $field : [], $referenceMode->params);
+                $weekValues[$week->id] = [
+                    'status' => $missed !== null && $missedValue !== null ? LeagueCellStatus::MissedScored : LeagueCellStatus::Missed,
+                    'value' => $missedValue,
+                    'finished' => false,
+                    'cell' => null,
+                    'playedTwice' => false,
+                    // A missed week valued in a division's field carries no mark - nothing was played there
+                    'division' => null,
+                ];
+            }
+
+            $built[] = self::built($entrant, $weekValues, $substituteOnly, $played, $input, $mode, $teamRequired, $minWeeks, $teamWeeksCounted, $teamWeeksCounting, $selectorOrder);
+        }
+
+        $table = new LeagueTable(
+            divisionId: null,
+            provisional: $weeksCounted < $weeksCounting,
+            weeksCounted: $weeksCounted,
+            weeksCounting: $weeksCounting,
+            rows: self::ranked($built, $rules, $input, null, $mode->rule->lowerIsBetter($mode->params)),
+            format: $mode->rule->valueFormat($mode->params),
+            countedWeekIds: array_keys($countedWeeks),
+            seasonWeekIds: $seasonWeekIds,
+        );
+
+        return new LeagueOverall(
+            table: $table,
+            name: $overallRule->rule->name($overallRule->params),
+            first: $overallRule->rule->first($overallRule->params),
+            marks: $overallRule->rule->marks($overallRule->params),
+        );
+    }
+
+    /**
+     * The division whose field values a week a team played nowhere (the overall table): its division now, else the
+     * division of its latest result before that week, else of its first result after it.
+     *
+     * @param array<string, string> $playedIn week id => the division of the team's value that week
+     * @param list<string> $divisionIds
+     */
+    private static function referenceDivision(LeagueEntrantInput $entrant, LeagueWeekInput $week, LeagueInput $input, array $playedIn, array $divisionIds): null|string
+    {
+        if ($entrant->divisionId !== null && in_array(strtolower($entrant->divisionId), $divisionIds, true)) {
+            return strtolower($entrant->divisionId);
+        }
+
+        $earlier = null;
+        $later = null;
+
+        foreach ($input->weeks as $other) {
+            if (!isset($playedIn[$other->id])) {
+                continue;
+            }
+
+            if ($other->position < $week->position) {
+                $earlier = $playedIn[$other->id];
+            } elseif ($other->position > $week->position) {
+                $later ??= $playedIn[$other->id];
+            }
+        }
+
+        return $earlier ?? $later;
+    }
+
+    /**
      * Step 5: ranked rows by total and the tie-break list (shared places only when everything is equal), then the
      * unranked ones - most weeks valued first, then their total, then the name.
      *
-     * @param list<array{entrant: LeagueEntrantInput, cells: array<string, LeagueWeekCell>, total: null|int, played: int, kept: int, complete: bool, ranked: bool, valued: int}> $built
+     * @param list<LeagueBuiltRow> $built
      *
      * @return list<LeagueRow>
      */

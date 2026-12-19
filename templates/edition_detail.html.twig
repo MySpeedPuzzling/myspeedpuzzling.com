@@ -56,7 +56,7 @@
             crumbs: [{label: 'events.title'|trans, url: path('events')}]
                 |merge(show_organization ? [{label: organization.name, url: path('organization_detail', {slug: organization.slug})}] : [])
                 |merge(series.slug ? [{label: series.name, url: path('competition_series_detail', {slug: series.slug})}] : []),
-            logo: event.logo ?? series.logo,
+            logo: event_logo(event.logo, series.logo, show_organization ? organization.logo : null).path ?? null,
             name: event.name,
             description: event.description,
             return_fallback_url: series.slug ? path('competition_series_detail', {slug: series.slug}) : path('events'),

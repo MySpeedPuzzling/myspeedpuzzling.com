@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\FileFormField;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * The league path of the event wizard (docs/features/competitions-management/creation-wizard.md "A league"): the
@@ -76,7 +78,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same players or teams come back every week', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
+        self::assertStringContainsString('The same players or teams take part on several dates', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
         self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
@@ -892,6 +894,87 @@ SQL, ['player' => self::ORGANISER]);
         $this->browser->request('POST', '/en/league-wizard/' . LeagueFixture::LEAGUE_RIVERBEND . '/places', ['x' => 'y']);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    /**
+     * The league's logo is stored on its new series (docs/features/leagues/README.md "Logo")
+     */
+    public function testANewLeaguesLogoGoesOnItsSeries(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        self::assertCount(1, $crawler->filter('[data-league-wizard-logo] input[type=file]'));
+
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[name]'] = 'Willow Bend League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $home = $form[$name . '[home]'];
+        self::assertInstanceOf(ChoiceFormField::class, $home);
+        $home->select('new');
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $logo = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $logo);
+        $logo->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        $seriesId = $this->database->fetchOne('SELECT series_id::text FROM league WHERE id = :id', ['id' => $this->leagueId('Willow Bend League')]);
+        self::assertIsString($seriesId);
+        $stored = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($stored);
+        self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
+    }
+
+    /**
+     * An existing series as the new league's home: the logo chosen becomes that series' logo
+     */
+    public function testALogoChosenForAnExistingSeriesReplacesItsLogo(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $series = $crawler->filter('[data-league-wizard-home] input[name$="[home]"][value^="series:"]')->first()->attr('value');
+        self::assertNotNull($series);
+        $seriesId = substr($series, strlen('series:'));
+
+        // The card names the series and shows the logo it has - a chosen file replaces it
+        $this->database->executeStatement("UPDATE competition_series SET logo = 'competitions/aspen-row-logo.png' WHERE id = :id", ['id' => $seriesId]);
+        $seriesName = $this->database->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($seriesName);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $card = $crawler->filter('[data-league-wizard-logo-series="' . $seriesId . '"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('This is the logo of ' . $seriesName, $card->text());
+        self::assertStringContainsString('A file you choose replaces it.', $card->text());
+        self::assertStringContainsString('aspen-row-logo.png', (string) $card->filter('img')->attr('src'));
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+
+        $form[$name . '[name]'] = 'Aspen Row League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $home = $form[$name . '[home]'];
+        self::assertInstanceOf(ChoiceFormField::class, $home);
+        $home->select($series);
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $logo = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $logo);
+        $logo->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($seriesId, $this->database->fetchOne('SELECT series_id::text FROM league WHERE id = :id', ['id' => $this->leagueId('Aspen Row League')]));
+        $stored = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($stored);
+        self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
     }
 
     public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(): void

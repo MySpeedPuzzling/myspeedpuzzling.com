@@ -41,6 +41,7 @@ use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
@@ -194,6 +195,23 @@ final class DraftCanaryTest extends WebTestCase
             yield "partner finder gate ({$who}) - edition of a draft series" => [...$quietPines, self::PARTNER_FINDER_GATE, $viewer, OrganizationFixture::EDITION_QUIET_PINES_1_NAME, '#pfg-event'];
         }
 
+        // A logo is inherited (EventLogo: own, else the series', else the organization's - docs/features/organizations/
+        // README.md "Logos") only from an organization the viewer may see: a public series and a public one-time event under
+        // a draft organization never show its logo - not in the header, the JSON-LD or the add form's picker
+        // The needle is the file name: the picker's JSON writes a slash as \/
+        $harborLogo = 'harbor-canary-logo.png';
+        $harborWithLogo = ["UPDATE organization SET logo = 'organizations/{$harborLogo}' WHERE id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "'"];
+        $openUnderHarbor = [...$harborWithLogo, "UPDATE competition SET organization_id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "' WHERE id = '" . OrganizationFixture::COMPETITION_RIVERBEND_OPEN . "'"];
+
+        foreach (['guest' => null, 'player' => PlayerFixture::PLAYER_REGULAR] as $who => $viewer) {
+            yield "series page ({$who}) - logo of a draft organization" => [...$harborClub, self::HARBOR_SERIES_PAGE, $viewer, $harborLogo, null, $harborWithLogo];
+            yield "edition page ({$who}) - logo of a draft organization" => [...$harborClub, self::HARBOR_SERIES_PAGE . '/harbor-club-meet-1', $viewer, $harborLogo, null, $harborWithLogo];
+            yield "event page ({$who}) - logo of a draft organization" => [...$harborClub, '/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, $viewer, $harborLogo, null, $openUnderHarbor];
+        }
+
+        yield 'add-time picker - logo of a draft organization on its public series' => [...$harborClub, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, $harborLogo, null, $harborWithLogo];
+        yield 'add-time picker - logo of a draft organization on its public one-time event' => [...$harborClub, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, $harborLogo, null, $openUnderHarbor];
+
         // The puzzle of the draft event's round: "used at" (GetPuzzleSummary) - in the guests' part of the page
         yield 'puzzle page (guest) - draft event using the puzzle' => [...$draftNight, self::PUZZLE_PAGE, null, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
         // ... and its round line in a signed-in player's Details (docs/features/events-page/high-frequency-series.md P24)
@@ -229,6 +247,11 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        // The overall table across the divisions (moving-divisions.md Part 3): a draft member event's weeks are in no
+        // division's table, so in no overall either
+        $overall = ["UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'"];
+        yield 'league page, overall table - draft member event' => [...$venueB, $league, null, 'Finn Marsh', '[data-league-overall]', $overall];
+        yield 'league embed, overall table - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh', '[data-league-overall]', $overall];
         // The page's season facts box: the place of a draft member event's nights is not named
         // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): nothing of a night of a draft member event, not even
         // to a player of the team
@@ -1857,7 +1880,7 @@ final class DraftCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary')));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
             $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);

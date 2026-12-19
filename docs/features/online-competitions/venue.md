@@ -165,6 +165,12 @@ what that is (`GET` state + Mercure):
 During the change the server's answer names the provider (`provider: "livekit" | "realtimekit"`) and the page loads that
 adapter. LiveKit's code goes in one pull request after §2.5.
 
+**Jan, 2026-12-19: LiveKit is dropped, RealtimeKit only.** Nobody uses live video on production yet, so LiveKit is not
+supported any more: new parts are built and walked on RealtimeKit only, and LiveKit's code goes in its own pull request
+once the lounge cameras (F2) and the stage (E) are in - not waiting for §2.5 (its fallback is the Realtime SFU, never
+LiveKit). Production gets its own RealtimeKit app and keys in that pull request. Local walks use the app
+`msp-spike-test` with a Realtime-only account token kept outside the repository (ask the maintainer; never committed).
+
 ### 2.5 Yes or no, by 8 January
 
 Connections come from rented servers, not from a developer's computer. Both runs stay under the 10,000 free minutes of one

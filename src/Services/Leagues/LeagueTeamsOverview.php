@@ -179,7 +179,8 @@ readonly final class LeagueTeamsOverview
 
         foreach ($view->result->tables as $table) {
             foreach ($table->rows as $row) {
-                $weeksPlayed[$row->entrantId] = $row->played;
+                // A team is in one table - or, with divisions from the event (`played_here`), in each division it played in
+                $weeksPlayed[$row->entrantId] = ($weeksPlayed[$row->entrantId] ?? 0) + $row->played;
                 $rows[$row->entrantId] = $row;
             }
         }
@@ -306,11 +307,23 @@ readonly final class LeagueTeamsOverview
         /** @var array<string, array<string, int>> $groupOf division => key => index in $bulk[division] */
         $groupOf = [];
 
+        // Divisions from the event (moving-divisions.md Part 1): a person is one team for the whole league - their entries
+        // of every division are one group, in the division of their latest entry
+        $fromEvent = $view->rules->divisionsFromEvent() && $view->divisions !== [];
+        $weekPosition = [];
+
+        foreach ($view->weeks as $week) {
+            $weekPosition[$week->id] = $week->position;
+        }
+
+        /** @var array<string, array<int, int>> $latestOf division => index in $bulk[division] => position of its latest week */
+        $latestOf = [];
+
         foreach ($view->unlinked as $entry) {
             $ref = strtolower($entry->entryRef);
             $round = $rounds[$entry->roundId] ?? null;
             $divisions = array_values(array_filter($round['divisionIds'] ?? [], static fn (null|string $id): bool => $id !== null));
-            $divisionId = count($divisions) === 1 ? $divisions[0] : null;
+            $divisionId = $fromEvent ? $entry->divisionId : (count($divisions) === 1 ? $divisions[0] : null);
             $unlinked[] = [
                 'entry' => $entry,
                 'divisionId' => $divisionId,
@@ -326,7 +339,8 @@ readonly final class LeagueTeamsOverview
 
             $people = $peopleOfEntry[$ref] ?? [];
             sort($people);
-            $division = $divisionId ?? '';
+            $division = $fromEvent ? '' : $divisionId ?? '';
+            $position = $weekPosition[$entry->weekId] ?? 0;
             $keys = ['name:' . ParticipantNameKey::of($name)];
 
             if ($people !== []) {
@@ -342,9 +356,16 @@ readonly final class LeagueTeamsOverview
             if ($index === null) {
                 $bulk[$division][] = ['entryRef' => $ref, 'name' => $name, 'divisionId' => $divisionId, 'also' => []];
                 $index = count($bulk[$division]) - 1;
+                $latestOf[$division][$index] = $position;
             } elseif (isset($bulk[$division][$index])) {
                 $group = $bulk[$division][$index];
                 $group['also'][] = $ref;
+
+                if ($position >= ($latestOf[$division][$index] ?? 0)) {
+                    $group['divisionId'] = $divisionId;
+                    $latestOf[$division][$index] = $position;
+                }
+
                 $bulk[$division][$index] = $group;
             }
 

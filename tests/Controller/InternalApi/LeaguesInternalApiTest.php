@@ -73,7 +73,9 @@ final class LeaguesInternalApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $families = array_column(self::list($answer['families']), null, 'family');
 
-        self::assertSame(['scoring', 'count', 'missedWeek', 'sides', 'tieBreaks', 'awards'], array_keys($families));
+        // `overall` (moving-divisions.md Part 3) joined the single families
+        self::assertSame(['scoring', 'count', 'missedWeek', 'sides', 'overall', 'tieBreaks', 'awards'], array_keys($families));
+        self::assertSame('none', self::at($families, 'overall.default.key'));
         self::assertTrue($families['tieBreaks']['list']);
         self::assertFalse($families['scoring']['list']);
         // The defaults are what a new league starts with; params always an object

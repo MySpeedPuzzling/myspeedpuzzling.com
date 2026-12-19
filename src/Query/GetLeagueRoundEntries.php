@@ -21,8 +21,11 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * Organiser tooling behind COMPETITION_EDIT: no blocklist; private players come with their raw `is_private` flag and
  * are masked by the reader (OfficialEntrantsView::entrant()).
  *
+ * `divisionId` = the entry's event division, only when the round uses it (as OfficialEntrantsView reads it - a division
+ * the round does not use is none) - the league's divisions from the event (moving-divisions.md Part 1).
+ *
  * @phpstan-type LeagueRoundEntryMember array{participantId: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerIsPrivate: bool}
- * @phpstan-type LeagueRoundEntry array{ref: RoundEntryRef, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, missingPieces: null|int, lineUp: null|RoundEntryLineUp, members: list<LeagueRoundEntryMember>}
+ * @phpstan-type LeagueRoundEntry array{ref: RoundEntryRef, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, missingPieces: null|int, lineUp: null|RoundEntryLineUp, members: list<LeagueRoundEntryMember>, divisionId: null|string}
  */
 readonly final class GetLeagueRoundEntries
 {
@@ -44,12 +47,16 @@ readonly final class GetLeagueRoundEntries
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+        $division = static fn (string $alias): string => "CASE WHEN EXISTS (SELECT 1 FROM competition_round_division crd WHERE crd.round_id = {$alias}.round_id AND crd.division_id = {$alias}.division_id) THEN {$alias}.division_id END";
+        $cprDivision = $division('cpr');
+        $ctDivision = $division('ct');
         $member = "json_build_object('participantId', cp.id, 'name', cp.name, 'country', cp.country, 'playerId', p.id, 'playerCode', p.code, 'playerIsPrivate', COALESCE(p.is_private, false))";
 
-        /** @var list<array{kind: string, round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, result_puzzles: null|string, members: null|string}> $rows */
+        /** @var list<array{kind: string, round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, result_puzzles: null|string, members: null|string, division_id: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT 'participant_round' AS kind, cpr.round_id, cpr.id, cpr.result_seconds, cpr.result_pieces_placed, cpr.result_did_not_start, cpr.result_missing_pieces, NULL AS result_line_up, cpr.result_puzzles::text AS result_puzzles,
-    json_build_array({$member})::text AS members
+    json_build_array({$member})::text AS members,
+    {$cprDivision} AS division_id
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND {$going}
 LEFT JOIN player p ON p.id = cp.player_id
@@ -64,7 +71,8 @@ SELECT 'team', ct.round_id, ct.id, ct.result_seconds, ct.result_pieces_placed, c
         INNER JOIN competition_participant cp ON cp.id = m.participant_id AND {$going}
         LEFT JOIN player p ON p.id = cp.player_id
         WHERE m.team_id = ct.id
-    )
+    ),
+    {$ctDivision}
 FROM competition_team ct
 WHERE ct.round_id IN (:roundIds)
     AND ct.result_entered_at IS NOT NULL
@@ -85,6 +93,7 @@ SQL, [
                 'missingPieces' => $row['result_missing_pieces'],
                 'lineUp' => $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
                 'members' => self::members($row['members']),
+                'divisionId' => $row['division_id'] !== null ? strtolower($row['division_id']) : null,
             ];
         }
 

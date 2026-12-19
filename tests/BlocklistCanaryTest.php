@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
@@ -1981,7 +1982,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary')));
         $database = self::getContainer()->get(Connection::class);
         $cup = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
         $standingId = PublishedStanding::insert($database, $cup, 'overall-solo', 'Overall solo', 'solo', [OfficialResultsFixture::ROUND_GROUP_A]);
@@ -2095,7 +2096,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $relaxed = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-rank'));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
@@ -2117,6 +2118,38 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is given the guests\' cached render: ' . $url);
             $browser->restart();
         }
+    }
+
+    /**
+     * The overall table across the divisions (moving-divisions.md Part 3) on the page, the fragment and API v1: the team
+     * with a member the viewer blocked is not in it for them either - ranked first, then its row dropped (the others
+     * keep their places) - while a guest and a viewer-less token get it.
+     */
+    public function testATeamWithABlockedMemberIsNotInTheOverallTable(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'");
+        $overall = static fn (Crawler $crawler): Crawler => $crawler->filter('[data-league-overall] [data-league-grid]');
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $browser->restart();
+            $table = $overall($browser->request('GET', $url));
+            self::assertStringContainsString('Tea & Tiles', $table->text(), 'No canary: the overall table does not show the team - ' . $url);
+            self::assertCount(8, $table->filter('[data-league-row]'), $url);
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $crawler = $browser->request('GET', $url);
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is shown the team in the overall table: ' . $url);
+            self::assertCount(7, $overall($crawler)->filter('[data-league-row]'), $url);
+        }
+
+        $browser->restart();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"overall"', $content, 'No canary: API v1 has no overall table.');
+        self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team in the overall table.');
     }
 
     /**
@@ -2188,7 +2221,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         self::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
             ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -2233,7 +2266,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement(
             "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',

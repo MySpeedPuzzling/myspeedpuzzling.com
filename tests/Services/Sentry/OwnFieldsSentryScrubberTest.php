@@ -14,7 +14,7 @@ use Sentry\Frame;
 use Sentry\Serializer\RepresentationSerializer;
 use Sentry\Stacktrace;
 use Sentry\StacktraceBuilder;
-use Sentry\State\HubInterface;
+use Sentry\ClientInterface;
 use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
@@ -151,8 +151,7 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
     public function testARealFailingFilterStatementSendsNothingOfTheChosenValue(): void
     {
         self::bootKernel();
-        $options = self::getContainer()->get(HubInterface::class)->getClient()?->getOptions();
-        self::assertNotNull($options);
+        $options = self::getContainer()->get(ClientInterface::class)->getOptions();
         $connection = self::getContainer()->get(Connection::class);
 
         try {
@@ -254,8 +253,7 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
     public function testTheClientSendsNothingOfTheFields(): void
     {
         self::bootKernel();
-        $options = self::getContainer()->get(HubInterface::class)->getClient()?->getOptions();
-        self::assertNotNull($options);
+        $options = self::getContainer()->get(ClientInterface::class)->getOptions();
 
         foreach (
             [

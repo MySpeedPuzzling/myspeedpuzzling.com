@@ -60,6 +60,9 @@ final class CompetitionFormData
         public null|string $schedule = null,
         // "Move the rounds too" (edit form, `move_rounds_field`) - ticked by default where it is offered
         public bool $moveRoundsWithDate = false,
+        // "Use the series' logo instead" (edit forms, `remove_logo_field`): the own logo goes, the inherited one shows
+        // (EventLogo) - a new logo chosen in the same save wins
+        public bool $removeLogo = false,
     ) {
     }
 

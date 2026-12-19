@@ -28,7 +28,7 @@
 
     {% if puzzles is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'bi-puzzle', title: 'league_manage.puzzles.empty_title'|trans, text: 'league_manage.puzzles.empty'|trans, attr: 'data-league-puzzles-empty'} %}
-            {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.puzzles.to_weeks'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
 

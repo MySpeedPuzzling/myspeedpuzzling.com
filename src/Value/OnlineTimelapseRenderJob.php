@@ -24,7 +24,7 @@ final readonly class OnlineTimelapseRenderJob
         public null|int $finishedAtMs,
         // Event · round
         public string $caption,
-        // The event's logo in the site's own bucket (Competition::$logo, else its series') - null: ours alone
+        // The event's logo in the site's own bucket (EventLogo: its own, else its series', else its organization's) - null: ours alone
         public null|string $eventLogo,
         public array $chunks,
     ) {

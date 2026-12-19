@@ -70,6 +70,12 @@ html.standing-embed-root,
     border-radius: 6px;
     overflow: hidden;
 
+    // A league's grid scrolls sideways as on the page (_league.scss) - `hidden` above, later and as specific, cut a
+    // season wider than the frame (12 rounds: only Round 1 on a phone) with no way to reach the other dates
+    &.lg-grid-wrap {
+        overflow-x: auto;
+    }
+
     .table {
         margin-bottom: 0;
         border: 1px solid #ddd;

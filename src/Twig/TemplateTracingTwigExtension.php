@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Sentry\Tracing\SpanContext;
 use Sentry\Tracing\Transaction;
 use Symfony\Contracts\Service\ResetInterface;
@@ -49,7 +49,7 @@ final class TemplateTracingTwigExtension extends AbstractExtension implements Re
     private \WeakMap $totals;
 
     public function __construct(
-        private readonly HubInterface $hub,
+        private readonly Sentry $sentry,
         private readonly float $slowMs = self::SLOW_MS,
     ) {
         $this->totals = new \WeakMap();
@@ -68,7 +68,7 @@ final class TemplateTracingTwigExtension extends AbstractExtension implements Re
      */
     public function enter(Profile $profile): void
     {
-        if ($this->hub->getTransaction()?->getSampled() !== true) {
+        if ($this->sentry->getTransaction()?->getSampled() !== true) {
             return;
         }
 
@@ -127,7 +127,7 @@ final class TemplateTracingTwigExtension extends AbstractExtension implements Re
      */
     private function record(array $rendered): void
     {
-        $transaction = $this->hub->getTransaction();
+        $transaction = $this->sentry->getTransaction();
         $slow = $this->slow;
         $this->slow = [];
 

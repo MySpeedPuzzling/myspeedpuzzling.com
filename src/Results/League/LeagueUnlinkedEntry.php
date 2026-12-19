@@ -20,6 +20,8 @@ readonly final class LeagueUnlinkedEntry
         public string $entryRef,
         public array $names,
         public array $suggestions = [],
+        // Divisions from the event (moving-divisions.md Part 1): the league division the entry plays in, else null
+        public null|string $divisionId = null,
     ) {
     }
 }

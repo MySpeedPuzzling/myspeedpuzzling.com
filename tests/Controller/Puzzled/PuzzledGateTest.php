@@ -61,9 +61,11 @@ final class PuzzledGateTest extends WebTestCase
      * (`signed` = as the story hands it out - From my puzzles, `signed_dark` = the same in the Dark style,
      * `bad_signature`, `old_version` = signed, but not what the card is now, `other_locale` = signed for Czech, asked in
      * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable (`shared`) - a card URL's
-     * bytes never change.
+     * bytes never change. A community card case names `community`: the variant and its `{version}` (`current` = as
+     * the share step hands it out, `old_version`, `other_locale` = the Czech card's version asked in English,
+     * `covers_style` = "From my puzzles", never offered on it).
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}>>
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, community?: array{variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -150,6 +152,47 @@ final class PuzzledGateTest extends WebTestCase
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'other_locale'],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+        ],
+        // The community's share image (a guest, a year without a solve yet): nobody's, unsigned - only the current card
+        // in an offered style is drawn, the same bytes for everybody (Jan 2026-12-19)
+        'puzzled_community_card' => [
+            'the current Story' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'community' => ['variant' => 'story', 'version' => 'current'],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'the current og image' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'cs'],
+                'query' => [],
+                'community' => ['variant' => 'og', 'version' => 'current'],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'an old card version' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'community' => ['variant' => 'story', 'version' => 'old_version'],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            'the version of another language' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'community' => ['variant' => 'story', 'version' => 'other_locale'],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            '"From my puzzles", never offered on it' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'community' => ['variant' => 'story', 'version' => 'covers_style'],
                 'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
         ],
@@ -316,6 +359,10 @@ final class PuzzledGateTest extends WebTestCase
             $parameters = self::cardParameters($browser->getContainer(), $request['card'], $parameters['_locale']) + $parameters;
         }
 
+        if (isset($request['community'])) {
+            $parameters = self::communityCardParameters($browser->getContainer(), $request['community'], $parameters['_locale']) + $parameters;
+        }
+
         if (isset($request['mosaic'])) {
             $parameters = self::mosaicParameters($browser->getContainer(), $request['mosaic']) + $parameters;
         }
@@ -400,6 +447,30 @@ final class PuzzledGateTest extends WebTestCase
     }
 
     /**
+     * The `variant`, `style`, `version` and `ext` of the community's card URL as the share step hands it out (the Dark
+     * default) - or spoiled the way the case says
+     *
+     * @param array{variant: string, version: string} $card
+     * @return array<string, string>
+     */
+    private static function communityCardParameters(ContainerInterface $container, array $card, string $locale): array
+    {
+        $container->get(EnsureYearRecap::class)->ensureCommunity(2026);
+        $recap = $container->get(GetYearRecap::class)->forCommunity(2026);
+        self::assertNotNull($recap);
+        $facts = PuzzledCardFacts::community(2026, $recap->community);
+        $style = $card['version'] === 'covers_style' ? PuzzledCardStyle::Covers : PuzzledCardStyle::Dark;
+        $parameters = $container->get(PuzzledCardUrls::class)->communityParameters($facts, PuzzledCardVariant::from($card['variant']), $style, $card['version'] === 'other_locale' ? 'cs' : $locale);
+        unset($parameters['_locale']);
+
+        if ($card['version'] === 'old_version') {
+            $parameters['version'] = '0123456789abcdef';
+        }
+
+        return $parameters;
+    }
+
+    /**
      * The `playerId` and `version` of a mosaic URL as the story hands it out - the owner's year seeded with two analysed
      * puzzles first - or an old version
      *
@@ -452,7 +523,7 @@ final class PuzzledGateTest extends WebTestCase
     /**
      * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
      *
-     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, community?: array{variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}
      */
     private static function request(string $route, string $case): array
     {

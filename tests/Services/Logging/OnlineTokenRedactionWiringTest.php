@@ -9,7 +9,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\LogRecord;
 use Sentry\Breadcrumb;
 use Sentry\Event;
-use Sentry\State\HubInterface;
+use Sentry\ClientInterface;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -59,8 +59,7 @@ final class OnlineTokenRedactionWiringTest extends WebTestCase
     public function testSentryGetsScrubbedEvents(): void
     {
         self::bootKernel();
-        $options = self::getContainer()->get(HubInterface::class)->getClient()?->getOptions();
-        self::assertNotNull($options);
+        $options = self::getContainer()->get(ClientInterface::class)->getOptions();
 
         $event = Event::createEvent();
         $event->setRequest(['url' => 'https://myspeedpuzzling.com/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS]);

@@ -10,13 +10,14 @@ use Sentry\Event;
 use Sentry\ExceptionDataBag;
 use Sentry\Frame;
 use Sentry\Stacktrace;
-use Sentry\State\Hub;
 use Sentry\Tracing\SpanContext;
 use Sentry\Tracing\TransactionContext;
 use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\Sentry\OnlineTokenSentryScrubber;
 use Symfony\Component\HttpFoundation\RequestStack;
+
+use function Sentry\startTransaction;
 
 /**
  * Nothing sent to Sentry carries a personal link's token - `send_default_pii` sends the URL, the headers (the phone's
@@ -149,7 +150,7 @@ final class OnlineTokenSentryScrubberTest extends TestCase
 
     public function testATransactionsSpansAreScrubbed(): void
     {
-        $span = (new Hub())->startTransaction(TransactionContext::make())->startChild(
+        $span = startTransaction(TransactionContext::make())->startChild(
             SpanContext::make()
                 ->setDescription('POST /api/compete/' . self::TOKEN . '/heartbeat')
                 ->setData(['url' => 'https://myspeedpuzzling.com/api/compete/' . self::TOKEN . '/heartbeat']),

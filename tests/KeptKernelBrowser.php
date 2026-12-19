@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Symfony\Bridge\Monolog\Processor\DebugProcessor;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\History;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
@@ -22,9 +24,27 @@ final class KeptKernelBrowser extends KernelBrowser
     /**
      * @param array<string, mixed> $server
      */
-    public function __construct(KernelInterface $kernel, array $server = [], null|History $history = null, null|CookieJar $cookieJar = null)
-    {
+    public function __construct(
+        KernelInterface $kernel,
+        array $server = [],
+        null|History $history = null,
+        null|CookieJar $cookieJar = null,
+        private readonly null|DebugProcessor $debugLogs = null,
+    ) {
         parent::__construct($kernel, $server, $history, $cookieJar);
         $this->disableReboot();
+    }
+
+    /**
+     * An error page lists the log records of its own request only, as in production. The debug logger (a debug kernel
+     * only) also holds what a test's setup logged outside any request (handlers dispatched before the request, their
+     * queries with the parameters), and Symfony 8.2's debug error page prints every record's whole context - a canary
+     * asserting that a 404 never names a secret would read the secret from the setup's INSERT.
+     */
+    protected function doRequest(object $request): Response
+    {
+        $this->debugLogs?->clear();
+
+        return parent::doRequest($request);
     }
 }

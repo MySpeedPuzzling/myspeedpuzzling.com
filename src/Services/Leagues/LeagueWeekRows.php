@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 
 /**
  * The weeks page's weeks as it shows them: a night serving several divisions the same way is one row, and after a
@@ -118,7 +118,7 @@ final class LeagueWeekRows
      *
      * @return array<string, list<string>> round id => texts
      */
-    public static function shownBeside(array $weeks, array $divisions, array $sides, TranslatorInterface $translator): array
+    public static function shownBeside(array $weeks, array $divisions, array $sides, LeagueWords $leagueWords, LeagueSeasonWord $word): array
     {
         $names = array_map(static fn (LeagueDivision|LeagueGroup $item): string => $item->name, [...$divisions, ...$sides]);
         $shown = [];
@@ -129,10 +129,10 @@ final class LeagueWeekRows
                 $shown[$night['roundId']] = [
                     ...$shown[$night['roundId']] ?? $names,
                     $week['name'],
-                    $translator->trans('league_manage.week_label', ['%n%' => $position + 1]),
+                    $leagueWords->trans('league_manage.week_label', $word, ['%n%' => $position + 1]),
                     // Named after another of the league's places: the night has moved, its name has not
                     ...$night['place'] !== '' ? $places : [],
-                    ...$night['makeUp'] ? ['make-up', $translator->trans('league_manage.weeks.make_up')] : [],
+                    ...$night['makeUp'] ? ['make-up', $leagueWords->trans('league_manage.weeks.make_up', $word)] : [],
                 ];
             }
         }

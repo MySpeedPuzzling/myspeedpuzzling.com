@@ -98,7 +98,8 @@ SQL;
 
     /**
      * The columns of byId() / bySlug(): the series, whether a page section shows, and its organization (`o`, LEFT JOINed
-     * on cs.organization_id) - the "Organized by" byline rides on this statement.
+     * on cs.organization_id) - the "Organized by" byline and the logo a series without its own shows (EventLogo) ride on
+     * this statement.
      */
     private static function pageColumns(): string
     {
@@ -115,6 +116,7 @@ cs.id, cs.name, cs.slug, cs.logo, cs.description, cs.link, cs.is_online, cs.loca
        {$hasEventCollection} AS has_event_collection,
        cs.eligibility, cs.schedule, cs.is_draft, cs.event_types,
        o.id AS organization_id, o.name AS organization_name, o.short_name AS organization_short_name, o.slug AS organization_slug,
+       o.logo AS organization_logo,
        COALESCE(({$organizationVisible}), false) AS organization_public,
        {$publicLeagues} AS public_leagues
 SQL;

@@ -1,0 +1,47 @@
+{#
+    The points by place of each division (moving-divisions.md Part 2) in "How scoring works" - only when the divisions
+    have points of their own. Wide screens: a row per division, a column per place; phones: places down, divisions
+    across. Variables: points_table (LeaguePointsTable), current (the division id of the table it stands under, or null).
+#}
+{% set places = points_table.places %}
+<div class="lg-points" data-league-points-table>
+    <p class="mb-1 fw-semibold">{{ 'league_public.how.points_table.title'|trans }}</p>
+    <table class="table table-sm lg-points-across">
+        <thead>
+            <tr>
+                <th scope="col" class="text-start">{{ 'league_public.how.points_table.division'|trans }}</th>
+                {% for place in 1..places %}<th scope="col">{{ place }}</th>{% endfor %}
+                <th scope="col">{{ 'league_public.how.points_table.later'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in points_table.rows %}
+                <tr{{ row.divisionId == current ? ' class="is-current"' }} data-league-points-row="{{ row.divisionId }}">
+                    <th scope="row">{{ row.name }}</th>
+                    {% for place in 1..places %}<td>{{ row.points[place - 1] ?? row.later }}</td>{% endfor %}
+                    <td>{{ row.later }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <table class="table table-sm lg-points-down">
+        <thead>
+            <tr>
+                <th scope="col" class="text-start">{{ 'league_public.how.points_table.place'|trans }}</th>
+                {% for row in points_table.rows %}<th scope="col"{{ row.divisionId == current ? ' class="is-current"' }}>{{ row.name }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for place in 1..places %}
+                <tr>
+                    <th scope="row">{{ place }}</th>
+                    {% for row in points_table.rows %}<td{{ row.divisionId == current ? ' class="is-current"' }}>{{ row.points[place - 1] ?? row.later }}</td>{% endfor %}
+                </tr>
+            {% endfor %}
+            <tr>
+                <th scope="row">{{ 'league_public.how.points_table.later'|trans }}</th>
+                {% for row in points_table.rows %}<td{{ row.divisionId == current ? ' class="is-current"' }}>{{ row.later }}</td>{% endfor %}
+            </tr>
+        </tbody>
+    </table>
+</div>

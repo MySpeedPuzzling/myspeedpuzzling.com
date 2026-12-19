@@ -963,7 +963,7 @@ readonly final class EventsPageBuilder
         });
 
         return array_map(
-            static fn (array $pick): YourEvent => new YourEvent($rowOf($pick['item'], $pick['item']['occurrence']->logo), $pick['mark']),
+            static fn (array $pick): YourEvent => new YourEvent($rowOf($pick['item'], $pick['item']['occurrence']->effectiveLogo?->path), $pick['mark']),
             $picked,
         );
     }

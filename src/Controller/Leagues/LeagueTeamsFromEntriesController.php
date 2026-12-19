@@ -90,7 +90,7 @@ final class LeagueTeamsFromEntriesController extends AbstractController
                 $added = $envelope->last(HandledStamp::class)?->getResult();
                 $this->addFlash('success', $this->translator->trans('league_link.flash.teams_added', ['%count%' => is_int($added) ? $added : count($teams)]));
             } catch (LeagueInputRefused | LeagueLinkRefused $refused) {
-                $this->addFlash('danger', $this->refusals->message($refused));
+                $this->addFlash('danger', $this->refusals->message($refused, $leagueId));
             }
         }
 

@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Twig;
 
 use PHPUnit\Framework\TestCase;
 use Sentry\Tracing\Span;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Twig\TemplateTracingTwigExtension;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -26,9 +26,15 @@ final class TemplateTracingTwigExtensionTest extends TestCase
         '_broken.html.twig' => '{{ fail() }}',
     ];
 
+    protected function tearDown(): void
+    {
+        TracedSentry::endAll();
+        parent::tearDown();
+    }
+
     public function testThousandsOfFastPartialsAreOneSpanAndACount(): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         // Far above SLOW_MS: a busy machine must not make a partial slow
         self::twig($sentry, 10_000.0)->render('page.html.twig');
 
@@ -38,7 +44,7 @@ final class TemplateTracingTwigExtensionTest extends TestCase
 
     public function testASlowPartialIsASpanWithItsOwnTime(): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         self::twig($sentry, 15.0)->render('slow.html.twig');
 
         self::assertSame(['slow.html.twig', '_slow.html.twig'], self::names($sentry));
@@ -55,14 +61,14 @@ final class TemplateTracingTwigExtensionTest extends TestCase
      */
     public function testTheSpansOfATransactionAreLimitedWhateverIsSlow(): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         $twig = self::twig($sentry, 0.0);
         $twig->render('page.html.twig');
 
         self::assertCount(TemplateTracingTwigExtension::MAX_SPANS, $sentry->finishedSpans());
         self::assertSame('page.html.twig', self::names($sentry)[0]);
 
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         $twig = self::twig($sentry, 0.0);
 
         for ($i = 0; $i < 60; $i++) {
@@ -75,7 +81,7 @@ final class TemplateTracingTwigExtensionTest extends TestCase
 
     public function testARenderAfterAFailedOneIsAgainTheOutermost(): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         $twig = self::twig($sentry, 1000.0);
 
         try {
@@ -93,15 +99,15 @@ final class TemplateTracingTwigExtensionTest extends TestCase
 
     public function testAnUnsampledRequestRecordsNothing(): void
     {
-        $sentry = new TracedHub(sampleRate: 0.0);
+        $sentry = new TracedSentry(sampleRate: 0.0);
         self::assertSame(str_repeat('x', 2000), self::twig($sentry, 0.0)->render('page.html.twig'));
         self::assertNull($sentry->transaction->getData('twig.templates'));
     }
 
-    private static function twig(TracedHub $sentry, float $slowMs): Environment
+    private static function twig(TracedSentry $sentry, float $slowMs): Environment
     {
         $twig = new Environment(new ArrayLoader(self::TEMPLATES));
-        $twig->addExtension(new TemplateTracingTwigExtension($sentry->hub, $slowMs));
+        $twig->addExtension(new TemplateTracingTwigExtension($sentry->sentry, $slowMs));
         $twig->addFunction(new TwigFunction('wait', static function (int $ms): string {
             usleep($ms * 1000);
 
@@ -115,7 +121,7 @@ final class TemplateTracingTwigExtensionTest extends TestCase
     /**
      * @return list<null|string>
      */
-    private static function names(TracedHub $sentry): array
+    private static function names(TracedSentry $sentry): array
     {
         return array_map(static fn (Span $span): null|string => $span->getDescription(), $sentry->finishedSpans());
     }

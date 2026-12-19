@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
@@ -142,6 +143,9 @@ readonly final class GetEventOccurrences
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $organizationJoin = IsOrganizationPubliclyVisible::SQL_JOIN_OF_COMPETITION;
         $rounds = OccurrenceRounds::sqlJoinWithResults($roundsWhere);
+        // The logo it shows (EventLogo) - `o` is joined by SQL_JOIN_OF_COMPETITION, the same join
+        $effectiveLogo = EventLogo::sql();
+        $effectiveLogoSource = EventLogo::sqlSource();
 
         $query = <<<SQL
 SELECT
@@ -180,7 +184,9 @@ SELECT
     o.country_code AS organization_country_code,
     o.region AS organization_region,
     o.logo AS organization_logo,
-    COALESCE(({$organizationVisible}), false) AS organization_public
+    COALESCE(({$organizationVisible}), false) AS organization_public,
+    {$effectiveLogo} AS effective_logo,
+    {$effectiveLogoSource} AS effective_logo_source
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 {$organizationJoin}
@@ -236,6 +242,7 @@ SQL;
             name: (string) $row['name'],
             slug: self::nullableString($row['slug']),
             logo: self::nullableString($row['logo']),
+            effectiveLogo: EventLogo::fromRow($row['effective_logo'], $row['effective_logo_source']),
             seriesId: self::nullableString($row['series_id']),
             seriesName: self::nullableString($row['series_name']),
             seriesSlug: self::nullableString($row['series_slug']),

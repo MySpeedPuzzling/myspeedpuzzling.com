@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWeekSetting;
@@ -43,6 +44,7 @@ readonly final class LeagueApiReader
         private LeagueEntrantTicketRepository $ticketRepository,
         private LeagueEntryLinkRepository $entryLinkRepository,
         private EntityManagerInterface $entityManager,
+        private LeagueEventDivisionMapping $leagueEventDivisionMapping,
     ) {
     }
 
@@ -84,15 +86,24 @@ readonly final class LeagueApiReader
      */
     public static function rules(LeagueRules $rules): array
     {
-        $data = $rules->toArray();
+        // The plain settings of divisions are always told, also when they are the default (stored only when set)
+        $data = $rules->toArray() + [LeagueRules::DIVISIONS_FROM => $rules->divisionsFrom->value, LeagueRules::DIVISION_TABLES => $rules->divisionTables->value];
         $object = static fn (array $choice): array => ['key' => $choice['key'], 'params' => (object) $choice['params']];
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
-            $data[$family] = $object($data[$family]);
+            // The overall table (moving-divisions.md Part 3) is told only when the league has one - as it is stored
+            if (isset($data[$family])) {
+                $data[$family] = $object($data[$family]);
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {
             $data[$family] = array_map($object, $data[$family]);
+        }
+
+        // Points per division (moving-divisions.md Part 2) - only when set, each division's params an object
+        if (isset($data[LeagueRules::DIVISION_SCORING])) {
+            $data[LeagueRules::DIVISION_SCORING] = (object) array_map(static fn (array $params): object => (object) $params, $data[LeagueRules::DIVISION_SCORING]);
         }
 
         return $data;
@@ -109,7 +120,7 @@ readonly final class LeagueApiReader
     }
 
     /**
-     * @return list<array{id: string, name: string, position: int}>
+     * @return list<array{id: string, name: string, position: int, shortName: null|string}>
      */
     public function divisions(League $league): array
     {
@@ -117,7 +128,18 @@ readonly final class LeagueApiReader
             'id' => $division->id->toString(),
             'name' => $division->name,
             'position' => $division->position,
+            'shortName' => $division->shortName,
         ], $this->divisionRepository->ofLeague($league));
+    }
+
+    /**
+     * Which league division each event division is - LeagueEventDivisionMapping::listed().
+     *
+     * @return list<array{competitionId: string, competitionName: string, eventDivisionId: string, name: string, shortName: null|string, leagueDivisionId: null|string}>
+     */
+    public function eventDivisions(League $league): array
+    {
+        return $this->leagueEventDivisionMapping->listed($league);
     }
 
     /**

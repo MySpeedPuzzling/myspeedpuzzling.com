@@ -44,6 +44,8 @@ final class CompetitionDetailResponse
         public null|string $resultsLink,
         array $rounds,
         public null|CompetitionSeriesSummaryResponse $series = null,
+        // The logo the website shows for it: `logo` (its own), else its series', else its publicly visible organization's
+        public null|string $effectiveLogo = null,
     ) {
         $this->rounds = $rounds;
     }

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
 use SpeedPuzzling\Web\Services\EventDateShift;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
@@ -61,6 +62,7 @@ final class EditCompetitionController extends AbstractController
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly EventsPageDates $eventsPageDates,
         private readonly DayInName $dayInName,
+        private readonly EventLogoInheritance $eventLogoInheritance,
     ) {
     }
 
@@ -123,7 +125,11 @@ final class EditCompetitionController extends AbstractController
             $moveRoundsOffered ? $this->competitionRoundRepository->ofCompetition($competition) : [],
         );
 
+        // The logo it shows without its own - its series' or its organization's (EventLogo); with its own, "Use … instead"
+        $inheritedLogo = $this->eventLogoInheritance->ofCompetition($competition);
+
         $form = $this->createForm(CompetitionFormType::class, $formData, [
+            'remove_logo_field' => $competition->logo !== null && $inheritedLogo !== null,
             'move_rounds_field' => $moveRoundsOffered,
             'rename_with_date_field' => $dayLocale !== null,
             'url_field' => true,
@@ -180,6 +186,7 @@ final class EditCompetitionController extends AbstractController
                         eventTypes: EventTypes::of($data->eventTypes),
                         slug: $slug,
                         moveRoundsWithDate: $moveRoundsOffered && $data->moveRoundsWithDate,
+                        removeLogo: $form->has('removeLogo') && $data->removeLogo,
                     ));
 
                     // The event's displays show the rounds' starts (competition toolkit D5) - told after the commit
@@ -250,6 +257,7 @@ final class EditCompetitionController extends AbstractController
             'competition' => $competitionEvent,
             'slug_prefix' => $slugPrefix,
             'series_organization' => $seriesOrganizationRef,
+            'inherited_logo' => $inheritedLogo,
             'original_date_from' => $originalDateFrom,
             'original_date_to' => $originalDateTo,
             'rounds_stay' => $roundsStay,

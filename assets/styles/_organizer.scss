@@ -3180,6 +3180,23 @@ html:has(.has-bar) {
     }
 }
 
+// Choices whose option words are long and must be read whole ("All divisions (shared night)", "A new week of its own"):
+// each select as wide as its longest option on wider screens, its name above it and the full width on phones
+.mng-row-choices--fit {
+    @include media-breakpoint-up(md) {
+        .form-select {
+            width: auto;
+            max-width: 100%;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        > label:not(.mng-check) {
+            display: block;
+        }
+    }
+}
+
 .mng-row-sub--danger {
     color: $mng-danger;
 }
@@ -4826,4 +4843,132 @@ html:has(.has-bar) {
         border-color: $primary;
         box-shadow: 0 0 0 1px $primary;
     }
+}
+
+// The points editor of a league's settings (docs/features/leagues/moving-divisions.md Part 2,
+// league_points_controller.js): one grid - rows = divisions, columns = places as an organiser's spreadsheet; under
+// 576 px the flow turns (places down, divisions across) with the same boxes in the same order
+.mng-points-editor {
+    margin-bottom: .75rem;
+}
+
+// The option card holding the editor is a grid item (`.mng-options`): without this its automatic minimum width is the
+// editor's widest content, so on a phone the card grew past the screen and the last division was cut off
+.mng-option:has(.mng-points) {
+    min-width: 0;
+}
+
+.mng-points {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, max-content) repeat(var(--places, 10), minmax(2.75rem, 3.5rem)) minmax(7.5rem, max-content);
+    gap: .25rem;
+    align-items: center;
+    overflow-x: auto;
+    padding-bottom: .25rem;
+
+    @media (max-width: 575.98px) {
+        grid-auto-flow: column;
+        grid-template-columns: minmax(3rem, max-content) repeat(var(--rows, 1), minmax(0, 1fr));
+        grid-template-rows: auto repeat(var(--places, 10), auto);
+        overflow-x: visible;
+
+        // "Later places" is a line per division under the boxes there (.mng-points-later-list)
+        .mng-points-head--later,
+        .mng-points-later {
+            display: none;
+        }
+    }
+}
+
+// Phones only: under the boxes, "Later places" then a line per division - its name, its select
+.mng-points-later-list {
+    display: none;
+
+    @media (max-width: 575.98px) {
+        display: grid;
+        gap: .375rem;
+        margin-top: .5rem;
+
+        .mng-points-head {
+            text-align: start;
+        }
+    }
+}
+
+// The name and the select on one line; a name too long for that puts the select under it (never cut, never past the card)
+.mng-points-later-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    margin: 0;
+
+    .mng-points-later-name {
+        flex: 1 1 5rem;
+        min-width: 0;
+        font-size: .875rem;
+        font-weight: 600;
+        overflow-wrap: break-word;
+    }
+
+    // As wide as its longest short word - never cut
+    .form-select {
+        flex: 0 0 auto;
+        width: auto;
+        max-width: 100%;
+    }
+}
+
+.mng-points-head {
+    font-size: .75rem;
+    color: $text-muted;
+    text-align: center;
+
+    &:first-child {
+        text-align: start;
+    }
+
+    @media (max-width: 575.98px) {
+        text-align: start;
+    }
+}
+
+.mng-points-label {
+    font-size: .875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    // Phones: a column per division - a long name breaks at a syllable where the language knows one
+    @media (max-width: 575.98px) {
+        font-size: .75rem;
+        hyphens: auto;
+    }
+}
+
+.mng-points-box {
+    min-width: 0;
+    padding-inline: .25rem;
+    text-align: center;
+}
+
+.mng-points-later {
+    min-width: 0;
+}
+
+.mng-points-add {
+    margin-top: .5rem;
+}
+
+.mng-points-help {
+    margin-top: .25rem;
+}
+
+.mng-division-params {
+    margin-top: .5rem;
+}
+
+.mng-division-params-title {
+    margin-bottom: .25rem;
+    font-size: .875rem;
+    font-weight: 600;
 }

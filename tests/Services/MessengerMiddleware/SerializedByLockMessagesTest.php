@@ -183,7 +183,9 @@ use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueEventDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
 use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
@@ -225,6 +227,7 @@ use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\DivisionInput;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EntryDivisionInput;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
@@ -522,6 +525,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new UnpublishLeague($leagueId),
             new DeleteLeague($leagueId),
             new SetLeagueDivisions($leagueId, []),
+            new SetLeagueDivisionSettings($leagueId, LeagueDivisionsFrom::Event),
+            new SetLeagueEventDivisions($leagueId, []),
             new SetLeagueGroups($leagueId, []),
             new SetLeagueDivisionPuzzles($leagueId, []),
             new SetLeaguePuzzleSets($leagueId, []),

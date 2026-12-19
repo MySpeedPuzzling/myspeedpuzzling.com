@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\LeagueWizardBasicsFormData;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
+use SpeedPuzzling\Web\Value\LogoUpload;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -22,7 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "What's your league called, and who plays?" (creation-wizard.md "A league"). Options: `homes` (the series and
  * organizations the player may put a league in - GetLeagueHomeChoices), `existing` (going back to the step of a league
- * that exists: its home is not asked again, and `category_locked` once it has nights - LeagueCategoryLocked).
+ * that exists: its home is not asked again, and `category_locked` once it has nights - LeagueCategoryLocked), `logo_field`
+ * (the league's logo, stored on its series) and `remove_logo_field` ("Use the logo of … instead").
  *
  * @extends AbstractType<LeagueWizardBasicsFormData>
  */
@@ -52,6 +56,23 @@ final class LeagueWizardBasicsFormType extends AbstractType
             'choice_label' => static fn (RoundCategory $category): string => 'league_wizard.basics.category_choice.' . $category->value,
             'constraints' => [new NotBlank(message: 'league_wizard.category_required')],
         ]);
+
+        // The league's logo, stored on its series (docs/features/leagues/README.md "Logo") - a new league's (shown for a new
+        // or an existing series as its home) or a league with a series going back to this step
+        if ($options['logo_field'] === true) {
+            $builder->add('logo', FileType::class, [
+                'label' => 'league_wizard.basics.logo',
+                'required' => false,
+                ...LogoUpload::fieldOptions(),
+            ]);
+        }
+
+        if ($options['remove_logo_field'] === true) {
+            $builder->add('removeLogo', CheckboxType::class, [
+                'label' => false,
+                'required' => false,
+            ]);
+        }
 
         if ($options['existing'] === true) {
             return;
@@ -98,7 +119,11 @@ final class LeagueWizardBasicsFormType extends AbstractType
             'homes' => [],
             'existing' => false,
             'category_locked' => false,
+            'logo_field' => false,
+            'remove_logo_field' => false,
         ]);
+        $resolver->setAllowedTypes('logo_field', 'bool');
+        $resolver->setAllowedTypes('remove_logo_field', 'bool');
         $resolver->setAllowedTypes('homes', 'array');
         $resolver->setAllowedTypes('existing', 'bool');
         $resolver->setAllowedTypes('category_locked', 'bool');

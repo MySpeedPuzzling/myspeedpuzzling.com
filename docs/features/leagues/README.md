@@ -346,6 +346,31 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
 - **Puzzle plan** (organiser tab, print, used where results are entered): [puzzle-plan.md](puzzle-plan.md).
 
+## Logo (2026-12-19)
+
+A league's logo is **its series' logo** (`CompetitionSeries::$logo`); every night's event without a logo of its own
+shows it, else the organization's (`Value\EventLogo`, organizations/README.md "Logos"). Nothing is copied to the
+nights.
+
+- **Wizard, Basics**: a "Logo (optional)" card with the shared upload (`_competition_logo_field.html.twig`, "JPG, PNG,
+  GIF or WebP, up to 5 MB."), shown for a new series or an existing series as the home (`organizer_form_controller.js`
+  parts); a new series is created with it (`AddCompetitionSeries`), an existing series' logo is replaced
+  (`ChangeSeriesLogo`). The card names the series it goes on: an existing series with a logo shows it ("This is the
+  logo of X - every event in it without its own logo shows it. A file you choose replaces it.", the logo from
+  `LeagueHomeChoice::$logo`), one without says "It becomes the logo of X …". Back on Basics with `?league=`, a league
+  with a series gets the same card with its current logo.
+- **Settings**: a "Logo" row (`setting-logo`) for a league with a series: the row says whose logo shows with a 32 px
+  thumbnail ("Logo of X" / "Uses the logo of Y." / "No logo", `_edit_row.html.twig` `value_logo`), the open panel
+  the logo and the upload without repeating that line (`inherited_line: false`), and "Use the logo of Y instead" when the series has its own
+  logo and its organization one (`ChangeSeriesLogo(remove: true)` clears the column only; ticked: "Saving removes the
+  logo of X. A new file you choose wins."). The ask for the rules in words leaves the file out
+  (`league_rules_controller.js`).
+- **A league in an organization without a series** has no logo of its own: its nights show the organization's logo,
+  unless a night's event has one of its own. The wizard's card for an organization home and the settings' locked row
+  show that logo (32 px) and name, with "Change it on the organization's page" linking to its edit page for its team
+  (`ORGANIZATION_EDIT`). Giving such a league its own logo would need a series (moving its home to one).
+- `FormPhotoStash` keeps a chosen file across a refused save on both pages (field `logo`).
+
 ## The way to your leagues
 An organiser gets to her league from where she already looks for her things (2026-12-16):
 - the **public page** of a published league shows "Manage this league" to people who may edit it (`LEAGUE_EDIT`), never

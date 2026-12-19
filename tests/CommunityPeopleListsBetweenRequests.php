@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests;
 use PHPUnit\Framework\Attributes\After;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * The Community page's person lists come from a shared cache (CommunityPeopleLists). The test pool is in memory and
@@ -27,7 +28,8 @@ trait CommunityPeopleListsBetweenRequests
     {
         $browser->disableReboot();
         $this->communityPeoplePool = new FilesystemAdapter('community_people_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/community-people-lists');
-        self::getContainer()->set('community_people_cache', $this->communityPeoplePool);
+        // A debug container holds every pool as a TraceableAdapter - the profiler's cache collector takes nothing else
+        self::getContainer()->set('community_people_cache', new TraceableAdapter($this->communityPeoplePool));
 
         return $this->communityPeoplePool;
     }

@@ -370,6 +370,7 @@ final readonly class NativePathConfiguration
         'profile_qr_code_image',
         // A Puzzled 2026 share image (docs/features/puzzled-2026.md): the apps hand it to the `share` bridge, never visit it
         'puzzled_card',
+        'puzzled_community_card',
         // A result's story card (docs/features/home-feed/phase-3-reactions-share.md): handed to the `share` bridge or saved
         'result_social_story_card',
         // The picture editor's temporary address (docs/features/result-picture.md): the same, and the editor's own pictures

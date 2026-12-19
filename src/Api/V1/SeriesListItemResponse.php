@@ -22,6 +22,8 @@ final class SeriesListItemResponse
         // Days (`Y-m-d`): the first day of the soonest edition starting after today, of the latest edition that is over
         public null|string $nextDate,
         public null|string $lastDate,
+        // The logo the website shows for it: `logo` (its own), else its publicly visible organization's
+        public null|string $effectiveLogo = null,
     ) {
     }
 }

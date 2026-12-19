@@ -91,7 +91,7 @@ final class LeagueTeamsController extends AbstractController
 
                 return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused | LeagueExternalIdTaken | LeagueLinkRefused $refused) {
-                $error = $this->refusals->message($refused);
+                $error = $this->refusals->message($refused, $leagueId);
             }
         }
 

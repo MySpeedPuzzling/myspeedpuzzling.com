@@ -78,8 +78,10 @@ final class LeagueApiBody
         $items = [];
 
         foreach (self::objects($body, $field) as $index => $item) {
-            $input = self::item($item, ['id', 'name']);
-            $items[] = new LeagueNamedItem($input->id('id'), $input->string('name', required: true) ?? '');
+            $input = self::item($item, ['id', 'name', 'shortName']);
+            // A division's mark (moving-divisions.md Part 1): left out = kept, null or "" = none
+            $shortName = $input->has('shortName') ? $input->string('shortName') : false;
+            $items[] = new LeagueNamedItem($input->id('id'), $input->string('name', required: true) ?? '', $shortName);
             self::throwIfInvalid($input, sprintf('%s[%d]', $field, $index));
         }
 

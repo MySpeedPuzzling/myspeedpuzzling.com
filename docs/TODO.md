@@ -4,6 +4,10 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
+- [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
+- [ ] `DraftCanaryTest` covers the page headers, JSON-LD and the add form's picker for a draft organization's logo; the other lists (partner finder, popular strips, displays, API) share `EventLogo::sql()` but have no canary of their own
+
 ## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
@@ -735,8 +739,8 @@ every modal and sheet on the site and in the apps and unify:
   cookies); the story as the full-screen modal (close / system Back, no white flash)
 - [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
-- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
-  top line still names the player, a private player's `#CODE` reads like a hashtag
+- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a private player's
+  `#CODE` reads like a hashtag (the community card's top line naming the player: fixed 2026-12-19)
 - [ ] The intro's crash loop in the iPhone app (IOS-3, 2026-12-17; doc "The intro's background"): the live blur is gone -
   check after about 70 more iPhone app visitors of the story that none crashed; if some did, the blur was not the reason,
   look at the twelve flying pieces next
@@ -761,11 +765,15 @@ every modal and sheet on the site and in the apps and unify:
   then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] The community tier is used again since 2026-12-19 (a year without a solve yet, a guest), but without a share card:
-  the community share card and its renderer branches (`puzzled.card.community*`) are still reached by nobody - offer it
-  on the share step, or remove it with a `PuzzledCardRenderer::VERSION` bump. **Jan 2026-12-19: offer it** (fix the
-  reviewer's note first: the card's top line names the player; a guest's card has no player, so no per-player signature;
-  through the image quality gate before it ships)
+- [x] The community tier's share card (a year without a solve yet, a guest) - **offered since 2026-12-19** (Jan): nobody's
+  card, "Puzzlers around the world" where a name stood, unsigned route `puzzled_community_card` (doc "The community's
+  card"); the reviewer's note (its top line named the player) fixed with it
+- [x] The community card: an independent blind review of its rendered images (doc "The image quality gate") - round 1
+  failed the og with 3 covers (geometry 2: a plain circle knob on a straight seam), the og got its own podium (plate +
+  square tiles); round 2 PASSED 2026-12-19, every score ≥ 4
+- [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
+  Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
+  player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
 - [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
   homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
@@ -1050,6 +1058,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
 - [ ] robots + sitemap per division: the sitemap lists a league once any week counts publicly, a division without a counted week is still on the page
 - [ ] Plain participant import of ONE ticketing export (not recognised beyond doubt) keeps today's path, so the whole file (phone, address) sits in `tmp-imports/` for up to 24 h like any upload - decide whether a single export should be refused or reduced to the roster whitelist (review-roster, `RosterUpload::isRoster()`)
+- [ ] The overall table (`moving-divisions.md` "As built: P3") is not on the organiser overview (`league_manage/manage.html.twig`) - only its warning; add a tab there if organisers ask
+- [ ] Solo leagues say "team" in the organiser's words (2026-12-19 browser walk): the rules texts (every strategy's help
+      and explain, e.g. "Teams with the same result share a place", `league.rules.*`, `league_round.*` twins), the
+      divisions page's `teams_stay` / `in_no_table` / `side_teams_stay`, the Teams page and its refusals. The counts in
+      the head, the leagues list, the divisions page and the delete warning follow the category since
+      (`league_public.facts.<solo|duo|team>`); the rest wants a noun per category (as `missedWeek(…, RoundCategory)`) - a
+      wider change across the twins, not a quick swap
+- [ ] Round leagues (`moving-divisions.md` "As built: P4"): "(as a missed week)" on event pages (`line_up.not_counted_in`) and `LeagueNightName` still say/strip week; the wizard makes week leagues only
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead

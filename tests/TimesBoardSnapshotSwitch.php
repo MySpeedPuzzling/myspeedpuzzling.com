@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\After;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\HttpKernel\Profiler\Profile;
 
 /**
@@ -47,7 +48,8 @@ trait TimesBoardSnapshotSwitch
     {
         $browser->disableReboot();
         $this->boardSnapshotPool = new FilesystemAdapter('tbs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/times-board-snapshot-canary');
-        self::getContainer()->set('times_board_snapshot_cache', $this->boardSnapshotPool);
+        // A debug container holds every pool as a TraceableAdapter - the profiler's cache collector takes nothing else
+        self::getContainer()->set('times_board_snapshot_cache', new TraceableAdapter($this->boardSnapshotPool));
     }
 
     // Before a request whose board statements assertTheBoardWasReadFromTheSnapshot() checks

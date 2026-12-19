@@ -15,6 +15,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mailer\Transport\Transports;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Message;
@@ -49,6 +50,17 @@ final class MailStreamRouting implements TransportInterface
         private readonly LoggerInterface $logger,
         private readonly ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * The mailer closes its transports when the kernel shuts down (Symfony 8.2: `mailer.transports` carries a
+     * kernel.reset tag with the method `close`) - and this decorator now holds that service's id
+     */
+    public function close(): void
+    {
+        if ($this->inner instanceof Transports) {
+            $this->inner->close();
+        }
     }
 
     public function send(RawMessage $message, null|Envelope $envelope = null): null|SentMessage

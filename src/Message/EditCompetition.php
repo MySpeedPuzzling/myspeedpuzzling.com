@@ -47,6 +47,9 @@ readonly final class EditCompetition implements SerializedByLock
         // begun (EventDateShift::roundsCanMove()). False = the rounds stay where they are (the internal API, every other
         // caller)
         public bool $moveRoundsWithDate = false,
+        // Drop its own logo - it then shows its series' or its organization's (EventLogo). Only the column is cleared:
+        // the file may be shared (DuplicateCompetitionHandler); a new logo in the same message wins
+        public bool $removeLogo = false,
     ) {
     }
 

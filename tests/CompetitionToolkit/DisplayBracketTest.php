@@ -24,6 +24,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 
 /**
  * The bracket element of the displays (competition toolkit v2 S6, displays-standings.md §3.3): the bracket of one
@@ -127,7 +128,7 @@ final class DisplayBracketTest extends WebTestCase
         $this->declareSteps();
         $token = self::createDisplay(self::CUP, [['type' => 'bracket']], OfficialResultsFixture::ROUND_GROUP_B);
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s6_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-bracket-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s6_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-bracket-test')));
 
         [$raw] = self::displayState($this->browser, $token);
         self::assertStringNotContainsString('Gina Quick', $raw);
@@ -183,7 +184,7 @@ final class DisplayBracketTest extends WebTestCase
         $this->declareSteps();
         $token = self::createDisplay(self::CUP, [['type' => 'bracket'], ['type' => 'timer']], OfficialResultsFixture::ROUND_GROUP_A);
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s6_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-bracket-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s6_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-bracket-test')));
 
         $this->startCountingQueries($this->browser);
         self::displayState($this->browser, $token);

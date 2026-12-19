@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
+import { settingOn } from '../online/round_settings.js';
 import {
     adoptRoundClock,
     adoptState,
@@ -137,7 +138,7 @@ import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
-import { settingOn, startBeepsHere } from '../online/round_settings.js';
+import { startBeepsHere } from '../online/round_settings.js';
 
 /**
  * The participant's page of an online round (templates/compete/page.html.twig, docs/features/online-competitions/

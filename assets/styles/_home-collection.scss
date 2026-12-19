@@ -597,6 +597,19 @@
         }
     }
 
+    // "Show 8 more" is a pill like the name chips (no disclosure triangle); once open the rest of the chips take its place
+    .collection-sharing-more > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .collection-sharing-more[open] > summary {
+        display: none;
+    }
+
     // A long name on a favourite chip is cut, never pushes the row wider than the screen
     .collection-sharing-name {
         max-width: 14rem;

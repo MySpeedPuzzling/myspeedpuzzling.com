@@ -75,7 +75,8 @@ readonly final class PuzzledCards
             $facts->playerId,
             $facts->year,
             $facts->tier->value,
-            $facts->name,
+            // The name - on the community's card the drawn head line, so a reworded translation is a new card
+            $this->renderer->headOf($facts, $locale),
             $facts->code,
             $facts->personality?->value,
             $facts->solves,

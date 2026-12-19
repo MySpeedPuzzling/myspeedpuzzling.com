@@ -269,8 +269,8 @@ final class PuzzledStoryControllerTest extends WebTestCase
     /**
      * A year without a solve yet is the community tier (Jan 2026-12-19, for the App Store's in-app event; it had no story
      * before): the community's year and an invitation - there is still time, every puzzle added by the freeze fills the
-     * story in. The Hub card says so, the menu row is there, the share step has no card (nothing of the player to
-     * draw) and no public page switch. Unfinished, suspicious and last year's results are no solve of the year. The
+     * story in. The Hub card says so, the menu row is there, the share step offers the community's card (nothing of
+     * the player to draw) and no public page switch. Unfinished, suspicious and last year's results are no solve of the year. The
      * first solve shows at once - a recap is computed again when the player added a result after it, not a day later.
      */
     public function testAYearWithoutASolveIsTheCommunityTierUntilTheFirstSolve(): void
@@ -295,8 +295,8 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
         self::assertStringContainsString("There's still time", $crawler->filter('[data-slide="invite"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-invite-add"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"], [data-testid="puzzled-invite-sign-in"]'));
-        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $this->browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-invite-sign-in"]'));
+        self::assertStoryOffersTheCommunityCard($crawler, (string) $this->browser->getResponse()->getContent(), ['storynone', 'Storynone']);
 
         $crawler = $this->browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
@@ -323,7 +323,7 @@ final class PuzzledStoryControllerTest extends WebTestCase
     }
 
     /**
-     * A guest gets the community's year at the same URL (Jan 2026-12-19): nobody's facts, no card, no QR, and the
+     * A guest gets the community's year at the same URL (Jan 2026-12-19): nobody's facts, the community's card, no QR, and the
      * invitation to sign in for their own - the web's sign-in, the apps' "Sign in to continue" page, both back here
      */
     public function testAGuestWatchesTheCommunitysYear(): void
@@ -339,9 +339,17 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertStringContainsString("This was our community's", $crawler->filter('[data-slide="intro"]')->text());
         self::assertSame('Puzzled 2026', trim($crawler->filter('.pz-who')->text()));
         self::assertCount(0, $crawler->filter('.pz-top .pz-av img'));
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"], [data-testid="puzzled-invite-add"], .pz-qr'));
-        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $response->getContent());
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-invite-add"], .pz-qr'));
         self::assertStringNotContainsString('player-profile', (string) $response->getContent());
+        self::assertStoryOffersTheCommunityCard($crawler, (string) $response->getContent(), []);
+
+        // The card itself, cookieless as the apps' share bridge asks for it: shared-cacheable, the same for everybody
+        $story = (string) $crawler->filter('[data-testid="puzzled-share"]')->attr('data-puzzled-share-image-url-value');
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('GET', $story);
+        self::assertResponseIsSuccessful();
+        self::assertSame('image/jpeg', $this->browser->getResponse()->headers->get('Content-Type'));
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('public'));
 
         $signIn = (string) $crawler->filter('[data-testid="puzzled-invite-sign-in"]')->attr('href');
         self::assertSame('/login', parse_url($signIn, PHP_URL_PATH));
@@ -354,6 +362,28 @@ final class PuzzledStoryControllerTest extends WebTestCase
         parse_str((string) parse_url($signIn, PHP_URL_QUERY), $query);
         self::assertSame('/en/puzzled/2026', $query['return'] ?? null);
         self::assertStringNotContainsString('/login', (string) parse_url($signIn, PHP_URL_PATH));
+    }
+
+    /**
+     * The share step of a guest and of a year without a solve offers the community's card (Jan 2026-12-19): unsigned
+     * URLs of nobody's card in Light, Dark (the default) and Colour - never "From my puzzles" - no public page switch,
+     * and nothing of the viewer (no player id, code or name) anywhere in its markup
+     *
+     * @param list<string> $viewerTraces
+     */
+    private static function assertStoryOffersTheCommunityCard(Crawler $crawler, string $html, array $viewerTraces): void
+    {
+        $share = $crawler->filter('[data-testid="puzzled-share"]');
+        self::assertCount(1, $share);
+        self::assertMatchesRegularExpression('~^https?://[^/]+/en/puzzled/2026/community-card/story/dark/[0-9a-f]{16}\.jpg$~', (string) $share->attr('data-puzzled-share-image-url-value'));
+        self::assertStringNotContainsString('/puzzled/2026/card/', $html);
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-public-switch"]'));
+        self::assertSame(['light', 'dark', 'colour'], $crawler->filter('[data-testid="puzzled-card-styles"] input[name="puzzled-card-style"]')->each(static fn (Crawler $chip): string => (string) $chip->attr('value')));
+
+        $section = (string) $share->html();
+        foreach ($viewerTraces as $trace) {
+            self::assertStringNotContainsString($trace, $section, "The community's share step shows the viewer's {$trace}");
+        }
     }
 
     /**

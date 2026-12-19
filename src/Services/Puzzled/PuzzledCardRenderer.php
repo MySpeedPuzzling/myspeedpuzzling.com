@@ -307,8 +307,9 @@ readonly final class PuzzledCardRenderer
         // Measure every block first, then fill the band: the covers take what the others leave at the smallest gap,
         // the gaps are equal (at most STORY_MAX_GAP, the rest shared above and below)
         // 1. The name (two lines at the full size before it shrinks, shortened only at the smallest) and the title
-        [$nameSize, $nameLines] = PuzzledCardFonts::fit($facts->name, PuzzledCardFonts::BOLD, 54.0, self::NAME_MIN_SIZE, $column, 2);
-        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($facts->name), '…') === false;
+        $head = $this->headOf($facts, $locale);
+        [$nameSize, $nameLines] = PuzzledCardFonts::fit($head, PuzzledCardFonts::BOLD, 54.0, self::NAME_MIN_SIZE, $column, 2);
+        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($head), '…') === false;
         $nameLineHeight = $nameSize * 1.16;
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 158.0, $column, -158.0 * 0.035);
         $titleSpacing = -$titleSize * 0.035;
@@ -463,8 +464,9 @@ readonly final class PuzzledCardRenderer
         // Every og text at OG_MIN_TEXT px or more: the name takes the whole column in two lines before it shrinks to
         // OG_NAME_MIN (bold over LARGE_TEXT: large text on every style), and is shortened only then; the kicker and a
         // personality's name one line (the column is wide enough in every locale), a tier's line two
-        [$nameSize, $nameLines] = PuzzledCardFonts::fit($facts->name, PuzzledCardFonts::BOLD, 41.0, self::OG_NAME_MIN, $width, 2);
-        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($facts->name), '…') === false;
+        $head = $this->headOf($facts, $locale);
+        [$nameSize, $nameLines] = PuzzledCardFonts::fit($head, PuzzledCardFonts::BOLD, 41.0, self::OG_NAME_MIN, $width, 2);
+        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($head), '…') === false;
         $nameLineHeight = $nameSize * 1.16;
         $titleSpacing = -2.9;
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 82.0, $width, $titleSpacing);
@@ -510,11 +512,23 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
+     * The card's top line: the owner's name, on the community's card (nobody's) "Puzzlers around the world"
+     */
+    public function headOf(PuzzledCardFacts $facts, string $locale): string
+    {
+        return $facts->isCommunity() ? $this->translator->trans('puzzled.card.community_head', locale: $locale) : $facts->name;
+    }
+
+    /**
      * The player's own address (docs/features/profile-link.md), null for a code the short link does not take. Where the
      * code already stands in place of the name (a private player) it is not repeated: the site alone
      */
     public static function siteLine(PuzzledCardFacts $facts): null|string
     {
+        if ($facts->isCommunity()) {
+            return self::SITE;
+        }
+
         return $facts->name === $facts->code ? self::SITE : ProfileLinkUrl::drawn(ltrim($facts->code, '#'));
     }
 

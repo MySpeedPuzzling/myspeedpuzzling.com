@@ -21310,6 +21310,7 @@ puzzled:
         single: "Un puzzle, et il compte"
         community: "Au cœur d’une année de puzzles"
         community_numbers: "Notre communauté en %year%"
+        community_head: "Puzzleurs du monde entier"
         about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "pièce|pièces"
@@ -21347,6 +21348,8 @@ puzzled:
         preparing: "Préparation de votre image…"
         text: "Mon année en puzzles : Puzzled 2026 sur MySpeedPuzzling"
         preview: "Votre image Puzzled %year%, %style% : %line%. %numbers%"
+        text_community: "L’année de notre communauté de puzzleurs : Puzzled 2026 sur MySpeedPuzzling"
+        preview_community: "L’image Puzzled %year% de la communauté, %style% : %line%. %numbers%"
         style:
             label: "Style de l’image"
             light: "Clair"

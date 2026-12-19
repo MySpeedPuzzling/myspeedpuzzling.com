@@ -229,6 +229,38 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
     }
 
     /**
+     * The community's card (a guest, a year without a solve - Jan 2026-12-19) is nobody's: in every locale and on both
+     * variants its top line is "Puzzlers around the world" (never a name), the footer the bare site (never a code or a
+     * profile address), and a no-solve player's recap gives exactly that card - their name never reaches it
+     */
+    public function testTheCommunityCardNamesNobody(): void
+    {
+        $community = self::facts(PuzzledTier::Community, covers: 3);
+        self::assertTrue($community->isCommunity());
+        self::assertSame(PuzzledCardRenderer::SITE, PuzzledCardRenderer::siteLine($community));
+        self::assertFalse(self::facts(PuzzledTier::Full)->isCommunity());
+
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $heads = [];
+
+        foreach (self::LOCALES as $locale) {
+            $head = $translator->trans('puzzled.card.community_head', locale: $locale);
+            self::assertNotSame('puzzled.card.community_head', $head, $locale);
+            $heads[] = $head;
+
+            foreach ([PuzzledCardVariant::Story, PuzzledCardVariant::Og] as $variant) {
+                $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $this->renderer()->draw($community, $variant, PuzzledCardStyle::Dark, $locale, [])->texts);
+                // The head line may wrap in two: the first line drawn is where it starts
+                self::assertStringStartsWith($drawn[0], $head, "{$locale} {$variant->value}");
+                self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1], "{$locale} {$variant->value}");
+                self::assertSame([], array_values(array_filter($drawn, static fn (string $text): bool => str_contains($text, '@') || str_contains($text, '#'))), "{$locale} {$variant->value}");
+            }
+        }
+
+        self::assertCount(6, array_unique($heads), 'Every locale has its own words');
+    }
+
+    /**
      * The short address takes 3-8 letters and digits: a code from before that rule stays written after the site
      */
     public function testAnOldCodeWithoutAShortAddressStaysOnTheCard(): void

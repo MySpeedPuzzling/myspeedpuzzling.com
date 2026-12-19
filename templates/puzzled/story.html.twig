@@ -33,8 +33,9 @@
 {%- set voice = isPublicPage ? 'puzzled.visitor.' : 'puzzled.story.' -%}
 {%- set ownerName = name -%}
 {#- The signed URLs of the owner's cards (the share step; the public page's og:image) - asked once per page -#}
-{#- A year without a solve yet (and a guest) has no card of its own: the share step ends on the tumble -#}
-{%- set cardUrls = isGuest or recap is null or recap.solves == 0 ? null : puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
+{#- A year without a solve yet (and a guest) shares the community's card - nobody's, the same for everybody (Jan 2026-12-19) -#}
+{%- set isCommunityCard = isGuest or recap is null or recap.solves == 0 -%}
+{%- set cardUrls = isCommunityCard ? (isPublicPage ? null : puzzled_community_card_urls(year)) : puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
 {#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,
     chips and buttons keep 4.5:1 there - on the coral gradient they reached 2.9:1 -#}
 {%- set looks = {

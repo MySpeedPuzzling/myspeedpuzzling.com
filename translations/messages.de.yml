@@ -21314,6 +21314,7 @@ puzzled:
         single: "Ein Puzzle – und das zählt"
         community: "Teil eines Puzzlejahres"
         community_numbers: "Unsere Community %year%"
+        community_head: "Puzzler aus aller Welt"
         about: "≈%figure%"
         puzzles: "Puzzle|Puzzles"
         pieces: "Teil|Teile"
@@ -21351,6 +21352,8 @@ puzzled:
         preparing: "Dein Bild wird vorbereitet…"
         text: "Mein Puzzlejahr: Puzzled 2026 auf MySpeedPuzzling"
         preview: "Dein Puzzled-%year%-Bild, %style%: %line%. %numbers%"
+        text_community: "Das Jahr unserer Puzzle-Community: Puzzled 2026 auf MySpeedPuzzling"
+        preview_community: "Das Puzzled-%year%-Bild der Community, %style%: %line%. %numbers%"
         style:
             label: "Bildstil"
             light: "Hell"

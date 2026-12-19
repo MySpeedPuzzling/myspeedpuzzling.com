@@ -25,7 +25,7 @@ the doc and this file when behaviour changes.
 ## Rules that must hold
 
 - **`PuzzledFeature` is the only gate.** Every controller, link, menu row and share link asks it (`isVisibleTo()`,
-  `isCommunityStoryFor()`, `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isAdmin()`; Twig `puzzled_visible()`,
+  `isCommunityStoryFor()`, `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isCommunityCardServed()`, `isAdmin()`; Twig `puzzled_visible()`,
   `puzzled_community_card_shown()`) - never a role check or `is_granted` of its own. Refusals are a **404**
   (`NotFoundHttpException`), never a 403; a guest opening the story gets the community's year ending in "sign in to see
   your own" (Jan 2026-12-19); a guest gets no trace of the own-story entry points (the guest's card is its own). A new `puzzled_*` route fails `PuzzledGateTest` until it has its entry in `ROUTES` (guest /
@@ -70,7 +70,7 @@ the doc and this file when behaviour changes.
   block between owner and viewer, either way - anybody, guests too.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   a guest → the community's year (`PuzzledStoryPage::renderCommunity()`: `owner` null, `GetYearRecap::forCommunity()`,
-  no card/QR, the invite slide signs in - web `/login?return=`, apps `native_sign_in_required?return=` - and back). `?as={code}` = an admin's read-only preview (404 for anybody else before the code
+  the community's card, no QR, the invite slide signs in - web `/login?return=`, apps `native_sign_in_required?return=` - and back). `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
 - `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (`PuzzledPublicPageController`, code case-insensitive): the
   owner's opt-in public page (doc "The public page") - the same story via `PuzzledStoryPage` (mode `PublicPage`),
@@ -89,9 +89,16 @@ the doc and this file when behaviour changes.
   owner without the confirmation, `PrivateOwnerMustConfirmPuzzledPublicPage`) / 422 bad token, or a 303 without JS.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
+- `puzzled_community_card` `GET /{_locale}/puzzled/2026/community-card/{story|og}/{light|dark|colour}/{version}.jpg`
+  (`PuzzledCommunityCardController`, Jan 2026-12-19; doc "The community's card"): the share card of a guest and of a
+  year without a solve - **nobody's** (`PuzzledCardFacts::community()`: snapshot totals + podium, no name/code, subject
+  `COMMUNITY_SUBJECT`; `of()` returns it for every Community-tier recap), "Puzzlers around the world"
+  (`puzzled.card.community_head`, `headOf()`) where a name stands, the bare site below. Unsigned (aggregate data):
+  `{version}` = the card version, anything else 404; never "From my puzzles"; gate `isCommunityCardServed()`;
+  `puzzled_community_card_urls(year)` in Twig; `cardUrls.community` hides the public switch. In `DOWNLOAD_ROUTES`.
 - **No solve of the year yet = the community tier** (Jan 2026-12-19, for the App Store's in-app event - it had no
   story before): intro → community → invite ("There's still time: every puzzle you add by 15 January…", "Add a puzzle")
-  → share without a card. `PuzzledStoryAvailability::isStoryFor()` = the gate only; `hasYear()` (`HasYearInPuzzles`,
+  → share with the community's card. `PuzzledStoryAvailability::isStoryFor()` = the gate only; `hasYear()` (`HasYearInPuzzles`,
   memoized) decides the entry card's words (`puzzled_has_year()`), the public page and its switch (404 without a solve).
   The first solve shows at once: `RecapFreshness` - stale before the freeze once the player added a result of their own
   after the recap was computed (`GetYearRecapState::hasResultTrackedAfter()`).

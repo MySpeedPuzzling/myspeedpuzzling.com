@@ -689,10 +689,34 @@ Now (`time_form_autocomplete_controller.js`, `_searchPuzzleByEan()` / `_lookUpEa
 Guard: `AddFormScanLookupScriptTest` (jsdom, virtual clock). Only the add-time form has this sheet; the improvement
 list's scanner already closed its sheet at the read.
 
-**Seen on the way, not fixed here:** the Android app keeps one WebView per tab and every one of them reports
-`visible`, so a scanner left open in a tab the player switched away from keeps the camera running (§5.10 releases it
-only on `visibilitychange`). Her multiscan sessions after the restart ran 4 to 26 minutes with nothing seen while she
-was on other tabs. It needs the shell's tab-switch signal (`msp:shown-again` exists, nothing yet for "hidden").
+**Seen on the way:** the Android app keeps one WebView per tab and every one of them reports `visible`, so a scanner
+left open in a tab the player switched away from kept the camera running (§5.10 releases it only on
+`visibilitychange`). Her multiscan sessions after the restart ran 4 to 26 minutes with nothing seen while she was on
+other tabs. Fixed in §5.12.
+
+### 5.12 The camera is let go in a hidden tab of the Android app (2026-12-19)
+
+The Android shell hides a tab's container, which its WebView does not notice: no `visibilitychange` on a tab switch,
+and when the app comes back every tab turns visible together. The shell already tells the tab it shows
+(`msp:shown-again`, `ShownAgain.kt`) but never the one it hides. So the page shown tells the others itself
+(`assets/native_tab_front.js`, installed in the apps from `app.js`): on `msp:shown-again` it posts its id on the
+BroadcastChannel `msp-tab-front` (every WebView of the app is one browser profile - checked on the emulator), and every
+other page hears it is behind (`msp:tab-left`, once). The scanner:
+
+- `msp:tab-left` while scanning or with the camera still opening = stop, remember to resume (as a hidden page);
+- `msp:shown-again` = resume, once the WebView is visible (the shell may say it while the app is still coming back);
+- the app back in front makes every tab visible: a page behind does not resume on that, only its own "shown again";
+- only a scanner the player opened comes back: "tab left" looks at Scan's `active` state, never at the wrapper (the add
+  form shows it before the scanner was ever opened); closing on purpose (`barcode-scan:close`) and every start drop a
+  pending resume;
+- a touch on the page clears "behind" - a "shown again" the shell could not deliver (its tab not ready) never keeps a
+  page from scanning; the player's own tap on Scan always gets the camera.
+
+Web only: every public Android build has `shown-again` (since 2026-12-06, before 1.2.0), so no app release is needed.
+Known edge: a tab opened for the first time (tabs load lazily, unless the preload got there first) has no page yet
+when the shell says "shown again", so nothing is sent for that one switch - the next switch tells. iOS reports hidden tabs as hidden itself and the web has one page per tab: nobody sends the word there. Guard:
+`NativeTabFrontScriptTest` (three tabs in jsdom). Walked on the emulator (debug build of main): the add form's scanner live
+→ Home tab = camera off → app to the background and back on Home = still off → Add tab = camera live again.
 
 ## 6. Open questions for Jan
 

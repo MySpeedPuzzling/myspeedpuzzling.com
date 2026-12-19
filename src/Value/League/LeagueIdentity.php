@@ -208,8 +208,9 @@ final readonly class LeagueIdentity
 
     /**
      * The participants who are live teams of two or more divisions as the league reads now - an explicit link, the
-     * ticket or the same MSP player (teamsOf(); a substitute link does not make one a team's) - what switching to
-     * divisions from the event refuses (moving-divisions.md Part 1). Only meaningful while divisions come from the team.
+     * ticket or the same MSP player (teamsOf(); a substitute link counts, as LeagueDivisionLinks counts it - in event mode
+     * the person would be one team only) - what switching to divisions from the event refuses (moving-divisions.md
+     * Part 1). Only meaningful while divisions come from the team.
      *
      * @return array<string, list<string>> participant id => its team ids, by participant id
      */
@@ -221,7 +222,7 @@ final readonly class LeagueIdentity
             $teams = [];
 
             foreach ($this->teamsOf((string) $participantId) as $team) {
-                if ($team['substitute'] === false && ($this->teams[$team['entrantId']]['removed'] ?? true) === false) {
+                if (($this->teams[$team['entrantId']]['removed'] ?? true) === false) {
                     $teams[$team['entrantId']] = $this->divisionKey($team['entrantId']);
                 }
             }

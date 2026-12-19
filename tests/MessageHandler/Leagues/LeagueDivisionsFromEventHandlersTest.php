@@ -70,7 +70,8 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
 
     /**
      * Not only an explicit link: Sam (linked to Tea & Tiles, Relaxed) is Sky Pieces (Competitive) through its ticket, or
-     * through the same MSP player as Ava, whose ticket is Sky Pieces' - then Ava is Tea & Tiles too, both named.
+     * through the same MSP player as Ava, whose ticket is Sky Pieces' - then Ava is Tea & Tiles too, both named. A
+     * substitute link counts (as for explicit links): Sam standing in for Sky Pieces with Tea & Tiles' ticket.
      *
      * @param list<string> $named
      */
@@ -78,13 +79,15 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
     public function testSwitchingOnIsRefusedForSomebodyResolvingToTeamsOfTwoDivisions(string $how, array $named): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $substituteLink = $entityManager->find(LeagueEntrantLink::class, LeagueFixture::LINK_SUB_SAM);
-        self::assertNotNull($substituteLink);
-        $entityManager->remove($substituteLink);
         $sam = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_SUB_SAM);
         self::assertNotNull($sam);
+        $dropped = $entityManager->find(LeagueEntrantLink::class, $how === 'substitute' ? LeagueFixture::LINK_SAM_TEA : LeagueFixture::LINK_SUB_SAM);
+        self::assertNotNull($dropped);
+        $entityManager->remove($dropped);
 
-        if ($how === 'ticket') {
+        if ($how === 'substitute') {
+            $sam->updateExternalId(LeagueFixture::TICKET_TEA_AND_TILES);
+        } elseif ($how === 'ticket') {
             $sam->updateExternalId(LeagueFixture::TICKET_SKY_PIECES);
         } else {
             $ava = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_SKY_1);
@@ -115,6 +118,7 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
     {
         yield 'the ticket' => ['ticket', [LeagueFixture::PARTICIPANT_A_SUB_SAM]];
         yield 'the same MSP player' => ['player', [LeagueFixture::PARTICIPANT_A_SKY_1, LeagueFixture::PARTICIPANT_A_SUB_SAM]];
+        yield 'a substitute link and the ticket' => ['substitute', [LeagueFixture::PARTICIPANT_A_SUB_SAM]];
     }
 
     public function testSwitchingOnMapsTheEventsDivisionsByNameOrShortLabel(): void

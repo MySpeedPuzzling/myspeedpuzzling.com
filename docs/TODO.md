@@ -2405,6 +2405,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       start; inferred a stuck request/network, not proven). Watch for another such report after the fix ships.
 - [x] Android app: a scanner left open in another tab kept the camera running - the tab shown tells the others
       (docs/features/barcode-scanner/README.md §5.12).
+- [ ] Make Notification settings easier to find on desktop: the cog straight in the bell's dropdown, not only after Show
+      all. Promised to Sarah (MSP #721, follow-up F362).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

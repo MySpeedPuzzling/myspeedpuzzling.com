@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
+use SpeedPuzzling\Web\Query\GetXpProfile;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
 use SpeedPuzzling\Web\Query\GetLoungeMessages;
@@ -18,6 +21,7 @@ use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Who is who in an online event - the one place that decides what a viewer may know of the people in it
@@ -36,11 +40,13 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
- * A person is `{id, name, country, avatar, video}`: `id` the participant, `video` the id they carry in the live video
- * rooms of the round's day (null before their first key) - a page knows a camera or a voice by it. Three cases:
- * - shown: name, flag, avatar;
+ * A person is `{id, name, country, avatar, video, following, card}`: `id` the participant, `video` the id they carry in
+ * the live video rooms of the round's day (null before their first key) - a page knows a camera or a voice by it,
+ * `following` the viewer follows them (a heart, first in lists), `card` a tap opens their card (cardFor(), part B).
+ * Three cases:
+ * - shown: name, flag, avatar, a card when they take part with an account;
  * - a private player the viewer may not see: the name the official results show (OfficialEntrantsView::entrant()) and the
- *   organiser's flag, nothing of the profile - no player id, no code, no avatar address;
+ *   organiser's flag, nothing of the profile - no player id, no code, no avatar address, no card, never `following`;
  * - blocked by the viewer, with the rest of their pair or team in the round (one camera shows both), never the viewer's
  *   own line-up: missing. **A page draws nobody who is missing here.**
  *
@@ -53,7 +59,8 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, boardOnly?: true, loungeOnly?: true}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true}
+ * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
@@ -70,7 +77,92 @@ final readonly class OnlinePeople
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
         private LoungeDays $loungeDays,
         private GetLoungeMessages $getLoungeMessages,
+        private GetPlayerRatingRanking $getPlayerRatingRanking,
+        private GetXpProfile $getXpProfile,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
+    }
+
+    /**
+     * The card a tap opens on the compete page (`GET /api/compete/{token}/people/{participantId}/card`, venue-parts.md §1
+     * "The card's data"): only of a person this viewer's `people` answer gives `card: true` - anybody else (masked,
+     * blocked, a guest, not met, unknown) is null = 404, the same answer for each
+     *
+     * @return null|OnlineCard
+     */
+    public function cardFor(OnlineAccessContext $access, string $participantId): null|array
+    {
+        foreach ($this->forParticipant($access)['people'] as $person) {
+            if ($person['id'] === strtolower($participantId) && $person['card']) {
+                return $this->card($access->competition->id->toString(), $person);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The card for the hosts (`online_live_card`): everybody with an account whose profile everybody may see - a private
+     * player's profile stays theirs, the organiser's name is all the hosts have of them
+     *
+     * @return null|OnlineCard
+     */
+    public function cardForOrganiser(CompetitionRound $round, string $participantId): null|array
+    {
+        foreach ($this->forOrganiser($round)['people'] as $person) {
+            if ($person['id'] === strtolower($participantId) && $person['card']) {
+                return $this->card($round->competition->id->toString(), $person);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param OnlinePerson $person
+     * @return null|OnlineCard
+     */
+    private function card(string $competitionId, array $person): null|array
+    {
+        $playerId = null;
+
+        foreach ($this->directory->of($competitionId)['people'] as $row) {
+            if ($row['id'] === $person['id']) {
+                $playerId = $row['playerId'];
+            }
+        }
+
+        if ($playerId === null) {
+            return null;
+        }
+
+        // Rating: the 500-piece ladder when they are on it, else their first one - the place among the rated players
+        $ratings = $this->getPlayerRatingRanking->allForPlayer($playerId);
+        $pieces = isset($ratings[500]) ? 500 : array_key_first($ratings);
+        $rating = $pieces === null ? null : [
+            'pieces' => $pieces,
+            'rating' => (int) round($ratings[$pieces]['elo_rating']),
+            'rank' => $ratings[$pieces]['rank'],
+            'total' => $ratings[$pieces]['total'],
+        ];
+
+        try {
+            // Who may see this card was decided above, for the link's viewer - not the session's
+            $xp = $this->getXpProfile->byPlayerId($playerId);
+            $level = $xp->optedOut ? null : $xp->level;
+        } catch (PlayerNotFound) {
+            return null;
+        }
+
+        return [
+            'id' => $person['id'],
+            'name' => $person['name'],
+            'country' => $person['country'],
+            'avatar' => $person['avatar'],
+            'profileUrl' => $this->urlGenerator->generate('player_profile', ['playerId' => $playerId]),
+            'level' => $level,
+            'rating' => $rating,
+        ];
     }
 
     /**
@@ -272,6 +364,8 @@ final readonly class OnlinePeople
                 'country' => $row['country'] ?? ($row['isPrivate'] ? null : $row['playerCountry']),
                 'avatar' => $this->avatar($row['isPrivate'] ? null : $row['playerAvatar']),
                 'video' => $this->videoIdOf($row, $round),
+                'following' => false,
+                'card' => $row['playerId'] !== null && $row['isPrivate'] === false,
             ], $directory['people']),
             'hosts' => $this->hosts($directory, static fn (): bool => true, []),
         ];
@@ -283,7 +377,7 @@ final readonly class OnlinePeople
     private function forViewer(string $competitionId, null|CompetitionRound $round, null|string $viewerPlayerId): array
     {
         $directory = $this->directory->of($competitionId);
-        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => [], 'following' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
         $names = $this->getPublicParticipantNames->ofEvent($competitionId);
         $hidden = self::hiddenParticipants($directory['people'], $round, $viewerPlayerId, $relations['blocked']);
         $people = [];
@@ -293,6 +387,8 @@ final readonly class OnlinePeople
                 continue;
             }
 
+            $shown = $row['playerId'] !== null
+                && ($row['isPrivate'] === false || $row['playerId'] === $viewerPlayerId || in_array($row['playerId'], $relations['revealed'], true));
             $entrant = OfficialEntrantsView::entrant(
                 $row['name'],
                 $row['country'],
@@ -312,6 +408,8 @@ final readonly class OnlinePeople
                 'country' => $entrant->playerCountry?->name,
                 'avatar' => $this->avatar($entrant->playerAvatar),
                 'video' => $this->videoIdOf($row, $round),
+                'following' => $shown && in_array($row['playerId'], $relations['following'], true),
+                'card' => $shown,
             ];
         }
 

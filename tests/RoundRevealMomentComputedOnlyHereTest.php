@@ -25,6 +25,7 @@ use Symfony\Component\Finder\Finder;
 final class RoundRevealMomentComputedOnlyHereTest extends TestCase
 {
     private const array ALLOWED = [
+        'src/MessageHandler/AddOnlineResultToProfileHandler.php' => 'The online result to the profile (venue-parts.md §1): a secret puzzle\'s result is saved hidden until the reveal SecretPuzzleAccess::pendingReveal() gives (RoundPuzzleReveal\'s moment), only clamped into the hidden-until window (a minute ahead, 90 days less a minute) - no reveal moment of its own.',
         'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
         'src/Query/OnlineAutomaticResult.php' => 'Whether an official result was written by the automatic online confirmation: result_entered_at within a minute after online_entry.auto_confirmed_at - no reveal moment.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',

@@ -62,7 +62,10 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
 - **Secret round puzzles (P3, §8):** a player who sees the puzzle before its reveal (`SecretPuzzleAccess`: admins, its
   adder, the competition's maintainers) saves it hidden - the add form's notice is the offer
   (`secret_puzzle.save_hidden_until_reveal`), a submit with the switch skips the puzzle refusal, `SaveHiddenResultHandler`
-  uses `assertPuzzleUsableBy()` (anybody else `PuzzleNotFound`); the add handlers still refuse everybody. **Any valid
+  uses `assertPuzzleUsableBy()` (anybody else `PuzzleNotFound`); the add handlers still refuse everybody. An online round's result
+  to the profile (`AddOnlineResultToProfileHandler`) is the second way in: `SaveHiddenResult::$onlineRoundId` makes the
+  handler skip that check only when `GetOnlineProfileFacts::hasConfirmedOnlineResult()` finds the player's confirmed
+  online result with that puzzle in that round (online-competitions.md). **Any valid
   moment is kept as chosen - shown at the later of it and the reveal**, enforced only at the release (never refused,
   never stored raised: reveals move, a round's start is before its automatic reveal). Owner told by one rule,
   `HiddenUntil::waitsForReveal()` + `SecretPuzzleAccess` (flash `saved_reveal`, badge `until_reveal`, never computed

@@ -715,7 +715,7 @@ const scenarios = {
         assert.equal(dialog().open, true, 'opens by itself at Done');
         const order = [...dialog().children].map((node) => node.className.split(' ').find((name) => name.startsWith('compete-window__')));
         assert.deepEqual(order, ['compete-window__head', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot')]);
-        assert.deepEqual([...dialog().querySelectorAll('.compete-window__slot > [data-compete-panel]')].map((node) => node.getAttribute('data-compete-panel')), ['timelapse_video', 'board'], 'the time-lapse, then the live results');
+        assert.deepEqual([...dialog().querySelectorAll('.compete-window__slot > [data-compete-panel]')].map((node) => node.getAttribute('data-compete-panel')), ['profile', 'timelapse_video', 'board'], 'the result on the profile, the time-lapse, then the live results');
         assert.equal(text(dialog().querySelector('.compete-window__time')), '12:34');
         assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 3 so far');
         const undo = dialog().querySelector('.compete-window__undo');

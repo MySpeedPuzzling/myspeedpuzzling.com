@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
@@ -237,6 +238,9 @@ return App::config([
                 PlanOnlineTimelapsesOfRound::class => 'async',
                 RenderOnlineTimelapse::class => 'timelapse',
                 AutoConfirmOnlineRound::class => 'async',
+                // An online result on its way to the profile (venue-parts.md §1): after the commit of the confirmation,
+                // outside a transaction - it reads the finish photo from the store; a refusal never fails the confirmation
+                AddOnlineResultToProfile::class => 'async',
                 // A venue round's publishing by itself (venue-parts.md §2 "Publishing"): delayed from the round's end and
                 // asked again every 2 minutes until it publishes - under the participants lock
                 PublishOnlineRoundWhenDone::class => 'async',

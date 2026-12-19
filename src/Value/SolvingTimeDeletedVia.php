@@ -22,4 +22,7 @@ enum SolvingTimeDeletedVia: string
     // A result a spreadsheet import added, taken back by its Undo - the player's, or an admin's
     // (docs/features/data-import/adding.md "Undo")
     case ImportUndo = 'import_undo';
+    // An online round's result that went to the profile by itself, taken off again before the player touched it -
+    // "Keep puzzling", the switch turned off, the official result taken back (AddOnlineResultToProfileHandler)
+    case OnlineRound = 'online_round';
 }

@@ -117,6 +117,11 @@ jobs:
       # (PHPStan's container in the rule tests ~100 MB, API Platform's metadata ~40 MB) - a worker of a whole local
       # run reached ~500 of its 512 MB and crashed now and then (2026-12-12, docs/ci-pipeline.md "Test suite speed")
       -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --max-batch-size=100 --log-junit var/junit.xml
+          env:
+              # Every worker has an opcache of its own, which a CLI process can never empty: the image's 192 MB were
+              # full after the first tests, and the worker then compiled into its own memory until it crashed
+              # (2026-12-19, docs/ci-pipeline.md "Worker memory"; bin/worktree sets the same)
+              PHP_OPCACHE_MEMORY_CONSUMPTION: 512
       # The durations for the next runs (test-history-save, main only); on a PR it shows which classes made a
       # shard slow
       -   if: always()

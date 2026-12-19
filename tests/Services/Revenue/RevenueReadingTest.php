@@ -18,17 +18,22 @@ final class RevenueReadingTest extends TestCase
     public function testTheBankFileGivesCzkForOneUnit(): void
     {
         $fixing = CnbExchangeRates::parse(<<<TXT
-18.12.2026 #244
+18 Dec 2026 #243
 Country|Currency|Amount|Code|Rate
-Australia|dollar|1|AUD|13,912
-EMU|euro|1|EUR|24,465
-Japan|yen|100|JPY|15,432
+Australia|dollar|1|AUD|14.802
+EMU|euro|1|EUR|24.500
+Hungary|forint|100|HUF|6.699
 TXT);
 
         self::assertSame('2026-12-18', $fixing['day']->format('Y-m-d'), 'the fixing date comes from the file - a weekend asks give Friday');
-        self::assertSame('24.465000', $fixing['rates']['EUR']);
-        self::assertSame('0.154320', $fixing['rates']['JPY'], 'a rate per 100 units is divided');
+        self::assertSame('24.500000', $fixing['rates']['EUR']);
+        self::assertSame('14.802000', $fixing['rates']['AUD']);
+        self::assertSame('0.066990', $fixing['rates']['HUF'], 'a rate per 100 units is divided');
         self::assertSame('1', $fixing['rates']['CZK']);
+
+        $czech = CnbExchangeRates::parse("18.12.2026 #243\nzemě|měna|množství|kód|kurz\nEMU|euro|1|EUR|24,500");
+        self::assertSame('2026-12-18', $czech['day']->format('Y-m-d'), 'the Czech file reads the same');
+        self::assertSame('24.500000', $czech['rates']['EUR']);
     }
 
     public function testAnAnswerWithoutADateIsRefused(): void

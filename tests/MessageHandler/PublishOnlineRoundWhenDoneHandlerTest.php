@@ -73,6 +73,7 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
             'review' => false,
             'counts' => ['total' => $total, 'ready' => 0, 'finished' => count($states) - $unfinished, 'unfinished' => $unfinished, 'puzzling' => $puzzling],
             'rows' => array_map(static fn (string $state): array => ['ids' => [], 'state' => $state, 'place' => null, 'seconds' => null, 'pieces' => null], $states),
+            'didNotStart' => [],
         ];
 
         yield 'everybody official: the time-up questions first all the same' => [$board(['official', 'official'], 2, 0), 299_999, false];

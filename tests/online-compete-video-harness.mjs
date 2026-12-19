@@ -1530,6 +1530,92 @@ const scenarios = {
         assert.equal(page.notices.length, 1, 'never twice');
     },
 
+    async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {
+        const storage = memoryStorage();
+        const reload = () => {
+            const page = videoPage({ storage });
+            const finished = { ...pageInput(), screen: 'finished' };
+            const step = () => {
+                page.page.plan(finished);
+                page.page.tick();
+
+                return page.applied.at(-1);
+            };
+
+            return { page, step };
+        };
+        const onAir = (status = 'joined') => ({ inviteId: INVITE, status });
+        // On air by an answer of this page, then the microphone off
+        const first = reload();
+        first.step();
+        first.page.page.heartbeat({ studioInviteId: INVITE }, first.page.now());
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'offer');
+        await first.page.page.join();
+        first.page.events.onStudio({ type: 'connected' });
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'on');
+        assert.deepEqual(first.page.startsMuted, [false]);
+        first.page.page.mute();
+
+        const muted = reload();
+        muted.page.page.stateStudio(onAir());
+        let plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [false, 'camera']);
+        assert.equal(muted.page.shown.get('videoStudioBack'), true);
+        assert.equal(muted.page.shown.get('videoStudio'), false);
+        assert.equal(muted.page.page.studioOnScreen, 'offer');
+        muted.page.page.back();
+        plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [true, null]);
+        assert.equal(muted.page.shown.get('videoStudioBack'), false);
+        assert.deepEqual(muted.page.startsMuted, [true], 'the microphone starts off');
+        muted.page.page.mute();
+
+        const open = reload();
+        open.page.page.stateStudio(onAir());
+        open.step();
+        open.page.page.back();
+        assert.deepEqual(open.page.startsMuted, [false], 'turned on again before the reload');
+        assert.deepEqual(open.page.answers, [], 'going back is no answer');
+
+        // Leave: told until the server has it, once per try
+        open.page.kinds.push('offline', 'server');
+        open.page.page.leave();
+        open.page.page.leave();
+        await settle();
+        assert.deepEqual(open.page.answers, [{ inviteId: INVITE, answer: 'leave' }]);
+        assert.deepEqual(open.page.waits.map((wait) => wait.ms), [LEFT_RETRY_MS[0]]);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 2, 'online again: at once');
+        open.page.waits.at(-1).task();
+        await settle();
+        assert.equal(open.page.answers.length, 3);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 3, 'the server has it');
+
+        const left = reload();
+        left.page.page.stateStudio(onAir('ended'));
+        plan = left.step();
+        assert.equal(plan.studio, false);
+        assert.equal(left.page.shown.get('videoStudioBack'), false);
+        assert.equal(left.page.page.studioOnScreen, null);
+    },
+
+    async 'the runtime: a studio joined again starts with the microphone as it was'() {
+        for (const muted of [true, false]) {
+            const { video, livekit } = runtime();
+            video.startStudioMuted(muted);
+            video.apply({ ...HALL_CAMERA, hall: null, publish: false, camera: new FakeTrack('video'), studio: true });
+            await settle();
+            assert.equal(video.snapshot().micMuted, muted);
+            const microphone = livekit.sessions[0].published().find(({ source }) => source === 'microphone');
+            assert.equal(microphone.track.enabled, !muted);
+        }
+    },
+
     'the organiser\'s switches reach an open page with its next state: video and "see each other" before, during and after the round - the same camera (stream SP)'() {
         const page = videoPage();
         const camera = new FakeTrack();
@@ -1639,92 +1725,6 @@ const scenarios = {
         assert.deepEqual(livekit.sessions[1].published(), [{ track: camera, source: 'camera' }]);
         assert.equal(camera.stops, 0);
         assert.equal(camera.readyState, 'live');
-    },
-
-    async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {
-        const storage = memoryStorage();
-        const reload = () => {
-            const page = videoPage({ storage });
-            const finished = { ...pageInput(), screen: 'finished' };
-            const step = () => {
-                page.page.plan(finished);
-                page.page.tick();
-
-                return page.applied.at(-1);
-            };
-
-            return { page, step };
-        };
-        const onAir = (status = 'joined') => ({ inviteId: INVITE, status });
-        // On air by an answer of this page, then the microphone off
-        const first = reload();
-        first.step();
-        first.page.page.heartbeat({ studioInviteId: INVITE }, first.page.now());
-        first.step();
-        assert.equal(first.page.page.studioOnScreen, 'offer');
-        await first.page.page.join();
-        first.page.events.onStudio({ type: 'connected' });
-        first.step();
-        assert.equal(first.page.page.studioOnScreen, 'on');
-        assert.deepEqual(first.page.startsMuted, [false]);
-        first.page.page.mute();
-
-        const muted = reload();
-        muted.page.page.stateStudio(onAir());
-        let plan = muted.step();
-        assert.deepEqual([plan.studio, plan.hall], [false, 'camera']);
-        assert.equal(muted.page.shown.get('videoStudioBack'), true);
-        assert.equal(muted.page.shown.get('videoStudio'), false);
-        assert.equal(muted.page.page.studioOnScreen, 'offer');
-        muted.page.page.back();
-        plan = muted.step();
-        assert.deepEqual([plan.studio, plan.hall], [true, null]);
-        assert.equal(muted.page.shown.get('videoStudioBack'), false);
-        assert.deepEqual(muted.page.startsMuted, [true], 'the microphone starts off');
-        muted.page.page.mute();
-
-        const open = reload();
-        open.page.page.stateStudio(onAir());
-        open.step();
-        open.page.page.back();
-        assert.deepEqual(open.page.startsMuted, [false], 'turned on again before the reload');
-        assert.deepEqual(open.page.answers, [], 'going back is no answer');
-
-        // Leave: told until the server has it, once per try
-        open.page.kinds.push('offline', 'server');
-        open.page.page.leave();
-        open.page.page.leave();
-        await settle();
-        assert.deepEqual(open.page.answers, [{ inviteId: INVITE, answer: 'leave' }]);
-        assert.deepEqual(open.page.waits.map((wait) => wait.ms), [LEFT_RETRY_MS[0]]);
-        open.page.page.networkIsBack();
-        await settle();
-        assert.equal(open.page.answers.length, 2, 'online again: at once');
-        open.page.waits.at(-1).task();
-        await settle();
-        assert.equal(open.page.answers.length, 3);
-        open.page.page.networkIsBack();
-        await settle();
-        assert.equal(open.page.answers.length, 3, 'the server has it');
-
-        const left = reload();
-        left.page.page.stateStudio(onAir('ended'));
-        plan = left.step();
-        assert.equal(plan.studio, false);
-        assert.equal(left.page.shown.get('videoStudioBack'), false);
-        assert.equal(left.page.page.studioOnScreen, null);
-    },
-
-    async 'the runtime: a studio joined again starts with the microphone as it was'() {
-        for (const muted of [true, false]) {
-            const { video, livekit } = runtime();
-            video.startStudioMuted(muted);
-            video.apply({ ...HALL_CAMERA, hall: null, publish: false, camera: new FakeTrack('video'), studio: true });
-            await settle();
-            assert.equal(video.snapshot().micMuted, muted);
-            const microphone = livekit.sessions[0].published().find(({ source }) => source === 'microphone');
-            assert.equal(microphone.track.enabled, !muted);
-        }
     },
 
     'the page: an invitation never shown (the participant was solving) ends without a word'() {

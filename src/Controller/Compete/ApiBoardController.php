@@ -59,6 +59,7 @@ final class ApiBoardController extends AbstractController
             'review' => false,
             'counts' => ['total' => 0, 'ready' => 0, 'finished' => 0, 'unfinished' => 0, 'puzzling' => 0],
             'rows' => [],
+            'didNotStart' => [],
         ]);
     }
 }

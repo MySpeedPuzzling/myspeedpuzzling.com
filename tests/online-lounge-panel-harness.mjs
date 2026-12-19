@@ -214,11 +214,11 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true,
 } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraViewers },
+        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas },
         wall,
     };
 }
@@ -1030,6 +1030,23 @@ const scenarios = {
 
         const notPublishing = await mounted();
         assert.deepEqual(notPublishing.log.camera, [], 'no puzzle camera going out: nothing asked');
+
+        // Waiting for their round (its preview camera going out): never asked by itself - their puzzle would be on it at GO
+        const waiting = await mounted({ video: fakeVideo({ status }), venues: [venue({ cameraAsItWas: false })] });
+        await waiting.timers.advance(5 * WITHOUT_STREAM_MS);
+        assert.deepEqual(waiting.log.camera, [], 'not before their round ran');
+    },
+
+    'cameras (F2): the round starts while the lounge camera is on - the next read says off and the page stops publishing it at once': async () => {
+        const { panel, video, timers, log } = await mounted({
+            venues: [venue({ camera: 'on', seen: ['h:*', ME] }), venue({ camera: 'off', refused: 'still_solving', cameraAsItWas: false })],
+        });
+        assert.equal(video.lastPlan().showCamera, true, 'shown while the server listed it - no test otherwise');
+        // The clock's start signals the lounge (RoundStopwatchLiveUpdates → LoungeSignal::venueChanged())
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, 2, 'read again - no test otherwise');
+        assert.equal(video.lastPlan().showCamera, false, 'still solving: not one more frame for the lounge');
     },
 
     'tiles (F2): only the server\'s cameras the room has, never one\'s own; 4 a page on a phone, 16 on a computer; the session sees `seen` + the wall': async () => {

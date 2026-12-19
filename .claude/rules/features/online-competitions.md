@@ -264,7 +264,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
   `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
-- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`);
+- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`);
   LiveKit: SFU-enforced (`me.cameraViewers`, never `'all'`); page-enforced on RealtimeKit; a scripted participant could pull a camera.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the

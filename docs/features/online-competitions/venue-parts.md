@@ -1081,6 +1081,15 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   out under (`custom_participant_id`), `shown_at`, the heartbeat it lives on (`presence_round_id` / `presence_key`, the
   voices' rule: a page gone 45 s is not shown - `LiveVideoVoices::pageIsGone()`), and a host's stop (`stopped_at`,
   `stopped_by`). Pruned with the chat after 30 days (`PruneOnlineMessagesHandler`).
+- **Shown only while its person may be in the lounge now - a rule of reading** (walk of #1053, 2026-12-19: "Camera as
+  it was" fired on phones still waiting, the server took it - nobody solves before the clock runs - and the round's
+  start left a solver's live camera in the lounge): the shared answer leaves out every row whose person is still solving
+  in **any** round of the day whose clock runs (`LoungeAccess::stillSolvingAmong()`: entered there by the event's
+  directory, not on its live board - one board read per running round) and shows none while the lounge is closed. Their
+  own `me.camera` reads `off`, so their page stops publishing it at once; after their Done it is back as it was. A
+  round's clock change tells the lounge (`RoundStopwatchLiveUpdates` → `LoungeSignal::venueChanged()`: the shared answer
+  forgotten, the pages read it again), never a cached second late. Taken out / banned rows are deleted when that is
+  written (`TakePersonOutOfVenue`). Pinned: `ApiLoungeControllerTest::testACameraTurnedOnWhileWaitingLeavesTheLoungeWhenTheRoundStarts`.
 - **A row follows the page that asks** (`OnlineLoungeCamera::shownAgainFrom()`): turned on from another page than the
   one it was shown from - a later round's link, a new page (presence key), a new video id - the row takes that page's
   ids; kept as it was, a row of a page that is gone would never be shown and keep the camera off for good.
@@ -1129,7 +1138,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   list is reported as none and its subscription dropped at once; `null` (the default) = not filtered, so the console,
   studio and watch page see what they saw. The lounge sends `seen` ∪ the wall's video numbers (from `people`).
 - **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
-  `on` once by itself (never after this device's own Off - `msp:compete:lounge-camera-off` -, never over a host's stop),
+  `on` once by itself **only once their round ran** (`me.cameraAsItWas`: in the lounge, entered in the link's round,
+  its clock running or ended - after their Done or the round's end; never while they wait for it) (never after this device's own Off - `msp:compete:lounge-camera-off` -, never over a host's stop),
   and the page says once per device that it shows the finished puzzle (`msp:compete:lounge-camera-told`).
 - **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video, after a host's stop - one calm
   line then - and on a device that does not hold the camera in the hall: the clock-only phone of a pair, somebody not

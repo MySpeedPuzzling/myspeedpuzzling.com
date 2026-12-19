@@ -638,9 +638,10 @@ export function createLoungePanel({
     };
 
     // "Camera as it was": their puzzle camera still goes out as they come in - it stays on for the lounge, once per mount,
-    // never over a host's stop or this device's own "off"
+    // never over a host's stop or this device's own "off", and only once their round ran (`me.cameraAsItWas`: after their
+    // Done or the round's end - never while they wait for it, their puzzle would be on it at GO)
     const cameraAsItWas = () => {
-        if (autoCameraAsked || cameraView(answer) !== 'off' || storage?.getItem?.(CAMERA_OFF_KEY) === '1') {
+        if (autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off' || storage?.getItem?.(CAMERA_OFF_KEY) === '1') {
             return;
         }
 

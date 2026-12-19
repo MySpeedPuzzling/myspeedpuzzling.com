@@ -333,6 +333,77 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertSame([], $this->venueMe()['cameraViewers'], 'whom she blocked');
     }
 
+    /**
+     * A camera turned on while its person still waited for their round (the walk of #1053: "Camera as it was" fired on
+     * the waiting phones) leaves the lounge the moment that round's clock runs - a rule of reading, not of writing: no
+     * viewer's answer lists it, its owner reads `off` (their page stops publishing it), and the clock's start itself
+     * refreshes the lounge's cached answer (RoundStopwatchLiveUpdates → LoungeSignal::venueChanged()). After their Done
+     * it is back. "Camera as it was" may ask by itself only after their round ran (`me.cameraAsItWas`).
+     */
+    public function testACameraTurnedOnWhileWaitingLeavesTheLoungeWhenTheRoundStarts(): void
+    {
+        $olivia = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        // Arthur already has his result: in the lounge once the round runs
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        // A board another test of the class left in the cache (the cache outlives the database's rollback)
+        $this->forgetBoard();
+
+        // Waiting for the round: the server takes her camera (nobody solves yet), but never asks for it by itself
+        $me = $this->venueMe();
+        self::assertArrayHasKey('refused', $me);
+        self::assertNull($me['refused'], 'waiting: may be in the lounge - no test otherwise');
+        self::assertFalse($me['cameraAsItWas'] ?? null, '"Camera as it was" before her round ran');
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+        self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'Arthur sees it while she waits - no test otherwise');
+
+        // GO - through the stopwatch's own path, no cache forgotten by the test
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates::class)->stopwatchChanged(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+
+        $me = $this->venueMe();
+        self::assertSame('still_solving', $me['refused'] ?? null);
+        self::assertSame('off', $me['camera'] ?? null, 'her page must stop publishing it to the lounge');
+        self::assertFalse($me['cameraAsItWas'] ?? null);
+        self::assertStringNotContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'a solver\'s live camera reaches a lounge viewer');
+        $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
+        self::assertNotNull($day);
+        self::assertSame([], self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->of($day)['cameras'], 'the shared answer lists a solver\'s camera');
+
+        // Her Done: back in the lounge, her camera as it was - and now "Camera as it was" may ask by itself
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1800 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->forgetBoard();
+        $me = $this->venueMe();
+        self::assertArrayHasKey('refused', $me);
+        self::assertNull($me['refused']);
+        self::assertSame('on', $me['camera'] ?? null);
+        self::assertTrue($me['cameraAsItWas'] ?? null);
+        self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS));
+    }
+
+    /**
+     * The participant ids of the cameras a link's venue answer lists, and the video ids its session may report
+     */
+    private function camerasSeenBy(string $token): string
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey($token));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('GET', '/api/compete/' . $token . '/venue');
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+        self::assertIsArray($json['lounge'] ?? null);
+
+        return json_encode([$json['lounge']['cameras'] ?? null, $json['lounge']['seen'] ?? null], JSON_THROW_ON_ERROR);
+    }
+
     private function forgetBoard(): void
     {
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);

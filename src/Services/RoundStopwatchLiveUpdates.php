@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -22,6 +24,10 @@ use Symfony\Component\Mercure\Update;
  * back from the database, so it is what was committed. A Mercure failure never fails the write: it is logged
  * (warning) and the pages catch up on their next state fetch. The phones of online rounds do not depend on the push
  * alone: their next heartbeat carries the new clock (OnlineAccessLight::roundClockChanged(), told first).
+ *
+ * The round's lounge is told too (LoungeSignal::venueChanged(): its shared answer forgotten, the pages read it again): who
+ * may be in it changes with the clock - a camera of somebody whose round just started leaves it at once, not after a
+ * cached answer's second (venue-parts.md §4 "As built: F2").
  */
 final readonly class RoundStopwatchLiveUpdates
 {
@@ -31,6 +37,8 @@ final readonly class RoundStopwatchLiveUpdates
         private LoggerInterface $logger,
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineAccessLight $onlineAccessLight,
+        private LoungeDays $loungeDays,
+        private LoungeSignal $loungeSignal,
     ) {
     }
 
@@ -71,6 +79,11 @@ final readonly class RoundStopwatchLiveUpdates
         try {
             $round = $this->competitionRoundRepository->get($roundId);
             $this->onlineAccessLight->roundClockChanged($round->id->toString(), $round->competition->id->toString());
+            $day = $this->loungeDays->ofRound($round);
+
+            if ($day !== null) {
+                $this->loungeSignal->venueChanged($day);
+            }
         } catch (\Throwable $exception) {
             // Never fails the write nor the push - the cached clock turns over by itself (ROUND_HASH_TTL_SECONDS)
             $this->logger->warning('Could not tell the online heartbeats about a round stopwatch change', [

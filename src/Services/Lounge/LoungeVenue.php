@@ -71,6 +71,7 @@ final readonly class LoungeVenue
         private CompetitionRoundPuzzleRepository $competitionRoundPuzzleRepository,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
         private GetOnlinePeople $getOnlinePeople,
+        private LoungeAccess $loungeAccess,
         private ClockInterface $clock,
     ) {
     }
@@ -432,7 +433,21 @@ final readonly class LoungeVenue
             }
         }
 
-        foreach ($this->shownOf($rows) as $camera) {
+        $open = $day->isOpenAt($this->clock->now());
+        // Shown only while its person may be in the lounge NOW (LoungeAccess): a camera turned on while they waited for
+        // their round is out the moment its clock runs - their puzzle on it - and back after their Done; a closed lounge
+        // shows none. A rule of reading - the row stays as it was written
+        $shown = $open ? $this->shownOf($rows) : [];
+        $solving = $this->loungeAccess->stillSolvingAmong($day, array_map(
+            static fn (OnlineLoungeCamera $camera): string => strtolower($camera->participant->id->toString()),
+            $shown,
+        ));
+
+        foreach ($shown as $camera) {
+            if (isset($solving[strtolower($camera->participant->id->toString())])) {
+                continue;
+            }
+
             $cameras[] = ['kind' => 'participant', 'id' => strtolower($camera->participant->id->toString()), 'round' => $camera->presenceRoundId];
 
             if ($camera->customParticipantId !== null) {
@@ -450,7 +465,7 @@ final readonly class LoungeVenue
         }
 
         $venue = [
-            'open' => $day->isOpenAt($this->clock->now()),
+            'open' => $open,
             'opensAtMs' => RoundClock::milliseconds($day->opensAt),
             'closesAtMs' => RoundClock::milliseconds($day->closesAt()),
             'chat' => $day->chat()->value,

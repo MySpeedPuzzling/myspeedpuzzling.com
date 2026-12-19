@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -26,6 +27,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   People of the event who are not in the running round get in; a round that ended lets everybody in.
  *
  * `fresh` (a handler under the lounge's lock) reads the board past its 2 s cache.
+ *
+ * **The rule holds when the lounge is read, not only when something is written** (stillSolvingAmong()): a camera turned
+ * on while its person still waited for their round is left out of the lounge the moment that round's clock runs.
  */
 final readonly class LoungeAccess
 {
@@ -33,8 +37,66 @@ final readonly class LoungeAccess
         private LoungeDays $loungeDays,
         private OnlineBoard $onlineBoard,
         private LiveVideoBanRepository $liveVideoBanRepository,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
         private ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * Of these participants, who is still solving now - isStillSolving() for many at once, over every round of the day
+     * whose clock runs (not only the round a link is about): entered there (the event's directory) and not on its live
+     * board. One board read per running round, nothing without one. Somebody the directory does not know is not
+     * counted here (the viewers' filter leaves their camera out anyway - LoungeVenue::withoutSecrets()).
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> participant id (lowercase) => still solving
+     */
+    public function stillSolvingAmong(LoungeDay $day, array $participantIds): array
+    {
+        if ($participantIds === []) {
+            return [];
+        }
+
+        $now = $this->clock->now();
+        $running = [];
+
+        foreach ($day->rounds as $round) {
+            if (RoundClock::fromRound($round, $now)->status === RoundClock::RUNNING) {
+                $running[] = strtolower($round->id->toString());
+            }
+        }
+
+        if ($running === []) {
+            return [];
+        }
+
+        $roundsOf = [];
+
+        foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $row) {
+            $roundsOf[$row['id']] = $row['rounds'];
+        }
+
+        $solving = [];
+
+        foreach ($running as $roundId) {
+            $done = [];
+
+            foreach ($this->onlineBoard->of($roundId)['rows'] ?? [] as $row) {
+                foreach ($row['ids'] as $id) {
+                    $done[$id] = true;
+                }
+            }
+
+            foreach ($participantIds as $participantId) {
+                $participantId = strtolower($participantId);
+
+                if (!isset($done[$participantId]) && in_array($roundId, $roundsOf[$participantId] ?? [], true)) {
+                    $solving[$participantId] = true;
+                }
+            }
+        }
+
+        return $solving;
     }
 
     /**

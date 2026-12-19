@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
 /**
  * The league grid in the browser (assets/league_grid.js, live_swap_choices.js; tests/league-grid-harness.mjs): opens at the
  * latest counted week once its tab is visible, and a live swap keeps the tab, the unfolded team (by its name - rows change
- * places) and the scroll; the browser's own marks never make an unchanged table look changed ("Updated at", a swap).
+ * places) and the scroll; the browser's own marks never make an unchanged table look changed ("Updated at", a swap). "Jump to my row" opens the tab that has the row.
  */
 final class LeagueGridScriptTest extends TestCase
 {
@@ -35,6 +35,7 @@ final class LeagueGridScriptTest extends TestCase
             'newIsAChange' => true,
             'afterTheSwap' => ['unfolded' => ['Ben'], 'how' => false, 'tab' => 't-2', 'scroll' => [400, 120]],
             'letGo' => true,
+            'jump' => ['tab' => 1, 'scrolled' => [['mine', 'center']]],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

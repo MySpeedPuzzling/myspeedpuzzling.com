@@ -2,7 +2,8 @@
 // tests/LeagueGridScriptTest.php: what a visitor did - a tab, an unfolded row, a scrolled grid - stays over a live swap and
 // alone never counts as a change. jsdom has no layout, so the widths are given. Prints the observed facts as JSON.
 
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -94,6 +95,32 @@ facts.afterTheSwap = {
     scroll: [fresh.scrollLeft, fresh.scrollTop],
 };
 facts.letGo = observers[0].gone === true;
+
+// "Jump to my row" (league_table_controller.js): my row is in the second tab only - the tab opens, the row scrolls into view
+const stimulusUrl = pathToFileURL(fileURLToPath(new URL('../node_modules/@hotwired/stimulus/dist/stimulus.js', import.meta.url))).href;
+registerHooks({
+    resolve: (specifier, context, next) => (specifier === '@hotwired/stimulus' ? { url: stimulusUrl, format: 'module', shortCircuit: true } : next(specifier, context)),
+});
+for (const key of ['window', 'document', 'Element', 'HTMLElement', 'Node', 'MutationObserver', 'Event', 'CustomEvent']) {
+    globalThis[key] = key === 'window' ? dom.window : dom.window[key];
+}
+const { Application } = await import(stimulusUrl);
+const { default: LeagueTable } = await import('../assets/controllers/league_table_controller.js');
+document.body.innerHTML = `<div data-controller="league-table" data-league-table-player-value="me"><input type="radio" name="j" data-league-tab-input="" checked=""><input type="radio" name="j" data-league-tab-input="">`
+    + `<button data-action="league-table#jump"></button><section data-league-table=""><p data-league-players="other"></p></section><section data-league-table=""><p id="mine" data-league-players="partner me"></p></section></div>`;
+const tabs = [...document.querySelectorAll('[data-league-tab-input]')];
+// No layout in jsdom: a row is visible when its tab is chosen
+dom.window.Element.prototype.getClientRects = function () {
+    return tabs[[...document.querySelectorAll('[data-league-table]')].indexOf(this.closest('[data-league-table]'))]?.checked ? [{}] : [];
+};
+const scrolled = [];
+dom.window.Element.prototype.scrollIntoView = function (options) {
+    scrolled.push([this.id, options.block]);
+};
+Application.start(document.documentElement).register('league-table', LeagueTable);
+await new Promise((resolve) => setTimeout(resolve, 0));
+document.querySelector('button').click();
+facts.jump = { tab: tabs.findIndex((tab) => tab.checked), scrolled };
 
 console.log(JSON.stringify(facts));
 process.exit(0);

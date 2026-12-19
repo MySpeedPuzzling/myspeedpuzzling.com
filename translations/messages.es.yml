@@ -19852,6 +19852,7 @@ league_public:
             solo: "%name%: cada semana suma los puntos que un jugador consiguió en la división donde jugó esa semana. %count_rule%."
             duo: "%name%: cada semana suma los puntos que una pareja consiguió en la división donde jugó esa semana. %count_rule%."
             team: "%name%: cada semana suma los puntos que un equipo consiguió en la división donde jugó esa semana. %count_rule%."
+        points_for_playing: "{1}Más 1 punto por cada semana jugada|[0,Inf[Más %points% puntos por cada semana jugada"
     facts:
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"
         every: "Cada %weekday% desde las %time%"
@@ -19922,6 +19923,7 @@ league_public:
             solo: "{1}Sin clasificar: %count% jugador que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% jugadores que nunca jugaron en esta división"
             duo: "{1}Sin clasificar: %count% pareja que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% parejas que nunca jugaron en esta división"
             team: "{1}Sin clasificar: %count% equipo que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% equipos que nunca jugaron en esta división"
+    view_profile: "Ver perfil"
 league_link:
     teams:
         title: "Equipos (%count%)"
@@ -24561,6 +24563,7 @@ league_round:
                 solo: "%name%: cada jornada suma los puntos que un jugador consiguió en la división donde jugó ese día. %count_rule%."
                 duo: "%name%: cada jornada suma los puntos que una pareja consiguió en la división donde jugó ese día. %count_rule%."
                 team: "%name%: cada jornada suma los puntos que un equipo consiguió en la división donde jugó ese día. %count_rule%."
+            points_for_playing: "{1}Más 1 punto por cada jornada jugada|[0,Inf[Más %points% puntos por cada jornada jugada"
         facts:
             weeks: "{1}%count% jornada|[0,Inf[%count% jornadas"
             every: "Cada %weekday% desde las %time%"

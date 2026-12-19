@@ -169,7 +169,7 @@ readonly final class LeaguePublicTablesBuilder
                 }
             }
 
-            $scoringRules = [new TranslatableMessage('league_public.how.points_in_table')];
+            $scoringRules = [new TranslatableMessage('league_public.how.points_in_table'), ...self::pointsForPlaying($pointsTable, $divisionId)];
         }
 
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
@@ -225,6 +225,30 @@ readonly final class LeaguePublicTablesBuilder
             '%name%' => is_string($name) && $name !== '' ? $name : new TranslatableMessage('league.rules.overall.all_results.default_name'),
             '%count_rule%' => $resolved->count->rule->explainSeason($resolved->count->params, $table->weeksCounting),
         ])];
+    }
+
+    /**
+     * The points for playing at all, which the table of places does not show: the division's own - for the overall table
+     * each division's, named, unless they are the same everywhere.
+     *
+     * @return list<TranslatableMessage>
+     */
+    private static function pointsForPlaying(LeaguePointsTable $pointsTable, null|string $divisionId): array
+    {
+        $rows = array_values(array_filter($pointsTable->rows, static fn (array $row): bool => $divisionId === null || $row['divisionId'] === $divisionId));
+        $same = count(array_unique(array_column($rows, 'playing'))) === 1;
+        $lines = [];
+
+        foreach ($same ? array_slice($rows, 0, 1) : $rows as $row) {
+            if ($row['playing'] === 0) {
+                continue;
+            }
+
+            $line = new TranslatableMessage('league_public.how.points_for_playing', ['%points%' => $row['playing'], '%count%' => $row['playing']]);
+            $lines[] = $same ? $line : new TranslatableMessage('league.rules.together.division_scoring', ['%division%' => $row['name'], '%rule%' => $line]);
+        }
+
+        return $lines;
     }
 
     private static function forDivision(LeagueViewRound $round, null|string $divisionId): bool

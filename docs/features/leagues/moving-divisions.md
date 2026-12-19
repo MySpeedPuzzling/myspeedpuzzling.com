@@ -181,11 +181,11 @@ the apps get the same markup (native `<details>`), no extra controls. Test: `Rou
 ## Per platform
 
 - **Web**: tabs Overall + Liga 1-3 as today's CSS tabs (overall first or last); 12 dates = the pinned grid (place and
-  player left, total right, dates scroll); marks small and muted under the value.
+  player left, total right, dates scroll); the usual division after the name, a mark only beside a value earned elsewhere (2026-12-19).
 - **Phones (web and both apps)**: the tab row scrolls sideways when 4 tabs do not fit (a segmented row would squeeze
   "Clasament general" + three names into 375 px; a scrolling chip row is what both platforms' own apps use for 4+ peer
   views - Material 3 scrollable tabs, iOS scrolling segmented/chip rows in Apple's own apps); a season over 8 dates
-  keeps the pinned grid (today's rule); the points editor turns places down. iOS and Android show the web page -
+  is a line per player that unfolds its dates (since 2026-12-19, README "The table part, polished"); the points editor turns places down. iOS and Android show the web page -
   nothing native changes, no release.
 - No blips: the overall is part of the same table fragment, swapped live like the division tables.
 
@@ -374,8 +374,7 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   or last); the overall's radio / panel ids `…tab-overall` / `…overall` (the divisions keep `…tab-N` / `…N`, so anchors
   and the live swap's chosen tab survive - `live_swap_choices.js` matches radios by id, no change). Its tab label =
   the organiser's name, else `league_public.overall.name`; escaped text. `lg-board--overall`: the tab row scrolls
-  sideways on phones (Material 3 scrollable tabs); marks under the value (`.lg-panel--overall .lg-division-mark`
-  `display: block`), key line `overall_mark`; no puzzles, sides or awards there. "How scoring works" + chips:
+  sideways on phones (Material 3 scrollable tabs); marks first under, since 2026-12-19 beside the value and only outside the usual division, key line `overall_mark`; no puzzles, sides or awards there. "How scoring works" + chips:
   `LeagueRulesInWords::overall()` first, then the scoring (each division's when they have their own points,
   chip `league_public.overall.chip_own_points`). Up to 12 divisions + the overall (`$lg-tabs-max: 13`).
 - **JSON / APIs**: public JSON `overall` = `{name, position, marks}` + the table's shape without `division` (cells with

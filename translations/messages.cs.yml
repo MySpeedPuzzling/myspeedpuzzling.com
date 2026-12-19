@@ -19848,6 +19848,7 @@ league_public:
             solo: "%name%: každý týden přináší body, které hráč získal v divizi, kde ten týden hrál. %count_rule%."
             duo: "%name%: každý týden přináší body, které dvojice získala v divizi, kde ten týden hrála. %count_rule%."
             team: "%name%: každý týden přináší body, které tým získal v divizi, kde ten týden hrál. %count_rule%."
+        points_for_playing: "{1}K tomu 1 bod za každý odehraný týden|[2,4]K tomu %points% body za každý odehraný týden|[0,Inf[K tomu %points% bodů za každý odehraný týden"
     facts:
         weeks: "{1}%count% týden|[2,4]%count% týdny|[0,Inf[%count% týdnů"
         every: "Hraje se: %weekday% od %time%"
@@ -19902,22 +19903,23 @@ league_public:
     jump: "Na můj řádek"
     tab_count:
         played_here:
-            solo: "{1}%count% hráč tu hrál|[2,4]%count% hráči tu hráli|[5,Inf[%count% hráčů tu hrálo"
-            duo: "{1}%count% dvojice tu hrála|[2,4]%count% dvojice tu hrály|[5,Inf[%count% dvojic tu hrálo"
-            team: "{1}%count% tým tu hrál|[2,4]%count% týmy tu hrály|[5,Inf[%count% týmů tu hrálo"
+            solo: "{1}%count% hráč tu hrál|[2,4]%count% hráči tu hráli|[0,Inf[%count% hráčů tu hrálo"
+            duo: "{1}%count% dvojice tu hrála|[2,4]%count% dvojice tu hrály|[0,Inf[%count% dvojic tu hrálo"
+            team: "{1}%count% tým tu hrál|[2,4]%count% týmy tu hrály|[0,Inf[%count% týmů tu hrálo"
     winners:
         title: "Vítězové"
         champion: "Vítěz"
         results_in: "%week%: výsledky jsou tady"
     folded:
         running:
-            solo: "{1}Ještě v seznamu: %count% hráč, který tu nikdy nehrál|[2,4]Ještě v seznamu: %count% hráči, kteří tu nikdy nehráli|[5,Inf[Ještě v seznamu: %count% hráčů, kteří tu nikdy nehráli"
-            duo: "{1}Ještě v seznamu: %count% dvojice, která tu nikdy nehrála|[2,4]Ještě v seznamu: %count% dvojice, které tu nikdy nehrály|[5,Inf[Ještě v seznamu: %count% dvojic, které tu nikdy nehrály"
-            team: "{1}Ještě v seznamu: %count% tým, který tu nikdy nehrál|[2,4]Ještě v seznamu: %count% týmy, které tu nikdy nehrály|[5,Inf[Ještě v seznamu: %count% týmů, které tu nikdy nehrály"
+            solo: "{1}Ještě v seznamu: %count% hráč, který tu nikdy nehrál|[2,4]Ještě v seznamu: %count% hráči, kteří tu nikdy nehráli|[0,Inf[Ještě v seznamu: %count% hráčů, kteří tu nikdy nehráli"
+            duo: "{1}Ještě v seznamu: %count% dvojice, která tu nikdy nehrála|[2,4]Ještě v seznamu: %count% dvojice, které tu nikdy nehrály|[0,Inf[Ještě v seznamu: %count% dvojic, které tu nikdy nehrály"
+            team: "{1}Ještě v seznamu: %count% tým, který tu nikdy nehrál|[2,4]Ještě v seznamu: %count% týmy, které tu nikdy nehrály|[0,Inf[Ještě v seznamu: %count% týmů, které tu nikdy nehrály"
         final:
-            solo: "{1}Bez pořadí: %count% hráč, který v této divizi nikdy nehrál|[2,4]Bez pořadí: %count% hráči, kteří v této divizi nikdy nehráli|[5,Inf[Bez pořadí: %count% hráčů, kteří v této divizi nikdy nehráli"
-            duo: "{1}Bez pořadí: %count% dvojice, která v této divizi nikdy nehrála|[2,4]Bez pořadí: %count% dvojice, které v této divizi nikdy nehrály|[5,Inf[Bez pořadí: %count% dvojic, které v této divizi nikdy nehrály"
-            team: "{1}Bez pořadí: %count% tým, který v této divizi nikdy nehrál|[2,4]Bez pořadí: %count% týmy, které v této divizi nikdy nehrály|[5,Inf[Bez pořadí: %count% týmů, které v této divizi nikdy nehrály"
+            solo: "{1}Bez pořadí: %count% hráč, který v této divizi nikdy nehrál|[2,4]Bez pořadí: %count% hráči, kteří v této divizi nikdy nehráli|[0,Inf[Bez pořadí: %count% hráčů, kteří v této divizi nikdy nehráli"
+            duo: "{1}Bez pořadí: %count% dvojice, která v této divizi nikdy nehrála|[2,4]Bez pořadí: %count% dvojice, které v této divizi nikdy nehrály|[0,Inf[Bez pořadí: %count% dvojic, které v této divizi nikdy nehrály"
+            team: "{1}Bez pořadí: %count% tým, který v této divizi nikdy nehrál|[2,4]Bez pořadí: %count% týmy, které v této divizi nikdy nehrály|[0,Inf[Bez pořadí: %count% týmů, které v této divizi nikdy nehrály"
+    view_profile: "Zobrazit profil"
 league_link:
     teams:
         title: "Týmy (%count%)"
@@ -24558,6 +24560,7 @@ league_round:
                 solo: "%name%: každé kolo přináší body, které hráč získal v divizi, kde ten den hrál. %count_rule%."
                 duo: "%name%: každé kolo přináší body, které dvojice získala v divizi, kde ten den hrála. %count_rule%."
                 team: "%name%: každé kolo přináší body, které tým získal v divizi, kde ten den hrál. %count_rule%."
+            points_for_playing: "{1}K tomu 1 bod za každé odehrané kolo|[2,4]K tomu %points% body za každé odehrané kolo|[0,Inf[K tomu %points% bodů za každé odehrané kolo"
         facts:
             weeks: "{1}%count% kolo|[2,4]%count% kola|[0,Inf[%count% kol"
             every: "Hraje se: %weekday% od %time%"

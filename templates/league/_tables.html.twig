@@ -75,8 +75,13 @@
 
 {#- Somebody who never played in this division (divisions from the event, a division table): folded away -#}
 {%- set folds = {} -%}
+{#- What a tab's number counts: who played there once somebody could have, else everybody listed -#}
+{%- set count_words = {} -%}
 {%- for panel in panels -%}
     {%- set folds = folds|merge({('t' ~ panel.key): not panel.overall and from_event and panel.table.divisionId is not null and panel.table.weeksCounted > 0 ? panel.table.rows|filter(r => r.played == 0 and r.rank is null) : []}) -%}
+    {%- set counted_rows = panel.table.rows|length - folds['t' ~ panel.key]|length -%}
+    {%- set played_here = from_event and not panel.overall and panel.table.weeksCounted > 0 -%}
+    {%- set count_words = count_words|merge({('t' ~ panel.key): ((played_here ? 'league_public.tab_count.played_here.' : 'league_public.facts.') ~ noun)|league_trans({'%count%': counted_rows})}) -%}
 {%- endfor -%}
 
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
@@ -122,16 +127,14 @@
 
     {% if with_tabs %}
         {% for panel in panels %}
-            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ panel.key }}" aria-label="{{ panel.overall ? overall_name : division_label[panel.table.divisionId] ?? '' }}" data-league-tab-input{{ loop.first ? ' checked' }}{{ panel.overall ? ' data-league-overall-tab' }}>
+            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ panel.key }}" aria-label="{{ panel.overall ? overall_name : division_label[panel.table.divisionId] ?? '' }}, {{ count_words['t' ~ panel.key] }}" data-league-tab-input{{ loop.first ? ' checked' }}{{ panel.overall ? ' data-league-overall-tab' }}>
         {% endfor %}
         <div class="lg-tabs" role="group" aria-labelledby="{{ prefix }}tabs-label" data-league-divisions>
             <span class="lg-tabs-label" id="{{ prefix }}tabs-label" data-league-divisions-label>{{ (overall ? 'league_public.tables' : 'league_public.divisions')|trans }}</span>
             {% for panel in panels %}
-                {%- set counted_rows = panel.table.rows|length - folds['t' ~ panel.key]|length -%}
-                {%- set count_words = (panel.overall or not from_event ? 'league_public.facts.' ~ noun : 'league_public.tab_count.played_here.' ~ noun)|league_trans({'%count%': counted_rows}) -%}
                 <label class="lg-tab" for="{{ prefix }}tab-{{ panel.key }}" data-league-tab>
                     <span class="text-break">{{ panel.overall ? overall_name : division_names[panel.table.divisionId] ?? '' }}</span>
-                    <span class="lg-tab-count" title="{{ count_words }}" data-league-tab-count><span aria-hidden="true">{{ counted_rows }}</span><span class="visually-hidden">{{ count_words }}</span></span>
+                    <span class="lg-tab-count" title="{{ count_words['t' ~ panel.key] }}" data-league-tab-count>{{ panel.table.rows|length - folds['t' ~ panel.key]|length }}</span>
                 </label>
             {% endfor %}
             <button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button>
@@ -308,7 +311,7 @@
                                     <div class="lg-row-more">
                                         {#- The profiles: a link inside the line above would fight with the tap that unfolds it -#}
                                         {% if solo and players %}
-                                            {%- for person in team.people|filter(p => p.linkProfile and p.playerId is not null) %}<a class="lg-row-profile" href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ 'comparison_similar.view_profile'|trans }}</a>{% endfor -%}
+                                            {%- for person in team.people|filter(p => p.linkProfile and p.playerId is not null) %}<a class="lg-row-profile" href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ 'league_public.view_profile'|trans }}</a>{% endfor -%}
                                         {% elseif team is not null and not solo and team.people is not empty %}{{ include('league/_people.html.twig', {people: team.people}, with_context = false) }}{% endif %}
                                         {{ weeks_html }}
                                     </div>

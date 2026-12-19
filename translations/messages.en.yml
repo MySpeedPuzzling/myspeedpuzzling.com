@@ -20103,6 +20103,7 @@ league_public:
             solo: "%name%: each week brings the points a player earned in the division they played in that week. %count_rule%."
             duo: "%name%: each week brings the points a pair earned in the division it played in that week. %count_rule%."
             team: "%name%: each week brings the points a team earned in the division it played in that week. %count_rule%."
+        points_for_playing: "{1}Plus 1 point for every week played|[0,Inf[Plus %points% points for every week played"
     facts:
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
         every: "Every %weekday% from %time%"
@@ -20173,6 +20174,7 @@ league_public:
             solo: "{1}Not ranked: %count% player who never played in this division|[0,Inf[Not ranked: %count% players who never played in this division"
             duo: "{1}Not ranked: %count% pair that never played in this division|[0,Inf[Not ranked: %count% pairs that never played in this division"
             team: "{1}Not ranked: %count% team that never played in this division|[0,Inf[Not ranked: %count% teams that never played in this division"
+    view_profile: "View profile"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -24819,6 +24821,7 @@ league_round:
                 solo: "%name%: each round brings the points a player earned in the division they played in that day. %count_rule%."
                 duo: "%name%: each round brings the points a pair earned in the division it played in that day. %count_rule%."
                 team: "%name%: each round brings the points a team earned in the division it played in that day. %count_rule%."
+            points_for_playing: "{1}Plus 1 point for every round played|[0,Inf[Plus %points% points for every round played"
         facts:
             weeks: "{1}%count% round|[0,Inf[%count% rounds"
             every: "Every %weekday% from %time%"

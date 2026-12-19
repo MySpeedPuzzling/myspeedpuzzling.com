@@ -19849,6 +19849,7 @@ league_public:
             solo: "%name%: Jede Woche bringt die Punkte, die ein Spieler in der Division geholt hat, in der er in dieser Woche gespielt hat. %count_rule%."
             duo: "%name%: Jede Woche bringt die Punkte, die ein Paar in der Division geholt hat, in der es in dieser Woche gespielt hat. %count_rule%."
             team: "%name%: Jede Woche bringt die Punkte, die ein Team in der Division geholt hat, in der es in dieser Woche gespielt hat. %count_rule%."
+        points_for_playing: "{1}Dazu 1 Punkt für jede gespielte Woche|[0,Inf[Dazu %points% Punkte für jede gespielte Woche"
     facts:
         weeks: "{1}%count% Woche|[0,Inf[%count% Wochen"
         every: "Jeden %weekday% ab %time%"
@@ -19919,6 +19920,7 @@ league_public:
             solo: "{1}Nicht gewertet: %count% Spieler, der in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Spieler, die in dieser Division nie gespielt haben"
             duo: "{1}Nicht gewertet: %count% Paar, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Paare, die in dieser Division nie gespielt haben"
             team: "{1}Nicht gewertet: %count% Team, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Teams, die in dieser Division nie gespielt haben"
+    view_profile: "Profil ansehen"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -24558,6 +24560,7 @@ league_round:
                 solo: "%name%: Jeder Spieltag bringt die Punkte, die ein Spieler in der Division geholt hat, in der er an dem Tag gespielt hat. %count_rule%."
                 duo: "%name%: Jeder Spieltag bringt die Punkte, die ein Paar in der Division geholt hat, in der es an dem Tag gespielt hat. %count_rule%."
                 team: "%name%: Jeder Spieltag bringt die Punkte, die ein Team in der Division geholt hat, in der es an dem Tag gespielt hat. %count_rule%."
+            points_for_playing: "{1}Dazu 1 Punkt für jeden gespielten Spieltag|[0,Inf[Dazu %points% Punkte für jeden gespielten Spieltag"
         facts:
             weeks: "{1}%count% Spieltag|[0,Inf[%count% Spieltage"
             every: "Jeden %weekday% ab %time%"

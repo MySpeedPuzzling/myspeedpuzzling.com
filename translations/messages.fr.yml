@@ -19845,6 +19845,7 @@ league_public:
             solo: "%name% : chaque semaine apporte les points obtenus par un joueur dans la division où il a joué cette semaine-là. %count_rule%."
             duo: "%name% : chaque semaine apporte les points obtenus par un duo dans la division où il a joué cette semaine-là. %count_rule%."
             team: "%name% : chaque semaine apporte les points obtenus par une équipe dans la division où elle a joué cette semaine-là. %count_rule%."
+        points_for_playing: "{1}Plus 1 point pour chaque semaine jouée|[0,Inf[Plus %points% points pour chaque semaine jouée"
     facts:
         weeks: "{1}%count% semaine|[0,Inf[%count% semaines"
         every: "Chaque %weekday% à partir de %time%"
@@ -19915,6 +19916,7 @@ league_public:
             solo: "{1}Non classé : %count% joueur qui n'a jamais joué dans cette division|[0,Inf[Non classés : %count% joueurs qui n'ont jamais joué dans cette division"
             duo: "{1}Non classé : %count% duo qui n'a jamais joué dans cette division|[0,Inf[Non classés : %count% duos qui n'ont jamais joué dans cette division"
             team: "{1}Non classée : %count% équipe qui n'a jamais joué dans cette division|[0,Inf[Non classées : %count% équipes qui n'ont jamais joué dans cette division"
+    view_profile: "Voir le profil"
 league_link:
     teams:
         title: "Équipes (%count%)"
@@ -24554,6 +24556,7 @@ league_round:
                 solo: "%name% : chaque journée apporte les points obtenus par un joueur dans la division où il a joué ce jour-là. %count_rule%."
                 duo: "%name% : chaque journée apporte les points obtenus par un duo dans la division où il a joué ce jour-là. %count_rule%."
                 team: "%name% : chaque journée apporte les points obtenus par une équipe dans la division où elle a joué ce jour-là. %count_rule%."
+            points_for_playing: "{1}Plus 1 point pour chaque journée jouée|[0,Inf[Plus %points% points pour chaque journée jouée"
         facts:
             weeks: "{1}%count% journée|[0,Inf[%count% journées"
             every: "Chaque %weekday% à partir de %time%"

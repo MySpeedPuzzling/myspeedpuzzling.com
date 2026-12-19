@@ -81,7 +81,15 @@ final class LeagueTablePartTest extends KernelTestCase
 
         // The count says what it counts
         $count = $page->filter('[data-league-tab-count]')->eq(1);
-        self::assertSame(['3', '3 players played here'], [$count->filter('[aria-hidden]')->text(), $count->filter('.visually-hidden')->text()]);
+        self::assertSame(['3', '3 players played here'], [$count->text(), $count->attr('title')]);
+        self::assertSame('Division: Liga 1, 3 players played here', $page->filter('#league-division-tab-1')->attr('aria-label'), 'a screen reader hears the count with the tab');
+
+        // Before the first round counts nobody could have played: everybody listed, in every locale also for nobody
+        $empty = self::render(self::championship(0)->division('four', 'Liga 4', 'L4'), 'cs');
+        self::assertSame('0 hráčů', $empty->filter('[data-league-tab-count]')->last()->attr('title'));
+        self::assertCount(0, $empty->filter('[data-league-folded]'));
+        $nobody = self::render(self::championship()->division('four', 'Liga 4', 'L4'), 'cs');
+        self::assertSame('0 hráčů tu hrálo', $nobody->filter('[data-league-tab-count]')->last()->attr('title'));
 
         // While the season runs
         $running = self::render(self::championship(8))->filter('#league-division-1');
@@ -150,6 +158,14 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertCount(1, $two->filter('[data-league-points-table]'));
         self::assertStringNotContainsString('29, 27', $two->filter('[data-league-how]')->text());
 
+        self::assertStringNotContainsString('for every round played', $two->filter('[data-league-how]')->text());
+
+        // What the table of places cannot show is said beside it: the points for playing
+        $playing = self::render(self::championship(divisionTwo: ['participationPoints' => 3]));
+        self::assertStringContainsString('Plus 3 points for every round played', $playing->filter('#league-division-2 [data-league-how]')->text());
+        self::assertStringNotContainsString('for every round played', $playing->filter('#league-division-1 [data-league-how]')->text());
+        self::assertStringContainsString('Liga 2: Plus 3 points for every round played', $playing->filter('#league-division-overall [data-league-how]')->text());
+
         $overall = self::render(self::championship())->filter('#league-division-overall [data-league-how]')->text();
         self::assertStringContainsString('Club table: each round brings the points a player earned in the division they played in that day. The best 10 of 12 rounds count', $overall);
     }
@@ -170,22 +186,26 @@ final class LeagueTablePartTest extends KernelTestCase
         return $panel->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
     }
 
-    private static function render(MadeUpLeague $league): Crawler
+    private static function render(MadeUpLeague $league, string $locale = 'en'): Crawler
     {
         $container = self::getContainer();
+        $container->get('translator')->setLocale($locale);
         $tables = $container->get(LeaguePublicTablesBuilder::class)->build($league->view($container->get(LeagueRulesResolver::class)));
 
         return new Crawler($container->get(Environment::class)->render('league/_tables.html.twig', ['tables' => $tables]));
     }
 
-    private static function championship(int $counted = 12, int $rounds = 12): MadeUpLeague
+    /**
+     * @param array<string, mixed> $divisionTwo more scoring params of division two
+     */
+    private static function championship(int $counted = 12, int $rounds = 12, array $divisionTwo = []): MadeUpLeague
     {
         $points = static fn (int ...$table): array => ['table' => $table, 'afterTable' => 'last'];
         $league = new MadeUpLeague([
             'scoring' => ['key' => 'points_table', 'params' => $points(50, 47, 45)],
             'count' => ['key' => 'best_n', 'params' => ['n' => 10]],
             'divisionsFrom' => 'event',
-            'divisionScoring' => ['one' => $points(50, 47, 45), 'two' => $points(29, 27, 25), 'three' => $points(14, 13, 12)],
+            'divisionScoring' => ['one' => $points(50, 47, 45), 'two' => $points(29, 27, 25) + $divisionTwo, 'three' => $points(14, 13, 12)],
             'overall' => ['key' => 'all_results', 'params' => ['name' => 'Club table', 'position' => 'first']],
             'seasonWord' => 'round',
         ], $rounds, $counted);

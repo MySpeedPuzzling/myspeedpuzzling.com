@@ -19813,6 +19813,7 @@ league_public:
             solo: "%name%：各週は、その週にプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
             duo: "%name%：各週は、その週にペアがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
             team: "%name%：各週は、その週にチームがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+        points_for_playing: "プレイした週ごとに%points%ポイントを加算"
     facts:
         weeks: "{1}%count%週|[0,Inf[%count%週"
         every: "毎週%weekday% %time%から"
@@ -19883,6 +19884,7 @@ league_public:
             solo: "順位なし：このディビジョンで一度もプレイしていない%count%人"
             duo: "順位なし：このディビジョンで一度もプレイしていない%count%組"
             team: "順位なし：このディビジョンで一度もプレイしていない%count%チーム"
+    view_profile: "プロフィールを見る"
 league_link:
     teams:
         title: "チーム（%count%）"
@@ -24522,6 +24524,7 @@ league_round:
                 solo: "%name%：各節は、その日にプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
                 duo: "%name%：各節は、その日にペアがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
                 team: "%name%：各節は、その日にチームがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+            points_for_playing: "プレイした節ごとに%points%ポイントを加算"
         facts:
             weeks: "{1}%count%節|[0,Inf[%count%節"
             every: "毎%weekday% %time%から"

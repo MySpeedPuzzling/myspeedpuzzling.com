@@ -525,7 +525,7 @@ abbr.lg-usual {
 // The grid: the weeks scroll, place + team stay on the left, "Behind" and the total on the right
 .lg-grid-wrap.custom-table-wrapper {
     // "Behind" is pinned right beside the total, so the total needs a width of its own: points are short, times long
-    --lg-total-width: 4.75rem;
+    --lg-total-width: 6.5rem;
 
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -536,8 +536,9 @@ abbr.lg-usual {
     }
 }
 
-.lg-grid-wrap--seconds.custom-table-wrapper {
-    --lg-total-width: 6.5rem;
+.lg-grid-wrap--points.custom-table-wrapper,
+.lg-grid-wrap--count.custom-table-wrapper {
+    --lg-total-width: 4.75rem;
 }
 
 // A long table scrolls in its own box under the site's header, so its header row stays (the apps have no web header)

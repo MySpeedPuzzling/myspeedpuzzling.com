@@ -2980,6 +2980,19 @@ scan:
         add_it: "Add it"
         credit: "Product data: Icecat"
         pieces: "%count% pieces"
+    shared_code:
+        not_this: "Not this one?"
+        several: "%count% puzzles share this barcode. Which one do you have?"
+        none: "None of these, search by name"
+        show_all: "Show all %count%"
+        also_on: "This barcode is already on another puzzle. Is this the one you have?"
+        also_on_several: "This barcode is already on these puzzles. Is one of them yours?"
+        keep_mine: "No, add mine as a new puzzle"
+        kept: "We'll save the barcode with your new puzzle."
+        search_name: "Search for the name on your box. If it isn't listed, add it as a new puzzle and we'll keep the barcode."
+        choose_brand: "Choose the brand on your box first."
+        back_to: "Go back to %puzzle%"
+        proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
 
 wjpc2024:
     meta:

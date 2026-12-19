@@ -645,6 +645,19 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   `templates/_solving_time_form.html.twig` / `templates/_unfinished_result_fields.html.twig` (nothing rendered)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
+## One barcode on several puzzles in the add form (`ADD_FORM_SHARED_BARCODE`)
+
+- **Feature:** after a scan the player can say that their box is another puzzle with the same barcode, and a typed new
+  puzzle is never replaced by what the code finds (`docs/features/barcode-scanner/shared-barcodes.md`)
+- **Flag:** env var `ADD_FORM_SHARED_BARCODE` → parameter `addFormSharedBarcode` (`config/services.php`, default `1` as the
+  parameter `env(ADD_FORM_SHARED_BARCODE)` - no `.env` line needed), read by Twig's `shared_barcode_enabled()`
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the form carries no texts for it and its script does what it did
+  before (a scan replaces the typed puzzle). Saving is the same either way; the link endpoint keeps answering forms
+  opened before the flip. The moderators' label is not gated.
+- **Gated files:** `src/Twig/SharedBarcodeTwigExtension.php`, `templates/_solving_time_form.html.twig`;
+  `time_form_autocomplete_controller.js` does nothing new without the texts
+- **Remove when:** never - it is the off switch of a new part of the app's most important form.
+
 ## "When was it?" day suggestion in the add/edit-time form (`EVENT_DAY_HINT`)
 
 - **Feature:** the line under the "Competition / event" picker that offers the event's day for the puzzle when it is

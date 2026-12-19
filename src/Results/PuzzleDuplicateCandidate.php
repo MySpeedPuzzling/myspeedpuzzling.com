@@ -35,10 +35,19 @@ readonly final class PuzzleDuplicateCandidate
     public function likelihood(): string
     {
         if ($this->sameEan) {
-            return 'likely';
+            return $this->sameEanOtherName() ? 'possible' : 'likely';
         }
 
         return $this->sameBrand || $this->suggestedBrand ? 'possible' : 'unlikely';
+    }
+
+    /**
+     * Brands reuse a barcode for another puzzle, and the names tell them apart - below this they share next to nothing
+     * (a title in another language does too, so it only asks the moderator to look)
+     */
+    public function sameEanOtherName(): bool
+    {
+        return $this->sameEan && $this->nameSimilarity < 0.3;
     }
 
     public function sameName(): bool

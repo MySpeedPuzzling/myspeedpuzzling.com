@@ -5,6 +5,8 @@
 {% macro money(cents, currency) %}{{ (cents / 100)|number_format(2) }}&nbsp;{{ currency|upper }}{% endmacro %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     <div class="web-back mb-3">
         <a href="{{ path('admin_referrals') }}" class="text-decoration-none">
             <i class="ci-arrow-left me-1"></i>Back to referrals

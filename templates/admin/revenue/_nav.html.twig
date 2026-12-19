@@ -1,0 +1,18 @@
+{# The Revenue section's tabs (docs/features/revenue.md): everything about the revenue model in one place #}
+{% set revenue_tabs = [
+    {route: 'admin_revenue', label: 'Dashboard', icon: 'bi-graph-up-arrow', active: app.current_route == 'admin_revenue'},
+    {route: 'admin_store_subscriptions', label: 'Store subscriptions', icon: 'bi-phone', active: app.current_route starts with 'admin_store_subscription'},
+    {route: 'admin_vouchers', label: 'Vouchers', icon: 'bi-ticket-perforated', active: app.current_route == 'admin_vouchers'},
+    {route: 'admin_referrals', label: 'Referrals', icon: 'bi-megaphone', active: app.current_route in ['admin_referrals', 'admin_referral_detail']},
+    {route: 'admin_free_trial', label: 'Free trial & modals', icon: 'bi-gift', active: app.current_route == 'admin_free_trial'},
+] %}
+<nav class="mb-3" aria-label="Revenue" data-testid="revenue-nav">
+    <div class="fs-xs text-muted text-uppercase fw-semibold mb-1" style="letter-spacing: .03em">Revenue</div>
+    <ul class="nav nav-pills gap-1 flex-nowrap overflow-auto pb-1">
+        {% for tab in revenue_tabs %}
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 text-nowrap{{ tab.active ? ' active' }}"{% if tab.active %} aria-current="page"{% endif %} href="{{ path(tab.route) }}"><i class="bi {{ tab.icon }} me-1"></i>{{ tab.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

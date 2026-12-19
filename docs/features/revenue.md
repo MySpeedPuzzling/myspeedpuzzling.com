@@ -11,7 +11,7 @@ everything about revenue lives under the new section.
 
 ## Dashboard
 
-- **Period cards** (`?period=` today / yesterday / this month (default) / last month / last 30 days / this year / all
+- **Period cards** (`?period=` today (default) / yesterday / this month / last month / last 30 days / this year / all
   time): New subscriptions (how many began with a free trial), Revenue (after fees, vouchers), Payments (money back),
   Ended. Each card shows the total and Web · iOS · Android.
 - **Right now**: MRR (+ ARR), Active subscribers (+ the ones paid up that won't renew), Free trials, Payment trouble.
@@ -21,9 +21,12 @@ everything about revenue lives under the new section.
   platform; revenue per day stacked by platform + gift vouchers.
 - **Over 24 months**, one measure per chart (no second axis): MRR, paying subscribers, new vs ended, revenue.
   A past month's MRR uses today's prices and rates (the record keeps no price history).
-- **Payments** of the period, the newest 30, with the player and where they signed up (`player.registered_from`:
-  iOS app, Android app, web on iPhone / Android / a computer; set once by the sign-up). The store subscriptions list
-  shows it next to the registration date too (Jan, 2026-12-19: acquisition platform).
+- **The list** right under the period cards, two tabs: **New subscriptions** (open first, Jan 2026-12-19: more
+  interesting than payments) - everything that started in the period, the stores' free trials included, with the plan,
+  how it stands now (free trial until …, paying, won't renew, trouble, ended) and the price, the same rows the card
+  counts, the newest 100; **Payments** - the newest 30. Both show where the player signed up (`player.registered_from`:
+  iOS app, Android app, web on iPhone / Android / a computer; set once by the sign-up), like the store subscriptions
+  list. The website's own free trial (`membership.trial_*`) is no subscription and is not here (Free trial tab).
 - Platform colours (checked for colour-blind separation in this stack order): vouchers `#d6589a`, web `#e8912a`,
   iOS `#4e54c8`, Android `#3aa76d`.
 

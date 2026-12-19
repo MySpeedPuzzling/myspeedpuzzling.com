@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\CnbHttpMock;
 use SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentFacts;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentKind;
@@ -101,6 +102,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('3', $period->filter('[data-card="new"] [data-platform="web"]')->text());
         self::assertSame('0', $period->filter('[data-card="new"] [data-platform="ios"]')->text());
         self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
+        self::assertSame('1 500', self::text($period->filter('[data-card="revenue"] [data-platform="web"]')->text()), 'short, without Kč: three of them in half a phone\'s width');
         self::assertSame('1 500 Kč', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
         self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
         self::assertStringContainsString('After fees 1 441 Kč', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
@@ -116,8 +118,8 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
         self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
-        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] tr'), 'Stripe\'s own fee is no payment row');
-        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] tr[data-payment-kind="refund"]'));
+        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] li'), 'Stripe\'s own fee is no payment row');
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] li[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
 
@@ -127,10 +129,56 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('-147 Kč', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
 
         $crawler = $this->browser->request('GET', '/admin/revenue?month=2099-01');
+        self::assertSame('Today', $crawler->filter('[data-testid="revenue-periods"] [aria-current]')->text(), 'the page opens on today');
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text(), 'never past this month');
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"]'), 'the store page is a tab of the section');
+    }
+
+    public function testTheListOpensOnNewSubscriptionsAppTrialsIncluded(): void
+    {
+        $today = TestClock::now()->format('Y-m-d');
+        FakeStripeRevenueReader::$subscriptions = [
+            'sub_today' => self::subscription('sub_today', 'active', 'year', 150000, 'CZK', $today . ' 08:00', cancelling: true),
+            'sub_before' => self::subscription('sub_before', 'active', 'month', 600, 'EUR', '2026-10-01 09:00'),
+        ];
+        $this->sync();
+        $trialId = '018d0000-0000-0000-0000-0000000fe001';
+        self::getContainer()->get(Connection::class)->insert('store_subscription', [
+            'id' => $trialId,
+            'store' => 'app_store',
+            'store_key' => 'revenue-list-trial',
+            'environment' => 'production',
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'product_id' => 'puzzlership.monthly',
+            'plan' => 'puzzlership_monthly',
+            'state' => 'active',
+            'auto_renew' => 'true',
+            'offer_phase' => 'free_trial',
+            'free_trial_started_at' => $today . ' 09:00:00',
+            'free_trial_ends_at' => '2026-10-21 09:00:00',
+            'created_at' => $today . ' 09:00:00',
+            'updated_at' => $today . ' 09:00:00',
+            'last_synced_at' => $today . ' 09:00:00',
+        ]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/admin/revenue?period=today');
+        $this->assertResponseIsSuccessful();
+
+        $list = $crawler->filter('.tab-pane.active');
+        self::assertSame('revenue-subscriptions', $list->attr('data-testid'), 'subscriptions first, payments behind the switch');
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"]:not(.active)'));
+        $rows = $list->filter('li');
+        self::assertSame(['ios', 'web'], $rows->extract(['data-subscription-platform']), 'the newest first, only today\'s');
+        self::assertSame(['trial', 'paid'], $rows->extract(['data-subscription-status']));
+        self::assertStringContainsString('Free trial until 21 Oct', self::text($rows->eq(0)->text()), 'an app trial is there before it pays');
+        self::assertCount(1, $rows->eq(0)->filter('a[href$="/admin/store-subscriptions/' . $trialId . '"]'));
+        self::assertCount(1, $rows->eq(1)->filter('[data-plan="yearly"]'));
+        self::assertStringContainsString("won't renew", $rows->eq(1)->text());
+        self::assertStringContainsString('1 500 Kč', self::text($rows->eq(1)->text()), 'the whole year\'s price, not a month of it');
+        self::assertSame((string) $rows->count(), $crawler->filter('[data-card="new"] [data-total]')->text(), 'the card counts the same rows');
     }
 
     public function testWebhookAndStoreSyncsStayInTheirLane(): void

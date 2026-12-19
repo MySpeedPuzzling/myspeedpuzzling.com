@@ -1958,6 +1958,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 $team = $people($browser->request('GET', $url))->html();
                 self::assertStringContainsString('Hidden Hal', $team, 'No canary: ' . $url);
                 self::assertStringNotContainsString($profileLink, $team, 'A stranger or guest is shown a private player on a team: ' . $url);
+                // Nor her id among the ids a row carries for "Find my row" (league/_tables.html.twig)
+                self::assertStringNotContainsString(self::OWNER, (string) $browser->getResponse()->getContent(), 'A masked row carries her id: ' . $url);
                 self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), $url);
             }
         }

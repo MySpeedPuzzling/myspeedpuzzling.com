@@ -18985,7 +18985,7 @@ league:
         count:
             best_n:
                 name: "Beste Wochen"
-                help: "Wähle, wie viele Wochen zählen. Die anderen werden gestrichen - am Saisonende oder laufend jede Woche. Eine verpasste Woche wird zuerst gestrichen."
+                help: "Wähle, wie viele Wochen zählen. Die anderen werden gestrichen - am Saisonende oder laufend jede Woche. Verpasste Wochen werden vor gespielten gestrichen."
                 explain_all: "Jede Woche zählt"
                 explain_at_end: "{1}Die beste Woche zählt - die anderen werden am Saisonende gestrichen|[0,Inf[Die besten %n% Wochen zählen - die anderen werden am Saisonende gestrichen"
                 explain_every_week: "{1}Die beste Woche zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% Wochen zählen - die anderen werden laufend gestrichen"
@@ -19011,8 +19011,8 @@ league:
         missed_week:
             not_counted:
                 name: "Zählt nicht"
-                help: "Eine verpasste Woche hat keine Zeit. Bei den besten Wochen wird sie zuerst gestrichen."
-                explain: "Eine verpasste Woche wird zuerst gestrichen"
+                help: "Eine verpasste Woche hat keine Zeit. Bei den besten Wochen werden verpasste Wochen vor gespielten gestrichen."
+                explain: "Verpasste Wochen werden vor gespielten gestrichen"
             worst_of_week:
                 name: "Langsamste Zeit der Woche"
                 help: "Eine verpasste Woche zählt als die langsamste Zeit, die jemand aus der Division in dieser Woche hatte, plus die eingestellte Zusatzzeit - zu Hause bleiben lohnt sich nie."
@@ -19030,7 +19030,7 @@ league:
                 params:
                     seconds: "Zeit für eine verpasste Woche (Sekunden)"
         together:
-            set_aside: "Eine verpasste Woche wird zuerst gestrichen"
+            set_aside: "Verpasste Wochen werden vor gespielten gestrichen"
             no_place:
                 solo: "Wer eine Woche verpasst, wird nicht gewertet"
                 duo: "Ein Paar, das eine Woche verpasst, wird nicht gewertet"
@@ -19252,7 +19252,6 @@ league_manage:
         provisional: "noch nicht endgültig"
         table_empty: "Noch keine Ergebnisse."
         not_played: "Noch nicht gespielt"
-        team: "Team"
         total: "Gesamt"
         played_of: "%played% von %required% Wochen"
         played_twice: "Diese Woche mehrmals gespielt - das beste Ergebnis zählt."
@@ -19801,7 +19800,6 @@ league_public:
     rank: "Platz"
     total: "Gesamt"
     behind: "Rückstand"
-    swipe: "Wische über die Tabelle, um alle Wochen zu sehen."
     more: "Mehr"
     less: "Weniger"
     divisions: "Divisionen"
@@ -19816,7 +19814,7 @@ league_public:
         team: "Noch keine Teams."
     progress:
         counted: "{1}<strong>%counted% von %count% Woche</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Wochen</strong> gewertet."
-        final: "{1}Die einzige Woche ist gewertet - die Tabelle ist endgültig.|[0,Inf[Alle %count% Wochen gewertet - die Tabelle ist endgültig."
+        final: "{1}Die einzige Woche ist gewertet.|[0,Inf[Alle %count% Wochen gewertet."
         next_night: "Nächster Abend: %date%."
         next_night_week: "Nächster Abend: Woche ab %date%."
     date:
@@ -19830,10 +19828,8 @@ league_public:
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
+        points_range: "Punkte %first% → %last%"
     key:
-        overall_mark: "Kurzzeichen einer Division unter einem Wert = die Division, in der die Woche gespielt wurde"
-        dropped: "Durchgestrichen = zählt nach den Regeln der Liga nicht"
-        missed: "– = in dieser Woche kein Ergebnis"
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"
         substitute: "* = mit Ersatz"
         make_up: "↺ = Nachholabend"
@@ -19843,8 +19839,13 @@ league_public:
         substitute_not_counted: "* bei einer verpassten Woche = mit Ersatz gespielt, zählt nicht"
         one_missing_pair: "einer des Paares hat gefehlt"
         one_missing_team: "jemand aus dem Team hat gefehlt"
-        played_elsewhere: "Kurzzeichen einer Division statt eines Werts = in dieser Woche in jener Division gespielt"
-        division_mark: "Kurzzeichen einer Division nach einem Wert = die Division, in der die Woche gespielt wurde"
+        division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der die Woche gespielt wurde"
+        dropped_line: "zählt nicht (%rule%)"
+        missed_line: "in dieser Woche kein Ergebnis"
+        played_elsewhere_line: "in dieser Woche in jener Division gespielt"
+        overall_mark_line: "neben einem Wert = in jener Division geholt, nicht in der üblichen"
+        usual_division: "hinter einem Namen = die Division, in der am häufigsten gespielt wurde"
+        tie_rule: "Gleiche Summe, anderer Platz = von der Regel bei Gleichstand entschieden - siehe So wird gewertet"
     how:
         title: "So wird gewertet"
         published: "Eine Woche zählt, sobald die Ergebnisse aller ihrer Abende veröffentlicht sind."
@@ -19853,6 +19854,12 @@ league_public:
             place: "Platz"
             later: "Weitere"
             division: "Division"
+        points_in_table: "Punkte nach Platz wie in der Tabelle oben; die höchste Summe gewinnt"
+        overall_points:
+            solo: "%name%: Jede Woche bringt die Punkte, die ein Spieler in der Division geholt hat, in der er in dieser Woche gespielt hat. %count_rule%."
+            duo: "%name%: Jede Woche bringt die Punkte, die ein Paar in der Division geholt hat, in der es in dieser Woche gespielt hat. %count_rule%."
+            team: "%name%: Jede Woche bringt die Punkte, die ein Team in der Division geholt hat, in der es in dieser Woche gespielt hat. %count_rule%."
+        points_for_playing: "{1}Dazu 1 Punkt für jede gespielte Woche|[0,Inf[Dazu %points% Punkte für jede gespielte Woche"
     facts:
         weeks: "{1}%count% Woche|[0,Inf[%count% Wochen"
         every: "Jeden %weekday% ab %time%"
@@ -19884,6 +19891,9 @@ league_public:
         one_missing_pair: "Einer des Paares hat gefehlt - das Ergebnis zählt"
         one_missing_team: "Jemand aus dem Team hat gefehlt - das Ergebnis zählt"
         played_in: "Diese Woche in %division% gespielt"
+        missed_dropped: "Kein Ergebnis in dieser Woche - zählt nicht"
+        dropped_short: "(zählt nicht)"
+        in_division: "in %division%"
     meta:
         title: "%name% - %home%"
         description: "%name%: die Ligatabelle von %home% - die Wochen und das Gesamtergebnis jedes Teams."
@@ -19900,6 +19910,27 @@ league_public:
     overall:
         name: "Gesamt"
         chip_own_points: "Punkte so, wie jede Division sie vergibt"
+    tables: "Tabellen"
+    jump: "Zu meiner Zeile"
+    tab_count:
+        played_here:
+            solo: "{1}%count% Spieler hat hier gespielt|[0,Inf[%count% Spieler haben hier gespielt"
+            duo: "{1}%count% Paar hat hier gespielt|[0,Inf[%count% Paare haben hier gespielt"
+            team: "{1}%count% Team hat hier gespielt|[0,Inf[%count% Teams haben hier gespielt"
+    winners:
+        results_in: "%week%: die Ergebnisse sind da"
+        first_places: "{1}Platz 1 nach 1 Woche|[0,Inf[Platz 1 nach allen %count% Wochen"
+        first_places_counted: "Platz 1 nach den gewerteten Wochen"
+    folded:
+        running:
+            solo: "{1}Außerdem gelistet: %count% Spieler, der hier nie gespielt hat|[0,Inf[Außerdem gelistet: %count% Spieler, die hier nie gespielt haben"
+            duo: "{1}Außerdem gelistet: %count% Paar, das hier nie gespielt hat|[0,Inf[Außerdem gelistet: %count% Paare, die hier nie gespielt haben"
+            team: "{1}Außerdem gelistet: %count% Team, das hier nie gespielt hat|[0,Inf[Außerdem gelistet: %count% Teams, die hier nie gespielt haben"
+        final:
+            solo: "{1}Nicht gewertet: %count% Spieler, der in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Spieler, die in dieser Division nie gespielt haben"
+            duo: "{1}Nicht gewertet: %count% Paar, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Paare, die in dieser Division nie gespielt haben"
+            team: "{1}Nicht gewertet: %count% Team, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Teams, die in dieser Division nie gespielt haben"
+    view_profile: "Profil ansehen"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -24321,7 +24352,7 @@ league_round:
             count:
                 best_n:
                     name: "Beste Spieltage"
-                    help: "Wähle, wie viele Spieltage zählen. Die anderen werden gestrichen - am Saisonende oder laufend nach jedem Spieltag. Ein verpasster Spieltag wird zuerst gestrichen."
+                    help: "Wähle, wie viele Spieltage zählen. Die anderen werden gestrichen - am Saisonende oder laufend nach jedem Spieltag. Verpasste Spieltage werden vor gespielten gestrichen."
                     explain_all: "Jeder Spieltag zählt"
                     explain_at_end: "{1}Der beste Spieltag zählt - die anderen werden am Saisonende gestrichen|[0,Inf[Die besten %n% Spieltage zählen - die anderen werden am Saisonende gestrichen"
                     explain_every_week: "{1}Der beste Spieltag zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% Spieltage zählen - die anderen werden laufend gestrichen"
@@ -24343,8 +24374,8 @@ league_round:
                     explain_every_week_of: "{1}Der beste von %total% Spieltagen zählt - die anderen werden laufend gestrichen|[0,Inf[Die besten %n% von %total% Spieltagen zählen - die anderen werden laufend gestrichen"
             missed_week:
                 not_counted:
-                    help: "Ein verpasster Spieltag hat keine Zeit. Bei den besten Spieltagen wird er zuerst gestrichen."
-                    explain: "Ein verpasster Spieltag wird zuerst gestrichen"
+                    help: "Ein verpasster Spieltag hat keine Zeit. Bei den besten Spieltagen werden verpasste vor gespielten gestrichen."
+                    explain: "Verpasste Spieltage werden vor gespielten gestrichen"
                 worst_of_week:
                     name: "Langsamste Zeit des Spieltags"
                     help: "Ein verpasster Spieltag zählt als die langsamste Zeit, die jemand aus der Division an diesem Spieltag hatte, plus die eingestellte Zusatzzeit - zu Hause bleiben lohnt sich nie."
@@ -24358,7 +24389,7 @@ league_round:
                     params:
                         seconds: "Zeit für einen verpassten Spieltag (Sekunden)"
             together:
-                set_aside: "Ein verpasster Spieltag wird zuerst gestrichen"
+                set_aside: "Verpasste Spieltage werden vor gespielten gestrichen"
                 no_place:
                     solo: "Wer einen Spieltag verpasst, wird nicht gewertet"
                     duo: "Ein Paar, das einen Spieltag verpasst, wird nicht gewertet"
@@ -24520,23 +24551,26 @@ league_round:
         put_nights_back: "Abende zurück in die Spieltage"
     league_public:
         week: "Spieltag %number%"
-        swipe: "Wische über die Tabelle, um alle Spieltage zu sehen."
         progress:
             counted: "{1}<strong>%counted% von %count% Spieltag</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Spieltagen</strong> gewertet."
-            final: "{1}Der einzige Spieltag ist gewertet - die Tabelle ist endgültig.|[0,Inf[Alle %count% Spieltage gewertet - die Tabelle ist endgültig."
+            final: "{1}Der einzige Spieltag ist gewertet.|[0,Inf[Alle %count% Spieltage gewertet."
             next_night_week: "Nächster Abend: in den 7 Tagen ab %date%."
         pending:
             played_in_week: "%week% wurde in den 7 Tagen ab %date% gespielt."
         key:
-            overall_mark: "Kurzzeichen einer Division unter einem Wert = die Division, in der der Spieltag gespielt wurde"
-            missed: "– = an diesem Spieltag kein Ergebnis"
             missed_scored: "Kursiv = verpasster Spieltag, nach den Regeln der Liga gewertet"
             no_place: "{1}Noch nicht gewertet: noch kein Spieltag gespielt|[0,Inf[Noch nicht gewertet: bisher weniger als %count% Spieltage gespielt"
             substitute_not_counted: "* bei einem verpassten Spieltag = mit Ersatz gespielt, zählt nicht"
-            played_elsewhere: "Kurzzeichen einer Division statt eines Werts = an diesem Spieltag in jener Division gespielt"
-            division_mark: "Kurzzeichen einer Division nach einem Wert = die Division, in der der Spieltag gespielt wurde"
+            division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der der Spieltag gespielt wurde"
+            missed_line: "an diesem Spieltag kein Ergebnis"
+            played_elsewhere_line: "an diesem Spieltag in jener Division gespielt"
         how:
             published: "Ein Spieltag zählt, sobald die Ergebnisse aller seiner Abende veröffentlicht sind."
+            overall_points:
+                solo: "%name%: Jeder Spieltag bringt die Punkte, die ein Spieler in der Division geholt hat, in der er an dem Tag gespielt hat. %count_rule%."
+                duo: "%name%: Jeder Spieltag bringt die Punkte, die ein Paar in der Division geholt hat, in der es an dem Tag gespielt hat. %count_rule%."
+                team: "%name%: Jeder Spieltag bringt die Punkte, die ein Team in der Division geholt hat, in der es an dem Tag gespielt hat. %count_rule%."
+            points_for_playing: "{1}Dazu 1 Punkt für jeden gespielten Spieltag|[0,Inf[Dazu %points% Punkte für jeden gespielten Spieltag"
         facts:
             weeks: "{1}%count% Spieltag|[0,Inf[%count% Spieltage"
             every: "Jeden %weekday% ab %time%"
@@ -24545,9 +24579,13 @@ league_round:
             missed_scored: "Kein Ergebnis an diesem Spieltag - nach den Regeln der Liga gewertet"
             substitute_not_counted: "Mit Ersatz gespielt - zählt nicht, als hätte das Team diesen Spieltag verpasst"
             played_in: "An diesem Spieltag in %division% gespielt"
+            missed_dropped: "Kein Ergebnis an diesem Spieltag - zählt nicht"
         meta:
             description: "%name%: die Ligatabelle von %home% - die Spieltage und das Gesamtergebnis jedes Teams."
         week_short: "ST%number%"
+        winners:
+            first_places: "{1}Platz 1 nach 1 Spieltag|[0,Inf[Platz 1 nach allen %count% Spieltagen"
+            first_places_counted: "Platz 1 nach den gewerteten Spieltagen"
     league_link:
         teams:
             help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend des Spieltags."

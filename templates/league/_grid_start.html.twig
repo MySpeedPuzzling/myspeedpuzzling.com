@@ -1,0 +1,7 @@
+{#
+    Right after a grid of the table part: scrolls it to the latest counted week while the page is still being read, before
+    its first paint - the site's script comes after it, and everybody saw the weeks jump (2026-12-19). The same sum as
+    latestScroll() in assets/league_grid.js (LeagueGridScriptTest holds the two together), which does it for a tab opened
+    later and after a live swap. Turbo runs it again with every page it shows; a swap's innerHTML does not. No variables.
+#}
+<script data-league-grid-start>(g=>{const h=g.querySelector(`[data-league-week="${g.dataset.leagueLatest}"]`),n=g.querySelector('thead .lg-col-behind'),b=g.querySelector('tbody .lg-col-behind'),t=g.querySelector('thead .lg-col-total');if(!h||!b||!g.clientWidth)return;const w=(getComputedStyle(b).position==='sticky'||h.nextElementSibling===n?n.offsetWidth:0)+t.offsetWidth;g.scrollLeft=Math.max(0,h.offsetLeft+h.offsetWidth+w-g.clientWidth);g.classList.toggle('is-under-start',g.scrollLeft>1);g.classList.toggle('is-under-end',g.scrollLeft<g.scrollWidth-g.clientWidth-1)})(document.currentScript.previousElementSibling)</script>

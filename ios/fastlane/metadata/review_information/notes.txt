@@ -1,4 +1,4 @@
-MySpeedPuzzling (myspeedpuzzling.com) is a community for jigsaw speed puzzling: players time how long they take to assemble physical puzzles (built-in stopwatch), keep their puzzle collection, browse a catalogue of 45,000+ puzzles with community times, follow competitions and message each other. Pages come from our server, inside a native iOS app:
+MySpeedPuzzling (myspeedpuzzling.com) is a community for jigsaw speed puzzling: players time how long they take to assemble physical puzzles (built-in stopwatch), keep their puzzle collection, browse a catalogue of 49,000+ puzzles with community times, follow competitions and message each other. Pages come from our server, inside a native iOS app:
 - tab bar (Home, Puzzles, Add, Community, Me), navigation stack, sheets; top bar buttons (search, messages, notifications, ☰ menu) with live unread badges
 - native search screen
 - push notifications (asked only after the player opts in)

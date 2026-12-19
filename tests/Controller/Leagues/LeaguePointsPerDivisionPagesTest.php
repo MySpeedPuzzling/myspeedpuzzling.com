@@ -163,8 +163,9 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
             self::assertSame(['29', '27', '25', '23', '0'], $relaxed->each(static fn ($cell): string => trim($cell->text())), $url);
             // Phones: places down, the same numbers
             self::assertCount(5, $table->filter('.lg-points-down tbody tr'), $url);
-            // Each tab's chips say its own table
-            self::assertStringContainsString('Points by place: 50, 47, 45; every later place 45', $page->filter('main, body')->first()->text(), $url);
+            // Each tab's chips say the range of its own table; the bullets do not repeat its numbers
+            self::assertSame('Points 50 → 45', $page->filter('[data-league-rules]')->first()->filter('li')->first()->text(), $url);
+            self::assertStringNotContainsString('Points by place: 50, 47, 45', $page->filter('[data-league-how]')->first()->text(), $url);
         }
 
         // Same points for every division: no table, as before

@@ -11,7 +11,7 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   many players who puzzle slowly and for fun. Leaderboards and the rating come later in the set.
 - **Charts sell it.** Progress over time, attempts on a puzzle, comparisons, the MSP Rating history: real charts from the
   app, on real data, are the "wow" of the set.
-- **Big numbers, kept true.** Rounded-down floors ("600,000+ solve times"), refreshed monthly and before every release by
+- **Big numbers, kept true.** Rounded-down floors ("610,000+ solve times"), refreshed monthly and before every release by
   `tools/store-metadata/refresh_numbers.py` ([updating-listings.md](updating-listings.md)). In captions only the number - never "biggest", "#1", "best" (Play bans
   ranking and accolade claims in screenshots and the feature graphic; Apple bans unverifiable claims in creative
   assets, research D). The "largest" claim lives in the long description and Apple's promotional text only.
@@ -39,7 +39,7 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   - Two audiences: regular puzzlers, whom the word "speed" scares, and speed puzzlers. Slides 1 and 2 read as one sentence,
     "Everything for puzzlers" / "and speed puzzlers", with two phones crossed over both; slide 3 "All in one app" shows
     real pieces of the app as tiles; 4-6 are the puzzler's own questions ("Who has that puzzle?", "Will I finish it
-    tonight?", "What should I solve next?"); then events, the live results with "600,000+", progress, comparing.
+    tonight?", "What should I solve next?"); then events, the live results with "610,000+", progress, comparing.
   - The look: one wave background through the whole row in the logo's colours (navy, then coral → pink → violet → blue and
     back), running on behind the store's gap; white titles with a thick navy edge (a darker blue on the navy slide 1). **Rejected:** jigsaw-piece
     backgrounds, 3D props, holes in the phone, icon lists, ice blue and orange.
@@ -69,7 +69,7 @@ assets" - recommendations, but pictures that ignore them are not shown in Play's
 | 4 | `04-prediction` | Will I finish it tonight? / See your own predicted time before you start | puzzle detail: the predicted time | the hero |
 | 5 | `05-picker` | What should I solve next? / Tell the app your mood, it picks from your shelf | the Puzzle Picker | the hero |
 | 6 | `06-community` | Meet other puzzlers / Events and puzzle partners near you | events | public events |
-| 7 | `07-solve-times` | 600,000+ puzzle times / Real solve times on more than 45,000 puzzles | recent activity on the sandbox | made-up people |
+| 7 | `07-solve-times` | 610,000+ puzzle times / Real solve times on more than 49,000 puzzles | recent activity on the sandbox | made-up people |
 | 8 | `08-improve` | See yourself improve / Every puzzle you add, on your own chart | Insights: the pace chart | the hero |
 
 ## Rules for every picture (both stores)

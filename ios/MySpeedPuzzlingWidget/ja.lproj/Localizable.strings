@@ -34,3 +34,11 @@
 "stats.fresh_text" = "最初のパズルはどれにする？";
 "stats.signed_out" = "アプリを開いてサインインすると、ここに記録が表示されます。";
 "stats.waiting" = "数字を準備しています。";
+
+/* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
+"following.name" = "フォロー中のパズラー";
+"following.description" = "フォロー中のパズラーの最新タイム。";
+"following.short" = "フォロー中";
+"following.empty" = "フォロー中のパズラーの新しい記録はまだありません。";
+"following.signed_out" = "アプリを開いてサインインすると、フォロー中のパズラーがここに表示されます。";
+"following.waiting" = "最新タイムを準備しています。";

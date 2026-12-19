@@ -18,6 +18,8 @@ readonly final class LeagueSeasonPuzzle
         public null|string $manufacturerName,
         public null|string $image,
         public bool $imageHidden,
+        /** @var list<string> the league's nights holding it, in the season's order ("Round 3 · 21 Mar" on the page) */
+        public array $roundIds = [],
     ) {
     }
 }

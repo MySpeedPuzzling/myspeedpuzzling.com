@@ -688,6 +688,15 @@
         },
         {
             "patterns": [
+                "^/native/widget/open\\?show=following(?:&.*)?$"
+            ],
+            "properties": {
+                "presentation": "replace_root",
+                "animated": false
+            }
+        },
+        {
+            "patterns": [
                 "^/cas-pridan/[^/?]+(?:\\?.*)?$",
                 "^/en/time-added/[^/?]+(?:\\?.*)?$",
                 "^/es/tiempo-anadido/[^/?]+(?:\\?.*)?$",

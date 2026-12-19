@@ -1,9 +1,9 @@
-MySpeedPuzzling est le carnet de puzzles de tous ceux qui aiment les puzzles, avec ou sans chrono. Suivez chaque puzzle terminé, voyez vos progrès, battez votre record personnel et comparez-vous à plus de 12 000 puzzleurs du monde entier. L'app range aussi votre bibliothèque : vos puzzles, votre liste de souhaits et ce que vous prêtez, vendez ou échangez. Avec plus de 600 000 temps enregistrés sur plus de 45 000 puzzles, c'est la plus grande base de données publique de temps de puzzle au monde.
+MySpeedPuzzling est le carnet de puzzles de tous ceux qui aiment les puzzles, avec ou sans chrono. Suivez chaque puzzle terminé, voyez vos progrès, battez votre record personnel et comparez-vous à plus de 13 000 puzzleurs du monde entier. L'app range aussi votre bibliothèque : vos puzzles, votre liste de souhaits et ce que vous prêtez, vendez ou échangez. Avec plus de 610 000 temps enregistrés sur plus de 49 000 puzzles, c'est la plus grande base de données publique de temps de puzzle au monde.
 
 Suivez et chronométrez chaque puzzle
 • Chronomètre intégré, ou ajoutez un temps mesuré vous-même
 • En solo, en duo ou en équipe
-• Ajoutez une photo du puzzle terminé
+• Ajoutez une photo et partagez votre résultat en image
 • Marquez vos premiers essais et voyez vos progrès
 
 Voyez vos progrès
@@ -30,7 +30,7 @@ Des classements pour chaque puzzle
 • Obtenez des succès du Bronze au Diamant et affichez-les sur votre profil
 
 Une base de données de puzzles avec de vrais temps
-• Plus de 45 000 puzzles de plus de 1 900 marques
+• Plus de 49 000 puzzles de plus de 1 900 marques
 • Les vrais temps de la communauté, pour savoir combien de temps prend un puzzle avant d'ouvrir la boîte
 • Recherche par nom, marque, nombre de pièces ou code-barres
 • Un puzzle manque ? Ajoutez-le pour tout le monde
@@ -41,8 +41,8 @@ Une base de données de puzzles avec de vrais temps
 • Trouvez un partenaire ou une équipe pour votre prochain événement
 
 Votre profil et votre communauté
-• Votre profil avec tous vos temps et des galeries de vos puzzles terminés
-• Suivez d'autres puzzleurs, applaudissez et commentez leurs temps
+• Votre profil avec tous vos temps et vos galeries de photos
+• Suivez d'autres puzzleurs, aussi en widget, applaudissez et commentez
 • Posez une question sur un puzzle à ceux qui l'ont déjà fait
 
 Adhésion

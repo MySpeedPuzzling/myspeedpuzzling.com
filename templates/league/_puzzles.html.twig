@@ -4,11 +4,17 @@
     kept back), each with its fastest teams of the division when the league shows them. Inside the table part, so the
     live swap re-renders it; the embed leaves it out. A picture kept back = a neutral tile and no link to the puzzle page
     (the event page's rule). Team names come from the view's teams only - a team the viewer may not see is not there.
-    Nothing when the division shows no puzzle. Variables: league (LeagueView), division_id (null|string), noun
-    (solo|duo|team).
+    Nothing when the division shows no puzzle. Each card says when it was played ("Round 3 · 21 Mar") - the first night
+    of this division holding it that the view shows (LeagueSeasonPuzzle::$roundIds). Variables: league (LeagueView),
+    division_id (null|string), noun (solo|duo|team), season_word.
 #}
 {%- set entries = league.puzzles.of(division_id) -%}
 {%- if entries is not empty -%}
+    {#- round id => {week, round} of the nights the view shows -#}
+    {%- set nights = {} -%}
+    {%- for week in league.weeks -%}
+        {%- for round in week.rounds %}{% set nights = nights|merge({(round.roundId): {week: week, round: round}}) %}{% endfor -%}
+    {%- endfor -%}
     {%- set seconds = constant('SpeedPuzzling\\Web\\Value\\League\\LeagueValueFormat::Seconds') -%}
     <div class="lg-puzzles" data-league-puzzles>
         <h3 class="h6 mb-2">{{ 'league_public.puzzles.title'|trans }}</h3>
@@ -34,6 +40,13 @@
                             {% endif %}
                             {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
                             <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                            {%- set night = puzzle.roundIds|map(id => nights[id] ?? null)|filter(n => n is not null and (division_id is null or n.round.divisionIds is empty or division_id in n.round.divisionIds or null in n.round.divisionIds))|first -%}
+                            {%- if night %}
+                                <span class="lg-puzzle-when" data-league-puzzle-when>
+                                    {{- night.week.label ?? 'league_public.week'|league_trans({'%number%': night.week.position}) -}}
+                                    {%- if night.round.dayKnown %} · {{ night.round.startsAt|format_date(pattern: 'league_public.date.day'|trans, timezone: night.round.timezone) }}{% endif -%}
+                                </span>
+                            {%- endif %}
                         </span>
                         {% if league.puzzles.showTopTimes and entry.topTimes is not empty %}
                             <ol class="lg-puzzle-top" aria-label="{{ ('league_public.puzzles.fastest.' ~ noun)|trans }}" data-league-puzzle-top>

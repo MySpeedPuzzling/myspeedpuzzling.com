@@ -58,7 +58,9 @@ subs AS (
         ROUND(r.unit_amount * (100 - r.discount_percent) / 100.0
             / CASE WHEN r.billing_interval = 'year' THEN 12 ELSE 1 END
             * CASE WHEN r.currency = 'CZK' THEN 1 ELSE COALESCE((SELECT czk_per_unit FROM rate WHERE rate.currency = r.currency), 0) END
-        ) AS mrr_czk
+        ) AS mrr_czk,
+        r.player_id,
+        NULL::text AS store_subscription_id
     FROM stripe_subscription_record r
     WHERE r.status NOT IN ('incomplete', 'incomplete_expired')
     UNION ALL
@@ -73,7 +75,9 @@ subs AS (
         s.state = 'active' AND s.offer_phase = 'free_trial',
         s.state IN ('grace', 'billing_retry', 'pending', 'paused'),
         COALESCE(p.billing_interval, CASE WHEN s.plan = 'puzzlership_yearly' THEN 'year' ELSE 'month' END),
-        ROUND(COALESCE(p.amount_czk, 0) / CASE WHEN p.billing_interval = 'year' THEN 12.0 ELSE 1 END)
+        ROUND(COALESCE(p.amount_czk, 0) / CASE WHEN p.billing_interval = 'year' THEN 12.0 ELSE 1 END),
+        s.player_id,
+        s.id::text
     FROM store_subscription s
     LEFT JOIN store_paid p ON p.subscription_ref = s.id::text
     WHERE s.environment = 'production' AND s.marked_as_test_at IS NULL AND s.linked_store_key IS NULL
@@ -276,6 +280,40 @@ SQL, [
             'ended' => (int) $row['ended'],
             'revenue_czk' => (int) $row['revenue_czk'],
         ], $rows);
+    }
+
+    /**
+     * The subscriptions that started in the period, free trials included - the rows behind period()'s `new`. `status` is
+     * how the subscription stands now; `price_czk` one period's price (0 = a store trial, nothing paid yet)
+     *
+     * @return list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}>
+     */
+    public function newSubscriptions(DateTimeImmutable $fromDay, DateTimeImmutable $toDay, int $limit = 100): array
+    {
+        $subscriptions = self::subscriptionsSql();
+        $startedDay = sprintf(self::PRAGUE_DAY, 'started_at');
+
+        /** @var list<array{started_at: string, platform: string, billing_interval: string, status: string, trial_ends_at: null|string, cancelling: bool, price_czk: int, store_subscription_id: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_from: null|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+{$subscriptions}
+SELECT subs.started_at, subs.platform, subs.billing_interval, subs.trial_ends_at, subs.cancelling, subs.store_subscription_id,
+    CASE
+        WHEN subs.ended_at IS NOT NULL THEN 'ended'
+        WHEN subs.trial_now THEN 'trial'
+        WHEN subs.trouble_now THEN 'trouble'
+        WHEN subs.paying_now THEN 'paid'
+        ELSE 'waiting'
+    END AS status,
+    (subs.mrr_czk * CASE WHEN subs.billing_interval = 'year' THEN 12 ELSE 1 END)::int AS price_czk,
+    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_from AS player_registered_from
+FROM subs
+LEFT JOIN player p ON p.id = subs.player_id
+WHERE {$startedDay} BETWEEN :from AND :to
+ORDER BY subs.started_at DESC
+LIMIT {$limit}
+SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d')]);
+
+        return $rows;
     }
 
     /**

@@ -324,6 +324,13 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The tap on "Puzzlers I follow" (NativeWidgetOpenController, only with `show=following`): Home starts over on its
+     * Following chip. Pushed, it was a second Home over the tab's own, with a Back button. Both shells route it in the
+     * Home tab, so iOS's rule above (a `replace_root` elsewhere goes to Home) has nothing to move.
+     */
+    public const string FOLLOWING_WIDGET_TAP_PATTERN = '^/native/widget/open\\?show=following(?:&.*)?$';
+
+    /**
      * Pages with their own layout and no Turbo (venue screens, embeds, print sheets, the analytics studio, the asset
      * recovery page): a WebView visit would hang into the error screen, and a WebView cannot print - the shells open
      * them in the system browser (`open_externally`, docs/features/mobile-apps/native-chrome.md WP13).
@@ -519,6 +526,7 @@ final readonly class NativePathConfiguration
                 // last page without a view, a blank Home until the next tab switch (QA 2026-12-04, native-chrome.md
                 // "Signing out from the menu sheet"). Android's shell has no such property
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
+                ['patterns' => [self::FOLLOWING_WIDGET_TAP_PATTERN], 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],

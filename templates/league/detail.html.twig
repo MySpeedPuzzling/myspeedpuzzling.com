@@ -12,7 +12,10 @@
     preview (the organisers' preview of an unpublished league - LeagueDetailController: the banner, noindex, no live
     wiring, as the fragment and the live signal stay 404 / silent until it is public), can_manage (the discreet link to
     the league's own page for its organisers - never inside tables_html, which is shared between viewers), your_puzzles
-    (list<LeagueTeamPuzzle> of the signed-in player's own teams - as personal as can_manage).
+    (list<LeagueTeamPuzzle> of the signed-in player's own teams - as personal as can_manage), viewer_player_id (null for a
+    guest) - "Find my row": a style of this page, never of the table part, tints the rows carrying the viewer's id
+    (`data-league-players`, linked people only) and shows "Jump to my row" when there is one. Plain CSS, so it is there
+    with the first paint and survives the live swaps (league_table_controller.js only scrolls).
 #}
 
 {% set season_word = head.seasonWord %}
@@ -34,9 +37,13 @@
 {% block content %}
     {% if preview %}{{ include('league/_preview_banner.html.twig', {head: head}) }}{% endif %}
 
+    {# Clamped to three lines; "More" opens the rest without JavaScript (a checkbox) - only when it is long #}
+    {% set long_description = head.description and (head.description|length > 220 or head.description|split("\n")|length > 3) %}
+
     {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
 
-    <div class="lg-head">
+    {# Without a long text beside it the facts are one quiet line under the title, not a box next to nothing #}
+    <div class="lg-head{{ long_description ? '' : ' lg-head--short' }}">
         <div class="lg-head-main">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb small mb-1" data-league-crumb>
@@ -49,13 +56,11 @@
                 <i class="bi bi-trophy lg-title-icon me-1" aria-hidden="true"></i>{{ head.name }}
                 {# the category only when the league's own name does not say it already (like the event standing page) #}
                 {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
-                {% if category_label|lower not in head.name|lower %}<span class="badge text-bg-light border align-middle fw-normal small" data-league-category>{{ category_label }}</span>{% endif %}
+                {% if category_label|lower not in head.name|lower %}<span class="lg-chip lg-chip--title" data-league-category>{{ category_label }}</span>{% endif %}
             </h1>
             {% if can_manage %}<p class="small mb-2"><a href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
 
             {% if head.description %}
-                {# Clamped to three lines; "More" opens the rest without JavaScript (a checkbox) - only when it is long #}
-                {% set long_description = head.description|length > 220 or head.description|split("\n")|length > 3 %}
                 <div class="lg-about{{ long_description ? ' lg-about--long' }}" data-league-description>
                     {% if long_description %}<input type="checkbox" class="lg-about-toggle" id="league-about-more">{% endif %}
                     <p class="lg-about-text mb-0">{{ head.description|nl2br }}</p>
@@ -69,12 +74,19 @@
 
     {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {season_word: season_word, puzzles: your_puzzles}, with_context: false) }}{% endif %}
 
+    {% if viewer_player_id %}
+        {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}
+        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}.lg-board:has(' ~ mine ~ ') .lg-jump{display:inline-flex}')|raw }}</style>
+    {% endif %}
+
     {% if preview %}
-        <turbo-frame id="standing-table" target="_top">
-            {{- tables_html|raw -}}
-        </turbo-frame>
+        <div data-controller="league-table" data-league-table-player-value="{{ viewer_player_id }}">
+            <turbo-frame id="standing-table" target="_top">
+                {{- tables_html|raw -}}
+            </turbo-frame>
+        </div>
     {% else %}
-        <div data-controller="standing-live" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
+        <div data-controller="standing-live league-table" data-league-table-player-value="{{ viewer_player_id }}" data-standing-live-url-value="{{ path('league_table', {leagueId: head.id, _locale: app.request.locale}) }}" data-standing-live-topic-value="{{ live_topics }}" data-standing-live-hub-value="{{ mercure_public_url }}">
             <turbo-frame id="standing-table" target="_top" data-standing-live-target="frame">
                 {{- tables_html|raw -}}
             </turbo-frame>

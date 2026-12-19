@@ -760,8 +760,12 @@ every modal and sheet on the site and in the apps and unify:
 - [x] The community tier's share card (a year without a solve yet, a guest) - **offered since 2026-12-19** (Jan): nobody's
   card, "Puzzlers around the world" where a name stood, unsigned route `puzzled_community_card` (doc "The community's
   card"); the reviewer's note (its top line named the player) fixed with it
-- [ ] The community card: an independent blind review of its rendered images (doc "The image quality gate", every score
-  ≥ 4) - the PR's own visual check passed, a blind reviewer was not run in that session
+- [x] The community card: an independent blind review of its rendered images (doc "The image quality gate") - round 1
+  failed the og with 3 covers (geometry 2: a plain circle knob on a straight seam), the og got its own podium (plate +
+  square tiles); round 2 PASSED 2026-12-19, every score ≥ 4
+- [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
+  Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
+  player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
 - [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
   homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,

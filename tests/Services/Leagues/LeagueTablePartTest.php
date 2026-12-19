@@ -32,8 +32,8 @@ final class LeagueTablePartTest extends KernelTestCase
         $cells = $dee->filter('td.lg-col-week');
 
         // Two missed rounds are dropped, the third one counts as 0 - every one a dash, never a (struck) 0
-        self::assertSame(3, $dee->filter('[data-league-missed]')->count());
-        self::assertSame(2, $dee->filter('[data-league-missed].lg-struck[data-league-dropped]')->count());
+        self::assertCount(3, $dee->filter('[data-league-missed]'));
+        self::assertCount(2, $dee->filter('[data-league-missed].lg-struck[data-league-dropped]'));
         self::assertStringNotContainsString('0', implode('', $cells->slice(0, 3)->each(static fn (Crawler $cell): string => $cell->text())));
         self::assertStringContainsString('No result this round', $cells->eq(0)->text(), 'a screen reader hears what the dash is');
 
@@ -154,9 +154,6 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertStringContainsString('Club table: each round brings the points a player earned in the division they played in that day. The best 10 of 12 rounds count', $overall);
     }
 
-    /**
-     * @param list<string> $names
-     */
     private static function row(Crawler $panel, string $name): Crawler
     {
         $row = $panel->filter('[data-league-grid] [data-league-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === $name);
@@ -170,7 +167,7 @@ final class LeagueTablePartTest extends KernelTestCase
      */
     private static function legend(Crawler $panel): array
     {
-        return array_values($panel->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line')));
+        return $panel->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
     }
 
     private static function render(MadeUpLeague $league): Crawler

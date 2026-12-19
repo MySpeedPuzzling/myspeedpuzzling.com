@@ -19832,7 +19832,7 @@ league_public:
         dropped_line: "podle pravidel ligy se nepočítá"
         missed_line: "ten týden bez výsledku"
         played_elsewhere_line: "ten týden hráno v té divizi"
-        overall_mark_line: "za hodnotou = získáno v té divizi, ne v obvyklé"
+        overall_mark_line: "u hodnoty = získáno v té divizi, ne v obvyklé"
         usual_division: "za jménem = divize, kde se hrálo nejčastěji"
         tie_rule: "Stejný součet, jiné místo = rozhodlo pravidlo pro shodu - viz Jak se počítají výsledky"
     how:

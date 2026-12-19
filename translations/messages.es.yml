@@ -19836,7 +19836,7 @@ league_public:
         dropped_line: "no cuenta según las reglas de la liga"
         missed_line: "sin resultado esa semana"
         played_elsewhere_line: "jugado en esa división esa semana"
-        overall_mark_line: "tras un valor = conseguido en esa división, no en la habitual"
+        overall_mark_line: "junto a un valor = conseguido en esa división, no en la habitual"
         usual_division: "tras un nombre = la división donde más se jugó"
         tie_rule: "Mismo total, otro puesto = lo decide la regla de desempate - ver Cómo se puntúa"
     how:

@@ -19797,7 +19797,7 @@ league_public:
         dropped_line: "リーグのルールにより数えません"
         missed_line: "その週は結果なし"
         played_elsewhere_line: "その週はそのディビジョンでプレイ"
-        overall_mark_line: "数値の後 = いつもとは違う、そのディビジョンで獲得"
+        overall_mark_line: "数値の横 = いつもとは違う、そのディビジョンで獲得"
         usual_division: "名前の後 = いちばん多くプレイしたディビジョン"
         tie_rule: "合計が同じで順位が違う = 同点時のルールで決定 - 「採点の仕組み」を参照"
     how:

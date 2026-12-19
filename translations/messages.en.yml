@@ -20087,7 +20087,7 @@ league_public:
         dropped_line: "does not count under the league's rules"
         missed_line: "no result that week"
         played_elsewhere_line: "played in that division that week"
-        overall_mark_line: "after a value = earned in that division, not the usual one"
+        overall_mark_line: "beside a value = earned in that division, not the usual one"
         usual_division: "after a name = the division played in most"
         tie_rule: "Same total, different place = decided by the tie rule - see How scoring works"
     how:

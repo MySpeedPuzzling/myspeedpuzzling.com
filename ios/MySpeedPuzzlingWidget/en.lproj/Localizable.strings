@@ -34,3 +34,11 @@
 "stats.fresh_text" = "Which puzzle comes first?";
 "stats.signed_out" = "Open the app and sign in to see your puzzling here.";
 "stats.waiting" = "Your numbers are on their way.";
+
+/* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
+"following.name" = "Puzzlers you follow";
+"following.description" = "The newest times of the puzzlers you follow.";
+"following.short" = "Following";
+"following.empty" = "No new results from the puzzlers you follow yet.";
+"following.signed_out" = "Open the app and sign in to see the puzzlers you follow here.";
+"following.waiting" = "The newest times are on their way.";

@@ -103,8 +103,10 @@ struct MyPuzzlingProvider: AppIntentTimelineProvider {
 
 extension PuzzlingStatsLoader {
     static var live: PuzzlingStatsLoader {
-        PuzzlingStatsLoader(credentials: KeychainWidgetCredentialStore(), cache: PuzzlingStatsCache(), fetch: request)
+        PuzzlingStatsLoader(credentials: KeychainWidgetCredentialStore(), cache: PuzzlingStatsCache(), fetch: request, requests: requests)
     }
+
+    private static let requests = PuzzlingStatsRequests()
 
     /// No cookies and nothing on disk: the token is the only credential and the answer is one player's
     private static let session: URLSession = {

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Exceptions\InvalidFeedSetting;
 use SpeedPuzzling\Web\Message\ChangeFeedSetting;
+use SpeedPuzzling\Web\Services\HomeFeed\WidgetTapChip;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,7 @@ final class HomeFeedSettingsChangeController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
+        readonly private WidgetTapChip $widgetTapChip,
     ) {
     }
 
@@ -54,6 +56,10 @@ final class HomeFeedSettingsChangeController extends AbstractController
             }
 
             throw $exception;
+        }
+
+        if ($setting === ChangeFeedSetting::CHIP) {
+            $this->widgetTapChip->picked($request);
         }
 
         if ($request->request->getBoolean('script')) {

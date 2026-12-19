@@ -447,8 +447,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
   mode (last numbers stay), dark mode
 - [x] iOS: the player's own numbers - the "My puzzling" widget (1.1.0, widget.md "My puzzling on iOS"; a shared Keychain
   group, no App Group needed)
-- [ ] iOS: "Puzzlers I follow" as a widget (Android has it); the token, the Keychain group and the server (`following[]`,
-  `?show=following`) are ready
+- [x] iOS: "Puzzlers I follow" as a widget (app 1.3.0, widget.md "Puzzlers I follow on iOS")
 - [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
   puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
@@ -1141,11 +1140,10 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
-- [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
+- [x] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Android: done - Puzzlers I follow (2026-12-12) and My puzzling (2026-12-15) are widgets of
-      their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
-      1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
+      their own in its picker from 1.1.0 on (`widget.md`). iOS: My puzzling in 1.1.0, Puzzlers I follow in 1.3.0.
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
       Android test + real charge with refund, iOS TestFlight): ~~untick the "MSP closed testers" list in
       Play Console → License testing~~ (done 2026-12-17 after the release, "MSP team" stays for our own free test purchases); delete the three purchase-test accounts on production (Jan's +aliases / company

@@ -694,6 +694,14 @@
         },
         {
             "patterns": [
+                "^/native/widget/open\\?show=following(?:&.*)?$"
+            ],
+            "properties": {
+                "presentation": "replace_root"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/signed-in(?:\\?.*)?$"
             ],
             "properties": {

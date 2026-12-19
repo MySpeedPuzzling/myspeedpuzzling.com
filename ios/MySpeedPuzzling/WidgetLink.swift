@@ -8,7 +8,9 @@ import UIKit
 /// - `com.myspeedpuzzling.app:/widget/shortcut/<name>` (the quick-add widget): exactly the home-screen quick action of
 ///   that name (`/native/shortcut/<name>`, IncomingLinks.shortcutURL) - add, stopwatch or scan only;
 /// - `com.myspeedpuzzling.app:/widget/stats/<name>` (My puzzling): the player's Statistics page of this `month` or `year`
-///   in the Me tab, or with `sign-in` the Me tab itself, where a guest signs in.
+///   in the Me tab, or with `sign-in` the Me tab itself, where a guest signs in;
+/// - `com.myspeedpuzzling.app:/widget/following/<name>` (Puzzlers I follow): with `feed` the Home tab's catch-up feed of
+///   the followed puzzlers (`/native/widget/open?show=following`, as Android), with `sign-in` the Me tab.
 /// All go through the links' `openIncoming`, which also waits for a tab that was never opened. A widget only names a
 /// tab, an action or a period, never a URL; any other link is left alone.
 enum WidgetLink {
@@ -19,6 +21,15 @@ enum WidgetLink {
 
     /// The tab of the player's own pages: `/native/tab/profile`, labelled "Me"
     static let statsTab = "profile"
+
+    /// The tab of the catch-up feed
+    static let followingTab = "home"
+
+    /// What a Puzzlers I follow widget may ask for
+    enum Following: String {
+        case feed
+        case signIn = "sign-in"
+    }
 
     /// What a My puzzling widget may ask for
     enum Stats: Equatable {
@@ -47,6 +58,16 @@ enum WidgetLink {
         return name == "sign-in" ? .signIn : StatsPeriod(rawValue: name).map(Stats.period)
     }
 
+    /// What a Puzzlers I follow link asks for, or nil: only `com.myspeedpuzzling.app:/widget/following/<name>`
+    static func following(for url: URL) -> Following? {
+        name(of: "following", in: url).flatMap(Following.init(rawValue:))
+    }
+
+    /// The feed of the followed puzzlers (the server redirects to Home in the player's language)
+    static func followingURL(baseURL: URL) -> URL {
+        baseURL.appendingPathComponent(openPath).appending(queryItems: [URLQueryItem(name: "show", value: "following")])
+    }
+
     /// The page of a period: a server that does not know `period` yet opens the Statistics page all the same
     static func statsURL(_ period: StatsPeriod, baseURL: URL) -> URL {
         baseURL.appendingPathComponent(openPath).appending(queryItems: [
@@ -73,6 +94,16 @@ enum WidgetLink {
     static func open(_ contexts: Set<UIOpenURLContext>, in controller: HotwireTabBarController) -> Bool {
         if let url = contexts.lazy.compactMap({ shortcutURL(for: $0.url, baseURL: Environment.baseURL) }).first {
             return controller.openIncoming(url)
+        }
+        switch contexts.lazy.compactMap({ following(for: $0.url) }).first {
+        case .feed:
+            return controller.openIncoming(followingURL(baseURL: Environment.baseURL), fallbackTab: followingTab)
+        case .signIn:
+            controller.presentedViewController?.dismiss(animated: false)
+            controller.selectTab(named: statsTab)
+            return true
+        case nil:
+            break
         }
         switch contexts.lazy.compactMap({ stats(for: $0.url) }).first {
         case .period(let period):

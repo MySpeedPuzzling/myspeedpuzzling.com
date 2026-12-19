@@ -64,12 +64,72 @@ struct PersonalPayload: Codable, Equatable {
     var version: Int
     var refreshAfterSeconds: Int?
     var stats: PuzzlingStats?
+    /// The newest results of the puzzlers the player follows (≤ 5, newest first) - "Puzzlers I follow"; nil from a server
+    /// without it. A row the widget cannot read is left out, never the whole answer.
+    var following: [FollowedResult]?
+
+    init(version: Int, refreshAfterSeconds: Int? = nil, stats: PuzzlingStats? = nil, following: [FollowedResult]? = nil) {
+        self.version = version
+        self.refreshAfterSeconds = refreshAfterSeconds
+        self.stats = stats
+        self.following = following
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, refreshAfterSeconds, stats, following
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        refreshAfterSeconds = try container.decodeIfPresent(Int.self, forKey: .refreshAfterSeconds)
+        stats = try container.decodeIfPresent(PuzzlingStats.self, forKey: .stats)
+        following = (try? container.decodeIfPresent([Lossy<FollowedResult>].self, forKey: .following))?.compactMap(\.value)
+    }
 
     static func decode(_ data: Data) throws -> PersonalPayload {
         let payload = try JSONDecoder().decode(PersonalPayload.self, from: data)
         // Another version is not ours to read - the widget keeps what it had
         guard payload.version == 1 else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "version \(payload.version)")) }
         return payload
+    }
+}
+
+/// One result of a followed puzzler, as `following[]` of `me_v1.json` sends it (src/Services/Native/NativeWidgetPersonal.php):
+/// only names the player may see, a pair or team counts the members it does not name
+struct FollowedResult: Codable, Equatable {
+    var players: [String]
+    var groupSize: Int
+    /// Two letters, a solo result only
+    var country: String?
+    var puzzle: String
+    var brand: String?
+    var pieces: Int
+    /// Nil for an unfinished result (then piecesPlaced) and for a relax solve
+    var seconds: Int?
+    var piecesPlaced: Int?
+    var firstTry: Bool?
+    /// ISO 8601, when it was added
+    var at: String?
+
+    /// "Anna & Ben", "Anna & Ben +2" - as the Android widget (PersonalSnapshot.Followed.names)
+    var names: String {
+        let shown = players.prefix(2)
+        let more = groupSize - shown.count
+        return shown.joined(separator: " & ") + (more > 0 && groupSize > 1 ? " +\(more)" : "")
+    }
+
+    var addedAt: Date? {
+        at.flatMap { try? Date($0, strategy: .iso8601) }
+    }
+}
+
+/// Decodes what it can and nil for the rest, so one odd row does not cost the others
+struct Lossy<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) throws {
+        value = try? Value(from: decoder)
     }
 }
 

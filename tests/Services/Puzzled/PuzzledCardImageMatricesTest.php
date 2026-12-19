@@ -68,7 +68,8 @@ final class PuzzledCardImageMatricesTest extends PuzzledCardTestCase
         // The community's card names nobody: "Puzzlers around the world" and the bare site
         $head = $facts->isCommunity() ? 'Puzzlers around the world' : $facts->name;
         $site = $facts->isCommunity() ? PuzzledCardRenderer::SITE : PuzzledCardRenderer::SITE . '/@pzcard';
-        self::assertSame($head, $drawn[0]);
+        // The community's podium plate is drawn first, its head line next
+        self::assertSame($head, $drawn[$facts->isCommunity() ? 1 : 0]);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn);
         self::assertSame($site, $drawn[count($drawn) - 1]);
         $allowed = [$head, PuzzledCardRenderer::BRAND, $site];
@@ -76,7 +77,8 @@ final class PuzzledCardImageMatricesTest extends PuzzledCardTestCase
             PuzzledTier::Full => ['The Metronome', 'My puzzle personality', 'Puzzles in 11 of the 12 months'],
             PuzzledTier::Short => ['Piece by piece, my puzzle year'],
             PuzzledTier::Single => ['One puzzle, and it counts'],
-            PuzzledTier::Community => ['Part of a year of puzzling', 'Our community in 2026'],
+            // The community's podium under its plate (drawOgPodium()), not the players' jigsaw strip
+            PuzzledTier::Community => ['Puzzles of the year', 'Part of a year of puzzling', 'Our community in 2026'],
         };
 
         foreach ($expected as $line) {

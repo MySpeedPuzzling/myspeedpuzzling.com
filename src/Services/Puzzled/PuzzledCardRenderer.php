@@ -164,6 +164,11 @@ readonly final class PuzzledCardRenderer
     private const float CELL_STRETCH = 1.25;
     private const float CELL_FLAT = 1.5;
     private const int PODIUM_RAISE = 43;
+    /** A label's white plate (pill()): its padding */
+    private const int PILL_PAD_X = 32;
+    private const int PILL_PAD_Y = 13;
+    /** The community og's podium tiles (drawOgPodium()): three as a pyramid fill the covers' box's height */
+    private const int OG_PODIUM_TILE = 205;
     /** A space-grouped figure's gap on the card (numbers()): two no-break spaces, wide enough to read in a thumbnail */
     private const string GROUP_GAP = "\u{00A0}\u{00A0}";
     /** A double-wide piece (wideCells()) at most this much wider than tall */
@@ -480,19 +485,25 @@ readonly final class PuzzledCardRenderer
         $total = count($nameLines) * $nameLineHeight + $nameGap + $titleSize * 0.76 + $gap + $identityHeight + $gap + $siteSize * 1.2;
         $top = max(24.0, ($height - $total) / 2);
 
-        $mosaic = $this->ogMosaic($facts, $style, $pictures);
         [$shadowColour, $shadowOpacity] = $style === PuzzledCardStyle::Light ? [self::INK, 0.35] : ['#000000', 0.45];
-        self::compositeWithShadow(
-            $canvas,
-            $mosaic,
-            (int) round(self::OG_COVERS_LEFT + (self::OG_COVERS_WIDTH - $mosaic->getImageWidth()) / 2),
-            (int) round(($height - $mosaic->getImageHeight()) / 2),
-            $shadowColour,
-            $shadowOpacity,
-            16,
-            18,
-        );
-        $mosaic->clear();
+
+        if ($facts->tier === PuzzledTier::Community && $pictures !== []) {
+            // The community's puzzles of the year: its own plate + tiles, never the players' jigsaw strip
+            $this->drawOgPodium($canvas, $texts, $style, $locale, $pictures, (float) $height);
+        } else {
+            $mosaic = $this->ogMosaic($facts, $style, $pictures);
+            self::compositeWithShadow(
+                $canvas,
+                $mosaic,
+                (int) round(self::OG_COVERS_LEFT + (self::OG_COVERS_WIDTH - $mosaic->getImageWidth()) / 2),
+                (int) round(($height - $mosaic->getImageHeight()) / 2),
+                $shadowColour,
+                $shadowOpacity,
+                16,
+                18,
+            );
+            $mosaic->clear();
+        }
 
         $y = $top;
 
@@ -509,6 +520,52 @@ readonly final class PuzzledCardRenderer
         $texts[] = $this->line($canvas, self::siteLine($facts) ?? self::SITE, $palette['small'], $siteSize, $left, $y, $width, 'left', $palette['muted']);
 
         return $canvas;
+    }
+
+    /**
+     * The community og's puzzles of the year (Jan 2026-12-19, the blind review: the jigsaw strip of three wide covers
+     * was too thin to read): in the covers' box, the "Puzzles of the year" plate over square tiles with gaps - three
+     * as a pyramid (the first on top, the next two under it), one or two side by side - the block centred both ways
+     *
+     * @param list<Imagick> $pictures
+     * @param list<PuzzledCardText> $texts
+     */
+    private function drawOgPodium(Imagick $canvas, array &$texts, PuzzledCardStyle $style, string $locale, array $pictures, float $height): void
+    {
+        [$shadowColour, $shadowOpacity] = $style === PuzzledCardStyle::Light ? [self::INK, 0.35] : ['#000000', 0.45];
+        $label = $this->translator->trans('puzzled.story.community.podium', locale: $locale);
+        $labelSize = self::OG_MIN_TEXT;
+        [$fitted, $lines] = PuzzledCardFonts::fit($label, PuzzledCardFonts::BOLD, $labelSize, 24.0, self::OG_COVERS_WIDTH - 2 * self::PILL_PAD_X, 1);
+        $plateWidth = PuzzledCardFonts::width($lines[0] ?? $label, PuzzledCardFonts::BOLD, $fitted) + 2 * self::PILL_PAD_X;
+        $plateHeight = $fitted * 1.2 + 2 * self::PILL_PAD_Y;
+
+        $tiles = array_slice($pictures, 0, 3);
+        $count = count($tiles);
+        $gap = 16;
+        $plateGap = 22;
+        // Three: a pyramid two tiles high; one or two: a row a little larger
+        $side = $count === 3 ? self::OG_PODIUM_TILE : self::OG_PODIUM_TILE + 40;
+        $rows = $count === 3 ? 2 : 1;
+        $blockHeight = $plateHeight + $plateGap + $rows * $side + ($rows - 1) * $gap;
+        $top = ($height - $blockHeight) / 2;
+        $centre = self::OG_COVERS_LEFT + self::OG_COVERS_WIDTH / 2;
+
+        $texts[] = $this->pill($canvas, $label, PuzzledCardFonts::BOLD, $labelSize, $centre - $plateWidth / 2, $top, $plateWidth + 1, $style === PuzzledCardStyle::Light);
+
+        $tilesTop = $top + $plateHeight + $plateGap;
+        $places = match ($count) {
+            3 => [[$centre - $side / 2, $tilesTop], [$centre - $side - $gap / 2, $tilesTop + $side + $gap], [$centre + $gap / 2, $tilesTop + $side + $gap]],
+            2 => [[$centre - $side - $gap / 2, $tilesTop], [$centre + $gap / 2, $tilesTop]],
+            default => [[$centre - $side / 2, $tilesTop]],
+        };
+
+        foreach ($tiles as $index => $picture) {
+            $square = self::cover($picture, $side, $side);
+            self::roundCorners($square, 22);
+            [$x, $y] = $places[$index];
+            self::compositeWithShadow($canvas, $square, (int) round($x), (int) round($y), $shadowColour, $shadowOpacity, 16, 18);
+            $square->clear();
+        }
     }
 
     /**
@@ -1033,8 +1090,8 @@ readonly final class PuzzledCardRenderer
      */
     private function pill(Imagick $canvas, string $text, string $weight, float $size, float $left, float $top, float $maxWidth, bool $shadow): PuzzledCardText
     {
-        $padX = 32;
-        $padY = 13;
+        $padX = self::PILL_PAD_X;
+        $padY = self::PILL_PAD_Y;
         [$size, $lines] = PuzzledCardFonts::fit($text, $weight, $size, 24.0, $maxWidth - 2 * $padX, 1);
         $text = $lines[0] ?? $text;
         $width = PuzzledCardFonts::width($text, $weight, $size);

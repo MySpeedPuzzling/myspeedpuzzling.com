@@ -93,7 +93,8 @@ the doc and this file when behaviour changes.
   (`PuzzledCommunityCardController`, Jan 2026-12-19; doc "The community's card"): the share card of a guest and of a
   year without a solve - **nobody's** (`PuzzledCardFacts::community()`: snapshot totals + podium, no name/code, subject
   `COMMUNITY_SUBJECT`; `of()` returns it for every Community-tier recap), "Puzzlers around the world"
-  (`puzzled.card.community_head`, `headOf()`) where a name stands, the bare site below. Unsigned (aggregate data):
+  (`puzzled.card.community_head`, `headOf()`) where a name stands, the bare site below; its og draws the podium as
+  plate + square tiles (`drawOgPodium()`), never the players' jigsaw strip. Unsigned (aggregate data):
   `{version}` = the card version, anything else 404; never "From my puzzles"; gate `isCommunityCardServed()`;
   `puzzled_community_card_urls(year)` in Twig; `cardUrls.community` hides the public switch. In `DOWNLOAD_ROUTES`.
   Not to be mixed up with `puzzled_community_card_shown()`: that is the guest's Home entry card ("The guest's card"),

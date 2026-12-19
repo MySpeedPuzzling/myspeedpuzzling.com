@@ -534,6 +534,9 @@ share step of **a guest and of a year without a solve yet** offers the community
   (the apps' `share` bridge; in `DOWNLOAD_ROUTES`). A GET never computes the snapshot; none stored → 404. Headers as
   a player's card: `public, max-age=3600`, never immutable (it follows the snapshot), `no-store` while a cover is
   missing, `noindex`.
+- **The og draws its own podium** (`drawOgPodium()`, after the blind review of 2026-12-19 failed the shared jigsaw strip -
+  three wide covers joined by knobs, too thin to read): the "Puzzles of the year" plate over square tiles with gaps,
+  three as a pyramid (the first on top), one or two side by side. Player og cards keep `ogMosaic()` unchanged.
 - **Styles**: Light, Dark (the default) and Colour - never "From my puzzles" (they are other people's puzzles); the
   route answers 404 for it. `PuzzledCardRenderer::VERSION` was not bumped: no player's card draws differently (a bump would
   have turned every shared card URL into a 404).

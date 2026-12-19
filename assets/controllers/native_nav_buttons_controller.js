@@ -17,6 +17,10 @@ import { restoredFromSnapshot } from '../native_page_cache.js';
  * or read message - or the app comes back to the foreground (native_unread_counts), the new counts go to the shell as
  * `badges`, which older shells ignore.
  *
+ * Notifications also carry `dot` (new finishes of followed puzzlers only, `data-dot` of its badge target) and `dotLabel`
+ * (its spoken label): shells since 2026-12-19 draw a small dot without a number while the count is 0; older shells
+ * ignore both fields. A badge target without `data-dot` sends no `dot`, so the shell keeps the one it has.
+ *
  * A page restored from the page cache (native_page_cache.js, Back to a class A page) never reports the counts it was
  * rendered with: the shells keep every report in one store shared by all tabs, so an old count would bring back a badge
  * cleared elsewhere, and a button sent without a number is drawn without a badge. Every count this controller sends is
@@ -58,6 +62,8 @@ export default class extends BridgeComponent {
             tab: element.dataset.tab || null,
             badge: this.badgeOf(element.dataset.id),
             badgeLabel: element.dataset.badgeLabel || null,
+            dot: this.dotOf(element.dataset.id),
+            dotLabel: element.dataset.dotLabel || null,
         }));
 
         this.send('connect', {
@@ -69,7 +75,7 @@ export default class extends BridgeComponent {
 
         this.sent = true;
         this.countedAt = restored ? 0 : Date.now();
-        rememberReportedCounts(this.badgeTargets, (id) => this.badgeOf(id));
+        rememberReportedCounts(this.badgeTargets, (id) => this.badgeOf(id), (id) => this.dotOf(id));
 
         if (this.hasBadgeTarget && this.unreadCountsUrlValue && !this.onVisible) {
             this.onVisible = () => this.refreshCounts();
@@ -88,6 +94,10 @@ export default class extends BridgeComponent {
             const count = counts[element.dataset.for];
             if (Number.isInteger(count) && count >= 0) {
                 element.setAttribute('value', String(count));
+            }
+            const dot = counts[dotKey(element.dataset.for)];
+            if (element.hasAttribute('data-dot') && typeof dot === 'boolean') {
+                element.setAttribute('data-dot', dot ? '1' : '0');
             }
         });
     }
@@ -122,10 +132,28 @@ export default class extends BridgeComponent {
         return Number.isFinite(count) && count > 0 ? count : 0;
     }
 
+    /** The dot of a badge target that has one (Notifications), else null - the shell keeps what it has */
+    dotOf(id) {
+        const target = this.badgeTargets.find((element) => element.dataset.for === id);
+        if (!target || !target.hasAttribute('data-dot')) {
+            return null;
+        }
+
+        return target.getAttribute('data-dot') === '1';
+    }
+
     sendBadges(elements) {
-        const badges = elements.map((element) => ({ id: element.dataset.for, badge: this.badgeOf(element.dataset.for) }));
+        const badges = elements.map((element) => {
+            const badge = { id: element.dataset.for, badge: this.badgeOf(element.dataset.for) };
+            const dot = this.dotOf(element.dataset.for);
+            if (dot !== null) {
+                badge.dot = dot;
+            }
+
+            return badge;
+        });
         this.send('badges', { badges });
-        rememberReportedCounts(elements, (id) => this.badgeOf(id));
+        rememberReportedCounts(elements, (id) => this.badgeOf(id), (id) => this.dotOf(id));
     }
 
     /**
@@ -150,6 +178,10 @@ export default class extends BridgeComponent {
                 const count = counts[element.dataset.for];
                 if (Number.isInteger(count)) {
                     element.setAttribute('value', String(count));
+                }
+                // native_unread_counts names the notifications' dot `newFinishes`
+                if (element.dataset.for === 'notifications' && element.hasAttribute('data-dot') && typeof counts.newFinishes === 'boolean') {
+                    element.setAttribute('data-dot', counts.newFinishes ? '1' : '0');
                 }
             });
             this.sendBadges(this.badgeTargets);
@@ -182,7 +214,11 @@ function lastReportedCounts() {
     }
 }
 
-function rememberReportedCounts(elements, countOf) {
+function dotKey(id) {
+    return `${id}:dot`;
+}
+
+function rememberReportedCounts(elements, countOf, dotOf) {
     if (elements.length === 0) {
         return;
     }
@@ -191,6 +227,10 @@ function rememberReportedCounts(elements, countOf) {
         const count = countOf(element.dataset.for);
         if (Number.isInteger(count)) {
             counts[element.dataset.for] = count;
+        }
+        const dot = dotOf(element.dataset.for);
+        if (typeof dot === 'boolean') {
+            counts[dotKey(element.dataset.for)] = dot;
         }
     });
     try {

@@ -13,6 +13,9 @@
  * - **Who may be heard** comes from our server (`voices` of the key; setVoices() later): `*` everybody, `h:*` every
  *   host, else exact identities. A microphone of anybody else is not even shown to the page; a voice taken off the
  *   list is muted on the page at once - RealtimeKit keeps delivering it for about 14 s after an unsubscribe.
+ * - **Whose camera may be seen** (setCameras(), the lounge's, venue-parts.md §4 "As built: F2"; null = not filtered,
+ *   the default of every other page): a camera not on the list is not shown to the page, never asked for, and a
+ *   subscription to it is dropped at once.
  * - **Peer ids change** on every reconnect and reload, and one person's devices share one `customParticipantId`: an
  *   entry is a person (identity), its camera / microphone / screen comes from whichever of their peers publishes it,
  *   and subscriptions follow the person (re-made whenever peers come and go).
@@ -256,6 +259,8 @@ export async function joinRoom({
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
+    // null: no camera filtered (setCameras() - the lounge's)
+    let cameras = null;
     let left = false;
     let canPlaybackAudio = true;
     let giveUpTimer = null;
@@ -288,7 +293,8 @@ export async function joinRoom({
     // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
     const isHidden = (identity) => !isKnown(identity) && parseIdentity(identity).kind !== 'moderator';
     const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
-    const maySee = (identity, kind) => isKnown(identity) || (kind === 'screen' && !isHidden(identity));
+    const maySee = (identity, kind) => (kind !== 'video' || cameras === null || voiceAllowed(identity, cameras))
+        && (isKnown(identity) || (kind === 'screen' && !isHidden(identity)));
     const isWanted = (identity, kind) => {
         if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
             return false;
@@ -1115,6 +1121,12 @@ export async function joinRoom({
         setVoices(list) {
             voices = Array.isArray(list) ? [...list] : [];
             silenceTheUnheard();
+            peersChanged();
+        },
+
+        // Whose camera may be seen (the lounge's `seen` and Puzzle wall) - null: everybody (every other page)
+        setCameras(list) {
+            cameras = Array.isArray(list) ? [...list] : null;
             peersChanged();
         },
 

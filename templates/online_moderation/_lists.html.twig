@@ -50,6 +50,28 @@
                     {% endfor %}
                 </ul>
             {% endif %}
+
+            {#- Cameras in the lounge (F2): Stop camera stays until Allow camera - the round's own camera to the hosts goes on -#}
+            <h3 class="h6 mt-3">{{ 'online_moderation.cameras.title'|trans({'%count%': venue.cameras|length}) }}</h3>
+            {% if venue.cameras is empty and view.stoppedCameras is empty %}
+                <p class="text-body-secondary small mb-0">{{ 'online_moderation.cameras.empty'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for camera in venue.cameras %}
+                        <li class="mb-1" data-moderation-camera="{{ camera.id }}">
+                            <span class="me-2">{{ view.names[camera.id] ?? 'online_moderation.unknown'|trans }}</span>
+                            {{ moderation.act_form(act, day, 'stop_camera', 'online_moderation.cameras.stop'|trans, {participant_id: camera.id}) }}
+                        </li>
+                    {% endfor %}
+                    {% for participantId in view.stoppedCameras %}
+                        <li class="mb-1" data-moderation-camera-stopped="{{ participantId }}">
+                            <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
+                            <span class="small text-body-secondary me-2">{{ 'online_moderation.cameras.stopped'|trans }}</span>
+                            {{ moderation.act_form(act, day, 'allow_camera', 'online_moderation.cameras.allow'|trans, {participant_id: participantId}) }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
         </div>
     </section>
 

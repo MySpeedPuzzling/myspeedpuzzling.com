@@ -826,6 +826,35 @@ const scenarios = {
         assert.deepEqual(meeting.unsubscribed().at(-1), ['peer-1', 'audio,screenshareAudio']);
     },
 
+    async 'setCameras() (F2): a camera the lounge does not list is not shown nor received; null = everybody again'() {
+        const { meeting, session } = await joined({ voices: ['h:*'] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('host-1', HOST, 'Host').produce('video'));
+        meeting.add(new FakePeer('peer-1', OTHER).produce('video'));
+        await settle();
+        const cameraOf = (identity) => list.find((entry) => entry.identity === identity)?.camera ?? null;
+        assert.notEqual(cameraOf(OTHER), null, 'not filtered before setCameras() (the console, the studio, the watch page)');
+
+        session.setCameras(['h:*']);
+        await settle();
+        assert.equal(cameraOf(OTHER), null, 'not shown');
+        assert.notEqual(cameraOf(HOST), null, 'the hosts\' cameras stay');
+        assert.deepEqual(meeting.unsubscribed().filter(([peer]) => peer === 'peer-1').at(-1)?.[0], 'peer-1', 'and its subscription dropped');
+
+        session.setCameras(['h:*', OTHER]);
+        await settle();
+        assert.notEqual(cameraOf(OTHER), null, 'listed: shown again');
+        session.setCameras(['h:*']);
+        await settle();
+        session.setCameras(null);
+        await settle();
+        assert.notEqual(cameraOf(OTHER), null, 'null: nobody filtered');
+        await session.leave();
+    },
+
     async 'voices play in the page\'s AudioContext: lowered, silenced and moved to a new peer there'() {
         const audioContext = new FakeAudioContext();
         const { meeting, session } = await joined({ voices: ['h:*', OTHER], roomOptions: { webAudioMix: { audioContext } } });

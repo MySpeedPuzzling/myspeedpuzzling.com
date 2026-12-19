@@ -70,6 +70,10 @@ export class CompeteVideoPage {
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
         this.hall = { room: null, publish: false, subscribers: 'moderators' };
+        // The lounge (F2, lounge()): it shows the cameras now - the strip steps aside -, and it wants this device's camera
+        // running (the server shows it to the lounge)
+        this.loungeOwnsCameras = false;
+        this.loungeHoldsCamera = false;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
@@ -136,7 +140,9 @@ export class CompeteVideoPage {
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
         });
 
-        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs });
+        // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
+        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs })
+            || (this.loungeHoldsCamera && this.hall.room === 'camera');
     }
 
     /**
@@ -153,7 +159,10 @@ export class CompeteVideoPage {
 
         const hall = this.hall;
         const inStudio = studioHoldsPhone(this.studio);
-        const strip = stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
+        // In the lounge (F2) its tiles show the cameras, by the server's lists - never the strip beside them
+        const strip = this.loungeOwnsCameras
+            ? { shown: false, tiles: false }
+            : stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
 
         this.video.apply({
             hall: hall.room,
@@ -253,13 +262,32 @@ export class CompeteVideoPage {
      * server opened this person's microphone (as of a venue read started at `speakAsOfMs`) - the video brings itself there
      * (compete_video_runtime.js lounge(); `onHallJoined`: the hall was joined, read the venue again)
      */
-    lounge({ voices = null, hear = false, speak = false, speakAsOfMs = null, onHallJoined = null } = {}) {
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined });
+    lounge({
+        voices = null,
+        hear = false,
+        speak = false,
+        speakAsOfMs = null,
+        onHallJoined = null,
+        cameras = null,
+        showCamera = false,
+        cameraAsOfMs = null,
+        cameraViewers = null,
+        tiles = [],
+        owns = false,
+    } = {}) {
+        this.loungeOwnsCameras = owns === true;
+        this.loungeHoldsCamera = showCamera === true;
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, showCamera, cameraAsOfMs, cameraViewers, tiles });
         this.requestRender();
     }
 
+    /** The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras() */
+    loungeCameras() {
+        return this.video.loungeCameras?.() ?? [];
+    }
+
     loungeStatus() {
-        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false };
+        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
     }
 
     retryLoungeMicrophone() {

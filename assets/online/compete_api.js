@@ -85,7 +85,7 @@ export function isDeadLink(answer) {
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
 // winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
 // line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -356,6 +356,11 @@ export function createCompeteApi({
         /** The microphone `{action: open|hand|stop}` → `{done, status, position}` or `{done: false, refused}` */
         loungeVoice(body) {
             return json('loungeVoice', urls.lounge ? `${urls.lounge}/voice` : null, body);
+        },
+
+        /** The person's camera for the lounge `{action: on|off}` (F2) - the server decides, as for the microphone */
+        loungeCamera(body) {
+            return json('loungeCamera', urls.lounge ? `${urls.lounge}/camera` : null, body);
         },
 
         /** One's own chat line taken back `{id}` */

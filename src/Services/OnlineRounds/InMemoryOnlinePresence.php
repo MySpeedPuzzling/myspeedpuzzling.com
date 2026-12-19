@@ -23,6 +23,9 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
     private array $devices = [];
 
+    /** How many reads of devices were asked (one per call, whatever it asks for) - what a test counts round trips by */
+    public int $deviceReads = 0;
+
     public function beat(string $roundId, string $participantId, array $data, int $nowMs, bool $holdsEntry = true): void
     {
         $beat = [...$data, 'lastSeenMs' => $nowMs];
@@ -49,6 +52,20 @@ final class InMemoryOnlinePresence implements OnlinePresence
 
     public function lastSeenOfDevices(string $roundId, string $participantId): array
     {
+        $this->deviceReads++;
+
         return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
+    }
+
+    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array
+    {
+        $this->deviceReads++;
+        $lastSeen = [];
+
+        foreach ($participantIds as $participantId) {
+            $lastSeen[strtolower($participantId)] = $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
+        }
+
+        return $lastSeen;
     }
 }

@@ -34,6 +34,9 @@ import {
     PARTICIPANT_REMOVED,
     retryDelayMs,
     STABLE_MS,
+    LOUNGE_NEW_TILES_PER_STEP,
+    LOUNGE_TILE_STEP_MS,
+    SPOTLIGHT_LAYER,
     STRIP_LAYER,
     STRIP_MAX,
 } from './compete_video.js';
@@ -435,6 +438,19 @@ export class ParticipantVideo {
             // When the venue read that said `speak` started (ms, the page's clock) - a microphone is published only for a
             // read that started after the hall was joined (speaksNow())
             speakAsOfMs: null,
+            // The lounge's cameras (F2, lounge()): whose camera the session may report (null = not filtered - every page
+            // but the lounge), whether the server shows this person's camera to the lounge (as of a venue read started at
+            // cameraAsOfMs - published for it only after the hall's join, showsCameraNow()), and the tiles the lounge
+            // shows now: [{key, identity, element, high}] - only these cameras are received, at the small layer, `high`
+            // (the spotlight) at the top one
+            cameras: null,
+            showCamera: false,
+            cameraAsOfMs: null,
+            // Who may receive this camera while the lounge shows it (LiveKit only - the venue answer's
+            // `me.cameraViewers`: the room ids of whom the server lets into the lounge and lets see it); null = nobody more
+            // than the round lets (subscribersFor())
+            cameraViewers: null,
+            loungeTiles: [],
         };
         // The lounge panel's "the hall was joined" (lounge() onHallJoined): it reads the venue again
         this.loungeJoined = null;
@@ -458,7 +474,7 @@ export class ParticipantVideo {
             subscribers: null,
             strip: false,
             volume: null,
-            people: { moderators: [], cameras: [], speaking: [], voices: [] },
+            people: { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [] },
             tiles: new Map(),
             audio: new Map(),
             offs: [],
@@ -472,6 +488,16 @@ export class ParticipantVideo {
             micError: null,
             // When this room's session joined (this.now()) - a speak decided before it never publishes (speaksNow())
             joinedAtMs: null,
+            // The lounge's cameras (F2): the list sent to setCameras(), the tiles attached (key → {element, publication,
+            // detach}), the camera publications received for them (identity → publication), a staggered next step
+            cameras: null,
+            loungeTiles: new Map(),
+            loungeCams: new Map(),
+            tileStepTimer: null,
+            // The current step of new lounge subscriptions: when it began, how many it took (a time window - every
+            // subscription that lands re-runs the sync, so a count per call would let the next 4 in at once)
+            tileStepAtMs: null,
+            tileStepAdded: 0,
         };
     }
 
@@ -518,6 +544,11 @@ export class ParticipantVideo {
             && previous.hear === next.hear
             && previous.speak === next.speak
             && previous.speakAsOfMs === next.speakAsOfMs
+            && sameList(previous.cameras, next.cameras)
+            && previous.showCamera === next.showCamera
+            && previous.cameraAsOfMs === next.cameraAsOfMs
+            && sameList(previous.cameraViewers, next.cameraViewers)
+            && previous.loungeTiles === next.loungeTiles
             && !this.publishRetryDue()
         ) {
             return;
@@ -563,6 +594,9 @@ export class ParticipantVideo {
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
+                // Not for the lounge (F2): on RealtimeKit's day hall every camera of somebody still solving another round is
+                // unknown to this viewer, and "soon" for each would mean quick reads from every lounge page. The lounge asks for
+                // the cameras the server lists itself (lounge_panel.js people.missedId(), within 10-15 s)
                 showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
@@ -620,6 +654,7 @@ export class ParticipantVideo {
         hall.joinedAtMs = this.now();
         hall.subscribers = this.plan.subscribers;
         hall.voices = null;
+        hall.cameras = null;
         hall.offs.push(session.onParticipants((list) => {
             hall.people = hallPeople(list);
             this.syncHallSubscriptions(hall);
@@ -690,13 +725,29 @@ export class ParticipantVideo {
 
         room.tiles.clear();
         room.audio.clear();
+
+        for (const tile of room.loungeTiles?.values?.() ?? []) {
+            this.detachLoungeTile(tile);
+        }
+
+        room.loungeTiles?.clear?.();
+        room.loungeCams?.clear?.();
+
+        if (room.tileStepTimer !== null && room.tileStepTimer !== undefined) {
+            this.timers.clear(room.tileStepTimer);
+            room.tileStepTimer = null;
+        }
+
+        room.tileStepAtMs = null;
+        room.tileStepAdded = 0;
+        room.cameras = null;
         room.session = null;
         room.published = null;
         room.busy = false;
         room.dirty = false;
         room.subscribers = null;
         room.volume = null;
-        room.people = { moderators: [], cameras: [], speaking: [], voices: [] };
+        room.people = { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [] };
         room.voices = null;
         room.loungeMics.clear();
         room.mic?.stop?.();
@@ -714,9 +765,20 @@ export class ParticipantVideo {
             return;
         }
 
-        // Speaking in the lounge: the whole hall may receive this device's microphone - its camera stays with whom the plan
-        // lets watch it (livekit_session.js trackPermissions() `{voice}`; RealtimeKit has no such permission)
-        const subscribers = this.speaksNow(hall) ? { voice: this.plan.subscribers } : this.plan.subscribers;
+        // Shown to the lounge (F2, a fresh venue read): besides whom the round lets watch it, exactly the people the server
+        // lists (`me.cameraViewers` - in the lounge now, not still solving, no block either way, no secret of theirs on
+        // this table) - never 'all', which would let those still solving and the blocked subscribe; no list = no more
+        // than the round lets (livekit_session.js trackPermissions() `{also}`; RealtimeKit has no such permission).
+        // Speaking in the lounge: the whole hall may receive this device's microphone (`{voice}`)
+        let subscribers = this.plan.subscribers;
+
+        if (this.showsCameraNow(hall) && Array.isArray(this.plan.cameraViewers) && this.plan.cameraViewers.length > 0) {
+            subscribers = { also: [...this.plan.cameraViewers], to: subscribers };
+        }
+
+        if (this.speaksNow(hall)) {
+            subscribers = { voice: subscribers };
+        }
 
         if (JSON.stringify(hall.subscribers) !== JSON.stringify(subscribers)) {
             hall.subscribers = subscribers;
@@ -732,6 +794,12 @@ export class ParticipantVideo {
 
         this.syncLoungeMicrophone(hall);
 
+        // Whose camera may be seen (F2) - the lounge's list; null on every other page (not filtered)
+        if (!sameList(hall.cameras, this.plan.cameras) && typeof session.setCameras === 'function') {
+            hall.cameras = Array.isArray(this.plan.cameras) ? [...this.plan.cameras] : null;
+            session.setCameras(hall.cameras);
+        }
+
         // The strip opened: cameras nobody could see until now
         if (hall.strip !== this.plan.strip) {
             hall.strip = this.plan.strip;
@@ -741,7 +809,8 @@ export class ParticipantVideo {
             }
         }
 
-        const camera = hall.role === 'camera' && this.plan.publish && isLive(this.plan.camera) ? this.plan.camera : null;
+        // The round's puzzle camera (plan.publish), or the lounge's (F2: the server shows it, as of a read after the join)
+        const camera = hall.role === 'camera' && (this.plan.publish || this.showsCameraNow(hall)) && isLive(this.plan.camera) ? this.plan.camera : null;
         this.syncPublication(hall, camera);
         this.syncHallSubscriptions(hall);
         this.syncVolume(hall);
@@ -825,6 +894,8 @@ export class ParticipantVideo {
         }
 
         const wanted = new Set();
+        // The lounge's tiles (F2): identity → tile - their cameras are never unsubscribed by the strip's rules below
+        const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
         for (const moderator of hall.people.moderators) {
             if (moderator.microphone) {
@@ -840,7 +911,7 @@ export class ParticipantVideo {
                     const key = `${moderator.identity}:camera`;
                     wanted.add(key);
                     this.ensureTile(hall, key, moderator, moderator.camera, session, this.containers.host);
-                } else {
+                } else if (!loungeWanted.has(moderator.identity)) {
                     unsubscribe(moderator.camera);
                 }
             }
@@ -859,10 +930,12 @@ export class ParticipantVideo {
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
                 this.ensureTile(hall, key, person, person.camera, session, this.containers.strip);
-            } else {
+            } else if (!loungeWanted.has(person.identity)) {
                 unsubscribe(person.camera);
             }
         }
+
+        this.syncLoungeTiles(hall, session, loungeWanted);
 
         // The lounge's voices (venue-parts.md §4): only while "Hear the talk" is on and the server lists them - the
         // session reports the microphone of nobody else
@@ -891,6 +964,138 @@ export class ParticipantVideo {
 
         this.dropUnwanted(hall, wanted);
         this.syncVolume(hall, true);
+    }
+
+    /**
+     * The lounge's tiles (F2, venue-parts.md §4 "As built: F2"): exactly the cameras of the tiles the lounge shows now are
+     * received - each at the small layer (STRIP_LAYER, 320 × 180, ≤ 150 kbit/s), the spotlight (`high`) at the top one -
+     * and played in the tile's own element; every other camera received for the lounge before is let go at once. A page
+     * turn subscribes at most LOUNGE_NEW_TILES_PER_STEP new cameras, the rest LOUNGE_TILE_STEP_MS later: every new
+     * subscription starts on the top layer (venue.md §2.1), so 16 at once would be a burst.
+     */
+    syncLoungeTiles(hall, session, loungeWanted) {
+        const available = new Map();
+
+        for (const entry of [...(hall.people.allCameras ?? []), ...hall.people.moderators]) {
+            if (entry.camera) {
+                available.set(entry.identity, entry.camera);
+            }
+        }
+
+        const nowMs = this.now();
+
+        if (hall.tileStepAtMs === null || nowMs - hall.tileStepAtMs >= LOUNGE_TILE_STEP_MS) {
+            hall.tileStepAtMs = nowMs;
+            hall.tileStepAdded = 0;
+        }
+
+        let waiting = false;
+        const keep = new Set();
+
+        for (const [identity, tile] of loungeWanted) {
+            const publication = available.get(identity) ?? null;
+
+            if (publication === null) {
+                continue;
+            }
+
+            if (!hall.loungeCams.has(identity)) {
+                if (hall.tileStepAdded >= LOUNGE_NEW_TILES_PER_STEP) {
+                    waiting = true;
+
+                    continue;
+                }
+
+                hall.tileStepAdded++;
+            }
+
+            subscribe(publication);
+
+            try {
+                publication.setVideoDimensions?.(tile.high ? SPOTLIGHT_LAYER : STRIP_LAYER);
+            } catch (e) {
+                // Not subscribed yet - sized again with the next change
+            }
+
+            hall.loungeCams.set(identity, publication);
+            keep.add(tile.key);
+            this.ensureLoungeTile(hall, tile, publication, session);
+        }
+
+        for (const [key, attached] of hall.loungeTiles) {
+            if (!keep.has(key)) {
+                this.detachLoungeTile(attached);
+                hall.loungeTiles.delete(key);
+            }
+        }
+
+        for (const [identity, publication] of hall.loungeCams) {
+            if (!loungeWanted.has(identity) || available.get(identity) !== publication) {
+                hall.loungeCams.delete(identity);
+
+                // Not the strip's or a second screen's either - nobody here receives it any more
+                if (!this.plan.strip && !(this.plan.hostVideo && hall.people.moderators.some((moderator) => moderator.identity === identity))) {
+                    unsubscribe(publication);
+                }
+            }
+        }
+
+        if (waiting && hall.tileStepTimer === null) {
+            // The rest when this step's window is over
+            const waitMs = Math.max(0, hall.tileStepAtMs + LOUNGE_TILE_STEP_MS - nowMs);
+            hall.tileStepTimer = this.timers.set(() => {
+                hall.tileStepTimer = null;
+
+                if (this.hall === hall && hall.session !== null) {
+                    this.syncHallSubscriptions(hall);
+                    this.changed();
+                }
+            }, waitMs);
+        }
+    }
+
+    ensureLoungeTile(hall, tile, publication, session) {
+        const existing = hall.loungeTiles.get(tile.key);
+
+        if (existing !== undefined && existing.publication === publication && existing.element === tile.element) {
+            return;
+        }
+
+        if (existing !== undefined) {
+            this.detachLoungeTile(existing);
+        }
+
+        let detach = () => {};
+
+        try {
+            detach = session.attach(publication, tile.element) ?? detach;
+        } catch (e) {
+            // Attached again with the next change
+        }
+
+        hall.loungeTiles.set(tile.key, { element: tile.element, publication, detach });
+    }
+
+    // The tile's element is the panel's: only the track goes
+    detachLoungeTile(attached) {
+        try {
+            attached.detach?.();
+        } catch (e) {
+            // Gone already
+        }
+    }
+
+    /**
+     * Whether this device publishes its camera for the lounge now (F2): the server shows it (`showCamera`, from the venue
+     * answer), this device holds the camera role, and the venue read that said so started after the hall was joined - a
+     * rejoin starts without it, whatever the last answer said, until a fresh read (as speaksNow())
+     */
+    showsCameraNow(hall) {
+        return this.plan.showCamera
+            && hall.role === 'camera'
+            && hall.joinedAtMs !== null
+            && Number.isFinite(this.plan.cameraAsOfMs)
+            && this.plan.cameraAsOfMs >= hall.joinedAtMs;
     }
 
     /**
@@ -990,14 +1195,53 @@ export class ParticipantVideo {
      * The lounge's part of the plan (venue-parts.md §4, lounge_panel.js): `voices` the server's list of who may be heard
      * in the hall, `hear` whether this page plays them, `speak` whether the server opened this person's microphone.
      */
-    lounge({ voices = null, hear = false, speak = false, speakAsOfMs = null, onHallJoined = null } = {}) {
+    lounge({
+        voices = null,
+        hear = false,
+        speak = false,
+        speakAsOfMs = null,
+        onHallJoined = null,
+        cameras = null,
+        showCamera = false,
+        cameraAsOfMs = null,
+        cameraViewers = null,
+        tiles = [],
+    } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
+        const loungeTiles = Array.isArray(tiles) ? tiles.filter((tile) => typeof tile?.identity === 'string' && tile.element) : [];
         this.apply({
             voices: Array.isArray(voices) ? [...voices] : null,
             hear: hear === true,
             speak: speak === true,
             speakAsOfMs: speak === true && Number.isFinite(speakAsOfMs) ? speakAsOfMs : null,
+            cameras: Array.isArray(cameras) ? [...cameras] : null,
+            showCamera: showCamera === true,
+            cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
+            cameraViewers: showCamera === true && Array.isArray(cameraViewers) ? cameraViewers.filter((id) => typeof id === 'string' && id !== '') : null,
+            // The same tiles again keep the same plan (apply() compares by reference)
+            loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
         });
+    }
+
+    /**
+     * The cameras of the hall the lounge may draw now (F2): the session reports only those the lounge's list lets be seen
+     * (setCameras()) and only people our server names - `{identity, kind: 'participant'|'moderator', id, name, country,
+     * avatar}`
+     */
+    loungeCameras() {
+        if (this.hall.session === null) {
+            return [];
+        }
+
+        return [...(this.hall.people.allCameras ?? []), ...this.hall.people.moderators.filter((moderator) => moderator.camera)]
+            .map((entry) => ({
+                identity: entry.identity,
+                kind: entry.kind,
+                id: entry.id ?? null,
+                name: entry.name ?? '',
+                country: entry.country ?? null,
+                avatar: entry.avatar ?? null,
+            }));
     }
 
     /** What the lounge panel shows of the video: in the hall, the own microphone, a refused one */
@@ -1008,6 +1252,11 @@ export class ParticipantVideo {
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,
             micError: this.hall.micError,
+            // F2: the camera goes out now (the round's or the lounge's), this device may show it to the lounge (it holds the
+            // camera in the hall), and the lounge's is on
+            publishing: this.hall.published !== null,
+            canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
+            cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             hearing: this.hall.loungeMics.size,
             audioBlocked: this.audioBlocked(),
         };
@@ -1412,6 +1661,17 @@ export class ParticipantVideo {
         this.letGo(hall);
         await hall.link?.close();
     }
+}
+
+function sameTiles(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+        return false;
+    }
+
+    return a.every((tile, index) => tile.key === b[index].key
+        && tile.identity === b[index].identity
+        && tile.element === b[index].element
+        && tile.high === b[index].high);
 }
 
 function sameList(a, b) {

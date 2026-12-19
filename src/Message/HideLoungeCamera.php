@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Message;
+
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\LoungeLock;
+
+/**
+ * The person turns their camera off for the lounge of `scope` (venue-parts.md §4 "As built: F2") - also when their Done
+ * was undone (solving again, LoungeSolvingAgain). A host's stop stays (it is not theirs to lift). Under the lounge's lock;
+ * answers whether anything changed.
+ */
+readonly final class HideLoungeCamera implements SerializedByLock
+{
+    public function __construct(
+        public string $competitionId,
+        public string $scope,
+        public string $participantId,
+    ) {
+    }
+
+    public function lockKey(): string
+    {
+        return LoungeLock::key($this->scope);
+    }
+}

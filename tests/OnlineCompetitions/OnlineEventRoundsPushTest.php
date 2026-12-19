@@ -213,9 +213,16 @@ final class OnlineEventRoundsPushTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /**
+     * The topic of the stopwatch's own update - one. The clock also tells the event day's lounge
+     * (LoungeSignal::venueChanged(), a data-free `online.venue` signal of its own on the day's first round + the hosts)
+     */
     private function pushedTopic(): string
     {
-        $updates = self::hub()->getPublishedUpdates();
+        $updates = array_values(array_filter(
+            self::hub()->getPublishedUpdates(),
+            static fn (\Symfony\Component\Mercure\Update $update): bool => !str_contains($update->getData(), '"type"'),
+        ));
         self::assertCount(1, $updates);
         $topic = $updates[0]->getTopics()[0] ?? null;
         self::assertIsString($topic);

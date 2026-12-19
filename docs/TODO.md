@@ -46,10 +46,14 @@ that would otherwise be forgotten. Newest section on top.
   `online_live`, not drawing only
 - [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
 
-## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
-- [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
+## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1" / "As built: F2", 2026-12-18/19)
+- [x] F2: cameras in the lounge - Everyone, Puzzle wall, Speaker, pages of 16 / 4 tiles, only the shown page received (`venue-lounge-cameras`)
+- [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
+- [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today)
+- [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
+- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
-- [ ] LiveKit: a hall per round means voices do not cross rounds of one day - one hall room per day like RealtimeKit's
+- [ ] LiveKit: a hall per round means voices and lounge cameras do not cross rounds of one day - one hall room per day like RealtimeKit's
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins

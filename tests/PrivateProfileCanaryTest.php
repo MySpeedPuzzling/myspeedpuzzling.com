@@ -123,7 +123,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
-     * The lounge (venue-parts.md §4): its chat lines and the venue answer (voices, hands) carry participant ids only - no
+     * The lounge (venue-parts.md §4): its chat lines and the venue answer (voices, hands, cameras) carry participant ids only - no
      * name, player id or code of a private player who wrote or speaks -, and the hosts' moderation page names her by the
      * organiser's name only
      */
@@ -147,6 +147,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
              VALUES (gen_uuid_v7(), :competition, :scope, :identity, NULL, " . TestClock::SQL_NOW . ', :participant)',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
         );
+        // Her camera in the lounge (F2)
+        $database->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
@@ -162,6 +169,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         self::assertStringContainsString('Hello from the lounge', $surfaces['lounge'], 'Her line is not read - no canary.');
         self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $surfaces['venue'], 'Her microphone is not listed - no canary.');
+        self::assertStringContainsString('"cameras":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"', $surfaces['venue'], 'Her camera is not listed - no canary.');
 
         TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
         $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
@@ -175,6 +183,91 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $surface);
             self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
         }
+    }
+
+    /**
+     * A lounge camera (F2) makes its person known to a viewer (`people`, with the video id a tile needs) only while the
+     * viewer may be in the lounge and the camera may show them nothing they still have to solve - and then a private
+     * player under the event's name only. Nora (the private player here) is not in the viewer's round, so nothing else
+     * makes her known to the viewer.
+     */
+    public function testALoungeCameraNamesAPrivatePersonOnlyToWhomMayBeInTheLounge(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $nora = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+        $database->executeStatement('UPDATE competition_participant SET player_id = :owner WHERE id = :id', ['owner' => self::OWNER, 'id' => $nora]);
+        $database->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => $nora, 'identity' => 'p:' . $nora],
+        );
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $people = static function () use ($browser, $scope): array {
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            $json = json_decode($content, true);
+            self::assertIsArray($json);
+
+            return ['content' => $content, 'people' => is_array($json['people'] ?? null) ? $json['people'] : []];
+        };
+        $noraOf = static function (array $people) use ($nora): null|array {
+            foreach ($people as $row) {
+                if (is_array($row) && ($row['id'] ?? null) === $nora) {
+                    return $row;
+                }
+            }
+
+            return null;
+        };
+
+        // The viewer may be in the lounge: Nora is named - by the event's name - with her camera's id, nothing of her account
+        $answer = $people();
+        $row = $noraOf($answer['people']);
+        self::assertNotNull($row, 'Her lounge camera does not make her known - no canary.');
+        self::assertSame('Nora Notoken', $row['name'] ?? null);
+        self::assertSame('p:' . $nora, $row['video'] ?? null);
+        self::assertStringNotContainsString(self::OWNER_NAME, $answer['content']);
+        self::assertStringNotContainsString(self::OWNER, $answer['content']);
+        self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $answer['content']);
+
+        // The viewer still solves: nobody new by a lounge camera
+        $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertNull($noraOf($people()['people']), 'A viewer still solving meets her by the lounge.');
+
+        // Her camera might show the puzzle the viewer still has to solve: Nora solved it in an earlier round of the day
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $earlier = '018d0050-0000-0000-0000-0000000009c1';
+        $database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category, stopwatch_status, stopwatch_started_at, stopwatch_stopped_at)
+             SELECT :id, competition_id, 'Prelude', 30, '2026-10-14 11:00:00', 'prelude', category, 'stopped', '2026-10-14 11:00:00', '2026-10-14 11:30:00' FROM competition_round WHERE id = :round",
+            ['id' => $earlier, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $database->executeStatement(
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT gen_uuid_v7(), :earlier, puzzle_id, false FROM competition_round_puzzle WHERE round_id = :round',
+            ['earlier' => $earlier, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $database->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
+            ['round' => $earlier],
+        );
+        $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $nora, 'round' => $earlier]);
+        // Entered in a round of the day she is named for the lounge's chat (`loungeOnly`, F1) - never with her camera's id
+        $row = $noraOf($people()['people']);
+        self::assertNull($row['video'] ?? null, 'A camera that might show the viewer\'s puzzle reaches the viewer\'s page.');
+        self::assertSame('Nora Notoken', $row['name'] ?? 'Nora Notoken');
     }
 
     /**

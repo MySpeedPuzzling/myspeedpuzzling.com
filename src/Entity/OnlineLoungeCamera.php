@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Entity;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\Index;
+use Doctrine\ORM\Mapping\JoinColumn;
+use Doctrine\ORM\Mapping\ManyToOne;
+use Doctrine\ORM\Mapping\UniqueConstraint;
+use JetBrains\PhpStorm\Immutable;
+use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\UuidInterface;
+
+/**
+ * Somebody's camera in a lounge (docs/features/online-competitions/venue-parts.md §4 "As built: F2"), one row per
+ * person and lounge (`scope` = the day's hall):
+ * - **shown** (`stoppedAt` null): the server lets the lounge see this camera - pages subscribe only to the cameras the
+ *   venue answer lists (LoungeCameras), and the person's own page publishes it for the lounge only while a fresh venue
+ *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` / `presenceKey` where
+ *   their page's heartbeat is recorded - a page gone for LiveVideoVoices::GONE_AFTER_MS is not shown any more;
+ * - **stopped by a host** (`stoppedAt` set): not shown, and the person's own "Camera" is refused (`camera_stopped`)
+ *   until a host allows it again (the row goes) - so "camera as it was" never turns it back on by itself.
+ *
+ * The round's own puzzle camera to the hosts is not this: it goes on by the round's rules whatever this row says.
+ * Written under LoungeLock only.
+ */
+#[Entity]
+#[UniqueConstraint(name: 'online_lounge_camera_scope_participant', columns: ['scope', 'participant_id'])]
+#[Index(name: 'online_lounge_camera_shown_at', columns: ['shown_at'])]
+class OnlineLoungeCamera
+{
+    public function __construct(
+        #[Id]
+        #[Immutable]
+        #[Column(type: UuidType::NAME, unique: true)]
+        public UuidInterface $id,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public Competition $competition,
+        #[Immutable]
+        #[Column(length: 120)]
+        public string $scope,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public CompetitionParticipant $participant,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: 80, nullable: true)]
+        public null|string $customParticipantId,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::DATETIME_IMMUTABLE)]
+        public DateTimeImmutable $shownAt,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: 36, nullable: true)]
+        public null|string $presenceRoundId = null,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: 80, nullable: true)]
+        public null|string $presenceKey = null,
+        #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $stoppedAt = null,
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|Player $stoppedBy = null,
+    ) {
+    }
+
+    /**
+     * A host's "Stop camera": not shown any more, and the person's own Camera is refused until a host allows it again
+     */
+    public function stopBy(null|Player $host, DateTimeImmutable $at): void
+    {
+        $this->stoppedAt = $at;
+        $this->stoppedBy = $host;
+    }
+
+    /**
+     * Shown again from another page than the one it was shown from - the person's link of a later round of the day, a new
+     * page (a new presence key), a new video id: the row is one per person and lounge, so it follows the page that asks
+     * now. Without this a row of a page that is gone (LoungeVenue::shownOf() leaves it out) would keep the camera off
+     * for good. Not for a host's stop: that one is refused before (ShowLoungeCameraHandler).
+     */
+    public function shownAgainFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey, DateTimeImmutable $at): void
+    {
+        $this->customParticipantId = $customParticipantId;
+        $this->presenceRoundId = $presenceRoundId;
+        $this->presenceKey = $presenceKey;
+        $this->shownAt = $at;
+    }
+
+    /**
+     * Is it the page that asks now (the same video id, round and presence key)?
+     */
+    public function isFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey): bool
+    {
+        return $this->customParticipantId === $customParticipantId
+            && $this->presenceRoundId === $presenceRoundId
+            && $this->presenceKey === $presenceKey;
+    }
+
+    public function isShown(): bool
+    {
+        return $this->stoppedAt === null;
+    }
+}

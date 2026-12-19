@@ -6,9 +6,13 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeCameraViewers;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The lounge of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
  * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{lounge: LoungeVenue's shared
- * answer, me: {refused, voice, hand, video}}`: `lounge` is the same for everybody of the day (ids only - names come from
+ * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera, cameraViewers, cameraAsItWas}}`: `lounge` is the same for everybody of the day (ids only - names come from
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
  *
@@ -32,6 +36,9 @@ final class ApiVenueController extends AbstractController
         private readonly LoungeVenue $loungeVenue,
         private readonly GetOnlinePeople $getOnlinePeople,
         private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly LoungeWall $loungeWall,
+        private readonly LoungeCameraViewers $loungeCameraViewers,
+        private readonly LiveVideoSettings $liveVideoSettings,
     ) {
     }
 
@@ -56,22 +63,42 @@ final class ApiVenueController extends AbstractController
             return $this->api->json(['lounge' => null]);
         }
 
-        // Whom the link's player blocked is neither listed nor heard (LoungeVenue::forViewer())
+        // Whom the link's player blocked is neither listed, heard nor seen; no camera that might show a puzzle the
+        // link's person still solves today (LoungeVenue::forViewer())
         $player = $access->participant->player?->id->toString();
         $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
-        $lounge = $this->loungeVenue->forViewer($day, $blocked);
         $self = strtolower($access->participant->id->toString());
+        $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
         $place = array_search($self, $lounge['hands'], true);
+        $cameraOn = false;
+
+        foreach ($lounge['cameras'] as $camera) {
+            $cameraOn = $cameraOn || $camera['id'] === $self;
+        }
+
+        $refusal = $this->loungeAccess->refusal($access, $day);
 
         return $this->api->json([
             'lounge' => $lounge,
+            // The Puzzle wall (F2): those of the link's round still solving, whose camera this viewer may watch
+            'wall' => $this->loungeWall->forViewer($access, $blocked),
             'me' => [
                 'id' => $self,
-                'refused' => $this->loungeAccess->refusal($access, $day),
+                'refused' => $refusal,
                 'voice' => in_array($self, $lounge['voices'], true),
                 'hand' => $place === false ? null : $place + 1,
                 // Without video on their day (a simple-timer round): chat only - no microphone, no hand
                 'video' => $this->liveVideoKeys->mayBeInTheHall($access),
+                // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
+                'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off'),
+                // LiveKit: who may receive it (LoungeCameraViewers - their page sets the track permission to exactly
+                // these besides the round's own rule); RealtimeKit has no such permission (each page filters by `seen`)
+                'cameraViewers' => $cameraOn && !$this->liveVideoSettings->isRealtimeKit() ? $this->loungeCameraViewers->of($day, $access, $blocked) : null,
+                // May "Camera as it was" ask by itself (lounge_panel.js)? Only after their round ran - in the lounge after
+                // their Done or the round's end, never while they wait for it (their puzzle would be on it at GO)
+                'cameraAsItWas' => $refusal === null
+                    && $access->entry !== null
+                    && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true),
             ],
         ]);
     }

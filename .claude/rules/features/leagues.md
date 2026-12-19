@@ -145,19 +145,26 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
   settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
-  `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
-  week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
+  `LeagueRow::$rank` is set); grid with place + team pinned left; phones get one line per team, its
+  week grid open for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
   by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
   2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
   "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);
   with weeks the count says its total ("The best 6 of 7 weeks count", `LeagueCountPolicy::explainSeason()`).
-- **Polish (UI2, 2026-12):** "Divisions" label before the tabs, every table headed / captioned "Division: …" (one
+- **Polish (UI2, 2026-12):** "Divisions" label before the tabs ("Tables" with an overall tab), every table headed / captioned "Division: …" (one
   division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
   participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
   page's participant list may show them - `GetLeagueParticipantEntrants::read(withPeople:)` in the same statement:
   `CompetitionParticipantGoing`, `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked person dropped, not the
   team), private masked via `OfficialEntrantsView::entrant()` (stricter than the event list: organiser's name only);
   guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
+- **The table part, polished (2026-12-19, README section of that name):** missed = "–", a struck number = a real result only
+  (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
+  scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: > 8 weeks = a `<details>` per team, no
+  grid; winners strip; never played in a division (event mode) = folded, not counted. **"Find my row" = a `<style>` of the
+  page keyed on `data-league-players`** (linked people only, masked rows have no id) - never viewer markup in the table part.
+  What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
+  Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +
   fragment only, `with_puzzles`) - resolver `LeagueDivisionPuzzles`: a night of one division, then results of a
   division sharing the night, the organiser's `league_division_puzzle` choice wins, else "not assigned yet". Hidden

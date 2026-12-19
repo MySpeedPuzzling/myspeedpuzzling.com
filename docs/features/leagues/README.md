@@ -462,6 +462,48 @@ night is shared by several divisions (a "pick 1 of 10" rotation), so the league 
   inside the live-swapped table part, `with_puzzles`), the organiser tab "Puzzles" (`league_puzzles`), internal API
   `GET|PUT …/leagues/{id}/puzzles`. Not in the embed, the JSON or API v1 yet (`docs/TODO.md`).
 
+## The table part, polished (2026-12-19)
+
+Two design reviews of a real 12-round club championship (75 players, 3 divisions they move between, points per division,
+best 10 of 12, an overall table). One template for every league: `templates/league/_tables.html.twig` + `_league.scss`.
+
+**Cells.** A missed week is a light "–", also when it is dropped (a struck dash, its title and screen-reader words say it
+does not count) - never a struck 0. A struck *number* is only a real result that does not count. A dropped cell came from a
+missed week when its `roundId` is null, so the cells, the JSON and the APIs stayed as they were. A week played in another
+division is a pill "in L2". The key shows each symbol itself and says when a tie rule decided between equal totals.
+
+**Grid** (sm up). Place and name pinned left, "Behind" and Total right; the total has a width of its own per value format
+(`--lg-total-width`) because "Behind" is pinned beside it. It opens at the latest counted week and shows a soft edge while
+weeks lie under a pinned column (`assets/league_grid.js`, in a ResizeObserver = before the paint, also when a tab opens). More
+than 20 rows scroll in a box of their own, so the header row stays; the embed keeps its natural height (its frame scrolls).
+
+**Phones.** One line per team. Up to 8 weeks: the week grid under it, as before. Longer: the latest week beside the total,
+all weeks on a tap (native `<details>`; the line has no link, the profile is inside).
+
+**Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
+its name; only values earned elsewhere are marked. Its tab makes the label "Tables".
+
+**Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
+it and left out of the tab's count, which says "N players played here".
+
+**Winners strip.** On top of the table part: every table's winner once all are final, else "Round 7 results are in" and the
+next night (a table repeats the next night only when its own is another one). No statement more.
+
+**Find my row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
+page (never the shared table part) has a `<style>` for the viewer's id: the tint and "Jump to my row". Plain CSS, so it is there
+with the first paint and the live swap does not see it; `league_table_controller.js` only scrolls.
+
+**Live swap.** Whatever the browser writes into the table part must be copied in `carryChoices()`, or every signal looks like
+a change. `LeaguePublicRenderer` drops the templates' indentation - half the weight of a big league.
+
+| Platform | What it shows |
+|---|---|
+| Web, 576 px up | the grid; tabs with "Jump to my row" beside them from 992 px, under them below |
+| Phones, web and both apps | the list; tabs and chips scroll sideways; no sheet, nothing native changes |
+| Embed | as the page, light and dark, no "my row"; header and link in the page's deeper coral (4.5:1) |
+
+Guards: `LeagueTablePartTest` (a league in memory, `MadeUpLeague`), `LeagueGridScriptTest`, the league canaries.
+
 ## Fixtures
 
 `tests/DataFixtures/LeagueFixture.php` (see its class comment and `.claude/fixtures.md`): the Brookfield series with

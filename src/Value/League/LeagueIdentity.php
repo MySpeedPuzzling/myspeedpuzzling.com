@@ -207,6 +207,38 @@ final readonly class LeagueIdentity
     }
 
     /**
+     * The participants who are live teams of two or more divisions as the league reads now - an explicit link, the
+     * ticket or the same MSP player (teamsOf(); a substitute link does not make one a team's) - what switching to
+     * divisions from the event refuses (moving-divisions.md Part 1). Only meaningful while divisions come from the team.
+     *
+     * @return array<string, list<string>> participant id => its team ids, by participant id
+     */
+    public function participantsInSeveralDivisions(): array
+    {
+        $several = [];
+
+        foreach (array_keys($this->participants) as $participantId) {
+            $teams = [];
+
+            foreach ($this->teamsOf((string) $participantId) as $team) {
+                if ($team['substitute'] === false && ($this->teams[$team['entrantId']]['removed'] ?? true) === false) {
+                    $teams[$team['entrantId']] = $this->divisionKey($team['entrantId']);
+                }
+            }
+
+            if (count(array_unique($teams)) > 1) {
+                $ids = array_map(strval(...), array_keys($teams));
+                sort($ids);
+                $several[(string) $participantId] = $ids;
+            }
+        }
+
+        ksort($several);
+
+        return $several;
+    }
+
+    /**
      * The teams whose own secrets a player may be told, whichever event says so: an organiser's link or the ticket, (a)
      * non-substitute and (b) - somebody who only stood in once is not one of the team. A name the player merely picked from
      * an event's list does not count: anybody could pick a rival's. Removed teams are left out.

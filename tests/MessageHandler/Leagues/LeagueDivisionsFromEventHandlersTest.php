@@ -7,8 +7,11 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\Leagues;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Entity\CompetitionDivision;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\LeagueEntrantLink;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
@@ -19,8 +22,10 @@ use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
 use SpeedPuzzling\Web\Message\SetLeagueEventDivisions;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueDivisionLinks;
 use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
@@ -61,6 +66,55 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
         } catch (LeagueLinkRefused $refused) {
             self::assertSame(LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS, $refused->reason);
         }
+    }
+
+    /**
+     * Not only an explicit link: Sam (linked to Tea & Tiles, Relaxed) is Sky Pieces (Competitive) through its ticket, or
+     * through the same MSP player as Ava, whose ticket is Sky Pieces' - then Ava is Tea & Tiles too, both named.
+     *
+     * @param list<string> $named
+     */
+    #[DataProvider('throughTicketOrPlayer')]
+    public function testSwitchingOnIsRefusedForSomebodyResolvingToTeamsOfTwoDivisions(string $how, array $named): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $substituteLink = $entityManager->find(LeagueEntrantLink::class, LeagueFixture::LINK_SUB_SAM);
+        self::assertNotNull($substituteLink);
+        $entityManager->remove($substituteLink);
+        $sam = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_SUB_SAM);
+        self::assertNotNull($sam);
+
+        if ($how === 'ticket') {
+            $sam->updateExternalId(LeagueFixture::TICKET_SKY_PIECES);
+        } else {
+            $ava = $entityManager->find(CompetitionParticipant::class, LeagueFixture::PARTICIPANT_A_SKY_1);
+            $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_REGULAR);
+            self::assertNotNull($ava);
+            self::assertNotNull($player);
+            $ava->connect($player, new DateTimeImmutable('2026-01-01'));
+            $sam->connect($player, new DateTimeImmutable('2026-01-01'));
+        }
+
+        $entityManager->flush();
+        // Only the explicit links: nobody has teams of two divisions
+        self::assertSame([], self::getContainer()->get(LeagueDivisionLinks::class)->teamsInSeveralDivisions(self::getContainer()->get(LeagueRepository::class)->get(LeagueFixture::LEAGUE_PAIRS)));
+
+        try {
+            $this->messageBus->dispatch(new SetLeagueDivisionSettings(LeagueFixture::LEAGUE_PAIRS, LeagueDivisionsFrom::Event));
+            self::fail('A person who is a team of two divisions must be refused');
+        } catch (LeagueLinkRefused $refused) {
+            self::assertSame(LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS, $refused->reason);
+            self::assertSame($named, $refused->participantIds);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function throughTicketOrPlayer(): iterable
+    {
+        yield 'the ticket' => ['ticket', [LeagueFixture::PARTICIPANT_A_SUB_SAM]];
+        yield 'the same MSP player' => ['player', [LeagueFixture::PARTICIPANT_A_SKY_1, LeagueFixture::PARTICIPANT_A_SUB_SAM]];
     }
 
     public function testSwitchingOnMapsTheEventsDivisionsByNameOrShortLabel(): void

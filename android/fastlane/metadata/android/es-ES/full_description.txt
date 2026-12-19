@@ -1,9 +1,9 @@
-MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con calma o haciendo speed puzzling contra el reloj. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 12.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Aquí encontrarás más de 600.000 tiempos registrados en más de 45.000 puzzles.
+MySpeedPuzzling es el diario de puzzles para quien disfruta armando puzzles, con calma o haciendo speed puzzling contra el reloj. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 13.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Aquí encontrarás más de 610.000 tiempos registrados en más de 49.000 puzzles.
 
 Registra y cronometra cada puzzle
 • Cronómetro integrado, o añade un tiempo que hayas medido tú
 • En solitario, en pareja o en equipo
-• Añade una foto del puzzle terminado
+• Añade una foto y comparte tu resultado como imagen
 • Marca tus primeros intentos y mira cómo vas ganando velocidad
 
 Mira tu progreso
@@ -30,7 +30,7 @@ Clasificaciones en cada puzzle
 • Consigue logros de Bronce a Diamante y muéstralos en tu perfil
 
 Una base de datos de puzzles con tiempos reales
-• Más de 45.000 puzzles de más de 1.900 marcas
+• Más de 49.000 puzzles de más de 1.900 marcas
 • Tiempos reales de la comunidad en cada puzzle, para saber cuánto se tarda antes de abrir la caja
 • Busca por nombre, marca, número de piezas o código de barras
 • ¿Falta un puzzle? Añádelo para todos
@@ -42,7 +42,7 @@ Eventos y competiciones
 
 Tu perfil y tu gente
 • Tu perfil con todos tus tiempos y galerías de tus puzzles terminados
-• Sigue a otros puzzleros, mira sus últimos tiempos, aplaude y comenta
+• Sigue a otros puzzleros, mira sus últimos tiempos en un widget, aplaude y comenta
 • Pregunta sobre un puzzle y te responde quien ya lo hizo
 
 Membresía

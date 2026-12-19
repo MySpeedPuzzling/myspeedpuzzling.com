@@ -16,7 +16,7 @@ pages from a signed-out browser and pass them with --html. The listings show **r
 
     counter       label (page)                          step    e.g. 593,171 -> 590,000
     solve_times   "recorded solve times" (/puzzle)      10,000
-    puzzles       "puzzles" before brands (/puzzle)      5,000
+    puzzles       "puzzles" before brands (/puzzle)      1,000
     puzzlers      "puzzlers worldwide" (homepage)        1,000
     brands        "brands" (/puzzle)                       100
 
@@ -72,7 +72,7 @@ NUM = r"(\d[\d\s,.  ]*\d|\d)"
 COUNTERS = {
     # name: (regex on the homepage text, floor step)
     "solve_times": (NUM + r"\+?\s*recorded solve times", 10_000),
-    "puzzles": (NUM + r"\+?\s*puzzles\s+" + NUM + r"\+?\s*brands", 5_000),
+    "puzzles": (NUM + r"\+?\s*puzzles\s+" + NUM + r"\+?\s*brands", 1_000),
     # The homepage counters write the label first: "puzzlers worldwide 12,994" (the number before it counts hours)
     "puzzlers": (r"puzzlers worldwide\s+" + NUM, 1_000),
     "brands": (NUM + r"\+?\s*brands", 100),

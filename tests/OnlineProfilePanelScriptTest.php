@@ -27,7 +27,7 @@ final class OnlineProfilePanelScriptTest extends TestCase
      */
     public function testEveryScenarioOfThePlayerCardHarnessPasses(): void
     {
-        self::assertEveryScenarioPasses('online-player-card-harness.mjs', 5);
+        self::assertEveryScenarioPasses('online-player-card-harness.mjs', 6);
     }
 
     private static function assertEveryScenarioPasses(string $harness, int $atLeast): void

@@ -2824,6 +2824,12 @@ html:has(.compete) body {
     font-weight: 600;
 }
 
+// The switch's help: Bootstrap's .form-text grey (#7d879c) is 3.6:1 on white - the muted token (AA in both schemes),
+// over the page's dark rule's specificity
+.compete .compete-profile .form-text {
+    color: var(--compete-muted);
+}
+
 .compete-profile__first-try {
     display: flex;
     flex-wrap: wrap;
@@ -2896,6 +2902,12 @@ html:has(.compete) body {
     margin-bottom: 0.75rem;
 }
 
+.compete-card__facts dt {
+    // The site's dt is a fixed dark grey (1.5:1 on the dark card) - the muted token, AA in both schemes
+    color: var(--compete-muted);
+    font-weight: 400;
+}
+
 .compete-card__facts dd {
     margin: 0;
     font-weight: 600;
@@ -2905,4 +2917,12 @@ html:has(.compete) body {
     display: flex;
     gap: 0.5rem;
     justify-content: space-between;
+
+    // Close: the lounge's quiet link colour (#1043) - the site's coral link is 2.8:1 on white
+    .btn-link {
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-active-color: var(--compete-info);
+        color: var(--compete-info);
+    }
 }

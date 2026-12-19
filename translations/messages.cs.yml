@@ -23813,7 +23813,7 @@ online_profile:
 online_card:
     rating: "MSP Rating (%pieces% dílků)"
     rating_value: "%rating% · #%rank%"
-    level: "Level"
+    level: "Úroveň"
     profile: "Otevřít profil"
     close: "Zavřít"
 
